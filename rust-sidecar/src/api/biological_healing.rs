@@ -7,7 +7,7 @@ use crate::modules::biological::historical_metrics::{
     HistoricalDataPoint, HistoricalMetricsAnalyzer,
 };
 use crate::modules::biological::prediction_engine::{PredictionEngine, RiskLevel};
-use crate::modules::biological::recovery_orchestrator::{
+use crate::modules::meta_orchestrator::{
     ExecutionResult, PolicySimulation, RecoveryPolicy, SystemMetrics,
 };
 
@@ -1170,7 +1170,7 @@ pub async fn create_policy(req: web::Json<CreatePolicyRequest>) -> impl Responde
         name: req.name.clone(),
         description: req.description.clone(),
         trigger_condition: serde_json::from_value(req.trigger_condition.clone()).unwrap_or_else(
-            |_| crate::modules::biological::recovery_orchestrator::TriggerCondition::default(),
+            |_| crate::modules::meta_orchestrator::TriggerCondition::default(),
         ),
         action_sequence: vec![],
         enabled: req.enabled.unwrap_or(false),

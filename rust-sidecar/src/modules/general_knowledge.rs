@@ -28,6 +28,12 @@ pub enum KnowledgeCategory {
     TestingStrategies,
     MonitoringObservability,
     ScalabilityPatterns,
+    // Variantes adicionales para compatibilidad con unified_prediction_engine
+    Performance,
+    Security,
+    Cost,
+    UserExperience,
+    General,
 }
 
 /// Chunk de conocimiento general
@@ -512,6 +518,11 @@ impl GeneralKnowledgeEngine {
                 })
             })
             .collect()
+    }
+
+    /// Query method para compatibilidad con unified_prediction_engine
+    pub fn query(&self, category: KnowledgeCategory, _query: &str) -> Result<Vec<GeneralKnowledgeChunk>, String> {
+        Ok(self.search_by_category(category).into_iter().cloned().collect())
     }
 
     /// Obtener stack knowledge

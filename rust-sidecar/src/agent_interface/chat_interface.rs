@@ -206,7 +206,7 @@ pub struct ChatInterface {
 impl ChatInterface {
     pub fn new() -> Self {
         let autonomous_agent = Arc::new(RwLock::new(AutonomousAgent::new("ByeBut-AI-Agent")));
-        let local_ai_classifier = LocalAiClassifier::new(LocalAiConfig::default());
+        let local_ai_classifier = LocalAiClassifier::new();
         Self {
             command_processor: AgentCommandProcessor::new(),
             conversation_history: Vec::new(),
@@ -227,7 +227,7 @@ impl ChatInterface {
     }
 
     pub fn with_agent(autonomous_agent: AutonomousAgent) -> Self {
-        let local_ai_classifier = LocalAiClassifier::new(LocalAiConfig::default());
+        let local_ai_classifier = LocalAiClassifier::new();
         Self {
             command_processor: AgentCommandProcessor::new(),
             conversation_history: Vec::new(),

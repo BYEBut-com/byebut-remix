@@ -1,6 +1,6 @@
 // i18n Configuration
-export const locales = ['en', 'es', 'pt'] as const;
-export const defaultLocale = 'es' as const;
+export const locales = ['en', 'es', 'es-UY', 'pt'] as const;
+export const defaultLocale = 'es-UY' as const;
 
 export type Locale = (typeof locales)[number];
 

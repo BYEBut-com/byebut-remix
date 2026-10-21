@@ -339,6 +339,29 @@ pub struct CarbonReward {
     pub tier: RewardTier,
 }
 
+/// Batch result for CO2 tracking (used by blockchain consensus)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Co2BatchResult {
+    pub batch_id: String,
+    pub total_co2_saved_kg: f64,
+    pub total_energy_saved_kwh: f64,
+    pub events_count: usize,
+    pub merkle_root: String,
+    pub timestamp: DateTime<Utc>,
+    pub device_proofs: Vec<DeviceImpactProof>,
+}
+
+/// Device impact proof for blockchain verification
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DeviceImpactProof {
+    pub device_id: String,
+    pub owner_id: String,
+    pub co2_saved_kg: f64,
+    pub impact_points: u64,
+    pub hmac_signature: String, // HMAC-SHA256 signature
+    pub timestamp: DateTime<Utc>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum RewardType {
     TreesPlanted(u32),

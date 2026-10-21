@@ -5,29 +5,9 @@ import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { BlogListContainer } from '@/components/sections/BlogListContainer';
 import { BLOG_POSTS } from '@/data/blogPosts';
-import { generateMetadata as seoGenerateMetadata } from '@/lib/seo';
-import { Metadata } from 'next';
 import { type Segment as BaseSegment, ALL_SEGMENTS } from '@/lib/segments';
 
 type Segment = BaseSegment | 'all';
-
-// Note: generateMetadata is moved outside of component since this is now a client component
-export async function generateMetadata(): Promise<Metadata> {
-  return seoGenerateMetadata({
-    title: 'Blog & Recursos sobre Bienestar Digital | ByeBut',
-    description:
-      'Artículos, guías y recursos prácticos sobre control de uso, bienestar digital en familias, empresas y escuelas.',
-    keywords: [
-      'blog bienestar digital',
-      'control de uso',
-      'crianza digital',
-      'productividad empresarial',
-      'educación digital',
-      'byebut',
-    ],
-    canonical: '/blog',
-  });
-}
 
 export const dynamic = 'force-static';
 

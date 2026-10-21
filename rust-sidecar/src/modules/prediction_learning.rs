@@ -58,10 +58,26 @@ pub struct PredictionExecutionRecord {
     pub executed_at: DateTime<Utc>,
 }
 
+/// NUEVO 2026-10-15: Registro de Unknown Unknown
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UnknownUnknownRecord {
+    pub id: Uuid,
+    pub prediction_id: Uuid,
+    pub domain: DomainType,
+    pub error_type: String, // "cost_overflow", "time_overflow", "impact_underestimate", etc.
+    pub predicted_value: f64,
+    pub actual_value: f64,
+    pub deviation_pct: f64,
+    pub severity: String, // "low", "medium", "high", "critical"
+    pub detected_at: DateTime<Utc>,
+    pub context: String, // Descripción del contexto del error
+}
+
 /// Learning Engine
 pub struct PredictionLearningEngine {
     execution_history: Arc<RwLock<HashMap<Uuid, PredictionExecutionRecord>>>,
     accuracy_metrics: Arc<RwLock<HashMap<DomainType, PredictionAccuracyMetrics>>>, // NUEVO 2026-10-14: Por dominio
+    unknown_unknowns: Arc<RwLock<Vec<UnknownUnknownRecord>>>, // NUEVO 2026-10-15: Registro de unknown unknowns
     pool: Option<Arc<PgPool>>,
 }
 
@@ -70,6 +86,7 @@ impl PredictionLearningEngine {
         Self {
             execution_history: Arc::new(RwLock::new(HashMap::new())),
             accuracy_metrics: Arc::new(RwLock::new(HashMap::new())), // NUEVO 2026-10-14: HashMap por dominio
+            unknown_unknowns: Arc::new(RwLock::new(Vec::new())), // NUEVO 2026-10-15: Unknown unknowns
             pool: None,
         }
     }
@@ -78,14 +95,17 @@ impl PredictionLearningEngine {
         Self {
             execution_history: Arc::new(RwLock::new(HashMap::new())),
             accuracy_metrics: Arc::new(RwLock::new(HashMap::new())), // NUEVO 2026-10-14: HashMap por dominio
+            unknown_unknowns: Arc::new(RwLock::new(Vec::new())), // NUEVO 2026-10-15: Unknown unknowns
             pool: Some(pool),
         }
     }
 
     /// Registrar ejecución de predicción
     pub fn record_execution(&self, record: PredictionExecutionRecord) {
-        let mut history = self.execution_history.write().unwrap();
-        history.insert(record.prediction_id, record.clone());
+        {
+            let mut history = self.execution_history.write().unwrap();
+            history.insert(record.prediction_id, record.clone());
+        }
 
         // NUEVO 2026-10-14: Actualizar métricas por dominio
         let domain = record.domain;
@@ -117,8 +137,8 @@ impl PredictionLearningEngine {
             0.0
         };
 
-        // Promedio móvil (alpha = 0.1)
-        let alpha = 0.1;
+        // NUEVO 2026-10-15: Auto-Tuning Avanzado - Alpha dinámico basado en varianza
+        let alpha = self.calculate_dynamic_alpha(domain);
         metrics.cost_estimate_accuracy_pct =
             (metrics.cost_estimate_accuracy_pct * (1.0 - alpha)) + (cost_accuracy * 100.0 * alpha);
         metrics.time_estimate_accuracy_pct =
@@ -138,6 +158,9 @@ impl PredictionLearningEngine {
             + metrics.time_estimate_accuracy_pct
             + metrics.impact_estimate_accuracy_pct)
             / 3.0;
+
+        // NUEVO 2026-10-15: Detectar unknown unknowns
+        self.detect_unknown_unknowns(&record);
     }
 
     /// Registrar ejecución de predicción con persistencia asíncrona
@@ -478,6 +501,450 @@ impl PredictionLearningEngine {
         );
         Ok(records)
     }
+
+    /// Cross-Domain Knowledge Transfer: Transferir aprendizaje de dominios relacionados
+    ///
+    /// Utiliza accuracy de dominios previos para inicializar/calibrar dominios nuevos
+    ///
+    /// # Mapping de Dominios (ByeBut Chain):
+    /// - Finance (operaciones financieras) -> Blockchain (errores de tipos)
+    /// - SoftwareEngineering (performance) -> Blockchain (performance)
+    /// - SystemsEngineering (auto-recovery) -> Blockchain (auto-recovery)
+    pub fn apply_cross_domain_learning(
+        &self,
+        target_domain: DomainType,
+        source_domains: Vec<DomainType>,
+    ) -> PredictionAccuracyMetrics {
+        let metrics_map = self.accuracy_metrics.read().unwrap();
+        
+        // Obtener metricas del dominio objetivo (o crear default)
+        let target_metrics = metrics_map.get(&target_domain).cloned().unwrap_or_default();
+        
+        // Calcular promedio ponderado de dominios fuente
+        let mut weighted_accuracy = 0.0;
+        let mut weighted_cost_accuracy = 0.0;
+        let mut weighted_time_accuracy = 0.0;
+        let mut weighted_impact_accuracy = 0.0;
+        let mut total_weight = 0.0;
+        
+        for source_domain in source_domains.clone() {
+            if let Some(source_metrics) = metrics_map.get(&source_domain) {
+                // Peso basado en similaridad y accuracy del dominio fuente
+                let similarity = self.calculate_domain_similarity(target_domain, source_domain);
+                let weight = similarity * (source_metrics.prediction_accuracy_pct / 100.0);
+                
+                weighted_accuracy += source_metrics.prediction_accuracy_pct * weight;
+                weighted_cost_accuracy += source_metrics.cost_estimate_accuracy_pct * weight;
+                weighted_time_accuracy += source_metrics.time_estimate_accuracy_pct * weight;
+                weighted_impact_accuracy += source_metrics.impact_estimate_accuracy_pct * weight;
+                total_weight += weight;
+            }
+        }
+        
+        // Si hay dominios fuente con datos, aplicar transfer learning
+        if total_weight > 0.0 {
+            let transfer_factor = 0.3; // 30% de transfer learning, 70% aprendizaje propio
+            
+            let merged_metrics = PredictionAccuracyMetrics {
+                prediction_accuracy_pct: (target_metrics.prediction_accuracy_pct * (1.0 - transfer_factor))
+                    + ((weighted_accuracy / total_weight) * transfer_factor),
+                cost_estimate_accuracy_pct: (target_metrics.cost_estimate_accuracy_pct * (1.0 - transfer_factor))
+                    + ((weighted_cost_accuracy / total_weight) * transfer_factor),
+                time_estimate_accuracy_pct: (target_metrics.time_estimate_accuracy_pct * (1.0 - transfer_factor))
+                    + ((weighted_time_accuracy / total_weight) * transfer_factor),
+                impact_estimate_accuracy_pct: (target_metrics.impact_estimate_accuracy_pct * (1.0 - transfer_factor))
+                    + ((weighted_impact_accuracy / total_weight) * transfer_factor),
+                confidence_calibration: target_metrics.confidence_calibration,
+                total_predictions_made: target_metrics.total_predictions_made,
+                total_predictions_executed: target_metrics.total_predictions_executed,
+            };
+            
+            info!(
+                "[CrossDomainLearning] Transfer applied: target={:?}, sources={:?}, transfer_factor={:.2}",
+                target_domain, source_domains, transfer_factor
+            );
+            
+            merged_metrics
+        } else {
+            // Sin dominios fuente con datos, retornar metricas del target
+            info!(
+                "[CrossDomainLearning] No source data available for target={:?}",
+                target_domain
+            );
+            target_metrics
+        }
+    }
+    
+    /// Calcular similaridad entre dominios (0.0 - 1.0)
+    ///
+    /// Basado en caracteristicas compartidas:
+    /// - Finance <-> Technology <-> Blockchain (operaciones financieras)
+    /// - SoftwareEngineering <-> SystemsEngineering <-> Blockchain (performance)
+    /// - SystemsEngineering <-> Blockchain (auto-recovery)
+    fn calculate_domain_similarity(&self, domain_a: DomainType, domain_b: DomainType) -> f64 {
+        match (domain_a, domain_b) {
+            // Finance domain cluster
+            (DomainType::Finance, DomainType::Technology) |
+            (DomainType::Technology, DomainType::Finance) => 0.9,
+            
+            // Performance cluster
+            (DomainType::SoftwareEngineering, DomainType::SystemsEngineering) |
+            (DomainType::SystemsEngineering, DomainType::SoftwareEngineering) => 0.8,
+            
+            // Blockchain connections
+            (DomainType::Finance, DomainType::Finance) => 1.0, // Same domain
+            (DomainType::Finance, DomainType::SystemsEngineering) |
+            (DomainType::SystemsEngineering, DomainType::Finance) => 0.7,
+            
+            // Default similarity for other combinations
+            _ => 0.5,
+        }
+    }
+    
+    /// Calibrar confianza con Cross-Domain Learning
+    ///
+    /// Combina calibracion del dominio especifico con calibracion de dominios relacionados
+    pub fn calibrate_confidence_cross_domain(
+        &self,
+        base_confidence: f64,
+        target_domain: DomainType,
+    ) -> f64 {
+        let domain_calibration = self.calibrate_confidence(base_confidence, Some(target_domain));
+        
+        // Obtener dominios relacionados para cross-domain calibration
+        let related_domains = self.get_related_domains(target_domain);
+        let cross_domain_metrics = self.apply_cross_domain_learning(target_domain, related_domains);
+        
+        // Ajustar confianza basado en cross-domain accuracy
+        let cross_domain_factor = if cross_domain_metrics.prediction_accuracy_pct > 75.0 {
+            1.05 // Aumentar confianza si dominios relacionados tienen alta accuracy
+        } else if cross_domain_metrics.prediction_accuracy_pct < 50.0 {
+            0.95 // Reducir confianza si dominios relacionados tienen baja accuracy
+        } else {
+            1.0
+        };
+        
+        let calibrated = (domain_calibration * cross_domain_factor).min(95.0);
+        
+        info!(
+            "[CrossDomainCalibration] base={:.1}, domain_cal={:.1}, cross_factor={:.2}, final={:.1}",
+            base_confidence, domain_calibration, cross_domain_factor, calibrated
+        );
+        
+        calibrated
+    }
+    
+    /// Obtener dominios relacionados para cross-domain learning
+    fn get_related_domains(&self, domain: DomainType) -> Vec<DomainType> {
+        match domain {
+            DomainType::Finance => vec![
+                DomainType::Technology,
+                DomainType::SystemsEngineering,
+            ],
+            DomainType::Technology => vec![
+                DomainType::Finance,
+                DomainType::SystemsEngineering,
+            ],
+            DomainType::SystemsEngineering => vec![
+                DomainType::SoftwareEngineering,
+                DomainType::Finance,
+            ],
+            DomainType::SoftwareEngineering => vec![
+                DomainType::SystemsEngineering,
+            ],
+            _ => vec![],
+        }
+    }
+
+    /// NUEVO 2026-10-15: Calcular alpha dinámico basado en varianza de errores
+    ///
+    /// Si varianza alta → alpha más bajo (más conservador)
+    /// Si varianza baja → alpha más alto (más agresivo)
+    fn calculate_dynamic_alpha(&self, domain: DomainType) -> f64 {
+        let history = self.execution_history.read().unwrap();
+        let domain_records: Vec<_> = history
+            .values()
+            .filter(|r| r.domain == domain)
+            .collect();
+
+        if domain_records.len() < 5 {
+            // Datos insuficientes, usar alpha default
+            return 0.1;
+        }
+
+        // Calcular varianza de los últimos N registros (max 20)
+        let recent_records: Vec<_> = domain_records
+            .iter()
+            .rev()
+            .take(20)
+            .collect();
+
+        // Calcular errores relativos para cost, time e impact
+        let mut cost_errors: Vec<f64> = Vec::new();
+        let mut time_errors: Vec<f64> = Vec::new();
+        let mut impact_errors: Vec<f64> = Vec::new();
+
+        for record in recent_records {
+            if record.predicted_cost > 0.0 {
+                let error = (record.predicted_cost - record.actual_cost).abs() / record.predicted_cost;
+                cost_errors.push(error);
+            }
+            if record.predicted_time_hours > 0.0 {
+                let error = (record.predicted_time_hours - record.actual_time_hours).abs() / record.predicted_time_hours;
+                time_errors.push(error);
+            }
+            if record.predicted_impact > 0.0 {
+                let error = (record.predicted_impact - record.actual_impact).abs() / record.predicted_impact;
+                impact_errors.push(error);
+            }
+        }
+
+        // Calcular varianza promedio de los errores
+        let variance = self.calculate_variance(&cost_errors, &time_errors, &impact_errors);
+
+        // Mapear varianza a alpha:
+        // - Varianza baja (< 0.1) → alpha alto (0.2) - más agresivo
+        // - Varianza media (0.1 - 0.3) → alpha medio (0.1) - default
+        // - Varianza alta (> 0.3) → alpha bajo (0.05) - más conservador
+        let alpha = if variance < 0.1 {
+            0.2
+        } else if variance < 0.3 {
+            0.1
+        } else {
+            0.05
+        };
+
+        info!(
+            "[DynamicAlpha] domain={:?}, variance={:.3}, alpha={:.2}",
+            domain, variance, alpha
+        );
+
+        alpha
+    }
+
+    /// Calcular varianza promedio de múltiples listas de errores
+    fn calculate_variance(&self, cost_errors: &[f64], time_errors: &[f64], impact_errors: &[f64]) -> f64 {
+        let all_errors: Vec<f64> = cost_errors
+            .iter()
+            .chain(time_errors.iter())
+            .chain(impact_errors.iter())
+            .cloned()
+            .collect();
+
+        if all_errors.is_empty() {
+            return 0.0;
+        }
+
+        let mean = all_errors.iter().sum::<f64>() / all_errors.len() as f64;
+        let variance = all_errors
+            .iter()
+            .map(|&x| (x - mean).powi(2))
+            .sum::<f64>() / all_errors.len() as f64;
+
+        variance
+    }
+
+    /// NUEVO 2026-10-15: Calibrar confianza con alpha dinámico
+    ///
+    /// Versión mejorada de calibrate_confidence que usa alpha dinámico
+    /// basado en la varianza de errores históricos del dominio
+    pub fn calibrate_confidence_dynamic(&self, base_confidence: f64, domain: DomainType) -> f64 {
+        let metrics_map = self.accuracy_metrics.read().unwrap();
+        let metrics = metrics_map.get(&domain).cloned().unwrap_or_default();
+
+        // Calcular alpha dinámico para este dominio
+        let alpha = self.calculate_dynamic_alpha(domain);
+
+        // Calibración base (similar a calibrate_confidence original)
+        let mut calibrated = if metrics.confidence_calibration > 0.1 {
+            (base_confidence * 0.9).min(95.0)
+        } else if metrics.confidence_calibration < -0.1 {
+            (base_confidence * 1.1).min(95.0)
+        } else {
+            base_confidence
+        };
+
+        // Ajuste adicional basado en alpha dinámico
+        // Si alpha es alto (varianza baja), podemos ser más confiados
+        // Si alpha es bajo (varianza alta), ser más conservadores
+        let alpha_adjustment = if alpha > 0.15 {
+            1.05 // Más agresivo
+        } else if alpha < 0.08 {
+            0.95 // Más conservador
+        } else {
+            1.0 // Default
+        };
+
+        calibrated = (calibrated * alpha_adjustment).min(95.0);
+
+        info!(
+            "[DynamicCalibration] domain={:?}, base={:.1}, alpha={:.2}, adj={:.2}, final={:.1}",
+            domain, base_confidence, alpha, alpha_adjustment, calibrated
+        );
+
+        calibrated
+    }
+
+    /// NUEVO 2026-10-15: Detectar y registrar unknown unknowns
+    ///
+    /// Si el error fue inesperado (fuera de predicción), registrar como unknown unknown
+    /// Categorizar por tipo de error y dominio
+    fn detect_unknown_unknowns(&self, record: &PredictionExecutionRecord) {
+        let threshold = 0.5; // 50% fuera del rango esperado
+
+        // Detectar error en cost
+        if record.predicted_cost > 0.0 {
+            let cost_deviation = (record.predicted_cost - record.actual_cost).abs() / record.predicted_cost;
+            if cost_deviation > threshold {
+                let error_type = if record.actual_cost > record.predicted_cost {
+                    "cost_overflow"
+                } else {
+                    "cost_underestimate"
+                };
+
+                let unknown_unknown = UnknownUnknownRecord {
+                    id: Uuid::new_v4(),
+                    prediction_id: record.prediction_id,
+                    domain: record.domain,
+                    error_type: error_type.to_string(),
+                    predicted_value: record.predicted_cost,
+                    actual_value: record.actual_cost,
+                    deviation_pct: cost_deviation * 100.0,
+                    severity: self.calculate_severity(cost_deviation),
+                    detected_at: Utc::now(),
+                    context: format!("Cost prediction error: predicted={:.2}, actual={:.2}", record.predicted_cost, record.actual_cost),
+                };
+
+                let mut unknowns = self.unknown_unknowns.write().unwrap();
+                unknowns.push(unknown_unknown);
+                drop(unknowns);
+
+                warn!(
+                    "[UnknownUnknown] Detected cost error: domain={:?}, deviation={:.1}%, severity={}",
+                    record.domain, cost_deviation * 100.0, error_type
+                );
+            }
+        }
+
+        // Detectar error en time
+        if record.predicted_time_hours > 0.0 {
+            let time_deviation = (record.predicted_time_hours - record.actual_time_hours).abs() / record.predicted_time_hours;
+            if time_deviation > threshold {
+                let error_type = if record.actual_time_hours > record.predicted_time_hours {
+                    "time_overflow"
+                } else {
+                    "time_underestimate"
+                };
+
+                let unknown_unknown = UnknownUnknownRecord {
+                    id: Uuid::new_v4(),
+                    prediction_id: record.prediction_id,
+                    domain: record.domain,
+                    error_type: error_type.to_string(),
+                    predicted_value: record.predicted_time_hours,
+                    actual_value: record.actual_time_hours,
+                    deviation_pct: time_deviation * 100.0,
+                    severity: self.calculate_severity(time_deviation),
+                    detected_at: Utc::now(),
+                    context: format!("Time prediction error: predicted={:.2}, actual={:.2}", record.predicted_time_hours, record.actual_time_hours),
+                };
+
+                let mut unknowns = self.unknown_unknowns.write().unwrap();
+                unknowns.push(unknown_unknown);
+                drop(unknowns);
+
+                warn!(
+                    "[UnknownUnknown] Detected time error: domain={:?}, deviation={:.1}%, severity={}",
+                    record.domain, time_deviation * 100.0, error_type
+                );
+            }
+        }
+
+        // Detectar error en impact
+        if record.predicted_impact > 0.0 {
+            let impact_deviation = (record.predicted_impact - record.actual_impact).abs() / record.predicted_impact;
+            if impact_deviation > threshold {
+                let error_type = if record.actual_impact < record.predicted_impact {
+                    "impact_underestimate"
+                } else {
+                    "impact_overestimate"
+                };
+
+                let unknown_unknown = UnknownUnknownRecord {
+                    id: Uuid::new_v4(),
+                    prediction_id: record.prediction_id,
+                    domain: record.domain,
+                    error_type: error_type.to_string(),
+                    predicted_value: record.predicted_impact,
+                    actual_value: record.actual_impact,
+                    deviation_pct: impact_deviation * 100.0,
+                    severity: self.calculate_severity(impact_deviation),
+                    detected_at: Utc::now(),
+                    context: format!("Impact prediction error: predicted={:.2}, actual={:.2}", record.predicted_impact, record.actual_impact),
+                };
+
+                let mut unknowns = self.unknown_unknowns.write().unwrap();
+                unknowns.push(unknown_unknown);
+                drop(unknowns);
+
+                warn!(
+                    "[UnknownUnknown] Detected impact error: domain={:?}, deviation={:.1}%, severity={}",
+                    record.domain, impact_deviation * 100.0, error_type
+                );
+            }
+        }
+    }
+
+    /// Calcular severidad basado en la desviación
+    fn calculate_severity(&self, deviation: f64) -> String {
+        if deviation > 1.0 {
+            "critical".to_string()
+        } else if deviation > 0.75 {
+            "high".to_string()
+        } else if deviation > 0.5 {
+            "medium".to_string()
+        } else {
+            "low".to_string()
+        }
+    }
+
+    /// Obtener registros de unknown unknowns
+    pub fn get_unknown_unknowns(&self) -> Vec<UnknownUnknownRecord> {
+        self.unknown_unknowns.read().unwrap().clone()
+    }
+
+    /// Obtener unknown unknowns por dominio
+    pub fn get_unknown_unknowns_by_domain(&self, domain: DomainType) -> Vec<UnknownUnknownRecord> {
+        let unknowns = self.unknown_unknowns.read().unwrap();
+        unknowns
+            .iter()
+            .filter(|u| u.domain == domain)
+            .cloned()
+            .collect()
+    }
+
+    /// Obtener unknown unknowns por tipo de error
+    pub fn get_unknown_unknowns_by_error_type(&self, error_type: &str) -> Vec<UnknownUnknownRecord> {
+        let unknowns = self.unknown_unknowns.read().unwrap();
+        unknowns
+            .iter()
+            .filter(|u| u.error_type == error_type)
+            .cloned()
+            .collect()
+    }
+
+    /// Obtener estadísticas de unknown unknowns por dominio
+    pub fn get_unknown_unknowns_stats(&self) -> HashMap<DomainType, usize> {
+        let unknowns = self.unknown_unknowns.read().unwrap();
+        let mut stats = HashMap::new();
+
+        for unknown in unknowns.iter() {
+            *stats.entry(unknown.domain).or_insert(0) += 1;
+        }
+
+        stats
+    }
+
 }
 
 impl Default for PredictionLearningEngine {

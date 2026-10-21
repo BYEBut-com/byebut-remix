@@ -22,7 +22,8 @@
 use crate::modules::blockchain::{
     block::{Block, BlockBuilder},
     consensus_engine::{ImpactProof, ImpactType, ProofOfImpactConsensus, ProofStatus},
-    state_db::{AccountState, BlockRecord, ContractStorage, StateDb},
+    merkle_patricia_trie::MerklePatriciaTrie,
+    state_db::{AccountState, ContractStorage, StateDb},
 };
 use chrono::Utc;
 use hex;
@@ -41,12 +42,14 @@ pub struct GenesisConfig {
     pub chain_id: u32,
     /// Genesis timestamp
     pub timestamp: u64,
-    /// Initial validators
+    /// Initial validators (21 validators for ByeBut Chain L1)
     pub validators: Vec<GenesisValidator>,
     /// Pre-funded accounts
     pub accounts: Vec<GenesisAccount>,
     /// System contracts
     pub contracts: Vec<GenesisContract>,
+    /// Initial $BYE token supply
+    pub initial_supply: u64,
 }
 
 /// Genesis validator configuration
@@ -84,24 +87,33 @@ pub struct GenesisBlock {
 }
 
 impl GenesisBlock {
-    /// Create a new genesis block with default configuration
+    /// Create a new genesis block with default configuration (21 validators)
     pub fn with_default_config() -> Self {
+        let mut validators = Vec::new();
+        for i in 0..21 {
+            validators.push(GenesisValidator {
+                validator_id: format!("validator_byebut_{}", i),
+                public_key: format!("0x{:064x}", i + 1),
+                impact_score: 100.0,
+                stake: 1_000_000,
+            });
+        }
+
+        let mut accounts = Vec::new();
+        // Treasury account
+        accounts.push(GenesisAccount {
+            address: "0x0000000000000000000000000000000000000001".to_string(),
+            balance: "1000000000000000000000000".to_string(), // 1B tokens
+            nonce: 0,
+        });
+
         let config = GenesisConfig {
             chain_id: 1, // ByeBut Chain L1
             timestamp: 0,
-            validators: vec![GenesisValidator {
-                validator_id: "validator_byebut_1".to_string(),
-                public_key: "0x0000000000000000000000000000000000000000000000000000000000000001"
-                    .to_string(),
-                impact_score: 100.0,
-                stake: 1_000_000,
-            }],
-            accounts: vec![GenesisAccount {
-                address: "0x0000000000000000000000000000000000000001".to_string(),
-                balance: "1000000000000000000000000".to_string(), // 1M tokens
-                nonce: 0,
-            }],
+            validators,
+            accounts,
             contracts: vec![],
+            initial_supply: 1_000_000_000_000_000_000, // 1B tokens in smaller units
         };
 
         Self { config }
@@ -112,39 +124,56 @@ impl GenesisBlock {
         Self { config }
     }
 
-    /// Generate the genesis block
+    /// Generate the genesis block with MPT state root
     pub fn generate(&self) -> Result<Block, GenesisError> {
+        // Create MPT trie for initial state
+        let mut trie = MerklePatriciaTrie::new();
+
+        // Insert initial accounts into trie
+        for account in &self.config.accounts {
+            let key = account.address.as_bytes();
+            let value = serde_json::to_vec(account)
+                .map_err(|e| GenesisError::SerializationError(e.to_string()))?;
+            trie.insert(key, value)
+                .map_err(|e| GenesisError::BlockError(e.to_string()))?;
+        }
+
+        // Get state root
+        let state_root = trie.root();
+
         // Create block with builder
-        let block = BlockBuilder::new(0, [0u8; 32], 0).build()?;
+        let block = BlockBuilder::new(0, [0u8; 32], 0)
+            .set_timestamp(0)
+            .set_state_root(state_root)
+            .build()?;
 
         info!(
             chain_id = self.config.chain_id,
             block_hash = hex::encode(&block.header.hash()),
+            state_root = %hex::encode(&state_root),
+            validator_count = self.config.validators.len(),
             "Genesis block generated"
         );
 
         Ok(block)
     }
 
-    /// Deploy genesis state to database
+    /// Deploy genesis state to database with MPT commit
     pub fn deploy_to_db(&self, db: &StateDb, block: &Block) -> Result<(), GenesisError> {
-        // Begin transaction
-        db.begin_transaction()
-            .map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
+        // Create MPT trie for initial state
+        let mut trie = MerklePatriciaTrie::new();
 
-        // Store genesis block
-        let block_record = BlockRecord {
-            block_number: block.header.block_number,
-            block_hash: hex::encode(&block.header.hash()),
-            parent_hash: hex::encode(&block.header.parent_hash),
-            timestamp: block.header.timestamp,
-            validator: self.config.validators[0].validator_id.clone(),
-            impact_score: self.config.validators[0].impact_score,
-            data: serde_json::to_vec(block)
-                .map_err(|e| GenesisError::SerializationError(e.to_string()))?,
-        };
+        // Insert initial accounts into trie
+        for account in &self.config.accounts {
+            let key = account.address.as_bytes();
+            let value = serde_json::to_vec(account)
+                .map_err(|e| GenesisError::SerializationError(e.to_string()))?;
+            trie.insert(key, value)
+                .map_err(|e| GenesisError::BlockError(e.to_string()))?;
+        }
 
-        db.store_block(block_record)
+        // Commit block atomically with MPT verification
+        db.commit_block_atomic(block, &trie)
             .map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
 
         // Store pre-funded accounts
@@ -183,11 +212,7 @@ impl GenesisBlock {
             }
         }
 
-        // Commit transaction
-        db.commit_transaction()
-            .map_err(|e| GenesisError::DatabaseError(e.to_string()))?;
-
-        info!("Genesis state deployed to database");
+        info!("Genesis state deployed to database with MPT commit");
 
         Ok(())
     }

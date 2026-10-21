@@ -328,6 +328,42 @@ router.post('/chat', async (req: Request, res: Response) => {
 });
 
 /**
+ * POST /api/agent/chat-build or /api/v1/agent/chat-build
+ * Chat-Build unified endpoint (Phase 1-5 Unicorn Mode)
+ */
+router.post('/chat-build', async (req: Request, res: Response) => {
+  try {
+    const { message, tier, session_id, app_name, template, generate } = req.body || {};
+
+    if (!message || typeof message !== 'string' || message.trim().length === 0) {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'message string is required and cannot be empty',
+      });
+    }
+
+    const payload = {
+      message: message.trim(),
+      session_id,
+      user_tier: tier || 'consumer',
+      app_name,
+      template: template || 'nextjs',
+      generate: generate !== false,
+    };
+
+    const response = await rustBridge.proxyRequest('POST', '/api/agent/chat-build', payload);
+    return res.status(200).json(response);
+  } catch (error: any) {
+    console.error('Agent chat-build failed:', error);
+    const status = error?.name === 'CircuitBreakerOpenError' ? 503 : 500;
+    return res.status(status).json({
+      error: error instanceof Error ? error.message : 'Error processing agent chat-build',
+      status: 'error',
+    });
+  }
+});
+
+/**
  * GET /api/agent/history or /api/v1/agent/history
  * Retrieve conversation history
  */

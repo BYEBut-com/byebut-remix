@@ -1,5 +1,5 @@
 #![allow(deprecated)]
-use byebut_sidecar::modules::local_ai::{LocalAiClassifier, LocalAiConfig};
+use byebut_sidecar::modules::intelligence_engine::LocalAiClassifier;
 
 fn main() {
     println!("\n=======================================================");
@@ -7,7 +7,7 @@ fn main() {
     println!("   100% Zero-Cloud Egress | Sub-millisecond Latency    ");
     println!("=======================================================\n");
 
-    let classifier = LocalAiClassifier::new(LocalAiConfig::default());
+    let classifier = LocalAiClassifier::new();
 
     let test_cases = vec![
         (

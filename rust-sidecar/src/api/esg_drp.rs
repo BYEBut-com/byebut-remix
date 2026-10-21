@@ -100,7 +100,7 @@ pub async fn generate_esg_report(req: web::Json<EsgReportRequest>) -> impl Respo
         }
         _ => {
             // Consolidated (default)
-            let report = engine.generate_consolidated(&req.organization_id, period, events);
+            let report = engine.generate_consolidated(&req.organization_id, period, events, false, None);
             serde_json::json!({
                 "standard": "Consolidated (GRI+SASB+TCFD)",
                 "esg_score": report.esg_score,
@@ -139,7 +139,7 @@ pub async fn get_esg_demo() -> impl Responder {
     let engine = EsgReportingEngine::new();
     let events = EsgReportingEngine::generate_demo_events(1000, 90); // 1k usuarios, 90 días
     let report =
-        engine.generate_consolidated("byebut-demo-org", ReportPeriod::current_year(), events);
+        engine.generate_consolidated("byebut-demo-org", ReportPeriod::current_year(), events, false, None);
 
     HttpResponse::Ok().json(serde_json::json!({
         "message": "ByeBut ESG Demo Report — Datos sintéticos para demostración",

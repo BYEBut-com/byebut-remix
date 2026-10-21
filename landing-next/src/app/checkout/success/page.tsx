@@ -1,9 +1,12 @@
+'use client';
+
 import Link from 'next/link';
 import { CheckCircle } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import PaymentStatusCard from '@/components/payment/PaymentStatusCard';
 
-export default function SuccessPage() {
+function SuccessContent() {
   const searchParams = useSearchParams();
   const paymentId = searchParams.get('payment_id');
   const preferenceId = searchParams.get('preference_id');
@@ -75,5 +78,13 @@ export default function SuccessPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SuccessPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-green-50 flex items-center justify-center">Cargando...</div>}>
+      <SuccessContent />
+    </Suspense>
   );
 }

@@ -25,7 +25,7 @@
 use crate::error::Result;
 use crate::llm_integration::{AdvancedLLMClient, ChatMessage, GenerationParams, MessageRole};
 use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiEvaluation, RiskSeverity};
-use crate::modules::local_knowledge::{LocalKnowledgeBase, SearchResult};
+use crate::modules::unified_knowledge_engine::{LocalKnowledgeBase, SearchResult};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

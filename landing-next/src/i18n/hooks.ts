@@ -28,8 +28,9 @@ export function useI18nContext() {
     locale,
     t,
     isEnglish: locale === 'en',
-    isSpanish: locale === 'es',
+    isSpanish: locale === 'es' || locale === 'es-UY',
     isPortuguese: locale === 'pt',
+    isUruguay: locale === 'es-UY',
   };
 }
 
@@ -40,6 +41,7 @@ export function getLocaleName(locale: Locale): string {
   const names: Record<Locale, string> = {
     en: 'English',
     es: 'Español',
+    'es-UY': 'Español (Uruguay)',
     pt: 'Português',
   };
   return names[locale];

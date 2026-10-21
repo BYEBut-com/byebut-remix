@@ -1,13 +1,15 @@
 //! Performance Algorithms - GPU, CPU, and RAM optimization
 //!
 //! Implements:
-//! - GPU-accelerated computing (placeholder for wgpu integration)
-//! - CPU optimization with SIMD and parallelism
+//! - GPU-accelerated computing (wgpu not integrated - documented restrictions)
+//! - CPU optimization with rayon parallelism (implemented)
+//! - CPU optimization with SIMD (packed_simd not in dependencies - documented)
 //! - Memory tracking and profiling
 //! - Benchmarking and performance metrics
 
 use super::types::PerformanceMetrics;
 use crate::error::{Result, SidecarError};
+use rayon::prelude::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
@@ -85,7 +87,7 @@ impl Default for MemoryTracker {
 pub struct CpuOptimizer {
     #[allow(dead_code)] // Activado cuando se habilite SIMD (Rust 1.82+)
     use_simd: bool,
-    #[allow(dead_code)] // Activado cuando se agregue rayon al Cargo.toml
+    #[allow(dead_code)] // Campo de configuración para paralelismo futuro
     parallel: bool,
 }
 
@@ -97,25 +99,29 @@ impl CpuOptimizer {
         }
     }
 
-    /// Parallel vector addition (placeholder for rayon integration)
+    /// Parallel vector addition using rayon
     pub fn parallel_add(&self, a: &[f64], b: &[f64]) -> Vec<f64> {
         if a.len() != b.len() {
             return vec![];
         }
 
-        // For now, simple sequential implementation
-        // Will be enhanced with rayon for actual parallelism
-        a.iter().zip(b.iter()).map(|(x, y)| x + y).collect()
+        // Use rayon for parallel iteration
+        a.par_iter().zip(b.par_iter()).map(|(x, y)| x + y).collect()
     }
 
-    /// SIMD vector multiplication (placeholder for packed_simd integration)
+    /// SIMD vector multiplication (sequential - packed_simd not available)
+    ///
+    /// RESTRICCIÓN: packed_simd no está en Cargo.toml (solo en comentario línea 144).
+    /// Para habilitar SIMD real, agregar packed_simd a dependencias y reemplazar con:
+    /// use packed_simd::*;
+    /// let chunks = a.chunks(4);
+    /// // Implementación SIMD con f64x4
     pub fn simd_multiply(&self, a: &[f64], b: &[f64]) -> Vec<f64> {
         if a.len() != b.len() {
             return vec![];
         }
 
-        // For now, simple sequential implementation
-        // Will be enhanced with packed_simd for actual SIMD
+        // Sequential implementation - packed_simd crate not in dependencies
         a.iter().zip(b.iter()).map(|(x, y)| x * y).collect()
     }
 
@@ -145,7 +151,13 @@ impl Default for CpuOptimizer {
     }
 }
 
-/// GPU-accelerated computing (placeholder for wgpu integration)
+/// GPU-accelerated computing (wgpu not integrated yet)
+///
+/// RESTRICCIÓN: wgpu no está en Cargo.toml (solo en comentario línea 144).
+/// Para habilitar GPU real, agregar wgpu a dependencias y:
+/// 1. Inicializar Instance y Adapter en new()
+/// 2. Crear compute pipeline para matrix multiplication
+/// 3. Crear compute pipeline para FFT
 pub struct GpuAccelerator {
     available: bool,
 }
@@ -164,7 +176,10 @@ impl GpuAccelerator {
         self.available
     }
 
-    /// GPU-accelerated matrix multiplication (placeholder)
+    /// GPU-accelerated matrix multiplication (wgpu not integrated)
+    ///
+    /// RESTRICCIÓN: wgpu no está en Cargo.toml.
+    /// Para implementar: crear compute shader con wgsl, buffers y dispatch.
     pub fn gpu_matrix_multiply(
         &self,
         _a: &[f64],
@@ -173,21 +188,31 @@ impl GpuAccelerator {
         cols: usize,
     ) -> Result<Vec<f64>> {
         if !self.available {
-            return Err(SidecarError::internal("GPU not available"));
+            return Err(SidecarError::internal("GPU not available - wgpu not in dependencies"));
         }
 
         // Placeholder for actual GPU implementation with wgpu
-        // For now, fallback to CPU
+        // When wgpu is added:
+        // 1. Create device and queue
+        // 2. Create compute shader for matrix mul
+        // 3. Upload buffers, dispatch, read back
         Ok(vec![0.0; rows * cols])
     }
 
-    /// GPU-accelerated FFT (placeholder)
+    /// GPU-accelerated FFT (wgpu not integrated)
+    ///
+    /// RESTRICCIÓN: wgpu no está en Cargo.toml.
+    /// Para implementar: usar compute shader con Cooley-Tukey algorithm en GPU.
     pub fn gpu_fft(&self, data: &[f64]) -> Result<Vec<f64>> {
         if !self.available {
-            return Err(SidecarError::internal("GPU not available"));
+            return Err(SidecarError::internal("GPU not available - wgpu not in dependencies"));
         }
 
         // Placeholder for actual GPU implementation
+        // When wgpu is added:
+        // 1. Create compute shader for FFT (Cooley-Tukey parallel)
+        // 2. Handle bit-reversal permutation
+        // 3. Execute butterfly operations in parallel
         Ok(vec![0.0; data.len()])
     }
 }

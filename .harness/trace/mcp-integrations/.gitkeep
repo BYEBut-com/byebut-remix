@@ -1,0 +1,16 @@
+# MCP Integration Logs
+
+Formato para nuevas integraciones MCP:
+
+## YYYY-MM-DD-server-name
+
+**Server**: [nombre del servidor MCP]
+**Riesgo evaluado**: [score 0-10, cálculo según Sección 21]
+**Acción tomada**: [autonomía total | propuesta rápida | pregunta obligatoria]
+**Decision log**: [path a .harness/trace/decisions/]
+**Estado**: [ACTIVA | DESACTIVADA]
+**Tools disponibles**: [lista]
+
+---
+
+_Última actualización: 2026-10-19_

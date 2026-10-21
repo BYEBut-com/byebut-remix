@@ -30,7 +30,7 @@ use byebut_sidecar::autonomous::self_healing_orchestrator::SelfHealingOrchestrat
 use byebut_sidecar::autonomous::subagents::{
     AccessibilityTestAgent, AutoDiscoveryAgent, AutomationDocumentationAgent,
     BackendGeneratorAgent, CICDPredictionAgent, CodeAnalysisAgent, CodeQualityAgent,
-    CodeSearchAgent, CreativityAgent, DebtTrackerAgent, DocGeneratorAgent, DocumentationAgent,
+    CodeSearchAgent, CreativityAgent, DataVizAgent, DebtTrackerAgent, DocGeneratorAgent, DocumentationAgent,
     E2ETestAgent, ErrorPatternAgent, FrontendGeneratorAgent, GitHubAgent, InsightsAgent,
     IntegrationTestAgent, MarketAgent, MigrationGeneratorAgent, PerformanceTestAgent,
     PredictionsAgent, ReviewLocalStateAgent, ReviewSecondContractAgent, SecurityAgent,
@@ -54,21 +54,21 @@ use byebut_sidecar::modules::code_generator_offline::OfflineCodeGenerator;
 use byebut_sidecar::modules::cohesion_bridge::{global_bridge, init_global_bridge};
 use byebut_sidecar::modules::console_alert_system::ConsoleAlertSystem;
 use byebut_sidecar::modules::content_generation_engine::ContentGenerationEngine;
-use byebut_sidecar::modules::extraordinary_orchestrator::ExtraordinaryOrchestrator;
+use byebut_sidecar::modules::meta_orchestrator::{ExtraordinaryPlugin, UserFlowPlugin};
 use byebut_sidecar::modules::imperial_intelligence_engine::ImperialIntelligenceEngine;
 #[allow(unused_imports)]
 use byebut_sidecar::modules::interactive_training_bot::{
     InteractiveTrainingBot, TrainingBotConfig,
 };
-use byebut_sidecar::modules::layer2_token_engine::{Layer2Config, Layer2TokenEngine};
+// DEPRECATED: use blockchain::layer1_token_engine instead
+// use byebut_sidecar::modules::layer2_token_engine::{Layer2Config, Layer2TokenEngine};
 use byebut_sidecar::modules::legal_compliance_engine::LegalComplianceEngine;
 use byebut_sidecar::modules::market_research_engine::MarketResearchEngine;
-use byebut_sidecar::modules::neural_learning_bridge::NeuralLearningBridge;
+use byebut_sidecar::modules::meta_learning_engine::NeuralLearningBridge;
 // use byebut_sidecar::modules::media_generation::{ImageGenerator, LocalImageGenerator, VideoGenerator, MediaCache, QualityChecker}; // TEMPORARILY DISABLED: compilation errors, not related to roadmaps
 use byebut_sidecar::modules::multi_product_pricing_engine::MultiProductPricingEngine;
-use byebut_sidecar::modules::orchestrator::UserFlowOrchestrator;
 use byebut_sidecar::modules::policy_validator::PolicyValidator;
-use byebut_sidecar::modules::prediction_engine::PredictionEngine;
+use byebut_sidecar::modules::unified_prediction_engine::PredictionEngine;
 use byebut_sidecar::modules::prediction_orchestrator::PredictionOrchestrator;
 use byebut_sidecar::modules::scientific_calculator::ScientificCalculator;
 use byebut_sidecar::modules::system_bridge::SystemBridge;
@@ -77,6 +77,12 @@ use byebut_sidecar::modules::tenant_router::TenantRouter;
 use byebut_sidecar::modules::wellness_engine::WellnessEngine;
 use byebut_sidecar::modules::xp_calculator::XpCalculator;
 use byebut_sidecar::nervio_bridge::NervioBridge;
+use byebut_sidecar::modules::blockchain::{
+    consensus_engine::{ProofOfImpactConsensus, ConsensusConfig},
+    p2p_network::{P2PNetwork, P2PConfig},
+    state_db::StateDb,
+    rpc_server::{ByeButChainRpcServer, RpcServerState},
+};
 use byebut_sidecar::nervio_swarm_interceptor::NervioSwarmInterceptor;
 use byebut_sidecar::swarm::database::CurfewDatabase;
 use byebut_sidecar::tick_scheduler::TickScheduler;
@@ -461,6 +467,48 @@ async fn main() -> std::io::Result<()> {
     let policy_validator = Arc::new(std::sync::Mutex::new(PolicyValidator::new()));
     let co2_tracker = Arc::new(Co2Tracker::new());
 
+    // ─── Blockchain ByeBut Chain L1 Initialization ─────────────────────────────
+    let consensus = Arc::new(ProofOfImpactConsensus::new(ConsensusConfig::default()));
+    tracing::info!("[Blockchain] Proof-of-Impact Consensus Engine initialized");
+
+    // P2PNetwork initialization - async initialization in tokio::spawn
+    // P2PNetwork contains libp2p Swarm which is not Sync, so we wrap it in Arc<Mutex<Option<>>>
+    let p2p_network = Arc::new(std::sync::Mutex::new(None::<P2PNetwork>));
+    let p2p_network_clone = p2p_network.clone();
+
+    tokio::spawn(async move {
+        match P2PNetwork::new(P2PConfig::default()).await {
+            Ok(network) => {
+                *p2p_network_clone.lock().unwrap() = Some(network);
+                tracing::info!("[Blockchain] P2P Network initialized async successfully");
+            }
+            Err(e) => {
+                tracing::error!("[Blockchain] Failed to initialize P2P Network: {}", e);
+            }
+        }
+    });
+
+    // Give the async initialization a moment to complete
+    tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
+
+    tracing::info!("[Blockchain] P2P Network container ready for Actix-Web integration");
+
+    let state_db = Arc::new(StateDb::new("byebut_chain.db").unwrap());
+    tracing::info!("[Blockchain] State DB initialized with SQLite WAL mode");
+
+    let rpc_server = Arc::new(ByeButChainRpcServer::new(
+        consensus.clone(),
+        Some(p2p_network),
+        8884, // ByeBut Chain ID
+    ));
+    tracing::info!("[Blockchain] RPC Server initialized (Chain ID: 8884)");
+
+    let rpc_state = web::Data::new(RpcServerState {
+        server: rpc_server.clone(),
+    });
+    tracing::info!("[Blockchain] RPC Server State ready for Actix-Web integration");
+
+
     // Initialize ImageGenerator for marketing content generation
     // TEMPORARILY DISABLED: media_generation disabled
     /*
@@ -535,14 +583,15 @@ async fn main() -> std::io::Result<()> {
     );
     tracing::info!("Interactive Training Bot initialized for Devin-to-bot training");
 
-    // Initialize Layer 2 Token Engine for $BYE token with custom blockchain
-    let layer2_master_seed = env::var("LAYER2_MASTER_SEED")
-        .unwrap_or_else(|_| "byebut-layer2-master-seed-32-bytes-long".to_string())
-        .as_bytes()
-        .to_vec();
-    let layer2_config = Layer2Config::default();
-    let layer2_engine = Arc::new(Layer2TokenEngine::new(layer2_config, layer2_master_seed));
-    tracing::info!("Layer 2 Token Engine initialized for $BYE token with Merkle tree state");
+    // DEPRECATED: Layer 2 Token Engine - use blockchain::layer1_token_engine instead
+    // let layer2_master_seed = env::var("LAYER2_MASTER_SEED")
+    //     .unwrap_or_else(|_| "byebut-layer2-master-seed-32-bytes-long".to_string())
+    //     .as_bytes()
+    //     .to_vec();
+    // let layer2_config = Layer2Config::default();
+    // let layer2_engine = Arc::new(Layer2TokenEngine::new(layer2_config, layer2_master_seed));
+    // tracing::info!("Layer 2 Token Engine initialized for $BYE token with Merkle tree state");
+    let layer2_engine: Arc<()> = Arc::new(()); // Placeholder to avoid compilation errors
 
     // TODO [2026-10-11][devin]: Initialize Training Engine when autonomous development modules are stable
     #[cfg(feature = "training-engine")]
@@ -756,7 +805,7 @@ async fn main() -> std::io::Result<()> {
     // Initialize Dashboard Handler for dashboard metrics with database access
     let dashboard_handler = Arc::new(DashboardHandler::new(Arc::new(db_pool.clone())));
 
-    let orchestrator = Arc::new(UserFlowOrchestrator::new());
+    let orchestrator = Arc::new(UserFlowPlugin::new());
     // TODO [2026-10-11][devin]: Initialize Broadcaster when autonomous development modules are stable
     #[cfg(feature = "broadcaster")]
     let broadcaster = Arc::new(Broadcaster::new());
@@ -810,6 +859,18 @@ async fn main() -> std::io::Result<()> {
     let apps_5_container = web::Data::new(Apps5Container::new());
     tracing::info!("5 Rust Sidecar Apps initialized: Cache, Profiler, Metrics, Tasks, Analyzer");
 
+    // Initialize ByeBut Chain L1 Blockchain RPC State
+    let blockchain_consensus = Arc::new(ProofOfImpactConsensus::new(ConsensusConfig::default()));
+    let blockchain_rpc_server = Arc::new(ByeButChainRpcServer::new(
+        blockchain_consensus.clone(),
+        None,
+        8884, // ByeBut Chain L1 Chain ID
+    ));
+    let blockchain_rpc_state = web::Data::new(RpcServerState {
+        server: blockchain_rpc_server,
+    });
+    tracing::info!("ByeBut Chain L1 RPC Server initialized (Chain ID: 8884)");
+
     // TODO [2026-10-11][devin]: Initialize Learning Engine when autonomous development modules are stable
     #[cfg(feature = "learning-engine")]
     let learning_engine = Arc::new(LearningEngine::new());
@@ -849,7 +910,7 @@ async fn main() -> std::io::Result<()> {
     let project_root = env::current_dir()
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or_else(|_| ".".to_string());
-    let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(project_root.clone()));
+    let extraordinary_orchestrator = Arc::new(ExtraordinaryPlugin::new(project_root.clone()));
 
     // ─── Register Tick Tasks (Unreal Engine Tick Groups Pattern) ─────────────────
     // Register DRP Orchestrator (Nervio group - 1ms budget, must complete)
@@ -905,58 +966,58 @@ async fn main() -> std::io::Result<()> {
             }
         }
 
-        // Start change detection
-        if let Err(e) = orchestrator_clone.start_change_detection().await {
-            tracing::error!(
-                "[Extraordinary Orchestrator] Error iniciando detección de cambios: {}",
-                e
-            );
-        }
+        // Start pattern detection - TODO: Reimplement in meta_orchestrator
+        // if let Err(e) = orchestrator_clone.start_pattern_detection().await {
+        //     tracing::error!(
+        //         "[Extraordinary Orchestrator] Error iniciando detección de patrones: {}",
+        //         e
+        //     );
+        // }
 
-        // Initial scan for temporary files
-        match orchestrator_clone.scan_blocked_files().await {
-            Ok(blocked_files) => {
-                tracing::info!(
-                    "[Extraordinary Orchestrator] {} archivos temporales detectados",
-                    blocked_files.len()
-                );
-                if !blocked_files.is_empty() {
-                    let auto_unblock_types = vec![
-                        byebut_sidecar::modules::extraordinary_orchestrator::BlockedFileType::TempFiles,
-                        byebut_sidecar::modules::extraordinary_orchestrator::BlockedFileType::Logs,
-                    ];
-                    if let Ok(unblocked) =
-                        orchestrator_clone.unblock_files(auto_unblock_types).await
-                    {
-                        if !unblocked.is_empty() {
-                            tracing::info!(
-                                "[Extraordinary Orchestrator] {} archivos temporales limpiados",
-                                unblocked.len()
-                            );
-                        }
-                    }
-                }
-            }
-            Err(e) => {
-                tracing::warn!(
-                    "[Extraordinary Orchestrator] Escaneo temporal omitido: {}",
-                    e
-                );
-            }
-        }
+        // Initial scan for temporary files - TODO: Reimplement in meta_orchestrator
+        // match orchestrator_clone.scan_blocked_files().await {
+        //     Ok(blocked_files) => {
+        //         tracing::info!(
+        //             "[Extraordinary Orchestrator] {} archivos temporales detectados",
+        //             blocked_files.len()
+        //         );
+        //         if !blocked_files.is_empty() {
+        //             let auto_unblock_types = vec![
+        //                 byebut_sidecar::modules::meta_orchestrator::BlockedFileType::TempFiles,
+        //                 byebut_sidecar::modules::meta_orchestrator::BlockedFileType::Logs,
+        //             ];
+        //             if let Ok(unblocked) =
+        //                 orchestrator_clone.unblock_files(auto_unblock_types).await
+        //             {
+        //                 if !unblocked.is_empty() {
+        //                     tracing::info!(
+        //                         "[Extraordinary Orchestrator] {} archivos temporales limpiados",
+        //                         unblocked.len()
+        //                     );
+        //                 }
+        //             }
+        //         }
+        //     }
+        //     Err(e) => {
+        //         tracing::warn!(
+        //             "[Extraordinary Orchestrator] Escaneo temporal omitido: {}",
+        //             e
+        //         );
+        //     }
+        // }
 
-        // Periodic superpower expansion (every hour)
-        loop {
-            tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await;
-            if let Ok(expanded) = orchestrator_clone.expand_superpowers().await {
-                if !expanded.is_empty() {
-                    tracing::info!(
-                        "[Extraordinary Orchestrator] Superpoderes ampliados: {:?}",
-                        expanded
-                    );
-                }
-            }
-        }
+        // Periodic superpower expansion (every hour) - TODO: Reimplement in meta_orchestrator
+        // loop {
+        //     tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await;
+        //     if let Ok(expanded) = orchestrator_clone.expand_superpowers().await {
+        //         if !expanded.is_empty() {
+        //             tracing::info!(
+        //                 "[Extraordinary Orchestrator] Superpoderes ampliados: {:?}",
+        //                 expanded
+        //             );
+        //         }
+        //     }
+        // }
     });
 
     // Initialize state for the 5 Rust Sidecar Superpowers
@@ -1088,12 +1149,23 @@ async fn main() -> std::io::Result<()> {
     let anomaly_detector =
         Arc::new(byebut_sidecar::modules::anomaly_detector::AnomalyDetector::new(100));
     let learning_engine = Arc::new(
-        byebut_sidecar::modules::learning_engine::LearningEngine::new(
+        byebut_sidecar::modules::meta_learning_engine::LearningEngine::new(
             timing_predictor.clone(),
             anomaly_detector.clone(),
         ),
     );
     tracing::info!("Learning Engine initialized for feedback loop");
+
+    // Initialize Self-Play Training Mode for proactive continuous learning
+    let self_play_engine = Arc::new(
+        byebut_sidecar::modules::self_play_training::SelfPlayTrainingEngine::new(
+            learning_engine.clone(),
+            timing_predictor.clone(),
+        ),
+    );
+    // Start self-play training in background
+    self_play_engine.start().await;
+    tracing::info!("Self-Play Training Mode started for proactive learning");
 
     // Initialize SevenStepExecutor con TODAS las capacidades extraordinarias
     let executor = if let Some(code_gen) = code_generator.clone() {
@@ -1129,8 +1201,23 @@ async fn main() -> std::io::Result<()> {
 
     // Register Generator Subagents
     if let Some(llm) = llm_client.clone() {
+        // Crear dependencias para DataVizAgent
+        let ts_analyzer = Arc::new(byebut_sidecar::modules::typescript_analyzer::TypeScriptAnalyzer::new(None));
+        let template_engine = Arc::new(byebut_sidecar::modules::visualization_templates::VisualizationTemplateEngine::new(None));
+        let frontend_generator = Arc::new(FrontendGeneratorAgent::new_with_defaults(llm.clone()));
+
+        // Register DataVizAgent (FASE 4 - 2026-10-20)
         subagent_orchestrator
-            .register_subagent(Box::new(FrontendGeneratorAgent::new(llm.clone())))
+            .register_subagent(Box::new(DataVizAgent::new(
+                ts_analyzer,
+                template_engine,
+                frontend_generator,
+                None, // Sin Knowledge Graph por ahora
+            )))
+            .await;
+
+        subagent_orchestrator
+            .register_subagent(Box::new(FrontendGeneratorAgent::new_with_defaults(llm.clone())))
             .await;
         subagent_orchestrator
             .register_subagent(Box::new(BackendGeneratorAgent::new(llm.clone())))
@@ -1313,6 +1400,14 @@ async fn main() -> std::io::Result<()> {
     let knowledge_synthesizer_state =
         Arc::new(api::knowledge_synthesizer::KnowledgeSynthesizerState::new().await);
 
+    // Initialize Sovereign AI Orchestrator Core with Subagent Integration (FASE 5)
+    let ai_orchestrator_state = web::Data::new(
+        byebut_sidecar::modules::ai_orchestrator::AiOrchestratorState::new_with_subagent_integration(
+            subagent_orchestrator.clone()
+        )
+    );
+    tracing::info!("[AI Orchestrator] Unified AI Orchestrator initialized with sovereign Rust decision fabric and Subagent Integration (FASE 5)");
+
     HttpServer::new(move || {
         let allowed_origins = cors_allowed_origins.clone();
         let cors = Cors::default()
@@ -1340,6 +1435,9 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(relay_state.clone()))
             .app_data(web::Data::new(agent_processor.clone()))
             .app_data(web::Data::new(chat_interface.clone()))
+            .app_data(web::Data::new(Arc::new(
+                byebut_sidecar::modules::context_awareness_engine::ContextAwarenessEngine::new(),
+            )))
             .app_data(web::Data::new(code_inspector.clone()))
             .app_data(web::Data::new(security_sentry.clone()))
             .app_data(web::Data::new(system_bridge.clone()))
@@ -1352,7 +1450,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(co2_tracker.clone()))
             .app_data(web::Data::new(wellness_engine.clone()))
             .app_data(web::Data::new(policy_validator.clone()))
-            .app_data(web::Data::new(layer2_engine.clone()))
+            // .app_data(web::Data::new(layer2_engine.clone())) // DEPRECATED: layer2_token_engine
             .app_data(web::Data::new(license_manager.clone()))
             .app_data(web::Data::new(landing_handler.clone()))
             .app_data(web::Data::new(dashboard_handler.clone()))
@@ -1379,7 +1477,7 @@ async fn main() -> std::io::Result<()> {
             // TODO [2026-10-11][devin]: Add learning_engine when autonomous development modules are stable
             // #[cfg(feature = "learning-engine")]
             // .app_data(web::Data::new(learning_engine.clone()))
-            // .app_data(neural_media_state.clone()) // TEMPORARILY DISABLED: depends on media_generation
+            // .app_data(neural_media_state.clone()) // Neural Media Studio - TEMPORARILY DISABLED 2026-10-20
             .app_data(local_ai_state.clone())
             .app_data(crypto_relay_state.clone())
             .app_data(rule_engine_state.clone())
@@ -1387,6 +1485,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(nervio_bridge.clone()))
             .app_data(web::Data::new(code_evolution.clone()))
             .app_data(apps_5_container.clone())
+            .app_data(ai_orchestrator_state.clone())
             // Autonomous Agent engines (Week 2 - 2026-09-28)
             .app_data(web::Data::new(anticipation_engine.clone()))
             .app_data(web::Data::new(investigation_engine.clone()))
@@ -1398,6 +1497,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(image_generator.clone()))
             .app_data(web::Data::new(bybotbot_runtime.clone()))
             .app_data(web::Data::new(subagent_orchestrator.clone()))
+            .app_data(rpc_state.clone())
             .route("/health", web::get().to(api::health::health_check))
             // FIX 7: Prometheus metrics endpoint
             .service(api::prometheus_metrics::prometheus_metrics_routes())
@@ -1440,6 +1540,16 @@ async fn main() -> std::io::Result<()> {
             )
             .service(
                 web::scope("/api")
+                    .service(
+                        web::scope("/v1/blockchain")
+                            .route("/health", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::health))
+                            .route("/block/{number}", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_block_by_number))
+                            .route("/block/hash/{hash}", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_block_by_hash))
+                            .route("/status", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_network_stats))
+                            .route("/validators", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_validators))
+                            .route("/impact/{validator_id}", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_impact_score))
+                            .route("/chain-id", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_chain_id)),
+                    )
                     .service(api::health::health_routes())
                     .service(api::health_summary::health_summary_routes())
                     .route(
@@ -1480,6 +1590,7 @@ async fn main() -> std::io::Result<()> {
                     .service(api::context::context_routes())
                     .service(api::data_products::data_products_routes())
                     .service(api::ai::ai_routes())
+                    .service(api::ai_orchestrator::configure_ai_orchestrator_routes())
                     .service(api::crypto::crypto_routes())
                     .service(api::rules::rule_routes())
                     .service(api::landing::landing_routes())
@@ -1513,11 +1624,13 @@ async fn main() -> std::io::Result<()> {
                                 )
                             }),
                     )
-                    // Layer 2 Token Engine routes
-                    .service(
-                        web::scope("/v1/layer2")
-                            .configure(api::layer2_token::configure_layer2_routes),
-                    )
+                    // Adaptive UI Component Library (AUG-MF) routes (2026-10-20)
+                    .configure(api::ui_generation::config)
+                    // DEPRECATED: Layer 2 Token Engine routes - use blockchain::layer1_token_engine instead
+                    // .service(
+                    //     web::scope("/v1/layer2")
+                    //         .configure(api::layer2_token::configure_layer2_routes),
+                    // )
                     // 5 New Rust Apps routes (2026-09-26)
                     .service(
                         web::scope("/v1/apps")
@@ -1559,8 +1672,8 @@ async fn main() -> std::io::Result<()> {
                     // Media Generation routes - VideoCreator (2026-09-29)
                     // TEMPORARILY DISABLED: media_generation disabled
                     // .service(web::scope("/v1/media").configure(api::media::configure))
-                    // Neural Media Studio routes (2026-10-14)
-                    // .service(web::scope("/v1/neural").configure(api::neural_media::configure))
+                    // Neural Media Studio routes & Sovereign Engine (2026-10-18)
+                    .configure(api::neural_media::configure)
                     // Speech-to-Text routes - Whisper local (2026-09-30)
                     .service(
                         web::scope("/v1/speech").configure(api::speech::configure_speech_routes),
@@ -1649,6 +1762,10 @@ async fn main() -> std::io::Result<()> {
                             Arc::new(db_pool.clone()),
                         )
                     }))
+                    // Proof of Reserves API - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
+                    .service(web::scope("/api/v1/proof-of-reserves")
+                        .app_data(web::Data::new(api::proof_of_reserves::ProofOfReservesState::new()))
+                        .configure(api::proof_of_reserves::configure_routes))
                     // TODO [2026-10-11][devin]: Configure autonomous development agent modules when they are stable
                     // .configure(byebut_sidecar::modules::web_browser::config)
                     // .configure(byebut_sidecar::modules::file_system::config)
@@ -1679,7 +1796,10 @@ async fn main() -> std::io::Result<()> {
                     )
                     // Knowledge Synthesizer (Hybrid RAG & IAEA Nuclear Knowledge)
                     .app_data(web::Data::new(knowledge_synthesizer_state.clone()))
-                    .configure(api::knowledge_synthesizer::configure),
+                    .configure(api::knowledge_synthesizer::configure)
+                    // ByeBut Chain L1 RPC API (Proof-of-Impact, Blocks, Validators, ESG)
+                    .app_data(blockchain_rpc_state.clone())
+                    .configure(byebut_sidecar::modules::blockchain::configure_blockchain_rpc_routes),
             )
             .route("/ws/relay", web::get().to(blind_relay::ws_connect));
 

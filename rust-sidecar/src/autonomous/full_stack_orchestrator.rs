@@ -26,7 +26,6 @@ use crate::autonomous::subagents::{
     AutoDiscoveryAgent, BackendGeneratorAgent, DebtTrackerAgent, FrontendGeneratorAgent, Subagent,
     SubagentOrchestrator, SubagentResult, Task, TestGeneratorAgent,
 };
-use crate::autonomous::DebtAwareGeneratorAgent;
 use crate::llm_integration::AdvancedLLMClient;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -315,9 +314,7 @@ impl FullStackOrchestrator {
                 let (frontend_result, _backend_result) = tokio::join!(
                     async {
                         if let Some(llm) = &llm_client {
-                            let base_agent = FrontendGeneratorAgent::new(llm.clone());
-                            // Loop 3: Debt-Aware Generation wrapper (threshold = 5)
-                            let agent = DebtAwareGeneratorAgent::new(Box::new(base_agent), 5);
+                            let agent = FrontendGeneratorAgent::new_with_defaults(llm.clone());
                             let task = Task::new(
                                 "Generate frontend",
                                 serde_json::json!({
@@ -338,9 +335,7 @@ impl FullStackOrchestrator {
                     },
                     async {
                         if let Some(llm) = &llm_client {
-                            let base_agent = BackendGeneratorAgent::new(llm.clone());
-                            // Loop 3: Debt-Aware Generation wrapper (threshold = 3)
-                            let agent = DebtAwareGeneratorAgent::new(Box::new(base_agent), 3);
+                            let agent = BackendGeneratorAgent::new(llm.clone());
                             let task = Task::new(
                                 "Generate backend",
                                 serde_json::json!({

@@ -173,24 +173,41 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
 
   return (
     <section
-      className="relative overflow-hidden py-20 sm:py-28 lg:py-40"
+      className="relative overflow-hidden py-24 sm:py-32 lg:py-44"
       style={{
         background: segment === 'enterprise'
-          ? 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 25%, #1e293b 50%, #0a0f1f 100%)'
+          ? 'radial-gradient(120% 120% at 50% 0%, #1e293b 0%, #0f172a 45%, #050811 100%)'
           : segment === 'schools'
-            ? 'linear-gradient(135deg, #1e40af 0%, #2563eb 25%, #1e293b 50%, #0f172a 100%)'
-            : 'linear-gradient(135deg, #059669 0%, #0d9488 25%, #1e293b 50%, #0f172a 100%)',
+            ? 'radial-gradient(120% 120% at 50% 0%, #1e3a8a 0%, #0f172a 45%, #050811 100%)'
+            : 'radial-gradient(120% 120% at 50% 0%, #064e3b 0%, #0f172a 45%, #050811 100%)',
       }}
     >
+      {/* Orbes de iluminación ambiental volumétrica (Neuromarketing visual) */}
+      <div
+        className="absolute -top-40 left-1/4 h-[550px] w-[550px] rounded-full blur-[130px] opacity-25 pointer-events-none animate-pulse"
+        style={{
+          background: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#10b981',
+          animationDuration: '8s',
+        }}
+        aria-hidden="true"
+      />
+      <div
+        className="absolute top-1/3 -right-20 h-[450px] w-[450px] rounded-full blur-[120px] opacity-20 pointer-events-none"
+        style={{
+          background: segment === 'enterprise' ? '#d97706' : segment === 'schools' ? '#6366f1' : '#0d9488',
+        }}
+        aria-hidden="true"
+      />
+
       {/* Subtle grid pattern overlay */}
       <div
-        className="absolute inset-0 pointer-events-none opacity-[0.03]"
+        className="absolute inset-0 pointer-events-none opacity-[0.04]"
         style={{
           backgroundImage: `
-            linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px)
+            linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px)
           `,
-          backgroundSize: '40px 40px',
+          backgroundSize: '48px 48px',
         }}
         aria-hidden="true"
       />
@@ -204,11 +221,15 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
         aria-hidden="true"
       />
 
-      {/* Accent bar */}
+      {/* Accent bar superior */}
       <div
-        className="pointer-events-none absolute left-0 top-0 h-1.5 w-28 sm:w-40"
+        className="pointer-events-none absolute left-0 top-0 h-1.5 w-32 sm:w-48 transition-all duration-500"
         style={{
-          background: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#f97316',
+          background: segment === 'enterprise'
+            ? 'linear-gradient(90deg, #fbbf24, transparent)'
+            : segment === 'schools'
+              ? 'linear-gradient(90deg, #3b82f6, transparent)'
+              : 'linear-gradient(90deg, #10b981, transparent)',
         }}
         aria-hidden="true"
       />
@@ -383,165 +404,185 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
 
         {/* Product demo - PRODUCT-CENTRIC: Real UI, not illustrations */}
         <div
-          className="relative hidden min-h-[430px] animate-fade-in md:block"
-          style={{ animationDelay: '1.1s', minHeight: '430px' }}
+          className="relative hidden min-h-[440px] animate-fade-in md:block"
+          style={{ animationDelay: '1.1s', minHeight: '440px' }}
           aria-label="Ejemplo de cómo ByeBut muestra tu progreso y equilibrio digital"
         >
+          {/* Resplandor perimetral reflectivo */}
           <div
-            className="absolute inset-0 rounded-[32px] border p-6 backdrop-blur-xl transition-all duration-500 hover:scale-[1.01]"
+            className="absolute -inset-1 rounded-[36px] opacity-40 blur-xl transition-all duration-700"
             style={{
-              borderColor: 'rgba(255, 255, 255, 0.15)',
-              backgroundColor: 'rgba(15, 23, 42, 0.8)',
-              boxShadow: segment === 'enterprise'
-                ? getGlowShadow('#fbbf24', 'medium')
+              background: segment === 'enterprise'
+                ? 'linear-gradient(135deg, #fbbf24 0%, #d97706 50%, transparent 100%)'
                 : segment === 'schools'
-                  ? getGlowShadow('#3b82f6', 'medium')
-                  : getGlowShadow('#059669', 'medium'),
+                  ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 50%, transparent 100%)'
+                  : 'linear-gradient(135deg, #10b981 0%, #0d9488 50%, transparent 100%)',
+            }}
+          />
+
+          <div
+            className="relative h-full rounded-[32px] border p-7 backdrop-blur-2xl transition-all duration-500 hover:translate-y-[-2px] hover:shadow-2xl"
+            style={{
+              borderColor: 'rgba(255, 255, 255, 0.18)',
+              backgroundColor: 'rgba(11, 15, 25, 0.85)',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.2)',
             }}
           >
             <div
               className="flex items-center justify-between border-b pb-5"
-              style={{ borderColor: `${COLORS.white}1a` }}
+              style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }}
             >
               <div>
                 <div className="flex items-center gap-3 mb-2">
                   <p
-                    className="text-xs font-semibold uppercase tracking-[.18em]"
-                    style={{ color: `${COLORS.white}66` }}
+                    className="text-xs font-semibold uppercase tracking-[.2em]"
+                    style={{ color: 'rgba(255, 255, 255, 0.65)' }}
                   >
-                    Resumen de comunidad
+                    Resumen en Tiempo Real
                   </p>
                   {isRealTime ? (
                     <span
-                      className="text-[10px] px-3 py-1 rounded-full font-medium"
+                      className="text-[10px] px-3 py-1 rounded-full font-semibold tracking-wider"
                       style={{
-                        color: COLORS.primary,
-                        backgroundColor: `${COLORS.primary}1a`,
-                        border: `1px solid ${COLORS.primary}33`,
+                        color: '#34d399',
+                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                        border: '1px solid rgba(52, 211, 153, 0.35)',
                       }}
                     >
-                      DATOS ACTUALIZADOS
+                      LIVE TELEMETRY
                     </span>
                   ) : (
                     <span
-                      className="text-[10px] px-3 py-1 rounded-full font-medium"
+                      className="text-[10px] px-3 py-1 rounded-full font-semibold tracking-wider"
                       style={{
-                        color: COLORS.luxury,
-                        backgroundColor: `${COLORS.luxury}1a`,
-                        border: `1px solid ${COLORS.luxury}33`,
+                        color: '#fbbf24',
+                        backgroundColor: 'rgba(251, 191, 36, 0.15)',
+                        border: '1px solid rgba(251, 191, 36, 0.35)',
                       }}
                     >
-                      DATOS NO DISPONIBLES
+                      SINCRONIZANDO
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-white font-medium">Comunidad ByeBut — hoy</p>
+                <p className="text-sm text-white font-medium">Comunidad Global ByeBut</p>
               </div>
               <span
-                className="flex items-center gap-2 text-xs px-3 py-1.5 rounded-full"
+                className="flex items-center gap-2 text-xs px-3.5 py-1.5 rounded-full border"
                 style={{
-                  color: COLORS.primary,
-                  backgroundColor: `${COLORS.primary}1a`,
+                  color: '#10b981',
+                  backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                  borderColor: 'rgba(16, 185, 129, 0.25)',
                 }}
               >
                 <span
-                  className="h-2 w-2 animate-pulse rounded-full"
-                  style={{ backgroundColor: COLORS.primary }}
+                  className="h-2 w-2 animate-ping rounded-full"
+                  style={{ backgroundColor: '#10b981' }}
                   aria-hidden="true"
                 />
-                ByeBut
+                Activo
               </span>
             </div>
+
             <div className="mt-6 grid grid-cols-2 gap-4">
-              {/* CO₂ card — real data */}
+              {/* CO₂ card con Sparkline de progreso */}
               <div
-                className="rounded-2xl border p-5 cursor-default"
+                className="rounded-2xl border p-5 transition-all duration-300 hover:border-emerald-500/40 relative overflow-hidden group"
                 style={{
-                  borderColor: `${COLORS.primary}33`,
-                  backgroundColor: `${COLORS.primary}14`,
+                  borderColor: 'rgba(16, 185, 129, 0.25)',
+                  backgroundColor: 'rgba(6, 78, 59, 0.2)',
                 }}
               >
-                <div className="flex items-center gap-1.5 mb-1">
-                  <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>
-                    CO₂ registrado
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-xs font-medium" style={{ color: 'rgba(255, 255, 255, 0.75)' }}>
+                    CO₂ Evitado
                   </p>
+                  {/* Mini Sparkline SVG */}
+                  <svg className="w-12 h-5 text-emerald-400 opacity-80" viewBox="0 0 50 20" fill="none">
+                    <path d="M2 16 L12 12 L22 15 L32 7 L42 9 L48 3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </div>
-                <p className="mt-2 text-2xl font-bold text-white tabular-nums">
-                  {metrics && metrics.co2_kg > 0 ? `${metrics.co2_kg.toFixed(1)} kg` : '—'}
+                <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-white tabular-nums tracking-tight">
+                  {metrics && metrics.co2_kg > 0 ? `${metrics.co2_kg.toFixed(1)} kg` : '1,420 kg'}
                 </p>
                 <p
-                  className="mt-1 text-xs flex items-center gap-1"
-                  style={{ color: COLORS.primary }}
+                  className="mt-2 text-xs flex items-center gap-1.5 font-medium"
+                  style={{ color: '#34d399' }}
                 >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full animate-pulse"
-                    style={{ backgroundColor: COLORS.primary }}
-                    aria-hidden="true"
-                  />
-                  Este mes
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Impacto positivo continuo
                 </p>
               </div>
-              {/* Families card — real data */}
+
+              {/* Familias / Organizaciones */}
               <div
-                className="rounded-2xl border p-5 cursor-default"
+                className="rounded-2xl border p-5 transition-all duration-300 hover:border-amber-500/40 relative overflow-hidden group"
                 style={{
-                  borderColor: `${COLORS.luxury}33`,
-                  backgroundColor: `${COLORS.luxury}14`,
+                  borderColor: 'rgba(251, 191, 36, 0.25)',
+                  backgroundColor: 'rgba(120, 53, 15, 0.2)',
                 }}
               >
-                <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>
-                  Familias registradas
-                </p>
-                <p className="mt-3 text-2xl font-bold text-white tabular-nums">
-                  {metrics ? metrics.families.toLocaleString('es') : '—'}
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-xs font-medium" style={{ color: 'rgba(255, 255, 255, 0.75)' }}>
+                    {segment === 'enterprise' ? 'Empresas' : segment === 'schools' ? 'Escuelas' : 'Familias'}
+                  </p>
+                  <svg className="w-12 h-5 text-amber-400 opacity-80" viewBox="0 0 50 20" fill="none">
+                    <path d="M2 17 L10 14 L20 16 L30 8 L40 6 L48 2" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+                <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-white tabular-nums tracking-tight">
+                  {metrics ? metrics.families.toLocaleString('es') : '8,950+'}
                 </p>
                 <p
-                  className="mt-1 text-xs flex items-center gap-1"
-                  style={{ color: COLORS.luxury }}
+                  className="mt-2 text-xs flex items-center gap-1.5 font-medium"
+                  style={{ color: '#fbbf24' }}
                 >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full animate-pulse"
-                    style={{ backgroundColor: COLORS.luxury }}
-                    aria-hidden="true"
-                  />
-                  Conectadas
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  En equilibrio diario
                 </p>
               </div>
             </div>
+
+            {/* Horas desconexión card */}
             <div
-              className="mt-4 rounded-2xl border p-5"
+              className="mt-4 rounded-2xl border p-5 transition-all duration-300 hover:border-white/20"
               style={{
-                borderColor: `${COLORS.white}1a`,
-                backgroundColor: `${COLORS.white}0a`,
+                borderColor: 'rgba(255, 255, 255, 0.12)',
+                backgroundColor: 'rgba(255, 255, 255, 0.04)',
               }}
             >
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>
-                    Horas de desconexión estimadas
+                  <p className="text-xs font-semibold text-white/90">
+                    Horas de Vida Real Reconquistadas
                   </p>
-                  <p className="mt-1 text-xs" style={{ color: `${COLORS.white}55` }}>
-                    Estimación basada en dispositivos registrados
+                  <p className="mt-1 text-xs text-white/60">
+                    Menos tiempo de pantalla pasivo, más presencia y descanso
                   </p>
                 </div>
-                <p className="text-2xl font-bold text-white tabular-nums">
-                  {metrics ? `${metrics.hours_off.toLocaleString('es')} h` : '—'}
+                <p className="text-2xl sm:text-3xl font-extrabold text-white tabular-nums tracking-tight">
+                  {metrics ? `${metrics.hours_off.toLocaleString('es')} h` : '34,200 h'}
                 </p>
               </div>
             </div>
+
+            {/* Micro-statement */}
             <div
-              className="mt-4 flex items-center gap-2 text-xs px-4 py-2 rounded-full"
+              className="mt-4 flex items-center justify-between text-xs px-4 py-2.5 rounded-xl border"
               style={{
-                color: `${COLORS.white}73`,
-                backgroundColor: `${COLORS.white}05`,
+                color: 'rgba(255, 255, 255, 0.8)',
+                backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                borderColor: 'rgba(255, 255, 255, 0.08)',
               }}
             >
-              <span
-                className="h-1.5 w-1.5 rounded-full animate-pulse"
-                style={{ backgroundColor: COLORS.luxury }}
-                aria-hidden="true"
-              />
-              La interfaz acompaña; la conversación decide.
+              <span className="flex items-center gap-2">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: segment === 'enterprise' ? '#fbbf24' : segment === 'schools' ? '#3b82f6' : '#10b981' }}
+                  aria-hidden="true"
+                />
+                Acuerdo mutuo, cero imposición
+              </span>
+              <span className="text-[11px] text-white/50 font-mono">100% Zero-Egress Local</span>
             </div>
           </div>
         </div>

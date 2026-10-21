@@ -9,7 +9,10 @@
 
 pub mod agent;
 pub mod agent_learning;
+pub mod chat_build; // NEW: Chat-Build Integration (Unicorn Phase 1, 2026-10-20)
+pub mod landing_api; // NEW: Landing Generator API (Unicorn Phase 3, 2026-10-20)
 pub mod ai;
+pub mod ai_orchestrator;
 pub mod analysis; // SED analysis endpoint (P0.3)
 pub mod auth;
 pub mod automation; // NEW: Automation Metrics API (2026-10-06)
@@ -39,16 +42,17 @@ pub mod integrity_audit;
 pub mod interactive_training; // NEW: Interactive Training Bot API (2026-10-14)
 pub mod knowledge_synthesizer;
 pub mod landing;
-pub mod layer2_token;
+// pub mod layer2_token; // DEPRECATED - use blockchain::layer1_token_engine instead
 pub mod legal_compliance;
 // pub mod media; // NEW: Media Generation API - VideoCreator (2026-09-29) // TEMPORARILY DISABLED: compilation errors
-// pub mod neural_media; // NEW: Neural Media Studio API (2026-10-14) // TEMPORARILY DISABLED: compilation errors
+pub mod neural_media; // Neural Media Studio & Sovereign Engine API (2026-10-18)
 pub mod multi_product;
 pub mod multiverse;
 pub mod onboarding;
 pub mod orchestrator;
 pub mod policy;
 pub mod predictions; // NEW: Prediction Feedback Loop API (Loop 1 - Cohesión/Disgregación/Intuición)
+pub mod proof_of_reserves; // NEW: Proof of Reserves API - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
 pub mod prometheus_metrics; // FIX 7: Prometheus metrics endpoint (GET /metrics)
 pub mod quantum_swarm; // NEW: Quantum Swarm Copilot API (2026-10-13)
 pub mod review_api; // NEW: Semantic Review API (2026-10-02)
@@ -62,6 +66,7 @@ pub mod sustainable_materials; // NEW: Geology & Graphene structural simulation
 pub mod swarm;
 pub mod technology_fusion;
 pub mod ui_optimization;
+pub mod ui_generation; // NEW: Adaptive UI Component Library (AUG-MF) API (2026-10-20)
 pub mod unified;
 pub mod verifiable_credentials;
 pub mod webauthn;

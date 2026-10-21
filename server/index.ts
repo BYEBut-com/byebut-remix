@@ -46,6 +46,7 @@ import { initializeWebSocketServer } from './services/websocketServer.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { errorTracker } from './middleware/errorTracker.js';
 import { metricsCollector } from './middleware/metrics.js';
+import { geoBlockMiddleware } from './middleware/geo-block.js';
 import { checkR2Health, r2Config } from './services/storageR2.js';
 import { loadRoutes } from './routes/loader.js';
 import { shutdownRedisConnections } from './services/redisLifecycle.js';
@@ -385,6 +386,11 @@ app.get('/api/metrics/admin', (req: Request, res: Response) => {
   });
   return;
 });
+
+// ─── Geo-Blocking Middleware (OFAC SDN List) ───────────────────────────────
+// Aplicar geo-blocking a todas las rutas excepto health checks
+// Bloquea IPs de jurisdicciones sancionadas
+app.use(geoBlockMiddleware);
 
 // Bridge routes – proxy to Rust sidecar
 app.get('/api/bridge/swarm/status', async (req: Request, res: Response) => {

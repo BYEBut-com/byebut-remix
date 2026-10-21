@@ -21,10 +21,11 @@
 //! - Same Merkle roots computed from content
 //! - Enables auditability and cross-validation
 
-use crate::modules::blockchain::consensus_engine::ImpactProof;
+use crate::modules::blockchain::consensus_engine::{ImpactProof, ProofStatus};
 use anyhow::{anyhow, Result};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 use thiserror::Error;
 use tracing::debug;
@@ -110,21 +111,37 @@ impl BlockHeader {
     }
 }
 
-/// Transaction (reserved for future use)
+/// Transaction types for ByeBut Chain L1
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Transaction {
-    pub tx_id: [u8; 32],
-    pub data: Vec<u8>,
-    pub nonce: u64,
+pub enum Transaction {
+    /// Traditional data transaction
+    Data {
+        tx_id: [u8; 32],
+        data: Vec<u8>,
+        nonce: u64,
+    },
+    /// Mint impact reward transaction (native $BYE token minting)
+    MintImpactReward {
+        validator: String,      // Validator address
+        impact_points: u64,     // Impact points earned
+        reward_amount: u64,      // $BYE tokens to mint
+        nonce: u64,
+    },
+    /// Transfer $BYE tokens
+    Transfer {
+        from: String,
+        to: String,
+        amount: u64,
+        nonce: u64,
+    },
 }
 
 impl Transaction {
     /// Compute SHA-256 hash of this transaction
     pub fn hash(&self) -> [u8; 32] {
+        let encoded = serde_json::to_vec(self).expect("Transaction serialization");
         let mut hasher = Sha256::new();
-        hasher.update(self.tx_id);
-        hasher.update(&self.data);
-        hasher.update(self.nonce.to_le_bytes());
+        hasher.update(&encoded);
         let result = hasher.finalize();
         let mut hash = [0u8; 32];
         hash.copy_from_slice(&result[..32]);
@@ -133,7 +150,12 @@ impl Transaction {
 
     /// Size in bytes when serialized
     pub fn size_bytes(&self) -> usize {
-        32 + self.data.len() + 8
+        serde_json::to_vec(self).map(|v| v.len()).unwrap_or(32)
+    }
+
+    /// Get transaction ID (hash)
+    pub fn tx_id(&self) -> [u8; 32] {
+        self.hash()
     }
 }
 
@@ -203,6 +225,69 @@ impl Block {
 
         let tx_hashes: Vec<[u8; 32]> = self.transactions.iter().map(|tx| tx.hash()).collect();
         merkle_tree_root(&tx_hashes)
+    }
+
+    /// Validate emission limits for MintImpactReward transactions
+    /// Ensures daily emission per device does not exceed limit
+    pub fn validate_emission_limits(&self, daily_limit_per_device: u64) -> Result<()> {
+        let mut device_emissions: HashMap<String, u64> = HashMap::new();
+
+        for tx in &self.transactions {
+            if let Transaction::MintImpactReward {
+                validator,
+                reward_amount,
+                ..
+            } = tx
+            {
+                let current = device_emissions.entry(validator.clone()).or_insert(0);
+                *current += reward_amount;
+
+                if *current > daily_limit_per_device {
+                    return Err(anyhow!(BlockError::ValidationFailed(
+                        format!("Device {} exceeded daily emission limit: {} > {}", validator, current, daily_limit_per_device)
+                    )));
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Calculate total tokens minted in this block
+    pub fn total_minted(&self) -> u64 {
+        self.transactions
+            .iter()
+            .filter_map(|tx| {
+                if let Transaction::MintImpactReward { reward_amount, .. } = tx {
+                    Some(*reward_amount)
+                } else {
+                    None
+                }
+            })
+            .sum()
+    }
+
+    /// Verify total minted equals total valid impact proofs
+    pub fn verify_mint_vs_impact(&self) -> Result<()> {
+        let total_minted = self.total_minted();
+        let total_impact_points: u64 = self.impact_proofs
+            .iter()
+            .filter_map(|proof| {
+                if proof.status == ProofStatus::Valid {
+                    Some(proof.impact_data.values().map(|v| *v as u64).sum::<u64>())
+                } else {
+                    None
+                }
+            })
+            .sum();
+
+        if total_minted != total_impact_points {
+            return Err(anyhow!(BlockError::ValidationFailed(
+                format!("Total minted {} does not equal total impact points {}", total_minted, total_impact_points)
+            )));
+        }
+
+        Ok(())
     }
 
     /// Compute Merkle root of receipts
@@ -368,6 +453,42 @@ impl BlockBuilder {
     /// Add a transaction
     pub fn add_transaction(mut self, tx: Transaction) -> Self {
         self.transactions.push(tx);
+        self
+    }
+
+    /// Add a MintImpactReward transaction
+    pub fn add_mint_reward(
+        mut self,
+        validator: String,
+        impact_points: u64,
+        reward_amount: u64,
+        nonce: u64,
+    ) -> Self {
+        let tx = Transaction::MintImpactReward {
+            validator,
+            impact_points,
+            reward_amount,
+            nonce,
+        };
+        self.transactions.push(tx);
+        self
+    }
+
+    /// Add a Transfer transaction
+    pub fn add_transfer(mut self, from: String, to: String, amount: u64, nonce: u64) -> Self {
+        let tx = Transaction::Transfer {
+            from,
+            to,
+            amount,
+            nonce,
+        };
+        self.transactions.push(tx);
+        self
+    }
+
+    /// Set the timestamp explicitly (e.g. for genesis or deterministic replay)
+    pub fn set_timestamp(mut self, timestamp: u64) -> Self {
+        self.header.timestamp = timestamp;
         self
     }
 
@@ -829,7 +950,7 @@ mod tests {
 
     #[test]
     fn test_transaction_hash_deterministic() {
-        let tx = Transaction {
+        let tx = Transaction::Data {
             tx_id: [1u8; 32],
             data: vec![1, 2, 3],
             nonce: 1,

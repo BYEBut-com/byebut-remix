@@ -1620,7 +1620,7 @@ pub async fn local_ai_analyze_handler(req: web::Json<LocalAiAnalysisRequest>) ->
         config.language_preference = lang.clone();
     }
 
-    let classifier = LocalAiClassifier::new(config);
+    let classifier = LocalAiClassifier::with_config(config);
     let evaluation = classifier.evaluate(&req.text);
 
     let risks: Vec<RiskIndicatorResponse> = evaluation
@@ -2012,6 +2012,19 @@ pub async fn llm_generate(
 pub fn agent_routes() -> actix_web::Scope {
     web::scope("/agent")
         .route("/chat", web::post().to(chat_handler))
+        .route(
+            "/chat-build",
+            web::post().to(crate::api::chat_build::chat_build_handler),
+        )
+        // 🚀 Landing Generator Routes (Unicorn Phase 3)
+        .route(
+            "/landing/generate",
+            web::post().to(crate::api::landing_api::generate_landing_handler),
+        )
+        .route(
+            "/landing/preview/{session_id}",
+            web::get().to(crate::api::landing_api::get_landing_preview_handler),
+        )
         .route("/chat/history", web::get().to(chat_history_handler))
         .route("/monetization", web::get().to(monetization_handler))
         .route("/command", web::post().to(execute_command))

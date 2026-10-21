@@ -10,10 +10,10 @@ use crate::modules::imperial_intelligence_engine::{CodeScanResult, ImperialIntel
 use crate::modules::market_research_engine::{
     CompetitorAnalysis, MarketResearchEngine, MarketResearchResult,
 };
-use crate::modules::prediction_engine::{
+use crate::modules::unified_prediction_engine::{
     OptimizationPrediction, PredictionBatch, PredictionEngine, PredictionExecutionResult,
 };
-use crate::modules::prediction_orchestrator::{
+use crate::modules::unified_prediction_engine::{
     ComprehensivePredictionBatch, PredictionOrchestrator, PredictionScope,
 };
 // use crate::modules::activation_report_generator::{
@@ -726,7 +726,7 @@ pub async fn run_iterative_loop(
             .opportunity_to_prediction(selected_opportunity.clone())
             .unwrap_or_else(|_| {
                 // Fallback: crear predicción manual si falla
-                crate::modules::prediction_engine::OptimizationPrediction {
+                crate::modules::unified_prediction_engine::OptimizationPrediction {
                     id: selected_opportunity.id,
                     timestamp: chrono::Utc::now(),
                     title: selected_opportunity.description.clone(),
@@ -734,7 +734,7 @@ pub async fn run_iterative_loop(
                         "Optimize {:?} in {}",
                         selected_opportunity.category, selected_opportunity.file_path
                     ),
-                    category: crate::modules::prediction_engine::PredictionCategory::Performance,
+                    category: crate::modules::unified_prediction_engine::PredictionCategory::Performance,
                     impact_score: 50.0,
                     risk_score: 30.0,
                     effort_score: 40.0,
@@ -743,7 +743,7 @@ pub async fn run_iterative_loop(
                     estimated_time_hours: 2.0,
                     roi_months: 6.0,
                     confidence_pct: 70.0,
-                    source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                    source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                     implementation_steps: vec![
                         "Analyze".to_string(),
                         "Implement".to_string(),

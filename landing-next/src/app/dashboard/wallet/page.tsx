@@ -78,26 +78,74 @@ export default function WalletPage() {
         headers['Authorization'] = `Bearer ${session.access_token}`;
       }
 
-      // First try fetching existing wallet, fallback to create
-      let response = await fetch(`${backendUrl}/api/v1/layer2/wallet`, {
-        method: 'GET',
-        headers,
-      });
+      if (!user) return;
 
-      if (!response.ok) {
-        response = await fetch(`${backendUrl}/api/v1/layer2/wallet/create`, {
-          method: 'POST',
+      // 1. Intentar cargar balance nativo de ByeBut Chain L1
+      const accountId = user.id;
+      let l1Loaded = false;
+      try {
+        const l1Res = await fetch(`${backendUrl}/api/v1/blockchain/token/balance/${accountId}`, { headers });
+        if (l1Res.ok) {
+          const l1Data = await l1Res.json();
+          const oneBye = 100_000_000;
+          const avail = Number(l1Data.balance) / oneBye;
+          const staked = Number(l1Data.staked_balance) / oneBye;
+          const total = Number(l1Data.total_balance) / oneBye;
+
+          setWallet({
+            address: accountId,
+            balance: total,
+            available: avail,
+            staked: staked,
+            created_at: new Date().toISOString(),
+          });
+          l1Loaded = true;
+
+          // Cargar historial L1
+          try {
+            const histRes = await fetch(`${backendUrl}/api/v1/blockchain/token/history/${accountId}`, { headers });
+            if (histRes.ok) {
+              const histData = await histRes.json();
+              if (Array.isArray(histData) && histData.length > 0) {
+                setTxHistory(histData.map((tx: any) => ({
+                  id: tx.tx_id || tx.receipt_hash || `tx-${Date.now()}`,
+                  type: tx.tx_type === 2 ? 'stake' : tx.tx_type === 3 ? 'unstake' : tx.tx_type === 0 ? 'reward' : 'transfer',
+                  amount: Number(tx.amount) / oneBye,
+                  from: tx.from,
+                  to: tx.to,
+                  timestamp: tx.timestamp || new Date().toISOString(),
+                  status: tx.status === 'Confirmed' || tx.status === 'confirmed' ? 'confirmed' : 'pending',
+                })));
+              }
+            }
+          } catch {}
+        }
+      } catch (err) {
+        console.warn('L1 balance fetch failed, falling back to layer2:', err);
+      }
+
+      // Si L1 aún no tiene balance creado o no respondió, fallback a Layer2
+      if (!l1Loaded) {
+        let response = await fetch(`${backendUrl}/api/v1/layer2/wallet`, {
+          method: 'GET',
           headers,
         });
-      }
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to load wallet');
-      }
+        if (!response.ok) {
+          response = await fetch(`${backendUrl}/api/v1/layer2/wallet/create`, {
+            method: 'POST',
+            headers,
+          });
+        }
 
-      const data = await response.json();
-      setWallet(data);
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || 'Failed to load wallet');
+        }
+
+        const data = await response.json();
+        setWallet(data);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load wallet');
       console.error('Wallet load error:', err);
@@ -115,7 +163,7 @@ export default function WalletPage() {
   };
 
   const handleTransfer = async () => {
-    if (!wallet || !transferAmount || !transferTo) return;
+    if (!wallet || !transferAmount || !transferTo || !user) return;
 
     try {
       setTransferring(true);
@@ -129,14 +177,31 @@ export default function WalletPage() {
         headers['Authorization'] = `Bearer ${session.access_token}`;
       }
 
-      const response = await fetch(`${backendUrl}/api/v1/layer2/transfer`, {
+      const oneBye = 100_000_000;
+      const amountUnits = Math.floor(parseFloat(transferAmount) * oneBye);
+
+      // Intentar primero transfer L1 nativo
+      let response = await fetch(`${backendUrl}/api/v1/blockchain/token/transfer`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          to_address: transferTo,
-          amount: parseFloat(transferAmount),
+          from: wallet.address,
+          to: transferTo,
+          amount: amountUnits,
         }),
       });
+
+      // Fallback a Layer2 si la ruta L1 no está disponible
+      if (!response.ok) {
+        response = await fetch(`${backendUrl}/api/v1/layer2/transfer`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            to_address: transferTo,
+            amount: parseFloat(transferAmount),
+          }),
+        });
+      }
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -146,10 +211,7 @@ export default function WalletPage() {
       const data = await response.json();
       console.log('Transfer successful:', data);
 
-      // Reload wallet to get updated balance
       await loadWallet();
-
-      // Reset form
       setTransferAmount('');
       setTransferTo('');
     } catch (err) {
@@ -160,7 +222,7 @@ export default function WalletPage() {
   };
 
   const handleStake = async () => {
-    if (!wallet || !stakeAmount) return;
+    if (!wallet || !stakeAmount || !user) return;
 
     try {
       setStaking(true);
@@ -174,13 +236,29 @@ export default function WalletPage() {
         headers['Authorization'] = `Bearer ${session.access_token}`;
       }
 
-      const response = await fetch(`${backendUrl}/api/v1/layer2/stake`, {
+      const oneBye = 100_000_000;
+      const amountUnits = Math.floor(parseFloat(stakeAmount) * oneBye);
+
+      // Intentar stake L1 nativo
+      let response = await fetch(`${backendUrl}/api/v1/blockchain/token/stake`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          amount: parseFloat(stakeAmount),
+          account_id: wallet.address,
+          amount: amountUnits,
         }),
       });
+
+      // Fallback a Layer2
+      if (!response.ok) {
+        response = await fetch(`${backendUrl}/api/v1/layer2/stake`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            amount: parseFloat(stakeAmount),
+          }),
+        });
+      }
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -190,10 +268,7 @@ export default function WalletPage() {
       const data = await response.json();
       console.log('Stake successful:', data);
 
-      // Reload wallet to get updated balance
       await loadWallet();
-
-      // Reset form
       setStakeAmount('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Staking failed');

@@ -36,7 +36,7 @@ async fn transcribe_endpoint(req_body: web::Json<TranscribeRequest>) -> impl Res
             success: true,
             error: None,
         }),
-        Err(e) => HttpResponse::NotImplemented().json(TranscribeResponse {
+        Err(e) => HttpResponse::InternalServerError().json(TranscribeResponse {
             text: String::new(),
             success: false,
             error: Some(e.to_string()),

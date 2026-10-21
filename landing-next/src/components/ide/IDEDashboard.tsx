@@ -45,6 +45,18 @@ const AppGeneratorPanel = dynamic(() => import('./AppGeneratorPanel'), {
   ),
   ssr: false,
 });
+const ChatBuildPanel = dynamic(
+  () => import('../agent/ChatBuildPanel').then((m) => m.ChatBuildPanel),
+  {
+    loading: () => (
+      <div className="p-4 text-xs font-mono text-slate-400 flex items-center gap-2">
+        <div className="w-3 h-3 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
+        Cargando Build Mode...
+      </div>
+    ),
+    ssr: false,
+  }
+);
 const AutoDiscoveryPanel = dynamic(() => import('./AutoDiscoveryPanel'), {
   loading: () => (
     <div className="p-4 text-xs font-mono text-slate-400">Cargando Auto Discovery...</div>
@@ -535,6 +547,26 @@ const Minimize2 = ({ size = 16, className = '', ...props }: IconProps) => (
   </svg>
 );
 
+const Maximize2 = ({ size = 16, className = '', ...props }: IconProps) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <polyline points="15 3 21 3 21 9" />
+    <polyline points="9 21 3 21 3 15" />
+    <line x1="21" y1="3" x2="14" y2="10" />
+    <line x1="3" y1="21" x2="10" y2="14" />
+  </svg>
+);
+
 const Sparkles = ({ size = 16, className = '', ...props }: IconProps) => (
   <svg
     width={size}
@@ -910,6 +942,7 @@ export function IDEDashboard() {
     | 'quantum-swarm'
     | 'knowledge-synthesizer'
     | 'energy-lab'
+    | 'chat-build'
   >('explorer');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
@@ -945,6 +978,7 @@ export function IDEDashboard() {
 
   // ─── Panel visibility/collapse states ─────────────────────────────────
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarMaximized, setSidebarMaximized] = useState(false);
   const [agentCollapsed, setAgentCollapsed] = useState(false);
   const [agentCompactMode, setAgentCompactMode] = useState(false);
   const [terminalCollapsed, setTerminalCollapsed] = useState(false);
@@ -2874,8 +2908,16 @@ export function IDEDashboard() {
         {primarySidebarVisible && (
           <aside
             id="ide-sidebar"
-            style={{ width: sidebarCollapsed ? 44 : sidebarWidth }}
-            className={`border-r border-white/[0.08] bg-[#0F1422] flex flex-col shrink-0 select-none relative transition-all duration-200 ${
+            style={{
+              width: sidebarCollapsed ? 44 : sidebarMaximized ? '100%' : sidebarWidth,
+              position: sidebarMaximized ? 'absolute' : 'relative',
+              top: sidebarMaximized ? 0 : 'auto',
+              left: sidebarMaximized ? 0 : 'auto',
+              bottom: sidebarMaximized ? 0 : 'auto',
+              height: sidebarMaximized ? '100%' : 'auto',
+              zIndex: sidebarMaximized ? 40 : 'auto',
+            }}
+            className={`border-r border-white/[0.08] bg-[#0F1422] flex flex-col shrink-0 select-none transition-all duration-200 ${
               sidebarCollapsed ? 'items-center' : ''
             }`}
           >
@@ -2936,6 +2978,26 @@ export function IDEDashboard() {
                   title="Predictions"
                 >
                   <Sparkles size={16} />
+                </button>
+                {/* ── Build Mode (Unicorn Phase 1) ── */}
+                <button
+                  onClick={() => {
+                    setSidebarCollapsed(false);
+                    setActivePanel('chat-build');
+                  }}
+                  aria-label="Abrir Build Mode (Unicorn)"
+                  className={`p-2 rounded-lg transition-all duration-200 relative group ${
+                    activePanel === 'chat-build'
+                      ? 'bg-violet-600 text-white shadow-lg shadow-violet-500/30'
+                      : 'text-slate-400 hover:text-violet-300 hover:bg-violet-900/30'
+                  }`}
+                  title="✨ Build Mode — Crear apps desde el chat"
+                >
+                  <span className="text-base leading-none">✨</span>
+                  {/* Active indicator */}
+                  {activePanel === 'chat-build' && (
+                    <span className="absolute -right-0.5 top-1/2 -translate-y-1/2 w-0.5 h-4 bg-violet-400 rounded-full" />
+                  )}
                 </button>
                 <button
                   onClick={() => {
@@ -3876,6 +3938,32 @@ export function IDEDashboard() {
                   </div>
                 )}
 
+                {/* ── Build Mode (Unicorn Plan Phase 1) ─────────────────── */}
+                {activePanel === 'chat-build' && (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <IDEPanelHeader
+                      title="✨ Build Mode"
+                      actions={
+                        <button
+                          onClick={() => setActivePanel('explorer')}
+                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
+                          title="Cerrar Build Mode"
+                          aria-label="Cerrar panel Build Mode"
+                        >
+                          <X size={12} />
+                        </button>
+                      }
+                    />
+                    <div className="flex-1 overflow-hidden">
+                      <ChatBuildPanel
+                        userTier="pro"
+                        onSwitchToChat={() => setActivePanel('explorer')}
+                        className="h-full"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 {activePanel === 'auto-discovery' && (
                   <div className="flex flex-col h-full overflow-hidden">
                     <IDEPanelHeader
@@ -3902,14 +3990,27 @@ export function IDEDashboard() {
                     <IDEPanelHeader
                       title="Technical Debt"
                       actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel Technical Debt"
-                        >
-                          <X size={12} />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => setSidebarMaximized((prev) => !prev)}
+                            className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors cursor-pointer"
+                            title={sidebarMaximized ? 'Restaurar ancho original' : 'Maximizar panel'}
+                            aria-label={sidebarMaximized ? 'Restaurar panel Technical Debt' : 'Maximizar panel Technical Debt'}
+                          >
+                            {sidebarMaximized ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+                          </button>
+                          <button
+                            onClick={() => {
+                              setSidebarMaximized(false);
+                              setActivePanel('explorer');
+                            }}
+                            className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors cursor-pointer"
+                            title="Cerrar panel"
+                            aria-label="Cerrar panel Technical Debt"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
                       }
                     />
                     <div className="flex-1 overflow-hidden">
@@ -4116,8 +4217,8 @@ export function IDEDashboard() {
               </>
             )}
 
-            {/* Sidebar resize handle - only when expanded */}
-            {!sidebarCollapsed && (
+            {/* Sidebar resize handle — only when expanded and not maximized */}
+            {!sidebarCollapsed && !sidebarMaximized && (
               <IDEResizeHandle
                 value={sidebarWidth}
                 min={IDE_SIDEBAR_WIDTH.min}

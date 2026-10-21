@@ -35,6 +35,7 @@ import { SocialProofReal } from '@/components/sections/SocialProofReal';
 import { BenefitsPremium } from '@/components/sections/BenefitsPremium';
 import { PricingReal } from '@/components/sections/PricingReal';
 import { FooterPremium } from '@/components/sections/FooterPremium';
+import { RiskDisclaimer } from '@/components/sections/RiskDisclaimer';
 import { useLandingMetrics } from '@/hooks/useLandingMetrics';
 import { ALL_SEGMENTS, SEGMENT_METADATA, type Segment } from '@/lib/segments';
 
@@ -109,14 +110,20 @@ function SegmentSelector({
   };
 
   return (
-    <section className="relative py-12 sm:py-16 bg-white">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-8">
-        <div className="text-center mb-12">
-          <h2 id="segment-heading" className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3">
-            ¿Cuál es tu segmento?
+    <section className="relative py-16 sm:py-24 bg-gradient-to-b from-[#050811] via-[#090d18] to-slate-900 border-t border-b border-white/5 overflow-hidden">
+      {/* Luz ambiental sutil de fondo */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] bg-emerald-500/10 blur-[140px] pointer-events-none rounded-full" />
+
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 md:px-8 z-10">
+        <div className="text-center mb-14">
+          <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            Personalización Instantánea
+          </span>
+          <h2 id="segment-heading" className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">
+            ¿En qué espacio necesitas equilibrio?
           </h2>
-          <p className="text-base sm:text-lg text-slate-600">
-            Elige tu opción para ver funcionalidades específicas
+          <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto font-normal">
+            Selecciona tu entorno para adaptar automáticamente las herramientas, métricas y límites a tus necesidades específicas.
           </p>
         </div>
 
@@ -124,32 +131,52 @@ function SegmentSelector({
           role="radiogroup"
           aria-labelledby="segment-heading"
           onKeyDown={handleKeyDown}
-          className="grid grid-cols-1 sm:grid-cols-3 gap-6"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8"
         >
-          {segments.map((segment, idx) => (
-            <button
-              key={segment.id}
-              ref={(el) => {
-                segmentRefs.current[idx] = el;
-              }}
-              onClick={() => handleSelect(segment.id)}
-              role="radio"
-              aria-checked={selected === segment.id}
-              aria-label={segment.description}
-              tabIndex={selected === segment.id || (!selected && idx === 0) ? 0 : -1}
-              className={`p-6 rounded-2xl border-2 transition-all duration-300 text-left focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
-                selected === segment.id
-                  ? 'border-blue-600 bg-blue-50'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
-              }`}
-            >
-              <div className="text-3xl mb-3">{segment.label.split(' ')[0]}</div>
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">
-                {segment.label.split(' ').slice(1).join(' ')}
-              </h3>
-              <p className="text-sm text-slate-600">{segment.description}</p>
-            </button>
-          ))}
+          {segments.map((segment, idx) => {
+            const isSelected = selected === segment.id;
+            return (
+              <button
+                key={segment.id}
+                ref={(el) => {
+                  segmentRefs.current[idx] = el;
+                }}
+                onClick={() => handleSelect(segment.id)}
+                role="radio"
+                aria-checked={isSelected}
+                aria-label={segment.description}
+                tabIndex={isSelected || (!selected && idx === 0) ? 0 : -1}
+                className={`group relative p-8 rounded-3xl border text-left transition-all duration-300 backdrop-blur-xl focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none hover:-translate-y-1 hover:shadow-2xl ${
+                  isSelected
+                    ? 'border-emerald-500 bg-emerald-950/30 shadow-[0_0_40px_rgba(16,185,129,0.25)]'
+                    : 'border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.06]'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-5">
+                  <div className="text-4xl p-3 rounded-2xl bg-white/[0.05] border border-white/10 group-hover:scale-110 transition-transform duration-300">
+                    {segment.label.split(' ')[0]}
+                  </div>
+                  {isSelected && (
+                    <span className="px-3 py-1 rounded-full text-[11px] font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 animate-pulse">
+                      Activo
+                    </span>
+                  )}
+                </div>
+
+                <h3 className="text-xl font-bold text-white mb-2 tracking-tight group-hover:text-emerald-300 transition-colors">
+                  {segment.label.split(' ').slice(1).join(' ')}
+                </h3>
+                <p className="text-sm leading-relaxed text-slate-400 group-hover:text-slate-300 transition-colors">
+                  {segment.description}
+                </p>
+
+                <div className="mt-6 flex items-center gap-2 text-xs font-semibold text-emerald-400 opacity-90 group-hover:translate-x-1 transition-transform">
+                  <span>Ver funcionalidades</span>
+                  <span>→</span>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -221,6 +248,13 @@ export default function LandingPage() {
           </div>
 
           {showEsgOptional && <EsgCalculatorSection />}
+        </div>
+      </section>
+
+      {/* Risk Disclaimer - Compliance */}
+      <section className="relative py-12 bg-white border-t border-slate-100">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-8">
+          <RiskDisclaimer />
         </div>
       </section>
 

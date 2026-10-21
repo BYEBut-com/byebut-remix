@@ -20,6 +20,7 @@
 //! 4. Execute each batch in parallel with JoinSet
 //! 5. Merge results in order
 
+use crate::modules::blockchain::wasm_vm::{ExecutionContext, WasmVmRuntime};
 use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -112,6 +113,16 @@ pub struct ParallelTransaction {
     pub data: Vec<u8>,
     /// Gas limit
     pub gas_limit: u64,
+    /// Optional mint reward data (for $BYE token minting)
+    pub mint_reward: Option<MintRewardData>,
+}
+
+/// Mint reward data for $BYE token minting
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MintRewardData {
+    pub validator: String,
+    pub impact_points: u64,
+    pub reward_amount: u64,
 }
 
 // ============================================================================
@@ -140,6 +151,10 @@ pub struct ParallelExecutor {
     semaphore: Arc<Semaphore>,
     /// State cache for fast reads (DashMap lock-free)
     state_cache: Arc<DashMap<String, Vec<u8>>>,
+    /// Validator balances (for $BYE token minting)
+    validator_balances: Arc<DashMap<String, u64>>,
+    /// WASM VM runtime for contract execution
+    wasm_vm: Arc<WasmVmRuntime>,
 }
 
 impl ParallelExecutor {
@@ -156,6 +171,35 @@ impl ParallelExecutor {
             max_concurrent,
             semaphore,
             state_cache: Arc::new(DashMap::new()),
+            validator_balances: Arc::new(DashMap::new()),
+            wasm_vm: Arc::new(WasmVmRuntime::with_default_config()),
+        }
+    }
+
+    /// Get validator balance
+    pub fn get_validator_balance(&self, validator: &str) -> u64 {
+        self.validator_balances.get(validator).map(|r| *r).unwrap_or(0)
+    }
+
+    /// Set validator balance (for genesis or manual adjustment)
+    pub fn set_validator_balance(&self, validator: String, balance: u64) {
+        self.validator_balances.insert(validator, balance);
+    }
+
+    /// Process mint rewards and update validator balances
+    pub async fn process_mint_rewards(&self, transactions: &[ParallelTransaction]) {
+        for tx in transactions {
+            if let Some(mint_data) = &tx.mint_reward {
+                let mut balance = self.validator_balances.entry(mint_data.validator.clone()).or_insert(0);
+                *balance += mint_data.reward_amount;
+
+                debug!(
+                    validator = %mint_data.validator,
+                    reward = mint_data.reward_amount,
+                    new_balance = *balance,
+                    "Mint reward processed"
+                );
+            }
         }
     }
 
@@ -292,13 +336,14 @@ impl ParallelExecutor {
         for tx in batch.transactions {
             let semaphore = self.semaphore.clone();
             let state_cache = self.state_cache.clone();
+            let wasm_vm = self.wasm_vm.clone();
 
             join_set.spawn(async move {
                 // Acquire semaphore (limit concurrency)
                 let _permit = semaphore.acquire().await.unwrap();
 
-                // Execute transaction (simulated for now)
-                let result = execute_single_transaction(tx, &state_cache).await;
+                // Execute transaction using WASM VM
+                let result = execute_single_transaction(tx, &state_cache, wasm_vm).await;
 
                 result
             });
@@ -324,25 +369,52 @@ impl Default for ParallelExecutor {
 // TRANSACTION EXECUTION
 // ============================================================================
 
-/// Execute a single transaction (placeholder for WASM execution)
+/// Execute a single transaction using WASM VM
 async fn execute_single_transaction(
     tx: ParallelTransaction,
     _state_cache: &DashMap<String, Vec<u8>>,
+    wasm_vm: Arc<WasmVmRuntime>,
 ) -> Result<ExecutionResult, ExecutorError> {
     let start = Instant::now();
 
-    // Simulate transaction execution
-    // In production, this would call WASM VM
-    tokio::time::sleep(tokio::time::Duration::from_micros(100)).await;
+    // Create execution context
+    let context = ExecutionContext {
+        block_number: 0, // Will be set by caller
+        block_timestamp: chrono::Utc::now().timestamp() as u64,
+        caller: vec![0x01, 0x02], // Placeholder caller address
+        contract_address: tx.tx_id.as_bytes().to_vec(),
+        gas_remaining: tx.gas_limit,
+    };
+
+    let contract_address = tx.tx_id.as_bytes().to_vec();
+
+    // Ensure contract is registered in the VM
+    let wasm_bytes = if !tx.data.is_empty() {
+        tx.data.clone()
+    } else {
+        vec![0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]
+    };
+    let _ = wasm_vm.deploy(contract_address.clone(), &wasm_bytes).await;
+
+    // Execute transaction using WASM VM
+    let wasm_result = wasm_vm
+        .execute(
+            contract_address,
+            "execute", // Default method name
+            vec![],    // No args for now
+            context,
+        )
+        .await
+        .map_err(|e| ExecutorError::ExecutionFailed(format!("WASM execution failed: {}", e)))?;
 
     let execution_time = start.elapsed();
 
     Ok(ExecutionResult {
         tx_id: tx.tx_id,
-        success: true,
-        gas_used: tx.gas_limit / 2,
+        success: wasm_result.success,
+        gas_used: wasm_result.gas_consumed,
         execution_time_ms: execution_time.as_millis() as u64,
-        output: vec![],
+        output: wasm_result.return_value,
     })
 }
 
@@ -441,6 +513,7 @@ mod tests {
                     dependencies: deps,
                     data: vec![],
                     gas_limit: 1_000_000,
+                    mint_reward: None,
                 }
             })
             .collect();
@@ -466,6 +539,7 @@ mod tests {
                     dependencies: deps,
                     data: vec![],
                     gas_limit: 1_000_000,
+                    mint_reward: None,
                 }
             })
             .collect();

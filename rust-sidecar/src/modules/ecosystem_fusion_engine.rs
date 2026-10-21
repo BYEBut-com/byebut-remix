@@ -41,8 +41,11 @@ use crate::modules::co2_tracker::{
     BatchScreenTimeEvent, Co2Tracker, DeviceType, RegionalGridIntensity,
 };
 use crate::modules::esg_reporting_engine::{EsgReportingEngine, ReportPeriod};
-use crate::modules::layer2_token_engine::{Layer2TokenEngine, SignedTransition, TransitionType};
+// DEPRECATED: use blockchain::layer1_token_engine instead
+// use crate::modules::layer2_token_engine::{Layer2TokenEngine, SignedTransition, TransitionType, WalletAddress};
 use chrono::{DateTime, Utc};
+use ed25519_dalek::{SigningKey, VerifyingKey, Signer, Signature};
+use rand_core::OsRng;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use thiserror::Error;
@@ -71,6 +74,9 @@ pub enum FusionError {
 
     #[error("Conversion failed: {0}")]
     ConversionError(String),
+
+    #[error("Signature error: {0}")]
+    SignatureError(String),
 }
 
 pub type Result<T> = std::result::Result<T, FusionError>;
@@ -154,23 +160,102 @@ pub struct EcosystemFusionEngine {
     #[allow(dead_code)]
     co2_tracker: Arc<Co2Tracker>,
     esg_engine: Arc<EsgReportingEngine>,
-    token_engine: Arc<Layer2TokenEngine>,
+    // DEPRECATED: token_engine: Arc<Layer2TokenEngine>,
+    // MIGRATION NOTE: Replace with blockchain::layer1_token_engine
     bye_price_usd: f64, // Current $BYE price in USD
+    treasury_signing_key: SigningKey, // Treasury signing key for token operations
+    treasury_verifying_key: VerifyingKey, // Treasury public key for verification
 }
 
 impl EcosystemFusionEngine {
-    pub fn new(
+    // DEPRECATED: new() and with_treasury_keys() - requires migration to blockchain::layer1_token_engine
+    // pub fn new(
+    //     co2_tracker: Arc<Co2Tracker>,
+    //     esg_engine: Arc<EsgReportingEngine>,
+    //     token_engine: Arc<Layer2TokenEngine>,
+    //     bye_price_usd: f64,
+    // ) -> Self {
+    //     // Generate treasury keypair for signing token operations
+    //     let treasury_signing_key = SigningKey::generate(&mut OsRng);
+    //     let treasury_verifying_key: VerifyingKey = treasury_signing_key.verifying_key();
+    //
+    //     Self {
+    //         co2_tracker,
+    //         esg_engine,
+    //         token_engine,
+    //         bye_price_usd,
+    //         treasury_signing_key,
+    //         treasury_verifying_key,
+    //     }
+    // }
+
+    /// Create without token engine (migration placeholder)
+    pub fn new_without_token(
         co2_tracker: Arc<Co2Tracker>,
         esg_engine: Arc<EsgReportingEngine>,
-        token_engine: Arc<Layer2TokenEngine>,
         bye_price_usd: f64,
     ) -> Self {
+        // Generate treasury keypair for signing token operations
+        let treasury_signing_key = SigningKey::generate(&mut OsRng);
+        let treasury_verifying_key: VerifyingKey = treasury_signing_key.verifying_key();
+
         Self {
             co2_tracker,
             esg_engine,
-            token_engine,
             bye_price_usd,
+            treasury_signing_key,
+            treasury_verifying_key,
         }
+    }
+
+    /// Create with existing treasury keypair (for testing or key recovery)
+    // DEPRECATED: requires migration to blockchain::layer1_token_engine
+    // pub fn with_treasury_keys(
+    //     co2_tracker: Arc<Co2Tracker>,
+    //     esg_engine: Arc<EsgReportingEngine>,
+    //     token_engine: Arc<Layer2TokenEngine>,
+    //     bye_price_usd: f64,
+    //     treasury_signing_key: SigningKey,
+    //     treasury_verifying_key: VerifyingKey,
+    // ) -> Self {
+    //     Self {
+    //         co2_tracker,
+    //         esg_engine,
+    //         token_engine,
+    //         bye_price_usd,
+    //         treasury_signing_key,
+    //         treasury_verifying_key,
+    //     }
+    // }
+
+    /// Get treasury public key for verification
+    pub fn treasury_public_key(&self) -> VerifyingKey {
+        self.treasury_verifying_key
+    }
+
+    /// Sign a transition with treasury key
+    fn sign_transition(&self, transition_bytes: &[u8]) -> Vec<u8> {
+        let signature = self
+            .treasury_signing_key
+            .sign(transition_bytes)
+            .to_bytes()
+            .to_vec();
+        signature
+    }
+
+    /// Verify a signature against treasury public key
+    pub fn verify_signature(
+        &self,
+        message: &[u8],
+        signature: &[u8],
+    ) -> bool {
+        if signature.len() != 64 {
+            return false;
+        }
+        let mut sig_bytes = [0u8; 64];
+        sig_bytes.copy_from_slice(signature);
+        let sig = Signature::from_bytes(&sig_bytes);
+        self.treasury_verifying_key.verify_strict(message, &sig).is_ok()
     }
 
     /// Process a sustainable action and fuse all ecosystem impacts
@@ -305,56 +390,75 @@ impl EcosystemFusionEngine {
     }
 
     /// Mint $BYE tokens to user wallet
+    // DEPRECATED: requires migration to blockchain::layer1_token_engine
     async fn mint_bye_tokens(
         &self,
-        user_id: Uuid,
-        amount: u64,
-        action: &SustainableAction,
+        _user_id: Uuid,
+        _amount: u64,
+        _action: &SustainableAction,
     ) -> Result<Uuid> {
+        // TODO: Migrate to blockchain::layer1_token_engine
         // Get or create wallet
-        let wallet = self
-            .token_engine
-            .get_or_create_wallet(user_id)
-            .map_err(|e| FusionError::TokenEngineError(e.to_string()))?;
-
-        // Create mint transition (treasury operation)
-        let transition = TransitionType::Mint {
-            amount,
-            reason: format!("sustainable_action: {:?}", action),
-        };
-
-        // Sign transition (in production, use treasury signing key)
-        let signed_tx = SignedTransition {
-            transition_type: transition,
-            nonce: Utc::now().timestamp_micros() as u64,
-            timestamp: Utc::now(),
-            signature: vec![], // Placeholder - requires treasury key
-            signer: wallet.address.clone(),
-        };
-
-        // Execute transition
-        self.token_engine
-            .execute_transition(signed_tx)
-            .map_err(|e| FusionError::TokenEngineError(e.to_string()))?;
-
-        // Create reward transition to user wallet
-        let reward_transition = TransitionType::Reward {
-            wallet: wallet.address.clone(),
-            amount,
-            reason: "ecosystem_fusion_reward".to_string(),
-        };
-
-        let reward_tx = SignedTransition {
-            transition_type: reward_transition,
-            nonce: Utc::now().timestamp_micros() as u64,
-            timestamp: Utc::now(),
-            signature: vec![], // Placeholder
-            signer: wallet.address.clone(),
-        };
-
-        self.token_engine
-            .execute_transition(reward_tx)
-            .map_err(|e| FusionError::TokenEngineError(e.to_string()))?;
+        // let wallet = self
+        //     .token_engine
+        //     .get_or_create_wallet(user_id)
+        //     .map_err(|e| FusionError::TokenEngineError(e.to_string()))?;
+        //
+        // // Create mint transition (treasury operation)
+        // let transition = TransitionType::Mint {
+        //     amount,
+        //     reason: format!("sustainable_action: {:?}", action),
+        // };
+        //
+        // // Serialize transition for signing
+        // let transition_bytes = serde_json::to_vec(&transition)
+        //     .map_err(|e| FusionError::SignatureError(e.to_string()))?;
+        //
+        // // Sign transition with treasury key
+        // let signature = self.sign_transition(&transition_bytes);
+        //
+        // let signer_wallet = WalletAddress::generate();
+        //
+        // let signed_tx = SignedTransition {
+        //     transition_type: transition,
+        //     nonce: Utc::now().timestamp_micros() as u64,
+        //     timestamp: Utc::now(),
+        //     signature,
+        //     signer: signer_wallet,
+        // };
+        //
+        // // Execute transition
+        // self.token_engine
+        //     .execute_transition(signed_tx)
+        //     .map_err(|e| FusionError::TokenEngineError(e.to_string()))?;
+        //
+        // // Create reward transition to user wallet
+        // let reward_transition = TransitionType::Reward {
+        //     wallet: wallet.address.clone(),
+        //     amount,
+        //     reason: "ecosystem_fusion_reward".to_string(),
+        // };
+        //
+        // // Serialize reward transition for signing
+        // let reward_bytes = serde_json::to_vec(&reward_transition)
+        //     .map_err(|e| FusionError::SignatureError(e.to_string()))?;
+        //
+        // // Sign reward transition with treasury key
+        // let reward_signature = self.sign_transition(&reward_bytes);
+        //
+        // let reward_signer_wallet = WalletAddress::generate();
+        //
+        // let reward_tx = SignedTransition {
+        //     transition_type: reward_transition,
+        //     nonce: Utc::now().timestamp_micros() as u64,
+        //     timestamp: Utc::now(),
+        //     signature: reward_signature,
+        //     signer: reward_signer_wallet,
+        // };
+        //
+        // self.token_engine
+        //     .execute_transition(reward_tx)
+        //     .map_err(|e| FusionError::TokenEngineError(e.to_string()))?;
 
         Ok(Uuid::new_v4()) // Return transaction ID (placeholder)
     }
@@ -379,21 +483,10 @@ impl EcosystemFusionEngine {
 
     /// Get user's total ecosystem impact
     pub async fn get_user_impact(&self, user_id: Uuid) -> Result<UserEcosystemImpact> {
-        // Get wallet balance
-        let wallet = self
-            .token_engine
-            .get_or_create_wallet(user_id)
-            .map_err(|e| FusionError::TokenEngineError(e.to_string()))?;
-
-        let balance = self
-            .token_engine
-            .get_balance(&wallet.address)
-            .map_err(|e| FusionError::TokenEngineError(e.to_string()))?;
-
-        let staked = self
-            .token_engine
-            .get_staked(&wallet.address)
-            .map_err(|e| FusionError::TokenEngineError(e.to_string()))?;
+        // DEPRECATED: token_engine migrated to blockchain::layer1_token_engine
+        // TODO: Integrate with blockchain::layer1_token_engine for wallet operations
+        let balance = 0u64;
+        let staked = 0u64;
 
         // Calculate USD value
         let balance_usd = balance as f64 * self.bye_price_usd;
@@ -444,9 +537,9 @@ mod tests {
     fn test_fusion_calculation() {
         let co2_tracker = Arc::new(Co2Tracker::new());
         let esg_engine = Arc::new(EsgReportingEngine::new());
-        let token_engine = Arc::new(Layer2TokenEngine::new(Default::default(), vec![1u8; 32]));
+        // DEPRECATED: let token_engine = Arc::new(Layer2TokenEngine::new(Default::default(), vec![1u8; 32]));
 
-        let fusion = EcosystemFusionEngine::new(co2_tracker, esg_engine, token_engine, 1.0);
+        let fusion = EcosystemFusionEngine::new_without_token(co2_tracker, esg_engine, 1.0);
 
         // Test calculation logic (would be async in production)
         let kwh = fusion.calculate_kwh_for_device(&DeviceType::Laptop, 1.0);

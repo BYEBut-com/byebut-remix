@@ -96,8 +96,8 @@ impl ReportGenerator {
                     // Generate demo events for the report
                     let demo_events = EsgReportingEngine::generate_demo_events(10, 30);
 
-                    // Generate consolidated ESG report (includes GRI, SASB, TCFD)
-                    let _esg_report = esg.generate_consolidated(&org_id, period, demo_events);
+                    // Generate consolidated ESG report (includes GRI, SASB, TCFD, ESRS opcional)
+                    let _esg_report = esg.generate_consolidated(&org_id, period, demo_events, false, None);
 
                     Ok(Report {
                         id: Uuid::new_v4(),

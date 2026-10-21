@@ -4,8 +4,8 @@
 //! Reuses existing HybridRAG and LocalKnowledgeBase systems.
 
 use super::citations::Citation;
-use crate::modules::hybrid_rag::HybridRAG;
-use crate::modules::local_knowledge::{KnowledgeChunk, LocalKnowledgeBase};
+use crate::modules::unified_knowledge_engine::HybridRAG;
+use crate::modules::unified_knowledge_engine::{KnowledgeChunk, LocalKnowledgeBase};
 use anyhow::Result;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

@@ -11,6 +11,7 @@
  * - GET    /api/v1/media/cache-status - Cache statistics
  * - POST   /api/v1/media/clear-cache - Clear cache by pattern
  * - GET    /api/v1/media/templates - Brand templates list
+ * - POST   /api/v1/media/export-multi-platform - Export asset to multiple formats and platforms
  */
 
 import { Router, Request, Response, NextFunction } from 'express';
@@ -59,6 +60,19 @@ const QualityCheckSchema = z.object({
 
 const ClearCacheSchema = z.object({
   pattern: z.string().optional(),
+});
+
+const MultiPlatformExportSchema = z.object({
+  master_data: z.string().min(1), // Base64 encoded
+  media_type: z.enum(['image', 'audio', 'video']),
+  target_platforms: z.array(z.enum(['ios', 'android', 'web', 'all'])).min(1),
+  formats: z.array(z.enum(['png', 'jpg', 'webp', 'avif', 'svg', 'wav', 'mp3', 'ogg', 'ico', 'heic'])).min(1),
+  include_metadata: z.boolean().default(false),
+  quality: z.enum(['low', 'medium', 'high', 'ultra']).default('high'),
+  srcset_sizes: z.array(z.number()).optional(),
+  generate_icons: z.boolean().default(false),
+  prompt: z.string().optional(),
+  copyright: z.string().optional(),
 });
 
 // ============================================================================
@@ -153,6 +167,51 @@ export interface BrandTemplate {
   prompt_template: string;
   default_style: string;
   default_size: string;
+}
+
+export interface MultiPlatformExportRequest {
+  master_data: string; // Base64 encoded
+  media_type: 'image' | 'audio' | 'video';
+  target_platforms: ('ios' | 'android' | 'web' | 'all')[];
+  formats: ('png' | 'jpg' | 'webp' | 'avif' | 'svg' | 'wav' | 'mp3' | 'ogg' | 'ico' | 'heic')[];
+  include_metadata?: boolean;
+  quality?: 'low' | 'medium' | 'high' | 'ultra';
+  srcset_sizes?: number[];
+  generate_icons?: boolean;
+  prompt?: string;
+  copyright?: string;
+}
+
+export interface MultiPlatformExportResponse {
+  success: boolean;
+  result: {
+    exported_assets: ExportedAsset[];
+    total_size_bytes: number;
+    export_time_ms: number;
+    srcset_html?: string;
+    icons?: ExportedAsset[];
+  };
+  error?: string;
+}
+
+export interface ExportedAsset {
+  filename: string;
+  format: string;
+  platform: string;
+  data_base64: string;
+  size_bytes: number;
+  width?: number;
+  height?: number;
+  metadata?: AssetMetadata;
+}
+
+export interface AssetMetadata {
+  prompt: string;
+  timestamp: string;
+  copyright: string;
+  prompt_hash: string;
+  exif_data?: Record<string, string>;
+  iptc_data?: Record<string, string>;
 }
 
 // ============================================================================
@@ -287,6 +346,24 @@ router.get('/templates', async (req: Request, res: Response) => {
     res.json(data);
   } catch (error: any) {
     handleError(res, error, 'templates');
+  }
+});
+
+// POST /api/v1/media/export-multi-platform
+router.post('/export-multi-platform', async (req: Request, res: Response) => {
+  try {
+    const body = MultiPlatformExportSchema.parse(req.body);
+
+    const data = await rustBridge.proxyRequest(
+      'POST',
+      '/api/v1/media/export-multi-platform',
+      body,
+      60000 // 60 seconds timeout for export
+    );
+
+    res.json(data);
+  } catch (error: any) {
+    handleError(res, error, 'export-multi-platform');
   }
 });
 

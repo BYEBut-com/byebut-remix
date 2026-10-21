@@ -84,6 +84,7 @@ function mergeGeneratedFiles(target: Map<string, string>, generatedFiles: unknow
  *     enable_tests?: boolean (default: true)
  *     enable_documentation?: boolean (default: true)
  *     enable_logging?: boolean (default: true)
+ *     enable_verification?: boolean (default: true) // Nuevo: verificación completa
  *     cicd_platform?: 'github' | 'gitlab' | 'railway' (default: 'github')
  *     coverage_target?: number (default: 80)
  *   }
@@ -208,6 +209,7 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
             enable_tests: advanced_config.enable_tests ?? true,
             enable_documentation: advanced_config.enable_documentation ?? true,
             enable_logging: advanced_config.enable_logging ?? true,
+            enable_verification: advanced_config.enable_verification ?? true, // Nuevo
             cicd_platform: advanced_config.cicd_platform ?? 'github',
             coverage_target: advanced_config.coverage_target ?? 80,
           };

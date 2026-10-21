@@ -4,7 +4,7 @@
 //! de modalidad de aprendizaje, usando predicciones de costo, riesgo y esfuerzo.
 
 use crate::modules::neural_learning_types::{LearningContext, LearningDomain, Modality};
-use crate::modules::prediction_engine::OptimizationPrediction;
+use crate::modules::unified_prediction_engine::OptimizationPrediction;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::debug;
@@ -39,6 +39,37 @@ impl PredictionOptimizer {
         }
     }
 
+    /// Calcular costo estimado basado en modalidad y urgencia
+    ///
+    /// Costos base por modalidad (USD por request):
+    /// - WebSocket: $0.005 (conexión persistente, alto overhead)
+    /// - HTTP: $0.002 (request-response estándar)
+    /// - Queue: $0.001 (batch processing, más eficiente)
+    /// - LocalScraper: $0.0 (sin egress, costo cero)
+    ///
+    /// Multiplicador por urgencia:
+    /// - urgencia > 0.8: 1.5x (prioridad alta)
+    /// - urgencia > 0.5: 1.0x (normal)
+    /// - urgencia <= 0.5: 0.8x (puede esperar)
+    fn calculate_estimated_cost(modality: &Modality, urgency: f64) -> f64 {
+        let base_cost = match modality {
+            Modality::WebSocket => 0.005,
+            Modality::Http => 0.002,
+            Modality::Queue => 0.001,
+            Modality::LocalScraper => 0.0,
+        };
+
+        let urgency_multiplier = if urgency > 0.8 {
+            1.5
+        } else if urgency > 0.5 {
+            1.0
+        } else {
+            0.8
+        };
+
+        base_cost * urgency_multiplier
+    }
+
     /// Optimizar decisión de modalidad basado en predicción
     pub async fn optimize_modality(
         &self,
@@ -66,7 +97,7 @@ impl PredictionOptimizer {
                             "Roadmap Blockchain es crítico para el producto".to_string(),
                             "Urgencia alta requiere respuesta inmediata".to_string(),
                         ],
-                        estimated_cost: 0.0, // Fase 1: placeholder
+                        estimated_cost: Self::calculate_estimated_cost(&Modality::WebSocket, current_urgency),
                         estimated_latency_ms: 500,
                     }
                 } else {
@@ -78,7 +109,7 @@ impl PredictionOptimizer {
                             "Roadmap Blockchain prioridad media".to_string(),
                             "HTTP balancea velocidad y costo".to_string(),
                         ],
-                        estimated_cost: 0.002,
+                        estimated_cost: Self::calculate_estimated_cost(&Modality::Http, current_urgency),
                         estimated_latency_ms: 1000,
                     }
                 }
@@ -93,7 +124,7 @@ impl PredictionOptimizer {
                         "Roadmap CO2 permite procesamiento batch".to_string(),
                         "Queue optimiza costo para learning masivo".to_string(),
                     ],
-                    estimated_cost: 0.001,
+                    estimated_cost: Self::calculate_estimated_cost(&Modality::Queue, current_urgency),
                     estimated_latency_ms: 5000,
                 }
             }
@@ -107,7 +138,7 @@ impl PredictionOptimizer {
                         "Roadmap Ecosystem permite procesamiento batch".to_string(),
                         "Queue optimiza costo para learning masivo".to_string(),
                     ],
-                    estimated_cost: 0.001,
+                    estimated_cost: Self::calculate_estimated_cost(&Modality::Queue, current_urgency),
                     estimated_latency_ms: 5000,
                 }
             }
@@ -121,7 +152,7 @@ impl PredictionOptimizer {
                         "Patrones de código pueden obtenerse localmente".to_string(),
                         "Local scraping reduce egress y costo".to_string(),
                     ],
-                    estimated_cost: 0.0,
+                    estimated_cost: Self::calculate_estimated_cost(&Modality::LocalScraper, current_urgency),
                     estimated_latency_ms: 200,
                 }
             }
@@ -135,7 +166,7 @@ impl PredictionOptimizer {
                         "Conocimiento técnico requiere contexto externo".to_string(),
                         "HTTP balancea velocidad y costo".to_string(),
                     ],
-                    estimated_cost: 0.002,
+                    estimated_cost: Self::calculate_estimated_cost(&Modality::Http, current_urgency),
                     estimated_latency_ms: 1000,
                 }
             }
@@ -146,7 +177,7 @@ impl PredictionOptimizer {
                     fallback: vec![Modality::Queue],
                     confidence: 0.6,
                     reasoning: vec!["Dominio genérico, usar HTTP por defecto".to_string()],
-                    estimated_cost: 0.002,
+                    estimated_cost: Self::calculate_estimated_cost(&Modality::Http, current_urgency),
                     estimated_latency_ms: 1000,
                 }
             }

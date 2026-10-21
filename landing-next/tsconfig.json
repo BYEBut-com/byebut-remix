@@ -32,6 +32,10 @@
   "exclude": [
     "node_modules",
     "src/components/dashboard/AllDashboardSimplified.tsx",
-    "src/components/dashboard/dashboard/ChildrenListSection.tsx"
+    "src/components/dashboard/dashboard/ChildrenListSection.tsx",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/__tests__/**",
+    "src/__tests__/**"
   ]
 }

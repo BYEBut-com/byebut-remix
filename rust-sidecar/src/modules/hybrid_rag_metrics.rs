@@ -8,7 +8,7 @@
 //! - Visualización de datos
 //! - Learning automático del sistema
 
-use crate::modules::hybrid_rag::{AccuracyMetrics, RAGMetrics};
+use crate::modules::unified_knowledge_engine::{AccuracyMetrics, RAGMetrics};
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};

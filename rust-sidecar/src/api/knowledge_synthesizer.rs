@@ -4,11 +4,11 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 #[allow(deprecated)]
-use crate::modules::hybrid_rag::{HybridRAG, HybridRAGConfig, RAGProcessingResult};
+use crate::modules::unified_knowledge_engine::{HybridRAG, HybridRAGConfig, RAGProcessingResult};
 use crate::modules::iaea_knowledge_scraper::{IaeaKnowledgeScraper, IksConfig, NuclearDataSource};
 #[allow(deprecated)]
 use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
-use crate::modules::local_knowledge::{KnowledgeBaseConfig, LocalKnowledgeBase};
+use crate::modules::unified_knowledge_engine::{KnowledgeBaseConfig, LocalKnowledgeBase};
 
 // === Types ===
 #[derive(Debug, Serialize, Deserialize)]
@@ -212,7 +212,7 @@ impl KnowledgeSynthesizerState {
         };
 
         #[allow(deprecated)]
-        let local_ai = Arc::new(LocalAiClassifier::new(LocalAiConfig::default()));
+        let local_ai = Arc::new(LocalAiClassifier::with_config(LocalAiConfig::default()));
         let mut config = HybridRAGConfig::default();
         config.enable_metrics = true;
         config.enable_cost_tracking = true;

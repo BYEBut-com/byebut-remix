@@ -1,12 +1,12 @@
 //! Prediction Orchestrator - Orquestador central de todos los motores de predicción
 
 use crate::modules::business_context::BusinessContext;
-use crate::modules::domain_prediction_engines::{
+use crate::modules::unified_prediction_engine::{
     generate_segment_predictions, ESGReportingPredictor, ParentalControlPredictor,
 };
-use crate::modules::prediction_engine::{OptimizationPrediction, PredictionEngine};
-use crate::modules::prediction_learning::PredictionLearningEngine;
-use crate::modules::prediction_metrics::PredictionMetricsEngine;
+use crate::modules::unified_prediction_engine::{OptimizationPrediction, PredictionEngine};
+use crate::modules::unified_prediction_engine::PredictionLearningEngine;
+use crate::modules::unified_prediction_engine::PredictionMetricsEngine;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -90,7 +90,7 @@ impl PredictionOrchestrator {
             sources_used.push("general_knowledge".to_string());
             // Generar predicciones desde conocimiento general para Performance
             let knowledge_preds = self.base_engine.generate_predictions_from_knowledge(
-                &crate::modules::prediction_engine::PredictionCategory::Performance,
+                &crate::modules::unified_prediction_engine::PredictionCategory::Performance,
             )?;
             all_predictions.extend(knowledge_preds);
         }
@@ -190,29 +190,29 @@ impl PredictionOrchestrator {
         match context.segment {
             crate::modules::business_context::BusinessSegment::Families => {
                 matches!(prediction.category,
-                    crate::modules::prediction_engine::PredictionCategory::ParentalControlSafety |
-                    crate::modules::prediction_engine::PredictionCategory::DigitalWellnessImpact
+                    crate::modules::unified_prediction_engine::PredictionCategory::ParentalControlSafety |
+                    crate::modules::unified_prediction_engine::PredictionCategory::DigitalWellnessImpact
                 )
             }
             crate::modules::business_context::BusinessSegment::Schools => {
                 matches!(
                     prediction.category,
-                    crate::modules::prediction_engine::PredictionCategory::COPPACompliance
-                        | crate::modules::prediction_engine::PredictionCategory::UserExperience
+                    crate::modules::unified_prediction_engine::PredictionCategory::COPPACompliance
+                        | crate::modules::unified_prediction_engine::PredictionCategory::UserExperience
                 )
             }
             crate::modules::business_context::BusinessSegment::Healthcare => {
                 matches!(
                     prediction.category,
-                    crate::modules::prediction_engine::PredictionCategory::GDPRKCompliance
-                        | crate::modules::prediction_engine::PredictionCategory::Security
+                    crate::modules::unified_prediction_engine::PredictionCategory::GDPRKCompliance
+                        | crate::modules::unified_prediction_engine::PredictionCategory::Security
                 )
             }
             crate::modules::business_context::BusinessSegment::Government => {
                 matches!(
                     prediction.category,
-                    crate::modules::prediction_engine::PredictionCategory::Security
-                        | crate::modules::prediction_engine::PredictionCategory::ESGReporting
+                    crate::modules::unified_prediction_engine::PredictionCategory::Security
+                        | crate::modules::unified_prediction_engine::PredictionCategory::ESGReporting
                 )
             }
             _ => true, // Default: todas son relevantes
@@ -270,7 +270,7 @@ mod tests {
             timestamp: Utc::now(),
             title: "Test".to_string(),
             description: "Test".to_string(),
-            category: crate::modules::prediction_engine::PredictionCategory::ParentalControlSafety,
+            category: crate::modules::unified_prediction_engine::PredictionCategory::ParentalControlSafety,
             impact_score: 80.0,
             risk_score: 20.0,
             effort_score: 30.0,
@@ -279,7 +279,7 @@ mod tests {
             estimated_time_hours: 2.0,
             roi_months: 3.0,
             confidence_pct: 85.0,
-            source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+            source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
             implementation_steps: vec![],
         }];
 

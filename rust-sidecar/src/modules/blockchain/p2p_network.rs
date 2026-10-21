@@ -424,7 +424,7 @@ impl P2PNetwork {
 
     pub async fn learn_and_configure_from_roadmap(
         &mut self,
-        roadmap_learner: &crate::modules::roadmap_auto_learner::RoadmapAutoLearner,
+        roadmap_learner: &crate::modules::meta_learning_engine::RoadmapAutoLearner,
     ) -> std::result::Result<
         crate::modules::neural_learning_types::RoadmapGuidance,
         crate::modules::neural_learning_types::LearningError,

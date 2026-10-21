@@ -32,7 +32,7 @@ use tracing::info;
 use uuid::Uuid;
 use walkdir::WalkDir;
 
-use super::prediction_engine::{OptimizationPrediction, PredictionCategory};
+use super::unified_prediction_engine::{OptimizationPrediction, PredictionCategory, PredictionSource};
 
 /// Copyright header de trade secret
 const COPYRIGHT_HEADER: &str = r#"
@@ -484,7 +484,7 @@ impl ActivationReportGenerator {
                 estimated_time_hours: 0.5,
                 roi_months: 0.1,
                 confidence_pct: 95.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Editar landing-next/.env.production".to_string(),
                     "Cambiar NEXT_PUBLIC_ENABLE_WEB3=false a true".to_string(),
@@ -510,7 +510,7 @@ impl ActivationReportGenerator {
                 estimated_time_hours: 2.0,
                 roi_months: 0.5,
                 confidence_pct: 90.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Revisar .github/workflows/*.disabled".to_string(),
                     "Identificar workflows esenciales (ci.yml, deploy.yml, e2e.yml)".to_string(),
@@ -536,7 +536,7 @@ impl ActivationReportGenerator {
                 estimated_time_hours: 1.0,
                 roi_months: 0.2,
                 confidence_pct: 85.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Obtener WalletConnect Project ID de cloud.reown.com".to_string(),
                     "Obtener Stripe Secret Key de dashboard.stripe.com".to_string(),

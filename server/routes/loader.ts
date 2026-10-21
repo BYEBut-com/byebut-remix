@@ -9,6 +9,7 @@ import { extractJWT, authenticateUser } from '../middleware/auth.js';
 
 import authRoutes from './auth.js';
 import signupRoutes from './signup.js';
+import kycRoutes from './kyc.js';
 import relayRoutes from './relay.js';
 import co2Routes from './co2.js';
 import carbonRoutes from './carbon.js';
@@ -125,6 +126,7 @@ import quantumSwarmRoutes from './quantum_swarm.js';
 import knowledgeSynthesizerRoutes from './knowledge_synthesizer.js';
 import energyDiscoveryRoutes from './energy_discovery.js';
 import neuralMediaRoutes from './neural_media.js';
+import aiOrchestratorRoutes from './ai_orchestrator.js';
 // Multi-Model Billing Routes
 import performanceBillingRoutes from './performanceBilling.js';
 import esgCertificationRoutes from './esgCertification.js';
@@ -132,6 +134,7 @@ import dataAnalyticsRoutes from './dataAnalytics.js';
 import dashboardRoutes from './dashboard.js';
 import consultingRoutes from './consulting.js';
 import metricsRoutes from './metrics.js';
+import blockchainRoutes from './blockchain.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -140,6 +143,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/auth', authRateLimiter, authRoutes);
   apiV1Router.use('/auth/webauthn', webauthnRoutes);
   apiV1Router.use('/auth/signup', authRateLimiter, signupRoutes);
+  apiV1Router.use('/kyc', extractJWT(), authenticateUser(), kycRoutes);
   apiV1Router.use('/organizations', organizationRateLimiter, organizationRoutes);
   apiV1Router.use('/enterprise-sso', enterpriseSSORoutes);
   apiV1Router.use('/me', userRateLimiter, meRoutes);
@@ -213,6 +217,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/energy', energyDiscoveryRoutes);
   // Neural Media Studio (Media Generation API)
   apiV1Router.use('/media', neuralMediaRoutes);
+  // AI Orchestrator Core (Conversational Chat, Intent Routing & Workflows)
+  apiV1Router.use('/ai', aiOrchestratorRoutes);
   // Ecosystem Fusion (Wellbeing + Energy + Carbon + $BYE)
   apiV1Router.use('/ecosystem', ecosystemRoutes);
   // Sustainability Excellence Routes (Advanced ESG, Gamification, Marketplace, Tokenization)
@@ -297,6 +303,9 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/predictions', predictionLearningRoutes);
   apiV1Router.use('/audit', auditRoutes);
   apiV1Router.use('/learning', learningRoutes);
+
+  // ByeBut Chain L1 Native Blockchain & $BYE Token
+  apiV1Router.use('/blockchain', blockchainRoutes);
 
   // Monetization routes
   apiV1Router.use('/tokens', tokensRoutes);

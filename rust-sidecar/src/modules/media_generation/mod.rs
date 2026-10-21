@@ -1,44 +1,72 @@
 //! Media Generation Module - Image & Video Generation
 //!
-//! Este módulo proporciona capacidades de generación de contenido multimodal:
-//! - text-to-image e image-to-image (DALL-E 3, Stable Diffusion XL)
-//! - text-to-video e image-to-video (Runway ML)
-//! - Brand templates y marketing features
-//! - Quality checks y optimización
+//! ## Arquitectura Soberana (2026-10-19)
 //!
-//! Fase 1: Foundation para generación de imágenes
-//! Target: Marketing content generation
+//! ```
+//!  Executor/CohesionBridge
+//!         │
+//!         ▼
+//!  MediaGenerationSubAgent  ← sub-agente Rust delegado por SevenStepExecutor
+//!         │
+//!         ▼
+//!  SovereignRenderEngine (BSRE)   ← pipeline multi-técnica, 0 LLM, 0 API externa
+//!    ├─ Voronoi Diagram
+//!    ├─ FBM Noise (Fractional Brownian Motion)
+//!    ├─ SDF Geometry Primitives
+//!    ├─ Plasma Field HSL
+//!    ├─ Particle System
+//!    ├─ Bitmap Font 5×7
+//!    ├─ Vignette + Color Grading
+//!    └─ Audio Synthesis ADSR
+//!         │
+//!         ├── generate_image() → PNG bytes
+//!         └── generate_video() → MP4 bytes (via ffmpeg)
+//! ```
 //!
-//! ESTADO ACTUAL (2026-09-29):
-//! ✅ OpenAI DALL-E 3: FUNCIONAL (tested end-to-end)
-//! ⚠️ Stable Diffusion XL: DESHABILITADO (dependency conflicts with Candle/rand)
-//!
-//! NOTA: Stable Diffusion XL adapter está implementado en stable_diffusion_adapter.rs
-//! pero deshabilitado debido a conflictos de dependencias entre Candle y las
-//! versiones de rand en el proyecto. Para habilitar generación local en el futuro:
-//! 1. Resolver conflictos de dependencias de Candle o usar librería alternativa
-//! 2. O aislar dependencias en un crate separado
-//! 3. El sistema actual con OpenAI DALL-E 3 es funcional y listo para producción
+//! ESTADO (2026-10-19):
+//! ✅ BSRE (ByeBut Sovereign Render Engine): LIVE — 0 LLM, 0 API externa
+//! ✅ MediaGenerationSubAgent: LIVE — delegación desde SevenStepExecutor
+//! ✅ OpenAI DALL-E 3: FUNCIONAL (fallback opcional)
+//! ⚠️ Stable Diffusion XL: DESHABILITADO (dependency conflicts con Candle/rand)
 
+pub mod audio_generator;        // ✅ AudioGenerator — Generación de audio standalone
+pub mod brand_identity_engine;     // ✅ BISE — Brand Identity Engine (determinístico)
 pub mod image_generator;
-pub mod local_image_generator; // NEW: Local algorithmic image generation
+pub mod local_image_generator;
 pub mod media_cache;
 pub mod openai_adapter;
-pub mod pollinations_adapter; // DISABLED: Payment Required (402)
+pub mod pollinations_adapter;
 pub mod provider_adapter;
 pub mod quality_checker;
-pub mod stable_diffusion_adapter; // DISABLED: dependency conflicts with Candle/rand
-pub mod video_generator; // NEW: h264 video via ffmpeg + image crate frames
+pub mod stable_diffusion_adapter;
+pub mod sovereign_render_engine; // ✅ BSRE — Motor soberano sin LLM
+pub mod video_generator;
+pub mod media_subagent;           // ✅ Sub-agente delegable desde SevenStepExecutor
+pub mod cross_platform_export;    // ✅ CPAE — CrossPlatformExporter multi-plataforma
+pub mod predictive_assets;        // ✅ PAP — Predictive Asset Engine
+pub mod asset_library;            // ✅ IAL-VC — Asset Library with versioning
+pub mod image_editor;             // ✅ FASE 1 — Image Editor with layer composition & blend modes
+pub mod multi_reference;          // ✅ FASE 1 — Multi-Reference Engine for feature extraction
 
+pub use audio_generator::{AudioFormat, AudioRequest, AudioResult, AudioType, generate_audio};
+pub use brand_identity_engine::{generate_brand_identity, BrandIdentity, BrandRequest, ColorPalette, TypographyConfig, UITheme};
 pub use openai_adapter::OpenAIAdapter;
 pub use provider_adapter::{
     GenerationError, MediaGenerationRequest, MediaGenerationResult, ProviderAdapter,
 };
-// pub use stable_diffusion_adapter::StableDiffusionAdapter; // DISABLED
-// pub use pollinations_adapter::PollinationsAdapter; // DISABLED: Payment Required
 pub use image_generator::ImageGenerator;
 pub use local_image_generator::LocalImageGenerator;
 pub use media_cache::{CacheStatus, MediaCache};
-pub use quality_checker::QualityChecker;
-pub use quality_checker::QualityMetrics;
+pub use quality_checker::{QualityChecker, QualityMetrics};
 pub use video_generator::{generate_video, VideoRequest, VideoResult};
+pub use sovereign_render_engine::{generate_image as sovereign_generate_image, generate_video as sovereign_generate_video, SovereignRequest, SovereignResult};
+pub use media_subagent::{MediaGenerationSubAgent, MediaSubAgentTask, MediaSubAgentResult};
+pub use cross_platform_export::{
+    CrossPlatformExporter, ExportRequest, ExportResult, ExportedAsset, AssetMetadata,
+    ExportError, MediaType as ExportMediaType, TargetPlatform, OutputFormat as ExportOutputFormat,
+    ExportQuality, IconConfig,
+};
+pub use predictive_assets::{PredictiveAssetEngine, PredictionConfig, CostPrediction, AppBlueprint, GenerationRequest as PredictiveGenerationRequest, AssetType as PredictiveAssetType, UsagePattern, PredictedAsset};
+pub use asset_library::{AssetLibrary, AssetVersion, AddAssetRequest, RollbackRequest, BranchRequest, LineageGraph};
+pub use image_editor::{modify_image, Layer, LayerType, BlendMode, AdjustmentType, EffectType, ImageEditorError, ModifyImageRequest, ModifyImageResponse, ImageMetadata};
+pub use multi_reference::{analyze_reference, ReferenceRole, ReferenceFeatures, ReferenceImage, MultiRefError, AnalyzeReferenceRequest};

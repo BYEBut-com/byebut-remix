@@ -20,7 +20,7 @@ proptest! {
 
         // Engine initialization should not panic
         let engine = Layer2TokenEngine::new(config, seed);
-        prop_assert!(true); // If we reach here, no panic occurred
+        prop_assert!(engine.get_or_create_wallet(Uuid::new_v4()).is_ok());
     }
 
     /// Test that wallet operations handle different user IDs
@@ -33,10 +33,9 @@ proptest! {
         let engine = Arc::new(Layer2TokenEngine::new(config, seed));
 
         for i in 0..num_users {
-            let user_id = Uuid::new_v4();
+            let user_id = Uuid::from_u128(i as u128);
 
-            // These operations should never panic
-            let _ = engine.get_or_create_wallet(user_id);
+            prop_assert!(engine.get_or_create_wallet(user_id).is_ok());
         }
 
         prop_assert!(true);
@@ -67,9 +66,9 @@ proptest! {
         }
     }
 
-    /// Test that token engine handles concurrent operations
+    /// Test that repeated token operations remain valid
     #[test]
-    fn prop_concurrent_operations_no_panics(
+    fn prop_repeated_operations_no_panics(
         num_operations in 0usize..50,
     ) {
         let seed = vec![0u8; 32];
@@ -77,38 +76,39 @@ proptest! {
         let engine = Arc::new(Layer2TokenEngine::new(config, seed));
 
         for i in 0..num_operations {
-            let user_id = Uuid::new_v4();
+            let user_id = Uuid::from_u128(i as u128);
 
-            // These operations should never panic
-            let _ = engine.get_or_create_wallet(user_id);
-            let _ = engine.get_merkle_root();
+            prop_assert!(engine.get_or_create_wallet(user_id).is_ok());
+            prop_assert!(engine.get_merkle_root().is_ok());
         }
 
         prop_assert!(true);
     }
 
-    /// Test that wallet address generation is consistent
+    /// Test wallet address generation and deterministic hex parsing
     #[test]
     fn prop_wallet_address_generation(
         seed_bytes in proptest::array::uniform32(0u8..255u8),
     ) {
-        // Generate wallet address from seed should not panic
-        let address = WalletAddress::generate();
-        prop_assert!(address.as_hex().len() > 0);
+        let generated_address = WalletAddress::generate();
+        prop_assert_eq!(generated_address.as_hex().len(), 64);
+
+        let expected_hex = hex::encode(seed_bytes);
+        let parsed_address = WalletAddress::from_hex(&expected_hex)
+            .expect("32 encoded bytes form a valid wallet address");
+        prop_assert_eq!(parsed_address.as_hex(), expected_hex);
     }
 
-    /// Test that fraud proof generation handles valid indices
+    /// Test that fraud proof generation rejects transitions that do not exist
     #[test]
-    fn prop_fraud_proof_generation(
-        num_transitions in 0usize..10,
+    fn prop_fraud_proof_rejects_missing_transition(
         transition_index in 0usize..10,
     ) {
         let seed = vec![0u8; 32];
         let config = Layer2Config::default();
         let engine = Arc::new(Layer2TokenEngine::new(config, seed));
 
-        // Generate fraud proof should not panic for any index
         let result = engine.generate_fraud_proof(transition_index);
-        prop_assert!(result.is_ok() || result.is_err()); // Either success or failure, no panic
+        prop_assert!(result.is_err());
     }
 }

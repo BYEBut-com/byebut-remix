@@ -1,9 +1,6 @@
-import { WifiOff } from 'lucide-react';
+'use client';
 
-export const metadata = {
-  title: 'Offline - ByeBut',
-  description: 'Connection lost. Please check your internet connection.',
-};
+import { WifiOff } from 'lucide-react';
 
 export default function OfflinePage() {
   return (
@@ -23,22 +20,11 @@ export default function OfflinePage() {
         {/* Retry Button */}
         <button
           onClick={() => window.location.reload()}
-          className="mt-8 px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors touch-target"
+          className="mt-8 px-8 py-3 min-w-[44px] min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors"
         >
           Try again
         </button>
       </div>
-
-      {/* CSS for touch targets */}
-      <style jsx>{`
-        @supports (padding: max(0px)) {
-          .touch-target {
-            padding: max(12px, calc((44px - 1em) / 2));
-            min-width: 44px;
-            min-height: 44px;
-          }
-        }
-      `}</style>
     </div>
   );
 }

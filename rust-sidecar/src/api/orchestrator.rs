@@ -3,8 +3,8 @@
 //! REST API endpoints for the User Flow Orchestrator
 //! This is the single source of truth for user state across all frontends
 
-use crate::modules::orchestrator::{
-    FlowState, OnboardingData, TransitionTrigger, UserFlowOrchestrator, UserPreferences,
+use crate::modules::meta_orchestrator::{
+    FlowState, OnboardingData, TransitionTrigger, UserFlowPlugin as UserFlowOrchestrator, UserPreferences,
 };
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};

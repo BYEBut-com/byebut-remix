@@ -63,6 +63,7 @@ import { CodeInspectionPanel } from './CodeInspectionPanel';
 import { SecuritySentryBadge } from './SecuritySentryBadge';
 import { useSpeechVoices } from '@/hooks/useSpeechVoices';
 import { ActionsPopover } from './ActionsPopover';
+import { ChatBuildPanel } from './ChatBuildPanel';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -110,6 +111,14 @@ interface CodeFinding {
   suggested_fix?: string | null;
   severity?: 'error' | 'warning' | 'info';
   description?: string;
+}
+
+// Entrada de log en tiempo real desde WebSocket de subagentes Rust
+interface LogStreamEntry {
+  agent_id: string;
+  timestamp: string;
+  message: string;
+  progress?: number | null;
 }
 
 // Nuevo contrato del backend Rust
@@ -163,6 +172,22 @@ const QUICK_PROMPTS = [
     gate: 'fact',
     actionId: 'view_security_sentry',
     category: 'Seguridad',
+  },
+  {
+    label: '🚀 Ejecutar Todos los Roadmaps',
+    text: 'Ejecutar roadmaps de Blockchain L1, CO2 y Ecosistema en paralelo con subagentes',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'execute_all_roadmaps',
+    category: 'Subagentes',
+  },
+  {
+    label: '⚡ Delegar Tarea a Subagente',
+    text: 'Delegar optimización y verificación de código a la red de subagentes Rust',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'execute_subagent_task',
+    category: 'Subagentes',
   },
   {
     label: '🔍 Inspeccionar TODO el repo',
@@ -434,6 +459,7 @@ export function ByeButAgentConsole() {
   const [userTier, setUserTier] = useState<'consumer' | 'enterprise'>('consumer');
   const [totalSaved, setTotalSaved] = useState(0);
   const [currentMode, setCurrentMode] = useState('chat');
+  const [isBuildMode, setIsBuildMode] = useState(false); // Unicorn Plan: Build Mode inline
   const [verboseMode, setVerboseMode] = useState(false); // Explicar paso a paso
   const [slowMode, setSlowMode] = useState(false); // Ejecutar más lento
   const [workingState, setWorkingState] = useState<WorkingState>('idle');
@@ -476,6 +502,66 @@ export function ByeButAgentConsole() {
   const [isCapturing, setIsCapturing] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
+
+  // ─── Subagent Live Streaming & Execution State ─────────────────────────────
+  const [liveLogs, setLiveLogs] = useState<LogStreamEntry[]>([]);
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const [showLiveConsole, setShowLiveConsole] = useState(false);
+  const logsWsRef = useRef<WebSocket | null>(null);
+
+  // Conexión WebSocket para streaming en tiempo real de logs de subagentes Rust
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    let ws: WebSocket | null = null;
+    let reconnectTimer: NodeJS.Timeout | null = null;
+
+    const connectLogsWs = () => {
+      try {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        // En desarrollo el sidecar corre en 8080
+        const wsUrl =
+          process.env.NEXT_PUBLIC_RUST_WS_URL ||
+          `${protocol}//${window.location.hostname}:8080/api/v1/subagents/logs/ws`;
+
+        ws = new WebSocket(wsUrl);
+        logsWsRef.current = ws;
+
+        ws.onopen = () => {
+          console.log('[Subagents WS] Conectado al live stream de Rust');
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const entry: LogStreamEntry = JSON.parse(event.data);
+            setLiveLogs((prev) => [...prev.slice(-49), entry]);
+            setShowLiveConsole(true);
+            setWorkingDetails(`[${entry.agent_id}] ${entry.message}`);
+          } catch (e) {
+            console.warn('[Subagents WS] Error parseando LogEntry:', e);
+          }
+        };
+
+        ws.onclose = () => {
+          // Reintentar reconexión cada 5 segundos
+          reconnectTimer = setTimeout(connectLogsWs, 5000);
+        };
+
+        ws.onerror = () => {
+          ws?.close();
+        };
+      } catch (e) {
+        console.warn('[Subagents WS] No se pudo inicializar WebSocket de logs:', e);
+      }
+    };
+
+    connectLogsWs();
+
+    return () => {
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (ws) ws.close();
+    };
+  }, []);
 
   // Auto-scroll on new messages
   useEffect(() => {
@@ -774,7 +860,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
 
         setMessages((prev) => [...prev, agentMsg]);
 
-        // Text-to-speech
+        // Text-to-speech con entonación humana y natural
         if (
           isTtsEnabled &&
           agentMsg.content &&
@@ -782,14 +868,32 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           window.speechSynthesis
         ) {
           window.speechSynthesis.cancel();
-          const plain = agentMsg.content.replace(/[#*`]/g, '').slice(0, 450);
+          const plain = agentMsg.content
+            .replace(/```[\s\S]*?```/g, ' bloque de código omitido ')
+            .replace(/[#*`_~>[\]()]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 400);
+
           const utterance = new SpeechSynthesisUtterance(plain);
-          const selected = window.speechSynthesis
-            .getVoices()
-            .find((voice) => voice.name === selectedVoice);
-          if (selected) utterance.voice = selected;
-          utterance.lang = selected?.lang || 'es-AR';
-          utterance.rate = speechRate;
+          const allVoices = window.speechSynthesis.getVoices();
+          const naturalVoice =
+            allVoices.find((v) => v.name === selectedVoice) ||
+            allVoices.find(
+              (v) =>
+                v.lang.startsWith('es') &&
+                /natural|neural|google|online|premium|alegre|paulina|helena|sabina/i.test(v.name)
+            ) ||
+            allVoices.find((v) => v.lang.startsWith('es'));
+
+          if (naturalVoice) {
+            utterance.voice = naturalVoice;
+            utterance.lang = naturalVoice.lang;
+          } else {
+            utterance.lang = 'es-AR';
+          }
+          utterance.rate = Math.max(0.9, Math.min(speechRate * 1.02, 1.15)); // Cadencia fluida
+          utterance.pitch = 1.04; // Tono más cálido y conversacional, menos plano
           utterance.onstart = () => setIsSpeaking(true);
           utterance.onend = () => setIsSpeaking(false);
           utterance.onerror = () => setIsSpeaking(false);
@@ -1460,6 +1564,63 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           }
           await handleFileWrite(writePath, content, createDirs);
           break;
+        case 'execute_subagent_task':
+        case 'execute_task': {
+          const taskDescription = (params.description as string) || (params.task as string) || input;
+          setWorkingState('executing');
+          setShowLiveConsole(true);
+          try {
+            const res = await fetch('/api/v1/subagents/execute', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                description: taskDescription,
+                priority: (params.priority as number) || 1,
+                required_capability: params.required_capability as string | undefined,
+              }),
+            });
+            const result = await res.json();
+            if (result.task_id) setActiveTaskId(result.task_id);
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `subagent-res-${Date.now()}`,
+                role: 'Agent',
+                content: result.success
+                  ? `⚡ **Subagente [${result.subagent_name}] completó la tarea:**\n\n${typeof result.result === 'string' ? result.result : JSON.stringify(result.result, null, 2)}\n\n*Latencia:* ${result.execution_time_ms}ms`
+                  : `❌ **Fallo en subagente [${result.subagent_name}]:** ${result.error || 'Error desconocido'}`,
+                timestamp: new Date().toISOString(),
+              },
+            ]);
+          } catch (e: any) {
+            sendMessage(`❌ Error al delegar al subagente: ${e.message}`);
+          } finally {
+            setWorkingState('idle');
+          }
+          break;
+        }
+        case 'execute_all_roadmaps': {
+          setWorkingState('executing');
+          setShowLiveConsole(true);
+          try {
+            const res = await fetch('/api/v1/subagents/executor/run-all-roadmaps', { method: 'POST' });
+            const data = await res.json();
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `roadmaps-res-${Date.now()}`,
+                role: 'Agent',
+                content: `🚀 **Ejecución de Roadmaps completada:**\n\nTareas procesadas: **${data.tasks_processed}**\nTasa de éxito: **${(data.metrics?.success_rate * 100 || 100).toFixed(1)}%**`,
+                timestamp: new Date().toISOString(),
+              },
+            ]);
+          } catch (e: any) {
+            sendMessage(`❌ Error ejecutando roadmaps: ${e.message}`);
+          } finally {
+            setWorkingState('idle');
+          }
+          break;
+        }
         default:
           sendMessage(`Ejecutar acción: ${actionId} con parámetros: ${JSON.stringify(params)}`);
       }
@@ -1571,6 +1732,22 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             {workingState === 'analyzing' && '🔍'}
           </div>
         )}
+
+        {/* Unicorn Plan: Build Mode Toggle */}
+        <button
+          onClick={() => setIsBuildMode(!isBuildMode)}
+          className="px-2 py-1 rounded-lg text-[10px] font-semibold transition-all duration-200 shrink-0 flex items-center gap-1 border"
+          style={{
+            background: isBuildMode ? 'linear-gradient(135deg, #7C3AED40, #6366F150)' : '#21262D',
+            borderColor: isBuildMode ? '#8B5CF6' : '#30363D',
+            color: isBuildMode ? '#C4B5FD' : '#8B949E',
+            boxShadow: isBuildMode ? '0 0 10px #8B5CF640' : 'none',
+          }}
+          title={isBuildMode ? 'Volver a modo chat normal' : 'Activar Build Mode (Generador de Apps)'}
+        >
+          <span>🏗️</span>
+          <span>{isBuildMode ? 'Build Mode ON' : 'Build Mode'}</span>
+        </button>
 
         {/* Spacer */}
         <div className="flex-1 min-w-0" />
@@ -1709,8 +1886,82 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         </div>
       )}
 
+      {/* ── Live Subagent Execution & Streaming Terminal ── */}
+      {showLiveConsole && liveLogs.length > 0 && (
+        <div
+          className="mx-4 my-2 p-3 rounded-xl shrink-0 border border-emerald-500/30 bg-[#0B0F19]/90 backdrop-blur-md shadow-xl"
+        >
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <span className="text-[11px] font-mono font-semibold text-emerald-400 tracking-wider">
+                ⚡ SUBAGENT LIVE STREAM (RUST ENGINE)
+              </span>
+              <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-950/80 text-emerald-400 border border-emerald-800/40">
+                zero-egress
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {activeTaskId && (
+                <button
+                  onClick={async () => {
+                    try {
+                      await fetch(`/api/v1/subagents/${activeTaskId}/cancel`, { method: 'POST' });
+                      setLiveLogs((prev) => [
+                        ...prev,
+                        {
+                          agent_id: 'user',
+                          timestamp: new Date().toISOString(),
+                          message: `Cancelación solicitada para tarea ${activeTaskId}`,
+                        },
+                      ]);
+                      setActiveTaskId(null);
+                    } catch (e) {
+                      console.error('Error cancelando tarea:', e);
+                    }
+                  }}
+                  className="px-2 py-0.5 text-[10px] font-mono rounded bg-red-950 text-red-400 border border-red-800 hover:bg-red-900 transition-colors"
+                  title="Cancelar subagente activo"
+                >
+                  ⏹ Cancelar Subagente
+                </button>
+              )}
+              <button
+                onClick={() => setShowLiveConsole(false)}
+                className="text-slate-500 hover:text-slate-300 text-xs px-1"
+                title="Minimizar stream"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          {/* Logs scroll area */}
+          <div className="max-h-36 overflow-y-auto space-y-1 font-mono text-[11px] custom-scrollbar pr-1">
+            {liveLogs.map((log, idx) => (
+              <div key={idx} className="flex items-start gap-2 text-slate-300 leading-tight">
+                <span className="text-slate-600 shrink-0 text-[10px]">
+                  {new Date(log.timestamp).toLocaleTimeString('es-AR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })}
+                </span>
+                <span className="text-blue-400 font-semibold shrink-0">[{log.agent_id}]</span>
+                <span className="flex-1 break-words">{log.message}</span>
+                {typeof log.progress === 'number' && (
+                  <span className="text-emerald-400 shrink-0 text-[10px]">
+                    {log.progress}%
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ── Working Details Panel ── */}
-      {workingDetails && (
+      {workingDetails && !showLiveConsole && (
         <div
           className="mx-5 p-3 rounded-xl shrink-0"
           style={{ background: '#161B22', border: '1px solid #30363D' }}
@@ -1722,46 +1973,59 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         </div>
       )}
 
-      {/* ── Messages ── */}
-      <div
-        ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 py-5 space-y-5 custom-scrollbar"
-        style={{ scrollBehavior: 'smooth' }}
-      >
-        {messages.map((msg) => (
-          <MessageBubble key={msg.id} msg={msg} onAction={handleAction} />
-        ))}
+      {/* ── Main Workspace Body (Build Mode vs Chat Mode) ── */}
+      {isBuildMode ? (
+        <div className="flex-1 min-h-0 overflow-hidden p-3">
+          <ChatBuildPanel
+            userTier={userTier}
+            onSwitchToChat={() => setIsBuildMode(false)}
+            className="h-full"
+          />
+        </div>
+      ) : (
+        <>
+          {/* ── Messages ── */}
+          <div
+            ref={scrollRef}
+            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 py-5 space-y-5 custom-scrollbar"
+            style={{ scrollBehavior: 'smooth' }}
+          >
+            {messages.map((msg) => (
+              <MessageBubble key={msg.id} msg={msg} onAction={handleAction} />
+            ))}
 
-        {/* Typing indicator */}
-        {isLoading && (
-          <div className="flex gap-3">
-            <div
-              className="w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0"
-              style={{
-                background: 'linear-gradient(135deg, #0D1117, #161B22)',
-                border: '1px solid #C9A22740',
-              }}
-            >
-              🦀
-            </div>
-            <div
-              className="px-4 py-3 rounded-2xl flex items-center gap-2"
-              style={{ background: '#161B22', border: '1px solid #30363D' }}
-            >
-              <div className="flex gap-1">
-                {[0, 1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce"
-                    style={{ animationDelay: `${i * 0.15}s` }}
-                  />
-                ))}
+            {/* Typing indicator */}
+            {isLoading && (
+              <div className="flex gap-3">
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0"
+                  style={{
+                    background: 'linear-gradient(135deg, #0D1117, #161B22)',
+                    border: '1px solid #C9A22740',
+                  }}
+                >
+                  🦀
+                </div>
+                <div
+                  className="px-4 py-3 rounded-2xl flex items-center gap-2"
+                  style={{ background: '#161B22', border: '1px solid #30363D' }}
+                >
+                  <div className="flex gap-1">
+                    {[0, 1, 2].map((i) => (
+                      <div
+                        key={i}
+                        className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce"
+                        style={{ animationDelay: `${i * 0.15}s` }}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-slate-500 text-xs">Procesando en Rust…</span>
+                </div>
               </div>
-              <span className="text-slate-500 text-xs">Procesando en Rust…</span>
-            </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
 
       {/* ── Inspection Panel ── */}
       {showInspection && (

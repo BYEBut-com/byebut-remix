@@ -1,7 +1,7 @@
 //! Domain Prediction Engines - Motores de predicción específicos por dominio ByeBut
 
 use crate::modules::business_context::BusinessContext;
-use crate::modules::prediction_engine::OptimizationPrediction;
+use crate::modules::unified_prediction_engine::OptimizationPrediction;
 use chrono::Utc;
 use uuid::Uuid;
 
@@ -76,7 +76,7 @@ impl ParentalControlPredictor {
                 description: "Current filtering accuracy: 87%. Target: 95% for families segment."
                     .to_string(),
                 category:
-                    crate::modules::prediction_engine::PredictionCategory::ParentalControlSafety,
+                    crate::modules::unified_prediction_engine::PredictionCategory::ParentalControlSafety,
                 impact_score: 85.0,
                 risk_score: 30.0,
                 effort_score: 60.0,
@@ -85,7 +85,7 @@ impl ParentalControlPredictor {
                 estimated_time_hours: 120.0,
                 roi_months: 6.0,
                 confidence_pct: 88.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Train new ML model on child safety dataset".to_string(),
                     "Integrate with existing Local AI NLP".to_string(),
@@ -99,7 +99,7 @@ impl ParentalControlPredictor {
                 description: "Add proactive notifications when children approach daily limits."
                     .to_string(),
                 category:
-                    crate::modules::prediction_engine::PredictionCategory::DigitalWellnessImpact,
+                    crate::modules::unified_prediction_engine::PredictionCategory::DigitalWellnessImpact,
                 impact_score: 75.0,
                 risk_score: 20.0,
                 effort_score: 35.0,
@@ -108,7 +108,7 @@ impl ParentalControlPredictor {
                 estimated_time_hours: 40.0,
                 roi_months: 3.0,
                 confidence_pct: 82.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Design notification system".to_string(),
                     "Implement real-time monitoring".to_string(),
@@ -142,7 +142,7 @@ impl ESGReportingPredictor {
                 description:
                     "Manual reporting takes 40 hours/month. Automation reduces to 4 hours."
                         .to_string(),
-                category: crate::modules::prediction_engine::PredictionCategory::ESGReporting,
+                category: crate::modules::unified_prediction_engine::PredictionCategory::ESGReporting,
                 impact_score: 90.0,
                 risk_score: 20.0,
                 effort_score: 50.0,
@@ -151,7 +151,7 @@ impl ESGReportingPredictor {
                 estimated_time_hours: 80.0,
                 roi_months: 3.0,
                 confidence_pct: 92.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Integrate with existing CO2 Tracker".to_string(),
                     "Implement GRI 305 templates".to_string(),
@@ -164,7 +164,7 @@ impl ESGReportingPredictor {
                 title: "Implement SASB TC-SI compliance reporting".to_string(),
                 description: "Add SASB Software & IT Services metrics for investor transparency."
                     .to_string(),
-                category: crate::modules::prediction_engine::PredictionCategory::ESGReporting,
+                category: crate::modules::unified_prediction_engine::PredictionCategory::ESGReporting,
                 impact_score: 80.0,
                 risk_score: 25.0,
                 effort_score: 45.0,
@@ -173,7 +173,7 @@ impl ESGReportingPredictor {
                 estimated_time_hours: 60.0,
                 roi_months: 4.0,
                 confidence_pct: 85.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Map current security practices to SASB framework".to_string(),
                     "Implement automated reporting".to_string(),
@@ -205,7 +205,7 @@ impl COPPACompliancePredictor {
                 timestamp: Utc::now(),
                 title: "Implement verifiable parental consent flow".to_string(),
                 description: "COPPA requires verifiable parental consent for data collection. Current system needs enhancement.".to_string(),
-                category: crate::modules::prediction_engine::PredictionCategory::COPPACompliance,
+                category: crate::modules::unified_prediction_engine::PredictionCategory::COPPACompliance,
                 impact_score: 95.0,
                 risk_score: 15.0,
                 effort_score: 55.0,
@@ -214,7 +214,7 @@ impl COPPACompliancePredictor {
                 estimated_time_hours: 100.0,
                 roi_months: 2.0,
                 confidence_pct: 95.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Design parental consent UI".to_string(),
                     "Implement age verification".to_string(),
@@ -248,7 +248,7 @@ impl GDPRKCompliancePredictor {
             description:
                 "GDPR-K requires minimal data collection. Review and reduce data collection points."
                     .to_string(),
-            category: crate::modules::prediction_engine::PredictionCategory::GDPRKCompliance,
+            category: crate::modules::unified_prediction_engine::PredictionCategory::GDPRKCompliance,
             impact_score: 88.0,
             risk_score: 20.0,
             effort_score: 40.0,
@@ -257,7 +257,7 @@ impl GDPRKCompliancePredictor {
             estimated_time_hours: 50.0,
             roi_months: 3.0,
             confidence_pct: 90.0,
-            source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+            source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
             implementation_steps: vec![
                 "Audit current data collection".to_string(),
                 "Implement data retention policies".to_string(),
@@ -289,7 +289,7 @@ impl CarbonFootprintPredictor {
             description:
                 "Migrate to green hosting providers. Estimated 40% reduction in carbon footprint."
                     .to_string(),
-            category: crate::modules::prediction_engine::PredictionCategory::CarbonFootprint,
+            category: crate::modules::unified_prediction_engine::PredictionCategory::CarbonFootprint,
             impact_score: 85.0,
             risk_score: 35.0,
             effort_score: 50.0,
@@ -298,7 +298,7 @@ impl CarbonFootprintPredictor {
             estimated_time_hours: 30.0,
             roi_months: 12.0,
             confidence_pct: 80.0,
-            source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+            source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
             implementation_steps: vec![
                 "Audit current hosting carbon footprint".to_string(),
                 "Research green hosting providers".to_string(),
@@ -329,7 +329,7 @@ impl DeviceAgentSecurityPredictor {
             title: "Implement device attestation".to_string(),
             description: "Add hardware attestation to prevent unauthorized device agent execution."
                 .to_string(),
-            category: crate::modules::prediction_engine::PredictionCategory::DeviceAgentSecurity,
+            category: crate::modules::unified_prediction_engine::PredictionCategory::DeviceAgentSecurity,
             impact_score: 90.0,
             risk_score: 25.0,
             effort_score: 60.0,
@@ -338,7 +338,7 @@ impl DeviceAgentSecurityPredictor {
             estimated_time_hours: 70.0,
             roi_months: 4.0,
             confidence_pct: 88.0,
-            source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+            source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
             implementation_steps: vec![
                 "Integrate with WebAuthn attestation".to_string(),
                 "Add device certificate validation".to_string(),
@@ -363,7 +363,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 description:
                     "Schools need aggregated classroom-level screen time and content analytics."
                         .to_string(),
-                category: crate::modules::prediction_engine::PredictionCategory::UserExperience,
+                category: crate::modules::unified_prediction_engine::PredictionCategory::UserExperience,
                 impact_score: 80.0,
                 risk_score: 25.0,
                 effort_score: 55.0,
@@ -372,7 +372,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 estimated_time_hours: 90.0,
                 roi_months: 5.0,
                 confidence_pct: 85.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Design classroom analytics UI".to_string(),
                     "Implement aggregation queries".to_string(),
@@ -389,7 +389,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 title: "Implement HIPAA-compliant data handling".to_string(),
                 description: "Healthcare segment requires HIPAA compliance for patient data."
                     .to_string(),
-                category: crate::modules::prediction_engine::PredictionCategory::Security,
+                category: crate::modules::unified_prediction_engine::PredictionCategory::Security,
                 impact_score: 95.0,
                 risk_score: 20.0,
                 effort_score: 65.0,
@@ -398,7 +398,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 estimated_time_hours: 120.0,
                 roi_months: 2.0,
                 confidence_pct: 92.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Conduct HIPAA gap analysis".to_string(),
                     "Implement encryption at rest and in transit".to_string(),
@@ -413,7 +413,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 timestamp: Utc::now(),
                 title: "Implement SOC2 Type II compliance".to_string(),
                 description: "Government contracts require SOC2 Type II certification.".to_string(),
-                category: crate::modules::prediction_engine::PredictionCategory::Security,
+                category: crate::modules::unified_prediction_engine::PredictionCategory::Security,
                 impact_score: 90.0,
                 risk_score: 25.0,
                 effort_score: 70.0,
@@ -422,7 +422,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 estimated_time_hours: 150.0,
                 roi_months: 6.0,
                 confidence_pct: 88.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Engage SOC2 auditor".to_string(),
                     "Implement required controls".to_string(),
@@ -436,7 +436,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 timestamp: Utc::now(),
                 title: "Implement geo-fencing for casino locations".to_string(),
                 description: "Casinos need location-based content restrictions.".to_string(),
-                category: crate::modules::prediction_engine::PredictionCategory::Security,
+                category: crate::modules::unified_prediction_engine::PredictionCategory::Security,
                 impact_score: 85.0,
                 risk_score: 30.0,
                 effort_score: 45.0,
@@ -445,7 +445,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 estimated_time_hours: 60.0,
                 roi_months: 3.0,
                 confidence_pct: 85.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Integrate with GPS/Beacon systems".to_string(),
                     "Implement geo-fence logic".to_string(),
@@ -461,7 +461,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 description:
                     "Retail locations need centralized device management for employee devices."
                         .to_string(),
-                category: crate::modules::prediction_engine::PredictionCategory::UserExperience,
+                category: crate::modules::unified_prediction_engine::PredictionCategory::UserExperience,
                 impact_score: 75.0,
                 risk_score: 20.0,
                 effort_score: 40.0,
@@ -470,7 +470,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 estimated_time_hours: 50.0,
                 roi_months: 4.0,
                 confidence_pct: 82.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Design multi-location dashboard".to_string(),
                     "Implement device enrollment flow".to_string(),
@@ -487,7 +487,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                     "Office environments need productivity-focused digital wellness features."
                         .to_string(),
                 category:
-                    crate::modules::prediction_engine::PredictionCategory::DigitalWellnessImpact,
+                    crate::modules::unified_prediction_engine::PredictionCategory::DigitalWellnessImpact,
                 impact_score: 70.0,
                 risk_score: 25.0,
                 effort_score: 35.0,
@@ -496,7 +496,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 estimated_time_hours: 40.0,
                 roi_months: 5.0,
                 confidence_pct: 80.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Design productivity metrics".to_string(),
                     "Implement focus time tracking".to_string(),
@@ -513,7 +513,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 title: "Implement SSO integration with corporate directories".to_string(),
                 description: "Enterprise requires SSO integration with Active Directory/LDAP."
                     .to_string(),
-                category: crate::modules::prediction_engine::PredictionCategory::Security,
+                category: crate::modules::unified_prediction_engine::PredictionCategory::Security,
                 impact_score: 85.0,
                 risk_score: 20.0,
                 effort_score: 50.0,
@@ -522,7 +522,7 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                 estimated_time_hours: 80.0,
                 roi_months: 4.0,
                 confidence_pct: 88.0,
-                source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
                 implementation_steps: vec![
                     "Integrate with SAML 2.0".to_string(),
                     "Add SCIM provisioning".to_string(),

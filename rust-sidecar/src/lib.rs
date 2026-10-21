@@ -64,7 +64,7 @@ pub use modules::decision_fabric::{
     DecisionFabric, DecisionFabricAssessment, DecisionFabricInput, InterventionType, RiskLevel,
     SelfNeedSignal,
 };
-pub use modules::domain_prediction_engines::{ESGReportingPredictor, ParentalControlPredictor};
+pub use modules::unified_prediction_engine::{ESGReportingPredictor, ParentalControlPredictor};
 pub use modules::drp_orchestrator::{
     DrpOrchestrator, DrpTestResult, RecoveryStatus, SystemHealth, TestPhase,
 };
@@ -76,11 +76,11 @@ pub use modules::esg_reporting_engine::{
     SasbReport, TcfdReport,
 };
 pub use modules::policy_validator;
-pub use modules::prediction_learning::{
+pub use modules::unified_prediction_engine::{
     LearnedThresholds, PredictionAccuracyMetrics, PredictionExecutionRecord,
     PredictionFeedbackLoop, PredictionLearningEngine, PredictionTuner,
 };
-pub use modules::prediction_orchestrator::{
+pub use modules::unified_prediction_engine::{
     ComprehensivePredictionBatch, PredictionOrchestrator, PredictionScope,
 };
 pub use modules::xp_calculator;
@@ -96,15 +96,6 @@ pub use optimization::{
 // Internal callers use #[allow(deprecated)] until migration sprint
 pub use modules::context_detection;
 pub use modules::crypto_envelope;
-#[allow(deprecated)]
-#[deprecated(note = "Use wellness_engine instead")]
-pub use modules::habit_tracker;
-#[allow(deprecated)]
-#[deprecated(note = "Use intelligence_engine instead")]
-pub use modules::local_ai;
-#[allow(deprecated)]
-#[deprecated(note = "Use intelligence_engine instead")]
-pub use modules::rule_engine;
 pub use modules::sentiment_analyzer;
 pub use modules::telemetry::{init_telemetry, TelemetryConfig};
 
@@ -133,7 +124,7 @@ pub use modules::cohesion_bridge::{
     global_bridge, init_global_bridge, CohesionBridge, CohesionBridgeStatus,
     CohesionConnectionStatus,
 };
-pub use modules::cross_agent_learning::{
+pub use modules::meta_learning_engine::{
     CrossAgentInsight, CrossAgentLearning, CrossLearningMetrics, InsightType, TransferRecord,
     TransferType,
 };
@@ -143,7 +134,7 @@ pub use modules::multi_agent_capture::{
 pub use modules::neural_learning_types::{
     AgentLearningDomain, AgentLearningEvent, AgentPatternRepository, CodeLearningContext,
 };
-pub use modules::universal_knowledge_graph::{
+pub use modules::unified_knowledge_engine::{
     EdgeRelation, KnowledgeCategory, KnowledgeEdge, KnowledgeGraphStats, KnowledgeNode,
     KnowledgeSearchResult, UniversalKnowledgeGraph,
 };
@@ -152,11 +143,10 @@ pub use modules::universal_knowledge_graph::{
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Initialize logging with default configuration
+///
+/// Utiliza el Logging Engine con rotación de archivos y retención de 7 días.
+/// Logs se guardan en el directorio `logs/` y también se envían a stdout.
 pub fn init_logging() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::from_default_env()
-                .add_directive(tracing::Level::INFO.into()),
-        )
-        .init();
+    // Usar el nuevo Logging Engine con rotación de archivos
+    crate::modules::logging_engine::init_global_logging("logs");
 }

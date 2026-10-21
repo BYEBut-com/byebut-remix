@@ -9,8 +9,10 @@ use crate::modules::auth::{
     AuthEngine, AuthError, LoginRequest, PasswordResetConfirm, PasswordResetRequest,
     RegisterRequest, SsoRequest,
 };
+use crate::modules::logging_engine::get_logging_engine;
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
+use tracing::{error, info, warn};
 
 // Route constants
 const AUTH_ROUTE_BASE: &str = "/auth";
@@ -66,18 +68,66 @@ pub async fn register(
     auth_engine: web::Data<AuthEngine>,
     req: web::Json<RegisterRequest>,
 ) -> impl Responder {
+    let email = req.email.clone();
+    info!(
+        email = %email,
+        "Intento de registro de usuario"
+    );
+
     match auth_engine.register(req.into_inner()) {
-        Ok(user) => HttpResponse::Created().json(ApiResponse::success(user)),
-        Err(AuthError::EmailAlreadyExists) => HttpResponse::Conflict().json(
-            ApiResponse::<()>::error("Email already registered".to_string()),
-        ),
-        Err(AuthError::WeakPassword) => HttpResponse::BadRequest().json(ApiResponse::<()>::error(
-            "Password does not meet security requirements".to_string(),
-        )),
-        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
-            "Registration failed: {}",
-            e
-        ))),
+        Ok(user) => {
+            info!(
+                user_id = %user.id,
+                email = %user.email,
+                "Usuario registrado exitosamente"
+            );
+
+            // Log de auditoría para registro de usuario
+            get_logging_engine().log_audit(
+                crate::modules::logging_engine::AuditLog {
+                    timestamp: chrono::Utc::now(),
+                    actor: user.id.to_string(),
+                    action: "register".to_string(),
+                    resource: format!("user:{}", user.id),
+                    outcome: "success".to_string(),
+                }
+            );
+
+            HttpResponse::Created().json(ApiResponse::success(user))
+        }
+        Err(AuthError::EmailAlreadyExists) => {
+            warn!(
+                email = %email,
+                "Intento de registro con email ya existente"
+            );
+            HttpResponse::Conflict().json(
+                ApiResponse::<()>::error("Email already registered".to_string()),
+            )
+        }
+        Err(AuthError::WeakPassword) => {
+            warn!(
+                email = %email,
+                "Intento de registro con contraseña débil"
+            );
+            HttpResponse::BadRequest().json(ApiResponse::<()>::error(
+                "Password does not meet security requirements".to_string(),
+            ))
+        }
+        Err(e) => {
+            error!(
+                email = %email,
+                error = %e,
+                "Error en registro de usuario"
+            );
+            get_logging_engine().log_error(
+                &anyhow::anyhow!("Registration error: {}", e),
+                "register_endpoint"
+            );
+            HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
+                "Registration failed: {}",
+                e
+            )))
+        }
     }
 }
 
@@ -86,16 +136,62 @@ pub async fn login(
     auth_engine: web::Data<AuthEngine>,
     req: web::Json<LoginRequest>,
 ) -> impl Responder {
+    let email = req.email.clone();
+    info!(
+        email = %email,
+        "Intento de login de usuario"
+    );
+
     match auth_engine.login(req.into_inner()) {
-        Ok(response) => HttpResponse::Ok().json(ApiResponse::success(response)),
-        Err(AuthError::InvalidCredentials) => HttpResponse::Unauthorized().json(
-            ApiResponse::<()>::error("Invalid email or password".to_string()),
-        ),
+        Ok(response) => {
+            info!(
+                user_id = %response.user.id,
+                email = %response.user.email,
+                "Login exitoso"
+            );
+
+            // Log de auditoría para login
+            get_logging_engine().log_audit(
+                crate::modules::logging_engine::AuditLog {
+                    timestamp: chrono::Utc::now(),
+                    actor: response.user.id.to_string(),
+                    action: "login".to_string(),
+                    resource: format!("user:{}", response.user.id),
+                    outcome: "success".to_string(),
+                }
+            );
+
+            HttpResponse::Ok().json(ApiResponse::success(response))
+        }
+        Err(AuthError::InvalidCredentials) => {
+            warn!(
+                email = %email,
+                "Intento de login con credenciales inválidas"
+            );
+            HttpResponse::Unauthorized().json(
+                ApiResponse::<()>::error("Invalid email or password".to_string()),
+            )
+        }
         Err(AuthError::MfaRequired) => {
+            info!(
+                email = %email,
+                "Login requiere código MFA"
+            );
             HttpResponse::Ok().json(ApiResponse::<()>::error("MFA code required".to_string()))
         }
-        Err(e) => HttpResponse::InternalServerError()
-            .json(ApiResponse::<()>::error(format!("Login failed: {}", e))),
+        Err(e) => {
+            error!(
+                email = %email,
+                error = %e,
+                "Error en login de usuario"
+            );
+            get_logging_engine().log_error(
+                &anyhow::anyhow!("Login error: {}", e),
+                "login_endpoint"
+            );
+            HttpResponse::InternalServerError()
+                .json(ApiResponse::<()>::error(format!("Login failed: {}", e)))
+        }
     }
 }
 

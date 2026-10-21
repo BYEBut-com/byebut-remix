@@ -1,0 +1,16 @@
+# Agent Feedback Logs
+
+Formato para feedback de agentes sobre AGENTS.md:
+
+## YYYY-MM-DD-id
+
+**Regla afectada**: [sección AGENTS.md + línea]
+**Contexto del bloqueo**: [descripción]
+**Propuesta de cambio**: [50-200 chars]
+**Evidencia**: [comandos, archivos, tests]
+**Estado**: [PENDIENTE | APROBADA | RECHAZADA]
+**Resultado**: [si aprobada o rechazada]
+
+---
+
+_Última actualización: 2026-10-19_

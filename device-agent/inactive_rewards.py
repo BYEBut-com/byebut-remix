@@ -21,6 +21,9 @@ Usage:
 
 import time
 import logging
+import hmac
+import hashlib
+import uuid
 from typing import Optional, Dict, Any
 from datetime import datetime, timedelta
 import requests
@@ -139,8 +142,39 @@ class InactiveRewardsTracker:
             "last_reset_date": self.last_reset_date,
         }
 
+    def _derive_device_secret(self) -> bytes:
+        """Derive 32-byte device secret using HKDF-SHA256 (RFC 5869) compatible with Rust L1"""
+        # Step 1: Extract (prk) with zero salt
+        salt = bytes(32)
+        prk = hmac.new(salt, self.device_id.encode('utf-8'), hashlib.sha256).digest()
+        # Step 2: Expand (okm) with info=b"byebut-impact-proof-v1"
+        info = b"byebut-impact-proof-v1"
+        t1 = hmac.new(prk, info + bytes([1]), hashlib.sha256).digest()
+        return t1[:32]
+
+    def _create_l1_impact_proof(self, impact_value: float, timestamp_unix: int) -> Dict[str, Any]:
+        """Creates an authenticated BlockImpactProof compatible with Proof-of-Impact L1 consensus"""
+        device_secret = self._derive_device_secret()
+        proof_id = f"proof_{uuid.uuid4().hex[:16]}"
+        message = f"{self.device_id}|{impact_value}|{timestamp_unix}".encode('utf-8')
+        signature = hmac.new(device_secret, message, hashlib.sha256).digest()
+
+        return {
+            "proof_id": proof_id,
+            "device_id": self.device_id,
+            "impact_type": "ScreenTime",
+            "value": impact_value,
+            "timestamp": timestamp_unix,
+            "signature": list(signature),
+            "metadata": {
+                "source": "inactive_rewards_tracker",
+                "user_id": self.user_id,
+                "reward_bye": str(self.total_bye_earned_today)
+            }
+        }
+
     def sync_rewards_to_backend(self) -> bool:
-        """Sync earned rewards to backend (Ecosystem Fusion Engine)"""
+        """Sync earned rewards to backend (Ecosystem Fusion Engine & ByeBut Chain L1)"""
         if self.total_bye_earned_today <= 0:
             return True
 
@@ -149,6 +183,10 @@ class InactiveRewardsTracker:
             if self.device_token:
                 headers["Authorization"] = f"Bearer {self.device_token}"
 
+            now_unix = int(time.time())
+            impact_hours = self.total_inactive_seconds_today / 3600.0
+            l1_proof = self._create_l1_impact_proof(impact_hours, now_unix)
+
             payload = {
                 "user_id": self.user_id,
                 "device_id": self.device_id,
@@ -156,8 +194,35 @@ class InactiveRewardsTracker:
                 "inactive_seconds": self.total_inactive_seconds_today,
                 "reward_bye": self.total_bye_earned_today,
                 "timestamp": datetime.now().isoformat(),
+                "l1_proof": l1_proof
             }
 
+            # 1. Intentar minado directo a ByeBut Chain L1 si hay endpoint disponible
+            try:
+                proof_mint_payload = {
+                    "validator_id": self.device_id,
+                    "impact_score": {
+                        "carbon_score": 10.0,
+                        "screen_time_reduction": min(100.0, impact_hours * 20.0),
+                        "wellness_impact": 15.0,
+                        "energy_conservation": 10.0,
+                        "esg_alignment": 15.0,
+                        "total_weighted": min(100.0, impact_hours * 25.0)
+                    },
+                    "proof_id": l1_proof["proof_id"]
+                }
+                l1_res = requests.post(
+                    f"{self.backend_url}/api/v1/blockchain/token/mint",
+                    json=proof_mint_payload,
+                    headers=headers,
+                    timeout=5
+                )
+                if l1_res.status_code == 200:
+                    logger.info(f"[L1 Chain] Proof-of-Impact mint verified and executed: {l1_proof['proof_id']}")
+            except Exception as e:
+                logger.debug(f"[L1 Chain] Direct mint skipped or deferred: {e}")
+
+            # 2. Sincronizar al endpoint del ecosistema
             response = requests.post(
                 f"{self.backend_url}/api/v1/ecosystem/inactive-reward",
                 json=payload,

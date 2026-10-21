@@ -4,6 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::Arc;
+use tokio::sync::RwLock;
 
 /// Variable de template
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -23,14 +25,23 @@ pub struct Template {
     pub variables: Vec<TemplateVariable>,
 }
 
+/// Método RPC registrado
+#[derive(Debug, Clone)]
+pub struct RpcMethod {
+    pub name: String,
+    pub description: String,
+}
+
 /// Template Engine
 pub struct TemplateEngine {
     templates: HashMap<String, Vec<Template>>,
+    rpc_methods: Arc<RwLock<HashMap<String, RpcMethod>>>,
 }
 
 impl TemplateEngine {
     pub fn new() -> Self {
         let mut templates = HashMap::new();
+        let rpc_methods = Arc::new(RwLock::new(HashMap::new()));
 
         // Templates predefinidos para Rust
         templates.insert(
@@ -153,29 +164,46 @@ impl {{network_name}}Network {
 
 use jsonrpc_core::*;
 use jsonrpc_http_server::*;
+use std::collections::HashMap;
+use std::sync::Arc;
 
 pub struct {{rpc_name}}Server {
     io: Arc<Mutex<IoHandler>>,
     addr: String,
+    registered_methods: HashMap<String, String>,
 }
 
 impl {{rpc_name}}Server {
     pub fn new(addr: String) -> Self {
         let io = IoHandler::new();
-        Self { io: Arc::new(Mutex::new(io)), addr }
+        Self {
+            io: Arc::new(Mutex::new(io)),
+            addr,
+            registered_methods: HashMap::new(),
+        }
     }
-    
+
     pub fn start(&self) {
         let server = jsonrpc_http_server::Server::new(&self.addr)
             .start(self.io.clone())
             .unwrap();
     }
-    
-    pub fn add_method<F>(&self, name: &str, method: F)
+
+    pub fn add_method<F>(&mut self, name: &str, description: &str, method: F)
     where
-        F: Fn(Params) -> Result<Value, Error> + Send + Sync + 'static,
+        F: Fn(serde_json::Value) -> Result<serde_json::Value, String> + Send + Sync + 'static,
     {
-        // Agregar método RPC
+        // Registrar método en el IoHandler
+        self.io.lock().unwrap().add_method(name, method);
+
+        // Guardar metadata del método
+        self.registered_methods.insert(name.to_string(), description.to_string());
+
+        tracing::info!("[{}] Added RPC method: {} - {}", "{{rpc_name}}", name, description);
+    }
+
+    pub fn get_registered_methods(&self) -> &HashMap<String, String> {
+        &self.registered_methods
     }
 }
 "#
@@ -189,7 +217,10 @@ impl {{rpc_name}}Server {
             ],
         );
 
-        Self { templates }
+        Self {
+            templates,
+            rpc_methods,
+        }
     }
 
     /// Seleccionar templates relevantes para un prompt

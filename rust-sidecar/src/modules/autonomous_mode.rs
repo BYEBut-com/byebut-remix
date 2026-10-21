@@ -9,7 +9,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use crate::error::{Result, SidecarError};
-use crate::modules::local_knowledge::LocalKnowledgeBase;
+use crate::modules::unified_knowledge_engine::LocalKnowledgeBase;
 
 /// Configuration for Autonomous Mode
 #[derive(Debug, Clone, Serialize, Deserialize)]

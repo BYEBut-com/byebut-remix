@@ -42,6 +42,7 @@
     "seed:db": "node --import tsx scripts/migrations/seedDatabase.ts",
     "seed:demo-parent": "node --import tsx scripts/seed-demo-parent.ts",
     "migrate:db": "node --import tsx scripts/migrations/runAllMigrations.ts",
+    "db:migrate": "npm run migrate:db",
     "generate:docs": "node --import tsx scripts/utils/docs-generator.ts",
     "generate-secrets": "node --import tsx scripts/utils/generateSecrets.ts",
     "staging:test": "bash scripts/testing/run-e2e-staging.sh",

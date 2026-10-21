@@ -7,6 +7,7 @@ import { createServerClient } from '@supabase/ssr';
 import { Smartphone, Clock, Leaf, Award, Activity, Monitor, Tv } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RiskDisclaimer } from '@/components/sections/RiskDisclaimer';
 
 export const metadata: Metadata = {
   title: 'Dashboard | ByeBut',
@@ -388,6 +389,9 @@ export default async function DashboardPage() {
           </button>
         </div>
       </div>
+
+      {/* Risk Disclaimer - Compliance */}
+      <RiskDisclaimer compact />
 
       {/* Stats Cards - Vertical Layout */}
       <Suspense

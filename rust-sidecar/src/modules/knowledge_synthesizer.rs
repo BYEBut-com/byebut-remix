@@ -8,7 +8,7 @@
 //! This is the bridge between extraction and autonomous operation.
 
 use crate::error::{Result, SidecarError};
-use crate::modules::local_knowledge::{LocalKnowledgeBase, PatternRecord};
+use crate::modules::unified_knowledge_engine::{LocalKnowledgeBase, PatternRecord};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -396,7 +396,7 @@ impl KnowledgeSynthesizer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::local_knowledge::{KnowledgeBaseConfig, LocalKnowledgeBase};
+    use crate::modules::unified_knowledge_engine::{KnowledgeBaseConfig, LocalKnowledgeBase};
     use std::path::PathBuf;
 
     #[tokio::test]

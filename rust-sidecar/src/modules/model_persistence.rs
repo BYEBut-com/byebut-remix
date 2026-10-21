@@ -12,7 +12,7 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-use crate::modules::learning_engine::{LearningEngine, ModelState};
+use crate::modules::meta_learning_engine::{LearningEngine, ModelState};
 use crate::modules::performance_metrics::now_ms;
 
 // ============================================================================

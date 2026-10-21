@@ -1,7 +1,7 @@
 # AGENTS.md — Manual Operativo de Agente (ByeBut)
 
 > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.
-> **Última revisión factual**: 2026-10-15 — evidencia: estructura de disco, `server/index.ts`, `landing-next/package.json`, `rust-sidecar/Cargo.toml`, `.env.example`, $BYE token engine + pricing + revenue migrations, transactionHelper, distributedLock, tenant middleware (tests incluidos).
+> **Última revisión factual**: 2026-10-19 — evidencia: estructura de disco, `server/index.ts`, `landing-next/package.json`, `rust-sidecar/Cargo.toml`, `.env.example`, $BYE token engine + pricing + revenue migrations, transactionHelper, distributedLock, tenant middleware (tests incluidos). **Refactor flexibilidad**: añadidas secciones 18-21 para elasticidad dinámica (excepciones temporales, bleeding edge, actualización dinámica, framework de riesgo).
 
 Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.** Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.
 
@@ -38,6 +38,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | **Prediction Learning (Domain)** | LIVE — Learning por dominio (95% functional)     | `rust-sidecar/src/modules/prediction_learning.rs` — HashMap<DomainType, PredictionAccuracyMetrics>, migración 20261015000003                                                                                               |
 | **Prediction Learning API**      | LIVE — Endpoints multi-dominio (100% functional) | Rust: `/api/v1/predictions/feedback`, `/api/v1/predictions/metrics`, `/api/v1/predictions/metrics/domain/:domain`, `/api/v1/predictions/metrics/all-domains`, `/api/v1/predictions/tune`, `/api/v1/predictions/thresholds` |
 | **Prediction Dashboard**         | LIVE — Dashboard multi-dominio (100% functional) | Next.js: `/dashboard/predictions` — Tabs: Overview, Por Dominio, Auto-Tuning                                                                                                                                               |
+| **AI Orchestrator Core**         | LIVE — Sovereign Rust Hub (100% functional)      | `rust-sidecar/src/modules/ai_orchestrator/` + `src/api/ai_orchestrator.rs` + Express `/api/v1/ai/*` + Next.js `/dashboard/ai`                                                                                             |
 
 **DECISIÓN ESTRATÉGICA 2026-10-14**: ByeBut Chain L1 (blockchain propia) reemplaza Layer 2 de terceros. Ventajas: control total, Proof-of-Impact (novedad mundial), carbon-negative, diferenciación masiva.
 
@@ -329,41 +330,63 @@ Un enum que el usuario elige, no una arquitectura paralela:
 
 ---
 
-### 4.4 Stack (NO inventar)
+### 4.4 Stack (Tech core con flexibilidad controlada)
 
 | Runtime          | Tech                                       | Puerto | Notas                                                 |
 | ---------------- | ------------------------------------------ | ------ | ----------------------------------------------------- |
 | **Frontend**     | Next.js `^16.3.0` (React 19, App Router)   | 3000   | En `landing-next/`. No scaffoldear frontend paralelo. |
-| **Backend**      | Express.js                                 | 3002   | NO NestJS ni tRPC                                     |
-| **DB**           | Supabase Postgres + `pg` client            | 5432   | NO Drizzle ni Prisma                                  |
+| **Backend**      | Express.js                                 | 3002   | Preferencia sobre NestJS/tRPC (ver excepciones abajo) |
+| **DB**           | Supabase Postgres + `pg` client            | 5432   | Preferencia sobre Drizzle/Prisma (ver excepciones)    |
 | **Cache**        | Redis (`ioredis`)                          | 6379   | Opcional; arranca sin Redis                           |
 | **Local-First**  | Rust Sidecar (Actix-Web + Axum WS + Tokio) | 8080   | Binario: `byebut-sidecar`                             |
 | **Device Agent** | Python 3.8+                                | —      | `psutil`, `requests`, `APScheduler`                   |
 
-**Excepciones permitidas** (con justificación técnica documentada en `.harness/trace/decisions/`):
+**Excepciones permitidas** (ver Sección 19 para protocolo bleeding edge):
 
 - Bundle size reducido >30%
 - Deprecation crítica de dependencia actual
 - Bottleneck de performance no resolvible
 - CVE crítico en dependencia actual
+- **NUEVO**: Tecnologías bleeding edge con protocolo de trial (feature flag + staging first)
+
+**Protocolo de cambio de stack**:
+1. Evaluar con framework de riesgo (Sección 21)
+2. Si riesgo < 3 (bajo): autonomía total + decision log
+3. Si riesgo 3-7 (medio): propuesta rápida o pregunta
+4. Si riesgo > 7 (alto): pregunta obligatoria con opciones
 
 **Logging**: un logger por runtime. Express: `winston`/`pino`. Rust: `tracing`. Python: `stdlib`.
 
 ---
 
-### 4.5 Compilación Rust en Windows — Serialización obligatoria
+### 4.5 Compilación Rust en Windows — Serialización con excepciones
 
-**Regla**: Un solo proceso Cargo a la vez en esta máquina Windows.
+**Regla base**: Un solo proceso Cargo de build/link a la vez en esta máquina Windows.
 
 ```powershell
-# Comando obligatorio (mutex wrapper)
-& "$env:USERPROFILE\.cargo\bin\cargo-serial.ps1" check --bin byebut-sidecar
+# Comando obligatorio para build/release (mutex wrapper)
+& "$env:USERPROFILE\.cargo\bin\cargo-serial.ps1" build --release --bin byebut-sidecar
 ```
 
-- Nunca ejecutes un segundo `cargo` directo si hay uno corriendo.
-- Deshabilita el check-on-save de rust-analyzer: `"rust-analyzer.checkOnSave": false`
-- No termines otros procesos Cargo, no borres `target/`, no limpies Cargo locks.
-- Para tests: pasa los argumentos por el mismo wrapper. Usa `--workspace --all-targets` solo cuando los criterios de aceptación lo requieran explícitamente.
+**EXCEPCIONES PERMITIDAS** (operaciones seguras que no compiten por recursos):
+
+- `cargo check` (typecheck) → puede ejecutarse en paralelo con otros checks
+- `cargo clippy` (lint) → puede ejecutarse en paralelo
+- `cargo test` unitarios (que no compilen binarios) → paralelo permitido
+- rust-analyzer check-on-save → **HABILITADO** para feedback loop rápido
+
+**Operaciones que REQUIEREN serialización obligatoria**:
+
+- `cargo build` (cualquier profile)
+- `cargo run` (cualquier binario)
+- `cargo test --workspace --all-targets` (compila todo)
+- Operaciones que modifican `target/` o Cargo locks
+
+**Configuración activa** (`rust-sidecar/.cargo/config.toml`):
+
+- dev: `incremental = true`, `codegen-units = 256`, `opt-level = 0`
+- release: `opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `strip = true`
+- Linker: `lld` en Windows
 
 **Configuración activa** (`rust-sidecar/.cargo/config.toml`):
 
@@ -781,14 +804,50 @@ No afirmar en UI, README, T&C ni comments:
 
 Siempre citar: archivo + test + (si aplica) flag ON. Si no hay evidencia, el copy dice el estado real.
 
-### 8.5 Deuda técnica intencional (permitida con justificación)
+### 8.5 Deuda Técnica Intencional (matriz de aceptabilidad)
 
-✅ Permitida si tiene: ticket + dueño + fecha de revisión + impacto medido + estrategia de mitigación
-❌ Prohibida: "lo arreglamos después" sin plan
+**Matriz de contexto:**
+
+| Contexto       | Deuda aceptable | Deadline máximo | Criterios                     |
+| -------------- | --------------- | --------------- | ----------------------------- |
+| MVP            | Alta            | 30 días         | Plan de resolución vago OK    |
+| Feature crítico| Media           | 14 días         | Plan de resolución específico  |
+| Bugfix hotfix  | Baja            | 7 días          | Plan de resolución concreto    |
+| Experimento    | Muy alta        | 5 días          | Auto-expiración por deadline   |
+
+**Categorías de deuda:**
+
+1. **Deuda Técnica** (evitable): shortcuts, hacks temporales
+   - Ticket obligatorio
+   - Dueño explícito
+   - Deadline según matriz
+   - Impacto medido (performance, security, DX)
+
+2. **Deuda Estratégica** (intencional): MVP, experimentos, market validation
+   - Business case documentado
+   - Trade-off explícito
+   - KPIs de éxito
+   - Decision log en `.harness/trace/decisions/`
+
+3. **Deuda de Plazo** (temporal): deadline externo, client commitment
+   - Escalación al humano si deadline < tiempo de implementación clean
+   - Comunicación de riesgo explícita
+   - Plan de post-deadline cleanup
+
+**Auto-eliminación:**
+- Debt tracking en `docs/TECHNICAL_DEBT.md` (auto-generado si no existe)
+- Agent debe marcar `[RESUELTO]` con commit SHA cuando se limpia
+- Si no se resuelve en deadline → escalar al humano con impacto
+
+❌ Prohibido: "lo arreglamos después" sin plan según matriz
 
 ### 8.6 Dependencias
 
-✅ Agregar si: no hay alternativa en el repo, estable (≥7 días publicada), <50KB bundle, mantenimiento activo (commits últimos 6 meses), licencia MIT/Apache-2.0/BSD
+✅ Agregar si: no hay alternativa en el repo, estable (≥3 días publicada), <50KB bundle, mantenimiento activo (commits últimos 6 meses), licencia MIT/Apache-2.0/BSD
+
+**EXCEPCIÓN BLEEDING EDGE** (ver Sección 19 para protocolo completo):
+- Dependencias < 3 días: feature flag obligatorio + staging first + fallback definido
+- Máximo 14 días para evaluar estabilidad → si estable → prod con flag ON → si inestable → rollback
 
 ❌ Prohibido: duplicadas, con CVEs, GPL/AGPL, abandonadas (>12 meses sin commits)
 
@@ -938,6 +997,30 @@ Al revisar agentes, instrucciones, prompts, skills, hooks, MCP o plugins:
 - No agregues ni reactives hooks por defecto. No cambies perfiles de usuario, servidores MCP, plugins, permisos globales o `.gitignore` sin autorización.
 - Nunca imprimas valores de secretos. Reporta nombres de variables con valores redactados.
 
+### Definición de "Autorización"
+
+Para cambios que requieren autorización explícita:
+
+1. **Cambios de configuración global** (perfiles, MCP servers, plugins):
+   - Crear issue en tracker con etiqueta `[CONFIG-AUTH]`
+   - Documentar cambio en `.harness/trace/config-changes/YYYY-MM-DD.md`
+   - Esperar aprobación del humano (mensaje único con "APROBADO" o "RECHAZADO")
+
+2. **Cambios en .gitignore**:
+   - Riesgo < 3 (bajo): autonomía total si no afecta seguridad
+   - Riesgo ≥ 3 (medio/alto): pregunta obligatoria con justificación
+
+3. **Cambios en hooks/pre-commit**:
+   - Si mejora DX sin riesgo: autonomía + decision log
+   - Si bloquea desarrollo: feedback obligatorio (Sección 20)
+
+4. **Integración MCP servers nuevos** (ej: Cloudflare Docs):
+   - Evaluar con framework de riesgo (Sección 21)
+   - Si riesgo < 3: agregar + documentar en `.harness/trace/mcp-integrations/`
+   - Si riesgo ≥ 3: pregunta con opciones
+
+**Protocolo rápido**: Si el cambio es trivial (agregar un MCP server no crítico), el agente puede implementar y reportar post-hoc en decision log.
+
 ---
 
 ## 16. SISTEMA DE COHESIÓN / DISGREGACIÓN / INTUICIÓN
@@ -985,5 +1068,189 @@ Para staging o prototipado rápido. Docs: `RAILWAY_SETUP.md`.
 
 ---
 
+## 18. PROTOCOLO DE EXCEPCIÓN TEMPORAL
+
+### Cuándo aplicar
+- Emergencia de seguridad (CVE crítico, incidente activo)
+- Experimento técnico con deadline explícito (< 5 días)
+- Feature crítica bloqueada por debt técnico (con plan de resolución)
+
+### Proceso
+1. Crear ticket en tracker con etiqueta `[EXCEPCIÓN-TEMPORAL]`
+2. Documentar en `.harness/trace/exceptions/YYYY-MM-DD-descripción.md`:
+   - Regla excepcionada
+   - Justificación (200 chars min)
+   - Deadline (máximo 7 días)
+   - Criterios de éxito
+   - Plan de rollback
+3. Implementar con feature flag si aplica
+4. Auto-expirar: si no se resuelve en deadline, rollback automático o escalar
+
+### Prohibido
+- Excepciones > 7 días sin aprobación explícita del humano
+- Excepciones que afectan seguridad o datos de usuario sin rollback
+- Excepciones en cascada (una excepción no justifica otra)
+
+---
+
+## 19. ESTRATEGIA DE BLEEDING EDGE
+
+### Protocolo para dependencias < 3 días
+1. Evaluación preliminar:
+   - Repository activo (commits últimos 30 días)
+   - Issues abiertos no críticos
+   - Licencia compatible (MIT/Apache-2.0/BSD)
+2. Prerequisitos:
+   - Feature flag obligatorio: `FEATURE_{LIBRARY}_ENABLED=false`
+   - Staging environment first (nunca prod directo)
+   - Fallback definido si falla
+3. Deadline:
+   - Máximo 14 días para evaluar estabilidad
+   - Si estable → mover a prod con flag ON
+   - Si inestable → rollback y buscar alternativa
+
+### Tech Radar
+- `docs/TECH_RADAR.md` mantiene estado de tecnologías: ADOPT, TRIAL, ASSESS, HOLD
+- Agente puede proponer "TRIAL" con justificación de 50-100 chars
+- Trial = bleeding edge en staging con flag
+
+### Prohibido
+- Dependencias bleeding edge en paths críticos (auth, billing, PII) sin aprobación
+- Bleeding edge sin feature flag
+- Bleeding edge sin rollback plan
+
+---
+
+## 20. PROCESO DE ACTUALIZACIÓN DINÁMICA
+
+### Feedback Loop de Agentes
+Cuando un agente detecta que una regla:
+- Frena desarrollo injustificadamente
+- No tiene contexto del estado actual del repo
+- Contradice herramientas modernas disponibles
+
+Debe:
+1. Crear issue en tracker con etiqueta `[AGENTS-MD-FEEDBACK]`
+2. Documentar en `.harness/trace/agents-feedback/YYYY-MM-DD-id.md`:
+   - Regla afectada (sección + línea)
+   - Contexto del bloqueo
+   - Propuesta de cambio (50-200 chars)
+   - Evidencia (comandos, archivos, tests)
+
+### Revisión Periódica
+- Quincenal: revisión de feedback acumulado
+- Mensual: auditoría de reglas obsoletas
+- Trimestral: refactor mayor de AGENTS.md si necesario
+
+### Criterios de Actualización
+✅ Actualizar si:
+- Drift factual (puerto, tabla, endpoint cambió)
+- Feedback acumulado > 3 agentes en misma regla
+- Nueva herramienta disponible que mejora DX > 20%
+- Regla contradice capacidad de plataforma (ej: MCP tools)
+
+❌ NO actualizar si:
+- Reformulación estética ("suena mejor")
+- Cambio de una vez sin acumulación de feedback
+- Sin evidencia de mejora
+
+### Auto-Evalución
+Al final de cada sesión no trivial, el agente debe responder:
+1. ¿Algún bloqueo de AGENTS.md fue innecesario?
+2. ¿Alguna regla me faltó contexto crítico?
+3. ¿Alguna regla debería ser más flexible?
+
+Si responde "sí" a cualquiera → crear feedback log.
+
+---
+
+## 21. FRAMEWORK DE RIESGO DINÁMICO (AUTONOMÍA DE AGENTES)
+
+### Principio
+Cuando AGENTS.md no cubre un caso explícitamente, el agente evalúa riesgo y actúa según nivel calculado.
+
+### Matriz de Riesgo
+
+| Dimensión                    | Bajo Riesgo (Autonomía Total) | Medio Riesgo (Autonomía Parcial) | Alto Riesgo (Pregunta Humano) |
+| ---------------------------- | ----------------------------- | -------------------------------- | ----------------------------- |
+| **Seguridad**                 | Sin PII, sin auth             | PII en staging                   | PII en prod, auth bypass       |
+| **Breaking Change**           | Feature flag OFF              | Feature flag ON                  | Sin feature flag              |
+| **Datos**                     | Read-only                    | Write non-critical               | Write critical / delete        |
+| **Billing**                   | Sin impacto                  | Mock/sandbox                     | Pagos reales                  |
+| **Performance**               | < 10% impacto                | 10-30% impacto                   | > 30% impacto                 |
+| **Scope**                     | < 5 archivos                 | 5-15 archivos                    | > 15 archivos                 |
+| **Dependencias**              | Stable (> 30 días)           | Bleeding edge con flag           | Bleeding edge sin flag        |
+
+### Algoritmo de Decisión
+
+```
+function decidirAcción(cambio) {
+  riesgo = evaluarRiesgo(cambio); // Calcular score 0-10
+
+  if (riesgo < 3) {
+    // Bajo riesgo: autonomía total
+    implementar();
+    documentarEnDecisionLog();
+    reportarPostHoc();
+  } else if (riesgo < 7) {
+    // Medio riesgo: autonomía parcial
+    propuesta = generarPropuesta(cambio);
+    si (humanoAceptaRápido(propuesta)) {
+      implementar();
+    } else {
+      preguntarConOpciones();
+    }
+  } else {
+    // Alto riesgo: pregunta obligatoria
+    preguntarConOpciones();
+  }
+}
+```
+
+### Protocolo de Evaluación
+
+**Para cada cambio no cubierto, el agente debe:**
+
+1. **Detectar:** Este cambio está cubierto por AGENTS.md?
+   - Sí → seguir regla existente
+   - No → evaluar riesgo
+
+2. **Evaluar:** Calcular score de riesgo (0-10)
+   - Cada dimensión aporta 0-2 puntos
+   - Score < 3 = bajo, 3-7 = medio, > 7 = alto
+
+3. **Actuar:** Según nivel de riesgo
+   - Bajo: implementar + decision log
+   - Medio: propuesta rápida o pregunta
+   - Alto: pregunta con opciones A/B/C
+
+4. **Documentar:** Decision log en `.harness/trace/decisions/`
+   - Regla que no cubría
+   - Score de riesgo
+   - Justificación
+   - Acción tomada
+
+### Ejemplos
+
+**Caso 1: Agregar librería de utilidades (< 5KB, stable)**
+- Riesgo: 1 (bajo)
+- Acción: Autonomía total → agregar + decision log
+
+**Caso 2: Experimentar con nuevo framework en staging**
+- Riesgo: 4 (medio)
+- Acción: Propuesta rápida con flag → si humano acepta en 1 msg, implementar
+
+**Caso 3: Cambiar tabla canónica de DB**
+- Riesgo: 9 (alto)
+- Acción: Pregunta obligatoria con opciones y migration plan
+
+### Fallback
+Si el agente no puede calcular riesgo con confianza:
+- Default: pregunta al humano
+- Agregar tag `[RIESGO-DESCONOCIDO]` en feedback log
+
+---
+
 _Manual operativo — no roadmap. Actualizar solo cuando cambia una invariante._
 _Revisión factual: 2026-10-13. El estado de producto debe confirmarse contra código, schema, manifests y tests vigentes._
+_Refactor flexibilidad: 2026-10-19 — añadidas secciones 18-21 para elasticidad dinámica._

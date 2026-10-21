@@ -8,6 +8,7 @@
 //! - Fase 4: Testing subagents (Unit, Integration, E2E, Performance, Security, A11y)
 //! - Fase 5: Investigation subagents (CodeSearch, WebSearch, StackOverflow, etc.)
 
+use super::dataviz::*;
 use super::generator::*;
 use super::investigation::*;
 use super::predictions::*;
@@ -24,9 +25,24 @@ pub async fn example_usage() {
         crate::llm_integration::LLMConfig::default(),
     ));
 
+    // Crear dependencias para DataVizAgent
+    let ts_analyzer = std::sync::Arc::new(crate::modules::typescript_analyzer::TypeScriptAnalyzer::new(None));
+    let template_engine = std::sync::Arc::new(crate::modules::visualization_templates::VisualizationTemplateEngine::new(None));
+    let frontend_generator = std::sync::Arc::new(FrontendGeneratorAgent::new_with_defaults(llm_client.clone()));
+
+    // === FASE 4: Registrar DataViz Subagent ===
+    orchestrator
+        .register_subagent(Box::new(DataVizAgent::new(
+            ts_analyzer,
+            template_engine,
+            frontend_generator,
+            None, // Sin Knowledge Graph por ahora
+        )))
+        .await;
+
     // === Fase 2: Registrar Generator Subagents ===
     orchestrator
-        .register_subagent(Box::new(FrontendGeneratorAgent::new(llm_client.clone())))
+        .register_subagent(Box::new(FrontendGeneratorAgent::new_with_defaults(llm_client.clone())))
         .await;
     orchestrator
         .register_subagent(Box::new(BackendGeneratorAgent::new(llm_client.clone())))

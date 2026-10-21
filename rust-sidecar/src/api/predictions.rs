@@ -14,7 +14,7 @@
 //! - GET /api/v1/predictions/thresholds - Obtener thresholds aprendidos
 
 use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
-use crate::modules::prediction_learning::{
+use crate::modules::unified_prediction_engine::{
     LearnedThresholds, PredictionAccuracyMetrics, PredictionExecutionRecord,
     PredictionFeedbackLoop, PredictionLearningEngine, PredictionTuner,
 };
@@ -85,7 +85,7 @@ impl PredictionFeedbackState {
     pub fn new() -> Self {
         let learning_engine = Arc::new(PredictionLearningEngine::new());
         let feedback_loop = Arc::new(PredictionFeedbackLoop::new(Arc::clone(&learning_engine)));
-        let tuner = Arc::new(PredictionTuner::new(Arc::clone(&feedback_loop)));
+        let tuner = Arc::new(PredictionTuner::new());
 
         Self {
             feedback_loop,
@@ -96,10 +96,7 @@ impl PredictionFeedbackState {
     pub fn with_database(pool: Arc<PgPool>) -> Self {
         let learning_engine = Arc::new(PredictionLearningEngine::with_database(pool.clone()));
         let feedback_loop = Arc::new(PredictionFeedbackLoop::new(Arc::clone(&learning_engine)));
-        let tuner = Arc::new(PredictionTuner::with_database(
-            Arc::clone(&feedback_loop),
-            pool,
-        ));
+        let tuner = Arc::new(PredictionTuner::with_database(Some((*pool).clone())));
 
         Self {
             feedback_loop,
@@ -286,7 +283,7 @@ async fn get_domain_metrics(
 /// GET /api/v1/predictions/metrics/all-domains - Obtener métricas de todos los dominios
 async fn get_all_domain_metrics(state: web::Data<Arc<PredictionFeedbackState>>) -> impl Responder {
     let learning_engine = state.feedback_loop.get_learning_engine();
-    let metrics_map = learning_engine.get_metrics();
+    let metrics_map = learning_engine.get_all_domain_metrics();
 
     HttpResponse::Ok().json(serde_json::json!({
         "domains": metrics_map,

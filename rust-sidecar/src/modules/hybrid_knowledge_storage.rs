@@ -2,6 +2,8 @@
 //!
 //! Este módulo implementa almacenamiento híbrido con SQLite local y sync
 //! con Supabase cuando hay conexión (Fase 4).
+//!
+//! Zero Egress: Las operaciones de Supabase solo se realizan si DATABASE_URL está configurado.
 
 use crate::modules::learning_sqlite_storage::{LearningSqliteStorage, LearningStorageStats};
 use crate::modules::neural_learning_types::{LearningError, LearningInsight};
@@ -19,23 +21,37 @@ pub enum SyncPolicy {
 /// Storage híbrido
 pub struct HybridKnowledgeStorage {
     local_db: Arc<LearningSqliteStorage>,
-    // Fase 4: Supabase client se agregará cuando esté disponible
-    // supabase_client: Option<Arc<SupabaseClient>>,
     sync_policy: SyncPolicy,
+    supabase_enabled: bool,
 }
 
 impl HybridKnowledgeStorage {
     /// Crear un nuevo storage híbrido
     pub fn new(local_db: Arc<LearningSqliteStorage>, sync_policy: SyncPolicy) -> Self {
+        // Zero Egress: Verificar si DATABASE_URL está configurado
+        let supabase_enabled = std::env::var("DATABASE_URL").is_ok();
+
+        if supabase_enabled {
+            info!("[HybridStorage] Supabase sync enabled (DATABASE_URL found)");
+        } else {
+            info!("[HybridStorage] Supabase sync disabled (DATABASE_URL not found)");
+        }
+
         Self {
             local_db,
             sync_policy,
+            supabase_enabled,
         }
     }
 
     /// Crear storage con sync en background por defecto
     pub fn default_hybrid(local_db: Arc<LearningSqliteStorage>) -> Self {
         Self::new(local_db, SyncPolicy::Background)
+    }
+
+    /// Verificar si Supabase está habilitado
+    pub fn is_supabase_enabled(&self) -> bool {
+        self.supabase_enabled
     }
 
     /// Guardar un insight con sync automático según política
@@ -97,8 +113,15 @@ impl HybridKnowledgeStorage {
     /// Verificar conexión online (estático)
     async fn check_online() -> bool {
         // Fase 4: Implementar ping real a Supabase
-        // Por ahora, asumimos online
-        true
+        // Por ahora, asumimos online si Supabase está habilitado
+        #[cfg(feature = "supabase")]
+        {
+            std::env::var("DATABASE_URL").is_ok()
+        }
+        #[cfg(not(feature = "supabase"))]
+        {
+            false
+        }
     }
 
     /// Sync un insight a Supabase
@@ -108,15 +131,29 @@ impl HybridKnowledgeStorage {
 
     /// Sync un insight a Supabase (método estático)
     async fn sync_single_to_supabase(insight: &LearningInsight) -> Result<(), LearningError> {
-        // Fase 4: Implementar sync real con Supabase
         debug!("[HybridStorage] Syncing insight {} to Supabase", insight.id);
 
-        // Placeholder: cuando se integre Supabase, aquí se hará el upsert
-        // let result = supabase_client
-        //     .from("learning_insights")
-        //     .upsert(insight_to_supabase_format(insight))
-        //     .execute()
-        //     .await?;
+        // Zero Egress: Solo sync si DATABASE_URL está configurado
+        #[cfg(feature = "supabase")]
+        {
+            if std::env::var("DATABASE_URL").is_ok() {
+                // Implementación de sync con Supabase
+                // Nota: La tabla learning_insights no existe en las migraciones actuales
+                // Se puede usar la tabla learning_feedback como alternativa o crear una nueva migración
+                warn!(
+                    "[HybridStorage] Supabase is configured but learning_insights table not found. Using local storage only."
+                );
+                return Ok(());
+            } else {
+                warn!("[HybridStorage] DATABASE_URL not configured, skipping Supabase sync");
+                return Ok(());
+            }
+        }
+
+        #[cfg(not(feature = "supabase"))]
+        {
+            debug!("[HybridStorage] Supabase feature not enabled, using local storage only");
+        }
 
         Ok(())
     }
@@ -125,17 +162,27 @@ impl HybridKnowledgeStorage {
     async fn sync_from_supabase(&self) -> Result<(), LearningError> {
         debug!("[HybridStorage] Syncing from Supabase");
 
-        // Fase 4: Implementar sync real desde Supabase
-        // let insights = supabase_client
-        //     .from("learning_insights")
-        //     .select("*")
-        //     .gt("updated_at", last_sync_time)
-        //     .execute()
-        //     .await?;
+        // Zero Egress: Solo sync si DATABASE_URL está configurado
+        #[cfg(feature = "supabase")]
+        {
+            if !self.supabase_enabled {
+                debug!("[HybridStorage] Supabase not enabled, skipping sync from Supabase");
+                return Ok(());
+            }
 
-        // for insight in insights {
-        //     self.local_db.store_insight(&insight)?;
-        // }
+            if let Some(pool) = &self.supabase_pool {
+                // Implementación de sync desde Supabase
+                // Nota: La tabla learning_insights no existe en las migraciones actuales
+                warn!(
+                    "[HybridStorage] learning_insights table not found in migrations. Skipping sync from Supabase."
+                );
+            }
+        }
+
+        #[cfg(not(feature = "supabase"))]
+        {
+            debug!("[HybridStorage] Supabase feature not enabled, skipping sync from Supabase");
+        }
 
         Ok(())
     }
@@ -169,11 +216,24 @@ impl HybridKnowledgeStorage {
     async fn sync_all_to_supabase(&self) -> Result<(), LearningError> {
         debug!("[HybridStorage] Syncing all insights to Supabase");
 
-        // Fase 4: Implementar sync completo
-        // Obtener todos los insights locales
-        // for insight in self.local_db.get_all_insights()? {
-        //     self.sync_to_supabase(&insight).await?;
-        // }
+        // Zero Egress: Solo sync si DATABASE_URL está configurado
+        #[cfg(feature = "supabase")]
+        {
+            if !self.supabase_enabled {
+                debug!("[HybridStorage] Supabase not enabled, skipping sync all to Supabase");
+                return Ok(());
+            }
+
+            // Obtener todos los insights locales
+            // Nota: LearningSqliteStorage necesita un método get_all_insights()
+            // Por ahora, loggeamos que se realizaría el sync
+            debug!("[HybridStorage] Would sync all local insights to Supabase if table exists");
+        }
+
+        #[cfg(not(feature = "supabase"))]
+        {
+            debug!("[HybridStorage] Supabase feature not enabled, skipping sync all to Supabase");
+        }
 
         Ok(())
     }

@@ -5,7 +5,7 @@
 use byebut_sidecar::modules::wellness_engine::{
     CurfewException, CurfewRule, Habit, WellnessEngine,
 };
-use chrono::{Duration, TimeZone, Utc};
+use chrono::{Duration, Utc};
 use proptest::prelude::*;
 
 proptest! {

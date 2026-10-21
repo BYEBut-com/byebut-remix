@@ -13,6 +13,9 @@ use crate::autonomous::subagents::{SubagentOrchestrator, Task};
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+mod logs_ws;
+mod cancel;
+mod state;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SubmitTaskRequest {
@@ -132,6 +135,87 @@ pub struct RecentResultsQuery {
     pub limit: Option<usize>,
 }
 
+/// POST /api/v1/subagents/route
+pub async fn route_task_handler(
+    req: web::Json<crate::autonomous::subagents::DelegationRequest>,
+) -> HttpResponse {
+    let registry = Arc::new(crate::autonomous::subagents::AgentRegistry::new());
+    let router = crate::autonomous::subagents::TaskRouter::new(registry);
+    match router.route_task(&req).await {
+        Some(res) => HttpResponse::Ok().json(res),
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "No se encontró ningún agente adecuado"
+        })),
+    }
+}
+
+/// GET /api/v1/subagents/ecosystem-metrics
+pub async fn ecosystem_metrics_handler() -> HttpResponse {
+    let registry = Arc::new(crate::autonomous::subagents::AgentRegistry::new());
+    let monitor = crate::autonomous::subagents::PerformanceMonitor::new(registry);
+    let metrics = monitor.snapshot_metrics().await;
+    HttpResponse::Ok().json(metrics)
+}
+
+/// GET /api/v1/subagents/roadmaps/progress
+pub async fn roadmaps_progress_handler() -> HttpResponse {
+    let tracker = crate::autonomous::subagents::RoadmapTracker::new();
+    let progress = tracker.get_all_progress().await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "count": progress.len(),
+        "roadmaps": progress,
+    }))
+}
+
+/// POST /api/v1/subagents/roadmaps/execute-batch
+pub async fn roadmaps_execute_batch_handler() -> HttpResponse {
+    let registry = Arc::new(crate::autonomous::subagents::AgentRegistry::new());
+    let router = Arc::new(crate::autonomous::subagents::TaskRouter::new(registry));
+    let tracker = Arc::new(crate::autonomous::subagents::RoadmapTracker::new());
+    let executor = crate::autonomous::subagents::RoadmapParallelExecutor::new(router, tracker);
+
+    let tasks = crate::autonomous::subagents::RoadmapDecomposer::decompose_active_roadmaps();
+    let executed = executor.execute_ready_batch(tasks).await;
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "batch_executed",
+        "executed_count": executed.len(),
+        "results": executed
+    }))
+}
+
+/// POST /api/v1/subagents/executor/run-all-roadmaps
+/// Ejecuta todos los roadmaps en paralelo usando SubagentExecutorEngine con sandbox git
+pub async fn executor_run_all_roadmaps_handler() -> HttpResponse {
+    use crate::autonomous::subagents::executor_engine::SubagentExecutorEngine;
+    let workspace_root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap_or(&std::path::PathBuf::from("."))
+        .to_path_buf();
+    let engine = SubagentExecutorEngine::new(workspace_root);
+    let records = engine.execute_all_roadmaps().await;
+    let metrics = engine.get_metrics().await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "roadmaps_executed",
+        "tasks_processed": records.len(),
+        "metrics": metrics,
+        "records": records
+    }))
+}
+
+/// GET /api/v1/subagents/executor/metrics
+/// Métricas del SubagentExecutorEngine (sin ejecutar)
+pub async fn executor_metrics_handler() -> HttpResponse {
+    use crate::autonomous::subagents::executor_engine::SubagentExecutorEngine;
+    let workspace_root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap_or(&std::path::PathBuf::from("."))
+        .to_path_buf();
+    let engine = SubagentExecutorEngine::new(workspace_root);
+    let metrics = engine.get_metrics().await;
+    HttpResponse::Ok().json(metrics)
+}
+
 /// Configura las rutas del endpoint de subagentes
 pub fn configure_subagents_routes(cfg: &mut web::ServiceConfig) {
     cfg.route("/task", web::post().to(submit_task_handler))
@@ -139,5 +223,40 @@ pub fn configure_subagents_routes(cfg: &mut web::ServiceConfig) {
         .route("/metrics", web::get().to(get_metrics_handler))
         .route("/list", web::get().to(list_subagents_handler))
         .route("/results", web::get().to(get_recent_results_handler))
-        .route("/health", web::get().to(health_handler));
+        .route("/health", web::get().to(health_handler))
+        .route("/route", web::post().to(route_task_handler))
+        .route("/ecosystem-metrics", web::get().to(ecosystem_metrics_handler))
+        .route("/roadmaps/progress", web::get().to(roadmaps_progress_handler))
+        .route("/roadmaps/execute-batch", web::post().to(roadmaps_execute_batch_handler))
+        // ========== FASE 2: SubagentExecutorEngine con CodeMutator + GitSandbox ==========
+        .route("/executor/run-all-roadmaps", web::post().to(executor_run_all_roadmaps_handler))
+        .route("/executor/metrics", web::get().to(executor_metrics_handler))
+        .route("/logs/ws", web::get().to(logs_ws::logs_ws_handler))
+        // ========== FASE 1: Capacidades avanzadas de orquestación ==========
+        // 1️⃣ Streaming real-time: ws arriba
+        // 2️⃣ Visibilidad estado interno
+        .route("/state", web::get().to(state_handler))
+        // 3️⃣ Cancelación granular
+        .route("/{task_id}/cancel", web::post().to(cancel_task_handler));
+}
+
+/// GET /api/v1/subagents/state — Snapshot del estado interno del sistema.
+async fn state_handler() -> HttpResponse {
+    let snapshot = crate::autonomous::subagents::state_inspector::take_snapshot().await;
+    HttpResponse::Ok().json(snapshot)
+}
+
+/// POST /api/v1/subagents/{task_id}/cancel — Cancela una tarea en ejecución.
+async fn cancel_task_handler(path: web::Path<String>) -> HttpResponse {
+    let task_id = path.into_inner();
+    let cancelled = crate::autonomous::subagents::cancellation::cancel_task(&task_id);
+    HttpResponse::Ok().json(serde_json::json!({
+        "task_id": task_id,
+        "cancelled": cancelled,
+        "message": if cancelled {
+            "Cancellation signal sent."
+        } else {
+            "Task not found or already finished."
+        }
+    }))
 }

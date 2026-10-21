@@ -31,8 +31,13 @@ export function useSpeechVoices() {
       setVoices(voiceOptions);
       setIsLoading(false);
 
-      // Auto-seleccionar voz en español si está disponible
-      const spanishVoice = voiceOptions.find((v) => v.lang.startsWith('es'));
+      // Priorizar voces humanas y naturales (Google, Neural, Natural, Online, Premium)
+      const humanVoices = voiceOptions.filter(
+        (v) =>
+          v.lang.startsWith('es') &&
+          /natural|neural|online|google|premium|alegre|paulina|monica|helena|sabina|laura/i.test(v.name)
+      );
+      const spanishVoice = humanVoices[0] || voiceOptions.find((v) => v.lang.startsWith('es'));
       if (spanishVoice && !selectedVoice) {
         setSelectedVoice(spanishVoice.name);
       }

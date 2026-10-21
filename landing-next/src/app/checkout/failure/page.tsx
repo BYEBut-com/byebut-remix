@@ -1,8 +1,11 @@
+'use client';
+
 import Link from 'next/link';
 import { XCircle, RefreshCw } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
-export default function FailurePage() {
+function FailureContent() {
   const searchParams = useSearchParams();
   const errorMessage = searchParams.get('error') || 'Hubo un problema al procesar tu pago';
   const paymentId = searchParams.get('payment_id');
@@ -80,5 +83,13 @@ export default function FailurePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function FailurePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-red-50 flex items-center justify-center">Cargando...</div>}>
+      <FailureContent />
+    </Suspense>
   );
 }

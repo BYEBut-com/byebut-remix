@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import {
   AreaChart,
   Area,
@@ -9,6 +10,17 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import {
+  CHART_COLORS,
+  CHART_GRADIENTS,
+  AXIS_CONFIG,
+  GRID_CONFIG,
+  RESPONSIVE_CONTAINER_CONFIG,
+  CustomTooltip,
+  formatCo2Kg,
+  formatNumber,
+  generateChartAriaLabel,
+} from '@/lib/chart-utils';
 
 interface Co2TrendChartProps {
   total_co2_saved_tonnes: number;
@@ -16,7 +28,10 @@ interface Co2TrendChartProps {
   loading?: boolean;
 }
 
-/** Generates deterministic 12-week CO₂ trend from total. */
+/**
+ * Genera datos deterministas de tendencia CO₂ de 12 semanas
+ * Utiliza ruido sinusoidal para simular variaciones realistas
+ */
 function generateTrendData(totalTonnes: number) {
   const weeks = 12;
   const base = (totalTonnes * 1000) / weeks;
@@ -31,34 +46,11 @@ function generateTrendData(totalTonnes: number) {
   });
 }
 
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: Array<{ name: string; value: number; color: string }>;
-  label?: string;
-}
-
-function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div
-      className="rounded-xl px-4 py-3 text-sm shadow-xl"
-      style={{
-        background: 'rgba(15,23,42,0.92)',
-        backdropFilter: 'blur(12px)',
-        border: '1px solid rgba(255,255,255,0.1)',
-        color: '#f1f5f9',
-      }}
-    >
-      <p className="font-bold text-xs text-slate-400 mb-2">{label}</p>
-      {payload.map((p) => (
-        <p key={p.name} className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full inline-block" style={{ background: p.color }} />
-          <span className="text-slate-300">{p.name}:</span>
-          <span className="font-semibold text-white">{p.value.toLocaleString('es-AR')} kg</span>
-        </p>
-      ))}
-    </div>
-  );
+/**
+ * Formateador de tooltip específico para CO₂
+ */
+function co2TooltipFormatter(value: number, name: string): [string, string] {
+  return [formatCo2Kg(value), name];
 }
 
 export default function Co2TrendChart({

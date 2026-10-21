@@ -9,7 +9,7 @@
 //!   cargo run --bin knowledge-extractor -- --extract-together
 //!   cargo run --bin knowledge-extractor -- --download-model bert-base-multilingual-cased
 
-use byebut_sidecar::modules::knowledge_ingester::{IngesterConfig, KnowledgeIngester};
+use byebut_sidecar::modules::unified_knowledge_engine::{IngesterConfig, KnowledgeIngester};
 use clap::{Parser, Subcommand};
 use tracing::{info, warn};
 use tracing_subscriber;
@@ -190,7 +190,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn print_extraction_stats(stats: &byebut_sidecar::modules::knowledge_ingester::ExtractionStats) {
+fn print_extraction_stats(stats: &byebut_sidecar::modules::unified_knowledge_engine::ExtractionStats) {
     info!("📊 Extraction Statistics:");
     info!(
         "   • Reasoning patterns: {}",

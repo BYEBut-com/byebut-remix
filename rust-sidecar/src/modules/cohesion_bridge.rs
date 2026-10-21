@@ -29,14 +29,14 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tracing::{debug, info, warn};
 
-use crate::modules::cross_agent_learning::CrossAgentLearning;
+use crate::modules::meta_learning_engine::CrossAgentLearning;
 use crate::modules::multi_agent_capture::{
     AgentType, CapturedEvent, CapturedEventKind, MultiAgentCapture,
 };
 use crate::modules::neural_learning_types::{
     AgentLearningDomain, AgentLearningEvent, LearningDomain,
 };
-use crate::modules::universal_knowledge_graph::{
+use crate::modules::unified_knowledge_engine::{
     KnowledgeCategory, KnowledgeNode, UniversalKnowledgeGraph,
 };
 

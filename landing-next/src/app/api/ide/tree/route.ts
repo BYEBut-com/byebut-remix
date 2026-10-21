@@ -49,18 +49,18 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const subpath = searchParams.get('path') || '';
     const repoRoot = getRepoRoot();
-    const targetDir = path.resolve(repoRoot, subpath);
+    const targetDir = path.resolve(/*turbopackIgnore: true*/ repoRoot, subpath);
 
     // Security: prevent directory traversal outside repoRoot
     if (!targetDir.startsWith(repoRoot)) {
       return NextResponse.json({ error: 'Ruta fuera del espacio de trabajo' }, { status: 403 });
     }
 
-    if (!fs.existsSync(targetDir)) {
+    if (!fs.existsSync(/*turbopackIgnore: true*/ targetDir)) {
       return NextResponse.json({ error: 'Directorio no encontrado' }, { status: 404 });
     }
 
-    const stat = fs.statSync(targetDir);
+    const stat = fs.statSync(/*turbopackIgnore: true*/ targetDir);
     if (!stat.isDirectory()) {
       return NextResponse.json(
         { error: 'La ruta especificada no es un directorio' },
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const entries = fs.readdirSync(targetDir, { withFileTypes: true });
+    const entries = fs.readdirSync(/*turbopackIgnore: true*/ targetDir, { withFileTypes: true });
 
     // Sort: directories first, then files alphabetically
     const sorted = entries.sort((a, b) => {
@@ -82,13 +82,13 @@ export async function GET(request: NextRequest) {
     for (const entry of sorted) {
       if (IGNORED_DIRS.has(entry.name)) continue;
 
-      const fullEntryPath = path.join(targetDir, entry.name);
+      const fullEntryPath = path.join(/*turbopackIgnore: true*/ targetDir, entry.name);
       const relativePath = path.relative(repoRoot, fullEntryPath).replace(/\\/g, '/');
 
       if (entry.isDirectory()) {
         let hasChildren = false;
         try {
-          const subEntries = fs.readdirSync(fullEntryPath);
+          const subEntries = fs.readdirSync(/*turbopackIgnore: true*/ fullEntryPath);
           hasChildren = subEntries.some((sub) => !IGNORED_DIRS.has(sub));
         } catch {
           hasChildren = false;
@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
         });
       } else if (entry.isFile()) {
         try {
-          const fileStat = fs.statSync(fullEntryPath);
+          const fileStat = fs.statSync(/*turbopackIgnore: true*/ fullEntryPath);
           items.push({
             name: entry.name,
             path: relativePath,

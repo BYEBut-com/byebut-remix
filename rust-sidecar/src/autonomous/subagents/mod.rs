@@ -42,6 +42,7 @@
 
 // Módulos especializados por fase
 pub mod autodiscovery; // Auto-Discovery subagent (2026-10-04)
+pub mod dataviz; // Data Visualization subagent (FASE 4 - 2026-10-20)
 pub mod debt_tracker;
 pub mod example;
 pub mod generator;
@@ -56,10 +57,48 @@ pub mod code_quality_agent; // Code quality automation subagent
 pub mod documentation_agent; // Documentation automation subagent
 pub mod security_agent; // Security automation subagent
 mod source_snapshot;
+pub mod concurrency;
+#[macro_use]
+pub mod streaming_subagent;
+pub mod shared_result;
+pub mod cancellation;
+pub mod state_inspector;
+
+// ========== SISTEMA EXTRAORDINARIO DE SUBAGENTES RUST (22+ AGENTES) ==========
+pub mod agent_registry;
+pub mod task_router;
+pub mod agent_mesh;
+pub mod performance_monitor;
+pub mod cross_agent_learning_layer;
+pub mod agent_evolution;
+pub mod roadmap_orchestration;
+pub mod continuous_feedback_loop;
+
+// ========== FASE 1: CODE EXECUTION BRIDGE + GIT SANDBOX ==========
+pub mod code_execution_bridge;
+// ========== FASE 2: SUBAGENT EXECUTOR ENGINE ==========
+pub mod executor_engine;
+
+pub use agent_registry::{AgentCategory, AgentId, AgentMetadata, AgentRegistry, AvailabilityStatus, PerformanceMetrics};
+pub use task_router::{DelegationRequest, DelegationResult, TaskRouter};
+pub use agent_mesh::{AgentMesh, AgentMessage};
+pub use performance_monitor::{PerformanceMonitor, SubagentEcosystemMetrics};
+pub use shared_result::{SharedResult, share};
+pub use concurrency::ConcurrencyLimiter;
+pub use streaming_subagent::{GLOBAL_HUB, HubSnapshot, LogEntry, StreamingHub, SharedStreamingHub};
+pub use cancellation::{CancellationToken, ACTIVE_TOKENS, cancel_task, register_token, remove_token};
+pub use state_inspector::{SubagentSystemState, TaskHistoryEntry, take_snapshot, record_task_submitted, record_task_finished};
+pub use cross_agent_learning_layer::{KnowledgeGraph, KnowledgeNode, KnowledgeType, PatternMiningEngine, PracticesPropagation, FailureAnalysis, ExecutionRecord, FailureRecord};
+pub use agent_evolution::{AgentABTesting, AgentConfiguration, CapabilityExpansion, GeneticEvolution, MaturityLevel, SelfAssessment};
+pub use roadmap_orchestration::{RoadmapDecomposer, RoadmapName, RoadmapParallelExecutor, RoadmapProgress, RoadmapTask, RoadmapTracker};
+pub use continuous_feedback_loop::{ExecutionFeedback, FeedbackCollector, ImprovementTrigger, ModelUpdater, TriggerType};
+pub use code_execution_bridge::{CodeExecutionBridge, CodeExecutionRequest, GitSandboxManager, SandboxConfig, SubagentCodeExecutionResult};
+pub use executor_engine::{ExecutorEngineMetrics, SubagentExecutorEngine, TaskExecutionRecord, TaskExecutionStatus};
 
 pub use autodiscovery::AutoDiscoveryAgent;
 pub use cicd_prediction_agent::CICDPredictionAgent;
 pub use code_quality_agent::CodeQualityAgent;
+pub use dataviz::DataVizAgent;
 pub use debt_tracker::DebtTrackerAgent;
 pub use documentation_agent::AutomationDocumentationAgent;
 pub use review::{ReviewLocalStateAgent, ReviewSecondContractAgent};
@@ -696,19 +735,45 @@ impl SubagentOrchestrator {
             .collect()
     }
 
-    /// Ejecuta una tarea directamente de forma síncrona/inmediata
+    /// Ejecuta una tarea directamente de forma síncrona/inmediata emitiendo en tiempo real
     pub async fn execute_direct(&self, task: Task) -> SubagentResult {
         let registry = self.subagent_registry.clone();
         let task_id = task.task_id.clone();
-        match Self::execute_task(&registry, task).await {
-            Some(r) => r,
-            None => SubagentResult::failure(
-                task_id,
-                "none".to_string(),
-                "No se encontró subagente con la capacidad requerida".to_string(),
-                0,
-            ),
-        }
+        let desc = task.description.clone();
+
+        log_progress!(
+            streaming_subagent::GLOBAL_HUB.clone(),
+            "orchestrator",
+            &format!("Ejecutando tarea: {}", desc),
+            Some(10)
+        );
+
+        let res = match Self::execute_task(&registry, task).await {
+            Some(r) => {
+                log_progress!(
+                    streaming_subagent::GLOBAL_HUB.clone(),
+                    &r.subagent_name,
+                    &format!("Completada con éxito: {}", desc),
+                    Some(100)
+                );
+                r
+            }
+            None => {
+                log_progress!(
+                    streaming_subagent::GLOBAL_HUB.clone(),
+                    "orchestrator",
+                    &format!("Fallo: no hay subagente disponible para {}", desc),
+                    Some(0)
+                );
+                SubagentResult::failure(
+                    task_id,
+                    "none".to_string(),
+                    "No se encontró subagente con la capacidad requerida".to_string(),
+                    0,
+                )
+            }
+        };
+        res
     }
 }
 

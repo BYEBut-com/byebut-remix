@@ -1727,7 +1727,308 @@ export class RustSidecarBridge {
       throw this.handleError(error, 'getSedAnalysisReport');
     }
   }
+  // ==========================================================================
+  // BYEBUT CHAIN L1 (NATIVE PROOF-OF-IMPACT BLOCKCHAIN & $BYE TOKEN)
+  // ==========================================================================
 
+  /**
+   * Health check for ByeBut Chain L1 RPC
+   */
+  async getBlockchainHealth(): Promise<{ status: string }> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking blockchain health request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.get<string>('/api/v1/blockchain/health');
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return { status: response.data };
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'getBlockchainHealth');
+    }
+  }
+
+  /**
+   * Get ByeBut Chain L1 Chain ID
+   */
+  async getBlockchainChainId(): Promise<{ chain_id: number }> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking chain id request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.get<{ chain_id: number }>('/api/v1/blockchain/chain-id');
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'getBlockchainChainId');
+    }
+  }
+
+  /**
+   * Get ByeBut Chain L1 Network Statistics
+   */
+  async getBlockchainNetworkStats(): Promise<any> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking network stats request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.get('/api/v1/blockchain/network-stats');
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'getBlockchainNetworkStats');
+    }
+  }
+
+  /**
+   * Get Active Proof-of-Impact Validators
+   */
+  async getBlockchainValidators(): Promise<any[]> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking validators request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.get<any[]>('/api/v1/blockchain/validators');
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'getBlockchainValidators');
+    }
+  }
+
+  /**
+   * Get Impact Score for a Validator
+   */
+  async getValidatorImpactScore(validatorId: string): Promise<any> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking validator impact score request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.get(`/api/v1/blockchain/validator/${validatorId}/impact-score`);
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, `getValidatorImpactScore(${validatorId})`);
+    }
+  }
+
+  /**
+   * Get Block by Number
+   */
+  async getBlockchainBlockByNumber(blockNumber: number): Promise<any> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking block request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.get(`/api/v1/blockchain/block/${blockNumber}`);
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, `getBlockchainBlockByNumber(${blockNumber})`);
+    }
+  }
+
+  /**
+   * Get Account $BYE Balance on ByeBut Chain L1
+   */
+  async getL1TokenBalance(accountId: string): Promise<{
+    account_id: string;
+    balance: string;
+    staked_balance: string;
+    total_balance: string;
+    balance_bye: number;
+  }> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking token balance request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.get(`/api/v1/blockchain/token/balance/${accountId}`);
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, `getL1TokenBalance(${accountId})`);
+    }
+  }
+
+  /**
+   * Get Total $BYE Supply and Burning Metrics
+   */
+  async getL1TokenSupply(): Promise<{
+    total_supply: string;
+    total_burned: string;
+    total_supply_bye: number;
+    total_burned_bye: number;
+    current_block: number;
+  }> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking token supply request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.get('/api/v1/blockchain/token/supply');
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'getL1TokenSupply');
+    }
+  }
+
+  /**
+   * Get $BYE Transaction History for Account
+   */
+  async getL1TokenHistory(accountId: string): Promise<any[]> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking token history request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.get(`/api/v1/blockchain/token/history/${accountId}`);
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, `getL1TokenHistory(${accountId})`);
+    }
+  }
+
+  /**
+   * Transfer $BYE tokens on L1 (with optional ESG metadata for gas discounts)
+   */
+  async transferL1Tokens(payload: {
+    from: string;
+    to: string;
+    amount: string | number;
+    esg_meta?: any;
+  }): Promise<any> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking token transfer request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.post('/api/v1/blockchain/token/transfer', payload);
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'transferL1Tokens');
+    }
+  }
+
+  /**
+   * Stake $BYE tokens on L1
+   */
+  async stakeL1Tokens(accountId: string, amount: string | number): Promise<any> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking token stake request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.post('/api/v1/blockchain/token/stake', {
+        account_id: accountId,
+        amount,
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, `stakeL1Tokens(${accountId})`);
+    }
+  }
+
+  /**
+   * Unstake $BYE tokens on L1
+   */
+  async unstakeL1Tokens(accountId: string): Promise<any> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking token unstake request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.post('/api/v1/blockchain/token/unstake', {
+        account_id: accountId,
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, `unstakeL1Tokens(${accountId})`);
+    }
+  }
+
+  /**
+   * Mint tokens for verified Proof of Impact
+   */
+  async mintL1TokensForImpact(payload: {
+    validator_id: string;
+    impact_score: any;
+    proof_id: string;
+  }): Promise<any> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking token mint request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.post('/api/v1/blockchain/token/mint', payload);
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'mintL1TokensForImpact');
+    }
+  }
   // ==========================================================================
   // ERROR HANDLING
   // ==========================================================================

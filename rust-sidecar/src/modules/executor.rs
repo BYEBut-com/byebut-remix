@@ -26,15 +26,15 @@ use crate::modules::anticipation::{
 use crate::modules::batch_persistence::BatchPersistence;
 use crate::modules::code_generator::CodeGenerator;
 use crate::modules::code_generator_offline::OfflineCodeGenerator;
-use crate::modules::extraordinary_orchestrator::ExtraordinaryOrchestrator;
+use crate::modules::meta_orchestrator::ExtraordinaryPlugin as ExtraordinaryOrchestrator;
 use crate::modules::goal_validator::GoalValidator;
 use crate::modules::investigation::InvestigationEngine;
-use crate::modules::learning_engine::LearningEngine;
+use crate::modules::meta_learning_engine::LearningEngine;
 use crate::modules::performance_metrics::{
     now_ms, CacheMetric, ExecutionMetrics, PerformanceMetrics, StepMetric,
 };
-use crate::modules::prediction_engine::PredictionEngine;
-use crate::modules::prediction_learning::PredictionLearningEngine;
+use crate::modules::unified_prediction_engine::PredictionEngine;
+use crate::modules::unified_prediction_engine::PredictionLearningEngine;
 use crate::modules::timing_predictor::TimingPredictor;
 use crate::modules::web_search_bridge::WebSearchBridge;
 use crate::nervio_bridge::NervioBridge;
@@ -989,7 +989,7 @@ impl SevenStepExecutor {
         // NUEVO: Usar ExtraordinaryOrchestrator para desbloquear archivos automáticamente
         if let Some(orchestrator) = &self.extraordinary_orchestrator {
             // Usar la API correcta: unblock_files con tipos de archivos
-            use crate::modules::extraordinary_orchestrator::BlockedFileType;
+            use crate::modules::meta_orchestrator::BlockedFileType;
             let file_types = vec![
                 BlockedFileType::NodeModules,
                 BlockedFileType::TempFiles,
@@ -1094,6 +1094,41 @@ impl SevenStepExecutor {
         };
 
         tracing::info!("[Executor] Generating code for goal: {}", plan.request_goal);
+
+        // DETECCIÓN DE DELEGACIÓN: Sub-agente de generación de medios (0 LLM, 100% Rust)
+        let goal_lower = plan.request_goal.to_lowercase();
+        let is_media_goal = goal_lower.contains("imagen")
+            || goal_lower.contains("image")
+            || goal_lower.contains("video")
+            || goal_lower.contains("animar")
+            || goal_lower.contains("animacion")
+            || goal_lower.contains("render")
+            || goal_lower.contains("poster")
+            || goal_lower.contains("banner")
+            || goal_lower.contains("media generation")
+            || plan.context.get("task_type").and_then(|v| v.as_str()).map(|s| s.contains("media")).unwrap_or(false);
+
+        if is_media_goal {
+            tracing::info!(
+                "[Executor] Step 3 (Execute) - Delegando a MediaGenerationSubAgent (0 LLM, 100% Rust)"
+            );
+            let media_task = crate::modules::media_generation::MediaSubAgentTask::from_goal(
+                &plan.request_id,
+                &plan.request_goal,
+            );
+            let subagent = crate::modules::media_generation::MediaGenerationSubAgent::new();
+            let result = subagent.run(media_task).await;
+
+            return Ok(ExecutionResult {
+                success: result.success,
+                output: format!(
+                    "MediaGenerationSubAgent completado: [id={}] mime={} size={}KB style={} techniques={:?} time={}ms engine={}",
+                    result.task_id, result.mime_type, result.size_kb, result.style, result.techniques, result.generation_time_ms, result.engine_used
+                ),
+                errors: result.error.into_iter().collect(),
+                questions: vec![],
+            });
+        }
 
         // STEP 1: Usar OfflineCodeGenerator (primary - sin LLM)
         if let Some(offline_gen) = &self.offline_generator {

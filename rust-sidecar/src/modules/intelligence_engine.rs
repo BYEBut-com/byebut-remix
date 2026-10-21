@@ -14,28 +14,20 @@ use serde_json::json;
 use std::collections::HashMap;
 
 // ============================================================================
-// COMPATIBILITY LAYER - Re-exports from deprecated local_ai and rule_engine
+// COMPATIBILITY LAYER
 // ============================================================================
+// Re-exports for backward compatibility with deprecated local_ai and rule_engine
+pub type LocalAiClassifier = IntelligenceEngine;
+pub type LocalAiEvaluation = SafetyClassification;
+pub type RuleEngine = IntelligenceEngine;
+pub type RiskSeverity = Severity;
 
-// Re-export LocalAiConfig for compatibility
-#[allow(deprecated)]
-pub use crate::modules::local_ai::LocalAiClassifier;
-#[allow(deprecated)]
-pub use crate::modules::local_ai::LocalAiConfig;
-#[allow(deprecated)]
-pub use crate::modules::local_ai::RiskSeverity;
-
-// Re-export RuleEngine for compatibility
-#[allow(deprecated)]
-pub use crate::modules::rule_engine::RuleEngine;
-
-// Re-export LocalAiEvaluation for compatibility (usado en hybrid_rag.rs)
-#[allow(deprecated)]
-pub use crate::modules::local_ai::LocalAiEvaluation;
-
-// Re-export DpiPatternDatabase for compatibility (usado en data_loss_prevention.rs)
-#[allow(deprecated)]
-pub use crate::modules::rule_engine::DpiPatternDatabase;
+/// Configuración para LocalAiClassifier (compatibilidad con API existente)
+#[derive(Debug, Clone, Default)]
+pub struct LocalAiConfig {
+    pub strictness_level: Severity,
+    pub language_preference: String,
+}
 
 // DPI Pattern Database (migrated from deprecated RuleEngine)
 #[derive(Debug, Clone)]
@@ -134,6 +126,45 @@ pub struct SafetyClassification {
     pub severity: Severity,
     pub intervention_required: bool,
     pub metadata: serde_json::Value,
+    pub latency_micros: u64, // Para compatibilidad con código existente
+    // Campos adicionales para compatibilidad con LocalAiEvaluation
+    pub detected_risks: Vec<RiskIndicator>,
+    pub highest_severity: Severity,
+    pub sentiment_score: f32,
+    pub sentiment_polarity: SentimentPolarity,
+    pub detected_language: String,
+    pub text_length: usize,
+    pub recommended_action: LocalAiAction,
+}
+
+/// Specific detected risk flag with confidence
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RiskIndicator {
+    pub category: RiskCategory,
+    pub severity: Severity,
+    pub confidence: f32, // 0.0 to 1.0
+    pub trigger_pattern: String,
+    pub explanation: String,
+}
+
+/// Sentiment polarity for compatibility
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SentimentPolarity {
+    Positive,
+    Neutral,
+    Negative,
+}
+
+/// Recommended action based on deterministic evaluation
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LocalAiAction {
+    Allow,
+    Monitor,
+    Block,
+    Alert,
+    Escalate,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -161,10 +192,13 @@ pub enum RiskCategory {
     Extremism,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum Severity {
+    #[default]
+    Safe,
     Low,
+    Moderate,
     Medium,
     High,
     Critical,
@@ -314,9 +348,24 @@ impl IntelligenceEngine {
         }
     }
 
+    /// Constructor con configuración (compatibilidad con LocalAiConfig)
+    pub fn with_config(_config: LocalAiConfig) -> Self {
+        // La configuración se ignora por ahora, pero mantiene la compatibilidad
+        Self::new()
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════════
     // LOCAL AI METHODS
     // ═══════════════════════════════════════════════════════════════════════════════
+
+    /// Obtener estadísticas de procesamiento para compatibilidad
+    pub fn get_processing_stats(&self) -> serde_json::Value {
+        serde_json::json!({
+            "total_evaluations": self.evaluation_history.len(),
+            "rules_count": self.rules.len(),
+            "dpi_patterns_count": self.dpi_patterns.patterns.len(),
+        })
+    }
 
     pub fn classify_safety(&self, text: &str) -> SafetyClassification {
         let mut detected_categories = Vec::new();
@@ -354,7 +403,64 @@ impl IntelligenceEngine {
             severity: max_severity,
             intervention_required,
             metadata: serde_json::json!({"analysis_type": "lexicon_based"}),
+            latency_micros: 0,
+            detected_risks: Vec::new(),
+            highest_severity: max_severity,
+            sentiment_score: 0.0,
+            sentiment_polarity: SentimentPolarity::Neutral,
+            detected_language: "en".to_string(),
+            text_length: text.len(),
+            recommended_action: LocalAiAction::Allow,
         }
+    }
+
+    /// Alias para classify_content para compatibilidad
+    pub fn classify_content(&self, text: &str) -> SafetyClassification {
+        self.classify_safety(text)
+    }
+
+    /// Detectar riesgos específicos y retornar RiskIndicators
+    fn detect_risks(&self, text: &str) -> Vec<RiskIndicator> {
+        let mut risks = Vec::new();
+
+        // Detectar grooming
+        if self.detect_grooming_patterns(text) {
+            risks.push(RiskIndicator {
+                category: RiskCategory::Grooming,
+                severity: Severity::Critical,
+                confidence: 0.9,
+                trigger_pattern: "grooming_keywords".to_string(),
+                explanation: "Se detectaron patrones de grooming".to_string(),
+            });
+        }
+
+        // Detectar autolesión
+        if self.detect_self_harm_patterns(text) {
+            risks.push(RiskIndicator {
+                category: RiskCategory::SelfHarm,
+                severity: Severity::Critical,
+                confidence: 0.95,
+                trigger_pattern: "self_harm_keywords".to_string(),
+                explanation: "Se detectaron patrones de autolesión".to_string(),
+            });
+        }
+
+        // Detectar bullying
+        let bullying_keywords = ["stupid", "hate", "loser", "ugly"];
+        for keyword in &bullying_keywords {
+            if text.to_lowercase().contains(keyword) {
+                risks.push(RiskIndicator {
+                    category: RiskCategory::Bullying,
+                    severity: Severity::High,
+                    confidence: 0.7,
+                    trigger_pattern: keyword.to_string(),
+                    explanation: "Se detectaron palabras ofensivas".to_string(),
+                });
+                break;
+            }
+        }
+
+        risks
     }
 
     pub fn analyze_sentiment(&self, text: &str) -> SentimentAnalysis {
@@ -426,6 +532,64 @@ impl IntelligenceEngine {
     pub fn add_rule(&mut self, rule: Rule) -> Result<(), String> {
         self.rules.insert(rule.id.clone(), rule);
         Ok(())
+    }
+
+    /// Evaluación de contenido para compatibilidad con código existente
+    pub fn evaluate(&self, text: &str) -> SafetyClassification {
+        let start_time = std::time::Instant::now();
+        let classification = self.classify_content(text);
+
+        // Detectar riesgos específicos
+        let detected_risks = self.detect_risks(text);
+        let highest_severity = detected_risks
+            .iter()
+            .map(|r| r.severity.clone())
+            .max()
+            .unwrap_or(Severity::Safe);
+
+        // Análisis de sentimiento (simplificado)
+        let sentiment_analysis = self.analyze_sentiment(text);
+        let sentiment_score = match sentiment_analysis.sentiment {
+            Sentiment::Positive => 0.5,
+            Sentiment::Neutral => 0.0,
+            Sentiment::Negative => -0.5,
+        };
+        let sentiment_polarity = if sentiment_score > 0.3 {
+            SentimentPolarity::Positive
+        } else if sentiment_score < -0.3 {
+            SentimentPolarity::Negative
+        } else {
+            SentimentPolarity::Neutral
+        };
+
+        // Detectar idioma (simplificado)
+        let detected_language = "en".to_string(); // Por defecto inglés
+
+        // Determinar acción recomendada
+        let recommended_action = if highest_severity >= Severity::High {
+            LocalAiAction::Block
+        } else if highest_severity >= Severity::Moderate {
+            LocalAiAction::Monitor
+        } else {
+            LocalAiAction::Allow
+        };
+
+        SafetyClassification {
+            risk_level: classification.risk_level,
+            confidence: classification.confidence,
+            categories: classification.categories,
+            severity: classification.severity,
+            intervention_required: classification.intervention_required,
+            metadata: classification.metadata,
+            latency_micros: start_time.elapsed().as_micros() as u64,
+            detected_risks,
+            highest_severity,
+            sentiment_score,
+            sentiment_polarity,
+            detected_language,
+            text_length: text.len(),
+            recommended_action,
+        }
     }
 
     pub fn evaluate_rules(&mut self, context: &RuleEvaluationContext) -> Vec<RuleEvaluationResult> {

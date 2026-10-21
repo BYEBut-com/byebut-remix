@@ -16,42 +16,70 @@
 //! - Reduced from 50+ modules to ~30 core modules
 
 pub mod ab_testing_engine;
+pub mod adversarial_game_theory; // Strategic Counter-Intelligence (AlphaGo-Style)
+// Meta-Orchestrator - Fusión de orchestrator, extraordinary_orchestrator, ai_orchestrator, nuclear_orchestrator, biological/recovery_orchestrator
+pub mod meta_orchestrator;
+#[deprecated(note = "Usar meta_orchestrator::AiPlugin en su lugar")]
+pub mod ai_orchestrator;
 pub mod auth;
+#[deprecated(note = "Usar meta_orchestrator::BiologicalRecoveryPlugin en su lugar")]
 pub mod biological;
 pub mod blind_relay;
 pub mod blockchain; // ByeBut Chain L1 - Proof-of-Impact consensus engine
 pub mod business_context;
 pub mod co2_tracker;
 pub mod common;
+pub mod financial_sovereignty; // Sovereign Financial & Cap Table Engine
 pub mod content_generation_engine;
 pub mod context_analyzer; // Motor de análisis de contexto para decisiones adaptativas
+pub mod context_awareness_engine; // NEW: Chat-Build context tracking + AI chips (Unicorn Phase 2, 2026-10-20)
 pub mod context_detection;
+pub mod landing_generator; // NEW: Landing page spec generator from AppBlueprint (Unicorn Phase 3, 2026-10-20)
+pub mod logging_engine; // NEW: Logging engine con rotación de archivos (2026-10-19)
 pub mod crypto_envelope;
 pub mod data_loss_prevention;
 pub mod data_sovereignty;
 pub mod decision_fabric;
 pub mod dialogue_gate;
-pub mod domain_prediction_engines;
 pub mod energy_discovery_v2; // Energy discovery system - core module
-pub mod extraordinary_orchestrator; // Sistema de orquestación extraordinaria sin humano
+// pub mod extraordinary_orchestrator; // Fusionado en meta_orchestrator
 pub mod fatigue_predictor;
 pub mod general_knowledge;
+// Unified Knowledge Engine - Fusion de 5 sistemas de conocimiento
+// Reemplaza: universal_knowledge_graph, hybrid_rag, knowledge_synthesizer, knowledge_ingester, local_knowledge
+pub mod unified_knowledge_engine;
+
+// Legacy modules - DEPRECATED: Use unified_knowledge_engine instead
+#[deprecated(note = "Use unified_knowledge_engine instead")]
 pub mod hybrid_rag;
+#[deprecated(note = "Use unified_knowledge_engine instead")]
 pub mod hybrid_rag_metrics;
+#[deprecated(note = "Use unified_knowledge_engine instead")]
 pub mod hybrid_rag_prompts;
 pub mod imperial_intelligence_engine;
 pub mod intelligence_engine; // Consolidated local_ai + rule_engine
 pub mod intelligent_cache;
 pub mod interactive_training_bot;
+#[deprecated(note = "Use unified_knowledge_engine instead")]
 pub mod knowledge_ingester;
+#[deprecated(note = "Use unified_knowledge_engine instead")]
 pub mod knowledge_synthesizer;
-pub mod layer2_token_engine;
+// layer2_token_engine removed - use blockchain::layer1_token_engine instead
 pub mod legal_compliance_engine;
+#[deprecated(note = "Use unified_knowledge_engine instead")]
 pub mod local_knowledge;
 pub mod market_research_engine;
+pub mod meta_learning_engine; // Meta-Learning Engine - Fusión de learning_engine, neural_learning_bridge, roadmap_auto_learner, cross_agent_learning
+// Unified Prediction Engine - Fusión de 8 módulos de predicción
+pub mod unified_prediction_engine;
+
+// Legacy modules - DEPRECATED: Use unified_prediction_engine instead
+#[deprecated(note = "Use unified_prediction_engine instead")]
 pub mod multi_domain_prediction_engine; // Multi-domain predictions (Psychology, Sociology, Philosophy, etc.)
-pub mod neural_learning_bridge; // Orquestador inteligente de aprendizaje multi-modal
 pub mod neural_learning_types; // Tipos base para sistema de aprendizaje neural
+#[deprecated(note = "Use unified_prediction_engine instead")]
+pub mod domain_prediction_engines; // Predicciones por dominio ByeBut
+#[deprecated(note = "Use unified_prediction_engine instead")]
 pub mod prediction_optimizer; // Integración con Prediction Engine para optimización
                               // pub mod marketing_agent; // Marketing Agent (copywriting, campaigns, social media) // TEMPORARILY DISABLED: depends on media_generation
 pub mod hybrid_knowledge_storage; // Persistencia híbrida SQLite + Supabase sync
@@ -62,15 +90,19 @@ pub mod media_generation; // VideoCreator - Image & Video generation for marketi
 pub mod modality_ml_model; // Modelo ML para decisiones óptimas de modalidad
 pub mod multi_product_pricing_engine;
 pub mod multiverse_router;
-pub mod orchestrator;
+// pub mod orchestrator; // Fusionado en meta_orchestrator
 pub mod policy_validator;
 pub mod post_quantum_lattice;
+pub mod proof_of_reserves; // NEW: Proof of Reserves - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
+#[deprecated(note = "Use unified_prediction_engine instead")]
 pub mod prediction_engine;
+#[deprecated(note = "Use unified_prediction_engine instead")]
 pub mod prediction_learning;
+#[deprecated(note = "Use unified_prediction_engine instead")]
 pub mod prediction_metrics;
+#[deprecated(note = "Use unified_prediction_engine instead")]
 pub mod prediction_orchestrator;
 pub mod prompt_loader;
-pub mod roadmap_auto_learner; // Motor de aprendizaje especializado en roadmaps
 pub mod scientific_calculator;
 pub mod security_middleware;
 pub mod security_sentry; // Sovereign Guardian with Kill-Switch & Path Auditing
@@ -81,7 +113,10 @@ pub mod system_bridge;
 pub mod system_prompts;
 pub mod technology_fusion_engine;
 pub mod tenant_router;
+pub mod typescript_analyzer; // TypeScript/React Analyzer for Next.js dashboard improvements
+pub mod ui_generation; // Adaptive UI Component Library (AUG-MF) - UI-aware component generation
 pub mod verifiable_credentials;
+pub mod visualization_templates; // Visualization Template Engine for Data Viz generation
 pub mod webauthn_engine;
 pub mod wellness_engine; // Consolidated curfew_engine + habit_tracker
 pub mod xp_calculator; // Quantum Speculative Reality Engine (Multiverse & Wormhole Router)
@@ -156,14 +191,14 @@ pub mod performance_metrics;
 pub mod redis_cache_service; // Redis caching for web search results // Execution instrumentation & metrics
 
 // Autonomous Agent Modules (Week 5 - 2026-09-28)
-pub mod anomaly_detector; // Z-score based outlier detection
 pub mod goal_validator;
-pub mod learning_engine; // Feedback loop & model updates
+pub mod self_play_training; // Self-Play Training Mode - Aprendizaje proactivo continuo
 pub mod timing_predictor; // Statistical execution duration forecasting // Goal validation for generated code
 
 // Autonomous Agent Modules (Week 6 - 2026-09-28)
 pub mod adaptive_batching;
 pub mod alerting_engine; // Real-time anomaly notifications
+pub mod anomaly_detector;
 pub mod model_persistence; // Checkpoint & recovery for ML models // Dynamic batch sizing based on throughput
 
 // ========== NUCLEAR IAEA INTEGRATION MODULES (2026-09-28) ==========
@@ -172,9 +207,9 @@ pub mod iaea_knowledge_scraper; // IKS - IAEA Knowledge Scraper
 pub mod nuclear_common; // Estructuras de datos nucleares comunes
 pub mod nuclear_enhanced_climate_tracker; // NECT - Nuclear Enhanced Climate Tracker
 pub mod nuclear_material_science; // NMS - Nuclear Material Science
-pub mod nuclear_orchestrator;
+// pub mod nuclear_orchestrator; // Fusionado en meta_orchestrator::NuclearPlugin
 pub mod nuclear_security_integration; // NSI - Nuclear Security Integration
-pub mod nuclear_water_intelligence; // NWI - Nuclear Water Intelligence // NO - Nuclear Orchestrator
+pub mod nuclear_water_intelligence; // NWI - Nuclear Water Intelligence
 
 // DeepSeek-V2 local inference through Candle.
 pub mod deepseek_loader;
@@ -184,17 +219,11 @@ pub mod deepseek_loader;
 // Blockchain + Neural Learning + Code Generator + Hybrid RAG + Prediction +
 // Extraordinary Orchestrator into a fully cohesive system.
 pub mod cohesion_bridge;
-pub mod cross_agent_learning; // Cross-domain learning transfer between all agent layers
 pub mod multi_agent_capture; // Captures events from ALL agents (Swarm, Autonomous, Biological, Blockchain)
+#[deprecated(note = "Use unified_knowledge_engine instead")]
 pub mod universal_knowledge_graph; // In-memory knowledge graph fed by all agents // Bidirectional connections: Swarm↔Autonomous, Biological↔Autonomous, Blockchain↔Swarm, CodeGen↔KG, RAG↔KG, Orchestrator↔All, Learning↔All
 
-// Legacy modules (deprecated, use consolidated versions above)
-// These are kept for backward compatibility during migration
-#[deprecated(note = "Use wellness_engine instead")]
-pub mod curfew_engine;
-#[deprecated(note = "Use wellness_engine instead")]
-pub mod habit_tracker;
-#[deprecated(note = "Use intelligence_engine instead")]
-pub mod local_ai;
-#[deprecated(note = "Use intelligence_engine instead")]
-pub mod rule_engine;
+// Legacy modules removed - use consolidated versions:
+// - curfew_engine + habit_tracker → wellness_engine
+// - local_ai + rule_engine → intelligence_engine
+// - layer2_token_engine → blockchain::layer1_token_engine

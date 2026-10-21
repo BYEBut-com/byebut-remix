@@ -4,6 +4,7 @@ members = [
     "crates/intelligence-feed-poc",
     "crates/nervio",
     "crates/swarm-harness",
+    "contracts-sdk",
 ]
 
 [package]
@@ -52,6 +53,8 @@ actix-web = "4.9"
 actix-cors = "0.6"
 actix-web-actors = "4.3"
 actix-multipart = "0.6"
+actix-ws = "0.3"
+futures-util = "0.3"
 actix-governor = "0.6"
 
 # Database (Postgres + SQLite for local knowledge base)
@@ -61,6 +64,7 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 # Logging & Tracing
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+tracing-appender = "0.2"
 
 # Error handling
 anyhow = "1.0"
@@ -79,6 +83,14 @@ regex = "1.10"
 syn = { version = "2.0", features = ["full", "extra-traits"] }
 quote = "1.0"
 proc-macro2 = "1.0"
+
+# TypeScript/JavaScript AST parsing for TypeScriptAnalyzer (usando regex para evitar dependencias complejas)
+# swc_core = "0.100"
+# swc_ecma_parser = "0.156"
+# swc_ecma_ast = "0.124"
+# swc_common = "0.37"
+# swc_ecma_transforms = "0.139"
+# swc_ecma_visit = "0.106"
 
 # CPU detection and SIMD support
 num_cpus = "1.16"
@@ -315,6 +327,21 @@ path = "src/bin/test_generator_with_predictions.rs"
 [[bin]]
 name = "blockchain_integration_test"
 path = "src/bin/blockchain_integration_test.rs"
+
+# Test de TypeScript Analyzer para Data Visualization
+[[bin]]
+name = "test_typescript_analyzer"
+path = "src/bin/test_typescript_analyzer.rs"
+
+# Test de Logging Engine
+[[bin]]
+name = "test_logging"
+path = "src/bin/test_logging.rs"
+
+# Test de Proof of Reserves - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
+[[bin]]
+name = "test_proof_of_reserves"
+path = "src/bin/test_proof_of_reserves.rs"
 
 [features]
 default = []

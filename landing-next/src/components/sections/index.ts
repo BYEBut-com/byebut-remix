@@ -18,6 +18,7 @@ export { Pricing } from './Pricing';
 export { PricingReal } from './PricingReal';
 export { PredictiveIntelligence } from './PredictiveIntelligence';
 export { Problem } from './Problem';
+export { RiskDisclaimer } from './RiskDisclaimer';
 export { SegmentSelectorPremium } from './SegmentSelectorPremium';
 export { SocialProofReal } from './SocialProofReal';
 export { Solution } from './Solution';

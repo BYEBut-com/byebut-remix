@@ -101,11 +101,12 @@ pub struct CodeMutator {
 
 impl CodeMutator {
     pub fn new(config: Option<CodeMutatorConfig>) -> Self {
-        let workspace_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        // CARGO_MANIFEST_DIR es `c:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar`
+        // Por tanto su parent directo es la raíz del repositorio (`ByeBut Remix`)
+        let workspace_root = manifest_dir
             .parent()
-            .expect("Could not find parent dir")
-            .parent()
-            .expect("Could not find workspace root")
+            .unwrap_or(&manifest_dir)
             .to_path_buf();
 
         let config = config.unwrap_or_default();

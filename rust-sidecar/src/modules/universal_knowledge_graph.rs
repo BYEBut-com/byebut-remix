@@ -46,6 +46,12 @@ pub enum KnowledgeCategory {
     ErrorResolution,
     /// Insight estratégico (decisión de Quantum Annealing, orchestrator)
     StrategicInsight,
+    /// Patrón de visualización (charts, paletas, layouts) - FASE 3
+    VisualizationPattern,
+    /// Paleta de colores (semántica, ESG, dominio) - FASE 3
+    ColorScheme,
+    /// Layout de visualización (grid, card, dashboard) - FASE 3
+    ChartLayout,
 }
 
 /// Nodo del Knowledge Graph
@@ -415,6 +421,248 @@ impl UniversalKnowledgeGraph {
             avg_confidence,
             most_accessed_nodes: most_accessed.into_iter().map(|(id, _)| id).collect(),
         }
+    }
+
+    // ── VISUALIZATION PATTERNS (FASE 3) ───────────────────────────────────────
+
+    /// Registrar patrones iniciales (implementación interna)
+    pub async fn register_initial_patterns_impl(&self) {
+        info!("[KnowledgeGraph] Registering initial visualization patterns");
+
+        // Registrar paleta ESG
+        let colors = vec![
+            ("primary".to_string(), "#10B981".to_string()),
+            ("secondary".to_string(), "#3B82F6".to_string()),
+            ("accent".to_string(), "#F59E0B".to_string()),
+        ];
+        self.register_color_scheme("byebut_esg", &colors, "ESG semantic colors", 0.95).await;
+
+        // Registrar template de LineChart (sin colores hardcodeados)
+        let line_chart_template = "<LineChart data={data}>\n  <CartesianGrid strokeDasharray=\"3 3\" />\n  <XAxis dataKey=\"name\" />\n  <YAxis />\n  <Tooltip />\n  <Legend />\n  <Line type=\"monotone\" dataKey=\"value\" stroke=\"currentColor\" />\n</LineChart>";
+        self.register_visualization_pattern(
+            "LineChart_Recharts",
+            line_chart_template,
+            "Line",
+            "recharts",
+            0.9,
+            None,
+        ).await;
+
+        // Registrar template de BarChart
+        let bar_chart_template = "<BarChart data={data}>\n  <CartesianGrid strokeDasharray=\"3 3\" />\n  <XAxis dataKey=\"name\" />\n  <YAxis />\n  <Tooltip />\n  <Legend />\n  <Bar dataKey=\"value\" fill=\"currentColor\" />\n</BarChart>";
+        self.register_visualization_pattern(
+            "BarChart_Recharts",
+            bar_chart_template,
+            "Bar",
+            "recharts",
+            0.9,
+            None,
+        ).await;
+
+        // Registrar template de RadarChart
+        let radar_chart_template = "<RadarChart data={data}>\n  <PolarGrid />\n  <PolarAngleAxis dataKey=\"subject\" />\n  <PolarRadiusAxis />\n  <Radar name=\"value\" dataKey=\"value\" stroke=\"currentColor\" fill=\"currentColor\" fillOpacity={0.6} />\n</RadarChart>";
+        self.register_visualization_pattern(
+            "RadarChart_Recharts",
+            radar_chart_template,
+            "Radar",
+            "recharts",
+            0.9,
+            None,
+        ).await;
+    }
+
+    /// Registrar un patrón de visualización en el Knowledge Graph
+    pub async fn register_visualization_pattern(
+        &self,
+        pattern_name: &str,
+        component_code: &str,
+        chart_type: &str,
+        library: &str,
+        quality_score: f64,
+        source_file: Option<&str>,
+    ) -> String {
+        let node_id = format!("viz_pattern_{}", simple_hash(pattern_name));
+        
+        let node = KnowledgeNode {
+            node_id: node_id.clone(),
+            category: KnowledgeCategory::VisualizationPattern,
+            title: pattern_name.to_string(),
+            content: component_code.to_string(),
+            source_agent: AgentType::AutonomousFrontend,
+            confidence: quality_score,
+            tags: vec![
+                format!("chart_type:{}", chart_type),
+                format!("library:{}", library),
+                "visualization".to_string(),
+            ],
+            related_files: source_file.map(|f| vec![f.to_string()]).unwrap_or_default(),
+            created_at: Utc::now(),
+            last_accessed: Utc::now(),
+            access_count: 0,
+            embedding: self.compute_simple_embedding(pattern_name, component_code),
+            edges: Vec::new(),
+        };
+
+        self.add_node(node).await
+    }
+
+    /// Registrar una paleta de colores en el Knowledge Graph
+    pub async fn register_color_scheme(
+        &self,
+        palette_name: &str,
+        colors: &[(String, String)], // (name, hex_value)
+        semantic_meaning: &str,
+        quality_score: f64,
+    ) -> String {
+        let node_id = format!("color_scheme_{}", simple_hash(palette_name));
+        
+        let colors_json = serde_json::to_string(colors).unwrap_or_default();
+        
+        let node = KnowledgeNode {
+            node_id: node_id.clone(),
+            category: KnowledgeCategory::ColorScheme,
+            title: palette_name.to_string(),
+            content: format!("{}: {}", semantic_meaning, colors_json),
+            source_agent: AgentType::AutonomousFrontend,
+            confidence: quality_score,
+            tags: vec![
+                "color_palette".to_string(),
+                semantic_meaning.to_string(),
+            ],
+            related_files: Vec::new(),
+            created_at: Utc::now(),
+            last_accessed: Utc::now(),
+            access_count: 0,
+            embedding: self.compute_simple_embedding(palette_name, &colors_json),
+            edges: Vec::new(),
+        };
+
+        self.add_node(node).await
+    }
+
+    /// Registrar un layout de chart en el Knowledge Graph
+    pub async fn register_chart_layout(
+        &self,
+        layout_name: &str,
+        layout_code: &str,
+        layout_type: &str, // "grid", "card", "dashboard"
+        responsiveness: bool,
+        quality_score: f64,
+    ) -> String {
+        let node_id = format!("chart_layout_{}", simple_hash(layout_name));
+        
+        let node = KnowledgeNode {
+            node_id: node_id.clone(),
+            category: KnowledgeCategory::ChartLayout,
+            title: layout_name.to_string(),
+            content: layout_code.to_string(),
+            source_agent: AgentType::AutonomousFrontend,
+            confidence: quality_score,
+            tags: vec![
+                format!("layout_type:{}", layout_type),
+                format!("responsive:{}", responsiveness),
+            ],
+            related_files: Vec::new(),
+            created_at: Utc::now(),
+            last_accessed: Utc::now(),
+            access_count: 0,
+            embedding: self.compute_simple_embedding(layout_name, layout_code),
+            edges: Vec::new(),
+        };
+
+        self.add_node(node).await
+    }
+
+    /// Buscar patrones de visualización por tipo de chart
+    pub async fn search_visualization_pattern(
+        &self,
+        chart_type: &str,
+        library: &str,
+        limit: usize,
+    ) -> Vec<KnowledgeNode> {
+        let nodes = self.nodes.read().await;
+        
+        nodes
+            .values()
+            .filter(|node| {
+                node.category == KnowledgeCategory::VisualizationPattern
+                    && node.tags.iter().any(|tag| *tag == format!("chart_type:{}", chart_type))
+                    && node.tags.iter().any(|tag| *tag == format!("library:{}", library))
+            })
+            .take(limit)
+            .cloned()
+            .collect()
+    }
+
+    /// Buscar paletas de colores por significado semántico
+    pub async fn search_color_scheme(
+        &self,
+        semantic_meaning: &str,
+        limit: usize,
+    ) -> Vec<KnowledgeNode> {
+        let nodes = self.nodes.read().await;
+        
+        nodes
+            .values()
+            .filter(|node| {
+                node.category == KnowledgeCategory::ColorScheme
+                    && node.tags.iter().any(|tag| tag == semantic_meaning)
+            })
+            .take(limit)
+            .cloned()
+            .collect()
+    }
+
+    /// Buscar layouts por tipo
+    pub async fn search_chart_layout(
+        &self,
+        layout_type: &str,
+        limit: usize,
+    ) -> Vec<KnowledgeNode> {
+        let nodes = self.nodes.read().await;
+        
+        nodes
+            .values()
+            .filter(|node| {
+                node.category == KnowledgeCategory::ChartLayout
+                    && node.tags.iter().any(|tag| *tag == format!("layout_type:{}", layout_type))
+            })
+            .take(limit)
+            .cloned()
+            .collect()
+    }
+
+    /// Buscar patrones de visualización similares (para generación)
+    pub async fn search_similar_visualization(
+        &self,
+        chart_type: &str,
+        description: &str,
+        limit: usize,
+    ) -> Vec<KnowledgeSearchResult> {
+        let query = format!("{} {}", chart_type, description);
+        let query_embedding = self.compute_simple_embedding(&query, &query);
+        let nodes = self.nodes.read().await;
+
+        let mut results: Vec<KnowledgeSearchResult> = nodes
+            .values()
+            .filter(|node| node.category == KnowledgeCategory::VisualizationPattern)
+            .map(|node| {
+                let score = cosine_similarity(&query_embedding, &node.embedding);
+                KnowledgeSearchResult {
+                    node: node.clone(),
+                    relevance_score: score as f64,
+                    match_reason: format!("viz_similarity: {:.3}", score),
+                }
+            })
+            .collect();
+
+        results.sort_by(|a, b| {
+            b.relevance_score
+                .partial_cmp(&a.relevance_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        results.truncate(limit);
+        results
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────
