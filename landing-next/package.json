@@ -46,7 +46,7 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.8.0",
     "@vercel/speed-insights": "^2.0.0",
-    "@x402/core": "^2.25.0",
+    "@x402/core": "^2.28.0",
     "@x402/evm": "^2.25.0",
     "@x402/extensions": "^2.25.0",
     "@x402/svm": "^2.25.0",
