@@ -64,7 +64,7 @@ jobs:
     steps:
       # 1. Checkout ─────────────────────────────────────────────────────────
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # Fetch enough history for git blame heuristics inside the analyzer
           fetch-depth: 50
