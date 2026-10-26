@@ -52,7 +52,8 @@ pub struct SovereignRequest {
     pub prompt: String,
     /// "image" | "video"
     pub output_type: String,
-    /// Resolución destino: "square" | "hd" | "portrait" | "story" | "custom"
+    /// Resolución destino: "square" | "hd" | "portrait" | "story" |
+    /// "1:3" | "3:1" | "2:1" | "1:2" | "custom"
     pub format: String,
     /// Solo video: duración en segundos (1–30)
     pub duration_secs: Option<u32>,
@@ -78,6 +79,12 @@ impl Default for SovereignRequest {
             custom_width: None,
             custom_height: None,
         }
+    }
+}
+
+impl SovereignRequest {
+    pub fn dimensions(&self) -> (u32, u32) {
+        resolve_dimensions(self)
     }
 }
 
@@ -145,42 +152,85 @@ impl VisualTheme {
     /// Detecta el tema desde el texto del prompt + hash determinístico.
     fn from_prompt(prompt: &str, hash: u64) -> Self {
         let p = prompt.to_lowercase();
-        if p.contains("space") || p.contains("cosmos") || p.contains("galaxy") || p.contains("star") || p.contains("nebula") {
+        if p.contains("space")
+            || p.contains("cosmos")
+            || p.contains("galaxy")
+            || p.contains("star")
+            || p.contains("nebula")
+        {
             return Self::Cosmic;
         }
-        if p.contains("cyber") || p.contains("neon") || p.contains("matrix") || p.contains("hack") || p.contains("digital") {
+        if p.contains("cyber")
+            || p.contains("neon")
+            || p.contains("matrix")
+            || p.contains("hack")
+            || p.contains("digital")
+        {
             return Self::Cyberpunk;
         }
-        if p.contains("forest") || p.contains("nature") || p.contains("tree") || p.contains("grass") || p.contains("verde") {
+        if p.contains("forest")
+            || p.contains("nature")
+            || p.contains("tree")
+            || p.contains("grass")
+            || p.contains("verde")
+        {
             return Self::Nature;
         }
-        if p.contains("ocean") || p.contains("water") || p.contains("sea") || p.contains("wave") || p.contains("agua") {
+        if p.contains("ocean")
+            || p.contains("water")
+            || p.contains("sea")
+            || p.contains("wave")
+            || p.contains("agua")
+        {
             return Self::Ocean;
         }
-        if p.contains("fire") || p.contains("flame") || p.contains("fuego") || p.contains("lava") || p.contains("hot") {
+        if p.contains("fire")
+            || p.contains("flame")
+            || p.contains("fuego")
+            || p.contains("lava")
+            || p.contains("hot")
+        {
             return Self::Fire;
         }
-        if p.contains("crystal") || p.contains("glass") || p.contains("ice") || p.contains("diamond") || p.contains("prism") {
+        if p.contains("crystal")
+            || p.contains("glass")
+            || p.contains("ice")
+            || p.contains("diamond")
+            || p.contains("prism")
+        {
             return Self::Crystal;
         }
-        if p.contains("minimal") || p.contains("clean") || p.contains("simple") || p.contains("flat") {
+        if p.contains("minimal")
+            || p.contains("clean")
+            || p.contains("simple")
+            || p.contains("flat")
+        {
             return Self::Minimal;
         }
         // Fallback determinístico
-        let themes = [Self::Cosmic, Self::Cyberpunk, Self::Nature, Self::Ocean, Self::Fire, Self::Crystal, Self::Minimal, Self::Abstract];
+        let themes = [
+            Self::Cosmic,
+            Self::Cyberpunk,
+            Self::Nature,
+            Self::Ocean,
+            Self::Fire,
+            Self::Crystal,
+            Self::Minimal,
+            Self::Abstract,
+        ];
         themes[(hash % themes.len() as u64) as usize]
     }
 
     fn name(&self) -> &'static str {
         match self {
-            Self::Cosmic    => "cosmic",
+            Self::Cosmic => "cosmic",
             Self::Cyberpunk => "cyberpunk",
-            Self::Nature    => "nature",
-            Self::Ocean     => "ocean",
-            Self::Fire      => "fire",
-            Self::Crystal   => "crystal",
-            Self::Minimal   => "minimal",
-            Self::Abstract  => "abstract",
+            Self::Nature => "nature",
+            Self::Ocean => "ocean",
+            Self::Fire => "fire",
+            Self::Crystal => "crystal",
+            Self::Minimal => "minimal",
+            Self::Abstract => "abstract",
         }
     }
 
@@ -280,20 +330,21 @@ struct SceneGraph {
 
 impl SceneGraph {
     fn from_prompt(prompt: &str) -> Self {
-        let hash = prompt
-            .bytes()
-            .fold(0u64, |acc, b| acc.wrapping_mul(6364136223846793005u64).wrapping_add(b as u64 + 1));
+        let hash = prompt.bytes().fold(0u64, |acc, b| {
+            acc.wrapping_mul(6364136223846793005u64)
+                .wrapping_add(b as u64 + 1)
+        });
 
         let theme = VisualTheme::from_prompt(prompt, hash);
         let palette = theme.palette();
 
         let voronoi_sites = 8 + (hash % 20) as usize;
         let particle_count = match theme {
-            VisualTheme::Cosmic    => 120,
+            VisualTheme::Cosmic => 120,
             VisualTheme::Cyberpunk => 80,
-            VisualTheme::Fire      => 100,
-            VisualTheme::Minimal   => 10,
-            _                      => 50,
+            VisualTheme::Fire => 100,
+            VisualTheme::Minimal => 10,
+            _ => 50,
         };
         let fbm_freq = 1.5 + (hash % 30) as f32 * 0.1;
         let fbm_octaves = 4 + (hash % 4) as u32;
@@ -304,7 +355,16 @@ impl SceneGraph {
             prompt.to_string()
         };
 
-        Self { theme, palette, hash, prompt_truncated, voronoi_sites, particle_count, fbm_freq, fbm_octaves }
+        Self {
+            theme,
+            palette,
+            hash,
+            prompt_truncated,
+            voronoi_sites,
+            particle_count,
+            fbm_freq,
+            fbm_octaves,
+        }
     }
 }
 
@@ -318,7 +378,11 @@ fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
         let v = (l * 255.0) as u8;
         return (v, v, v);
     }
-    let q = if l < 0.5 { l * (1.0 + s) } else { l + s - l * s };
+    let q = if l < 0.5 {
+        l * (1.0 + s)
+    } else {
+        l + s - l * s
+    };
     let p = 2.0 * l - q;
     let r = hue_to_rgb(p, q, h + 1.0 / 3.0);
     let g = hue_to_rgb(p, q, h);
@@ -327,11 +391,21 @@ fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
 }
 
 fn hue_to_rgb(p: f32, q: f32, mut t: f32) -> f32 {
-    if t < 0.0 { t += 1.0; }
-    if t > 1.0 { t -= 1.0; }
-    if t < 1.0 / 6.0 { return p + (q - p) * 6.0 * t; }
-    if t < 1.0 / 2.0 { return q; }
-    if t < 2.0 / 3.0 { return p + (q - p) * (2.0 / 3.0 - t) * 6.0; }
+    if t < 0.0 {
+        t += 1.0;
+    }
+    if t > 1.0 {
+        t -= 1.0;
+    }
+    if t < 1.0 / 6.0 {
+        return p + (q - p) * 6.0 * t;
+    }
+    if t < 1.0 / 2.0 {
+        return q;
+    }
+    if t < 2.0 / 3.0 {
+        return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+    }
     p
 }
 
@@ -402,7 +476,13 @@ fn layer_plasma(scene: &SceneGraph, t: f32, width: u32, height: u32, intensity: 
 }
 
 /// 3. FBM NOISE LAYER — Fractional Brownian Motion (multi-octave value noise)
-fn layer_fbm_noise(scene: &SceneGraph, t: f32, width: u32, height: u32, intensity: f32) -> RgbaImage {
+fn layer_fbm_noise(
+    scene: &SceneGraph,
+    t: f32,
+    width: u32,
+    height: u32,
+    intensity: f32,
+) -> RgbaImage {
     let mut img: RgbaImage = ImageBuffer::new(width, height);
     let (sh, ss, sl) = scene.palette.secondary;
     let freq = scene.fbm_freq;
@@ -432,9 +512,9 @@ fn layer_fbm_noise(scene: &SceneGraph, t: f32, width: u32, height: u32, intensit
             let n11 = hash_2d(ix + 1, iy + 1, scene.hash);
 
             let n = n00 * (1.0 - sx) * (1.0 - sy)
-                  + n10 * sx * (1.0 - sy)
-                  + n01 * (1.0 - sx) * sy
-                  + n11 * sx * sy;
+                + n10 * sx * (1.0 - sy)
+                + n01 * (1.0 - sx) * sy
+                + n11 * sx * sy;
 
             value += n * amplitude;
             amplitude *= 0.5;
@@ -561,7 +641,9 @@ fn layer_sdf_geometry(scene: &SceneGraph, t: f32, width: u32, height: u32) -> Rg
         if dist < pulse {
             let fade = (1.0 - dist / pulse).powi(2);
             let (r, g, b) = hsl_to_rgb(ph, ps, pl * 0.7 * fade);
-            r_out = r; g_out = g; b_out = b;
+            r_out = r;
+            g_out = g;
+            b_out = b;
             a_out = (fade * 200.0) as u8;
         }
 
@@ -574,7 +656,10 @@ fn layer_sdf_geometry(scene: &SceneGraph, t: f32, width: u32, height: u32) -> Rg
             let base = Rgba([r_out, g_out, b_out, a_out]);
             let ov = Rgba([r, g, b, a]);
             let blended = blend_pixel(base, ov, 1.0);
-            r_out = blended[0]; g_out = blended[1]; b_out = blended[2]; a_out = blended[3];
+            r_out = blended[0];
+            g_out = blended[1];
+            b_out = blended[2];
+            a_out = blended[3];
         }
 
         // Triángulo rotante (SDF equilátero)
@@ -583,7 +668,10 @@ fn layer_sdf_geometry(scene: &SceneGraph, t: f32, width: u32, height: u32) -> Rg
         let k = 3.0f32.sqrt();
         let tri_p = (tdx.abs() - 0.12, tdy - 0.12 * 0.577);
         let tri_p2 = if tri_p.0 + k * tri_p.1 > 0.0 {
-            ((tri_p.0 - k * tri_p.1) * 0.5, (-k * tri_p.0 - tri_p.1) * 0.5)
+            (
+                (tri_p.0 - k * tri_p.1) * 0.5,
+                (-k * tri_p.0 - tri_p.1) * 0.5,
+            )
         } else {
             (tri_p.0.max(-0.12 * 2.0), tri_p.1)
         };
@@ -594,7 +682,10 @@ fn layer_sdf_geometry(scene: &SceneGraph, t: f32, width: u32, height: u32) -> Rg
             let base = Rgba([r_out, g_out, b_out, a_out]);
             let ov = Rgba([r, g, b, (fade * 255.0) as u8]);
             let blended = blend_pixel(base, ov, 1.0);
-            r_out = blended[0]; g_out = blended[1]; b_out = blended[2]; a_out = blended[3];
+            r_out = blended[0];
+            g_out = blended[1];
+            b_out = blended[2];
+            a_out = blended[3];
         }
 
         *pixel = Rgba([r_out, g_out, b_out, a_out]);
@@ -617,9 +708,7 @@ fn build_particles(count: usize, seed: u64, width: u32, height: u32) -> Vec<Part
     let mut particles = Vec::with_capacity(count);
     for i in 0..count {
         let offset = (i as u64).wrapping_mul(1442695040888963407).wrapping_add(1);
-        let s = seed
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(offset);
+        let s = seed.wrapping_mul(6364136223846793005).wrapping_add(offset);
         let s2 = s.wrapping_mul(6364136223846793005).wrapping_add(1);
         let s3 = s2.wrapping_mul(6364136223846793005).wrapping_add(1);
         let s4 = s3.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -627,7 +716,7 @@ fn build_particles(count: usize, seed: u64, width: u32, height: u32) -> Vec<Part
         let s6 = s5.wrapping_mul(6364136223846793005).wrapping_add(1);
 
         particles.push(Particle {
-            x: (s  & 0xFFFF) as f32 / 65535.0 * width as f32,
+            x: (s & 0xFFFF) as f32 / 65535.0 * width as f32,
             y: (s2 & 0xFFFF) as f32 / 65535.0 * height as f32,
             vx: ((s3 & 0xFF) as f32 / 127.5 - 1.0) * 0.6,
             vy: ((s4 & 0xFF) as f32 / 127.5 - 1.0) * 0.6,
@@ -648,7 +737,12 @@ fn step_particles(particles: &mut Vec<Particle>, width: u32, height: u32) {
     }
 }
 
-fn render_particles(particles: &[Particle], palette: &Palette, width: u32, height: u32) -> RgbaImage {
+fn render_particles(
+    particles: &[Particle],
+    palette: &Palette,
+    width: u32,
+    height: u32,
+) -> RgbaImage {
     let mut img: RgbaImage = ImageBuffer::new(width, height);
     let (ph, ps, pl) = palette.primary;
     for p in particles {
@@ -677,7 +771,14 @@ fn render_particles(particles: &[Particle], palette: &Palette, width: u32, heigh
 }
 
 /// 7. TEXT OVERLAY LAYER — Fuente bitmap 5×7 integrada
-fn layer_text_overlay(text: &str, img: &mut RgbaImage, x0: i32, y0: i32, color: [u8; 4], scale: u32) {
+fn layer_text_overlay(
+    text: &str,
+    img: &mut RgbaImage,
+    x0: i32,
+    y0: i32,
+    color: [u8; 4],
+    scale: u32,
+) {
     for (ci, ch) in text.chars().enumerate() {
         let bm = char_bitmap_5x7(ch);
         for (row, bits) in bm.iter().enumerate() {
@@ -689,7 +790,11 @@ fn layer_text_overlay(text: &str, img: &mut RgbaImage, x0: i32, y0: i32, color: 
                         for sx in 0..scale as i32 {
                             let fx = px + sx;
                             let fy = py + sy;
-                            if fx >= 0 && fy >= 0 && fx < img.width() as i32 && fy < img.height() as i32 {
+                            if fx >= 0
+                                && fy >= 0
+                                && fx < img.width() as i32
+                                && fy < img.height() as i32
+                            {
                                 img.put_pixel(fx as u32, fy as u32, Rgba(color));
                             }
                         }
@@ -702,53 +807,53 @@ fn layer_text_overlay(text: &str, img: &mut RgbaImage, x0: i32, y0: i32, color: 
 
 fn char_bitmap_5x7(c: char) -> [u8; 7] {
     match c {
-        ' ' => [0x00,0x00,0x00,0x00,0x00,0x00,0x00],
-        '!' => [0x04,0x04,0x04,0x04,0x00,0x00,0x04],
-        '#' => [0x0A,0x1F,0x0A,0x1F,0x0A,0x00,0x00],
-        '$' => [0x0E,0x15,0x0E,0x15,0x0E,0x00,0x00],
-        'A' => [0x0E,0x11,0x1F,0x11,0x11,0x00,0x00],
-        'B' => [0x1E,0x11,0x1E,0x11,0x1E,0x00,0x00],
-        'C' => [0x0E,0x11,0x10,0x11,0x0E,0x00,0x00],
-        'D' => [0x1E,0x09,0x09,0x09,0x1E,0x00,0x00],
-        'E' => [0x1F,0x10,0x1E,0x10,0x1F,0x00,0x00],
-        'F' => [0x1F,0x10,0x1E,0x10,0x10,0x00,0x00],
-        'G' => [0x0E,0x10,0x13,0x11,0x0E,0x00,0x00],
-        'H' => [0x11,0x11,0x1F,0x11,0x11,0x00,0x00],
-        'I' => [0x0E,0x04,0x04,0x04,0x0E,0x00,0x00],
-        'J' => [0x07,0x02,0x02,0x12,0x0C,0x00,0x00],
-        'K' => [0x11,0x12,0x1C,0x12,0x11,0x00,0x00],
-        'L' => [0x10,0x10,0x10,0x10,0x1F,0x00,0x00],
-        'M' => [0x11,0x1B,0x15,0x11,0x11,0x00,0x00],
-        'N' => [0x11,0x19,0x15,0x13,0x11,0x00,0x00],
-        'O' => [0x0E,0x11,0x11,0x11,0x0E,0x00,0x00],
-        'P' => [0x1E,0x11,0x1E,0x10,0x10,0x00,0x00],
-        'Q' => [0x0E,0x11,0x11,0x13,0x0F,0x00,0x00],
-        'R' => [0x1E,0x11,0x1E,0x12,0x11,0x00,0x00],
-        'S' => [0x0E,0x10,0x0E,0x01,0x0E,0x00,0x00],
-        'T' => [0x1F,0x04,0x04,0x04,0x04,0x00,0x00],
-        'U' => [0x11,0x11,0x11,0x11,0x0E,0x00,0x00],
-        'V' => [0x11,0x11,0x11,0x0A,0x04,0x00,0x00],
-        'W' => [0x11,0x11,0x15,0x1B,0x11,0x00,0x00],
-        'X' => [0x11,0x0A,0x04,0x0A,0x11,0x00,0x00],
-        'Y' => [0x11,0x0A,0x04,0x04,0x04,0x00,0x00],
-        'Z' => [0x1F,0x02,0x04,0x08,0x1F,0x00,0x00],
-        '0' => [0x0E,0x11,0x15,0x11,0x0E,0x00,0x00],
-        '1' => [0x04,0x0C,0x04,0x04,0x0E,0x00,0x00],
-        '2' => [0x0E,0x11,0x06,0x08,0x1F,0x00,0x00],
-        '3' => [0x0E,0x11,0x06,0x11,0x0E,0x00,0x00],
-        '4' => [0x02,0x06,0x0A,0x1F,0x02,0x00,0x00],
-        '5' => [0x1F,0x10,0x1E,0x01,0x1E,0x00,0x00],
-        '6' => [0x0E,0x10,0x1E,0x11,0x0E,0x00,0x00],
-        '7' => [0x1F,0x01,0x02,0x04,0x08,0x00,0x00],
-        '8' => [0x0E,0x11,0x0E,0x11,0x0E,0x00,0x00],
-        '9' => [0x0E,0x11,0x0F,0x01,0x0E,0x00,0x00],
-        ':' => [0x00,0x04,0x00,0x04,0x00,0x00,0x00],
-        '-' => [0x00,0x00,0x1F,0x00,0x00,0x00,0x00],
-        '.' => [0x00,0x00,0x00,0x00,0x04,0x00,0x00],
-        '/' => [0x01,0x02,0x04,0x08,0x10,0x00,0x00],
-        '←' => [0x04,0x0C,0x1F,0x0C,0x04,0x00,0x00],
-        '→' => [0x04,0x06,0x1F,0x06,0x04,0x00,0x00],
-        _   => [0x15,0x0A,0x15,0x0A,0x15,0x00,0x00], // checkerboard fallback
+        ' ' => [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
+        '!' => [0x04, 0x04, 0x04, 0x04, 0x00, 0x00, 0x04],
+        '#' => [0x0A, 0x1F, 0x0A, 0x1F, 0x0A, 0x00, 0x00],
+        '$' => [0x0E, 0x15, 0x0E, 0x15, 0x0E, 0x00, 0x00],
+        'A' => [0x0E, 0x11, 0x1F, 0x11, 0x11, 0x00, 0x00],
+        'B' => [0x1E, 0x11, 0x1E, 0x11, 0x1E, 0x00, 0x00],
+        'C' => [0x0E, 0x11, 0x10, 0x11, 0x0E, 0x00, 0x00],
+        'D' => [0x1E, 0x09, 0x09, 0x09, 0x1E, 0x00, 0x00],
+        'E' => [0x1F, 0x10, 0x1E, 0x10, 0x1F, 0x00, 0x00],
+        'F' => [0x1F, 0x10, 0x1E, 0x10, 0x10, 0x00, 0x00],
+        'G' => [0x0E, 0x10, 0x13, 0x11, 0x0E, 0x00, 0x00],
+        'H' => [0x11, 0x11, 0x1F, 0x11, 0x11, 0x00, 0x00],
+        'I' => [0x0E, 0x04, 0x04, 0x04, 0x0E, 0x00, 0x00],
+        'J' => [0x07, 0x02, 0x02, 0x12, 0x0C, 0x00, 0x00],
+        'K' => [0x11, 0x12, 0x1C, 0x12, 0x11, 0x00, 0x00],
+        'L' => [0x10, 0x10, 0x10, 0x10, 0x1F, 0x00, 0x00],
+        'M' => [0x11, 0x1B, 0x15, 0x11, 0x11, 0x00, 0x00],
+        'N' => [0x11, 0x19, 0x15, 0x13, 0x11, 0x00, 0x00],
+        'O' => [0x0E, 0x11, 0x11, 0x11, 0x0E, 0x00, 0x00],
+        'P' => [0x1E, 0x11, 0x1E, 0x10, 0x10, 0x00, 0x00],
+        'Q' => [0x0E, 0x11, 0x11, 0x13, 0x0F, 0x00, 0x00],
+        'R' => [0x1E, 0x11, 0x1E, 0x12, 0x11, 0x00, 0x00],
+        'S' => [0x0E, 0x10, 0x0E, 0x01, 0x0E, 0x00, 0x00],
+        'T' => [0x1F, 0x04, 0x04, 0x04, 0x04, 0x00, 0x00],
+        'U' => [0x11, 0x11, 0x11, 0x11, 0x0E, 0x00, 0x00],
+        'V' => [0x11, 0x11, 0x11, 0x0A, 0x04, 0x00, 0x00],
+        'W' => [0x11, 0x11, 0x15, 0x1B, 0x11, 0x00, 0x00],
+        'X' => [0x11, 0x0A, 0x04, 0x0A, 0x11, 0x00, 0x00],
+        'Y' => [0x11, 0x0A, 0x04, 0x04, 0x04, 0x00, 0x00],
+        'Z' => [0x1F, 0x02, 0x04, 0x08, 0x1F, 0x00, 0x00],
+        '0' => [0x0E, 0x11, 0x15, 0x11, 0x0E, 0x00, 0x00],
+        '1' => [0x04, 0x0C, 0x04, 0x04, 0x0E, 0x00, 0x00],
+        '2' => [0x0E, 0x11, 0x06, 0x08, 0x1F, 0x00, 0x00],
+        '3' => [0x0E, 0x11, 0x06, 0x11, 0x0E, 0x00, 0x00],
+        '4' => [0x02, 0x06, 0x0A, 0x1F, 0x02, 0x00, 0x00],
+        '5' => [0x1F, 0x10, 0x1E, 0x01, 0x1E, 0x00, 0x00],
+        '6' => [0x0E, 0x10, 0x1E, 0x11, 0x0E, 0x00, 0x00],
+        '7' => [0x1F, 0x01, 0x02, 0x04, 0x08, 0x00, 0x00],
+        '8' => [0x0E, 0x11, 0x0E, 0x11, 0x0E, 0x00, 0x00],
+        '9' => [0x0E, 0x11, 0x0F, 0x01, 0x0E, 0x00, 0x00],
+        ':' => [0x00, 0x04, 0x00, 0x04, 0x00, 0x00, 0x00],
+        '-' => [0x00, 0x00, 0x1F, 0x00, 0x00, 0x00, 0x00],
+        '.' => [0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00],
+        '/' => [0x01, 0x02, 0x04, 0x08, 0x10, 0x00, 0x00],
+        '←' => [0x04, 0x0C, 0x1F, 0x0C, 0x04, 0x00, 0x00],
+        '→' => [0x04, 0x06, 0x1F, 0x06, 0x04, 0x00, 0x00],
+        _ => [0x15, 0x0A, 0x15, 0x0A, 0x15, 0x00, 0x00], // checkerboard fallback
     }
 }
 
@@ -800,7 +905,14 @@ fn apply_fade(img: &mut RgbaImage, progress: f32) {
 // COMPOSITOR — Fusión de todas las capas
 // ============================================================================
 
-fn composite_frame(scene: &SceneGraph, particles: &[Particle], t: f32, progress: f32, width: u32, height: u32) -> RgbaImage {
+fn composite_frame(
+    scene: &SceneGraph,
+    particles: &[Particle],
+    t: f32,
+    progress: f32,
+    width: u32,
+    height: u32,
+) -> RgbaImage {
     // 1. Background
     let mut frame = layer_background(scene, t, width, height);
 
@@ -833,7 +945,14 @@ fn composite_frame(scene: &SceneGraph, particles: &[Particle], t: f32, progress:
         layer_text_overlay(&text, &mut frame, 9, height as i32 - 20, [0, 0, 0, 160], 1);
         // Texto
         let (hr, hg, hb) = hsl_to_rgb(scene.palette.secondary.0, scene.palette.secondary.1, 0.85);
-        layer_text_overlay(&text, &mut frame, 8, height as i32 - 21, [hr, hg, hb, 200], 1);
+        layer_text_overlay(
+            &text,
+            &mut frame,
+            8,
+            height as i32 - 21,
+            [hr, hg, hb, 200],
+            1,
+        );
         // Estilo en esquina superior izquierda
         let style = scene.theme.name().to_uppercase();
         layer_text_overlay(&style, &mut frame, 8, 8, [0, 0, 0, 160], 1);
@@ -881,17 +1000,27 @@ fn composite_onto(dst: &mut RgbaImage, src: &RgbaImage) {
 
 fn resolve_dimensions(request: &SovereignRequest) -> (u32, u32) {
     match request.format.as_str() {
-        "square"   => (1024, 1024),
-        "hd"       => (1280,  720),
-        "portrait" => ( 768, 1344),
-        "story"    => (1080, 1920),
-        "custom"   => {
-            let w = request.custom_width.unwrap_or(DEFAULT_WIDTH).clamp(64, MAX_WIDTH);
-            let h = request.custom_height.unwrap_or(DEFAULT_HEIGHT).clamp(64, MAX_HEIGHT);
+        "square" => (1024, 1024),
+        "hd" => (1280, 720),
+        "portrait" => (768, 1344),
+        "story" => (1080, 1920),
+        "1:3" => (680, 2040),
+        "3:1" => (2040, 680),
+        "2:1" => (2048, 1024),
+        "1:2" => (1024, 2048),
+        "custom" => {
+            let w = request
+                .custom_width
+                .unwrap_or(DEFAULT_WIDTH)
+                .clamp(64, MAX_WIDTH);
+            let h = request
+                .custom_height
+                .unwrap_or(DEFAULT_HEIGHT)
+                .clamp(64, MAX_HEIGHT);
             // h264 requiere dimensiones pares
             (w + w % 2, h + h % 2)
         }
-        _          => (DEFAULT_WIDTH, DEFAULT_HEIGHT),
+        _ => (DEFAULT_WIDTH, DEFAULT_HEIGHT),
     }
 }
 
@@ -899,10 +1028,10 @@ fn resolve_video_params(request: &SovereignRequest) -> (u32, u32, u32, u32) {
     let (w, h) = resolve_dimensions(request);
     let dur = request.duration_secs.unwrap_or(3).clamp(1, 30);
     let (fps, w2, h2) = match request.quality.as_deref() {
-        Some("draft")     => ( 8,  854,  480),
-        Some("standard")  => (15, 1280,  720),
+        Some("draft") => (8, 854, 480),
+        Some("standard") => (15, 1280, 720),
         Some("cinematic") => (24, 1920, 1080),
-        _                 => (15,   w,    h),
+        _ => (15, w, h),
     };
     let w2 = w2 + w2 % 2;
     let h2 = h2 + h2 % 2;
@@ -916,11 +1045,13 @@ fn resolve_video_params(request: &SovereignRequest) -> (u32, u32, u32, u32) {
 fn synthesize_audio(prompt: &str, duration_secs: u32) -> Vec<u8> {
     let sr: u32 = 44100;
     let n = sr * duration_secs;
-    let hash: u64 = prompt.bytes().fold(0u64, |a, b| a.wrapping_mul(31).wrapping_add(b as u64));
+    let hash: u64 = prompt
+        .bytes()
+        .fold(0u64, |a, b| a.wrapping_mul(31).wrapping_add(b as u64));
 
     let f1 = 220.0 + (hash % 440) as f32;
-    let f2 = f1 * 1.5;  // quinta justa
-    let f3 = f1 * 2.0;  // octava
+    let f2 = f1 * 1.5; // quinta justa
+    let f3 = f1 * 2.0; // octava
     let vol = 0.14f32;
 
     let mut samples: Vec<i16> = Vec::with_capacity(n as usize);
@@ -939,11 +1070,11 @@ fn synthesize_audio(prompt: &str, duration_secs: u32) -> Vec<u8> {
         };
         // Vibrato leve
         let vibrato = 1.0 + 0.003 * (t * TAU * 5.5).sin();
-        let s = vol * env * (
-            (TAU * f1 * vibrato * t).sin() * 0.55
-          + (TAU * f2 * t).sin() * 0.30
-          + (TAU * f3 * t).sin() * 0.15
-        );
+        let s = vol
+            * env
+            * ((TAU * f1 * vibrato * t).sin() * 0.55
+                + (TAU * f2 * t).sin() * 0.30
+                + (TAU * f3 * t).sin() * 0.15);
         samples.push((s * i16::MAX as f32) as i16);
     }
 
@@ -955,8 +1086,8 @@ fn synthesize_audio(prompt: &str, duration_secs: u32) -> Vec<u8> {
     wav.extend_from_slice(b"WAVE");
     wav.extend_from_slice(b"fmt ");
     wav.extend_from_slice(&16u32.to_le_bytes());
-    wav.extend_from_slice(&1u16.to_le_bytes());  // PCM
-    wav.extend_from_slice(&1u16.to_le_bytes());  // mono
+    wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    wav.extend_from_slice(&1u16.to_le_bytes()); // mono
     wav.extend_from_slice(&sr.to_le_bytes());
     wav.extend_from_slice(&(sr * 2).to_le_bytes());
     wav.extend_from_slice(&2u16.to_le_bytes());
@@ -988,7 +1119,8 @@ pub fn generate_image(request: &SovereignRequest) -> SovereignResult {
             bytes: Vec::new(),
             mime_type: "image/png".to_string(),
             generation_time_ms: t0.elapsed().as_millis() as u64,
-            width, height,
+            width,
+            height,
             techniques: vec![],
             style: scene.theme.name().to_string(),
             size_kb: 0,
@@ -999,13 +1131,21 @@ pub fn generate_image(request: &SovereignRequest) -> SovereignResult {
 
     let elapsed = t0.elapsed().as_millis() as u64;
     let size_kb = bytes.len() as u64 / 1024;
-    info!("BSRE image: {}x{} {}KB in {}ms style={}", width, height, size_kb, elapsed, scene.theme.name());
+    info!(
+        "BSRE image: {}x{} {}KB in {}ms style={}",
+        width,
+        height,
+        size_kb,
+        elapsed,
+        scene.theme.name()
+    );
 
     SovereignResult {
         bytes,
         mime_type: "image/png".to_string(),
         generation_time_ms: elapsed,
-        width, height,
+        width,
+        height,
         techniques: active_techniques(&scene.palette),
         style: scene.theme.name().to_string(),
         size_kb,
@@ -1022,7 +1162,14 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
     let mut particles = build_particles(scene.particle_count, scene.hash, width, height);
     let frame_count = duration * fps;
 
-    info!("BSRE video: {}s @{}fps {}x{} style={}", duration, fps, width, height, scene.theme.name());
+    info!(
+        "BSRE video: {}s @{}fps {}x{} style={}",
+        duration,
+        fps,
+        width,
+        height,
+        scene.theme.name()
+    );
 
     // Directorio temporal
     let tmp_dir = std::env::temp_dir().join(format!("bsre_{}", uuid::Uuid::new_v4()));
@@ -1031,7 +1178,8 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
             bytes: Vec::new(),
             mime_type: "video/mp4".to_string(),
             generation_time_ms: t0.elapsed().as_millis() as u64,
-            width, height,
+            width,
+            height,
             techniques: vec![],
             style: scene.theme.name().to_string(),
             size_kb: 0,
@@ -1053,7 +1201,8 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
                 bytes: Vec::new(),
                 mime_type: "video/mp4".to_string(),
                 generation_time_ms: t0.elapsed().as_millis() as u64,
-                width, height,
+                width,
+                height,
                 techniques: vec![],
                 style: scene.theme.name().to_string(),
                 size_kb: 0,
@@ -1080,17 +1229,27 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
     let output_path = tmp_dir.join("bsre_output.mp4");
     let input_pattern = tmp_dir.join("frame_%06d.png");
     let mut args: Vec<String> = vec![
-        "-y".into(), "-framerate".into(), fps.to_string(),
-        "-i".into(), input_pattern.to_string_lossy().into_owned(),
+        "-y".into(),
+        "-framerate".into(),
+        fps.to_string(),
+        "-i".into(),
+        input_pattern.to_string_lossy().into_owned(),
     ];
     if let Some(ref ap) = audio_path {
         args.push("-i".into());
         args.push(ap.to_string_lossy().into_owned());
     }
     args.extend_from_slice(&[
-        "-c:v".into(), "libx264".into(), "-pix_fmt".into(), "yuv420p".into(),
-        "-crf".into(), "22".into(), "-preset".into(), "ultrafast".into(),
-        "-movflags".into(), "+faststart".into(),
+        "-c:v".into(),
+        "libx264".into(),
+        "-pix_fmt".into(),
+        "yuv420p".into(),
+        "-crf".into(),
+        "22".into(),
+        "-preset".into(),
+        "ultrafast".into(),
+        "-movflags".into(),
+        "+faststart".into(),
     ]);
     if has_audio {
         args.extend_from_slice(&["-c:a".into(), "aac".into(), "-b:a".into(), "128k".into()]);
@@ -1104,7 +1263,8 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
             bytes: Vec::new(),
             mime_type: "video/mp4".to_string(),
             generation_time_ms: t0.elapsed().as_millis() as u64,
-            width, height,
+            width,
+            height,
             techniques: active_techniques(&scene.palette),
             style: scene.theme.name().to_string(),
             size_kb: 0,
@@ -1121,7 +1281,8 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
                 bytes: Vec::new(),
                 mime_type: "video/mp4".to_string(),
                 generation_time_ms: t0.elapsed().as_millis() as u64,
-                width, height,
+                width,
+                height,
                 techniques: active_techniques(&scene.palette),
                 style: scene.theme.name().to_string(),
                 size_kb: 0,
@@ -1135,13 +1296,20 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
     let elapsed = t0.elapsed().as_millis() as u64;
     let size_kb = bytes.len() as u64 / 1024;
 
-    info!("BSRE video ready: {}KB MP4 in {}ms style={} audio={}", size_kb, elapsed, scene.theme.name(), has_audio);
+    info!(
+        "BSRE video ready: {}KB MP4 in {}ms style={} audio={}",
+        size_kb,
+        elapsed,
+        scene.theme.name(),
+        has_audio
+    );
 
     SovereignResult {
         bytes,
         mime_type: "video/mp4".to_string(),
         generation_time_ms: elapsed,
-        width, height,
+        width,
+        height,
         techniques: active_techniques(&scene.palette),
         style: scene.theme.name().to_string(),
         size_kb,
@@ -1159,7 +1327,9 @@ fn run_ffmpeg(args: &[String]) -> bool {
             .stderr(std::process::Stdio::null())
             .status()
         {
-            if s.success() { return true; }
+            if s.success() {
+                return true;
+            }
         }
     }
     false
@@ -1188,6 +1358,35 @@ fn active_techniques(palette: &Palette) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn supported_aspect_ratio_presets_have_expected_dimensions() {
+        let presets = [
+            ("square", 1, 1),
+            ("hd", 16, 9),
+            ("portrait", 4, 7),
+            ("story", 9, 16),
+            ("1:3", 1, 3),
+            ("3:1", 3, 1),
+            ("2:1", 2, 1),
+            ("1:2", 1, 2),
+        ];
+
+        for (format, expected_width_ratio, expected_height_ratio) in presets {
+            let request = SovereignRequest {
+                format: format.to_string(),
+                ..Default::default()
+            };
+            let (width, height) = request.dimensions();
+            assert!(width <= MAX_WIDTH, "{format} exceeds max width");
+            assert!(height <= MAX_HEIGHT, "{format} exceeds max height");
+            assert_eq!(
+                width * expected_height_ratio,
+                height * expected_width_ratio,
+                "{format} has incorrect aspect ratio"
+            );
+        }
+    }
 
     #[test]
     fn test_hsl_to_rgb_red() {
@@ -1252,7 +1451,10 @@ mod tests {
         };
         let r1 = generate_image(&req);
         let r2 = generate_image(&req);
-        assert_eq!(r1.bytes, r2.bytes, "Output should be deterministic for same prompt");
+        assert_eq!(
+            r1.bytes, r2.bytes,
+            "Output should be deterministic for same prompt"
+        );
     }
 
     #[test]
@@ -1296,9 +1498,14 @@ mod tests {
     #[test]
     fn test_all_themes_have_valid_palette() {
         let themes = [
-            VisualTheme::Cosmic, VisualTheme::Cyberpunk, VisualTheme::Nature,
-            VisualTheme::Ocean, VisualTheme::Fire, VisualTheme::Crystal,
-            VisualTheme::Minimal, VisualTheme::Abstract,
+            VisualTheme::Cosmic,
+            VisualTheme::Cyberpunk,
+            VisualTheme::Nature,
+            VisualTheme::Ocean,
+            VisualTheme::Fire,
+            VisualTheme::Crystal,
+            VisualTheme::Minimal,
+            VisualTheme::Abstract,
         ];
         for theme in themes {
             let p = theme.palette();

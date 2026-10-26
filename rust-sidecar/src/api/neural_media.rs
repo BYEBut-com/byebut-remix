@@ -5,6 +5,8 @@
 //! - POST /api/v1/media/subagent/task     - Delegación a sub-agente autónomo Rust
 //! - POST /api/v1/media/generate-image    - Genera imagen (sovereign, local o OpenAI)
 //! - POST /api/v1/media/generate-video    - Genera video local (ffmpeg + frames)
+//! - POST /api/v1/media/image-to-video    - Animación determinística de imagen con FFmpeg
+//! - POST /api/v1/media/extend-video      - Extiende el último frame con FFmpeg
 //! - POST /api/v1/media/generate-audio   - Genera audio standalone (SFX, background, voiceover)
 //! - POST /api/v1/media/batch-generate    - Batch generation
 //! - POST /api/v1/media/quality-check     - Quality check de imagen
@@ -39,7 +41,13 @@ use crate::modules::media_generation::{
     character_consistency::check_consistency_handler,
     style_transfer::style_transfer_handler,
 };
-use crate::modules::media_generation::cross_platform_export::{MediaType as ExportMediaType, OutputFormat as ExportOutputFormat};
+use crate::api::agent::AgentAuth;
+use crate::modules::media_generation::chat_editor::{
+    edit_chat_handler, ChatEditorRequest, ChatEditorResponse,
+};
+use crate::modules::media_generation::cross_platform_export::{
+    MediaType as ExportMediaType, OutputFormat as ExportOutputFormat,
+};
 use crate::modules::media_generation::provider_adapter::{
     GenerationMode, MediaType, OutputFormat, Quality,
 };
@@ -77,6 +85,35 @@ pub struct VideoGenerationResponse {
     pub result: VideoResult,
     pub execution_time_ms: u64,
 }
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ImageToVideoRequest {
+    pub image_base64: String,
+    pub duration_seconds: u32,
+    pub fps: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ExtendVideoRequest {
+    pub video_base64: String,
+    pub extension_seconds: u32,
+}
+
+#[derive(Debug, Serialize)]
+pub struct VideoTransformResponse {
+    pub video_base64: String,
+    pub operation: &'static str,
+    pub method: &'static str,
+    pub requested_seconds: u32,
+    pub fps: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+const MAX_VIDEO_TRANSFORM_REQUEST_BYTES: usize = 12 * 1024 * 1024;
+const MAX_MEDIA_BASE64_CHARS: usize = ((8 * 1024 * 1024 + 2) / 3) * 4;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct AudioGenerationRequest {
@@ -472,6 +509,120 @@ pub async fn generate_video_handler(
         Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
             "error": e
         })),
+    }
+}
+
+pub async fn image_to_video_handler(req: web::Json<ImageToVideoRequest>) -> impl Responder {
+    let options = crate::modules::media_generation::video_generator::ImageToVideoOptions {
+        duration_seconds: req.duration_seconds,
+        fps: req.fps,
+        width: req.width,
+        height: req.height,
+    };
+    if let Err(error) =
+        crate::modules::media_generation::video_generator::validate_image_to_video_options(options)
+    {
+        return HttpResponse::BadRequest().json(serde_json::json!({ "error": error }));
+    }
+
+    let image_bytes = match decode_transform_base64(&req.image_base64, "image_base64") {
+        Ok(bytes) => bytes,
+        Err(error) => return HttpResponse::BadRequest().json(serde_json::json!({ "error": error })),
+    };
+    match web::block(move || {
+        crate::modules::media_generation::video_generator::image_to_video(image_bytes, options)
+    })
+    .await
+    {
+        Ok(Ok(result)) => {
+            use base64::Engine;
+            HttpResponse::Ok().json(VideoTransformResponse {
+                video_base64: base64::engine::general_purpose::STANDARD
+                    .encode(result.mp4_bytes),
+                operation: "image-to-video",
+                method: "deterministic-ffmpeg-zoompan",
+                requested_seconds: result.requested_seconds,
+                fps: result.fps,
+                width: result.width,
+                height: result.height,
+            })
+        }
+        Ok(Err(error)) => video_transform_error_response(error),
+        Err(error) => HttpResponse::InternalServerError()
+            .json(serde_json::json!({ "error": format!("Falló el worker de FFmpeg: {error}") })),
+    }
+}
+
+pub async fn extend_video_handler(req: web::Json<ExtendVideoRequest>) -> impl Responder {
+    if let Err(error) =
+        crate::modules::media_generation::video_generator::validate_extension_seconds(
+            req.extension_seconds,
+        )
+    {
+        return HttpResponse::BadRequest().json(serde_json::json!({ "error": error }));
+    }
+
+    let video_bytes = match decode_transform_base64(&req.video_base64, "video_base64") {
+        Ok(bytes) => bytes,
+        Err(error) => return HttpResponse::BadRequest().json(serde_json::json!({ "error": error })),
+    };
+    let extension_seconds = req.extension_seconds;
+    match web::block(move || {
+        crate::modules::media_generation::video_generator::extend_video(
+            video_bytes,
+            extension_seconds,
+        )
+    })
+    .await
+    {
+        Ok(Ok(result)) => {
+            use base64::Engine;
+            HttpResponse::Ok().json(VideoTransformResponse {
+                video_base64: base64::engine::general_purpose::STANDARD
+                    .encode(result.mp4_bytes),
+                operation: "extend-video",
+                method: "ffmpeg-tpad-clone-last-frame",
+                requested_seconds: result.requested_seconds,
+                fps: result.fps,
+                width: result.width,
+                height: result.height,
+            })
+        }
+        Ok(Err(error)) => video_transform_error_response(error),
+        Err(error) => HttpResponse::InternalServerError()
+            .json(serde_json::json!({ "error": format!("Falló el worker de FFmpeg: {error}") })),
+    }
+}
+
+fn decode_transform_base64(encoded: &str, field_name: &str) -> Result<Vec<u8>, String> {
+    use base64::Engine;
+    if encoded.is_empty() {
+        return Err(format!("{field_name} no puede estar vacío"));
+    }
+    if encoded.len() > MAX_MEDIA_BASE64_CHARS {
+        return Err(format!("{field_name} supera el límite de 8 MiB de contenido"));
+    }
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .map_err(|_| format!("{field_name} debe ser base64 estándar válido"))?;
+    crate::modules::media_generation::video_generator::validate_transform_input_size(
+        bytes.len(),
+        field_name,
+    )?;
+    Ok(bytes)
+}
+
+fn video_transform_error_response(error: String) -> HttpResponse {
+    let unavailable = error.contains("no está disponible en PATH")
+        || error.contains("No se pudo iniciar FFmpeg");
+    let timed_out = error.contains("excedió el límite de ejecución");
+    let body = serde_json::json!({ "error": error });
+    if unavailable {
+        HttpResponse::ServiceUnavailable().json(body)
+    } else if timed_out {
+        HttpResponse::GatewayTimeout().json(body)
+    } else {
+        HttpResponse::UnprocessableEntity().json(body)
     }
 }
 
@@ -1080,6 +1231,13 @@ pub async fn analyze_reference_handler(
 
 // === Route Configuration ===
 
+async fn edit_chat_authenticated_handler(
+    _auth: AgentAuth,
+    request: web::Json<ChatEditorRequest>,
+) -> Result<web::Json<ChatEditorResponse>, actix_web::Error> {
+    edit_chat_handler(request).await
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/api/v1/media")
@@ -1087,6 +1245,16 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/subagent/task", web::post().to(delegate_media_subagent))
             .route("/generate-image", web::post().to(generate_image))
             .route("/generate-video", web::post().to(generate_video_handler))
+            .service(
+                web::resource("/image-to-video")
+                    .app_data(web::JsonConfig::default().limit(MAX_VIDEO_TRANSFORM_REQUEST_BYTES))
+                    .route(web::post().to(image_to_video_handler)),
+            )
+            .service(
+                web::resource("/extend-video")
+                    .app_data(web::JsonConfig::default().limit(MAX_VIDEO_TRANSFORM_REQUEST_BYTES))
+                    .route(web::post().to(extend_video_handler)),
+            )
             .route("/generate-audio", web::post().to(generate_audio_handler))
             .route("/batch-generate", web::post().to(batch_generate))
             .route("/quality-check", web::post().to(quality_check))
@@ -1101,6 +1269,10 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             // Character Consistency & Style Transfer routes (FASE 2)
             .route("/check-consistency", web::post().to(check_consistency_handler))
             .route("/transfer-style", web::post().to(style_transfer_handler))
+            .route(
+                "/edit/chat",
+                web::post().to(edit_chat_authenticated_handler),
+            ),
     )
     .service(
         web::scope("/api/media")
@@ -1108,6 +1280,16 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/subagent/task", web::post().to(delegate_media_subagent))
             .route("/generate-image", web::post().to(generate_image))
             .route("/generate-video", web::post().to(generate_video_handler))
+            .service(
+                web::resource("/image-to-video")
+                    .app_data(web::JsonConfig::default().limit(MAX_VIDEO_TRANSFORM_REQUEST_BYTES))
+                    .route(web::post().to(image_to_video_handler)),
+            )
+            .service(
+                web::resource("/extend-video")
+                    .app_data(web::JsonConfig::default().limit(MAX_VIDEO_TRANSFORM_REQUEST_BYTES))
+                    .route(web::post().to(extend_video_handler)),
+            )
             .route("/generate-audio", web::post().to(generate_audio_handler))
             .route("/batch-generate", web::post().to(batch_generate))
             .route("/quality-check", web::post().to(quality_check))
@@ -1122,5 +1304,32 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             // Character Consistency & Style Transfer routes (FASE 2)
             .route("/check-consistency", web::post().to(check_consistency_handler))
             .route("/transfer-style", web::post().to(style_transfer_handler))
+            .route(
+                "/edit/chat",
+                web::post().to(edit_chat_authenticated_handler),
+            ),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::configure;
+    use actix_web::{http::StatusCode, test, App};
+
+    #[actix_web::test]
+    async fn chat_edit_rejects_non_loopback_peers() {
+        let app = test::init_service(App::new().configure(configure)).await;
+        let request = test::TestRequest::post()
+            .uri("/api/v1/media/edit/chat")
+            .peer_addr(std::net::SocketAddr::from(([192, 0, 2, 1], 1234)))
+            .set_json(serde_json::json!({
+                "user_instruction": "Prioriza colores cálidos",
+                "base_image": "aGVsbG8=",
+                "style_references": ["d29ybGQ="]
+            }))
+            .to_request();
+
+        let response = test::call_service(&app, request).await;
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
 }

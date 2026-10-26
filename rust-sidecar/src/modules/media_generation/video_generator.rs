@@ -19,8 +19,86 @@
 
 use image::{ImageBuffer, Rgba, RgbaImage};
 use serde::{Deserialize, Serialize};
-use std::time::Instant;
+use std::io::Cursor;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
+use std::time::{Duration, Instant};
 use tracing::{info, warn};
+
+const MAX_TRANSFORM_INPUT_BYTES: usize = 8 * 1024 * 1024;
+const MAX_TRANSFORM_OUTPUT_BYTES: u64 = 12 * 1024 * 1024;
+const MAX_IMAGE_DIMENSION: u32 = 4096;
+const MAX_IMAGE_PIXELS: u64 = 16_777_216;
+const MAX_FFMPEG_RUNTIME: Duration = Duration::from_secs(60);
+const MAX_CONCURRENT_TRANSFORMS: usize = 2;
+static ACTIVE_TRANSFORMS: AtomicUsize = AtomicUsize::new(0);
+
+/// Opciones limitadas para transformar una imagen en un clip determinístico.
+#[derive(Debug, Clone, Copy)]
+pub struct ImageToVideoOptions {
+    pub duration_seconds: u32,
+    pub fps: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Resultado común para las transformaciones FFmpeg locales.
+#[derive(Debug)]
+pub struct VideoTransformResult {
+    pub mp4_bytes: Vec<u8>,
+    pub requested_seconds: u32,
+    pub fps: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+struct TempMediaDir(PathBuf);
+
+impl TempMediaDir {
+    fn create(prefix: &str) -> Result<Self, String> {
+        let path = std::env::temp_dir().join(format!("byebut_{}_{}", prefix, uuid::Uuid::new_v4()));
+        std::fs::create_dir(&path)
+            .map_err(|error| format!("No se pudo crear el directorio de trabajo: {error}"))?;
+        Ok(Self(path))
+    }
+
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+}
+
+impl Drop for TempMediaDir {
+    fn drop(&mut self) {
+        if let Err(error) = std::fs::remove_dir_all(&self.0) {
+            warn!(
+                path = %self.0.display(),
+                %error,
+                "No se pudo limpiar el directorio temporal de medios"
+            );
+        }
+    }
+}
+
+struct TransformSlot;
+
+impl TransformSlot {
+    fn acquire() -> Result<Self, String> {
+        ACTIVE_TRANSFORMS
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |active| {
+                (active < MAX_CONCURRENT_TRANSFORMS).then_some(active + 1)
+            })
+            .map(|_| Self)
+            .map_err(|_| "Ya se están ejecutando dos transformaciones de video".to_string())
+    }
+}
+
+impl Drop for TransformSlot {
+    fn drop(&mut self) {
+        ACTIVE_TRANSFORMS.fetch_sub(1, Ordering::Release);
+    }
+}
 
 // ============================================================================
 // TIPOS PÚBLICOS (contratos mantenidos sin cambios de firma)
@@ -913,9 +991,271 @@ pub async fn generate_video(request: VideoRequest) -> Result<VideoResult, String
     })
 }
 
+/// Genera un clip MP4 aplicando un zoom lento y determinístico a una imagen.
+/// No usa generación neural ni promete coherencia de contenido entre frames.
+pub fn image_to_video(
+    image_bytes: Vec<u8>,
+    options: ImageToVideoOptions,
+) -> Result<VideoTransformResult, String> {
+    validate_image_to_video_options(options)?;
+    validate_transform_input_size(image_bytes.len(), "La imagen")?;
+    let _slot = TransformSlot::acquire()?;
+
+    let reader = image::io::Reader::new(Cursor::new(&image_bytes))
+        .with_guessed_format()
+        .map_err(|error| format!("La imagen no tiene un formato válido: {error}"))?;
+    let (source_width, source_height) = reader
+        .into_dimensions()
+        .map_err(|error| format!("No se pudieron leer las dimensiones de la imagen: {error}"))?;
+    if source_width == 0
+        || source_height == 0
+        || source_width > MAX_IMAGE_DIMENSION
+        || source_height > MAX_IMAGE_DIMENSION
+        || u64::from(source_width) * u64::from(source_height) > MAX_IMAGE_PIXELS
+    {
+        return Err(format!(
+            "Dimensiones de imagen no permitidas; máximo {}x{} y {} píxeles",
+            MAX_IMAGE_DIMENSION, MAX_IMAGE_DIMENSION, MAX_IMAGE_PIXELS
+        ));
+    }
+
+    let image = image::load_from_memory(&image_bytes)
+        .map_err(|error| format!("No se pudo decodificar la imagen: {error}"))?;
+    let work_dir = TempMediaDir::create("image_to_video")?;
+    let input_path = work_dir.path().join("input.png");
+    let output_path = work_dir.path().join("output.mp4");
+    image
+        .save(&input_path)
+        .map_err(|error| format!("No se pudo preparar la imagen: {error}"))?;
+
+    let total_frames = options.duration_seconds * options.fps;
+    let filter = format!(
+        "scale={}:{}:force_original_aspect_ratio=increase,crop={}:{},zoompan=z='1+0.12*on/{}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={}x{}:fps={},format=yuv420p",
+        options.width,
+        options.height,
+        options.width,
+        options.height,
+        total_frames,
+        options.width,
+        options.height,
+        options.fps
+    );
+    let args = vec![
+        "-y".to_string(),
+        "-filter_threads".to_string(),
+        "2".to_string(),
+        "-loop".to_string(),
+        "1".to_string(),
+        "-framerate".to_string(),
+        options.fps.to_string(),
+        "-i".to_string(),
+        input_path.to_string_lossy().into_owned(),
+        "-vf".to_string(),
+        filter,
+        "-frames:v".to_string(),
+        total_frames.to_string(),
+        "-an".to_string(),
+        "-c:v".to_string(),
+        "libx264".to_string(),
+        "-threads:v".to_string(),
+        "2".to_string(),
+        "-preset".to_string(),
+        "ultrafast".to_string(),
+        "-crf".to_string(),
+        "25".to_string(),
+        "-movflags".to_string(),
+        "+faststart".to_string(),
+        output_path.to_string_lossy().into_owned(),
+    ];
+    run_ffmpeg_bounded(&args)?;
+    let mp4_bytes = read_bounded_mp4(&output_path)?;
+
+    Ok(VideoTransformResult {
+        mp4_bytes,
+        requested_seconds: options.duration_seconds,
+        fps: options.fps,
+        width: options.width,
+        height: options.height,
+    })
+}
+
+/// Extiende hasta 5 s el final de un video, congelando el último frame.
+/// El procesamiento conserva la pista de audio y la prolonga con silencio.
+pub fn extend_video(
+    video_bytes: Vec<u8>,
+    extension_seconds: u32,
+) -> Result<VideoTransformResult, String> {
+    validate_extension_seconds(extension_seconds)?;
+    validate_transform_input_size(video_bytes.len(), "El video")?;
+    let _slot = TransformSlot::acquire()?;
+
+    let work_dir = TempMediaDir::create("extend_video")?;
+    let input_path = work_dir.path().join("input.mp4");
+    let output_path = work_dir.path().join("output.mp4");
+    std::fs::write(&input_path, &video_bytes)
+        .map_err(|error| format!("No se pudo guardar el video de entrada: {error}"))?;
+
+    let filter = format!(
+        "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=24,tpad=stop_mode=clone:stop_duration={extension_seconds}"
+    );
+    let audio_filter = format!("apad=pad_dur={extension_seconds}");
+    let args = vec![
+        "-y".to_string(),
+        "-t".to_string(),
+        "15".to_string(),
+        "-threads".to_string(),
+        "2".to_string(),
+        "-max_pixels".to_string(),
+        "8294400".to_string(),
+        "-i".to_string(),
+        input_path.to_string_lossy().into_owned(),
+        "-map".to_string(),
+        "0:v:0".to_string(),
+        "-map".to_string(),
+        "0:a?".to_string(),
+        "-vf".to_string(),
+        filter,
+        "-filter_threads".to_string(),
+        "2".to_string(),
+        "-af".to_string(),
+        audio_filter,
+        "-t".to_string(),
+        (15 + extension_seconds).to_string(),
+        "-c:v".to_string(),
+        "libx264".to_string(),
+        "-threads:v".to_string(),
+        "2".to_string(),
+        "-preset".to_string(),
+        "ultrafast".to_string(),
+        "-crf".to_string(),
+        "25".to_string(),
+        "-pix_fmt".to_string(),
+        "yuv420p".to_string(),
+        "-c:a".to_string(),
+        "aac".to_string(),
+        "-movflags".to_string(),
+        "+faststart".to_string(),
+        output_path.to_string_lossy().into_owned(),
+    ];
+    run_ffmpeg_bounded(&args)?;
+    let mp4_bytes = read_bounded_mp4(&output_path)?;
+
+    Ok(VideoTransformResult {
+        mp4_bytes,
+        requested_seconds: extension_seconds,
+        fps: 24,
+        width: 1280,
+        height: 720,
+    })
+}
+
+pub fn validate_image_to_video_options(options: ImageToVideoOptions) -> Result<(), String> {
+    if !(1..=5).contains(&options.duration_seconds) {
+        return Err("duration_seconds debe estar entre 1 y 5".to_string());
+    }
+    if !(8..=24).contains(&options.fps) {
+        return Err("fps debe estar entre 8 y 24".to_string());
+    }
+    if !(320..=1280).contains(&options.width)
+        || !(240..=720).contains(&options.height)
+        || options.width % 2 != 0
+        || options.height % 2 != 0
+    {
+        return Err("La resolución debe ser par y estar entre 320x240 y 1280x720".to_string());
+    }
+    Ok(())
+}
+
+pub fn validate_extension_seconds(extension_seconds: u32) -> Result<(), String> {
+    if !(1..=5).contains(&extension_seconds) {
+        return Err("extension_seconds debe estar entre 1 y 5".to_string());
+    }
+    Ok(())
+}
+
+pub fn validate_transform_input_size(size: usize, media_name: &str) -> Result<(), String> {
+    if size == 0 {
+        return Err(format!("{media_name} no puede estar vacío"));
+    }
+    if size > MAX_TRANSFORM_INPUT_BYTES {
+        return Err(format!(
+            "{media_name} supera el límite de {} MiB",
+            MAX_TRANSFORM_INPUT_BYTES / (1024 * 1024)
+        ));
+    }
+    Ok(())
+}
+
 // ============================================================================
 // HELPERS
 // ============================================================================
+
+fn read_bounded_mp4(path: &std::path::Path) -> Result<Vec<u8>, String> {
+    let metadata = std::fs::metadata(path)
+        .map_err(|error| format!("FFmpeg no generó un archivo de salida: {error}"))?;
+    if metadata.len() > MAX_TRANSFORM_OUTPUT_BYTES {
+        return Err(format!(
+            "El MP4 generado supera el límite de {} MiB",
+            MAX_TRANSFORM_OUTPUT_BYTES / (1024 * 1024)
+        ));
+    }
+    let bytes =
+        std::fs::read(path).map_err(|error| format!("No se pudo leer el MP4 generado: {error}"))?;
+    if bytes.len() < 12 || &bytes[4..8] != b"ftyp" {
+        return Err("FFmpeg no generó un contenedor MP4 válido".to_string());
+    }
+    Ok(bytes)
+}
+
+fn run_ffmpeg_bounded(args: &[String]) -> Result<(), String> {
+    let mut last_error = "FFmpeg no está disponible en PATH".to_string();
+    for executable in ["ffmpeg", "ffmpeg.exe"] {
+        let mut child = match Command::new(executable)
+            .args(args)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            Ok(child) => child,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                last_error = format!("{executable} no está disponible en PATH");
+                continue;
+            }
+            Err(error) => {
+                last_error = format!("No se pudo iniciar FFmpeg: {error}");
+                continue;
+            }
+        };
+
+        let deadline = Instant::now() + MAX_FFMPEG_RUNTIME;
+        loop {
+            match child.try_wait() {
+                Ok(Some(status)) if status.success() => return Ok(()),
+                Ok(Some(status)) => {
+                    last_error = format!(
+                        "FFmpeg no pudo procesar el medio (código {status}); verifica que sea válido y compatible"
+                    );
+                    break;
+                }
+                Ok(None) if Instant::now() < deadline => {
+                    thread::sleep(Duration::from_millis(100));
+                }
+                Ok(None) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err("FFmpeg excedió el límite de ejecución de 60 segundos".to_string());
+                }
+                Err(error) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    last_error = format!("No se pudo supervisar FFmpeg: {error}");
+                    break;
+                }
+            }
+        }
+    }
+    Err(last_error)
+}
 
 /// Aplica el preset de calidad y retorna (duration, fps, width, height)
 fn apply_quality_preset(req: &VideoRequest) -> (u32, u32, u32, u32) {

@@ -16,10 +16,18 @@
 
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { RustSidecarBridge } from '../services/rustBridge.js';
+import {
+  CircuitBreakerOpenError,
+  RustSidecarBridge,
+  SidecarDegradedError,
+  SidecarTimeoutError,
+  SidecarUnavailableError,
+} from '../services/rustBridge.js';
 
 const router = Router();
-const rustBridge = new RustSidecarBridge();
+const rustBridge = new RustSidecarBridge(
+  process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083'
+);
 
 // ============================================================================
 // ZOD SCHEMAS
@@ -220,17 +228,55 @@ export interface AssetMetadata {
 // HELPER FUNCTIONS
 // ============================================================================
 
-const handleError = (res: Response, error: Error, endpoint: string): Response => {
-  console.error(`[${endpoint}] Error:`, error.message);
+const handleError = (res: Response, error: unknown, endpoint: string): Response => {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error(`[${endpoint}] Error:`, message);
 
-  if (error.message.includes('ffmpeg not found')) {
+  if (error instanceof z.ZodError) {
+    return res.status(400).json({
+      error: 'Invalid media request',
+      issues: error.issues,
+    });
+  }
+
+  if (
+    error instanceof SidecarUnavailableError ||
+    error instanceof SidecarTimeoutError ||
+    error instanceof CircuitBreakerOpenError
+  ) {
+    return res.status(503).json({
+      error: 'Media sidecar unavailable',
+      message,
+    });
+  }
+
+  if (error instanceof SidecarDegradedError) {
+    const degradedStatus = /^Rust sidecar degraded: (\d{3})$/.exec(message);
+    const status = degradedStatus?.[1] === '501' ? 501 : 502;
+    return res.status(status).json({
+      error: status === 501 ? 'Media operation not implemented' : 'Media sidecar degraded',
+      message,
+      ...(degradedStatus ? { upstream_status: Number(degradedStatus[1]) } : {}),
+    });
+  }
+
+  const upstreamStatus = /^Rust sidecar error: (\d{3})$/.exec(message);
+  if (upstreamStatus) {
+    const status = Number(upstreamStatus[1]);
+    return res.status(status === 501 ? 501 : status === 404 ? 502 : status).json({
+      error: status === 501 ? 'Media operation not implemented' : 'Media sidecar request failed',
+      upstream_status: status,
+    });
+  }
+
+  if (message.includes('ffmpeg not found')) {
     return res.status(503).json({
       error: 'ffmpeg not available',
       message: 'Install ffmpeg from https://ffmpeg.org/download.html',
     });
   }
 
-  if (error.message.includes('OPENAI_API_KEY')) {
+  if (message.includes('OPENAI_API_KEY')) {
     return res.status(500).json({
       error: 'OpenAI API key missing',
       message: 'Set OPENAI_API_KEY env var for DALL-E 3 generation',
@@ -251,7 +297,7 @@ router.post('/generate-image', async (req: Request, res: Response) => {
 
     const data = await rustBridge.proxyRequest(
       'POST',
-      '/api/v1/neural/generate-image',
+      '/api/v1/media/generate-image',
       body,
       30000
     );
@@ -269,7 +315,7 @@ router.post('/generate-video', async (req: Request, res: Response) => {
 
     const data = await rustBridge.proxyRequest(
       'POST',
-      '/api/v1/neural/generate-video',
+      '/api/v1/media/generate-video',
       body,
       120000
     );
@@ -287,7 +333,7 @@ router.post('/batch-generate', async (req: Request, res: Response) => {
 
     const data = await rustBridge.proxyRequest(
       'POST',
-      '/api/v1/neural/batch-generate',
+      '/api/v1/media/batch-generate',
       body,
       120000
     );
@@ -303,7 +349,7 @@ router.post('/quality-check', async (req: Request, res: Response) => {
   try {
     const body = QualityCheckSchema.parse(req.body);
 
-    const data = await rustBridge.proxyRequest('POST', '/api/v1/neural/quality-check', body, 5000);
+    const data = await rustBridge.proxyRequest('POST', '/api/v1/media/quality-check', body, 5000);
 
     res.json(data);
   } catch (error: any) {
@@ -316,7 +362,7 @@ router.get('/cache-status', async (req: Request, res: Response) => {
   try {
     const data = await rustBridge.proxyRequest(
       'GET',
-      '/api/v1/neural/cache-status',
+      '/api/v1/media/cache-status',
       undefined,
       5000
     );
@@ -332,7 +378,7 @@ router.post('/clear-cache', async (req: Request, res: Response) => {
   try {
     const body = ClearCacheSchema.parse(req.body);
 
-    const data = await rustBridge.proxyRequest('POST', '/api/v1/neural/clear-cache', body, 10000);
+    const data = await rustBridge.proxyRequest('POST', '/api/v1/media/clear-cache', body, 10000);
 
     res.json(data);
   } catch (error: any) {
@@ -343,7 +389,7 @@ router.post('/clear-cache', async (req: Request, res: Response) => {
 // GET /api/v1/media/templates
 router.get('/templates', async (req: Request, res: Response) => {
   try {
-    const data = await rustBridge.proxyRequest('GET', '/api/v1/neural/templates', undefined, 5000);
+    const data = await rustBridge.proxyRequest('GET', '/api/v1/media/templates', undefined, 5000);
 
     res.json(data);
   } catch (error: any) {

@@ -376,9 +376,10 @@ fn apply_mask(
     let mask_image = decode_image(mask_data)
         .map_err(|e| ImageEditorError::InvalidLayer(format!("Failed to decode mask: {}", e)))?;
 
+    let width = image.width() as usize;
     for (i, pixel) in image.pixels_mut().enumerate() {
-        let x = (i % image.width() as usize) as u32;
-        let y = (i / image.width() as usize) as u32;
+        let x = (i % width) as u32;
+        let y = (i / width) as u32;
 
         if x < mask_image.width() && y < mask_image.height() {
             let mask_pixel = mask_image.get_pixel(x, y);
