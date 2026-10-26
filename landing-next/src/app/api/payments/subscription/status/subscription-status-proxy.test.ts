@@ -32,10 +32,16 @@ describe('subscription status proxy', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ exists: true, subscription: { status: 'active', planType: 'free', currentPeriodEndsAt: null } }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        })
+        new Response(
+          JSON.stringify({
+            exists: true,
+            subscription: { status: 'active', planType: 'free', currentPeriodEndsAt: null },
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }
+        )
       )
     );
 

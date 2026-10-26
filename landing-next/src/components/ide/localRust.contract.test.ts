@@ -73,10 +73,10 @@ describe('ingestLocalRustEvidence', () => {
     }
 
     const controlPlaneIndex = rewrites.findIndex(
-      (rewrite) => rewrite.source === '/api/agent/control-plane',
+      (rewrite) => rewrite.source === '/api/agent/control-plane'
     );
     const rustAgentWildcardIndex = rewrites.findIndex(
-      (rewrite) => rewrite.source === '/api/agent/:path*',
+      (rewrite) => rewrite.source === '/api/agent/:path*'
     );
 
     expect(controlPlaneIndex).toBeGreaterThanOrEqual(0);

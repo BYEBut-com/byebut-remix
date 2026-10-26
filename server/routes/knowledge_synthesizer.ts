@@ -185,10 +185,14 @@ router.post('/rag/process', async (req: Request, res: Response) => {
       return res.json(cached);
     }
 
-    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/rag/process`, body, {
-      headers: { 'Content-Type': 'application/json' },
-      timeout: SIDECAR_TIMEOUTS.DEFAULT,
-    });
+    const response = await axios.post(
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/rag/process`,
+      body,
+      {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: SIDECAR_TIMEOUTS.DEFAULT,
+      }
+    );
 
     const data = response.data;
     await setCached(cacheKey, data, 300);
@@ -212,10 +216,14 @@ router.post('/iaea/scrap', async (req: Request, res: Response) => {
       return res.json(cached);
     }
 
-    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/iaea/scrap`, body, {
-      headers: { 'Content-Type': 'application/json' },
-      timeout: SIDECAR_TIMEOUTS.DEFAULT,
-    });
+    const response = await axios.post(
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/iaea/scrap`,
+      body,
+      {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: SIDECAR_TIMEOUTS.DEFAULT,
+      }
+    );
 
     const data = response.data;
     await setCached(cacheKey, data, 3600);
@@ -239,10 +247,14 @@ router.post('/iaea/protocols', async (req: Request, res: Response) => {
       return res.json(cached);
     }
 
-    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/iaea/protocols`, body, {
-      headers: { 'Content-Type': 'application/json' },
-      timeout: SIDECAR_TIMEOUTS.DEFAULT,
-    });
+    const response = await axios.post(
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/iaea/protocols`,
+      body,
+      {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: SIDECAR_TIMEOUTS.DEFAULT,
+      }
+    );
 
     const data = response.data;
     await setCached(cacheKey, data, 3600);
@@ -260,10 +272,14 @@ router.post('/iaea/protocols', async (req: Request, res: Response) => {
 router.post('/iaea/sync', async (req: Request, res: Response) => {
   try {
     const body = IaeaSyncSchema.parse(req.body);
-    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/iaea/sync`, body, {
-      headers: { 'Content-Type': 'application/json' },
-      timeout: SIDECAR_TIMEOUTS.DEFAULT * 1.5,
-    });
+    const response = await axios.post(
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/iaea/sync`,
+      body,
+      {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: SIDECAR_TIMEOUTS.DEFAULT * 1.5,
+      }
+    );
 
     const data = response.data;
     // Invalidate caches
@@ -284,10 +300,14 @@ router.post('/iaea/sync', async (req: Request, res: Response) => {
 router.post('/local/query', async (req: Request, res: Response) => {
   try {
     const body = LocalQuerySchema.parse(req.body);
-    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/local/query`, body, {
-      headers: { 'Content-Type': 'application/json' },
-      timeout: SIDECAR_TIMEOUTS.DEFAULT,
-    });
+    const response = await axios.post(
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/local/query`,
+      body,
+      {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: SIDECAR_TIMEOUTS.DEFAULT,
+      }
+    );
 
     return res.json(response.data);
   } catch (error) {

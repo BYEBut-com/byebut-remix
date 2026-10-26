@@ -70,8 +70,9 @@ router.post('/shell/execute', async (req: Request, res: Response) => {
   // In production, require admin
   return requireAdmin(req, res, () => {
     const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
-    rustBridge.proxyAgentRequest('POST', '/api/agent/shell/execute', jwt, req.body)
-      .then(result => res.json(result))
+    rustBridge
+      .proxyAgentRequest('POST', '/api/agent/shell/execute', jwt, req.body)
+      .then((result) => res.json(result))
       .catch(() => res.status(502).json({ error: 'Agent sidecar unavailable' }));
   });
 });
@@ -245,25 +246,33 @@ const proxyImperialRequest = async (
   }
 };
 
-router.get('/imperial-intelligence/vulnerabilities', requireScanAccess, async (req: Request, res: Response) => {
-  const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
-  return proxyImperialRequest(
-    req,
-    res,
-    'GET',
-    `/api/imperial-intelligence/vulnerabilities${limit ? `?limit=${limit}` : ''}`
-  );
-});
+router.get(
+  '/imperial-intelligence/vulnerabilities',
+  requireScanAccess,
+  async (req: Request, res: Response) => {
+    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
+    return proxyImperialRequest(
+      req,
+      res,
+      'GET',
+      `/api/imperial-intelligence/vulnerabilities${limit ? `?limit=${limit}` : ''}`
+    );
+  }
+);
 
-router.get('/imperial-intelligence/opportunities', requireScanAccess, async (req: Request, res: Response) => {
-  const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
-  return proxyImperialRequest(
-    req,
-    res,
-    'GET',
-    `/api/imperial-intelligence/opportunities${limit ? `?limit=${limit}` : ''}`
-  );
-});
+router.get(
+  '/imperial-intelligence/opportunities',
+  requireScanAccess,
+  async (req: Request, res: Response) => {
+    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
+    return proxyImperialRequest(
+      req,
+      res,
+      'GET',
+      `/api/imperial-intelligence/opportunities${limit ? `?limit=${limit}` : ''}`
+    );
+  }
+);
 
 router.get('/imperial-intelligence/predictions/priority', async (req: Request, res: Response) => {
   const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
@@ -275,16 +284,20 @@ router.get('/imperial-intelligence/predictions/priority', async (req: Request, r
   );
 });
 
-router.post('/imperial-intelligence/scan', requireScanAccess, async (req: Request, res: Response) => {
-  return proxyImperialRequest(
-    req,
-    res,
-    'POST',
-    '/api/imperial-intelligence/scan',
-    req.body,
-    120000
-  );
-});
+router.post(
+  '/imperial-intelligence/scan',
+  requireScanAccess,
+  async (req: Request, res: Response) => {
+    return proxyImperialRequest(
+      req,
+      res,
+      'POST',
+      '/api/imperial-intelligence/scan',
+      req.body,
+      120000
+    );
+  }
+);
 
 router.post('/imperial-intelligence/predictions/generate', async (req: Request, res: Response) => {
   return proxyImperialRequest(

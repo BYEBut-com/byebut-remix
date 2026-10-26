@@ -212,7 +212,7 @@ const nextConfig: NextConfig = {
           baseUrl,
           token: process.env.BICC_CACHE_TOKEN,
           compilerName: isServer ? 'server' : 'client',
-        }),
+        })
       );
     }
 

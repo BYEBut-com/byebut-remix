@@ -141,7 +141,12 @@ class SecretManager {
     logger.info('Initializing Secret Manager...');
     const availableEnvVars = Object.keys(process.env).filter(
       (k) =>
-        k.includes('SUPABASE') || k.includes('JWT') || k.includes('DATABASE') || k.includes('SWARM') || k.includes('RUST') || k.includes('SIDECAR')
+        k.includes('SUPABASE') ||
+        k.includes('JWT') ||
+        k.includes('DATABASE') ||
+        k.includes('SWARM') ||
+        k.includes('RUST') ||
+        k.includes('SIDECAR')
     );
     logger.info(`Available environment variables: ${availableEnvVars.join(', ')}`);
 

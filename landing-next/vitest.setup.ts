@@ -34,8 +34,7 @@ vi.mock('next/navigation', () => ({
 
 // Mock Next.js Image
 vi.mock('next/image', () => ({
-  default: ({ src, alt, ...rest }: any) =>
-    React.createElement('img', { src, alt, ...rest }),
+  default: ({ src, alt, ...rest }: any) => React.createElement('img', { src, alt, ...rest }),
 }));
 
 // Mock Supabase client for frontend

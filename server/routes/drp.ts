@@ -161,9 +161,13 @@ router.post(
         payload.duration_seconds = duration_seconds;
       }
 
-      const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.DRP}/smoke-test`, payload, {
-        timeout: SIDECAR_TIMEOUTS.SMOKE_TEST,
-      });
+      const response = await axios.post(
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.DRP}/smoke-test`,
+        payload,
+        {
+          timeout: SIDECAR_TIMEOUTS.SMOKE_TEST,
+        }
+      );
 
       logger.info('DRP_SMOKE_TEST_FORWARDED', {
         request_id: requestId,

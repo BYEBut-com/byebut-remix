@@ -263,27 +263,32 @@ export class AutonomousAgent {
         },
       };
 
-      const preparedContext = typeof (predictorBridge as any).prepareExecutionContext === 'function'
-        ? await (predictorBridge as any).prepareExecutionContext({
-            task_id: this.executionId,
-            goal: spec.goal,
-            feature_type: 'feature',
-            target_files: spec.affected_paths,
-            context: {
-              feature_name: spec.feature_name,
-              acceptance_criteria: spec.acceptance_criteria.join(', '),
-            },
-          })
-        : null;
+      const preparedContext =
+        typeof (predictorBridge as any).prepareExecutionContext === 'function'
+          ? await (predictorBridge as any).prepareExecutionContext({
+              task_id: this.executionId,
+              goal: spec.goal,
+              feature_type: 'feature',
+              target_files: spec.affected_paths,
+              context: {
+                feature_name: spec.feature_name,
+                acceptance_criteria: spec.acceptance_criteria.join(', '),
+              },
+            })
+          : null;
 
       if (preparedContext && typeof preparedContext === 'object') {
         executionContext = {
           approved: Boolean(preparedContext.approved),
-          risk_issues: Array.isArray(preparedContext.risk_issues) ? preparedContext.risk_issues : [],
+          risk_issues: Array.isArray(preparedContext.risk_issues)
+            ? preparedContext.risk_issues
+            : [],
           modules: Array.isArray(preparedContext.modules) ? preparedContext.modules : [],
           risk_level: preparedContext.risk_level ?? 'medium',
           risk_score: Number(preparedContext.risk_score ?? 50),
-          suggestions: Array.isArray(preparedContext.suggestions) ? preparedContext.suggestions : [],
+          suggestions: Array.isArray(preparedContext.suggestions)
+            ? preparedContext.suggestions
+            : [],
           prediction: preparedContext.prediction ?? analysis.prediction,
           confidence: Number(preparedContext.confidence ?? analysis.confidence),
           module_confidence: Number(preparedContext.module_confidence ?? analysis.confidence),
@@ -554,9 +559,10 @@ export class AutonomousAgent {
         });
 
         if (response.status >= 200 && response.status < 300) {
-          const agentName = typeof response.data?.agent_name === 'string'
-            ? response.data.agent_name
-            : 'autonomous_sidecar';
+          const agentName =
+            typeof response.data?.agent_name === 'string'
+              ? response.data.agent_name
+              : 'autonomous_sidecar';
 
           return {
             success: true,

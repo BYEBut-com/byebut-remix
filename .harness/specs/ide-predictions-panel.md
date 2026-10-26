@@ -19,16 +19,17 @@ Integrar y conectar los 7 motores de predicción Rust de extremo a extremo sin d
 ✅ PredictionsPanel.tsx created & updated (7 tabs funcionales de extremo a extremo: Code Analysis, Predictions, Insights, Workflow, Creativity, Technology, Market).  
 ✅ Eliminados placeholders hardcoded de los tabs de Workflow, Creativity, Technology y Market; reemplazados por `EngineGenericTab` interactivo que invoca `RustAPI.analyzeEngine`.  
 ✅ Implementadas las rutas de los 7 motores y de Tech Radar en `rust-prediction-sidecar/src/api/predictions.rs`:
-   - `/api/v1/predictions/code_analysis/analyze` & `/api/v1/predictions/code-analysis/analyze`
-   - `/api/v1/predictions/predictions/analyze`
-   - `/api/v1/predictions/insights/analyze`
-   - `/api/v1/predictions/workflow/analyze`
-   - `/api/v1/predictions/creativity/analyze`
-   - `/api/v1/predictions/technology/analyze`
-   - `/api/v1/predictions/market/analyze`
-   - `/api/v1/predictions/tech-radar/signals` (GET y POST)
-✅ Activado `available: true` para los 7 motores en `server/services/predictionsIntegration.ts` conectando directamente vía `requestPredictionSidecar` y conservando degradación grácil.  
-✅ Creados tests unitarios e integración para `predictionsIntegration.test.ts`.
+
+- `/api/v1/predictions/code_analysis/analyze` & `/api/v1/predictions/code-analysis/analyze`
+- `/api/v1/predictions/predictions/analyze`
+- `/api/v1/predictions/insights/analyze`
+- `/api/v1/predictions/workflow/analyze`
+- `/api/v1/predictions/creativity/analyze`
+- `/api/v1/predictions/technology/analyze`
+- `/api/v1/predictions/market/analyze`
+- `/api/v1/predictions/tech-radar/signals` (GET y POST)
+  ✅ Activado `available: true` para los 7 motores en `server/services/predictionsIntegration.ts` conectando directamente vía `requestPredictionSidecar` y conservando degradación grácil.  
+  ✅ Creados tests unitarios e integración para `predictionsIntegration.test.ts`.
 
 ---
 
@@ -42,5 +43,3 @@ Integrar y conectar los 7 motores de predicción Rust de extremo a extremo sin d
 - **Frontend Next.js (`landing-next/`)**:
   - `npx tsc --noEmit` en `landing-next/`: **exit code 0**.
   - `landing-next/src/components/ide/PredictionsPanel.tsx`: 7 tabs totalmente operativos interactuando con los endpoints reales.
-
-

@@ -38,10 +38,7 @@ describe('RustSidecarBridge agent liveness', () => {
       throw new Error('Health test server did not bind to a TCP port');
     }
 
-    const bridge = new RustSidecarBridge(
-      `http://localhost:${address.port}`,
-      { timeout: 1000 }
-    );
+    const bridge = new RustSidecarBridge(`http://localhost:${address.port}`, { timeout: 1000 });
     const status = await bridge.getAgentStatus();
 
     expect(status).toMatchObject({

@@ -14,7 +14,10 @@ import { RUST_SIDECAR_URL, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 let bridgeInstance: RustSidecarBridge | null = null;
 function getRustBridge(): RustSidecarBridge {
   if (!bridgeInstance) {
-    bridgeInstance = new RustSidecarBridge(RUST_SIDECAR_URL, { timeout: SIDECAR_TIMEOUTS.DEFAULT, metricsEnabled: true });
+    bridgeInstance = new RustSidecarBridge(RUST_SIDECAR_URL, {
+      timeout: SIDECAR_TIMEOUTS.DEFAULT,
+      metricsEnabled: true,
+    });
   }
   return bridgeInstance;
 }

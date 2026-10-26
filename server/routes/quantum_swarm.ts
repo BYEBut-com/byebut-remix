@@ -152,9 +152,12 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
     try {
-      const response = await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}/mitochondrial/health`, {
-        timeout: DEFAULT_TIMEOUT_MS,
-      });
+      const response = await axios.get(
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}/mitochondrial/health`,
+        {
+          timeout: DEFAULT_TIMEOUT_MS,
+        }
+      );
       return res.status(response.status).json(response.data);
     } catch (err) {
       return handleProxyError(err, res, requestId, '/quantum/mitochondrial/health');

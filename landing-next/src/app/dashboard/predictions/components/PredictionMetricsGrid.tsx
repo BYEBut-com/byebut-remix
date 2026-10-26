@@ -15,7 +15,10 @@ interface PredictionMetricsGridProps {
   hasSufficientData?: boolean;
 }
 
-export default function PredictionMetricsGrid({ metrics, hasSufficientData = true }: PredictionMetricsGridProps) {
+export default function PredictionMetricsGrid({
+  metrics,
+  hasSufficientData = true,
+}: PredictionMetricsGridProps) {
   const metricsData = [
     {
       label: 'Accuracy General',
@@ -23,7 +26,9 @@ export default function PredictionMetricsGrid({ metrics, hasSufficientData = tru
       icon: <Target className="w-5 h-5" />,
       color: 'blue',
       format: (v: number | null) =>
-        hasSufficientData && v !== null ? `${v.toFixed(1)}%` : '⚠ Datos insuficientes (< 5 muestras)',
+        hasSufficientData && v !== null
+          ? `${v.toFixed(1)}%`
+          : '⚠ Datos insuficientes (< 5 muestras)',
     },
     {
       label: 'Accuracy Costos',
@@ -31,7 +36,9 @@ export default function PredictionMetricsGrid({ metrics, hasSufficientData = tru
       icon: <DollarSign className="w-5 h-5" />,
       color: 'emerald',
       format: (v: number | null) =>
-        hasSufficientData && v !== null ? `${v.toFixed(1)}%` : '⚠ Datos insuficientes (< 5 muestras)',
+        hasSufficientData && v !== null
+          ? `${v.toFixed(1)}%`
+          : '⚠ Datos insuficientes (< 5 muestras)',
     },
     {
       label: 'Accuracy Tiempo',
@@ -39,7 +46,9 @@ export default function PredictionMetricsGrid({ metrics, hasSufficientData = tru
       icon: <Clock className="w-5 h-5" />,
       color: 'amber',
       format: (v: number | null) =>
-        hasSufficientData && v !== null ? `${v.toFixed(1)}%` : '⚠ Datos insuficientes (< 5 muestras)',
+        hasSufficientData && v !== null
+          ? `${v.toFixed(1)}%`
+          : '⚠ Datos insuficientes (< 5 muestras)',
     },
     {
       label: 'Accuracy Impacto',
@@ -47,7 +56,9 @@ export default function PredictionMetricsGrid({ metrics, hasSufficientData = tru
       icon: <TrendingUp className="w-5 h-5" />,
       color: 'purple',
       format: (v: number | null) =>
-        hasSufficientData && v !== null ? `${v.toFixed(1)}%` : '⚠ Datos insuficientes (< 5 muestras)',
+        hasSufficientData && v !== null
+          ? `${v.toFixed(1)}%`
+          : '⚠ Datos insuficientes (< 5 muestras)',
     },
   ];
 

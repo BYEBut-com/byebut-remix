@@ -30,18 +30,22 @@ rust-game-dev-sidecar (port 8090)
 ## API Endpoints
 
 ### Unity
+
 - `POST /api/v1/unity/generate` - Generate asset for Unity
 - `GET /api/v1/unity/status` - Unity plugin status
 
 ### Unreal
+
 - `POST /api/v1/unreal/generate` - Generate asset for Unreal
 - `GET /api/v1/unreal/status` - Unreal plugin status
 
 ### Godot
+
 - `POST /api/v1/godot/generate` - Generate asset for Godot
 - `GET /api/v1/godot/status` - Godot plugin status
 
 ### Assets
+
 - `POST /api/v1/assets/generate` - General asset generation
 - `GET /api/v1/assets/{asset_id}` - Get asset by ID
 - `GET /api/v1/assets/formats` - Supported formats
@@ -69,6 +73,7 @@ cargo run
 ## Patents
 
 This sidecar implements patented technologies:
+
 1. Real-time Asset Generation in Editor (Patent Pending)
 2. ESG Carbon-Negative Asset Generation (Patent Pending)
 

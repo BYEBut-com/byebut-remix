@@ -33,12 +33,10 @@ describe('Prediction Learning Routes Integration (Express mock)', () => {
 
   describe('POST /api/v1/predictions/feedback', () => {
     it('returns 400 when prediction_id is missing', async () => {
-      const response = await request(app)
-        .post('/api/v1/predictions/feedback')
-        .send({
-          predicted_impact: 0.8,
-          actual_impact: 0.75,
-        });
+      const response = await request(app).post('/api/v1/predictions/feedback').send({
+        predicted_impact: 0.8,
+        actual_impact: 0.75,
+      });
 
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ error: 'Missing required fields' });
@@ -46,12 +44,10 @@ describe('Prediction Learning Routes Integration (Express mock)', () => {
     });
 
     it('returns 400 when predicted_impact is missing', async () => {
-      const response = await request(app)
-        .post('/api/v1/predictions/feedback')
-        .send({
-          prediction_id: 'pred-123',
-          actual_impact: 0.75,
-        });
+      const response = await request(app).post('/api/v1/predictions/feedback').send({
+        prediction_id: 'pred-123',
+        actual_impact: 0.75,
+      });
 
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ error: 'Missing required fields' });
@@ -67,16 +63,14 @@ describe('Prediction Learning Routes Integration (Express mock)', () => {
       };
       mocks.requestPredictionSidecar.mockResolvedValueOnce(mockSidecarResponse);
 
-      const response = await request(app)
-        .post('/api/v1/predictions/feedback')
-        .send({
-          prediction_id: 'pred-abc-123',
-          domain: 'security',
-          predicted_impact: 0.8,
-          actual_impact: 0.85,
-          confidence_pct: 90,
-          was_successful: true,
-        });
+      const response = await request(app).post('/api/v1/predictions/feedback').send({
+        prediction_id: 'pred-abc-123',
+        domain: 'security',
+        predicted_impact: 0.8,
+        actual_impact: 0.85,
+        confidence_pct: 90,
+        was_successful: true,
+      });
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual(mockSidecarResponse);

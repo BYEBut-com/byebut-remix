@@ -6,12 +6,7 @@ import { SemanticSidebar, type SidebarMode } from './SemanticSidebar';
 describe('SemanticSidebar', () => {
   it('selects an excellence panel and exposes selected state accessibly', () => {
     const onPanelSelect = vi.fn<(panel: SidebarMode) => void>();
-    render(
-      <SemanticSidebar
-        activePanel="explorer"
-        onPanelSelect={onPanelSelect}
-      />
-    );
+    render(<SemanticSidebar activePanel="explorer" onPanelSelect={onPanelSelect} />);
 
     const workflowsButton = screen.getByRole('button', { name: 'Workflows' });
     fireEvent.click(workflowsButton);
@@ -23,11 +18,7 @@ describe('SemanticSidebar', () => {
   it('keeps every panel reachable when the sidebar is collapsed', () => {
     const onPanelSelect = vi.fn<(panel: SidebarMode) => void>();
     render(
-      <SemanticSidebar
-        activePanel="voice-commands"
-        onPanelSelect={onPanelSelect}
-        collapsed
-      />
+      <SemanticSidebar activePanel="voice-commands" onPanelSelect={onPanelSelect} collapsed />
     );
 
     const voiceButton = screen.getByRole('button', { name: 'Comandos de voz' });

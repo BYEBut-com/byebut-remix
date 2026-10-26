@@ -74,7 +74,12 @@ router.post('/feedback', async (req: Request, res: Response) => {
  */
 router.get('/metrics', async (req: Request, res: Response) => {
   try {
-    const data = await requestPredictionSidecar('get', '/api/v1/predictions/metrics', undefined, 1500);
+    const data = await requestPredictionSidecar(
+      'get',
+      '/api/v1/predictions/metrics',
+      undefined,
+      1500
+    );
     res.json(data);
   } catch (error) {
     logger.error('[Prediction Learning] Metrics error:', error);
@@ -135,7 +140,12 @@ router.get('/metrics/all-domains', async (req: Request, res: Response) => {
  */
 router.post('/tune', async (req: Request, res: Response) => {
   try {
-    const data = await requestPredictionSidecar('post', '/api/v1/predictions/tune', undefined, 1500);
+    const data = await requestPredictionSidecar(
+      'post',
+      '/api/v1/predictions/tune',
+      undefined,
+      1500
+    );
     res.json(data);
   } catch (error) {
     logger.error('[Prediction Learning] Auto-tune error:', error);
@@ -416,5 +426,3 @@ router.post('/guardian/remediate', async (req: Request, res: Response) => {
 });
 
 export default router;
-
-

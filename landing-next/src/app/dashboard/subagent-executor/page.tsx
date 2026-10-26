@@ -98,9 +98,7 @@ export default function SubagentExecutorDashboard() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(
-          body?.error ?? `La ejecución no está disponible (HTTP ${res.status}).`
-        );
+        throw new Error(body?.error ?? `La ejecución no está disponible (HTTP ${res.status}).`);
       }
       const data = await res.json();
       setResponse(data);

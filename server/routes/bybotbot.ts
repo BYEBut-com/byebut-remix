@@ -117,9 +117,13 @@ router.post('/tasks', async (req: Request, res: Response) => {
   try {
     logger.info('[ByBotBot] Creando tarea', { title: req.body.title });
 
-    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/tasks`, req.body, {
-      timeout: SIDECAR_TIMEOUTS.DEFAULT,
-    });
+    const response = await axios.post(
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/tasks`,
+      req.body,
+      {
+        timeout: SIDECAR_TIMEOUTS.DEFAULT,
+      }
+    );
 
     res.status(201).json(response.data);
   } catch (error: any) {
@@ -159,9 +163,12 @@ router.get('/tasks/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const response = await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/tasks/${id}`, {
-      timeout: SIDECAR_TIMEOUTS.DEFAULT,
-    });
+    const response = await axios.get(
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/tasks/${id}`,
+      {
+        timeout: SIDECAR_TIMEOUTS.DEFAULT,
+      }
+    );
 
     res.json(response.data);
   } catch (error: any) {

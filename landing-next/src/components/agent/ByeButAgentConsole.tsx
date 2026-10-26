@@ -505,7 +505,9 @@ function MessageBubble({
     !['social', 'repair', 'meta'].includes(msg.metadata.intent.toLowerCase());
 
   return (
-    <div className={`flex gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'} premium-message-appear`}>
+    <div
+      className={`flex gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'} premium-message-appear`}
+    >
       {/* Avatar con glow premium */}
       <div
         className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold relative"
@@ -534,12 +536,12 @@ function MessageBubble({
         <div
           className="rounded-2xl px-4 py-3 relative overflow-hidden"
           style={{
-            background: isUser 
-              ? 'linear-gradient(135deg, rgba(26, 95, 26, 0.4), rgba(16, 185, 129, 0.2))' 
+            background: isUser
+              ? 'linear-gradient(135deg, rgba(26, 95, 26, 0.4), rgba(16, 185, 129, 0.2))'
               : 'linear-gradient(135deg, #161B22, #0D1117)',
             border: isUser ? '1px solid #10B98130' : '1px solid #30363D',
-            boxShadow: isUser 
-              ? '0 4px 20px rgba(16, 185, 129, 0.15)' 
+            boxShadow: isUser
+              ? '0 4px 20px rgba(16, 185, 129, 0.15)'
               : '0 4px 20px rgba(0, 0, 0, 0.3)',
           }}
         >
@@ -1770,8 +1772,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               },
             ]);
           } catch (error: unknown) {
-            const message =
-              error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
+            const message = error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
             sendMessage(`❌ Error al delegar al subagente: ${message}`);
           } finally {
             setWorkingState('idle');
@@ -1816,8 +1817,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               },
             ]);
           } catch (error: unknown) {
-            const message =
-              error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
+            const message = error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
             sendMessage(`❌ Error ejecutando roadmaps: ${message}`);
           } finally {
             setWorkingState('idle');
@@ -1884,7 +1884,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         <div
           className="absolute inset-0 opacity-30 pointer-events-none"
           style={{
-            background: 'radial-gradient(circle at 20% 50%, rgba(16, 185, 129, 0.08) 0%, transparent 50%)',
+            background:
+              'radial-gradient(circle at 20% 50%, rgba(16, 185, 129, 0.08) 0%, transparent 50%)',
           }}
         />
         {/* Logo - icon only with premium glow */}
@@ -1933,8 +1934,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           onClick={() => setIsActionsPopoverOpen(!isActionsPopoverOpen)}
           className="relative px-2 py-1 rounded-lg text-[10px] premium-button-hover shrink-0"
           style={{
-            background: isActionsPopoverOpen 
-              ? 'linear-gradient(135deg, #10B98130, #05966920)' 
+            background: isActionsPopoverOpen
+              ? 'linear-gradient(135deg, #10B98130, #05966920)'
               : 'linear-gradient(135deg, #21262D, #1A1F29)',
             border: `1px solid ${isActionsPopoverOpen ? '#10B98160' : '#30363D'}`,
             color: isActionsPopoverOpen ? '#10B981' : '#8B949E',
@@ -1944,7 +1945,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         >
           ⚡
           {selectedCategory !== 'Todos' && (
-            <span 
+            <span
               className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full"
               style={{
                 boxShadow: '0 0 8px #10B981',
@@ -1975,8 +1976,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           onClick={() => setIsBuildMode(!isBuildMode)}
           className="px-2 py-1 rounded-lg text-[10px] font-semibold premium-button-hover shrink-0 flex items-center gap-1 border relative overflow-hidden"
           style={{
-            background: isBuildMode 
-              ? 'linear-gradient(135deg, #7C3AED50, #6366F130)' 
+            background: isBuildMode
+              ? 'linear-gradient(135deg, #7C3AED50, #6366F130)'
               : 'linear-gradient(135deg, #21262D, #1A1F29)',
             borderColor: isBuildMode ? '#8B5CF6' : '#30363D',
             color: isBuildMode ? '#C4B5FD' : '#8B949E',
@@ -1991,7 +1992,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
-                background: 'linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.2), transparent)',
+                background:
+                  'linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.2), transparent)',
                 backgroundSize: '200% 100%',
                 animation: 'shimmer 2s infinite',
               }}
@@ -2016,8 +2018,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           title={isTtsEnabled ? 'Desactivar voz' : 'Activar lectura en voz alta'}
           className="px-1.5 py-1 rounded text-[10px] premium-button-hover shrink-0 relative overflow-hidden"
           style={{
-            background: isTtsEnabled 
-              ? 'linear-gradient(135deg, #10B98130, #05966920)' 
+            background: isTtsEnabled
+              ? 'linear-gradient(135deg, #10B98130, #05966920)'
               : 'linear-gradient(135deg, #21262D, #1A1F29)',
             border: `1px solid ${isTtsEnabled ? '#10B98160' : '#30363D'}`,
             color: isTtsEnabled ? '#10B981' : '#8B949E',
@@ -2053,7 +2055,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
-                background: 'radial-gradient(circle at center, rgba(239, 68, 68, 0.2), transparent)',
+                background:
+                  'radial-gradient(circle at center, rgba(239, 68, 68, 0.2), transparent)',
               }}
             />
             <span className="relative z-10">⏹</span>
@@ -2168,7 +2171,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
 
       {/* ── Live Subagent Execution & Streaming Terminal - Premium ── */}
       {showLiveConsole && liveLogs.length > 0 && (
-        <div 
+        <div
           className="mx-4 my-2 p-3 rounded-xl shrink-0 border border-emerald-500/30 bg-[#0B0F19]/90 backdrop-blur-md shadow-xl relative overflow-hidden"
           style={{
             boxShadow: '0 0 30px rgba(16, 185, 129, 0.15), inset 0 1px 0 rgba(16, 185, 129, 0.1)',
@@ -2178,13 +2181,14 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
-              background: 'radial-gradient(circle at 20% 50%, rgba(16, 185, 129, 0.08) 0%, transparent 70%)',
+              background:
+                'radial-gradient(circle at 20% 50%, rgba(16, 185, 129, 0.08) 0%, transparent 70%)',
             }}
           />
-          
+
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 relative z-10">
             <div className="flex items-center gap-2">
-              <span 
+              <span
                 className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"
                 style={{
                   boxShadow: '0 0 10px #10B981, 0 0 20px #10B981',
@@ -2193,7 +2197,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               <span className="text-[11px] font-mono font-semibold text-emerald-400 tracking-wider">
                 ⚡ SUBAGENT LIVE STREAM (RUST ENGINE)
               </span>
-              <span 
+              <span
                 className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-950/80 text-emerald-400 border border-emerald-800/40"
                 style={{
                   boxShadow: '0 0 8px rgba(16, 185, 129, 0.3)',
@@ -2260,8 +2264,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           {/* Logs scroll area - premium */}
           <div className="max-h-36 overflow-y-auto space-y-1 font-mono text-[11px] custom-scrollbar pr-1 relative z-10">
             {liveLogs.map((log, idx) => (
-              <div 
-                key={idx} 
+              <div
+                key={idx}
                 className="flex items-start gap-2 text-slate-300 leading-tight premium-message-appear"
                 style={{
                   textShadow: '0 0 10px rgba(16, 185, 129, 0.3)',
@@ -2274,7 +2278,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                     second: '2-digit',
                   })}
                 </span>
-                <span 
+                <span
                   className="text-blue-400 font-semibold shrink-0"
                   style={{
                     textShadow: '0 0 8px rgba(59, 130, 246, 0.5)',
@@ -2284,7 +2288,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                 </span>
                 <span className="flex-1 break-words">{log.message}</span>
                 {typeof log.progress === 'number' && (
-                  <span 
+                  <span
                     className="text-emerald-400 shrink-0 text-[10px]"
                     style={{
                       textShadow: '0 0 8px rgba(16, 185, 129, 0.5)',
@@ -2303,7 +2307,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       {workingDetails && !showLiveConsole && (
         <div
           className="mx-5 p-3 rounded-xl shrink-0 relative overflow-hidden"
-          style={{ 
+          style={{
             background: 'linear-gradient(135deg, #161B22, #0D1117)',
             border: '1px solid #30363D',
             boxShadow: '0 0 20px rgba(16, 185, 129, 0.1)',
@@ -2313,18 +2317,19 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
-              background: 'radial-gradient(circle at 10% 50%, rgba(16, 185, 129, 0.1) 0%, transparent 60%)',
+              background:
+                'radial-gradient(circle at 10% 50%, rgba(16, 185, 129, 0.1) 0%, transparent 60%)',
             }}
           />
-          
+
           <div className="flex items-center gap-2 relative z-10">
-            <span 
+            <span
               className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"
               style={{
                 boxShadow: '0 0 10px #10B981, 0 0 20px #10B981',
               }}
             />
-            <div 
+            <div
               className="text-[10px] text-emerald-400 font-mono truncate"
               style={{
                 textShadow: '0 0 8px rgba(16, 185, 129, 0.5)',
@@ -2379,7 +2384,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                 </div>
                 <div
                   className="px-4 py-3 rounded-2xl flex items-center gap-2 relative overflow-hidden"
-                  style={{ 
+                  style={{
                     background: 'linear-gradient(135deg, #161B22, #0D1117)',
                     border: '1px solid #30363D',
                     boxShadow: '0 0 20px rgba(16, 185, 129, 0.15)',
@@ -2389,32 +2394,33 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                   <div
                     className="absolute inset-0 pointer-events-none"
                     style={{
-                      background: 'linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.1), transparent)',
+                      background:
+                        'linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.1), transparent)',
                       backgroundSize: '200% 100%',
                       animation: 'shimmer 2s infinite',
                     }}
                   />
-                  
+
                   <div className="flex gap-1 relative z-10">
                     {[0, 1, 2].map((i) => (
                       <div
                         key={i}
                         className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce"
-                        style={{ 
+                        style={{
                           animationDelay: `${i * 0.15}s`,
                           boxShadow: '0 0 8px #10B981',
                         }}
                       />
                     ))}
                   </div>
-                  <span 
+                  <span
                     className="text-slate-500 text-xs relative z-10"
                     style={{
-                  textShadow: '0 0 8px rgba(16, 185, 129, 0.3)',
-                }}
-              >
-                Procesando en Rust…
-              </span>
+                      textShadow: '0 0 8px rgba(16, 185, 129, 0.3)',
+                    }}
+                  >
+                    Procesando en Rust…
+                  </span>
                 </div>
               </div>
             )}
@@ -2438,9 +2444,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       )}
 
       {/* ── Input area - Premium ── */}
-      <div 
+      <div
         className="shrink-0 px-3 py-3 relative overflow-hidden"
-        style={{ 
+        style={{
           borderTop: '1px solid #21262D',
           background: 'linear-gradient(180deg, rgba(13, 17, 23, 0.5), rgba(10, 15, 26, 0.8))',
         }}
@@ -2449,15 +2455,16 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
-            background: 'radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.05) 0%, transparent 50%)',
+            background:
+              'radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.05) 0%, transparent 50%)',
           }}
         />
-        
+
         {/* Voice error banner - premium */}
         {voiceState === 'error_permission' && (
           <div
             className="mb-2 px-3 py-2 rounded-lg text-xs relative overflow-hidden"
-            style={{ 
+            style={{
               background: 'linear-gradient(135deg, #F59E0B30, #D9770620)',
               border: '1px solid #F59E0B40',
               color: '#F59E0B',
@@ -2467,10 +2474,13 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
-                background: 'radial-gradient(circle at 20% 50%, rgba(245, 158, 11, 0.1), transparent)',
+                background:
+                  'radial-gradient(circle at 20% 50%, rgba(245, 158, 11, 0.1), transparent)',
               }}
             />
-            <span className="relative z-10">⚠️ Micrófono bloqueado. Podés seguir escribiendo sin problema.</span>
+            <span className="relative z-10">
+              ⚠️ Micrófono bloqueado. Podés seguir escribiendo sin problema.
+            </span>
           </div>
         )}
 
@@ -2480,8 +2490,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             background: 'linear-gradient(135deg, #161B22, #0D1117)',
             border: `1px solid ${isListening ? '#10B98160' : '#30363D'}`,
             transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-            boxShadow: isListening 
-              ? '0 0 30px rgba(16, 185, 129, 0.3), 0 0 60px rgba(16, 185, 129, 0.15), inset 0 1px 0 rgba(16, 185, 129, 0.2)' 
+            boxShadow: isListening
+              ? '0 0 30px rgba(16, 185, 129, 0.3), 0 0 60px rgba(16, 185, 129, 0.15), inset 0 1px 0 rgba(16, 185, 129, 0.2)'
               : '0 4px 20px rgba(0, 0, 0, 0.3)',
           }}
         >
@@ -2581,8 +2591,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               background: isListening
                 ? 'linear-gradient(135deg, #DC2626, #EF4444)'
                 : 'linear-gradient(135deg, #1A5F1A, #10B981)',
-              boxShadow: isListening 
-                ? '0 0 25px rgba(220, 38, 38, 0.5), 0 0 50px rgba(220, 38, 38, 0.3), inset 0 0 10px rgba(255, 255, 255, 0.2)' 
+              boxShadow: isListening
+                ? '0 0 25px rgba(220, 38, 38, 0.5), 0 0 50px rgba(220, 38, 38, 0.3), inset 0 0 10px rgba(255, 255, 255, 0.2)'
                 : '0 0 15px rgba(16, 185, 129, 0.4), 0 0 30px rgba(16, 185, 129, 0.2)',
               animation: isListening ? 'glow-border 1.5s infinite' : 'none',
             }}
@@ -2595,7 +2605,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               }}
             />
             {voiceState === 'requesting_permission' ? (
-              <div 
+              <div
                 className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin relative z-10"
                 style={{
                   boxShadow: '0 0 10px rgba(255, 255, 255, 0.5)',

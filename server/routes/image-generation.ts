@@ -157,22 +157,19 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     // Call Rust sidecar for image generation (with graceful fallback in dev)
     let result: any;
     try {
-      const rustResponse = await fetch(
-        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.MEDIA}/generate`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            prompt: validatedData.prompt,
-            format: validatedData.format,
-            quality: validatedData.quality,
-            style_preset: validatedData.style_preset,
-            brand_constraints: validatedData.brand_constraints,
-            provider: validatedData.provider,
-          }),
-          signal: AbortSignal.timeout(10000), // 10s timeout
-        }
-      );
+      const rustResponse = await fetch(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.MEDIA}/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: validatedData.prompt,
+          format: validatedData.format,
+          quality: validatedData.quality,
+          style_preset: validatedData.style_preset,
+          brand_constraints: validatedData.brand_constraints,
+          provider: validatedData.provider,
+        }),
+        signal: AbortSignal.timeout(10000), // 10s timeout
+      });
 
       if (!rustResponse.ok) {
         throw new Error(`Rust sidecar responded with ${rustResponse.status}`);

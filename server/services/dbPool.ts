@@ -23,7 +23,12 @@ const parseDatabaseUrl = (): PoolConfig => {
 
   // Only use DATABASE_URL if explicitly set (not from system env if we want to override)
   // Also ignore if it appears to be a Supabase cloud URL (contains .supabase.co or tenant pattern)
-  if (databaseUrl && !databaseUrl.startsWith('#') && !databaseUrl.includes('.supabase.co') && !databaseUrl.includes('postgres.')) {
+  if (
+    databaseUrl &&
+    !databaseUrl.startsWith('#') &&
+    !databaseUrl.includes('.supabase.co') &&
+    !databaseUrl.includes('postgres.')
+  ) {
     logger.info('Using DATABASE_URL for direct PostgreSQL pool');
     const connectionUrl = new URL(databaseUrl);
     const sslmode = connectionUrl.searchParams.get('sslmode');

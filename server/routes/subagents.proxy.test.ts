@@ -48,9 +48,7 @@ describe('Subagents proxy contract', () => {
     const execution = await request(app).post('/api/v1/subagents/execute').send({
       task_type: 'test',
     });
-    const cancellation = await request(app)
-      .post('/api/v1/subagents/task-123/cancel')
-      .send({});
+    const cancellation = await request(app).post('/api/v1/subagents/task-123/cancel').send({});
 
     expect(execution.status).toBe(501);
     expect(execution.body.error_code).toBe('AUTONOMOUS_EXECUTION_NOT_IMPLEMENTED');

@@ -58,7 +58,9 @@ class RedisCache {
 
       // Validate URL before creating client
       if (!redisUrl.startsWith('redis://') && !redisUrl.startsWith('rediss://')) {
-        logger.warn('[RedisCache] REDIS_URL tiene formato inválido. Debe empezar con redis:// o rediss://');
+        logger.warn(
+          '[RedisCache] REDIS_URL tiene formato inválido. Debe empezar con redis:// o rediss://'
+        );
         return;
       }
 

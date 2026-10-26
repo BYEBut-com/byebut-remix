@@ -24,9 +24,7 @@ describe('Next.js API rewrites', () => {
       ({ source }) => source === '/api/v1/auth/webauthn/:path*'
     );
     const catchAllIndex = entries.findIndex(({ source }) => source === '/api/v1/:path*');
-    const webAuthnRewrite = entries.find(
-      ({ source }) => source === '/api/v1/auth/webauthn/:path*'
-    );
+    const webAuthnRewrite = entries.find(({ source }) => source === '/api/v1/auth/webauthn/:path*');
 
     expect(webAuthnIndex).toBeGreaterThanOrEqual(0);
     expect(catchAllIndex).toBeGreaterThan(webAuthnIndex);

@@ -257,14 +257,11 @@ router.post(
   userMiddleware,
   asyncHandler(async (req: Request, res: Response) => {
     try {
-      const response = await fetch(
-        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/discover`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({}),
-        }
-      );
+      const response = await fetch(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/discover`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
 
       const result = await response.json();
 
@@ -400,17 +397,14 @@ router.post(
     }
 
     try {
-      const response = await fetch(
-        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/export-esg`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            discovery_ids: validation.data.discovery_ids,
-            format: validation.data.format,
-          }),
-        }
-      );
+      const response = await fetch(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/export-esg`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          discovery_ids: validation.data.discovery_ids,
+          format: validation.data.format,
+        }),
+      });
 
       const result = await response.json();
 
