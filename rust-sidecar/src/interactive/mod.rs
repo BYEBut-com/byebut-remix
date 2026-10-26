@@ -7,6 +7,7 @@
 //! - Real-time collaboration between human and AI
 
 pub mod dialogue_manager;
+pub mod voice_pipeline;
 pub mod voice_interface;
 pub mod human_validator;
 

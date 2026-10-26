@@ -92,7 +92,7 @@ pub struct BugPrediction {
     pub predicted_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum BugType {
     NullPointer,
     RaceCondition,

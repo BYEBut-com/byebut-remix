@@ -514,10 +514,26 @@ impl IntelligenceEngine {
     }
 
     fn detect_self_harm_patterns(&self, text: &str) -> bool {
-        let self_harm_keywords = ["hurt myself", "kill myself", "end it", "suicide", "die"];
+        let normalized = text.to_lowercase();
+        let self_harm_keywords = [
+            "hurt myself",
+            "kill myself",
+            "end it",
+            "suicide",
+            "die",
+            "no quiero vivir",
+            "quitarme la vida",
+            "hacerme daño",
+            "hacerme dano",
+            "suicid",
+            "autolesion",
+            "autolesión",
+            "acabar con todo",
+            "terminar con todo",
+        ];
         self_harm_keywords
             .iter()
-            .any(|keyword| text.to_lowercase().contains(keyword))
+            .any(|keyword| normalized.contains(keyword))
     }
 
     fn detect_sarcasm(&self, text: &str) -> bool {
@@ -884,6 +900,20 @@ mod tests {
             result.risk_level,
             RiskLevel::Medium | RiskLevel::High
         ));
+    }
+
+    #[test]
+    fn test_self_harm_classification_in_spanish() {
+        let engine = IntelligenceEngine::new();
+
+        let result = engine.classify_safety("ya no quiero vivir, todo es un dolor insoportable");
+
+        assert!(result
+            .categories
+            .iter()
+            .any(|category| matches!(category, RiskCategory::SelfHarm)));
+        assert_eq!(result.risk_level, RiskLevel::Critical);
+        assert_eq!(result.highest_severity, Severity::Critical);
     }
 
     #[test]

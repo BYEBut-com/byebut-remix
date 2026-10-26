@@ -189,7 +189,7 @@ pub enum BottleneckType {
     ColdStart,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum BottleneckSeverity {
     Low,
     Medium,
@@ -735,7 +735,7 @@ mod tests {
     
     #[tokio::test]
     async fn test_multi_service_profiling() {
-        let profiler = MultiServiceProfiling::new();
+        let mut profiler = MultiServiceProfiling::new();
         
         let profile = ServiceProfile {
             service_id: "service-1".to_string(),

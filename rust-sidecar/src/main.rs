@@ -29,13 +29,16 @@ use byebut_sidecar::autonomous::full_stack_orchestrator::FullStackOrchestrator;
 use byebut_sidecar::autonomous::self_healing_orchestrator::SelfHealingOrchestrator;
 use byebut_sidecar::autonomous::subagents::{
     AccessibilityTestAgent, AutoDiscoveryAgent, AutomationDocumentationAgent,
-    BackendGeneratorAgent, CICDPredictionAgent, CodeAnalysisAgent, CodeQualityAgent,
-    CodeSearchAgent, CreativityAgent, DataVizAgent, DebtTrackerAgent, DocGeneratorAgent, DocumentationAgent,
-    E2ETestAgent, ErrorPatternAgent, FrontendGeneratorAgent, GitHubAgent, InsightsAgent,
-    IntegrationTestAgent, MarketAgent, MigrationGeneratorAgent, PerformanceTestAgent,
-    PredictionsAgent, ReviewLocalStateAgent, ReviewSecondContractAgent, SecurityAgent,
-    SecurityTestAgent, StackOverflowAgent, SubagentOrchestrator, TechnologyAgent, UnitTestAgent,
-    WebSearchAgent, WorkflowAgent,
+    AutoRepairAgent, AutoFormatAgent, BackendGeneratorAgent, CICDPredictionAgent,
+    CodeAnalysisAgent, CodeGenerationAgent, CodeQualityAgent, CodeSearchAgent,
+    CompilerFixAgent, CreativityAgent, DataVizAgent, DebtTrackerAgent,
+    DependencyFixAgent, DocGeneratorAgent, DocumentWriterAgent, DocumentationAgent,
+    E2ETestAgent, ErrorPatternAgent, FrontendGeneratorAgent, GitHubAgent,
+    InsightsAgent, IntegrationTestAgent, MarketAgent, MigrationGeneratorAgent,
+    MigrationValidatorAgent, PerformanceTestAgent, PredictionsAgent,
+    ReviewLocalStateAgent, ReviewSecondContractAgent, SecurityAgent, SecurityTestAgent,
+    StackOverflowAgent, SubagentOrchestrator, TechnologyAgent, TerminalCommandPredictionAgent,
+    TestExecutionAgent, UnitTestAgent, WarningCleanerAgent, WebSearchAgent, WorkflowAgent,
 };
 use byebut_sidecar::autonomous::AutonomousAgent;
 use byebut_sidecar::autonomous::FrontendExecutor;
@@ -54,35 +57,35 @@ use byebut_sidecar::modules::code_generator_offline::OfflineCodeGenerator;
 use byebut_sidecar::modules::cohesion_bridge::{global_bridge, init_global_bridge};
 use byebut_sidecar::modules::console_alert_system::ConsoleAlertSystem;
 use byebut_sidecar::modules::content_generation_engine::ContentGenerationEngine;
-use byebut_sidecar::modules::meta_orchestrator::{ExtraordinaryPlugin, UserFlowPlugin};
 use byebut_sidecar::modules::imperial_intelligence_engine::ImperialIntelligenceEngine;
 #[allow(unused_imports)]
 use byebut_sidecar::modules::interactive_training_bot::{
     InteractiveTrainingBot, TrainingBotConfig,
 };
+use byebut_sidecar::modules::meta_orchestrator::{ExtraordinaryPlugin, UserFlowPlugin};
 // DEPRECATED: use blockchain::layer1_token_engine instead
 // use byebut_sidecar::modules::layer2_token_engine::{Layer2Config, Layer2TokenEngine};
 use byebut_sidecar::modules::legal_compliance_engine::LegalComplianceEngine;
 use byebut_sidecar::modules::market_research_engine::MarketResearchEngine;
 use byebut_sidecar::modules::meta_learning_engine::NeuralLearningBridge;
 // use byebut_sidecar::modules::media_generation::{ImageGenerator, LocalImageGenerator, VideoGenerator, MediaCache, QualityChecker}; // TEMPORARILY DISABLED: compilation errors, not related to roadmaps
+use byebut_sidecar::modules::blockchain::{
+    consensus_engine::{ConsensusConfig, ProofOfImpactConsensus},
+    p2p_network::{P2PConfig, P2PNetwork},
+    rpc_server::{ByeButChainRpcServer, RpcServerState},
+    state_db::StateDb,
+};
 use byebut_sidecar::modules::multi_product_pricing_engine::MultiProductPricingEngine;
 use byebut_sidecar::modules::policy_validator::PolicyValidator;
-use byebut_sidecar::modules::unified_prediction_engine::PredictionEngine;
 use byebut_sidecar::modules::prediction_orchestrator::PredictionOrchestrator;
 use byebut_sidecar::modules::scientific_calculator::ScientificCalculator;
 use byebut_sidecar::modules::system_bridge::SystemBridge;
 use byebut_sidecar::modules::technology_fusion_engine::TechnologyFusionEngine;
 use byebut_sidecar::modules::tenant_router::TenantRouter;
+use byebut_sidecar::modules::unified_prediction_engine::PredictionEngine;
 use byebut_sidecar::modules::wellness_engine::WellnessEngine;
 use byebut_sidecar::modules::xp_calculator::XpCalculator;
 use byebut_sidecar::nervio_bridge::NervioBridge;
-use byebut_sidecar::modules::blockchain::{
-    consensus_engine::{ProofOfImpactConsensus, ConsensusConfig},
-    p2p_network::{P2PNetwork, P2PConfig},
-    state_db::StateDb,
-    rpc_server::{ByeButChainRpcServer, RpcServerState},
-};
 use byebut_sidecar::nervio_swarm_interceptor::NervioSwarmInterceptor;
 use byebut_sidecar::swarm::database::CurfewDatabase;
 use byebut_sidecar::tick_scheduler::TickScheduler;
@@ -314,10 +317,25 @@ async fn init_llm_clients(
 async fn main() -> std::io::Result<()> {
     // Initialize logging
     init_logging();
-    let workspace_env = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.env");
-    if dotenv::from_path(workspace_env).is_err() {
-        let _ = dotenv::dotenv();
+    let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for env_path in [manifest_dir.join(".env"), manifest_dir.join("../.env")] {
+        if env_path.is_file() {
+            if let Err(error) = dotenv::from_path(&env_path) {
+                tracing::warn!(
+                    path = %env_path.display(),
+                    %error,
+                    "Could not fully load optional environment file"
+                );
+            }
+        }
     }
+
+    let marketplace_state =
+        api::plugins::initialize_marketplace_state()
+            .await
+            .map_err(|error| {
+                std::io::Error::other(format!("Plugin marketplace startup failed: {error}"))
+            })?;
 
     // Load environment variables
 
@@ -330,7 +348,8 @@ async fn main() -> std::io::Result<()> {
 
     // Keep the listener local unless deployment explicitly selects a trusted interface with HOST.
     let node_env = env::var("NODE_ENV").unwrap_or_default();
-    let railway_marker_present = env::var("RAILWAY_ENVIRONMENT").is_ok();
+    let railway_marker_present =
+        has_railway_environment(env::var("RAILWAY_ENVIRONMENT").ok().as_deref());
     let production_environment =
         node_env.eq_ignore_ascii_case("production") || railway_marker_present;
     let host =
@@ -507,7 +526,6 @@ async fn main() -> std::io::Result<()> {
         server: rpc_server.clone(),
     });
     tracing::info!("[Blockchain] RPC Server State ready for Actix-Web integration");
-
 
     // Initialize ImageGenerator for marketing content generation
     // TEMPORARILY DISABLED: media_generation disabled
@@ -1199,38 +1217,63 @@ async fn main() -> std::io::Result<()> {
     // Initialize Subagent Orchestrator with 4 concurrent workers (NEW: Unified Superpowers & Subagents)
     let subagent_orchestrator = Arc::new(SubagentOrchestrator::new(4));
 
+    // ===== MINIMAL MODE FLAG =====
+    // Disable subagent registration if ENABLE_SUBAGENTS=false
+    // This is a temporary fix for the timeout issue - 42 subagents may be causing deadlock
+    let enable_subagents = env::var("ENABLE_SUBAGENTS")
+        .unwrap_or_else(|_| "true".to_string())
+        .parse::<bool>()
+        .unwrap_or(true);
+
+    if !enable_subagents {
+        tracing::warn!("[MINIMAL MODE] Subagent registration DISABLED (ENABLE_SUBAGENTS=false)");
+        tracing::warn!("[MINIMAL MODE] This disables many features but may fix timeout issues");
+    } else {
+        tracing::info!("[FULL MODE] Registering 42 subagents for full feature support");
+    }
+
     // Register Generator Subagents
-    if let Some(llm) = llm_client.clone() {
-        // Crear dependencias para DataVizAgent
-        let ts_analyzer = Arc::new(byebut_sidecar::modules::typescript_analyzer::TypeScriptAnalyzer::new(None));
-        let template_engine = Arc::new(byebut_sidecar::modules::visualization_templates::VisualizationTemplateEngine::new(None));
-        let frontend_generator = Arc::new(FrontendGeneratorAgent::new_with_defaults(llm.clone()));
+    if enable_subagents {
+        if let Some(llm) = llm_client.clone() {
+            // Crear dependencias para DataVizAgent
+            let ts_analyzer =
+                Arc::new(byebut_sidecar::modules::typescript_analyzer::TypeScriptAnalyzer::new(None));
+            let template_engine = Arc::new(
+                byebut_sidecar::modules::visualization_templates::VisualizationTemplateEngine::new(
+                    None,
+                ),
+            );
+            let frontend_generator = Arc::new(FrontendGeneratorAgent::new_with_defaults(llm.clone()));
 
-        // Register DataVizAgent (FASE 4 - 2026-10-20)
-        subagent_orchestrator
-            .register_subagent(Box::new(DataVizAgent::new(
-                ts_analyzer,
-                template_engine,
-                frontend_generator,
-                None, // Sin Knowledge Graph por ahora
-            )))
-            .await;
+            // Register DataVizAgent (FASE 4 - 2026-10-20)
+            subagent_orchestrator
+                .register_subagent(Box::new(DataVizAgent::new(
+                    ts_analyzer,
+                    template_engine,
+                    frontend_generator,
+                    None, // Sin Knowledge Graph por ahora
+                )))
+                .await;
 
-        subagent_orchestrator
-            .register_subagent(Box::new(FrontendGeneratorAgent::new_with_defaults(llm.clone())))
-            .await;
-        subagent_orchestrator
-            .register_subagent(Box::new(BackendGeneratorAgent::new(llm.clone())))
-            .await;
-        subagent_orchestrator
-            .register_subagent(Box::new(MigrationGeneratorAgent::new(llm.clone())))
-            .await;
-        subagent_orchestrator
-            .register_subagent(Box::new(DocGeneratorAgent::new(llm.clone())))
-            .await;
+            subagent_orchestrator
+                .register_subagent(Box::new(FrontendGeneratorAgent::new_with_defaults(
+                    llm.clone(),
+                )))
+                .await;
+            subagent_orchestrator
+                .register_subagent(Box::new(BackendGeneratorAgent::new(llm.clone())))
+                .await;
+            subagent_orchestrator
+                .register_subagent(Box::new(MigrationGeneratorAgent::new(llm.clone())))
+                .await;
+            subagent_orchestrator
+                .register_subagent(Box::new(DocGeneratorAgent::new(llm.clone())))
+                .await;
+        }
     }
 
     // Register Predictions Subagents (7 motores para PredictionsPanel)
+    if enable_subagents {
     subagent_orchestrator
         .register_subagent(Box::new(CodeAnalysisAgent))
         .await;
@@ -1252,8 +1295,10 @@ async fn main() -> std::io::Result<()> {
     subagent_orchestrator
         .register_subagent(Box::new(MarketAgent))
         .await;
+    }
 
     // Register Testing Subagents
+    if enable_subagents {
     subagent_orchestrator
         .register_subagent(Box::new(UnitTestAgent))
         .await;
@@ -1272,8 +1317,10 @@ async fn main() -> std::io::Result<()> {
     subagent_orchestrator
         .register_subagent(Box::new(AccessibilityTestAgent))
         .await;
+    }
 
     // Register Investigation Subagents
+    if enable_subagents {
     subagent_orchestrator
         .register_subagent(Box::new(CodeSearchAgent))
         .await;
@@ -1314,28 +1361,70 @@ async fn main() -> std::io::Result<()> {
     subagent_orchestrator
         .register_subagent(Box::new(ErrorPatternAgent))
         .await;
+    }
 
     // Register Semantic Review Subagents (2026-10-02)
+    if enable_subagents {
     subagent_orchestrator
         .register_subagent(Box::new(ReviewLocalStateAgent))
         .await;
     subagent_orchestrator
         .register_subagent(Box::new(ReviewSecondContractAgent))
         .await;
+    }
 
     // Register Auto-Discovery Subagents (2026-10-04)
+    if enable_subagents {
     subagent_orchestrator
         .register_subagent(Box::new(AutoDiscoveryAgent))
         .await;
     subagent_orchestrator
         .register_subagent(Box::new(DebtTrackerAgent))
         .await;
+    }
 
     // Register AUTOMATION Subagents (2026-10-06) - Zero-Touch Autonomous Development Loop
+    if enable_subagents {
     let doc_agent = AutomationDocumentationAgent::new(".".to_string(), "docs".to_string())
         .with_console_alert_system(console_alert_system.clone());
     subagent_orchestrator
         .register_subagent(Box::new(doc_agent))
+        .await;
+
+    // Register Document Writer Agent - Escritura documental con permisos restringidos
+    let allowed_files = vec![
+        "docs/PROMPT_VSCODE_COPILOT_SUBAGENTS_ORCHESTRATION.md".to_string(),
+        "docs/GAPS_ANALYSIS_EXTERNAL_TOOLS_2026-10-22.md".to_string(),
+        "docs/PREDICTOR_GAPS_INNOVATION_RESULTS.md".to_string(),
+    ];
+    let project_root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("rust-sidecar must be inside the repository")
+        .to_path_buf();
+    let doc_writer = DocumentWriterAgent::new(project_root, allowed_files)
+        .expect("DocumentWriterAgent allowed paths must be inside the repository");
+    subagent_orchestrator
+        .register_subagent(Box::new(doc_writer))
+        .await;
+
+    let workspace_writer = DocumentWriterAgent::new_workspace(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("rust-sidecar must be inside the repository"),
+    )
+    .expect("WorkspaceWriterAgent root must resolve to the repository");
+    subagent_orchestrator
+        .register_subagent(Box::new(workspace_writer))
+        .await;
+
+    let code_generation_agent = CodeGenerationAgent::new(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("rust-sidecar must be inside the repository"),
+    )
+    .expect("CodeGenerationAgent root must resolve to the repository");
+    subagent_orchestrator
+        .register_subagent(Box::new(code_generation_agent))
         .await;
 
     let quality_agent = CodeQualityAgent::new(
@@ -1361,6 +1450,73 @@ async fn main() -> std::io::Result<()> {
     subagent_orchestrator
         .register_subagent(Box::new(cicd_agent))
         .await;
+    }
+
+    // ========== NUEVOS AGENTES DE AUTO-REPAIR & TESTING (2026-10-22) ==========
+    if enable_subagents {
+    let workspace_root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("rust-sidecar must be inside the repository")
+        .to_path_buf();
+
+    // TestExecutionAgent - Ejecución real de tests (reemplaza stub)
+    let test_config = byebut_sidecar::autonomous::subagents::TestExecutionConfig::default();
+    let test_agent = TestExecutionAgent::new(test_config);
+    subagent_orchestrator
+        .register_subagent(Box::new(test_agent))
+        .await;
+
+    // AutoRepairAgent - Reparación automática de errores
+    let error_db = Arc::new(byebut_sidecar::modules::error_pattern_database::ErrorPatternDatabase::default());
+    let mutator = Arc::new(byebut_sidecar::autonomous::code_mutator::CodeMutator::new(None));
+    let rollback_manager = Arc::new(byebut_sidecar::modules::rollback_manager::RollbackManager::default(
+        workspace_root.clone(),
+    ));
+    let auto_repair_agent = AutoRepairAgent::new(
+        workspace_root.clone(),
+        error_db.clone(),
+        mutator.clone(),
+        rollback_manager.clone(),
+    );
+    subagent_orchestrator
+        .register_subagent(Box::new(auto_repair_agent))
+        .await;
+
+    // CompilerFixAgent - Fixes específicos de Rust
+    let compiler_fix_agent = CompilerFixAgent::new(".".to_string());
+    subagent_orchestrator
+        .register_subagent(Box::new(compiler_fix_agent))
+        .await;
+
+    // DependencyFixAgent - Reparación de dependencias
+    let dependency_fix_agent = DependencyFixAgent::new(".".to_string());
+    subagent_orchestrator
+        .register_subagent(Box::new(dependency_fix_agent))
+        .await;
+
+    // WarningCleanerAgent - Limpieza de warnings
+    let warning_cleaner_agent = WarningCleanerAgent::new(".".to_string());
+    subagent_orchestrator
+        .register_subagent(Box::new(warning_cleaner_agent))
+        .await;
+
+    // AutoFormatAgent - Formateo automático
+    let auto_format_agent = AutoFormatAgent::new(".".to_string());
+    subagent_orchestrator
+        .register_subagent(Box::new(auto_format_agent))
+        .await;
+
+    // MigrationValidatorAgent - Validación de migraciones
+    let migration_validator_agent = MigrationValidatorAgent::new(".".to_string());
+    subagent_orchestrator
+        .register_subagent(Box::new(migration_validator_agent))
+        .await;
+
+    // TerminalCommandPredictionAgent - IDE-specific command prediction (2026-10-25)
+    subagent_orchestrator
+        .register_subagent(Box::new(TerminalCommandPredictionAgent))
+        .await;
+    }
 
     // Store self-healing and learning for potential future use
     let _healing_ref = self_healing_orchestrator.clone();
@@ -1468,6 +1624,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(intelligence_core.clone()))
             .app_data(web::Data::new(prediction_engine.clone()))
             .app_data(web::Data::new(prediction_orchestrator.clone()))
+            .app_data(web::Data::new(self_play_engine.clone()))
             .app_data(web::Data::new(autonomous_agent.clone()))
             .app_data(web::Data::new(legal_compliance.clone()))
             .app_data(web::Data::new(content_generation.clone()))
@@ -1498,6 +1655,10 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(bybotbot_runtime.clone()))
             .app_data(web::Data::new(subagent_orchestrator.clone()))
             .app_data(rpc_state.clone())
+            .app_data(marketplace_state.clone())
+            .configure(api::plugins::configure)
+            // Expose the canonical media paths; the nested legacy mount remains below.
+            .configure(api::neural_media::configure)
             .route("/health", web::get().to(api::health::health_check))
             // FIX 7: Prometheus metrics endpoint
             .service(api::prometheus_metrics::prometheus_metrics_routes())
@@ -1563,8 +1724,29 @@ async fn main() -> std::io::Result<()> {
                     .service(api::auth::auth_routes())
                     .service(api::curfew::curfew_routes())
                     .service(api::co2::co2_routes())
-                    .configure(api::energy_discovery_v2::configure)
                     .service(api::habits::habit_routes())
+                    // Quantum Swarm Copilot API
+                    .service(
+                        web::scope("/v1/quantum")
+                            .app_data(quantum_swarm_state.clone())
+                            .configure(|cfg| {
+                                api::quantum_swarm::configure_quantum_swarm_routes(
+                                    cfg,
+                                    quantum_swarm_state.clone(),
+                                )
+                            }),
+                    )
+                    // Knowledge Synthesizer (Hybrid RAG & IAEA Nuclear Knowledge)
+                    .service(
+                        web::scope("/v1/knowledge")
+                            .app_data(web::Data::new(knowledge_synthesizer_state.clone()))
+                            .configure(api::knowledge_synthesizer::configure),
+                    )
+                    // Energy Discovery API (Quantum Energy Analysis)
+                    .service(
+                        web::scope("/v1/energy")
+                            .configure(api::energy_discovery_v2::configure),
+                    )
                     .service(api::xp::xp_routes())
                     .service(api::scientific_calculator::scientific_calculator_routes())
                     .service(api::policy::policy_routes())
@@ -1676,7 +1858,9 @@ async fn main() -> std::io::Result<()> {
                     .configure(api::neural_media::configure)
                     // Speech-to-Text routes - Whisper local (2026-09-30)
                     .service(
-                        web::scope("/v1/speech").configure(api::speech::configure_speech_routes),
+                        web::scope("/v1/speech")
+                            .configure(api::speech::configure_speech_routes)
+                            .configure(api::voice_pipeline::configure_voice_pipeline_routes),
                     )
                     // File & Image Analysis routes (2026-09-30)
                     .service(
@@ -1783,20 +1967,6 @@ async fn main() -> std::io::Result<()> {
                             .app_data(multiverse_state.clone())
                             .configure(api::multiverse::configure),
                     )
-                    // Quantum Swarm Copilot API
-                    .service(
-                        web::scope("")
-                            .app_data(quantum_swarm_state.clone())
-                            .configure(|cfg| {
-                                api::quantum_swarm::configure_quantum_swarm_routes(
-                                    cfg,
-                                    quantum_swarm_state.clone(),
-                                )
-                            }),
-                    )
-                    // Knowledge Synthesizer (Hybrid RAG & IAEA Nuclear Knowledge)
-                    .app_data(web::Data::new(knowledge_synthesizer_state.clone()))
-                    .configure(api::knowledge_synthesizer::configure)
                     // ByeBut Chain L1 RPC API (Proof-of-Impact, Blocks, Validators, ESG)
                     .app_data(blockchain_rpc_state.clone())
                     .configure(byebut_sidecar::modules::blockchain::configure_blockchain_rpc_routes),
@@ -1822,6 +1992,10 @@ fn is_production_mode(host: &str, node_env: &str, railway_marker_present: bool) 
         || !matches!(host, "127.0.0.1" | "localhost" | "::1")
 }
 
+fn has_railway_environment(value: Option<&str>) -> bool {
+    matches!(value, Some(value) if !value.trim().is_empty())
+}
+
 #[allow(dead_code)]
 fn default_host(is_production: bool) -> &'static str {
     if is_production {
@@ -1833,7 +2007,7 @@ fn default_host(is_production: bool) -> &'static str {
 
 #[cfg(test)]
 mod environment_tests {
-    use super::{default_host, is_loopback_peer, is_production_mode};
+    use super::{default_host, has_railway_environment, is_loopback_peer, is_production_mode};
     use std::net::SocketAddr;
 
     #[test]
@@ -1874,6 +2048,14 @@ mod environment_tests {
     #[test]
     fn railway_environment_is_production_even_with_loopback_host() {
         assert!(is_production_mode("127.0.0.1", "development", true));
+    }
+
+    #[test]
+    fn empty_railway_environment_is_not_a_deployment_marker() {
+        assert!(!has_railway_environment(None));
+        assert!(!has_railway_environment(Some("")));
+        assert!(!has_railway_environment(Some("  ")));
+        assert!(has_railway_environment(Some("production")));
     }
 }
 

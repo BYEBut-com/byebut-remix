@@ -181,16 +181,22 @@ pub fn configure_routes(cfg: &mut web::ServiceConfig) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use actix_web::test;
+    use actix_web::{test, App};
 
     #[actix_web::test]
     async fn test_get_merkle_root() {
         let state = web::Data::new(ProofOfReservesState::new());
+        let app = test::init_service(
+            App::new()
+                .app_data(state)
+                .configure(configure_routes),
+        )
+        .await;
         let req = test::TestRequest::get()
             .uri("/api/v1/proof-of-reserves/root")
-            .to_srv_request();
+            .to_request();
 
-        let resp = get_merkle_root(state, req).await;
+        let resp = test::call_service(&app, req).await;
 
         assert!(resp.status().is_success());
     }
@@ -198,12 +204,17 @@ mod tests {
     #[actix_web::test]
     async fn test_get_user_proof() {
         let state = web::Data::new(ProofOfReservesState::new());
-        let user_id = "user_001".to_string();
+        let app = test::init_service(
+            App::new()
+                .app_data(state)
+                .configure(configure_routes),
+        )
+        .await;
         let req = test::TestRequest::get()
-            .uri(&format!("/api/v1/proof-of-reserves/proof/{}", user_id))
-            .to_srv_request();
+            .uri("/api/v1/proof-of-reserves/proof/user_001")
+            .to_request();
 
-        let resp = get_user_proof(state, web::Path::from(user_id), req).await;
+        let resp = test::call_service(&app, req).await;
 
         assert!(resp.status().is_success());
     }
@@ -211,11 +222,17 @@ mod tests {
     #[actix_web::test]
     async fn test_get_total_balance() {
         let state = web::Data::new(ProofOfReservesState::new());
+        let app = test::init_service(
+            App::new()
+                .app_data(state)
+                .configure(configure_routes),
+        )
+        .await;
         let req = test::TestRequest::get()
             .uri("/api/v1/proof-of-reserves/total")
-            .to_srv_request();
+            .to_request();
 
-        let resp = get_total_balance(state, req).await;
+        let resp = test::call_service(&app, req).await;
 
         assert!(resp.status().is_success());
     }
@@ -223,11 +240,17 @@ mod tests {
     #[actix_web::test]
     async fn test_get_cold_hot_distribution() {
         let state = web::Data::new(ProofOfReservesState::new());
+        let app = test::init_service(
+            App::new()
+                .app_data(state)
+                .configure(configure_routes),
+        )
+        .await;
         let req = test::TestRequest::get()
             .uri("/api/v1/proof-of-reserves/cold-hot")
-            .to_srv_request();
+            .to_request();
 
-        let resp = get_cold_hot_distribution(state, req).await;
+        let resp = test::call_service(&app, req).await;
 
         assert!(resp.status().is_success());
     }

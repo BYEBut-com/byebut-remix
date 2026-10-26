@@ -21,8 +21,7 @@ use crate::modules::typescript_analyzer::{
     VisualizationLibrary,
 };
 use crate::modules::visualization_templates::{
-    DataField, DataSchema, MetricDefinition, VisualizationTemplateEngine,
-    VisualizationTemplateType,
+    DataField, DataSchema, MetricDefinition, VisualizationTemplateEngine, VisualizationTemplateType,
 };
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -246,7 +245,8 @@ impl FrontendGeneratorAgent {
         // Verificar si tiene ResponsiveContainer
         let has_responsive = analysis.chart_components.iter().any(|c| c.has_responsive);
         if !has_responsive && !analysis.chart_components.is_empty() {
-            improvements.push("Add ResponsiveContainer to charts for responsive design".to_string());
+            improvements
+                .push("Add ResponsiveContainer to charts for responsive design".to_string());
         }
 
         improvements
@@ -260,7 +260,10 @@ impl FrontendGeneratorAgent {
         let mut improvements = Vec::new();
 
         // Verificar si usa custom theme
-        let has_custom_theme = analysis.chart_components.iter().any(|c| c.uses_custom_theme);
+        let has_custom_theme = analysis
+            .chart_components
+            .iter()
+            .any(|c| c.uses_custom_theme);
         if !has_custom_theme && !analysis.chart_components.is_empty() {
             improvements.push("Consider using custom theme from design system".to_string());
         }

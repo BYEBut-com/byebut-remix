@@ -20,8 +20,8 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tracing::{info, warn};
 
-use crate::autonomous::subagents::{Subagent, SubagentResult, Task};
 use crate::autonomous::subagents::generator::{FrontendGeneratorAgent, ImprovementType};
+use crate::autonomous::subagents::{Subagent, SubagentResult, Task};
 use crate::modules::typescript_analyzer::{
     ChartType, DebtSeverity, TypeScriptAnalyzer, VisualDebt,
 };
@@ -156,22 +156,22 @@ impl DataVizAgent {
     }
 
     /// Analizar deuda visual en un directorio
-    async fn analyze_visual_debt(
-        &self,
-        directory_path: &str,
-    ) -> Result<VisualDebtAnalysisResult> {
-        info!("[DataVizAgent] Analyzing visual debt in: {}", directory_path);
+    async fn analyze_visual_debt(&self, directory_path: &str) -> Result<VisualDebtAnalysisResult> {
+        info!(
+            "[DataVizAgent] Analyzing visual debt in: {}",
+            directory_path
+        );
 
-        let analysis_results = self
-            .ts_analyzer
-            .analyze_directory(directory_path)
-            .await?;
+        let analysis_results = self.ts_analyzer.analyze_directory(directory_path).await?;
 
         let mut all_debt = Vec::new();
         let mut recommendations = Vec::new();
 
         for result in &analysis_results {
-            let debt = self.ts_analyzer.detect_visual_debt(&result.file_path).await?;
+            let debt = self
+                .ts_analyzer
+                .detect_visual_debt(&result.file_path)
+                .await?;
             all_debt.extend(debt);
 
             // Generar recomendaciones basadas en deuda
@@ -318,7 +318,10 @@ impl DataVizAgent {
         &self,
         dashboard_path: &str,
     ) -> Result<DashboardOptimizationResult> {
-        info!("[DataVizAgent] Optimizing ESG dashboard: {}", dashboard_path);
+        info!(
+            "[DataVizAgent] Optimizing ESG dashboard: {}",
+            dashboard_path
+        );
 
         // 1. Analizar deuda visual
         let debt_analysis = self.analyze_visual_debt(dashboard_path).await?;
@@ -329,9 +332,12 @@ impl DataVizAgent {
 
         // Analizar archivos y mejorar los que tienen deuda alta
         let analysis_results = self.ts_analyzer.analyze_directory(dashboard_path).await?;
-        
+
         for result in &analysis_results {
-            let debt = self.ts_analyzer.detect_visual_debt(&result.file_path).await?;
+            let debt = self
+                .ts_analyzer
+                .detect_visual_debt(&result.file_path)
+                .await?;
             if debt.iter().any(|d| d.severity == DebtSeverity::High) {
                 match self
                     .improve_existing_component(&result.file_path, ImprovementType::All)
@@ -384,9 +390,12 @@ impl DataVizAgent {
 
         // Analizar archivos y mejorar los que tienen deuda alta o performance concerns
         let analysis_results = self.ts_analyzer.analyze_directory(dashboard_path).await?;
-        
+
         for result in &analysis_results {
-            let debt = self.ts_analyzer.detect_visual_debt(&result.file_path).await?;
+            let debt = self
+                .ts_analyzer
+                .detect_visual_debt(&result.file_path)
+                .await?;
             if debt.iter().any(|d| d.severity == DebtSeverity::High) {
                 match self
                     .improve_existing_component(&result.file_path, ImprovementType::Performance)
@@ -421,8 +430,14 @@ impl DataVizAgent {
     }
 
     /// Unificar estilos de charts en un directorio
-    async fn unify_chart_styles(&self, directory_path: &str) -> Result<DashboardOptimizationResult> {
-        info!("[DataVizAgent] Unifying chart styles in: {}", directory_path);
+    async fn unify_chart_styles(
+        &self,
+        directory_path: &str,
+    ) -> Result<DashboardOptimizationResult> {
+        info!(
+            "[DataVizAgent] Unifying chart styles in: {}",
+            directory_path
+        );
 
         let analysis_results = self.ts_analyzer.analyze_directory(directory_path).await?;
 
@@ -498,8 +513,11 @@ impl DataVizAgent {
         let analysis_results = self.ts_analyzer.analyze_directory(final_path).await?;
 
         for result in &analysis_results {
-            let debt = self.ts_analyzer.detect_visual_debt(&result.file_path).await?;
-            
+            let debt = self
+                .ts_analyzer
+                .detect_visual_debt(&result.file_path)
+                .await?;
+
             // Filtrar según foco
             let should_improve = match focus {
                 OptimizationFocus::Accessibility => {
@@ -563,7 +581,10 @@ impl DataVizAgent {
     }
 
     /// Optimizar landing principal
-    async fn optimize_landing(&self, focus: OptimizationFocus) -> Result<DashboardOptimizationResult> {
+    async fn optimize_landing(
+        &self,
+        focus: OptimizationFocus,
+    ) -> Result<DashboardOptimizationResult> {
         info!(
             "[DataVizAgent] Optimizing landing page (focus: {:?})",
             focus
@@ -589,8 +610,11 @@ impl DataVizAgent {
         let analysis_results = self.ts_analyzer.analyze_directory(landing_path).await?;
 
         for result in &analysis_results {
-            let debt = self.ts_analyzer.detect_visual_debt(&result.file_path).await?;
-            
+            let debt = self
+                .ts_analyzer
+                .detect_visual_debt(&result.file_path)
+                .await?;
+
             // Filtrar según foco y componentes de landing
             let is_landing_component = result.file_path.contains("landing-next/src/app")
                 && (result.file_path.contains("page.tsx")
@@ -720,7 +744,12 @@ impl Subagent for DataVizAgent {
                     }
                     Err(e) => {
                         let execution_time = start.elapsed().as_millis() as u64;
-                        SubagentResult::failure(task_id, subagent_name, format!("Failed to analyze visual debt: {}", e), execution_time)
+                        SubagentResult::failure(
+                            task_id,
+                            subagent_name,
+                            format!("Failed to analyze visual debt: {}", e),
+                            execution_time,
+                        )
                     }
                 }
             }
@@ -747,13 +776,11 @@ impl Subagent for DataVizAgent {
 
                 let data_schema = DataSchema {
                     type_name: "ChartData".to_string(),
-                    fields: vec![
-                        crate::modules::visualization_templates::DataField {
-                            name: "name".to_string(),
-                            field_type: "string".to_string(),
-                            required: true,
-                        },
-                    ],
+                    fields: vec![crate::modules::visualization_templates::DataField {
+                        name: "name".to_string(),
+                        field_type: "string".to_string(),
+                        required: true,
+                    }],
                 };
 
                 match self
@@ -771,7 +798,12 @@ impl Subagent for DataVizAgent {
                     }
                     Err(e) => {
                         let execution_time = start.elapsed().as_millis() as u64;
-                        SubagentResult::failure(task_id, subagent_name, format!("Failed to generate chart: {}", e), execution_time)
+                        SubagentResult::failure(
+                            task_id,
+                            subagent_name,
+                            format!("Failed to generate chart: {}", e),
+                            execution_time,
+                        )
                     }
                 }
             }
@@ -794,7 +826,12 @@ impl Subagent for DataVizAgent {
                     }
                     Err(e) => {
                         let execution_time = start.elapsed().as_millis() as u64;
-                        SubagentResult::failure(task_id, subagent_name, format!("Failed to optimize ESG dashboard: {}", e), execution_time)
+                        SubagentResult::failure(
+                            task_id,
+                            subagent_name,
+                            format!("Failed to optimize ESG dashboard: {}", e),
+                            execution_time,
+                        )
                     }
                 }
             }
@@ -817,7 +854,12 @@ impl Subagent for DataVizAgent {
                     }
                     Err(e) => {
                         let execution_time = start.elapsed().as_millis() as u64;
-                        SubagentResult::failure(task_id, subagent_name, format!("Failed to optimize prediction dashboard: {}", e), execution_time)
+                        SubagentResult::failure(
+                            task_id,
+                            subagent_name,
+                            format!("Failed to optimize prediction dashboard: {}", e),
+                            execution_time,
+                        )
                     }
                 }
             }
@@ -840,7 +882,12 @@ impl Subagent for DataVizAgent {
                     }
                     Err(e) => {
                         let execution_time = start.elapsed().as_millis() as u64;
-                        SubagentResult::failure(task_id, subagent_name, format!("Failed to unify chart styles: {}", e), execution_time)
+                        SubagentResult::failure(
+                            task_id,
+                            subagent_name,
+                            format!("Failed to unify chart styles: {}", e),
+                            execution_time,
+                        )
                     }
                 }
             }
@@ -857,10 +904,7 @@ impl Subagent for DataVizAgent {
                     .and_then(|v| v.as_str())
                     .unwrap_or("all");
 
-                let ide_mode = task
-                    .parameters
-                    .get("ide_mode")
-                    .and_then(|v| v.as_str());
+                let ide_mode = task.parameters.get("ide_mode").and_then(|v| v.as_str());
 
                 let focus = match focus_str {
                     "accessibility" => OptimizationFocus::Accessibility,
@@ -869,7 +913,10 @@ impl Subagent for DataVizAgent {
                     _ => OptimizationFocus::All,
                 };
 
-                match self.optimize_dashboard_generic(dashboard_path, focus, ide_mode).await {
+                match self
+                    .optimize_dashboard_generic(dashboard_path, focus, ide_mode)
+                    .await
+                {
                     Ok(result) => {
                         let execution_time = start.elapsed().as_millis() as u64;
                         SubagentResult::success(
@@ -881,7 +928,12 @@ impl Subagent for DataVizAgent {
                     }
                     Err(e) => {
                         let execution_time = start.elapsed().as_millis() as u64;
-                        SubagentResult::failure(task_id, subagent_name, format!("Failed to optimize dashboard: {}", e), execution_time)
+                        SubagentResult::failure(
+                            task_id,
+                            subagent_name,
+                            format!("Failed to optimize dashboard: {}", e),
+                            execution_time,
+                        )
                     }
                 }
             }
@@ -911,13 +963,23 @@ impl Subagent for DataVizAgent {
                     }
                     Err(e) => {
                         let execution_time = start.elapsed().as_millis() as u64;
-                        SubagentResult::failure(task_id, subagent_name, format!("Failed to optimize landing: {}", e), execution_time)
+                        SubagentResult::failure(
+                            task_id,
+                            subagent_name,
+                            format!("Failed to optimize landing: {}", e),
+                            execution_time,
+                        )
                     }
                 }
             }
             _ => {
                 let execution_time = start.elapsed().as_millis() as u64;
-                SubagentResult::failure(task_id, subagent_name, format!("Task type not implemented: {:?}", task_type), execution_time)
+                SubagentResult::failure(
+                    task_id,
+                    subagent_name,
+                    format!("Task type not implemented: {:?}", task_type),
+                    execution_time,
+                )
             }
         }
     }

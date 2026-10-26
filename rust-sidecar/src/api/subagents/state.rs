@@ -4,8 +4,8 @@
 //! Retorna un snapshot del estado interno del sistema de sub‑agentes:
 //! tareas activas, suscriptores WebSocket, historial reciente y métricas.
 
-use actix_web::{get, web, HttpResponse};
 use crate::autonomous::subagents::state_inspector::take_snapshot;
+use actix_web::{get, web, HttpResponse};
 
 /// GET /api/v1/subagents/state
 /// Devuelve el estado completo del sistema de sub‑agentes.

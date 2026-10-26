@@ -217,7 +217,11 @@ pub struct RoadmapTracker {
 impl RoadmapTracker {
     pub fn new() -> Self {
         let mut map = HashMap::new();
-        for r in &[RoadmapName::BlockchainL1, RoadmapName::Co2Esg, RoadmapName::DigitalEcosystem] {
+        for r in &[
+            RoadmapName::BlockchainL1,
+            RoadmapName::Co2Esg,
+            RoadmapName::DigitalEcosystem,
+        ] {
             map.insert(
                 *r,
                 RoadmapProgress {
@@ -276,9 +280,16 @@ impl RoadmapParallelExecutor {
     }
 
     /// Ejecuta el lote de tareas listas delegando cada una al subagente óptimo
-    pub async fn execute_ready_batch(&self, tasks: Vec<RoadmapTask>) -> Vec<(String, AgentId, bool)> {
+    pub async fn execute_ready_batch(
+        &self,
+        tasks: Vec<RoadmapTask>,
+    ) -> Vec<(String, AgentId, bool)> {
         let mut results = Vec::new();
-        let ready_tasks: Vec<_> = tasks.into_iter().filter(|t| !t.completed).take(self.max_concurrent).collect();
+        let ready_tasks: Vec<_> = tasks
+            .into_iter()
+            .filter(|t| !t.completed)
+            .take(self.max_concurrent)
+            .collect();
 
         for task in ready_tasks {
             let req = DelegationRequest {

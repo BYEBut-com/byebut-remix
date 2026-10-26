@@ -93,7 +93,13 @@ impl KnowledgeGraph {
         id
     }
 
-    pub async fn add_edge(&self, source: KnowledgeId, target: KnowledgeId, relation: &str, weight: f64) {
+    pub async fn add_edge(
+        &self,
+        source: KnowledgeId,
+        target: KnowledgeId,
+        relation: &str,
+        weight: f64,
+    ) {
         let edge = KnowledgeEdge {
             source,
             target,

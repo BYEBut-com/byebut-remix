@@ -463,15 +463,12 @@ pub async fn get_knowledge_metrics(
 
 // === Route Configuration ===
 pub fn configure(cfg: &mut web::ServiceConfig) {
-    cfg.service(
-        web::scope("/api/knowledge")
-            .route("/rag/process", web::post().to(process_rag))
-            .route("/iaea/scrap", web::post().to(scrap_iaea))
-            .route("/iaea/protocols", web::post().to(extract_iaea_protocols))
-            .route("/iaea/sync", web::post().to(sync_iaea))
-            .route("/local/query", web::post().to(query_local))
-            .route("/metrics", web::get().to(get_knowledge_metrics)),
-    );
+    cfg.route("/rag/process", web::post().to(process_rag))
+        .route("/iaea/scrap", web::post().to(scrap_iaea))
+        .route("/iaea/protocols", web::post().to(extract_iaea_protocols))
+        .route("/iaea/sync", web::post().to(sync_iaea))
+        .route("/local/query", web::post().to(query_local))
+        .route("/metrics", web::get().to(get_knowledge_metrics));
 }
 
 #[cfg(test)]

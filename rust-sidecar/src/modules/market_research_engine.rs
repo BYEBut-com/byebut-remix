@@ -137,6 +137,14 @@ impl MarketResearchEngine {
         "Platform for trading carbon credits",
     )];
 
+    const GAME_DEV_OPPS: &'static [(&'static str, &'static str)] = &[
+        ("AI-powered asset generation", "Generate textures/models with Sovereign Render"),
+        ("Cross-platform code generation", "Unity C# → Unreal C++ → Godot GDScript auto-translation"),
+        ("Character consistency engine", "ML-based tracking for NPCs across frames/scenes"),
+        ("Real-time performance prediction", "Predict bottlenecks before they occur"),
+        ("ESG-aware game development", "Carbon-negative asset generation for AAA studios"),
+    ];
+
     const PARENTAL_CONTROL_TRENDS: &'static [(&'static str, &'static str)] = &[(
         "AI-driven parental controls",
         "Shift from rule-based to AI-based filtering",
@@ -151,6 +159,14 @@ impl MarketResearchEngine {
         "Mandatory ESG reporting",
         "Regulatory requirements driving demand",
     )];
+
+    const GAME_DEV_TRENDS: &'static [(&'static str, &'static str)] = &[
+        ("AI-assisted game development", "Rapid adoption of AI in game dev workflows"),
+        ("Real-time asset generation", "Generative AI integrated directly in game engines"),
+        ("No-code game platforms", "Democratization of game dev with visual tools"),
+        ("ESG compliance in gaming", "AAA studios requiring carbon footprint tracking"),
+        ("Cross-platform multiplayer", "Unity/Unreal dominance in cross-platform dev"),
+    ];
 
     pub fn new() -> Self {
         Self {
@@ -276,6 +292,26 @@ impl MarketResearchEngine {
                     AdoptionStage::EarlyMajority,
                     95.0,
                     12,
+                ),
+            ),
+            "game_dev" => (
+                6.5e9, // $6.5B addressable market (Game Engines $4.2B + Game Dev Tools $560M + No-code $4.2B intersection)
+                15.6,  // 15.6% CAGR (Game Engines market average)
+                Self::create_opportunities(
+                    Self::GAME_DEV_OPPS,
+                    DemandLevel::VeryHigh,
+                    CompetitionLevel::High,
+                    2_500_000_000.0, // $2.5B TAM for specialized game dev SDK
+                    12,
+                    2_000_000.0,
+                    95.0,
+                ),
+                Self::create_trends(
+                    Self::GAME_DEV_TRENDS,
+                    TrendType::Technology,
+                    AdoptionStage::EarlyMajority,
+                    98.0,
+                    24,
                 ),
             ),
             _ => (

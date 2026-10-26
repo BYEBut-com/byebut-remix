@@ -339,14 +339,11 @@ pub async fn export_esg(req: web::Json<ExportEsgRequest>) -> Result<HttpResponse
 
 /// Configure routes
 pub fn configure(cfg: &mut web::ServiceConfig) {
-    cfg.service(
-        web::scope("/api/energy")
-            .route("/analyze-molecular", web::post().to(analyze_molecular))
-            .route("/simulate-physics", web::post().to(simulate_energy_system))
-            .route("/discover", web::post().to(discover_energy_sources))
-            .route("/code-to-energy", web::post().to(code_to_energy))
-            .route("/batch-simulate", web::post().to(batch_simulate))
-            .route("/discoveries", web::get().to(list_discoveries))
-            .route("/export-esg", web::post().to(export_esg)),
-    );
+    cfg.route("/analyze-molecular", web::post().to(analyze_molecular))
+        .route("/simulate-physics", web::post().to(simulate_energy_system))
+        .route("/discover", web::post().to(discover_energy_sources))
+        .route("/code-to-energy", web::post().to(code_to_energy))
+        .route("/batch-simulate", web::post().to(batch_simulate))
+        .route("/discoveries", web::get().to(list_discoveries))
+        .route("/export-esg", web::post().to(export_esg));
 }

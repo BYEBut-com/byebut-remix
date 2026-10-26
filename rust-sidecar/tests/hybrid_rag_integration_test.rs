@@ -10,8 +10,8 @@
 
 use byebut_sidecar::modules::hybrid_rag::{HybridRAG, HybridRAGConfig, ProcessingDecision};
 #[allow(deprecated)]
-use byebut_sidecar::modules::local_ai::{LocalAiClassifier, LocalAiConfig};
-use byebut_sidecar::modules::local_knowledge::{
+use byebut_sidecar::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
+use byebut_sidecar::modules::unified_knowledge_engine::{
     KnowledgeBaseConfig, KnowledgeChunk, LocalKnowledgeBase,
 };
 use std::collections::HashMap;
@@ -21,7 +21,7 @@ use std::sync::Arc;
 /// 🧱 Helper para crear sistema RAG de prueba
 async fn setup_test_rag() -> (HybridRAG, Arc<LocalKnowledgeBase>) {
     #[allow(deprecated)]
-    let local_ai = Arc::new(LocalAiClassifier::new(LocalAiConfig::default()));
+    let local_ai = Arc::new(LocalAiClassifier::with_config(LocalAiConfig::default()));
 
     let kb_config = KnowledgeBaseConfig {
         db_path: PathBuf::from(":memory:"), // In-memory para tests
@@ -425,8 +425,7 @@ async fn test_hybrid_rag_reset_metrics() {
 
 #[tokio::test]
 async fn test_hybrid_rag_config_variations() {
-    #[allow(deprecated)]
-    let local_ai = Arc::new(LocalAiClassifier::new(LocalAiConfig::default()));
+    let local_ai = Arc::new(LocalAiClassifier::with_config(LocalAiConfig::default()));
     let kb_config = KnowledgeBaseConfig {
         db_path: PathBuf::from(":memory:"),
         ..Default::default()

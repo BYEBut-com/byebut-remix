@@ -49,8 +49,8 @@ impl Default for SandboxConfig {
         Self {
             branch_prefix: "sandbox/subagent".to_string(),
             auto_commit: true,
-            commit_message_template:
-                "[SUBAGENT] {agent_id}: {description} [{timestamp}]".to_string(),
+            commit_message_template: "[SUBAGENT] {agent_id}: {description} [{timestamp}]"
+                .to_string(),
             base_branch: "main".to_string(),
             auto_push: false, // Solo local por seguridad
         }
@@ -153,10 +153,7 @@ impl GitSandboxManager {
         if commit_output.status.success() {
             // 4. Obtener el hash del commit
             let hash = self.get_last_commit_hash()?;
-            info!(
-                "Commit exitoso en sandbox: {} (hash: {})",
-                commit_msg, hash
-            );
+            info!("Commit exitoso en sandbox: {} (hash: {})", commit_msg, hash);
             Ok(hash)
         } else {
             let stderr = String::from_utf8_lossy(&commit_output.stderr);
@@ -243,19 +240,13 @@ impl CodeExecutionBridge {
 
         Self {
             mutator: Arc::new(CodeMutator::new(Some(mutator_config))),
-            sandbox_manager: Arc::new(GitSandboxManager::new(
-                workspace_root,
-                sandbox_config,
-            )),
+            sandbox_manager: Arc::new(GitSandboxManager::new(workspace_root, sandbox_config)),
             execution_history: Arc::new(RwLock::new(Vec::new())),
         }
     }
 
     /// Ejecutar mutaciones de un subagente con sandboxing opcional y auto-commit
-    pub async fn execute(
-        &self,
-        request: CodeExecutionRequest,
-    ) -> SubagentCodeExecutionResult {
+    pub async fn execute(&self, request: CodeExecutionRequest) -> SubagentCodeExecutionResult {
         let start_time = std::time::Instant::now();
         let execution_id = Uuid::new_v4().to_string();
 
@@ -275,7 +266,10 @@ impl CodeExecutionBridge {
             {
                 Ok(branch) => branch,
                 Err(e) => {
-                    warn!("No se pudo crear sandbox branch: {}. Continuando sin sandbox.", e);
+                    warn!(
+                        "No se pudo crear sandbox branch: {}. Continuando sin sandbox.",
+                        e
+                    );
                     "main (sin sandbox)".to_string()
                 }
             }
@@ -330,7 +324,11 @@ impl CodeExecutionBridge {
         {
             match self
                 .sandbox_manager
-                .commit_changes(&request.agent_id, &request.task_description, &files_modified)
+                .commit_changes(
+                    &request.agent_id,
+                    &request.task_description,
+                    &files_modified,
+                )
                 .await
             {
                 Ok(hash) => {
@@ -426,7 +424,10 @@ impl CodeExecutionBridge {
         let history = self.execution_history.read().await;
         let total = history.len();
         let successful = history.iter().filter(|r| r.success).count();
-        let with_commits = history.iter().filter(|r| r.git_commit_hash.is_some()).count();
+        let with_commits = history
+            .iter()
+            .filter(|r| r.git_commit_hash.is_some())
+            .count();
         let total_mutations: usize = history
             .iter()
             .map(|r| r.mutations_applied.len() + r.mutations_failed.len())

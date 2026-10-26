@@ -26,9 +26,14 @@ pub async fn example_usage() {
     ));
 
     // Crear dependencias para DataVizAgent
-    let ts_analyzer = std::sync::Arc::new(crate::modules::typescript_analyzer::TypeScriptAnalyzer::new(None));
-    let template_engine = std::sync::Arc::new(crate::modules::visualization_templates::VisualizationTemplateEngine::new(None));
-    let frontend_generator = std::sync::Arc::new(FrontendGeneratorAgent::new_with_defaults(llm_client.clone()));
+    let ts_analyzer =
+        std::sync::Arc::new(crate::modules::typescript_analyzer::TypeScriptAnalyzer::new(None));
+    let template_engine = std::sync::Arc::new(
+        crate::modules::visualization_templates::VisualizationTemplateEngine::new(None),
+    );
+    let frontend_generator = std::sync::Arc::new(FrontendGeneratorAgent::new_with_defaults(
+        llm_client.clone(),
+    ));
 
     // === FASE 4: Registrar DataViz Subagent ===
     orchestrator
@@ -42,7 +47,9 @@ pub async fn example_usage() {
 
     // === Fase 2: Registrar Generator Subagents ===
     orchestrator
-        .register_subagent(Box::new(FrontendGeneratorAgent::new_with_defaults(llm_client.clone())))
+        .register_subagent(Box::new(FrontendGeneratorAgent::new_with_defaults(
+            llm_client.clone(),
+        )))
         .await;
     orchestrator
         .register_subagent(Box::new(BackendGeneratorAgent::new(llm_client.clone())))

@@ -38,10 +38,15 @@ pub struct SelfPlayConfig {
 
 impl Default for SelfPlayConfig {
     fn default() -> Self {
+        // Deshabilitar Self-Play por defecto si la variable de entorno está seteada
+        let enabled = std::env::var("ENABLE_SELF_PLAY_TRAINING")
+            .map(|v| v.to_lowercase() == "true")
+            .unwrap_or(false); // Default: false para evitar bloqueo en startup
+
         SelfPlayConfig {
             training_interval_ms: 60000, // 1 minuto
             tasks_per_session: 10,
-            enabled: true,
+            enabled,
             timing_variance_percent: 20.0,
         }
     }
@@ -339,11 +344,11 @@ impl SelfPlayTrainingEngine {
 // HELPER TYPES
 // ============================================================================
 
-#[derive(Debug, Clone)]
-struct SessionStats {
-    tasks_generated: u64,
-    avg_error_ms: f64,
-    avg_accuracy: f64,
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SessionStats {
+    pub tasks_generated: u64,
+    pub avg_error_ms: f64,
+    pub avg_accuracy: f64,
 }
 
 // ============================================================================

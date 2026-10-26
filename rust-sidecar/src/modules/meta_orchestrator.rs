@@ -1988,7 +1988,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_user_flow_plugin() {
-        let plugin = UserFlowPlugin::new();
+        let mut plugin = UserFlowPlugin::new();
         plugin.initialize().await.unwrap();
 
         let result = plugin

@@ -4,6 +4,7 @@ members = [
     "crates/intelligence-feed-poc",
     "crates/nervio",
     "crates/swarm-harness",
+    "crates/byebut-game-dev-sdk",
     "contracts-sdk",
 ]
 
@@ -34,6 +35,9 @@ nervio = { path = "crates/nervio" }
 
 # Swarm Harness - Safety guarantees for Swarm Orchestrator
 swarm-harness = { path = "crates/swarm-harness" }
+
+# Rust Shared Modules - Common functionality for 42 subagents
+rust-shared-modules = { path = "../rust-shared-modules" }
 
 # Axum WebSocket server (dashboard real-time sidecar — task 3.21)
 axum = { version = "0.7", features = ["ws"] }
@@ -284,6 +288,7 @@ proptest = "1.4"
 mockito = "1.2"
 tokio-test = "0.4"
 cargo-llvm-cov = "0.6"
+tempfile = "3"
 
 # Profiling (flamegraph support) - Disabled on Windows due to Unix-only dependencies
 # pprof = { version = "0.13", features = ["flamegraph", "criterion"] }
@@ -341,10 +346,44 @@ path = "src/bin/test_typescript_analyzer.rs"
 name = "test_logging"
 path = "src/bin/test_logging.rs"
 
+# Architecture Innovation Predictor (CPU-only LLM without GPU)
+[[bin]]
+name = "architecture_innovation"
+path = "src/bin/architecture_innovation.rs"
+
+# Test Ollama Client
+[[bin]]
+name = "test_ollama_client"
+path = "src/bin/test_ollama_client.rs"
+
+# Test Ollama Optimizations (batching + streaming)
+[[bin]]
+name = "test_ollama_optimizations"
+path = "src/bin/test_ollama_optimizations.rs"
+
+# Code Trainer - Entrenar modelo con código ByeBut
+[[bin]]
+name = "code_trainer"
+path = "src/bin/code_trainer.rs"
+
+[[bin]]
+name = "test_rag_dataset"
+path = "src/bin/test_rag_dataset.rs"
+
 # Test de Proof of Reserves - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
 [[bin]]
 name = "test_proof_of_reserves"
 path = "src/bin/test_proof_of_reserves.rs"
+
+# Validate Dataset - Validar y limpiar dataset de fine-tuning (2026-10-21)
+[[bin]]
+name = "validate_dataset"
+path = "src/bin/validate_dataset.rs"
+
+# Expand Dataset - Expandir dataset ByeBut de 577 a 1000+ entradas (2026-10-21)
+[[bin]]
+name = "expand_dataset"
+path = "src/bin/expand_dataset.rs"
 
 [features]
 default = []

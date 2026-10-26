@@ -179,7 +179,10 @@ impl ProofOfReservesEngine {
         }
 
         // Crear hojas del árbol (hash de cada balance)
-        let mut hashes: Vec<String> = balances
+        let mut sorted_balances = balances.to_vec();
+        sorted_balances.sort_by(|left, right| left.user_id.cmp(&right.user_id));
+
+        let mut hashes: Vec<String> = sorted_balances
             .iter()
             .map(|b| {
                 let data = format!("{}:{}", b.user_id, b.balance);
@@ -187,32 +190,17 @@ impl ProofOfReservesEngine {
             })
             .collect::<Result<Vec<_>>>()?;
 
-        // Si hay un número impar de hashes, duplicar el último
-        if hashes.len() % 2 != 0 {
-            hashes.push(hashes.last().unwrap().clone());
-        }
-
         // Construir el árbol nivel por nivel
         while hashes.len() > 1 {
-            let mut next_level = Vec::new();
+            let mut next_level = Vec::with_capacity((hashes.len() + 1) / 2);
 
             for chunk in hashes.chunks(2) {
-                if chunk.len() == 2 {
-                    let combined = format!("{}{}", chunk[0], chunk[1]);
-                    let hash = Self::hash_data(&combined)?;
-                    next_level.push(hash);
-                } else {
-                    // Caso raro: número impar en nivel intermedio
-                    next_level.push(chunk[0].clone());
-                }
+                let right = chunk.get(1).unwrap_or(&chunk[0]);
+                let combined = format!("{}{}", chunk[0], right);
+                next_level.push(Self::hash_data(&combined)?);
             }
 
             hashes = next_level;
-
-            // Si hay un número impar de hashes, duplicar el último
-            if hashes.len() % 2 != 0 {
-                hashes.push(hashes.last().unwrap().clone());
-            }
         }
 
         Ok(hashes[0].clone())
@@ -266,45 +254,33 @@ impl ProofOfReservesEngine {
             })
             .collect::<Result<Vec<_>>>()?;
 
-        // Si hay un número impar de hashes, duplicar el último
-        if hashes.len() % 2 != 0 {
-            hashes.push(hashes.last().unwrap().clone());
-        }
-
         let mut proof = Vec::new();
         let mut current_index = index;
 
         // Construir el árbol y capturar los hashes hermanos
         while hashes.len() > 1 {
             let sibling_index = if current_index % 2 == 0 {
-                current_index + 1
+                if current_index + 1 < hashes.len() {
+                    current_index + 1
+                } else {
+                    current_index
+                }
             } else {
                 current_index - 1
             };
 
-            if sibling_index < hashes.len() {
-                proof.push(hashes[sibling_index].clone());
-            }
+            proof.push(hashes[sibling_index].clone());
 
-            let mut next_level = Vec::new();
+            let mut next_level = Vec::with_capacity((hashes.len() + 1) / 2);
 
             for chunk in hashes.chunks(2) {
-                if chunk.len() == 2 {
-                    let combined = format!("{}{}", chunk[0], chunk[1]);
-                    let hash = Self::hash_data(&combined)?;
-                    next_level.push(hash);
-                } else {
-                    next_level.push(chunk[0].clone());
-                }
+                let right = chunk.get(1).unwrap_or(&chunk[0]);
+                let combined = format!("{}{}", chunk[0], right);
+                next_level.push(Self::hash_data(&combined)?);
             }
 
             hashes = next_level;
             current_index = current_index / 2;
-
-            // Si hay un número impar de hashes, duplicar el último
-            if hashes.len() % 2 != 0 {
-                hashes.push(hashes.last().unwrap().clone());
-            }
         }
 
         Ok(proof)
@@ -315,11 +291,17 @@ impl ProofOfReservesEngine {
         // Crear hash del leaf del usuario
         let leaf_data = format!("{}:{}", proof.user_id, proof.balance);
         let mut current_hash = Self::hash_data(&leaf_data)?;
+        let mut current_index = proof.index;
 
         // Reconstruir el camino hacia la root usando el proof
         for sibling_hash in &proof.proof {
-            let combined = format!("{}{}", current_hash, sibling_hash);
+            let combined = if current_index % 2 == 0 {
+                format!("{}{}", current_hash, sibling_hash)
+            } else {
+                format!("{}{}", sibling_hash, current_hash)
+            };
             current_hash = Self::hash_data(&combined)?;
+            current_index /= 2;
         }
 
         // Verificar que el hash calculado coincide con la root
@@ -441,15 +423,30 @@ mod tests {
     }
 
     #[test]
+    fn test_build_merkle_root_with_odd_number_of_balances() {
+        let balances: Vec<_> = (0_u64..10)
+            .map(|index| UserBalance {
+                user_id: format!("user_{index:03}"),
+                balance: index,
+                updated_at: 0,
+            })
+            .collect();
+
+        let root = ProofOfReservesEngine::build_merkle_root(&balances).unwrap();
+        assert_eq!(root.len(), 64);
+    }
+
+    #[test]
     fn test_generate_and_verify_proof() {
         let engine = ProofOfReservesEngine::new();
-        let proof = engine.generate_proof("user_001").unwrap();
+        for index in 1..=10 {
+            let user_id = format!("user_{index:03}");
+            let proof = engine.generate_proof(&user_id).unwrap();
 
-        assert!(!proof.proof.is_empty());
-        assert_eq!(proof.user_id, "user_001");
-
-        let verified = engine.verify_proof(&proof).unwrap();
-        assert!(verified);
+            assert!(!proof.proof.is_empty());
+            assert_eq!(proof.user_id, user_id);
+            assert!(engine.verify_proof(&proof).unwrap());
+        }
     }
 
     #[test]

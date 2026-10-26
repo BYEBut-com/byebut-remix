@@ -440,6 +440,16 @@ impl TechRadarWorker {
 
     /// Inicia un worker en segundo plano que periódicamente actualiza el índice de convergencia
     pub fn start_background_worker(self) {
+        // Solo iniciar si está habilitado por variable de entorno
+        let enabled = std::env::var("ENABLE_TECH_RADAR_WORKER")
+            .map(|v| v.to_lowercase() == "true")
+            .unwrap_or(false); // Default: false para optimizar startup
+
+        if !enabled {
+            info!("[TechRadar] Worker deshabilitado por configuración (ENABLE_TECH_RADAR_WORKER=false)");
+            return;
+        }
+
         tokio::spawn(async move {
             info!("[TechRadar] Worker de ingestión y convergencia tecnológica iniciado");
             let mut ticker = interval(Duration::from_secs(120)); // Cada 2 minutos

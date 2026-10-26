@@ -454,7 +454,7 @@ pub enum GateType {
     TestCoverage,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum GateSeverity {
     Warning,
     Error,
@@ -556,12 +556,17 @@ impl MultiStackQualityGates {
     
     pub fn run_all_gates_for_stack(&mut self, stack: &str) -> Vec<GateResult> {
         let mut results = Vec::new();
-        
-        for (gate_id, gate) in &self.gates {
-            if gate.stack == stack && gate.enabled {
-                if let Ok(result) = self.run_gate(gate_id, "src/modules") {
-                    results.push(result);
-                }
+
+        // Coleccionar gate_ids primero para evitar borrow checker
+        let gate_ids: Vec<String> = self.gates
+            .iter()
+            .filter(|(_, gate)| gate.stack == stack && gate.enabled)
+            .map(|(gate_id, _)| gate_id.clone())
+            .collect();
+
+        for gate_id in gate_ids {
+            if let Ok(result) = self.run_gate(&gate_id, "src/modules") {
+                results.push(result);
             }
         }
         

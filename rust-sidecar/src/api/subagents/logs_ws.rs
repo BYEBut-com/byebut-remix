@@ -1,7 +1,7 @@
-use actix_web::{web, HttpRequest, HttpResponse, Error};
-use actix_ws::{Message, CloseCode};
+use crate::autonomous::subagents::streaming_subagent::{LogEntry, GLOBAL_HUB};
+use actix_web::{web, Error, HttpRequest, HttpResponse};
+use actix_ws::{CloseCode, Message};
 use futures_util::StreamExt as _;
-use crate::autonomous::subagents::streaming_subagent::{GLOBAL_HUB, LogEntry};
 use std::sync::Arc;
 use tracing::info;
 
@@ -58,10 +58,12 @@ pub async fn logs_ws_handler(
         }
         // Limpiar suscriptor del hub
         GLOBAL_HUB.unsubscribe(&sub_id_clone).await;
-        let _ = session_clone.close(Some(actix_ws::CloseReason {
-                            code: CloseCode::Normal,
-                            description: Some("Hub closed".to_string()),
-                        })).await;
+        let _ = session_clone
+            .close(Some(actix_ws::CloseReason {
+                code: CloseCode::Normal,
+                description: Some("Hub closed".to_string()),
+            }))
+            .await;
     });
 
     // Loop principal: manejar mensajes entrantes del cliente (ping, close, comandos futuros)

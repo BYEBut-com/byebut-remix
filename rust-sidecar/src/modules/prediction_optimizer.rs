@@ -281,7 +281,7 @@ mod tests {
             timestamp: chrono::Utc::now(),
             title: "Test".to_string(),
             description: "Test".to_string(),
-            category: crate::modules::prediction_engine::PredictionCategory::RoadmapExecution,
+            category: crate::modules::unified_prediction_engine::PredictionCategory::RoadmapExecution,
             impact_score: 80.0,
             risk_score: 20.0,
             effort_score: 50.0,
@@ -290,7 +290,7 @@ mod tests {
             estimated_time_hours: 10.0,
             roi_months: 6.0,
             confidence_pct: 85.0,
-            source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+            source: crate::modules::unified_prediction_engine::PredictionSource::CodeAnalysis,
             implementation_steps: vec![],
         };
 

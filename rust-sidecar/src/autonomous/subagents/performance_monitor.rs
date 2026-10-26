@@ -78,7 +78,12 @@ impl PerformanceMonitor {
             total_agents: agents.len(),
             active_agents: agents
                 .iter()
-                .filter(|a| matches!(a.availability, super::agent_registry::AvailabilityStatus::Available))
+                .filter(|a| {
+                    matches!(
+                        a.availability,
+                        super::agent_registry::AvailabilityStatus::Available
+                    )
+                })
                 .count(),
             total_executions,
             global_success_rate,

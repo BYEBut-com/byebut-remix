@@ -4,7 +4,7 @@
 //! - CodeAnalysisAgent: Análisis estático, complejidad, deuda (AST parsing real)
 //! - PredictionsAgent: Predicción de bugs, regresiones (pattern analysis)
 //! - InsightsAgent: Insights de arquitectura, patrones (pattern analysis)
-//! - WorkflowAgent: Optimización de workflows (pattern analysis)
+//! - WorkflowAgent: Recomendaciones generales de workflow (sin análisis del repositorio)
 //! - CreativityAgent: Sugerencias creativas de refactor (pattern analysis)
 //! - TechnologyAgent: Recomendaciones de stack (pattern analysis)
 //! - MarketAgent: Tendencias de mercado, benchmarking (pattern analysis)
@@ -311,12 +311,15 @@ impl Subagent for WorkflowAgent {
         let start = std::time::Instant::now();
 
         let result = serde_json::json!({
+            "guidance_type": "generic_template",
+            "repository_analyzed": false,
             "workflow_optimizations": [
-                "Parallelize independent API calls",
-                "Implement caching for static data",
-                "Batch database operations"
+                "Separar las etapas de planificación, implementación y verificación.",
+                "Ejecutar en paralelo solo tareas independientes y seguras.",
+                "Definir un criterio verificable para cada etapa."
             ],
-            "estimated_speedup": "2.3x"
+            "performance_estimate": null,
+            "note": "Estas son recomendaciones generales; no se analizaron ni modificaron archivos."
         });
 
         SubagentResult::success(
@@ -345,6 +348,28 @@ impl Subagent for WorkflowAgent {
 
     fn clone_box(&self) -> Box<dyn Subagent> {
         Box::new(WorkflowAgent)
+    }
+}
+
+#[cfg(test)]
+mod workflow_agent_tests {
+    use super::{Subagent, Task, WorkflowAgent};
+
+    #[tokio::test]
+    async fn workflow_guidance_does_not_claim_repository_analysis_or_measured_speedup() {
+        let task = Task::new(
+            "Review a workflow".to_string(),
+            serde_json::json!({ "source": "ide-workflow-analysis" }),
+            1,
+        );
+
+        let response = WorkflowAgent.execute(&task).await;
+
+        assert!(response.success);
+        assert_eq!(response.result["guidance_type"], "generic_template");
+        assert_eq!(response.result["repository_analyzed"], false);
+        assert!(response.result["performance_estimate"].is_null());
+        assert!(response.result.get("estimated_speedup").is_none());
     }
 }
 

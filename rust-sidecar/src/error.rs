@@ -148,6 +148,9 @@ pub enum SidecarError {
     #[error("Rate limit exceeded")]
     RateLimitExceeded(Option<ErrorContext>),
 
+    #[error("Other error: {0}")]
+    Other(String),
+
     #[error("Service unavailable: {message}")]
     ServiceUnavailable {
         message: String,
@@ -204,6 +207,7 @@ impl SidecarError {
             SidecarError::Configuration { .. } => ErrorCode::Configuration,
             SidecarError::Dependency { .. } => ErrorCode::Dependency,
             SidecarError::LockError(_) => ErrorCode::Internal,
+            SidecarError::Other(_) => ErrorCode::Internal,
         }
     }
 
@@ -228,6 +232,7 @@ impl SidecarError {
             SidecarError::Configuration { context, .. } => context.as_ref(),
             SidecarError::Dependency { context, .. } => context.as_ref(),
             SidecarError::LockError(_) => None,
+            SidecarError::Other(_) => None,
         }
     }
 
@@ -351,6 +356,7 @@ impl SidecarError {
             SidecarError::Configuration { context, .. } => context.as_mut(),
             SidecarError::Dependency { context, .. } => context.as_mut(),
             SidecarError::LockError(_) => None,
+            SidecarError::Other(_) => None,
         }
     }
 }

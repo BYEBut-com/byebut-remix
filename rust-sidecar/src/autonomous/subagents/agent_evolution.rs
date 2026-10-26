@@ -32,10 +32,10 @@ pub struct SelfAssessment {
     pub agent_id: AgentId,
     pub assessment_date: DateTime<Utc>,
     pub capability_maturity: HashMap<String, MaturityLevel>,
-    pub learning_velocity: f64,          // ratio de mejora semanal
-    pub innovation_index: f64,           // 0.0 - 1.0
-    pub collaboration_effectiveness: f64,// 0.0 - 1.0
-    pub overall_score: f64,              // 0.0 - 1.0
+    pub learning_velocity: f64,           // ratio de mejora semanal
+    pub innovation_index: f64,            // 0.0 - 1.0
+    pub collaboration_effectiveness: f64, // 0.0 - 1.0
+    pub overall_score: f64,               // 0.0 - 1.0
 }
 
 /// Plan de expansión automática de capacidades
@@ -64,7 +64,11 @@ impl CapabilityExpansion {
     }
 
     /// Detecta capacidades faltantes de alto valor y genera plan de entrenamiento
-    pub async fn create_expansion_plan(&self, agent_id: &str, target_capability: &str) -> ExpansionPlan {
+    pub async fn create_expansion_plan(
+        &self,
+        agent_id: &str,
+        target_capability: &str,
+    ) -> ExpansionPlan {
         ExpansionPlan {
             agent_id: agent_id.to_string(),
             target_capability: target_capability.to_string(),
@@ -155,7 +159,11 @@ impl GeneticEvolution {
         }
 
         // Ordenar por fitness descendente
-        pop.sort_by(|a, b| b.fitness.partial_cmp(&a.fitness).unwrap_or(std::cmp::Ordering::Equal));
+        pop.sort_by(|a, b| {
+            b.fitness
+                .partial_cmp(&a.fitness)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
 
         // El mejor transmite rasgos al peor con mutación leve
         let best_config = pop[0].configuration.clone();

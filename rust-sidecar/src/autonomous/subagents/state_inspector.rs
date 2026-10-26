@@ -34,7 +34,7 @@ const MAX_HISTORY: usize = 50;
 pub struct TaskHistoryEntry {
     pub task_id: String,
     pub description: String,
-    pub status: String,   // "completed" | "failed" | "cancelled"
+    pub status: String, // "completed" | "failed" | "cancelled"
     pub duration_ms: u64,
     pub finished_at: DateTime<Utc>,
 }
@@ -45,9 +45,15 @@ pub static TASK_HISTORY: Lazy<Arc<RwLock<VecDeque<TaskHistoryEntry>>>> =
 /// Registra una tarea finalizada en el historial y actualiza contadores.
 pub async fn record_task_finished(entry: TaskHistoryEntry) {
     match entry.status.as_str() {
-        "completed" => { TASKS_COMPLETED.fetch_add(1, Ordering::Relaxed); }
-        "failed"    => { TASKS_FAILED.fetch_add(1, Ordering::Relaxed); }
-        "cancelled" => { TASKS_CANCELLED.fetch_add(1, Ordering::Relaxed); }
+        "completed" => {
+            TASKS_COMPLETED.fetch_add(1, Ordering::Relaxed);
+        }
+        "failed" => {
+            TASKS_FAILED.fetch_add(1, Ordering::Relaxed);
+        }
+        "cancelled" => {
+            TASKS_CANCELLED.fetch_add(1, Ordering::Relaxed);
+        }
         _ => {}
     }
     let mut history = TASK_HISTORY.write().await;
@@ -88,10 +94,7 @@ pub struct SystemMetrics {
 
 /// Construye un snapshot del estado actual del sistema.
 pub async fn take_snapshot() -> SubagentSystemState {
-    let active_task_ids: Vec<String> = ACTIVE_TOKENS
-        .iter()
-        .map(|e| e.key().clone())
-        .collect();
+    let active_task_ids: Vec<String> = ACTIVE_TOKENS.iter().map(|e| e.key().clone()).collect();
 
     let active_ws_subscribers = GLOBAL_HUB.subscribers.read().await.len();
 

@@ -206,12 +206,13 @@ impl TimelineBranching {
     }
     
     pub fn create_timeline(&mut self, timeline_id: &str, name: &str, state: String, parent_id: Option<String>) -> Result<Timeline> {
+        let branch_depth = if parent_id.is_some() { 1 } else { 0 };
         let timeline = Timeline {
             timeline_id: timeline_id.to_string(),
             parent_id,
             name: name.to_string(),
             state,
-            branch_depth: if parent_id.is_some() { 1 } else { 0 },
+            branch_depth,
             created_at: Utc::now(),
             is_active: true,
         };
@@ -728,7 +729,10 @@ mod tests {
     async fn test_timeline_branching() {
         let engine = QuantumSpeculativeEngine::new();
         
-        let timeline = engine.create_timeline("timeline-1", "Main", "state1", None).await.unwrap();
+        let timeline = engine
+            .create_timeline("timeline-1", "Main", "state1".to_string(), None)
+            .await
+            .unwrap();
         assert_eq!(timeline.timeline_id, "timeline-1");
         
         let branch = engine.create_branch("branch-1", "timeline-1", "timeline-2", "point-1", "test").await.unwrap();

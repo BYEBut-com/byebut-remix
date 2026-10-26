@@ -191,7 +191,7 @@ fn test_consolidated_esg_score_range() {
     let events = create_mock_events(1000, 90);
     let period = ReportPeriod::current_year();
 
-    let report = engine.generate_consolidated("consolidated-org", period, events);
+    let report = engine.generate_consolidated("consolidated-org", period, events, false, None);
 
     assert!(
         report.esg_score >= 0.0 && report.esg_score <= 100.0,
@@ -244,7 +244,7 @@ fn test_esg_serialization_roundtrip() {
     let events = create_mock_events(100, 30);
     let period = ReportPeriod::current_quarter();
 
-    let report = engine.generate_consolidated("json-org", period, events);
+    let report = engine.generate_consolidated("json-org", period, events, false, None);
     let json = serde_json::to_string(&report).expect("Should serialize to JSON");
     let deserialized: byebut_sidecar::modules::esg_reporting_engine::ConsolidatedEsgReport =
         serde_json::from_str(&json).expect("Should deserialize from JSON");

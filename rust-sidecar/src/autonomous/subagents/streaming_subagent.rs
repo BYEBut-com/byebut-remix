@@ -15,10 +15,10 @@ pub static GLOBAL_HUB: Lazy<Arc<StreamingHub>> = Lazy::new(|| Arc::new(Streaming
 // Subagents can publish LogEntry structs that are consumed by the WebSocket
 // endpoint (src/api/subagent.rs) to expose a live view.
 
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::{broadcast, RwLock};
-use serde::{Deserialize, Serialize};
-use chrono::{DateTime, Utc};
 
 /// Single log line emitted by a sub‑agent.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -88,11 +88,13 @@ pub type SharedStreamingHub = Arc<StreamingHub>;
 #[macro_export]
 macro_rules! log_progress {
     ($hub:expr, $agent_id:expr, $msg:expr, $prog:expr) => {{
-        $hub.publish($crate::autonomous::subagents::streaming_subagent::LogEntry {
-            agent_id: $agent_id.to_string(),
-            timestamp: chrono::Utc::now(),
-            message: $msg.to_string(),
-            progress: $prog,
-        });
+        $hub.publish(
+            $crate::autonomous::subagents::streaming_subagent::LogEntry {
+                agent_id: $agent_id.to_string(),
+                timestamp: chrono::Utc::now(),
+                message: $msg.to_string(),
+                progress: $prog,
+            },
+        );
     }};
 }

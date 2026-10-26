@@ -81,8 +81,7 @@ impl Default for CancellationToken {
 use dashmap::DashMap;
 use once_cell::sync::Lazy;
 
-pub static ACTIVE_TOKENS: Lazy<DashMap<String, Arc<CancellationToken>>> =
-    Lazy::new(DashMap::new);
+pub static ACTIVE_TOKENS: Lazy<DashMap<String, Arc<CancellationToken>>> = Lazy::new(DashMap::new);
 
 /// Registra un nuevo token para `task_id`.
 pub fn register_token(task_id: String) -> Arc<CancellationToken> {

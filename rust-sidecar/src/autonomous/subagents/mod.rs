@@ -49,51 +49,99 @@ pub mod generator;
 pub mod investigation;
 pub mod predictions;
 pub mod review; // Semantic Review subagents (2026-10-02)
+pub mod terminal_prediction_agent; // Terminal Command Prediction Agent (IDE-specific - 2026-10-25)
 pub mod testing; // Technical Debt Tracker subagent (2026-10-04)
 
 // ========== AUTOMATION SUBAGENTS (2026-10-06) ==========
 pub mod cicd_prediction_agent; // CI/CD prediction automation subagent
 pub mod code_quality_agent; // Code quality automation subagent
+pub mod concurrency;
 pub mod documentation_agent; // Documentation automation subagent
 pub mod security_agent; // Security automation subagent
 mod source_snapshot;
-pub mod concurrency;
 #[macro_use]
 pub mod streaming_subagent;
-pub mod shared_result;
 pub mod cancellation;
+pub mod code_generation_agent;
+pub mod document_writer_agent;
+pub mod shared_result;
 pub mod state_inspector;
+pub mod test_execution_agent;
+pub mod auto_repair_agent;
+pub mod compiler_fix_agent;
+pub mod dependency_fix_agent;
+pub mod warning_cleaner_agent;
+pub mod auto_format_agent;
+pub mod migration_validator_agent;
 
 // ========== SISTEMA EXTRAORDINARIO DE SUBAGENTES RUST (22+ AGENTES) ==========
-pub mod agent_registry;
-pub mod task_router;
-pub mod agent_mesh;
-pub mod performance_monitor;
-pub mod cross_agent_learning_layer;
 pub mod agent_evolution;
-pub mod roadmap_orchestration;
+pub mod agent_mesh;
+pub mod agent_registry;
 pub mod continuous_feedback_loop;
+pub mod cross_agent_learning_layer;
+pub mod performance_monitor;
+pub mod roadmap_orchestration;
+pub mod task_router;
 
 // ========== FASE 1: CODE EXECUTION BRIDGE + GIT SANDBOX ==========
 pub mod code_execution_bridge;
 // ========== FASE 2: SUBAGENT EXECUTOR ENGINE ==========
 pub mod executor_engine;
 
-pub use agent_registry::{AgentCategory, AgentId, AgentMetadata, AgentRegistry, AvailabilityStatus, PerformanceMetrics};
-pub use task_router::{DelegationRequest, DelegationResult, TaskRouter};
+pub use agent_evolution::{
+    AgentABTesting, AgentConfiguration, CapabilityExpansion, GeneticEvolution, MaturityLevel,
+    SelfAssessment,
+};
 pub use agent_mesh::{AgentMesh, AgentMessage};
-pub use performance_monitor::{PerformanceMonitor, SubagentEcosystemMetrics};
-pub use shared_result::{SharedResult, share};
+pub use agent_registry::{
+    AgentCategory, AgentId, AgentMetadata, AgentRegistry, AvailabilityStatus, PerformanceMetrics,
+};
+pub use cancellation::{
+    cancel_task, register_token, remove_token, CancellationToken, ACTIVE_TOKENS,
+};
+pub use code_execution_bridge::{
+    CodeExecutionBridge, CodeExecutionRequest, GitSandboxManager, SandboxConfig,
+    SubagentCodeExecutionResult,
+};
+pub use code_generation_agent::{
+    parse_generated_files, AllowedCodeFile, CodeGenerationAgent, CodeGenerationRequest,
+    GeneratedCodeFile,
+};
 pub use concurrency::ConcurrencyLimiter;
-pub use streaming_subagent::{GLOBAL_HUB, HubSnapshot, LogEntry, StreamingHub, SharedStreamingHub};
-pub use cancellation::{CancellationToken, ACTIVE_TOKENS, cancel_task, register_token, remove_token};
-pub use state_inspector::{SubagentSystemState, TaskHistoryEntry, take_snapshot, record_task_submitted, record_task_finished};
-pub use cross_agent_learning_layer::{KnowledgeGraph, KnowledgeNode, KnowledgeType, PatternMiningEngine, PracticesPropagation, FailureAnalysis, ExecutionRecord, FailureRecord};
-pub use agent_evolution::{AgentABTesting, AgentConfiguration, CapabilityExpansion, GeneticEvolution, MaturityLevel, SelfAssessment};
-pub use roadmap_orchestration::{RoadmapDecomposer, RoadmapName, RoadmapParallelExecutor, RoadmapProgress, RoadmapTask, RoadmapTracker};
-pub use continuous_feedback_loop::{ExecutionFeedback, FeedbackCollector, ImprovementTrigger, ModelUpdater, TriggerType};
-pub use code_execution_bridge::{CodeExecutionBridge, CodeExecutionRequest, GitSandboxManager, SandboxConfig, SubagentCodeExecutionResult};
-pub use executor_engine::{ExecutorEngineMetrics, SubagentExecutorEngine, TaskExecutionRecord, TaskExecutionStatus};
+pub use test_execution_agent::{TestExecutionAgent, TestExecutionConfig, TestFramework};
+pub use auto_repair_agent::{AutoRepairAgent, AutoRepairRequest, AutoRepairResult};
+pub use compiler_fix_agent::{CompilerFixAgent, CompilerFixRequest, CompilerFixResult, RustCompilerError, RustErrorType};
+pub use dependency_fix_agent::{DependencyFixAgent, DependencyFixRequest, DependencyFixResult, DependencyAction, DependencyManager};
+pub use warning_cleaner_agent::{WarningCleanerAgent, WarningCleanRequest, WarningCleanResult};
+pub use auto_format_agent::{AutoFormatAgent, AutoFormatRequest, AutoFormatResult};
+pub use migration_validator_agent::{MigrationValidatorAgent, MigrationValidationRequest, MigrationValidationResult, DatabaseType};
+pub use continuous_feedback_loop::{
+    ExecutionFeedback, FeedbackCollector, ImprovementTrigger, ModelUpdater, TriggerType,
+};
+pub use cross_agent_learning_layer::{
+    ExecutionRecord, FailureAnalysis, FailureRecord, KnowledgeGraph, KnowledgeNode, KnowledgeType,
+    PatternMiningEngine, PracticesPropagation,
+};
+pub use document_writer_agent::{
+    DocumentWriteResult, DocumentWriteTask, DocumentWriterAgent, WorkspaceWriterAgent, WriteMode,
+    WriteStatus,
+};
+pub use executor_engine::{
+    ExecutorEngineMetrics, SubagentExecutorEngine, TaskExecutionRecord, TaskExecutionStatus,
+};
+pub use performance_monitor::{PerformanceMonitor, SubagentEcosystemMetrics};
+pub use roadmap_orchestration::{
+    RoadmapDecomposer, RoadmapName, RoadmapParallelExecutor, RoadmapProgress, RoadmapTask,
+    RoadmapTracker,
+};
+pub use shared_result::{share, SharedResult};
+pub use state_inspector::{
+    record_task_finished, record_task_submitted, take_snapshot, SubagentSystemState,
+    TaskHistoryEntry,
+};
+pub use streaming_subagent::{HubSnapshot, LogEntry, SharedStreamingHub, StreamingHub, GLOBAL_HUB};
+pub use task_router::{DelegationRequest, DelegationResult, TaskRouter};
 
 pub use autodiscovery::AutoDiscoveryAgent;
 pub use cicd_prediction_agent::CICDPredictionAgent;
@@ -103,6 +151,7 @@ pub use debt_tracker::DebtTrackerAgent;
 pub use documentation_agent::AutomationDocumentationAgent;
 pub use review::{ReviewLocalStateAgent, ReviewSecondContractAgent};
 pub use security_agent::SecurityAgent;
+pub use terminal_prediction_agent::TerminalCommandPredictionAgent;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};

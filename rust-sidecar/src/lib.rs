@@ -16,6 +16,7 @@ pub mod agent_interface;
 pub mod analysis;
 pub mod api;
 pub mod autonomous;
+pub mod services; // Inter-Service Communication Layer
 pub mod byebut_notebook; // ByeBut Notebook Engine - Local-First Research Assistant
 pub mod code_evolution;
 pub mod config;
@@ -26,6 +27,7 @@ pub mod evolution;
 pub mod extraordinary;
 pub mod health_check;
 pub mod integration;
+pub mod interactive;
 pub mod knowledge;
 pub mod llm_integration;
 pub mod ml; // ML Module - Topic modeling, summarization, relation extraction, TTS

@@ -40,6 +40,11 @@ pub mod omniscient_tester; // NEW: Tester Omnisciente - Fusión divina (2026-10-
 pub mod predictive_debugger; // NEW: Debugger Predictivo - Fusión divina (2026-10-20)
 pub mod quantum_speculative_engine; // NEW: Motor de Realidad Especulativa Cuántica - Fusión divina (2026-10-20)
 pub mod quantum_performance_optimizer; // NEW: Optimizador de Rendimiento Cuántico - Fusión divina (2026-10-20)
+pub mod sentinel_security; // NEW: Centinela de Seguridad - Fusión divina (2026-10-20)
+pub mod central_nervous_system; // NEW: Sistema Nervioso Central - Cerebro divino que conecta todo (2026-10-20)
+pub mod presentation_agent; // NEW: Agente de Presentaciones "Messi Level" - Socio Fundador Local Cerrado (2026-10-21)
+pub mod ollama_client; // NEW: Ollama Client - CPU-only LLM (Mistral 7B Q4_K_M) - Innovación sin GPU (2026-10-21)
+pub mod byebut_rag; // NEW: ByeBut RAG - Retrieval-Augmented Generation para código ByeBut (2026-10-21)
 pub mod landing_generator; // NEW: Landing page spec generator from AppBlueprint (Unicorn Phase 3, 2026-10-20)
 pub mod logging_engine; // NEW: Logging engine con rotación de archivos (2026-10-19)
 pub mod crypto_envelope;
@@ -98,6 +103,7 @@ pub mod multi_product_pricing_engine;
 pub mod multiverse_router;
 // pub mod orchestrator; // Fusionado en meta_orchestrator
 pub mod policy_validator;
+pub mod plugin_marketplace;
 pub mod post_quantum_lattice;
 pub mod proof_of_reserves; // NEW: Proof of Reserves - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
 #[deprecated(note = "Use unified_prediction_engine instead")]
@@ -130,7 +136,10 @@ pub mod xp_calculator; // Quantum Speculative Reality Engine (Multiverse & Wormh
 // ========== OPERACIONES Y SOSTENIBILIDAD (2026-10-01) ==========
 pub mod drp_orchestrator; // Disaster Recovery & Test Recovery Orchestrator
 pub mod ecosystem_fusion_engine;
+pub mod error_pattern_database; // Error Pattern Database - Base de datos de errores conocidos y fixes
 pub mod esg_reporting_engine; // ESG Reporting: GRI 305, SASB TC-SI, TCFD, ESRS E1 // Ecosystem Fusion: Wellbeing + Energy + Carbon + $BYE
+pub mod rollback_manager; // Rollback Manager - Gestión automática de rollbacks
+pub mod ast_manipulation; // AST Manipulation Engine - Manipulación de AST de código Rust
 
 // 5 New Apps (2026-09-26)
 pub mod cache_manager; // Intelligent cache with eviction policies

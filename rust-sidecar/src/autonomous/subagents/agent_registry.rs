@@ -113,40 +113,159 @@ impl AgentRegistry {
         registry
     }
 
-    /// Inicializa los 22 subagentes especializados documentados en la arquitectura
+    /// Inicializa los 23 subagentes especializados documentados en la arquitectura
+    /// (22 originales + 1 adicional para IDE: TerminalCommandPredictionAgent)
     fn register_initial_22_subagents(&self) {
         let initial_agents = vec![
             // 5 Generator Subagents
-            ("CodeGenerator", AgentCategory::Generator, vec!["code_generation", "rust_codegen", "typescript_codegen"]),
-            ("AppGenerator", AgentCategory::Generator, vec!["app_scaffolding", "full_stack_create", "repo_init"]),
-            ("ComponentGenerator", AgentCategory::Generator, vec!["ui_components", "react_templates", "design_tokens"]),
-            ("DataVizAgent", AgentCategory::Generator, vec!["data_visualization", "charts", "metrics_dashboard"]),
-            ("MediaGenerator", AgentCategory::Generator, vec!["neural_media", "asset_generation", "media_templates"]),
-
+            (
+                "CodeGenerator",
+                AgentCategory::Generator,
+                vec!["code_generation", "rust_codegen", "typescript_codegen"],
+            ),
+            (
+                "AppGenerator",
+                AgentCategory::Generator,
+                vec!["app_scaffolding", "full_stack_create", "repo_init"],
+            ),
+            (
+                "ComponentGenerator",
+                AgentCategory::Generator,
+                vec!["ui_components", "react_templates", "design_tokens"],
+            ),
+            (
+                "DataVizAgent",
+                AgentCategory::Generator,
+                vec!["data_visualization", "charts", "metrics_dashboard"],
+            ),
+            (
+                "MediaGenerator",
+                AgentCategory::Generator,
+                vec!["neural_media", "asset_generation", "media_templates"],
+            ),
             // 7 Prediction Subagents
-            ("TechnologyPredictor", AgentCategory::Prediction, vec!["tech_radar", "stack_selection", "radar_signals"]),
-            ("ArchitecturePredictor", AgentCategory::Prediction, vec!["arch_evaluation", "drift_detection", "pattern_analysis"]),
-            ("PerformancePredictor", AgentCategory::Prediction, vec!["latency_prediction", "resource_forecast", "profiling"]),
-            ("SecurityPredictor", AgentCategory::Prediction, vec!["vulnerability_prediction", "zero_day_defense", "threat_modeling"]),
-            ("CompliancePredictor", AgentCategory::Prediction, vec!["esg_compliance", "gdpr_audit", "legal_risk"]),
-            ("BusinessPredictor", AgentCategory::Prediction, vec!["revenue_impact", "roi_forecast", "market_fit"]),
-            ("InnovationPredictor", AgentCategory::Prediction, vec!["emerging_tech", "novelty_score", "patent_landscape"]),
-
+            (
+                "TechnologyPredictor",
+                AgentCategory::Prediction,
+                vec!["tech_radar", "stack_selection", "radar_signals"],
+            ),
+            (
+                "ArchitecturePredictor",
+                AgentCategory::Prediction,
+                vec!["arch_evaluation", "drift_detection", "pattern_analysis"],
+            ),
+            (
+                "PerformancePredictor",
+                AgentCategory::Prediction,
+                vec!["latency_prediction", "resource_forecast", "profiling"],
+            ),
+            (
+                "SecurityPredictor",
+                AgentCategory::Prediction,
+                vec![
+                    "vulnerability_prediction",
+                    "zero_day_defense",
+                    "threat_modeling",
+                ],
+            ),
+            (
+                "CompliancePredictor",
+                AgentCategory::Prediction,
+                vec!["esg_compliance", "gdpr_audit", "legal_risk"],
+            ),
+            (
+                "BusinessPredictor",
+                AgentCategory::Prediction,
+                vec!["revenue_impact", "roi_forecast", "market_fit"],
+            ),
+            (
+                "InnovationPredictor",
+                AgentCategory::Prediction,
+                vec!["emerging_tech", "novelty_score", "patent_landscape"],
+            ),
             // 4 Testing Subagents
-            ("UnitTestAgent", AgentCategory::Testing, vec!["unit_test", "mocking", "coverage"]),
-            ("IntegrationTestAgent", AgentCategory::Testing, vec!["integration_test", "api_test", "db_test"]),
-            ("E2ETestAgent", AgentCategory::Testing, vec!["e2e_test", "browser_simulation", "user_flows"]),
-            ("SecurityTestAgent", AgentCategory::Testing, vec!["security_audit", "penetration_test", "dependency_check"]),
-
+            (
+                "UnitTestAgent",
+                AgentCategory::Testing,
+                vec!["unit_test", "mocking", "coverage"],
+            ),
+            (
+                "IntegrationTestAgent",
+                AgentCategory::Testing,
+                vec!["integration_test", "api_test", "db_test"],
+            ),
+            (
+                "E2ETestAgent",
+                AgentCategory::Testing,
+                vec!["e2e_test", "browser_simulation", "user_flows"],
+            ),
+            (
+                "SecurityTestAgent",
+                AgentCategory::Testing,
+                vec!["security_audit", "penetration_test", "dependency_check"],
+            ),
             // 3 Investigation Subagents
-            ("CodeAnalysisAgent", AgentCategory::Investigation, vec!["static_analysis", "ast_traversal", "complexity"]),
-            ("DependencyAnalysisAgent", AgentCategory::Investigation, vec!["dependency_graph", "vulnerability_scan", "license_audit"]),
-            ("ArchitectureAnalysisAgent", AgentCategory::Investigation, vec!["system_boundary", "coupling_analysis", "dead_code"]),
-
+            (
+                "CodeAnalysisAgent",
+                AgentCategory::Investigation,
+                vec![
+                    "static_analysis",
+                    "ast_traversal",
+                    "complexity",
+                    "code_analysis", // IDE hook compatibility
+                ],
+            ),
+            (
+                "DependencyAnalysisAgent",
+                AgentCategory::Investigation,
+                vec!["dependency_graph", "vulnerability_scan", "license_audit"],
+            ),
+            (
+                "ArchitectureAnalysisAgent",
+                AgentCategory::Investigation,
+                vec!["system_boundary", "coupling_analysis", "dead_code"],
+            ),
             // 3 Learning Subagents
-            ("CrossAgentLearning", AgentCategory::Learning, vec!["cross_agent_sync", "pattern_propagation", "knowledge_transfer"]),
-            ("PatternMiningAgent", AgentCategory::Learning, vec!["pattern_mining", "clustering", "anomaly_mining"]),
-            ("EvolutionAgent", AgentCategory::Learning, vec!["genetic_evolution", "self_assessment", "capability_expansion"]),
+            (
+                "CrossAgentLearning",
+                AgentCategory::Learning,
+                vec![
+                    "cross_agent_sync",
+                    "pattern_propagation",
+                    "knowledge_transfer",
+                    "meta_learning", // IDE hook compatibility
+                    "feedback_collection", // IDE hook compatibility
+                ],
+            ),
+            (
+                "PatternMiningAgent",
+                AgentCategory::Learning,
+                vec![
+                    "pattern_mining",
+                    "clustering",
+                    "anomaly_mining",
+                    "pattern_detection", // IDE hook compatibility
+                ],
+            ),
+            (
+                "EvolutionAgent",
+                AgentCategory::Learning,
+                vec![
+                    "genetic_evolution",
+                    "self_assessment",
+                    "capability_expansion",
+                ],
+            ),
+            // IDE-specific subagent for terminal command prediction
+            (
+                "TerminalCommandPredictionAgent",
+                AgentCategory::Prediction,
+                vec![
+                    "terminal_command_prediction", // IDE hook compatibility
+                    "command_suggestion",
+                    "shell_completion",
+                ],
+            ),
         ];
 
         let mut agents_guard = futures::executor::block_on(self.agents.write());
@@ -224,7 +343,13 @@ impl AgentRegistry {
             .unwrap_or_default()
     }
 
-    pub async fn update_performance(&self, id: &str, success: bool, duration_ms: u64, quality: f64) {
+    pub async fn update_performance(
+        &self,
+        id: &str,
+        success: bool,
+        duration_ms: u64,
+        quality: f64,
+    ) {
         let mut perf = self.performance_index.write().await;
         let metrics = perf.entry(id.to_string()).or_default();
         metrics.update(success, duration_ms, quality);
@@ -253,9 +378,9 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn test_agent_registry_initialization_22_subagents() {
+    async fn test_agent_registry_initialization_23_subagents() {
         let registry = AgentRegistry::new();
-        assert_eq!(registry.total_agents_count().await, 22);
+        assert_eq!(registry.total_agents_count().await, 23);
 
         let code_gen = registry.get_agent("CodeGenerator").await;
         assert!(code_gen.is_some());
@@ -264,6 +389,22 @@ mod tests {
         let security_pred = registry.get_agent("SecurityPredictor").await;
         assert!(security_pred.is_some());
         assert_eq!(security_pred.unwrap().category, AgentCategory::Prediction);
+
+        // Verify IDE-specific capabilities are registered
+        let code_analysis_agents = registry.get_agents_by_capability("code_analysis").await;
+        assert!(!code_analysis_agents.is_empty(), "code_analysis capability should exist");
+
+        let meta_learning_agents = registry.get_agents_by_capability("meta_learning").await;
+        assert!(!meta_learning_agents.is_empty(), "meta_learning capability should exist");
+
+        let pattern_detection_agents = registry.get_agents_by_capability("pattern_detection").await;
+        assert!(!pattern_detection_agents.is_empty(), "pattern_detection capability should exist");
+
+        let feedback_collection_agents = registry.get_agents_by_capability("feedback_collection").await;
+        assert!(!feedback_collection_agents.is_empty(), "feedback_collection capability should exist");
+
+        let terminal_cmd_agents = registry.get_agents_by_capability("terminal_command_prediction").await;
+        assert!(!terminal_cmd_agents.is_empty(), "terminal_command_prediction capability should exist");
     }
 
     #[tokio::test]
@@ -274,12 +415,30 @@ mod tests {
 
         let audit_agents = registry.get_agents_by_capability("security_audit").await;
         assert!(audit_agents.contains(&"SecurityTestAgent".to_string()));
+
+        // Test IDE-specific capabilities
+        let code_analysis_agents = registry.get_agents_by_capability("code_analysis").await;
+        assert!(code_analysis_agents.contains(&"CodeAnalysisAgent".to_string()));
+
+        let meta_learning_agents = registry.get_agents_by_capability("meta_learning").await;
+        assert!(meta_learning_agents.contains(&"CrossAgentLearning".to_string()));
+
+        let pattern_detection_agents = registry.get_agents_by_capability("pattern_detection").await;
+        assert!(pattern_detection_agents.contains(&"PatternMiningAgent".to_string()));
+
+        let feedback_collection_agents = registry.get_agents_by_capability("feedback_collection").await;
+        assert!(feedback_collection_agents.contains(&"CrossAgentLearning".to_string()));
+
+        let terminal_cmd_agents = registry.get_agents_by_capability("terminal_command_prediction").await;
+        assert!(terminal_cmd_agents.contains(&"TerminalCommandPredictionAgent".to_string()));
     }
 
     #[tokio::test]
     async fn test_performance_update() {
         let registry = AgentRegistry::new();
-        registry.update_performance("CodeGenerator", true, 150, 0.95).await;
+        registry
+            .update_performance("CodeGenerator", true, 150, 0.95)
+            .await;
         let perf = registry.get_performance("CodeGenerator").await;
 
         assert_eq!(perf.total_executions, 1);
@@ -287,4 +446,3 @@ mod tests {
         assert_eq!(perf.avg_duration_ms, 150.0);
     }
 }
-

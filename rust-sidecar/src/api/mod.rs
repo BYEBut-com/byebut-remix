@@ -51,6 +51,7 @@ pub mod multiverse;
 pub mod onboarding;
 pub mod orchestrator;
 pub mod policy;
+pub mod plugins;
 pub mod predictions; // NEW: Prediction Feedback Loop API (Loop 1 - Cohesión/Disgregación/Intuición)
 pub mod proof_of_reserves; // NEW: Proof of Reserves API - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
 pub mod prometheus_metrics; // FIX 7: Prometheus metrics endpoint (GET /metrics)
@@ -68,6 +69,7 @@ pub mod technology_fusion;
 pub mod ui_optimization;
 pub mod ui_generation; // NEW: Adaptive UI Component Library (AUG-MF) API (2026-10-20)
 pub mod unified;
+pub mod voice_pipeline;
 pub mod verifiable_credentials;
 pub mod webauthn;
 pub mod xp; // Quantum Speculative Reality Engine (Multiverse & Wormhole Router) API

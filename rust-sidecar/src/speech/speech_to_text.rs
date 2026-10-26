@@ -5,8 +5,9 @@
 //!
 //! ## Modelo
 //! - Modelo: `openai/whisper-tiny` (versión ligera para baja latencia)
-//! - Descarga automática desde HuggingFace Hub al primer uso
+//! - La ruta heredada descarga desde HuggingFace Hub al primer uso
 //! - Cache local en `~/.cache/huggingface/hub/`
+//! - Las rutas nuevas pueden elegir `WhisperEngine::new_offline()` y nunca descargan
 //!
 //! La implementación está integrada en el módulo público `speech` del Sidecar.
 //! El banco de filtros mel se distribuye junto al ejemplo Whisper de Candle 0.11.
@@ -34,6 +35,7 @@ pub struct WhisperEngine {
     device: Device,
     model_path: PathBuf,
     config: Option<Config>,
+    offline_only: bool,
 }
 
 impl WhisperEngine {
@@ -45,6 +47,15 @@ impl WhisperEngine {
             device: Device::Cpu,
             model_path: PathBuf::new(),
             config: None,
+            offline_only: false,
+        }
+    }
+
+    /// Create a Whisper engine that only accepts an already-cached model.
+    pub fn new_offline() -> Self {
+        Self {
+            offline_only: true,
+            ..Self::new()
         }
     }
 
@@ -70,14 +81,17 @@ impl WhisperEngine {
             return Ok(());
         }
 
-        tracing::info!("Loading Whisper model from HuggingFace Hub...");
+        tracing::info!("Loading Whisper model from local cache...");
 
         // Model ID: openai/whisper-tiny (lightweight, ~75MB)
         let model_id = "openai/whisper-tiny";
 
-        // Download model if not cached
-        let model_dir =
-            Self::download_model(model_id).context("Failed to download Whisper model")?;
+        let model_dir = if self.offline_only {
+            find_cached_model(&cache_roots())
+                .ok_or_else(|| anyhow::anyhow!(offline_model_missing_message()))?
+        } else {
+            Self::download_model(model_id).context("Failed to download Whisper model")?
+        };
         self.model_path = model_dir.clone();
 
         // Load tokenizer
@@ -275,8 +289,68 @@ impl Default for WhisperEngine {
     }
 }
 
+fn cache_roots() -> Vec<PathBuf> {
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map(PathBuf::from);
+    let mut roots = Vec::new();
+
+    for variable in ["HF_HUB_CACHE", "HUGGINGFACE_HUB_CACHE"] {
+        if let Some(path) = std::env::var_os(variable) {
+            roots.push(PathBuf::from(path));
+        }
+    }
+    if let Some(path) = std::env::var_os("HF_HOME") {
+        roots.push(PathBuf::from(&path).join("hub"));
+        roots.push(PathBuf::from(path));
+    }
+    if let Some(home) = home {
+        roots.push(home.join(".cache").join("huggingface").join("hub"));
+    }
+
+    roots.sort();
+    roots.dedup();
+    roots
+}
+
+fn find_cached_model(cache_roots: &[PathBuf]) -> Option<PathBuf> {
+    for root in cache_roots {
+        let repository = root.join("models--openai--whisper-tiny");
+        if model_files_exist(&repository) {
+            return Some(repository);
+        }
+
+        let snapshots = repository.join("snapshots");
+        let Ok(entries) = std::fs::read_dir(snapshots) else {
+            continue;
+        };
+        let mut candidates: Vec<PathBuf> = entries
+            .filter_map(std::result::Result::ok)
+            .map(|entry| entry.path())
+            .collect();
+        candidates.sort();
+        candidates.reverse();
+        if let Some(snapshot) = candidates.into_iter().find(|path| model_files_exist(path)) {
+            return Some(snapshot);
+        }
+    }
+    None
+}
+
+fn model_files_exist(model_dir: &std::path::Path) -> bool {
+    ["config.json", "tokenizer.json", "model.safetensors"]
+        .iter()
+        .all(|file| model_dir.join(file).is_file())
+}
+
+fn offline_model_missing_message() -> String {
+    "model not available offline: cache for openai/whisper-tiny must contain config.json, tokenizer.json, and model.safetensors".to_string()
+}
+
 /// Global Whisper engine instance, serialized because the model is mutable.
 static WHISPER_ENGINE: tokio::sync::Mutex<Option<WhisperEngine>> =
+    tokio::sync::Mutex::const_new(None);
+static OFFLINE_WHISPER_ENGINE: tokio::sync::Mutex<Option<WhisperEngine>> =
     tokio::sync::Mutex::const_new(None);
 
 /// Transcribe audio to text using Whisper
@@ -288,9 +362,23 @@ pub async fn transcribe_audio(audio_data: &AudioData) -> Result<String> {
         .await
 }
 
+/// Transcribe audio using only an already-cached `openai/whisper-tiny` model.
+/// This function never calls HuggingFace or any other network service.
+pub async fn transcribe_audio_offline(audio_data: &AudioData) -> Result<String> {
+    let mut engine = OFFLINE_WHISPER_ENGINE.lock().await;
+    engine
+        .get_or_insert_with(WhisperEngine::new_offline)
+        .transcribe(audio_data)
+        .await
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{parse_mel_filters, AudioData, WhisperEngine};
+    use super::{
+        find_cached_model, offline_model_missing_message, parse_mel_filters, AudioData,
+        WhisperEngine,
+    };
+    use std::path::PathBuf;
 
     #[test]
     fn parses_candle_mel_filter_asset_as_little_endian_f32() {
@@ -322,5 +410,22 @@ mod tests {
             .expect_err("empty audio must be rejected");
 
         assert!(error.to_string().contains("must not be empty"));
+    }
+
+    #[test]
+    fn offline_cache_lookup_checks_the_huggingface_repository_layout_without_network() {
+        let cache_root = PathBuf::from(r"C:\cache\huggingface\hub");
+        let model_path = cache_root
+            .join("models--openai--whisper-tiny")
+            .join("snapshots");
+        assert!(find_cached_model(&[cache_root]).is_none());
+        assert!(model_path.ends_with(r"models--openai--whisper-tiny\snapshots"));
+        assert!(offline_model_missing_message().contains("model not available offline"));
+    }
+
+    #[test]
+    fn offline_engine_is_explicit_and_separate_from_legacy_default() {
+        assert!(!WhisperEngine::new().offline_only);
+        assert!(WhisperEngine::new_offline().offline_only);
     }
 }

@@ -13,8 +13,8 @@ use crate::autonomous::subagents::{SubagentOrchestrator, Task};
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-mod logs_ws;
 mod cancel;
+mod logs_ws;
 mod state;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -45,6 +45,7 @@ pub struct ExecuteTaskDirectRequest {
 
 /// POST /api/v1/subagents/task
 pub async fn submit_task_handler(
+    _auth: AgentAuth,
     req: web::Json<SubmitTaskRequest>,
     orchestrator: web::Data<Arc<SubagentOrchestrator>>,
 ) -> HttpResponse {
@@ -69,6 +70,7 @@ pub async fn submit_task_handler(
 
 /// POST /api/v1/subagents/execute
 pub async fn execute_direct_handler(
+    _auth: AgentAuth,
     req: web::Json<ExecuteTaskDirectRequest>,
     orchestrator: web::Data<Arc<SubagentOrchestrator>>,
 ) -> HttpResponse {
@@ -225,11 +227,23 @@ pub fn configure_subagents_routes(cfg: &mut web::ServiceConfig) {
         .route("/results", web::get().to(get_recent_results_handler))
         .route("/health", web::get().to(health_handler))
         .route("/route", web::post().to(route_task_handler))
-        .route("/ecosystem-metrics", web::get().to(ecosystem_metrics_handler))
-        .route("/roadmaps/progress", web::get().to(roadmaps_progress_handler))
-        .route("/roadmaps/execute-batch", web::post().to(roadmaps_execute_batch_handler))
+        .route(
+            "/ecosystem-metrics",
+            web::get().to(ecosystem_metrics_handler),
+        )
+        .route(
+            "/roadmaps/progress",
+            web::get().to(roadmaps_progress_handler),
+        )
+        .route(
+            "/roadmaps/execute-batch",
+            web::post().to(roadmaps_execute_batch_handler),
+        )
         // ========== FASE 2: SubagentExecutorEngine con CodeMutator + GitSandbox ==========
-        .route("/executor/run-all-roadmaps", web::post().to(executor_run_all_roadmaps_handler))
+        .route(
+            "/executor/run-all-roadmaps",
+            web::post().to(executor_run_all_roadmaps_handler),
+        )
         .route("/executor/metrics", web::get().to(executor_metrics_handler))
         .route("/logs/ws", web::get().to(logs_ws::logs_ws_handler))
         // ========== FASE 1: Capacidades avanzadas de orquestación ==========
@@ -259,4 +273,104 @@ async fn cancel_task_handler(path: web::Path<String>) -> HttpResponse {
             "Task not found or already finished."
         }
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::configure_subagents_routes;
+    use crate::autonomous::subagents::{
+        Subagent, SubagentOrchestrator, SubagentResult, Task,
+    };
+    use actix_web::{http::StatusCode, test, web, App};
+    use async_trait::async_trait;
+    use serde_json::json;
+    use std::sync::Arc;
+
+    struct ReadOnlyTestAgent;
+
+    #[async_trait]
+    impl Subagent for ReadOnlyTestAgent {
+        async fn execute(&self, task: &Task) -> SubagentResult {
+            SubagentResult::success(
+                task.task_id.clone(),
+                self.name(),
+                json!({"status": "verified"}),
+                0,
+            )
+        }
+
+        fn name(&self) -> String {
+            "ReadOnlyTestAgent".to_string()
+        }
+
+        fn capabilities(&self) -> Vec<String> {
+            vec!["safe-analysis".to_string()]
+        }
+
+        fn clone_box(&self) -> Box<dyn Subagent> {
+            Box::new(Self)
+        }
+    }
+
+    #[actix_web::test]
+    async fn execute_route_runs_only_the_registered_safe_test_agent() {
+        let orchestrator = Arc::new(SubagentOrchestrator::new(1));
+        orchestrator
+            .register_subagent(Box::new(ReadOnlyTestAgent))
+            .await;
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(orchestrator))
+                .service(
+                    web::scope("/api/v1/subagents").configure(configure_subagents_routes),
+                ),
+        )
+        .await;
+        let response = test::call_service(
+            &app,
+            test::TestRequest::post()
+                .uri("/api/v1/subagents/execute")
+                .peer_addr("127.0.0.1:3001".parse().unwrap())
+                .set_json(json!({
+                    "description": "Run the read-only route integration test",
+                    "parameters": {},
+                    "required_capability": "safe-analysis"
+                }))
+                .to_request(),
+        )
+        .await;
+
+        assert_eq!(response.status(), StatusCode::OK);
+        let body: serde_json::Value = test::read_body_json(response).await;
+        assert_eq!(body["success"], json!(true));
+        assert_eq!(body["subagent_name"], json!("ReadOnlyTestAgent"));
+        assert_eq!(body["result"]["status"], json!("verified"));
+    }
+
+    #[actix_web::test]
+    async fn execute_route_rejects_non_loopback_clients() {
+        let orchestrator = Arc::new(SubagentOrchestrator::new(1));
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(orchestrator))
+                .service(
+                    web::scope("/api/v1/subagents").configure(configure_subagents_routes),
+                ),
+        )
+        .await;
+        let response = test::call_service(
+            &app,
+            test::TestRequest::post()
+                .uri("/api/v1/subagents/execute")
+                .peer_addr("192.0.2.10:3001".parse().unwrap())
+                .set_json(json!({
+                    "description": "This request must be rejected",
+                    "required_capability": "safe-analysis"
+                }))
+                .to_request(),
+        )
+        .await;
+
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
 }

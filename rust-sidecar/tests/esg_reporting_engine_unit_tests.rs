@@ -153,7 +153,7 @@ fn test_json_schema_valid_and_deterministic() {
     let events = make_events(50);
     let period = ReportPeriod::current_quarter();
 
-    let report = engine.generate_consolidated("json-org", period, events);
+    let report = engine.generate_consolidated("json-org", period, events, false, None);
 
     // Round-trip serialize/deserialize
     let json = serde_json::to_string(&report).expect("Serialize must not fail");
@@ -308,7 +308,8 @@ fn test_esg_score_range() {
     // Test multiple batch sizes to exercise score boundaries
     for n in [0usize, 1, 10, 100, 1000] {
         let events = make_events(n);
-        let report = engine.generate_consolidated("esg-score-org", period.clone(), events);
+        let report =
+            engine.generate_consolidated("esg-score-org", period.clone(), events, false, None);
         assert!(
             report.esg_score >= 0.0 && report.esg_score <= 100.0,
             "ESG score out of range for {} events: {}",
@@ -822,7 +823,13 @@ fn test_consolidated_report_hash_is_sha256() {
     let engine = EsgReportingEngine::new();
     let events = make_events(30);
     let report =
-        engine.generate_consolidated("cons-hash-org", ReportPeriod::current_quarter(), events);
+        engine.generate_consolidated(
+            "cons-hash-org",
+            ReportPeriod::current_quarter(),
+            events,
+            false,
+            None,
+        );
 
     assert!(
         is_valid_sha256(&report.report_hash),
@@ -839,7 +846,13 @@ fn test_consolidated_esg_score_bounds() {
 
     for n in [0usize, 1, 10, 100, 5000] {
         let events = make_events(n);
-        let report = engine.generate_consolidated("cons-bounds-org", period.clone(), events);
+        let report = engine.generate_consolidated(
+            "cons-bounds-org",
+            period.clone(),
+            events,
+            false,
+            None,
+        );
         assert!(
             report.esg_score >= 0.0 && report.esg_score <= 100.0,
             "ESG score out of [0, 100] for {} events: {}",
@@ -866,7 +879,13 @@ fn test_consolidated_key_achievements_not_empty() {
     let engine = EsgReportingEngine::new();
     let events = make_events(50);
     let report =
-        engine.generate_consolidated("cons-ach-org", ReportPeriod::current_quarter(), events);
+        engine.generate_consolidated(
+            "cons-ach-org",
+            ReportPeriod::current_quarter(),
+            events,
+            false,
+            None,
+        );
 
     assert!(
         !report.key_achievements.is_empty(),
@@ -887,7 +906,13 @@ fn test_consolidated_json_round_trip() {
     let engine = EsgReportingEngine::new();
     let events = make_events(20);
     let report =
-        engine.generate_consolidated("cons-json-org", ReportPeriod::current_quarter(), events);
+        engine.generate_consolidated(
+            "cons-json-org",
+            ReportPeriod::current_quarter(),
+            events,
+            false,
+            None,
+        );
 
     let json = serde_json::to_string(&report).expect("ConsolidatedEsgReport must serialize");
     let deserialized: byebut_sidecar::modules::esg_reporting_engine::ConsolidatedEsgReport =

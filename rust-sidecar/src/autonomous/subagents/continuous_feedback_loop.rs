@@ -1,7 +1,7 @@
 //! Recolección de feedback, recalibración de modelos y disparadores de auto-mejora
 
-use super::agent_registry::{AgentId, AgentRegistry};
 use super::agent_evolution::{AgentABTesting, CapabilityExpansion, MaturityLevel, SelfAssessment};
+use super::agent_registry::{AgentId, AgentRegistry};
 use super::cross_agent_learning_layer::KnowledgeGraph;
 use super::performance_monitor::PerformanceMonitor;
 use chrono::{DateTime, Utc};
@@ -73,11 +73,18 @@ impl ModelUpdater {
         }
     }
 
-    pub async fn recalibrate_from_feedback(&self, feedback_batch: &[ExecutionFeedback]) -> ModelUpdateRecord {
+    pub async fn recalibrate_from_feedback(
+        &self,
+        feedback_batch: &[ExecutionFeedback],
+    ) -> ModelUpdateRecord {
         let avg_error: f64 = if feedback_batch.is_empty() {
             0.05
         } else {
-            feedback_batch.iter().map(|f| f.prediction_error).sum::<f64>() / feedback_batch.len() as f64
+            feedback_batch
+                .iter()
+                .map(|f| f.prediction_error)
+                .sum::<f64>()
+                / feedback_batch.len() as f64
         };
 
         let accuracy_after = (1.0 - avg_error).clamp(0.0, 1.0);
@@ -123,7 +130,11 @@ impl ImprovementTrigger {
     }
 
     /// Evalúa si el agente necesita auto-mejora o expansión y dispara la acción correctiva
-    pub async fn evaluate_and_trigger(&self, agent_id: &str, current_success_rate: f64) -> Option<TriggerType> {
+    pub async fn evaluate_and_trigger(
+        &self,
+        agent_id: &str,
+        current_success_rate: f64,
+    ) -> Option<TriggerType> {
         if current_success_rate < 0.85 {
             // Rendimiento bajo el umbral -> Disparar expansión o A/B test
             self.capability_expansion

@@ -258,8 +258,8 @@ impl CodeMutator {
         self.git_revert_file(&file_path)
     }
 
-    /// Validar sintaxis de código
-    fn validate_syntax(&self, file_path: &Path, content: &str) -> Result<CodeValidationResult> {
+    /// Validar sintaxis de código (público para uso externo)
+    pub fn validate_syntax(&self, file_path: &Path, content: &str) -> Result<CodeValidationResult> {
         let start_time = std::time::Instant::now();
         let mut syntax_errors = Vec::new();
         let lint_errors = Vec::new();

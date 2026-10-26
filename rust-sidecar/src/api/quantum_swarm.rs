@@ -217,16 +217,13 @@ pub fn configure_quantum_swarm_routes(
     cfg: &mut web::ServiceConfig,
     state: web::Data<QuantumSwarmState>,
 ) {
-    cfg.service(
-        web::scope("/api/v1/quantum")
-            .app_data(state)
-            .route("/swarm/discover", web::post().to(discover_swarm))
-            .route("/shark/scan", web::post().to(scan_shark))
-            .route("/multiverse/fork", web::post().to(fork_multiverse))
-            .route("/multiverse/collapse", web::post().to(collapse_multiverse))
-            .route(
-                "/mitochondrial/health",
-                web::get().to(get_mitochondrial_health),
-            ),
-    );
+    cfg.app_data(state)
+        .route("/swarm/discover", web::post().to(discover_swarm))
+        .route("/shark/scan", web::post().to(scan_shark))
+        .route("/multiverse/fork", web::post().to(fork_multiverse))
+        .route("/multiverse/collapse", web::post().to(collapse_multiverse))
+        .route(
+            "/mitochondrial/health",
+            web::get().to(get_mitochondrial_health),
+        );
 }

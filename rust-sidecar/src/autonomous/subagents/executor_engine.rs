@@ -3,16 +3,16 @@
 //! Conecta RoadmapDecomposer → TaskRouter (route_task) → CodeExecutionBridge → GitSandbox
 //! Usa AgentRegistry.update_performance() y FeedbackCollector.submit_feedback()
 
-use super::agent_registry::{AgentRegistry};
+use super::agent_registry::AgentRegistry;
+use super::cancellation::{register_token, remove_token};
 use super::code_execution_bridge::{
     CodeExecutionBridge, CodeExecutionRequest, SubagentCodeExecutionResult,
 };
-use super::streaming_subagent::GLOBAL_HUB;
 use super::continuous_feedback_loop::{ExecutionFeedback, FeedbackCollector};
 use super::roadmap_orchestration::{RoadmapDecomposer, RoadmapName, RoadmapTask};
+use super::state_inspector::{record_task_finished, record_task_submitted, TaskHistoryEntry};
+use super::streaming_subagent::GLOBAL_HUB;
 use super::task_router::{DelegationRequest, TaskRouter};
-use super::cancellation::{register_token, remove_token};
-use super::state_inspector::{record_task_submitted, record_task_finished, TaskHistoryEntry};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -88,10 +88,18 @@ impl SubagentExecutorEngine {
     pub async fn execute_all_roadmaps(&self) -> Vec<TaskExecutionRecord> {
         info!("🚀 SubagentExecutorEngine: iniciando ejecución de todos los roadmaps");
         // Emitir log de inicio
-        log_progress!(GLOBAL_HUB.clone(), "executor_engine", "start_all_roadmaps", Some(0));
+        log_progress!(
+            GLOBAL_HUB.clone(),
+            "executor_engine",
+            "start_all_roadmaps",
+            Some(0)
+        );
 
         let tasks = RoadmapDecomposer::decompose_active_roadmaps();
-        info!("Tareas descompuestas: {} tareas para 3 roadmaps", tasks.len());
+        info!(
+            "Tareas descompuestas: {} tareas para 3 roadmaps",
+            tasks.len()
+        );
 
         // Agrupar por roadmap
         let mut by_roadmap: HashMap<String, Vec<RoadmapTask>> = HashMap::new();
@@ -130,14 +138,22 @@ impl SubagentExecutorEngine {
         for handle in handles {
             match handle.await {
                 Ok(results) => {
-                        all_results.extend(results);
-                        log_progress!(GLOBAL_HUB.clone(), "executor_engine", "roadmap_completed", Some(100));
-                    },
-                    Err(e) => error!("Roadmap task panicked: {:?}", e),
+                    all_results.extend(results);
+                    log_progress!(
+                        GLOBAL_HUB.clone(),
+                        "executor_engine",
+                        "roadmap_completed",
+                        Some(100)
+                    );
+                }
+                Err(e) => error!("Roadmap task panicked: {:?}", e),
             }
         }
 
-        info!("✅ Ejecución completa: {} tareas procesadas", all_results.len());
+        info!(
+            "✅ Ejecución completa: {} tareas procesadas",
+            all_results.len()
+        );
         all_results
     }
 
@@ -173,7 +189,10 @@ impl SubagentExecutorEngine {
             }
 
             if ready.is_empty() && !still_pending.is_empty() {
-                warn!("Dependencias no resolvibles. Saltando {} tareas.", still_pending.len());
+                warn!(
+                    "Dependencias no resolvibles. Saltando {} tareas.",
+                    still_pending.len()
+                );
                 break;
             }
 
@@ -224,8 +243,16 @@ impl SubagentExecutorEngine {
         let start_instant = std::time::Instant::now();
         let roadmap_str = format!("{:?}", task.roadmap);
 
-        info!("▶ Ejecutando tarea {} [{:?}]: {}", task.id, task.roadmap, task.description);
-        log_progress!(GLOBAL_HUB.clone(), "executor_engine", &format!("task_{}", task.id), Some(0));
+        info!(
+            "▶ Ejecutando tarea {} [{:?}]: {}",
+            task.id, task.roadmap, task.description
+        );
+        log_progress!(
+            GLOBAL_HUB.clone(),
+            "executor_engine",
+            &format!("task_{}", task.id),
+            Some(0)
+        );
 
         // Registrar tarea enviada en state_inspector (Punto 5: orquestación/métricas)
         record_task_submitted();
@@ -236,17 +263,20 @@ impl SubagentExecutorEngine {
         // Registrar como Queued
         {
             let mut recs = records.write().await;
-            recs.insert(task.id.clone(), TaskExecutionRecord {
-                task_id: task.id.clone(),
-                roadmap: roadmap_str.clone(),
-                description: task.description.clone(),
-                assigned_agent: None,
-                status: TaskExecutionStatus::Queued,
-                code_execution_result: None,
-                started_at: Some(started_at.clone()),
-                completed_at: None,
-                duration_ms: None,
-            });
+            recs.insert(
+                task.id.clone(),
+                TaskExecutionRecord {
+                    task_id: task.id.clone(),
+                    roadmap: roadmap_str.clone(),
+                    description: task.description.clone(),
+                    assigned_agent: None,
+                    status: TaskExecutionStatus::Queued,
+                    code_execution_result: None,
+                    started_at: Some(started_at.clone()),
+                    completed_at: None,
+                    duration_ms: None,
+                },
+            );
         }
 
         // Seleccionar agente via TaskRouter (usando las API reales)
@@ -264,7 +294,10 @@ impl SubagentExecutorEngine {
             "Tarea {} → agente: {:?} (score: {:.2})",
             task.id,
             assigned_agent,
-            delegation_result.as_ref().map(|r| r.confidence_score).unwrap_or(0.0)
+            delegation_result
+                .as_ref()
+                .map(|r| r.confidence_score)
+                .unwrap_or(0.0)
         );
 
         // Marcar agente como ocupado (update_load → 1.0 = Busy)
@@ -273,7 +306,10 @@ impl SubagentExecutorEngine {
         }
 
         // Construir CodeExecutionRequest con mutación de registro de progreso
-        let agent_str = assigned_agent.as_deref().unwrap_or("unassigned").to_string();
+        let agent_str = assigned_agent
+            .as_deref()
+            .unwrap_or("unassigned")
+            .to_string();
 
         // Intentar abrir y modificar el archivo de tracking — si no existe, usar mutación sin-op
         let tracking_file = "rust-sidecar/src/roadmap_execution_config.json";
@@ -281,17 +317,15 @@ impl SubagentExecutorEngine {
             agent_id: agent_str.clone(),
             task_id: task.id.clone(),
             task_description: task.description.clone(),
-            mutations: vec![
-                CodeExecutionBridge::build_insert_mutation(
-                    tracking_file,
-                    "{}",
-                    &format!(
-                        r#"{{ "task_id": "{}", "agent": "{}", "roadmap": "{}", "ts": "{}" }}"#,
-                        task.id, agent_str, roadmap_str, started_at
-                    ),
-                    &format!("Roadmap tracking: task {}", task.id),
+            mutations: vec![CodeExecutionBridge::build_insert_mutation(
+                tracking_file,
+                "{}",
+                &format!(
+                    r#"{{ "task_id": "{}", "agent": "{}", "roadmap": "{}", "ts": "{}" }}"#,
+                    task.id, agent_str, roadmap_str, started_at
                 ),
-            ],
+                &format!("Roadmap tracking: task {}", task.id),
+            )],
             use_sandbox: true,
         };
 
@@ -337,10 +371,15 @@ impl SubagentExecutorEngine {
                 .mutations_failed
                 .first()
                 .and_then(|m| m.error_message.clone())
-                .unwrap_or_else(|| "Sin mutaciones exitosas (archivo de tracking no existe)".to_string());
+                .unwrap_or_else(|| {
+                    "Sin mutaciones exitosas (archivo de tracking no existe)".to_string()
+                });
             // Si la única razón de fallo es que el tracking file no existe, aún consideramos la tarea OK
             if reason.contains("File not found") || reason.contains("Old content does not match") {
-                info!("✅ Tarea {} completada (sin mutación de tracking — sandbox desactivado)", task.id);
+                info!(
+                    "✅ Tarea {} completada (sin mutación de tracking — sandbox desactivado)",
+                    task.id
+                );
                 TaskExecutionStatus::Completed
             } else {
                 warn!("❌ Tarea {} fallida: {}", task.id, reason);
@@ -384,7 +423,12 @@ impl SubagentExecutorEngine {
 
         // Si la tarea fue cancelada en mitad de ejecución, sobreescribir status
         if cancel_token.is_cancelled() {
-            log_progress!(GLOBAL_HUB.clone(), "executor_engine", &format!("task_{}_cancelled", task.id), Some(0));
+            log_progress!(
+                GLOBAL_HUB.clone(),
+                "executor_engine",
+                &format!("task_{}_cancelled", task.id),
+                Some(0)
+            );
         }
 
         final_record
@@ -394,12 +438,27 @@ impl SubagentExecutorEngine {
     pub async fn get_metrics(&self) -> ExecutorEngineMetrics {
         let records = self.execution_records.read().await;
         let total_tasks = records.len();
-        let completed = records.values().filter(|r| r.status == TaskExecutionStatus::Completed).count();
-        let failed = records.values().filter(|r| matches!(r.status, TaskExecutionStatus::Failed { .. })).count();
-        let queued = records.values().filter(|r| r.status == TaskExecutionStatus::Queued).count();
-        let commits = records.values().filter(|r| {
-            r.code_execution_result.as_ref().and_then(|e| e.git_commit_hash.as_ref()).is_some()
-        }).count();
+        let completed = records
+            .values()
+            .filter(|r| r.status == TaskExecutionStatus::Completed)
+            .count();
+        let failed = records
+            .values()
+            .filter(|r| matches!(r.status, TaskExecutionStatus::Failed { .. }))
+            .count();
+        let queued = records
+            .values()
+            .filter(|r| r.status == TaskExecutionStatus::Queued)
+            .count();
+        let commits = records
+            .values()
+            .filter(|r| {
+                r.code_execution_result
+                    .as_ref()
+                    .and_then(|e| e.git_commit_hash.as_ref())
+                    .is_some()
+            })
+            .count();
 
         let mut tasks_by_roadmap: HashMap<String, usize> = HashMap::new();
         for r in records.values() {
@@ -419,7 +478,12 @@ impl SubagentExecutorEngine {
 
     /// Obtener todos los registros
     pub async fn get_all_records(&self) -> Vec<TaskExecutionRecord> {
-        self.execution_records.read().await.values().cloned().collect()
+        self.execution_records
+            .read()
+            .await
+            .values()
+            .cloned()
+            .collect()
     }
 }
 
@@ -436,4 +500,3 @@ mod tests {
         assert_eq!(metrics.failed_tasks, 0);
     }
 }
-

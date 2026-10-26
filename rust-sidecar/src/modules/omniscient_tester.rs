@@ -131,7 +131,7 @@ impl CrossVerticalCoverageMatrix {
     
     fn recalculate_overall_coverage(&mut self) {
         let total_modules: usize = self.coverage_data.values().map(|v| v.modules.len()).sum();
-        let total_covered: usize = self.cover_data.values()
+        let total_covered: usize = self.coverage_data.values()
             .map(|v| v.modules.values().filter(|m| m.coverage_percentage >= 80.0).count())
             .sum();
         
@@ -702,7 +702,8 @@ impl OmniscientTester {
     /// Set baseline metric for regression detection
     pub async fn set_baseline(&self, metric_id: &str, domain: &str, metric_type: MetricType, value: f64, unit: &str) -> Result<()> {
         let mut detector = self.cross_domain_regression_detector.write().await;
-        detector.set_baseline(metric_id, domain, metric_type, value, unit)
+        detector.set_baseline(metric_id, domain, metric_type, value, unit);
+        Ok(())
     }
     
     /// Update current metric and check for regression
@@ -786,9 +787,9 @@ mod tests {
     async fn test_regression_detection() {
         let mut detector = CrossDomainRegressionDetector::new();
         
-        detector.set_baseline("latency", "blockchain", MetricType::Latency, 100.0, "ms").unwrap();
+        detector.set_baseline("latency", "blockchain", MetricType::Latency, 100.0, "ms");
         
-        detector.update_current("latency", 150.0).unwrap();
+        detector.update_current("latency", 150.0);
         
         let regressions = detector.get_regressions();
         assert_eq!(regressions.len(), 1);
@@ -809,7 +810,7 @@ mod tests {
             last_run: Utc::now(),
         };
         
-        optimizer.add_test_suite(suite).unwrap();
+        optimizer.add_test_suite(suite);
         let improvement = optimizer.optimize_suite("blockchain-tests", OptimizationType::Parallelization).unwrap();
         
         assert_eq!(improvement, -500);
