@@ -8,6 +8,7 @@
 ## ✅ Completado
 
 ### 1. Análisis de Dependencias
+
 - **Documento**: `docs/DEPENDENCY_ANALYSIS_42_SUBAGENTS_ANALYSIS_2026-10-24.md`
 - **Identificados 8 módulos core comunes**:
   - `common.rs` - Utilidades básicas (storage, validation, scoring)
@@ -20,6 +21,7 @@
   - `unified_knowledge_engine.rs` - Local + cloud knowledge fusion
 
 ### 2. Creación de rust-shared-modules
+
 - **Ubicación**: `rust-shared-modules/`
 - **Estructura**:
   ```
@@ -49,11 +51,13 @@
 - **Módulos**: Placeholders implementados para todos los 8 módulos core
 
 ### 3. Integración con rust-sidecar
+
 - **Cargo.toml**: Agregado `rust-shared-modules` como dependencia
 - **Estado**: ✅ Compila exitosamente (594 warnings, no errors)
 - **Nota**: Warnings son por imports no usados y código deprecated - no afectan funcionalidad
 
 ### 4. Integración con rust-autonomous-sidecar
+
 - **Cargo.toml**: Agregado `rust-shared-modules` como dependencia
 - **Estado**: ✅ Compila exitosamente
 - **Módulos descomentados**:
@@ -68,6 +72,7 @@
 ## 🔄 En Progreso
 
 ### Refactor de 42 Subagentes
+
 - **Descomentados**: 1 de 42 subagentes (predictions.rs con 7 agentes)
 - **Estado de compilación**: ✅
 - **Faltantes**: 41 subagentes aún comentados por dependencias complejas
@@ -77,6 +82,7 @@
 ## 📋 Próximos Pasos
 
 ### Fase 1.2: Migrar Módulos Core Completos
+
 1. Mover implementación completa de `common.rs` desde rust-sidecar ✅ (completado)
 2. Mover implementación completa de `intelligence_engine.rs` desde rust-sidecar
 3. Mover implementación completa de `crypto_envelope.rs` desde rust-sidecar
@@ -87,6 +93,7 @@
 8. Mover implementación completa de `unified_knowledge_engine.rs` desde rust-sidecar
 
 ### Fase 1.3: Descomentar Más Subagentes
+
 1. `investigation.rs` - Depende de web_search_client
 2. `code_generation_agent.rs` - Depende de ollama_client
 3. `testing.rs` - Dependencias mínimas
@@ -94,6 +101,7 @@
 5. Otros subagentes según complejidad de dependencias
 
 ### Fase 1.4: Integración con Agent Registry
+
 1. Integrar los 7 subagentes de predictions.rs con Agent Registry
 2. Verificar que API `/api/v1/autonomous/agents` retorna lista actualizada
 3. Probar ejecución de subagentes via `/api/v1/autonomous/execute`
@@ -102,14 +110,14 @@
 
 ## 📊 Métricas de Éxito
 
-| **Métrica** | **Objetivo** | **Actual** | **Estado** |
-|-------------|--------------|------------|------------|
-| rust-shared-modules compila | ✅ | ✅ | Completado |
-| rust-sidecar compila con shared-modules | ✅ | ✅ | Completado |
-| rust-autonomous-sidecar compila con shared-modules | ✅ | ✅ | Completado |
-| Subagentes descomentados | 42 | 1 (7 agentes) | 2.4% |
-| Subagentes que compilan | 42 | 7 | 16.7% |
-| Tests unitarios en shared-modules | >90% | 0% | Pendiente |
+| **Métrica**                                        | **Objetivo** | **Actual**    | **Estado** |
+| -------------------------------------------------- | ------------ | ------------- | ---------- |
+| rust-shared-modules compila                        | ✅           | ✅            | Completado |
+| rust-sidecar compila con shared-modules            | ✅           | ✅            | Completado |
+| rust-autonomous-sidecar compila con shared-modules | ✅           | ✅            | Completado |
+| Subagentes descomentados                           | 42           | 1 (7 agentes) | 2.4%       |
+| Subagentes que compilan                            | 42           | 7             | 16.7%      |
+| Tests unitarios en shared-modules                  | >90%         | 0%            | Pendiente  |
 
 ---
 

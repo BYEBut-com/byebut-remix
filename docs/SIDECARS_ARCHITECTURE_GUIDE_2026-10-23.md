@@ -12,14 +12,14 @@ El monolito original permanece fuera del arranque local general. El supervisor d
 
 ### Servicios Rust Separados (puertos del supervisor local)
 
-| Servicio | Puerto | Estado del código | Propósito |
-|----------|--------|-------------------|-----------|
-| rust-sidecar-core | 8080 | Health implementado; requiere `JWT_SECRET` para arrancar | Módulos core + DRP + ESG |
-| rust-media-sidecar | 8083 | Health implementado; generación/procesamiento responde 501 donde aún no está implementado | Neural Media Studio |
-| rust-autonomous-sidecar | 8084 | Health implementado; ejecución de agentes no integrada | Registro y enrutamiento de subagentes |
-| rust-prediction-sidecar | 8087 | Health implementado | Prediction Engine |
-| rust-game-dev-sidecar | 8090 | Health implementado | Integración con Unity, Unreal y Godot |
-| rust-sidecar original | No iniciado por el supervisor | Legado; no se inicia junto al core | Monolito anterior |
+| Servicio                | Puerto                        | Estado del código                                                                         | Propósito                             |
+| ----------------------- | ----------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
+| rust-sidecar-core       | 8080                          | Health implementado; requiere `JWT_SECRET` para arrancar                                  | Módulos core + DRP + ESG              |
+| rust-media-sidecar      | 8083                          | Health implementado; generación/procesamiento responde 501 donde aún no está implementado | Neural Media Studio                   |
+| rust-autonomous-sidecar | 8084                          | Health implementado; ejecución de agentes no integrada                                    | Registro y enrutamiento de subagentes |
+| rust-prediction-sidecar | 8087                          | Health implementado                                                                       | Prediction Engine                     |
+| rust-game-dev-sidecar   | 8090                          | Health implementado                                                                       | Integración con Unity, Unreal y Godot |
+| rust-sidecar original   | No iniciado por el supervisor | Legado; no se inicia junto al core                                                        | Monolito anterior                     |
 
 La tabla describe los puertos del supervisor local. El perfil `rust-sidecar-core-shadow` de Docker Compose mantiene su puerto de contenedor separado.
 
@@ -41,6 +41,7 @@ docker-compose down
 ```
 
 **Servicios Docker Compose**:
+
 - `db` - PostgreSQL (puerto 5432)
 - `redis` - Redis (puerto 6379)
 - `rust-media-sidecar` - Puerto 8083
@@ -62,6 +63,7 @@ powershell -ExecutionPolicy Bypass -File scripts/setup/start-local.ps1
 No ejecutes ambos supervisores a la vez: `start-local.ps1` puede iniciar el monolito legado en 8080, mientras que `start-all-sidecars.ps1` asigna ese puerto al core.
 
 **Script `start-all-sidecars.ps1`**:
+
 - Compila los cinco sidecars en serie mediante `cargo-serial.ps1`, respetando el mutex de Cargo en Windows.
 - Inicia los binarios antes de esperar readiness, para que los servicios arranquen en paralelo.
 - Valida que cada `/health` responda HTTP 200 con `status: healthy`; el core comprueba PostgreSQL, reporta el estado del `rust-media-sidecar` activo y devuelve HTTP 503 si PostgreSQL deja de responder.
@@ -196,6 +198,7 @@ curl -X POST http://localhost:8080/api/v1/subagents/execute \
 ### 1. Completar Predictive UX del IDE
 
 Tareas pendientes:
+
 - CodeAnalysisAgent hook en Monaco
 - Inline hints component
 - Smart hover decorations
@@ -205,6 +208,7 @@ Tareas pendientes:
 ### 2. Completar Loops de Aprendizaje del IDE
 
 Tareas pendientes:
+
 - MetaLearningEngine integration
 - User style learning hook
 - Pattern detection system
@@ -213,6 +217,7 @@ Tareas pendientes:
 ### 3. Diagnosticar 15 Fallos de Suite Next.js
 
 Ejecutar:
+
 ```bash
 cd landing-next
 npm test
@@ -221,6 +226,7 @@ npm test
 ### 4. Completar Paridad de Rutas del rust-sidecar-core
 
 Reactivar:
+
 - TickScheduler infrastructure
 - TickTask implementations (co2_tracker, drp_orchestrator)
 - fatigue_predictor
@@ -238,17 +244,20 @@ Aplicar parche para deshabilitar Self-Play Training durante startup.
 Los archivos en gris en VS Code son ignorados por git según `.gitignore`:
 
 **Archivos temporales y build**:
+
 - `target/` - Build artifacts de Rust
 - `node_modules/` - Dependencias de Node.js
 - `.next/` - Build de Next.js
 - `*.log` - Logs
 
 **Archivos sensibles**:
+
 - `.env` - Variables de entorno con secrets
 - `*.key`, `*.pem` - Certificados y llaves privadas
 - `secrets/` - Directorio de secrets
 
 **Archivos internos**:
+
 - `.nervio/` - Sistema nervio (desarrollo interno)
 - `.kiro/` - Kiro harness
 - `.agents/` - Configuración de agentes
@@ -274,6 +283,7 @@ Los archivos en gris en VS Code son ignorados por git según `.gitignore`:
 Para probar el IDE ahora mismo:
 
 1. **Levantar servicios mínimos**:
+
    ```bash
    # Terminal 1: Express Backend
    cd server
@@ -287,6 +297,7 @@ Para probar el IDE ahora mismo:
 2. **No levantar sidecars Rust aún** si no los necesitas para la funcionalidad específica que estás probando.
 
 3. **Para usar sidecars Rust**, ejecutar:
+
    ```bash
    powershell -ExecutionPolicy Bypass -File scripts/setup/start-all-sidecars.ps1
    ```

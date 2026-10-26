@@ -25,13 +25,13 @@
 
 ```
 scripts/legacy/diagnose-auth.cjs:4
-  postgres:r_g8QxQ.7V4E2cD@db.mkshoaosrtjhsxvwskxe.supabase.co
+  postgres:r_g8QxQ.7V4E2cD@db.bcnlkieshcjseyyqnrwx.supabase.co
 
 scripts/legacy/run-migration.cjs:10
-  postgres:r_g8QxQ.7V4E2cD@db.mkshoaosrtjhsxvwskxe.supabase.co
+  postgres:r_g8QxQ.7V4E2cD@db.bcnlkieshcjseyyqnrwx.supabase.co
 
 scripts/legacy/update-db-url.js:10
-  postgres:r_g8QxQ.7V4E2cD@db.mkshoaosrtjhsxvwskxe.supabase.co
+  postgres:r_g8QxQ.7V4E2cD@db.bcnlkieshcjseyyqnrwx.supabase.co
 
 scripts/migrations/apply_migrations.js:6
   password=r_g8QxQ.7V4E2cD
@@ -43,7 +43,7 @@ scripts/run-migration-pg.mjs:17
   postgres:cvBJLSICHB0Oowtj@db.bcnlkieshcjseyyqnrwx.supabase.co
 
 scripts/production-setup/configure-production-env.ts:17
-  postgres:5HmpA2HNxtVQb@db.mkshoaosrtjhsxvwskxe.supabase.co
+  postgres:5HmpA2HNxtVQb@db.bcnlkieshcjseyyqnrwx.supabase.co
 
 scripts/ejecutar-con-service-role.ps1:36
   postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co

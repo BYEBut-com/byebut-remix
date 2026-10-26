@@ -11,30 +11,32 @@
 ## 📊 Estado Actual (Fase 1 - MVP)
 
 ### ✅ Módulos CORE Implementados
+
 **5 Superpoderes + DRP + ESG + Nuclear IAEA + Infraestructura Core**
 
-| Módulo | Estado | Funcionalidad | Prioridad |
-|--------|--------|--------------|-----------|
-| intelligence_engine | ✅ FULL | NLP child safety (Superpoder 1) | CRÍTICA |
-| crypto_envelope | ✅ FULL | ZK envelope AES-256-GCM (Superpoder 2) | CRÍTICA |
-| co2_tracker | ⚠️ MVP | CO2 batch + Merkle ESG certificates (Superpoder 3) | CRÍTICA |
-| security_sentry | ✅ FULL | AtomicBool Kill-Switch + audit SHA-256 (Superpoder 4) | CRÍTICA |
-| energy_discovery_v2 | ✅ FULL | Análisis molecular + quantum simulation (Superpoder 5) | CRÍTICA |
-| blind_relay | ⚠️ MVP | E2E encrypted synchronization | CRÍTICA |
-| wellness_engine | ⚠️ MVP | Curfew + Habits + Fatigue | CRÍTICA |
-| xp_calculator | ✅ FULL | Gamification logic | ALTA |
-| auth | ✅ FULL | JWT authentication | CRÍTICA |
-| policy_validator | ✅ FULL | Compliance enforcement | ALTA |
-| drp_orchestrator | ⚠️ MVP | Disaster Recovery & Test Recovery | CRÍTICA |
-| esg_reporting_engine | ⚠️ MVP | GRI, SASB, TCFD, ESRS reporting | CRÍTICA |
-| nuclear_iaea (7 módulos) | ✅ FULL | IAEA data, scraper, climate, material science, security, water | MEDIA |
-| system_bridge | ✅ FULL | Inter-service communication | CRÍTICA |
-| logging_engine | ✅ FULL | Rotating file logs | ALTA |
-| service_bridge | ✅ FULL | HTTP client para inter-servicios | CRÍTICA |
+| Módulo                   | Estado  | Funcionalidad                                                  | Prioridad |
+| ------------------------ | ------- | -------------------------------------------------------------- | --------- |
+| intelligence_engine      | ✅ FULL | NLP child safety (Superpoder 1)                                | CRÍTICA   |
+| crypto_envelope          | ✅ FULL | ZK envelope AES-256-GCM (Superpoder 2)                         | CRÍTICA   |
+| co2_tracker              | ⚠️ MVP  | CO2 batch + Merkle ESG certificates (Superpoder 3)             | CRÍTICA   |
+| security_sentry          | ✅ FULL | AtomicBool Kill-Switch + audit SHA-256 (Superpoder 4)          | CRÍTICA   |
+| energy_discovery_v2      | ✅ FULL | Análisis molecular + quantum simulation (Superpoder 5)         | CRÍTICA   |
+| blind_relay              | ⚠️ MVP  | E2E encrypted synchronization                                  | CRÍTICA   |
+| wellness_engine          | ⚠️ MVP  | Curfew + Habits + Fatigue                                      | CRÍTICA   |
+| xp_calculator            | ✅ FULL | Gamification logic                                             | ALTA      |
+| auth                     | ✅ FULL | JWT authentication                                             | CRÍTICA   |
+| policy_validator         | ✅ FULL | Compliance enforcement                                         | ALTA      |
+| drp_orchestrator         | ⚠️ MVP  | Disaster Recovery & Test Recovery                              | CRÍTICA   |
+| esg_reporting_engine     | ⚠️ MVP  | GRI, SASB, TCFD, ESRS reporting                                | CRÍTICA   |
+| nuclear_iaea (7 módulos) | ✅ FULL | IAEA data, scraper, climate, material science, security, water | MEDIA     |
+| system_bridge            | ✅ FULL | Inter-service communication                                    | CRÍTICA   |
+| logging_engine           | ✅ FULL | Rotating file logs                                             | ALTA      |
+| service_bridge           | ✅ FULL | HTTP client para inter-servicios                               | CRÍTICA   |
 
 **Total**: 20 módulos CORE migrados
 
 ### Endpoints del candidato en sombra
+
 - `GET /health` - Liveness del proceso; las dependencias se informan por separado.
 - CO2 conserva las rutas live del monolito: `POST /api/v1/co2/calculate-savings`, `/validate-credit`, `/batch-process`; `GET /api/v1/co2/{organization_id}/esg-metrics` y `/report`. Las pruebas validan cálculo, batch/Merkle, métricas y reporte.
 - DRP `GET /api/v1/drp/status` es de solo lectura y devuelve el estado real del orquestador.
@@ -49,26 +51,32 @@
 Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. **Deben reactivarse en Fase 2**.
 
 ### 1. TickTask Implementations ❌
+
 **Ubicación**: `co2_tracker.rs`, `drp_orchestrator.rs`
 **Estado**: Comentadas con `// NOTE: TickTask implementation disabled for rust-sidecar-core MVP`
 
 #### 1.1 co2_tracker::TickTask
+
 ```rust
 // Archivo: src/modules/co2_tracker.rs (líneas 2378-2449)
 // Bloque completo comentado: impl TickTask for Co2Tracker
 ```
+
 **Funcionalidad perdida**:
+
 - Real-time event processing con budget constraint (50ms)
 - Batch processing con heurística (1ms per 100 events)
 - Integration con Unreal Engine Tick Groups Pattern
 - ESG batch processing deferrable
 
 **Impacto**:
+
 - CO2 tracking no respeta tick budget
 - Sin límite de procesamiento real-time
 - Potencial overflow de eventos
 
 **Plan de reactivación**:
+
 1. Implementar `tick_scheduler` module en rust-sidecar-core
 2. Definir `TickGroup::EsgMerkle { budget_ms: 50 }`
 3. Configurar `TickScheduler` en main.rs
@@ -76,27 +84,33 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 5. Tests de carga para verificar budget compliance
 
 **Dependencias**:
+
 - ⚠️ Necesita `tick_scheduler` module (no existe aún en rust-sidecar-core)
 - ⚠️ Necesita integración con `TickScheduler` en main.rs
 
 **Prioridad**: **ALTA** - Necesario para CO2 tracking real-time
 
 #### 1.2 drp_orchestrator::TickTask
+
 ```rust
 // Archivo: src/modules/drp_orchestrator.rs (líneas 666-705)
 // Bloque completo comentado: impl TickTask for DrpOrchestrator
 ```
+
 **Funcionalidad perdida**:
+
 - DRP health check con budget constraint (1ms)
 - Integration con Nervio group (must complete)
 - Cached health status monitoring
 
 **Impacto**:
+
 - DRP monitoring no respeta tick budget
 - Potencial interferencia con heartbeat
 - Sin garantía de respuesta en <1ms
 
 **Plan de reactivación**:
+
 1. Implementar `tick_scheduler` module en rust-sidecar-core
 2. Definir `TickGroup::Nervio { budget_ms: 1 }`
 3. Configurar `TickScheduler` en main.rs
@@ -104,6 +118,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 5. Tests de latencia para verificar <1ms response
 
 **Dependencias**:
+
 - ⚠️ Necesita `tick_scheduler` module (no existe aún en rust-sidecar-core)
 - ⚠️ Necesita integración con `TickScheduler` en main.rs
 
@@ -112,39 +127,46 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ---
 
 ### 2. fatigue_predictor ❌
+
 **Ubicación**: `wellness_engine.rs`
 **Estado**: Comentadas import y referencias
 
 #### 2.1 Import comentado
+
 ```rust
 // Archivo: src/modules/wellness_engine.rs (línea 15)
 // use crate::modules::fatigue_predictor::{FatiguePrediction, FatiguePredictor, UsageSample};
 ```
 
 #### 2.2 Campo comentado en struct
+
 ```rust
 // Archivo: src/modules/wellness_engine.rs (línea 220)
 // fatigue_predictor: Arc<RwLock<FatiguePredictor>>,
 ```
 
 #### 2.3 Método comentado
+
 ```rust
 // Archivo: src/modules/wellness_engine.rs (líneas 425-440)
 // pub fn predict_fatigue(&self, _samples: Vec<UsageSample>, daily_limit_minutes: u32) -> Result<FatiguePrediction>
 ```
 
 **Funcionalidad perdida**:
+
 - Fatigue prediction basado en usage samples
 - ARIMA-based time series forecasting
 - Auto-recovery mechanisms
 - Adaptive threshold calculation
 
 **Impacto**:
+
 - Wellness engine sin fatigue prediction
 - Sin análisis de patrones de uso
 - Sin detección temprana de fatiga digital
 
 **Plan de reactivación**:
+
 1. Copiar `fatigue_predictor.rs` desde rust-sidecar original
 2. Re-habilitar import en wellness_engine.rs
 3. Re-habilitar campo `fatigue_predictor` en `WellnessEngine` struct
@@ -152,6 +174,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 5. Tests de integración con wellness engine
 
 **Dependencias**:
+
 - ⚠️ Necesita archivo `fatigue_predictor.rs` (no migrado a rust-sidecar-core)
 - ⚠️ Necesita dependencias de ARIMA (stats, time series)
 
@@ -160,39 +183,46 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ---
 
 ### 3. Swarm Integration ❌
+
 **Ubicación**: `blind_relay.rs`
 **Estado**: Comentadas referencias a SwarmOrchestrator
 
 #### 3.1 Campo comentado en struct
+
 ```rust
 // Archivo: src/modules/blind_relay.rs (línea 89)
 // swarm_orchestrator: Option<Arc<crate::swarm::SwarmOrchestrator>>,
 ```
 
 #### 3.2 Método comentado
+
 ```rust
 // Archivo: src/modules/blind_relay.rs (líneas 109-112)
 // pub fn set_swarm_orchestrator(&mut self, orchestrator: Arc<crate::swarm::SwarmOrchestrator>)
 ```
 
 #### 3.3 Lógica de telemetry comentada
+
 ```rust
 // Archivo: src/modules/blind_relay.rs (líneas 163-178)
 // Notify SwarmOrchestrator asynchronously (Zero-Knowledge Envelope metadata)
 ```
 
 **Funcionalidad perdida**:
+
 - Zero-Knowledge envelope telemetry
 - Swarm notification on relay events
 - Cross-agent event propagation
 - Swarm mesh integration
 
 **Impacto**:
+
 - Blind relay sin telemetry a Swarm Orchestrator
 - Sin propagación de eventos a Swarm Mesh
 - Sin integración con agentes Swarm (CurfewAgent, Co2Agent, SecurityAgent, RelayAgent)
 
 **Plan de reactivación**:
+
 1. Migrar `swarm` module completo desde rust-sidecar original
 2. Implementar `SwarmOrchestrator` en rust-sidecar-core
 3. Re-habilitar campo `swarm_orchestrator` en `BlindRelayState`
@@ -201,6 +231,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 6. Tests de integración con Swarm Orchestrator
 
 **Dependencias**:
+
 - ⚠️ Necesita módulo `swarm` completo (migración grande)
 - ⚠️ Necesita `SwarmOrchestrator` implementation
 - ⚠️ Necesita integración con agent system
@@ -210,10 +241,12 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ---
 
 ### 4. Full API Handlers ❌
+
 **Ubicación**: `main.rs`
 **Estado**: Endpoints simplificados que retornan status MVP
 
 #### 4.1 blind_relay endpoints
+
 ```rust
 // Simplificado (MVP):
 .route("/api/v1/blind-relay/status", web::get().to(|| async {
@@ -229,6 +262,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ```
 
 #### 4.2 wellness_engine endpoints
+
 ```rust
 // Simplificado (MVP):
 .route("/api/v1/wellness/curfew/status", web::get().to(|| async {
@@ -244,6 +278,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ```
 
 #### 4.3 co2_tracker endpoints
+
 ```rust
 // Simplificado (MVP):
 .route("/api/v1/co2/track", web::post().to(|| async {
@@ -259,6 +294,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ```
 
 #### 4.4 drp_orchestrator endpoints
+
 ```rust
 // Simplificado (MVP):
 .route("/api/v1/drp/status", web::get().to(|| async {
@@ -280,6 +316,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ```
 
 #### 4.5 esg_reporting_engine endpoints
+
 ```rust
 // Simplificado (MVP):
 .route("/api/v1/esg/report", web::post().to(|| async {
@@ -308,6 +345,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ```
 
 **Funcionalidad perdida**:
+
 - Blind relay sync con WebSocket
 - Curfew activation/desactivation real
 - CO2 tracking con cálculos reales
@@ -316,11 +354,13 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 - ESG reports con datos reales
 
 **Impacto**:
+
 - Endpoints retornan mocks de status
 - Sin funcionalidad real de negocio
 - Solo health checks funcionales
 
 **Plan de reactivación**:
+
 1. Implementar handlers completos en cada módulo
 2. Reemplazar endpoints MVP con handlers reales
 3. Tests de integración endpoint por endpoint
@@ -328,6 +368,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 5. Documentar API con OpenAPI/Swagger
 
 **Dependencias**:
+
 - ⚠️ Handlers en modules (algunos no migrados)
 - ⚠️ WebSocket integration (blind_relay)
 - ⚠️ Database pool initialization (co2_tracker, drp, esg)
@@ -339,9 +380,11 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ## 🗺️ Roadmap de Reactivación (Fase 2)
 
 ### Etapa 1: Infraestructura de TickScheduler (Semana 1)
+
 **Objetivo**: Implementar base para TickTask en rust-sidecar-core
 
 #### Tareas:
+
 1. ✅ Crear `src/tick_scheduler.rs` basado en rust-sidecar original
 2. ✅ Definir `TickGroup`, `TickResult`, `TickTask` traits
 3. ✅ Implementar `TickScheduler` con budget management
@@ -349,6 +392,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 5. ✅ Tests unitarios de tick scheduler
 
 **Archivos a crear/modificar**:
+
 - `src/tick_scheduler.rs` (nuevo)
 - `src/lib.rs` (agregar pub mod tick_scheduler)
 - `src/main.rs` (integrar TickScheduler initialization)
@@ -358,9 +402,11 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ---
 
 ### Etapa 2: Reactivar TickTask Implementations (Semana 2)
+
 **Objetivo**: Reactivar real-time processing con budget constraints
 
 #### Tareas:
+
 1. ✅ Reactivar `co2_tracker::TickTask` (descomentar bloques)
 2. ✅ Reactivar `drp_orchestrator::TickTask` (descomentar bloques)
 3. ✅ Configurar TickGroups en TickScheduler
@@ -368,6 +414,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 5. ✅ Metrics de tick execution time
 
 **Archivos a modificar**:
+
 - `src/modules/co2_tracker.rs` (descomentar líneas 2378-2449)
 - `src/modules/drp_orchestrator.rs` (descomentar líneas 666-705)
 - `src/main.rs` (configurar TickScheduler con estos tasks)
@@ -375,6 +422,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 **Estimación**: 2-3 días
 
 **Verificación**:
+
 - CO2 tracking respeta 50ms budget
 - DRP health check respeta 1ms budget
 - No overflow de eventos
@@ -382,9 +430,11 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ---
 
 ### Etapa 3: Reactivar fatigue_predictor (Semana 3)
+
 **Objetivo**: Restaurar fatiga prediction en wellness engine
 
 #### Tareas:
+
 1. ✅ Copiar `fatigue_predictor.rs` desde rust-sidecar original
 2. ✅ Agregar a `src/modules/mod.rs`
 3. ✅ Reactivar import en `wellness_engine.rs`
@@ -393,6 +443,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 6. ✅ Tests de integración wellness + fatigue
 
 **Archivos a crear/modificar**:
+
 - `src/modules/fatigue_predictor.rs` (nuevo, copiado desde rust-sidecar)
 - `src/modules/mod.rs` (agregar pub mod fatigue_predictor)
 - `src/modules/wellness_engine.rs` (descomentar referencias)
@@ -400,6 +451,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 **Estimación**: 2 días
 
 **Verificación**:
+
 - Fatigue prediction genera thresholds válidos
 - Integration con wellness engine funciona
 - ARIMA models convergen
@@ -407,9 +459,11 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ---
 
 ### Etapa 4: Reactivar Full API Handlers (Semana 4)
+
 **Objetivo**: Reemplazar endpoints MVP con handlers reales
 
 #### Tareas:
+
 1. ✅ Implementar `blind_relay::sync_handler` y `status_handler`
 2. ✅ Implementar `wellness_engine::curfew_status` y `activate_curfew`
 3. ✅ Implementar `co2_tracker::track_emission` y `get_certificate`
@@ -419,6 +473,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 7. ✅ Tests de integración endpoint por endpoint
 
 **Archivos a modificar**:
+
 - `src/modules/blind_relay.rs` (implementar handlers)
 - `src/modules/wellness_engine.rs` (implementar handlers)
 - `src/modules/co2_tracker.rs` (implementar handlers)
@@ -429,6 +484,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 **Estimación**: 4-5 días
 
 **Verificación**:
+
 - Todos los endpoints retornan datos reales
 - Validación de payloads funciona
 - Database operations correctas
@@ -437,11 +493,13 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ---
 
 ### Etapa 5: Swarm Integration (Semana 5 - Opcional)
+
 **Objetivo**: Integrar Swarm Orchestrator con blind relay
 
 **Nota**: Esta etapa es opcional y puede hacerse después si Swarm se mantiene en rust-sidecar original o se migra a rust-autonomous-sidecar.
 
 #### Tareas:
+
 1. ✅ Evaluar: ¿Swarm va a rust-sidecar-core o rust-autonomous-sidecar?
 2. ✅ Si rust-sidecar-core: migrar módulo `swarm` completo
 3. ✅ Reactivar `swarm_orchestrator` en `blind_relay.rs`
@@ -449,12 +507,14 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 5. ✅ Tests de integración Swarm + Blind Relay
 
 **Archivos a crear/modificar**:
+
 - `src/swarm/` (módulo completo si se migra)
 - `src/modules/blind_relay.rs` (descomentar Swarm references)
 
 **Estimación**: 5-7 días (migración grande)
 
 **Decisión**:
+
 - **Opción A**: Swarm en rust-sidecar-core → Requiere migración completa
 - **Opción B**: Swarm en rust-autonomous-sidecar → Blind relay llama vía Service Bridge
 - **Opción C**: Swarm permanece en rust-sidecar original → No migrar ahora
@@ -466,15 +526,18 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 ## 📈 Resumen de Prioridades
 
 ### CRÍTICO (Debes hacer sí o sí)
+
 1. ✅ **TickScheduler** - Infraestructura base
 2. ✅ **TickTask co2_tracker** - CO2 tracking real-time
 3. ✅ **TickTask drp_orchestrator** - DRP monitoring <1ms
 4. ✅ **Full API Handlers** - Funcionalidad real de negocio
 
 ### ALTA (Importante pero no bloqueante)
+
 5. ✅ **fatigue_predictor** - Wellness completo
 
 ### BAJA/Opcional (Puede postponerse)
+
 6. ⏸️ **Swarm Integration** - Evaluar si va a rust-autonomous-sidecar
 
 ---
@@ -495,6 +558,7 @@ rust-sidecar-core candidato (8090; instancia Core existente en 8080)
 ## ✅ Checklist de Reactivación
 
 ### Fase 2.1: TickScheduler
+
 - [ ] Crear `src/tick_scheduler.rs`
 - [ ] Definir traits `TickGroup`, `TickResult`, `TickTask`
 - [ ] Implementar `TickScheduler`
@@ -502,6 +566,7 @@ rust-sidecar-core candidato (8090; instancia Core existente en 8080)
 - [ ] Tests unitarios
 
 ### Fase 2.2: TickTask
+
 - [ ] Reactivar `co2_tracker::TickTask`
 - [ ] Reactivar `drp_orchestrator::TickTask`
 - [ ] Configurar en TickScheduler
@@ -509,12 +574,14 @@ rust-sidecar-core candidato (8090; instancia Core existente en 8080)
 - [ ] Metrics de execution time
 
 ### Fase 2.3: fatigue_predictor
+
 - [ ] Copiar `fatigue_predictor.rs`
 - [ ] Agregar a `mod.rs`
 - [ ] Reactivar en `wellness_engine.rs`
 - [ ] Tests de integración
 
 ### Fase 2.4: Full API Handlers
+
 - [ ] Implementar blind_relay handlers
 - [ ] Implementar wellness_engine handlers
 - [ ] Implementar co2_tracker handlers
@@ -524,6 +591,7 @@ rust-sidecar-core candidato (8090; instancia Core existente en 8080)
 - [ ] Tests de integración
 
 ### Fase 2.5: Swarm Integration (Opcional)
+
 - [ ] Decidir ubicación de Swarm
 - [ ] Migrar si es necesario
 - [ ] Reactivar en blind_relay
@@ -534,6 +602,7 @@ rust-sidecar-core candidato (8090; instancia Core existente en 8080)
 ## 📝 Notas Técnicas
 
 ### Variables de Entorno Requeridas
+
 ```bash
 # rust-sidecar-core candidato (sombra; el monolito conserva 8080)
 RUST_SIDECAR_CORE_PORT=8090
@@ -550,6 +619,7 @@ RUST_MEDIA_SIDECAR_URL=http://localhost:8083
 ```
 
 ### Comandos de Build
+
 ```bash
 # Development
 cd rust-sidecar-core
@@ -563,6 +633,7 @@ cargo build --release
 ```
 
 ### Docker Compose en sombra
+
 ```bash
 # Media se ejecuta en el stack normal en 8083; generación/procesamiento no implementado responde 501.
 docker compose up -d rust-media-sidecar
@@ -573,10 +644,12 @@ docker compose --profile rust-split-shadow ps rust-sidecar-core-shadow
 docker compose --profile rust-split-shadow logs rust-sidecar-core-shadow
 docker compose --profile rust-split-shadow stop rust-sidecar-core-shadow
 ```
+
 Requiere `DATABASE_URL` y `JWT_SECRET` en el `.env` local. El perfil deja apagado el Core candidato durante los arranques habituales de Compose.
 `docker compose config --quiet` valida la configuración, pero el build de imágenes queda pendiente cuando no hay daemon Docker disponible.
 
 ### Health Check Verification
+
 ```bash
 curl http://localhost:8090/health
 # Debe retornar:
@@ -614,6 +687,7 @@ curl http://localhost:8090/health
 ## 📞 Contacto
 
 Para dudas sobre este roadmap, consultar:
+
 - Documentación principal: `AGENTS.md`
 - Service Mesh Pattern: `docs/SERVICE_MESH_COMMUNICATION_PATTERN_2026-10-22.md`
 - Roadmap Blockchain: `docs/ROADMAP_BLOCKCHAIN_2026-10-14.md`

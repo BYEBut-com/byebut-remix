@@ -6,6 +6,7 @@
 ## Problema del Rust Sidecar Original
 
 **Síntomas**:
+
 - Timeout HTTP en todos los endpoints (incluyendo `/health`)
 - Startup muy lento (> 30 segundos)
 - 42 subagentes registrados
@@ -14,6 +15,7 @@
 - Governor middleware causando delays
 
 **Parches aplicados** (NO resolvieron el problema):
+
 1. ✅ Deshabilitar Self-Play Training (variable `ENABLE_SELF_PLAY_TRAINING=false`)
 2. ✅ Deshabilitar TechRadar Worker (variable `ENABLE_TECH_RADAR_WORKER=false`)
 3. ✅ Deshabilitar Governor middleware
@@ -30,6 +32,7 @@
 **Propósito**: Neural Media Studio (generación de imágenes y videos)
 
 **Módulos**:
+
 - `/api/v1/media/templates` - Brand templates
 - `/api/v1/media/generate-image` - Generación de imágenes
 - `/api/v1/media/generate-video` - Generación de videos
@@ -40,6 +43,7 @@
 - `/api/v1/media/export-multi-platform` - Export multi-plataforma
 
 **Ventajas**:
+
 - Startup rápido (< 1 segundo)
 - Sin subagentes
 - Sin Self-Play Training
@@ -55,6 +59,7 @@
 **Propósito**: Biological Healing & Biomimetic Simulation
 
 **Módulos a migrar**:
+
 - `src/modules/biological/` - 10 submódulos
   - Mitochondrial Health
   - Octopus Intelligence
@@ -68,6 +73,7 @@
   - Historical Metrics
 
 **Endpoints propuestos**:
+
 - `/api/v1/biological/mitochondrial/health`
 - `/api/v1/biological/mitochondrial/checkpoint`
 - `/api/v1/biological/mitochondrial/apoptosis`
@@ -81,6 +87,7 @@
 **Variable de entorno**: `RUST_BIOLOGICAL_SIDECAR_URL=http://localhost:8082`
 
 **Beneficios**:
+
 - Startup rápido (< 2 segundos)
 - Solo módulos biológicos
 - Aislamiento de modelos complejos
@@ -93,11 +100,13 @@
 **Propósito**: Energy Discovery & Quantum Simulation
 
 **Módulos a migrar**:
+
 - `src/modules/energy_discovery_v2.rs`
 - `src/modules/post_quantum_lattice.rs`
 - `src/modules/multiverse_router.rs`
 
 **Endpoints propuestos**:
+
 - `/api/v1/energy/analyze-molecular`
 - `/api/v1/energy/simulate-physics`
 - `/api/v1/energy/code-to-energy`
@@ -109,6 +118,7 @@
 **Variable de entorno**: `RUST_ENERGY_SIDECAR_URL=http://localhost:8083`
 
 **Beneficios**:
+
 - Startup rápido (< 2 segundos)
 - Simulaciones de física pesadas aisladas
 - Quantum speculation engine separado
@@ -121,6 +131,7 @@
 **Propósito**: Autonomous Development & Subagent Orchestrator
 
 **Módulos a migrar**:
+
 - `src/autonomous/subagents/` - 42 subagentes
 - `src/modules/executor.rs` - SevenStepExecutor
 - `src/modules/extraordinary_orchestrator.rs`
@@ -128,6 +139,7 @@
 - `src/modules/code_generator_offline/`
 
 **Endpoints propuestos**:
+
 - `/api/v1/autonomous/auto-discover`
 - `/api/v1/autonomous/technical-debt`
 - `/api/v1/autonomous/full-stack-create`
@@ -139,6 +151,7 @@
 **Variable de entorno**: `RUST_AUTONOMOUS_SIDECAR_URL=http://localhost:8084`
 
 **Beneficios**:
+
 - Startup rápido (< 3 segundos)
 - 42 subagentes inicializados en background (lazy loading)
 - Orquestador separado
@@ -151,12 +164,14 @@
 **Propósito**: Prediction Engine & Learning por Dominio
 
 **Módulos a migrar**:
+
 - `src/modules/prediction_engine.rs`
 - `src/modules/domain_prediction_engines.rs`
 - `src/modules/learning_engine.rs`
 - `src/modules/timing_predictor.rs`
 
 **Endpoints propuestos**:
+
 - `/api/v1/predictions/analyze`
 - `/api/v1/predictions/apply`
 - `/api/v1/predictions/engines`
@@ -169,6 +184,7 @@
 **Variable de entorno**: `RUST_PREDICTION_SIDECAR_URL=http://localhost:8085`
 
 **Beneficios**:
+
 - Startup rápido (< 2 segundos)
 - Learning engine separado
 - Feedback loop aislado
@@ -181,11 +197,13 @@
 **Propósito**: ByeBut Chain L1 (Proof-of-Impact)
 
 **Módulos a migrar**:
+
 - `src/modules/blockchain/`
 - `src/modules/co2_tracker.rs`
 - `src/modules/layer2_token_engine.rs` (deprecated but needed for transition)
 
 **Endpoints propuestos**:
+
 - `/api/v1/blockchain/health`
 - `/api/v1/blockchain/chain-id`
 - `/api/v1/blockchain/network-stats`
@@ -198,6 +216,7 @@
 **Variable de entorno**: `RUST_BLOCKCHAIN_SIDECAR_URL=http://localhost:8086`
 
 **Beneficios**:
+
 - Startup rápido (< 2 segundos)
 - Blockchain operations separadas
 - P2P network inicializado en background
@@ -210,11 +229,13 @@
 **Propósito**: Knowledge Synthesizer & Hybrid RAG
 
 **Módulos a migrar**:
+
 - `src/api/knowledge_synthesizer.rs`
 - `src/modules/hybrid_rag.rs`
 - `src/modules/unified_knowledge_engine.rs`
 
 **Endpoints propuestos**:
+
 - `/api/v1/knowledge/synthesize`
 - `/api/v1/knowledge/query`
 - `/api/v1/knowledge/ingest`
@@ -223,6 +244,7 @@
 **Variable de entorno**: `RUST_KNOWLEDGE_SIDECAR_URL=http://localhost:8087`
 
 **Beneficios**:
+
 - Startup rápido (< 2 segundos)
 - LocalKnowledgeBase inicializado correctamente
 - Hybrid RAG separado
@@ -235,6 +257,7 @@
 **Propósito**: Servicios core restantes (SWARM, Relay, DRP, ESG, Landing)
 
 **Módulos que permanecen**:
+
 - `src/swarm/` - Swarm Orchestrator
 - `src/relay/` - Relay Agent
 - `src/modules/drp_orchestrator.rs` - DRP & ESG
@@ -248,6 +271,7 @@
   - `energy_discovery_v2.rs` (solo si no separado)
 
 **Endpoints que permanecen**:
+
 - `/api/v1/swarm/*`
 - `/api/v1/relay/*`
 - `/api/v1/drp/*`
@@ -259,6 +283,7 @@
 **Variable de entorno**: `RUST_SIDECAR_URL=http://localhost:8080`
 
 **Beneficios**:
+
 - Startup rápido (< 5 segundos)
 - Solo servicios core
 - Sin 42 subagentes
@@ -269,16 +294,16 @@
 
 ## Resumen de Puertos
 
-| Servicio | Puerto | Estado | Startup |
-|----------|--------|--------|---------|
-| rust-media-sidecar | 8081 | ✅ Funcional | < 1s |
-| rust-biological-sidecar | 8082 | ❌ No implementado | < 2s |
-| rust-energy-sidecar | 8083 | ❌ No implementado | < 2s |
-| rust-autonomous-sidecar | 8084 | ❌ No implementado | < 3s |
-| rust-prediction-sidecar | 8085 | ❌ No implementado | < 2s |
-| rust-blockchain-sidecar | 8086 | ❌ No implementado | < 2s |
-| rust-knowledge-sidecar | 8087 | ❌ No implementado | < 2s |
-| rust-sidecar-core | 8080 | ❌ Timeout | < 5s |
+| Servicio                | Puerto | Estado             | Startup |
+| ----------------------- | ------ | ------------------ | ------- |
+| rust-media-sidecar      | 8081   | ✅ Funcional       | < 1s    |
+| rust-biological-sidecar | 8082   | ❌ No implementado | < 2s    |
+| rust-energy-sidecar     | 8083   | ❌ No implementado | < 2s    |
+| rust-autonomous-sidecar | 8084   | ❌ No implementado | < 3s    |
+| rust-prediction-sidecar | 8085   | ❌ No implementado | < 2s    |
+| rust-blockchain-sidecar | 8086   | ❌ No implementado | < 2s    |
+| rust-knowledge-sidecar  | 8087   | ❌ No implementado | < 2s    |
+| rust-sidecar-core       | 8080   | ❌ Timeout         | < 5s    |
 
 ## Configuración de Variables de Entorno
 
@@ -328,22 +353,26 @@ RUST_KNOWLEDGE_SIDECAR_URL=http://localhost:8087
 ## Próximos Pasos
 
 ### Prioridad 1: rust-sidecar-core (8080)
+
 - Separar módulos pesados (Biological, Energy, Autonomous, Prediction, Blockchain, Knowledge)
 - Mantener solo servicios core (SWARM, Relay, DRP, ESG, Landing, 5 Superpoderes)
 - Implementar lazy loading para subagentes (si alguno queda)
 - Verificar que arranque en < 5 segundos
 
 ### Prioridad 2: rust-biological-sidecar (8082)
+
 - Migrar 10 submódulos biológicos
 - Implementar endpoints correspondientes
 - Integrar con Express
 
 ### Prioridad 3: rust-autonomous-sidecar (8084)
+
 - Migrar 42 subagentes
 - Implementar lazy loading para subagentes
 - Migrar SevenStepExecutor
 
 ### Prioridad 4: Otros servicios
+
 - Implementar en orden de prioridad según necesidades del negocio
 
 ## Conclusión

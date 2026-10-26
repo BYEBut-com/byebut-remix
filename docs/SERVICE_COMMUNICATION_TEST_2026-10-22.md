@@ -1,4 +1,5 @@
 # Prueba de Comunicación Inter-Servicios
+
 **Fecha**: 2026-10-22
 **Propósito**: Verificar comunicación entre rust-sidecar-core (8080) y rust-media-sidecar (8081) via Service Bridge
 
@@ -9,6 +10,7 @@
 ### 1. Servicios Arrancados Exitosamente
 
 #### rust-media-sidecar (8081)
+
 ```
 ✅ Estado: Healthy
 ✅ Puerto: 8081
@@ -18,6 +20,7 @@
 ```
 
 #### rust-sidecar-core (8080)
+
 ```
 ✅ Estado: Healthy
 ✅ Puerto: 8080
@@ -32,11 +35,13 @@
 ### 2. Health Check Exitoso
 
 #### rust-sidecar-core (8080)
+
 ```bash
 curl http://localhost:8080/health
 ```
 
 **Response**:
+
 ```json
 {
   "status": "healthy",
@@ -57,11 +62,13 @@ curl http://localhost:8080/health
 **✅ VERIFICACIÓN EXITOSA**: rust-sidecar-core detecta rust-media-sidecar como dependencia saludable via Service Bridge.
 
 #### rust-media-sidecar (8081)
+
 ```bash
 curl http://localhost:8081/health
 ```
 
 **Response**:
+
 ```json
 {
   "status": "healthy",
@@ -76,11 +83,13 @@ curl http://localhost:8081/health
 ### 3. Endpoints MVP Funcionales
 
 #### DRP Orchestrator Status (MVP)
+
 ```bash
 curl http://localhost:8080/api/v1/drp/status
 ```
 
 **Response**:
+
 ```json
 {
   "message": "DRP orchestrator operational (MVP)",
@@ -95,13 +104,16 @@ curl http://localhost:8080/api/v1/drp/status
 ## 🎯 Conclusiones
 
 ### ✅ Servicio Bridge Funciona Correctamente
+
 1. **Registry**: Service Registry detecta rust-media-sidecar como enabled
 2. **Health Check**: rust-sidecar-core llama a rust-media-sidecar vía HTTP GET
 3. **Response**: rust-media-sidecar responde con formato esperado
 4. **Integration**: No hay errores de comunicación entre servicios
 
 ### ✅ No Hay Disrupción de Simplificaciones
+
 Las simplificaciones temporales (TickTask, fatigue_predictor, Swarm, full handlers) **NO afectan** al Service Bridge:
+
 - Service Bridge usa `reqwest::Client` (HTTP estándar)
 - Health check es endpoint simple GET `/health`
 - No depende de TickScheduler
@@ -110,6 +122,7 @@ Las simplificaciones temporales (TickTask, fatigue_predictor, Swarm, full handle
 - No depende de full API handlers
 
 ### ✅ Configuración de Entorno Funciona
+
 - `.env` creado en rust-sidecar-core
 - JWT_SECRET configurado
 - DATABASE_URL configurado (en degraded mode por error de locale PostgreSQL)
@@ -121,6 +134,7 @@ Las simplificaciones temporales (TickTask, fatigue_predictor, Swarm, full handle
 ## 📝 Variables de Entorno Configuradas
 
 ### rust-sidecar-core/.env
+
 ```bash
 JWT_SECRET=test-secret-for-development-mvp-only
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/byebut
@@ -133,6 +147,7 @@ RUST_MEDIA_SIDECAR_URL=http://localhost:8081
 ```
 
 ### rust-sidecar-core/.env.example
+
 Creado con documentación completa de todas las variables de entorno necesarias.
 
 ---
@@ -140,17 +155,21 @@ Creado con documentación completa de todas las variables de entorno necesarias.
 ## ⚠️ Observaciones y Recomendaciones
 
 ### 1. PostgreSQL Locale Error
+
 **Error**: `Postgres returned a non-UTF-8 string for its error message. This is most likely due to an error that occurred during authentication and the default lc_messages locale is not binary-compatible with UTF-8.`
 
 **Impacto**: Bajo - rust-sidecar-core arranca en degraded mode con lazy connection pool
 
 **Recomendación**: Configurar PostgreSQL con locale UTF-8:
+
 ```sql
 ALTER DATABASE byebut SET lc_messages TO 'en_US.UTF-8';
 ```
 
 ### 2. Warnings de Compilación
+
 **Warnings**:
+
 - `static_mut_refs` en logging_engine (preexistente)
 - Functions no usadas `localhost_only`, `is_loopback_peer` (preexistentes)
 
@@ -159,6 +178,7 @@ ALTER DATABASE byebut SET lc_messages TO 'en_US.UTF-8';
 **Recomendación**: Mantener por ahora, limpiar en Fase 2 si es necesario
 
 ### 3. unused import en rust-media-sidecar
+
 **Warning**: `unused import: std::sync::Arc`
 
 **Impacto**: Ninguno

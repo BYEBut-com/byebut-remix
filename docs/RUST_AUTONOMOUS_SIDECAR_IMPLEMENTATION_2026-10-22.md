@@ -1,4 +1,5 @@
 # rust-autonomous-sidecar (8084) - Implementación Report
+
 **Fecha**: 2026-10-22
 **Estado**: Registry HTTP disponible; ejecución de subagentes no integrada
 **Propósito**: Servicio Rust que expone 41 nombres de agentes registrados; no ejecuta esos agentes todavía
@@ -8,6 +9,7 @@
 ## ✅ Estado Actual (Fase 1 MVP)
 
 ### Estructura Creada
+
 ```
 rust-autonomous-sidecar/
 ├── Cargo.toml
@@ -25,6 +27,7 @@ rust-autonomous-sidecar/
 ```
 
 ### Servicios Activos
+
 - ✅ **Health Check**: `GET /health` - Retorna status del servicio
 - ✅ **List Agents**: `GET /api/v1/autonomous/agents` - Lista 41 nombres del registry; no implica implementaciones ejecutables
 - ⚠️ **Execute Agent**: `POST /api/v1/autonomous/execute` - Devuelve `501 Not Implemented`
@@ -33,6 +36,7 @@ rust-autonomous-sidecar/
 ### Pruebas Exitosas
 
 #### 1. Compilación
+
 ```bash
 cargo check
 ✅ Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.99s
@@ -40,11 +44,13 @@ cargo check
 ```
 
 #### 2. Health Check
+
 ```bash
 curl http://localhost:8084/health
 ```
 
 **Response**:
+
 ```json
 {
   "status": "healthy",
@@ -56,11 +62,13 @@ curl http://localhost:8084/health
 ```
 
 #### 3. List Agents
+
 ```bash
 curl http://localhost:8084/api/v1/autonomous/agents
 ```
 
 **Response**:
+
 ```json
 {
   "agents": [
@@ -115,15 +123,18 @@ curl http://localhost:8084/api/v1/autonomous/agents
 ## ⚠️ Simplificaciones Temporales (Fase 1 MVP)
 
 ### 1. Subagents No Integrados
+
 **Estado**: Archivos copiados pero mod.rs comentado
 
 **Razón**: Los 33 archivos .rs de subagents tienen dependencias del monolito rust-sidecar:
+
 - `crate::modules::*` - Módulos CORE que están en rust-sidecar-core
 - `crate::autonomous::*` - Módulos de autonomous que dependen de otros subagents
 - `crate::llm_integration::*` - LLM integration que está en rust-sidecar
 - `super::{Subagent, SubagentResult, Task}` - Traits base que están en rust-sidecar
 
 **Archivos copiados** (33 archivos):
+
 - agent_evolution.rs
 - agent_mesh.rs
 - agent_registry.rs
@@ -163,14 +174,17 @@ curl http://localhost:8084/api/v1/autonomous/agents
 - task_router.rs
 
 **Impacto**:
+
 - Subagents listados en `/api/v1/autonomous/agents` pero no funcionales
 - Endpoint `/api/v1/autonomous/execute` retorna respuesta MVP
 - Sin funcionalidad real de los 41 nombres anunciados en el registry
 
 ### 2. Execute Agent Endpoint (MVP)
+
 **Estado**: Simula ejecución de agente
 
 **Response actual**:
+
 ```json
 {
   "status": "completed",
@@ -183,6 +197,7 @@ curl http://localhost:8084/api/v1/autonomous/agents
 ```
 
 **Impacto**:
+
 - No ejecución real de subagentes
 - Sin integración con rust-sidecar-core
 - Sin acceso a módulos CORE
@@ -192,15 +207,19 @@ curl http://localhost:8084/api/v1/autonomous/agents
 ## 🗺️ Roadmap de Reactivación (Fase 2)
 
 ### Etapa 1: Resolver Dependencias (Semana 1-2)
+
 **Objetivo**: Desacoplar subagents del monolito rust-sidecar
 
 #### Opción A: Reutilizar rust-sidecar-core como dependencia
+
 **Ventajas**:
+
 - Módulos CORE ya están en rust-sidecar-core
 - Service Bridge permite comunicación
 - Arquitectura limpia
 
 **Pasos**:
+
 1. Agregar rust-sidecar-core como dependencia en Cargo.toml
 2. Cambiar imports de `crate::modules::*` a `rust_sidecar_core::modules::*`
 3. Re-habilitar subagents uno por uno probando compilación
@@ -209,11 +228,14 @@ curl http://localhost:8084/api/v1/autonomous/agents
 **Estimación**: 5-7 días
 
 #### Opción B: Copiar módulos necesarios a rust-autonomous-sidecar
+
 **Ventajas**:
+
 - Autonomía completa
 - Sin dependencias externas
 
 **Pasos**:
+
 1. Identificar módulos mínimos necesarios para subagents
 2. Copiar desde rust-sidecar/rust-sidecar/src/modules/
 3. Adaptar imports
@@ -224,29 +246,27 @@ curl http://localhost:8084/api/v1/autonomous/agents
 **Recomendación**: **Opción A** - Reutilizar rust-sidecar-core para mantener cohesión
 
 ### Etapa 2: Integrar Subagents Core (Semana 3-4)
+
 **Objetivo**: Integrar los subagentes más críticos primero
 
 #### Prioridad de Subagentes
+
 **CRÍTICO** (usados por muchos otros):
+
 1. CodeGenerationAgent - Generación de código
 2. CodeQualityAgent - Validación de calidad
 3. TestExecutionAgent - Ejecución de tests
 4. SecurityAgent - Security checks
 
-**ALTA** (usados por workflows específicos):
-5. AutoDiscoveryAgent - Auto discovery de código
-6. DebtTrackerAgent - Tracking de deuda técnica
-7. CICDPredictionAgent - Predicciones CI/CD
-8. PredictionsAgent - Predicciones generales
+**ALTA** (usados por workflows específicos): 5. AutoDiscoveryAgent - Auto discovery de código 6. DebtTrackerAgent - Tracking de deuda técnica 7. CICDPredictionAgent - Predicciones CI/CD 8. PredictionsAgent - Predicciones generales
 
-**MEDIA** (usados por visualización):
-9. DataVizAgent - Data visualization
-10. InsightsAgent - Insights de desarrollo
+**MEDIA** (usados por visualización): 9. DataVizAgent - Data visualization 10. InsightsAgent - Insights de desarrollo
 
 **BAJA** (usados en casos específicos):
 11-41. Resto de nombres del registry, aún no integrados
 
 #### Pasos por subagent:
+
 1. Descomentar en mod.rs
 2. Resolver imports (usar rust-sidecar-core)
 3. Resolver dependencias internas
@@ -257,9 +277,11 @@ curl http://localhost:8084/api/v1/autonomous/agents
 **Estimación**: 2-3 días por subagent (prioritarios), 1 día por subagent (resto)
 
 ### Etapa 3: Implementar Task Router y Orchestration (Semana 5)
+
 **Objetivo**: Implementar orquestación de múltiples subagentes
 
 #### Tareas:
+
 1. Re-habilitar task_router.rs
 2. Implementar executor_engine.rs
 3. Crear workflow para ejecutar múltiples subagentes
@@ -269,9 +291,11 @@ curl http://localhost:8084/api/v1/autonomous/agents
 **Estimación**: 5 días
 
 ### Etapa 4: Performance Monitoring (Semana 6)
+
 **Objetivo**: Monitorear performance de subagentes
 
 #### Tareas:
+
 1. Re-habilitar performance_monitor.rs
 2. Implementar métricas de ejecución
 3. Dashboard de métricas
@@ -285,19 +309,23 @@ curl http://localhost:8084/api/v1/autonomous/agents
 ## 📈 Resumen de Prioridades
 
 ### CRÍTICO (Debes hacer sí o sí)
+
 1. ✅ Resolver dependencias (Opción A o B)
 2. ✅ Integrar subagentes core (CodeGeneration, CodeQuality, TestExecution, Security)
 3. ✅ Implementar execute agent real
 
 ### ALTA (Importante pero no bloqueante)
+
 4. ✅ Integrar subagents alta prioridad (AutoDiscovery, DebtTracker, CICDPrediction, Predictions)
 5. ✅ Implementar Task Router y Orchestration
 
 ### MEDIA (Opcional)
+
 6. ⏸️ Integrar subagents media (DataViz, Insights)
 7. ⏸️ Performance Monitoring
 
 ### BAJA (Postergar)
+
 8. ⏸️ Integrar resto de subagents
 9. ⏸️ Advanced features (Agent Mesh, Agent Evolution, etc.)
 
@@ -337,6 +365,7 @@ rust-autonomous-sidecar (8084)
 ## 📝 Notas Técnicas
 
 ### Variables de Entorno Configuradas
+
 ```bash
 HOST=127.0.0.1
 RUST_AUTONOMOUS_SIDECAR_PORT=8084
@@ -346,6 +375,7 @@ RUST_MEDIA_SIDECAR_URL=http://localhost:8010
 ```
 
 ### Comandos de Build
+
 ```bash
 # Development
 cd rust-autonomous-sidecar
@@ -359,6 +389,7 @@ cargo build --release
 ```
 
 ### Próximos Servicios a Implementar
+
 1. ✅ rust-sidecar-core (8080) - COMPLETADO
 2. ✅ rust-autonomous-sidecar (8084) - FASE 1 MVP COMPLETADO
 3. ⏳ rust-prediction-sidecar (8085) - PRÓXIMO

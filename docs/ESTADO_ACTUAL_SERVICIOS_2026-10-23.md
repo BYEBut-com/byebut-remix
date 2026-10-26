@@ -7,13 +7,13 @@
 
 ## 📊 Servicios Activos
 
-| Servicio | Puerto | PID | Estado | Respuesta /health |
-|----------|--------|-----|--------|-------------------|
-| rust-sidecar-core | 8080 | 15156 | ✅ Activo | healthy |
-| rust-autonomous-sidecar | 8084 | 11800 | ⚠️ Activo pero no responde | Timeout |
-| rust-media-sidecar | 8083 | - | ❌ Inactivo | - |
-| rust-prediction-sidecar | 8087 | - | ❌ Inactivo | - |
-| rust-sidecar original | - | - | ❌ No corriendo | - |
+| Servicio                | Puerto | PID   | Estado                     | Respuesta /health |
+| ----------------------- | ------ | ----- | -------------------------- | ----------------- |
+| rust-sidecar-core       | 8080   | 15156 | ✅ Activo                  | healthy           |
+| rust-autonomous-sidecar | 8084   | 11800 | ⚠️ Activo pero no responde | Timeout           |
+| rust-media-sidecar      | 8083   | -     | ❌ Inactivo                | -                 |
+| rust-prediction-sidecar | 8087   | -     | ❌ Inactivo                | -                 |
+| rust-sidecar original   | -      | -     | ❌ No corriendo            | -                 |
 
 ---
 
@@ -24,6 +24,7 @@
 El proceso corriendo en el puerto 8080 es `rust-sidecar-core.exe`, NO el monolito original `byebut-sidecar.exe`.
 
 **Respuesta de /health**:
+
 ```json
 {
   "status": "healthy",
@@ -46,6 +47,7 @@ El proceso corriendo en el puerto 8080 es `rust-sidecar-core.exe`, NO el monolit
 ### 2. Puerto 8084 - rust-autonomous-sidecar
 
 El proceso está corriendo pero no responde a `/health`. Posibles causas:
+
 - El health check endpoint no está implementado
 - El servicio está en modo de inicialización
 - Hay un problema de configuración
@@ -194,6 +196,7 @@ Luego abrir `http://localhost:3000/ide` en el navegador.
 ### Prioridad 2: Completar Predictive UX del IDE
 
 Tareas pendientes:
+
 - CodeAnalysisAgent hook en Monaco
 - Inline hints component
 - Smart hover decorations
@@ -203,6 +206,7 @@ Tareas pendientes:
 ### Prioridad 3: Completar Loops de Aprendizaje del IDE
 
 Tareas pendientes:
+
 - MetaLearningEngine integration
 - User style learning hook
 - Pattern detection system
@@ -218,6 +222,7 @@ npm test
 ### Prioridad 5: Completar Paridad de Rutas del rust-sidecar-core
 
 Reactivar:
+
 - TickScheduler infrastructure
 - TickTask implementations (co2_tracker, drp_orchestrator)
 - fatigue_predictor

@@ -1,9 +1,10 @@
 # SPARK — Smart Performance & Auto-Recovery Kit
+
 ## Documento de Arquitectura y Patentes (2026-10-26)
 
 **Innovación #2**: SPARK — Segunda Prioridad Estratégica  
 **Estado**: LIVE Alpha en `rust-shared-modules/src/spark/` y `rust-prediction-sidecar` (puerto 8087)  
-**Clasificación**: CONFIDENTIAL — BYEBUT TRADE SECRET & PATENT PENDING  
+**Clasificación**: CONFIDENTIAL — BYEBUT TRADE SECRET & PATENT PENDING
 
 ---
 
@@ -32,11 +33,13 @@ SPARK resuelve los cuellos de botella de latencia, consumo excesivo de memoria y
 ```
 
 ### 2.1 `leak_detector.rs` (Detección de Fugas en Tiempo Real)
+
 - Monitorea RSS, memoria virtual y conteo de threads mediante `sysinfo`.
 - Calcula la velocidad de crecimiento en MB/min (`growth_rate_mb_per_min`).
 - Clasifica el nivel de fuga: `Normal`, `Warning` (> 5 MB/min), `Critical` (> 25 MB/min).
 
 ### 2.2 `predictive_allocation.rs` (Pronóstico Predictivo de OOM)
+
 - Proyecta el tiempo restante hasta el límite operativo (`time_to_exhaustion_sec`).
 - Asigna un nivel de riesgo: `Low`, `Medium`, `High`, `Critical`.
 - Recomienda y ejecuta acciones automáticas de mitigación:
@@ -46,12 +49,14 @@ SPARK resuelve los cuellos de botella de latencia, consumo excesivo de memoria y
   - `GracefulWorkerDrain`
 
 ### 2.3 `pattern_optimizer.rs` (Optimizador Basado en Patrones)
+
 - Analiza código fuente detectando patrones de rendimiento ineficientes:
   - Operaciones de I/O síncrono en contextos asíncronos (`fs::read`, `std::fs`, `readFileSync`).
   - Clones redundantes de estructuras pesadas (`.clone()`, `Arc::clone`).
   - Iteraciones ineficientes y asignaciones en loops críticos.
 
 ### 2.4 `auto_recovery.rs` (Sistema de Autorecuperación)
+
 - Implementa una máquina de estados finitos `CircuitBreaker` (`Closed`, `HalfOpen`, `Open`).
 - Registra fallas y latencias por servicio.
 - Si la tasa de fallas excede el umbral, abre el circuito e inicia degradación elegante o reinicio suave.
@@ -61,10 +66,12 @@ SPARK resuelve los cuellos de botella de latencia, consumo excesivo de memoria y
 ## 3. Endpoints REST Activos
 
 ### Prediction Sidecar (Puerto 8087)
+
 - `POST /api/v1/predictions/spark/analyze`: Ejecuta análisis de rendimiento y heap de los procesos activos.
 - `GET /api/v1/predictions/spark/health`: Retorna el estado del Circuit Breaker y la salud global.
 
 ### Express Backend Proxy (Puerto 3002)
+
 - Rutas mapeadas en `server/routes/prediction-learning.ts`:
   - `POST /api/v1/predictions/spark/analyze`
   - `GET /api/v1/predictions/spark/health`

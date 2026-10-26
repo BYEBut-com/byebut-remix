@@ -27,22 +27,23 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
 
 - **`SUPABASE_URL`** - Supabase project URL
   - Format: `https://your-project.supabase.co`
-  - Current: `https://mkshoaosrtjhsxvwskxe.supabase.co`
+  - Current: `https://bcnlkieshcjseyyqnrwx.supabase.co`
 
 - **`SUPABASE_ANON_KEY`** - Supabase anonymous key
   - Get from: Supabase dashboard → Settings → API
-  - Current: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`
+  - Current: [Get from Supabase dashboard]
 
 - **`SUPABASE_SERVICE_ROLE_KEY`** - Supabase service role key
   - Get from: Supabase dashboard → Settings → API
   - **WARNING**: This key bypasses RLS - keep secret!
+  - Current: [Get from Supabase dashboard]
 
 - **`DATABASE_URL`** - PostgreSQL connection string
   - Format: `postgresql://user:password@host:port/database`
-  - Current: `postgresql://postgres:5HmpA2HNxtVQb@db.mkshoaosrtjhsxvwskxe.supabase.co:5432/postgres`
+  - Current: `postgresql://postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres`
 
 - **`SUPABASE_DB_PASSWORD`** - Database password
-  - Current: `5HmpA2HNxtVQb`
+  - Current: `NWf8dq9KB:P_znN`
 
 ### Authentication
 
@@ -111,10 +112,10 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
 
 # Add these first (required for basic CI/CD):
 RAILWAY_TOKEN=6a73442b-a523-43f8-9078-613bab031403
-SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
-SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2ODkwODUsImV4cCI6MjEwMDI2NTA4NX0.i4qrHpZOLailDlOT94dgSSXct2HRQ5JNlqy8Ar-7UKQ
-SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDY4OTA4NSwiZXhwIjoyMTAwMjY1MDg1fQ.SDHo14GRiDBiSqsg_6VuIkccE9nZY2TT4ig3Xc_QF0A
-DATABASE_URL=postgresql://postgres:5HmpA2HNxtVQb@db.mkshoaosrtjhsxvwskxe.supabase.co:5432/postgres
+SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
+SUPABASE_ANON_KEY=[Get from Supabase dashboard → Settings → API]
+SUPABASE_SERVICE_ROLE_KEY=[Get from Supabase dashboard → Settings → API]
+DATABASE_URL=postgresql://postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres
 JWT_SECRET=02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66
 E2E_TEST_EMAIL=e2e-test-user@byebut-test.com
 E2E_TEST_PASSWORD=TestPassword123!
@@ -174,8 +175,6 @@ Check GitHub Actions tab to see if workflows pass.
 
 ### ✅ Already Configured (in Railway)
 
-- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-- `DATABASE_URL`
 - Mercado Pago credentials
 - Redis Upstash credentials
 - `RAILWAY_TOKEN` (available for GitHub configuration)
@@ -183,8 +182,10 @@ Check GitHub Actions tab to see if workflows pass.
 ### ❌ Need to Add to GitHub
 
 - `RAILWAY_TOKEN` = `6a73442b-a523-43f8-9078-613bab031403`
-- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (valores disponibles)
-- `DATABASE_URL` (valor disponible)
+- `SUPABASE_URL` = `https://bcnlkieshcjseyyqnrwx.supabase.co`
+- `SUPABASE_ANON_KEY` = [Get from Supabase dashboard]
+- `SUPABASE_SERVICE_ROLE_KEY` = [Get from Supabase dashboard]
+- `DATABASE_URL` = `postgresql://postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres`
 - `JWT_SECRET` = `02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66`
 - `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`
 - `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (opcional, si usas Vercel)

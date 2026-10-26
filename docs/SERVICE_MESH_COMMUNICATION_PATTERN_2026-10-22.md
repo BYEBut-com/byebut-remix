@@ -14,11 +14,13 @@ Los microservicios de Rust deben poder comunicarse entre sí de forma cohesiva. 
 ## Service Bridge - Inter-Service Communication Layer
 
 ### Ubicación
+
 `rust-sidecar/src/services/service_bridge.rs`
 
 ### Componentes
 
 #### 1. Service Registry
+
 Registro centralizado de todos los microservicios disponibles.
 
 ```rust
@@ -28,23 +30,26 @@ pub struct ServiceRegistry {
 ```
 
 **Funciones**:
+
 - `get_service(name)` - Obtener configuración de un servicio
 - `get_enabled_services()` - Obtener solo servicios habilitados
 - `get_service_url(name)` - Obtener URL de un servicio habilitado
 
 **Servicios registrados**:
-| Servicio | Puerto | Estado |
-|----------|--------|--------|
-| rust-sidecar-core | 8080 | enabled |
-| rust-media-sidecar | 8081 | enabled |
-| rust-biological-sidecar | 8082 | disabled (no implementado) |
-| rust-energy-sidecar | 8083 | disabled (no implementado) |
-| rust-autonomous-sidecar | 8084 | disabled (no implementado) |
-| rust-prediction-sidecar | 8085 | disabled (no implementado) |
-| rust-blockchain-sidecar | 8086 | disabled (no implementado) |
-| rust-knowledge-sidecar | 8087 | disabled (no implementado) |
+
+| Servicio                | Puerto | Estado                     |
+| ----------------------- | ------ | -------------------------- |
+| rust-sidecar-core       | 8080   | enabled                    |
+| rust-media-sidecar      | 8081   | enabled                    |
+| rust-biological-sidecar | 8082   | disabled (no implementado) |
+| rust-energy-sidecar     | 8083   | disabled (no implementado) |
+| rust-autonomous-sidecar | 8084   | disabled (no implementado) |
+| rust-prediction-sidecar | 8085   | disabled (no implementado) |
+| rust-blockchain-sidecar | 8086   | disabled (no implementado) |
+| rust-knowledge-sidecar  | 8087   | disabled (no implementado) |
 
 #### 2. Service Bridge
+
 Cliente para comunicación inter-servicios.
 
 ```rust
@@ -55,6 +60,7 @@ pub struct ServiceBridge {
 ```
 
 **Funciones**:
+
 - `call_service<T, R>(service_name, endpoint, payload)` - Llamar a un endpoint de otro servicio
 - `health_check(service_name)` - Obtener health check de un servicio
 - `is_service_available(service_name)` - Verificar si un servicio está disponible
@@ -208,54 +214,66 @@ async fn health_with_dependencies(
 ## Patrones de Comunicación
 
 ### 1. Synchronous Request-Response
+
 El servicio A llama al servicio B y espera la respuesta.
 
 **Uso**: Cuando se necesita el resultado inmediatamente.
 
 **Ventajas**:
+
 - Simple de implementar
 - Consistencia fuerte
 
 **Desventajas**:
+
 - Acoplamiento temporal
 - Latencia acumulada
 
 ### 2. Asynchronous Fire-and-Forget
+
 El servicio A llama al servicio B y no espera respuesta.
 
 **Uso**: Para tareas background, logging, analytics.
 
 **Ventajas**:
+
 - Baja latencia
 - Decoupling temporal
 
 **Desventajas**:
+
 - Sin confirmación de entrega
 - Difícil de depurar
 
 ### 3. Fallback Pattern
+
 El servicio A intenta llamar al servicio B, si falla usa un fallback local.
 
 **Uso**: Cuando el servicio dependiente es opcional.
 
 **Ventajas**:
+
 - Resiliencia
 - No bloquea funcionalidad
 
 **Desventajas**:
+
 - Complejidad adicional
 - Posible degradación de calidad
 
 ### 4. Circuit Breaker Pattern
+
 El servicio A monitorea los fallos del servicio B y deja de intentar si hay muchos fallos consecutivos.
 
 **Uso**: Para evitar cascading failures.
 
 **Ventajas**:
+
 - Previene overload
 - Recovery rápido
 
 **Desventajas**:
+
 - Complejidad de configuración
 - Requiere tuning
 
@@ -282,6 +300,7 @@ RUST_BIOLOGICAL_SIDECAR_URL=http://localhost:8082
 **Archivo**: `rust-media-sidecar/src/service_bridge_example.rs`
 
 **Endpoints de ejemplo**:
+
 - `POST /api/v1/orchestrate-media` - Orquestar tarea en rust-autonomous-sidecar
 - `GET /health/with-dependencies` - Health check con verificación de dependencias
 
@@ -319,7 +338,7 @@ fn test_service_registry() {
 #[tokio::test]
 async fn test_service_bridge_call() {
     let bridge = ServiceBridge::new();
-    
+
     // Llamar a servicio (si está corriendo)
     match bridge.call_service::<(), _>(
         "rust-media-sidecar",

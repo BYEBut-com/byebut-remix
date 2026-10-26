@@ -52,11 +52,11 @@ ByeBut ahora soporta **dLocal** como procesador de pagos para Uruguay y Latinoam
 2. Navega a **Settings > Integration**
 3. Copia las siguientes credenciales:
 
-| Variable            | Descripción                            | Dónde encontrarla                   |
-| ------------------- | -------------------------------------- | ------------------------------------ |
-| `DLOCAL_X_LOGIN`    | API Login                              | Dashboard > Settings > Integration   |
-| `DLOCAL_TRANS_KEY`  | Transaction Key                        | Dashboard > Settings > Integration   |
-| `DLOCAL_SECRET_KEY` | Secret Key (para HMAC-SHA256)         | Dashboard > Settings > Integration   |
+| Variable            | Descripción                   | Dónde encontrarla                  |
+| ------------------- | ----------------------------- | ---------------------------------- |
+| `DLOCAL_X_LOGIN`    | API Login                     | Dashboard > Settings > Integration |
+| `DLOCAL_TRANS_KEY`  | Transaction Key               | Dashboard > Settings > Integration |
+| `DLOCAL_SECRET_KEY` | Secret Key (para HMAC-SHA256) | Dashboard > Settings > Integration |
 
 ### Paso 3: Configurar entorno (Sandbox)
 
@@ -113,15 +113,15 @@ Usuario → Frontend → POST /api/v1/dlocal/checkout
 
 ### 2. Estados de Pago
 
-| Estado dLocal | Estado ByeBut | Descripción            |
-| ------------- | ------------- | ---------------------- |
-| `PAID`        | `APPROVED`    | Pago aprobado          |
-| `APPROVED`    | `APPROVED`    | Pago aprobado          |
-| `PENDING`     | `PENDING`     | Pago pendiente         |
-| `REJECTED`    | `REJECTED`    | Pago rechazado         |
-| `CANCELLED`   | `CANCELLED`   | Pago cancelado         |
-| `REFUNDED`    | `REFUNDED`    | Pago reembolsado       |
-| `EXPIRED`     | `EXPIRED`     | Pago expirado          |
+| Estado dLocal | Estado ByeBut | Descripción      |
+| ------------- | ------------- | ---------------- |
+| `PAID`        | `APPROVED`    | Pago aprobado    |
+| `APPROVED`    | `APPROVED`    | Pago aprobado    |
+| `PENDING`     | `PENDING`     | Pago pendiente   |
+| `REJECTED`    | `REJECTED`    | Pago rechazado   |
+| `CANCELLED`   | `CANCELLED`   | Pago cancelado   |
+| `REFUNDED`    | `REFUNDED`    | Pago reembolsado |
+| `EXPIRED`     | `EXPIRED`     | Pago expirado    |
 
 ## Pruebas en Sandbox
 
@@ -200,16 +200,16 @@ DLOCAL_SECRET_KEY=produccion_secret_key
 
 ## Comparación con Mercado Pago
 
-| Feature             | dLocal           | Mercado Pago      |
-| ------------------- | ---------------- | ----------------- |
-| País soportado      | Uruguay (sede)    | Uruguay (cross-border) |
-| Tarjetas locales    | OCA, Lider        | Visa, Mastercard   |
-| Efectivo            | Abitab, Redpagos  | No                |
-| Suscripciones       | Sí                | Sí                |
-| Checkout redirect   | Sí                | Sí                |
-| Webhooks            | HMAC-SHA256       | HMAC-SHA256       |
-| Integración backend | ✅ Completa       | ✅ Completa        |
-| Integración frontend| ✅ Completa       | ✅ Completa        |
+| Feature              | dLocal           | Mercado Pago           |
+| -------------------- | ---------------- | ---------------------- |
+| País soportado       | Uruguay (sede)   | Uruguay (cross-border) |
+| Tarjetas locales     | OCA, Lider       | Visa, Mastercard       |
+| Efectivo             | Abitab, Redpagos | No                     |
+| Suscripciones        | Sí               | Sí                     |
+| Checkout redirect    | Sí               | Sí                     |
+| Webhooks             | HMAC-SHA256      | HMAC-SHA256            |
+| Integración backend  | ✅ Completa      | ✅ Completa            |
+| Integración frontend | ✅ Completa      | ✅ Completa            |
 
 ## Proveedores Múltiples
 

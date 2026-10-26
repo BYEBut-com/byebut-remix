@@ -3,7 +3,7 @@
 **Fecha**: 2026-10-26  
 **Versión**: 1.0.0-alpha  
 **Estado**: LIVE en `rust-shared-modules/src/diana/` + `rust-prediction-sidecar` (puerto 8087) + Express `/api/v1/predictions/diana/*`  
-**Referencia de Innovación**: `docs/INNOVATION_PREDICTIONS_2026-10-26.md` (Innovación #1 — Prioridad Máxima 🔥🔥🔥🔥🔥)  
+**Referencia de Innovación**: `docs/INNOVATION_PREDICTIONS_2026-10-26.md` (Innovación #1 — Prioridad Máxima 🔥🔥🔥🔥🔥)
 
 ---
 
@@ -12,10 +12,12 @@
 **DIANA** (Debt Intelligence & Automated Remediation Assistant) es el primer sistema soberano de inteligencia de código y auto-remediación autónoma de deuda técnica integrado de forma nativa en el ecosistema ByeBut.
 
 Resuelve el problema crítico diagnosticado el 2026-10-26:
+
 - **516 archivos** con marcadores de deuda técnica (`TODO`, `FIXME`, `HACK`, `BUG`, `XXX`, `DEPRECATED`).
 - **Anti-patrones de ejecución**: invocaciones inseguras a `.unwrap()`, sync I/O en rutas asíncronas (`readFileSync`), evasión de tipos (`any`) y excepciones genéricas en agentes de dispositivo.
 
 ### Impacto Medido y Verificado
+
 - **Detección semántica multilingüe**: Rust, TypeScript/JavaScript, Python y SQL.
 - **Clasificación contextual**: Severidad (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) y Categoría (`Security`, `CrashRisk`, `Performance`, `Maintainability`, `Architecture`).
 - **Puntuación de valor de negocio**: Ponderación por criticidad de módulo (Finanzas/Billing 2.2x, Seguridad/Auth 2.0x, Rust Core 1.6x, API 1.4x, UI 1.1x).
@@ -77,11 +79,11 @@ Resuelve el problema crítico diagnosticado el 2026-10-26:
 
 La API de DIANA está disponible en `rust-prediction-sidecar` (puerto 8087) y a través del proxy Express en `/api/v1/predictions/diana/*`:
 
-| Endpoint | Método | Descripción |
-|---|---|---|
-| `/api/v1/predictions/diana/scan` | `POST` | Ejecuta escaneo completo de directorio o fragmento de código |
-| `/api/v1/predictions/diana/remediate` | `POST` | Genera parche de auto-remediación con unified diff |
-| `/api/v1/predictions/diana/metrics` | `GET` | Retorna métricas globales de deuda técnica, índice y horas en riesgo |
+| Endpoint                              | Método | Descripción                                                          |
+| ------------------------------------- | ------ | -------------------------------------------------------------------- |
+| `/api/v1/predictions/diana/scan`      | `POST` | Ejecuta escaneo completo de directorio o fragmento de código         |
+| `/api/v1/predictions/diana/remediate` | `POST` | Genera parche de auto-remediación con unified diff                   |
+| `/api/v1/predictions/diana/metrics`   | `GET`  | Retorna métricas globales de deuda técnica, índice y horas en riesgo |
 
 ---
 
@@ -98,6 +100,7 @@ DIANA incluye 3 Claims patentables según la especificación de innovación del 
 ## 5. Pruebas Unitarias Verificadas
 
 En `rust-shared-modules`:
+
 - `diana::scanner::tests::detects_todo_and_fixme_in_rust` ✅
 - `diana::scanner::tests::detects_unwrap_anti_pattern` ✅
 - `diana::scanner::tests::detects_js_sync_io_and_any` ✅

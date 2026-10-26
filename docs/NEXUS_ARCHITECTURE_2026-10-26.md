@@ -1,9 +1,10 @@
 # NEXUS — Autonomous Agent Mesh Network
+
 ## Documento de Arquitectura y Patentes (2026-10-26)
 
 **Innovación #4**: NEXUS — Cuarta Prioridad Estratégica  
 **Estado**: LIVE Alpha en `rust-shared-modules/src/nexus/` y `rust-prediction-sidecar` (puerto 8087)  
-**Clasificación**: CONFIDENTIAL — BYEBUT TRADE SECRET & PATENT PENDING  
+**Clasificación**: CONFIDENTIAL — BYEBUT TRADE SECRET & PATENT PENDING
 
 ---
 
@@ -37,23 +38,28 @@ ByeBut orquesta más de 42 subagentes autónomos (Curfew, CO2, Security, Relay, 
 ```
 
 ### 2.1 `agent_mesh.rs` (Malla Descentralizada P2P)
+
 - Registro y catálogo de capacidades (`co2_audit`, `merkle_cert`, `zk_proof`, `curfew`, etc.).
 - Enrutamiento directo entre nodos sin punto único de fallo.
 
 ### 2.2 `load_balancer.rs` (Balanceo Dinámico)
+
 - Asigna tareas evaluando la carga actual de CPU ($100 - \text{load}$) y la latencia ponderada ($1000 / (\text{latencia} + 10)$).
 - Recomienda rebalanceo cuando la disparidad entre el nodo más cargado y la media excede el 35%.
 
 ### 2.3 `deadlock_resolver.rs` (Detección y Ruptura de Deadlocks)
+
 - Construye un Grafo de Esperas (Wait-For Graph - WFG).
 - Ejecuta detección de ciclos mediante DFS y pila de recursión.
 - Ante ciclos circulares, selecciona a la víctima con menor prioridad y aborta con backoff exponencial.
 
 ### 2.4 `crdt_state.rs` (Estado Replicado Sin Conflictos)
+
 - Implementa `LWWRegister<T>` (Last-Write-Wins con desempate determinista por Node ID).
 - Implementa `PNCounter` (Contador de incremento/decremento distribuido con preservación aditiva).
 
 ### 2.5 `auto_healing.rs` (Auto-Recuperación de Nodos)
+
 - Vigila los latidos cardíacos (heartbeats).
 - Si un agente se atrasa > 15s pasa a `Degraded`. Si supera 2x el timeout pasa a `Offline` y transfiere sus tareas a un standby.
 
@@ -62,10 +68,12 @@ ByeBut orquesta más de 42 subagentes autónomos (Curfew, CO2, Security, Relay, 
 ## 3. Endpoints REST Activos
 
 ### Prediction Sidecar (Puerto 8087)
+
 - `POST /api/v1/predictions/nexus/route`: Enrutamiento óptimo de tareas según capacidad y estado del agente.
 - `GET /api/v1/predictions/nexus/mesh`: Auditoría integral de la malla, estados CRDT y deadlocks resueltos.
 
 ### Express Backend Proxy (Puerto 3002)
+
 - Mapeado en `server/routes/prediction-learning.ts`:
   - `POST /api/v1/predictions/nexus/route`
   - `GET /api/v1/predictions/nexus/mesh`
