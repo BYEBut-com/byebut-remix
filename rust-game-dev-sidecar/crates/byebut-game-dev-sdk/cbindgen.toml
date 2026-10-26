@@ -1,0 +1,8 @@
+[cbindgen]
+language = "C"
+header = "byebut_game_dev.h"
+includes = []
+no_includes = true
+braces = "SameLine"
+line_length = 100
+tab_width = 4

@@ -14,12 +14,22 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 
 // Constants
-const DEFAULT_SIDECAR_URL = 'http://localhost:8080';
+const DEFAULT_SIDECAR_URL = 'http://127.0.0.1:8080';
 const DEFAULT_TIMEOUT = 30000;
 const LONG_OPERATION_TIMEOUT = 120000; // 2 minutos para operaciones pesadas
 const CIRCUIT_BREAKER_THRESHOLD = 5;
 const CIRCUIT_BREAKER_TIMEOUT = 60000;
 const CIRCUIT_BREAKER_HALF_OPEN_TIMEOUT = 30000;
+
+function resolveSidecarUrl(value: string): string {
+  if (process.env.NODE_ENV === 'production') return value;
+
+  const url = new URL(value);
+  if (url.hostname === 'localhost') {
+    url.hostname = '127.0.0.1';
+  }
+  return url.toString();
+}
 
 const RUST_AUTOMATION_FUNCTIONS = {
   get_automation_metrics: { method: 'GET', path: '/api/v1/automation/metrics' },
@@ -287,10 +297,14 @@ interface AgentCommandResponse {
 
 interface AgentStatusResponse {
   agent_active: boolean;
-  engines_active: string[];
-  recent_commands: number;
-  total_insights: number;
-  uptime_seconds: number;
+  status: 'connected' | 'degraded' | 'disconnected';
+  health_only: true;
+  health_status: string;
+  service?: string;
+  engines_active?: string[];
+  recent_commands?: number;
+  total_insights?: number;
+  uptime_seconds?: number;
   version: string;
 }
 
@@ -540,7 +554,7 @@ export class RustSidecarBridge {
   };
 
   constructor(
-    private rustUrl: string = process.env.RUST_SIDECAR_URL || 'http://localhost:8080',
+    rustUrl: string = process.env.RUST_SIDECAR_URL || DEFAULT_SIDECAR_URL,
     options: {
       timeout?: number;
       metricsEnabled?: boolean;
@@ -550,7 +564,7 @@ export class RustSidecarBridge {
     this.metricsEnabled = options.metricsEnabled ?? true;
 
     this.client = axios.create({
-      baseURL: rustUrl,
+      baseURL: resolveSidecarUrl(rustUrl),
       timeout: options.timeout || DEFAULT_TIMEOUT, // Aumentado de 5000 a 30000
       headers: {
         'Content-Type': 'application/json',
@@ -687,7 +701,7 @@ export class RustSidecarBridge {
     const startTime = Date.now();
     try {
       this.trackRequest();
-      const response = await this.client.get<HealthCheckResponse>('/api/health');
+      const response = await this.client.get<HealthCheckResponse>('/health');
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();
       return response.data;
@@ -721,6 +735,16 @@ export class RustSidecarBridge {
       const headers: Record<string, string> = {};
       if (jwt) {
         headers.Authorization = `Bearer ${jwt}`;
+      }
+      const isImperialScanEndpoint =
+        endpoint === '/api/imperial-intelligence/scan' ||
+        endpoint.startsWith('/api/imperial-intelligence/vulnerabilities') ||
+        endpoint.startsWith('/api/imperial-intelligence/opportunities');
+      const internalSecret = isImperialScanEndpoint
+        ? process.env.INTERNAL_BROADCAST_SECRET
+        : undefined;
+      if (internalSecret) {
+        headers['x-internal-broadcast-secret'] = internalSecret;
       }
       const response = await this.client.request<T>({
         method,
@@ -930,15 +954,19 @@ export class RustSidecarBridge {
   }
 
   async getAgentStatus(): Promise<AgentStatusResponse> {
-    const startTime = Date.now();
-
     try {
-      this.trackRequest();
-      const response = await this.client.get<AgentStatusResponse>('/api/agent/status');
-      this.trackSuccess(Date.now() - startTime);
-      return response.data;
+      const health = await this.healthCheck();
+      const isHealthy = health.status === 'healthy';
+
+      return {
+        agent_active: isHealthy || health.status === 'degraded',
+        status: isHealthy ? 'connected' : health.status === 'degraded' ? 'degraded' : 'disconnected',
+        health_only: true,
+        health_status: health.status,
+        service: health.service,
+        version: health.version ?? 'unknown',
+      };
     } catch (error) {
-      this.trackFailure();
       console.warn('[RustBridge] Sidecar no disponible — getAgentStatus');
       const handledError = this.handleError(error, 'Agent status failed');
 

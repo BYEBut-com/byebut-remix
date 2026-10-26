@@ -46,6 +46,27 @@ services:
     networks:
       - byebut-network
 
+  # Rust Media Sidecar (generation endpoints explicitly return 501 until implemented)
+  rust-media-sidecar:
+    build:
+      context: ./rust-media-sidecar
+      dockerfile: Dockerfile
+    container_name: byebut-rust-media-sidecar
+    environment:
+      RUST_MEDIA_SIDECAR_HOST: 0.0.0.0
+      RUST_MEDIA_SIDECAR_PORT: 8083
+    ports:
+      - "127.0.0.1:8083:8083"
+    networks:
+      - byebut-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8083/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
   # Rust Sidecar
   rust-sidecar:
     build:
@@ -78,6 +99,33 @@ services:
     networks:
       - byebut-network
     restart: unless-stopped
+
+  # Candidate Core, isolated from the active 8080 listener and enabled only on request.
+  rust-sidecar-core-shadow:
+    profiles:
+      - rust-split-shadow
+    container_name: byebut-rust-sidecar-core-shadow
+    build:
+      context: ./rust-sidecar-core
+      dockerfile: Dockerfile
+    environment:
+      HOST: 0.0.0.0
+      RUST_SIDECAR_CORE_PORT: 8090
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      RUST_MEDIA_SIDECAR_URL: http://rust-media-sidecar:8083
+      RUST_LOG: info
+    ports:
+      - "127.0.0.1:8090:8090"
+    networks:
+      - byebut-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8090/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
   # Go Backend - High-Performance Telemetry Ingestion Microservice
   go-backend:
@@ -125,6 +173,7 @@ services:
       SESSION_SECRET: ${SESSION_SECRET}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
       RUST_SIDECAR_URL: http://rust-sidecar:8080
+      RUST_MEDIA_SIDECAR_URL: http://rust-media-sidecar:8083
       GO_BACKEND_URL: http://go-backend:8081
       FRONTEND_URL: http://localhost:3000
     ports:
@@ -136,13 +185,15 @@ services:
         condition: service_healthy
       rust-sidecar:
         condition: service_started
+      rust-media-sidecar:
+        condition: service_healthy
       go-backend:
         condition: service_healthy
     networks:
       - byebut-network
     restart: unless-stopped
-      healthcheck:
-        test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3002/ready"]
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3002/ready"]
       interval: 30s
       timeout: 5s
       retries: 3

@@ -1,0 +1,9 @@
+[package]
+name = "prediction_hub"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+lru = "0.8"
+
+dashmap = "5.5"

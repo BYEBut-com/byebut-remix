@@ -1,0 +1,76 @@
+//! rust-prediction-sidecar - Servicio de predicciones independiente
+//!
+//! Puerto: 8087
+//! Propósito: Motor de predicciones separado del monolito
+
+use actix_web::{middleware::Logger, App, HttpResponse, HttpServer};
+use rust_prediction_sidecar::api::predictions::configure_predictions;
+use rust_prediction_sidecar::services::ServiceBridge;
+use tracing::info;
+use tracing_subscriber::{fmt, EnvFilter};
+
+async fn liveness_check() -> HttpResponse {
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "alive",
+        "service": "rust-prediction-sidecar",
+        "version": env!("CARGO_PKG_VERSION"),
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+#[actix_web::main]
+async fn main() -> std::io::Result<()> {
+    // Inicializar logging
+    dotenv::dotenv().ok();
+    let env_filter = EnvFilter::from_default_env()
+        .add_directive(tracing::Level::INFO.into())
+        .add_directive(tracing::Level::DEBUG.into());
+
+    fmt().with_env_filter(env_filter).init();
+
+    let host = std::env::var("HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
+    let port = match std::env::var("RUST_PREDICTION_SIDECAR_PORT") {
+        Ok(port) => port.parse::<u16>().map_err(std::io::Error::other)?,
+        Err(std::env::VarError::NotPresent) => 8087,
+        Err(error) => return Err(std::io::Error::other(error)),
+    };
+
+    info!("Starting rust-prediction-sidecar on {}:{}", host, port);
+
+    HttpServer::new(|| {
+        App::new()
+            .wrap(Logger::default())
+            .route("/live", actix_web::web::get().to(liveness_check))
+            .configure(configure_predictions)
+            .app_data(actix_web::web::Data::new(ServiceBridge::new()))
+    })
+    .bind(format!("{}:{}", host, port))?
+    .run()
+    .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::liveness_check;
+    use actix_web::{http::StatusCode, test, web, App};
+    use rust_prediction_sidecar::{
+        api::predictions::configure_predictions, services::ServiceBridge,
+    };
+
+    #[actix_web::test]
+    async fn health_routes_are_available_with_legacy_health_preserved() {
+        let app = test::init_service(
+            App::new()
+                .route("/live", web::get().to(liveness_check))
+                .configure(configure_predictions)
+                .app_data(web::Data::new(ServiceBridge::new())),
+        )
+        .await;
+
+        for path in ["/health", "/ready", "/live"] {
+            let response =
+                test::call_service(&app, test::TestRequest::get().uri(path).to_request()).await;
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+        }
+    }
+}

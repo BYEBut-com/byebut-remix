@@ -1,0 +1,550 @@
+//! DIANA Debt Scanner - AST & Semantic Pattern Analysis
+//!
+//! Scans codebases across Rust, TypeScript/JavaScript, Python, and SQL
+//! to detect debt markers (TODO, FIXME, HACK, BUG) and code anti-patterns
+//! (unwraps, panics, sync I/O, bare excepts, type bypasses).
+
+use regex::Regex;
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use std::fs;
+use std::path::Path;
+use walkdir::WalkDir;
+
+/// Type of technical debt detected by the scanner
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DebtType {
+    Todo,
+    Fixme,
+    Hack,
+    Bug,
+    Xxx,
+    Deprecated,
+    UnwrapPanic,
+    UnsafeBlock,
+    SyncIoInAsync,
+    TypeBypassAny,
+    DangerousEval,
+    BareExcept,
+    WildcardImport,
+    LeftoverDebug,
+    Custom(String),
+}
+
+impl DebtType {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Todo => "TODO",
+            Self::Fixme => "FIXME",
+            Self::Hack => "HACK",
+            Self::Bug => "BUG",
+            Self::Xxx => "XXX",
+            Self::Deprecated => "DEPRECATED",
+            Self::UnwrapPanic => "UNWRAP_PANIC",
+            Self::UnsafeBlock => "UNSAFE_BLOCK",
+            Self::SyncIoInAsync => "SYNC_IO_IN_ASYNC",
+            Self::TypeBypassAny => "TYPE_BYPASS_ANY",
+            Self::DangerousEval => "DANGEROUS_EVAL",
+            Self::BareExcept => "BARE_EXCEPT",
+            Self::WildcardImport => "WILDCARD_IMPORT",
+            Self::LeftoverDebug => "LEFTOVER_DEBUG",
+            Self::Custom(s) => s.as_str(),
+        }
+    }
+}
+
+/// A single detected debt item
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DebtItem {
+    pub id: String,
+    pub debt_type: DebtType,
+    pub file_path: String,
+    pub line_number: usize,
+    pub column: usize,
+    pub line_content: String,
+    pub snippet: String,
+    pub message: String,
+    pub language: String,
+}
+
+/// Configuration options for the DIANA scanner
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ScannerConfig {
+    pub max_files: usize,
+    pub max_file_size_bytes: u64,
+    pub excluded_dirs: Vec<String>,
+    pub included_extensions: Vec<String>,
+    pub scan_anti_patterns: bool,
+}
+
+impl Default for ScannerConfig {
+    fn default() -> Self {
+        Self {
+            max_files: 10_000,
+            max_file_size_bytes: 2 * 1024 * 1024, // 2MB
+            excluded_dirs: vec![
+                "node_modules".to_string(),
+                "target".to_string(),
+                ".git".to_string(),
+                "dist".to_string(),
+                "build".to_string(),
+                ".next".to_string(),
+                "coverage".to_string(),
+                ".turbo".to_string(),
+                "tmp".to_string(),
+            ],
+            included_extensions: vec![
+                "rs".to_string(),
+                "ts".to_string(),
+                "tsx".to_string(),
+                "js".to_string(),
+                "jsx".to_string(),
+                "py".to_string(),
+                "sql".to_string(),
+            ],
+            scan_anti_patterns: true,
+        }
+    }
+}
+
+/// Core scanner implementation
+pub struct DebtScanner {
+    config: ScannerConfig,
+    todo_regex: Regex,
+    fixme_regex: Regex,
+    hack_regex: Regex,
+    bug_regex: Regex,
+    xxx_regex: Regex,
+    deprecated_regex: Regex,
+    rust_unwrap_regex: Regex,
+    rust_panic_regex: Regex,
+    js_sync_io_regex: Regex,
+    js_any_regex: Regex,
+    js_eval_regex: Regex,
+    py_bare_except_regex: Regex,
+}
+
+impl DebtScanner {
+    pub fn new(config: ScannerConfig) -> Self {
+        Self {
+            todo_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*TODO(?::|\s+)(.*)").unwrap(),
+            fixme_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*FIXME(?::|\s+)(.*)").unwrap(),
+            hack_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*HACK(?::|\s+)(.*)").unwrap(),
+            bug_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*BUG(?::|\s+)(.*)").unwrap(),
+            xxx_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*XXX(?::|\s+)(.*)").unwrap(),
+            deprecated_regex: Regex::new(
+                r"(?i)(?://|#|/\*|--)\s*(?:DEPRECATED|@deprecated)(?::|\s+)(.*)",
+            )
+            .unwrap(),
+            rust_unwrap_regex: Regex::new(r"\.unwrap\(\)").unwrap(),
+            rust_panic_regex: Regex::new(r"\b(?:panic!|todo!|unimplemented!)\(").unwrap(),
+            js_sync_io_regex: Regex::new(r"\b(?:readFileSync|writeFileSync|existsSync|execSync)\(")
+                .unwrap(),
+            js_any_regex: Regex::new(r":\s*any\b|as\s+any\b").unwrap(),
+            js_eval_regex: Regex::new(r"\beval\(|\bnew\s+Function\(").unwrap(),
+            py_bare_except_regex: Regex::new(r"^\s*except\s*:").unwrap(),
+            config,
+        }
+    }
+
+    /// Scan a single file content and return detected debt items
+    pub fn scan_content(&self, file_path: &str, content: &str) -> Vec<DebtItem> {
+        let mut items = Vec::new();
+        let lines: Vec<&str> = content.lines().collect();
+        let ext = Path::new(file_path)
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_lowercase();
+
+        let language = match ext.as_str() {
+            "rs" => "rust",
+            "ts" | "tsx" => "typescript",
+            "js" | "jsx" => "javascript",
+            "py" => "python",
+            "sql" => "sql",
+            _ => "unknown",
+        };
+
+        for (idx, line) in lines.iter().enumerate() {
+            let line_num = idx + 1;
+            let trimmed = line.trim();
+
+            // 1. Comment marker checks
+            if let Some(cap) = self.todo_regex.captures(trimmed) {
+                let msg = cap
+                    .get(1)
+                    .map(|m| m.as_str().trim())
+                    .unwrap_or("Unaddressed TODO");
+                items.push(self.create_item(
+                    DebtType::Todo,
+                    file_path,
+                    line_num,
+                    line,
+                    &lines,
+                    idx,
+                    msg,
+                    language,
+                ));
+            } else if let Some(cap) = self.fixme_regex.captures(trimmed) {
+                let msg = cap
+                    .get(1)
+                    .map(|m| m.as_str().trim())
+                    .unwrap_or("Known fixme issue");
+                items.push(self.create_item(
+                    DebtType::Fixme,
+                    file_path,
+                    line_num,
+                    line,
+                    &lines,
+                    idx,
+                    msg,
+                    language,
+                ));
+            } else if let Some(cap) = self.hack_regex.captures(trimmed) {
+                let msg = cap
+                    .get(1)
+                    .map(|m| m.as_str().trim())
+                    .unwrap_or("Temporary hack");
+                items.push(self.create_item(
+                    DebtType::Hack,
+                    file_path,
+                    line_num,
+                    line,
+                    &lines,
+                    idx,
+                    msg,
+                    language,
+                ));
+            } else if let Some(cap) = self.bug_regex.captures(trimmed) {
+                let msg = cap
+                    .get(1)
+                    .map(|m| m.as_str().trim())
+                    .unwrap_or("Documented bug");
+                items.push(self.create_item(
+                    DebtType::Bug,
+                    file_path,
+                    line_num,
+                    line,
+                    &lines,
+                    idx,
+                    msg,
+                    language,
+                ));
+            } else if let Some(cap) = self.xxx_regex.captures(trimmed) {
+                let msg = cap
+                    .get(1)
+                    .map(|m| m.as_str().trim())
+                    .unwrap_or("Attention required (XXX)");
+                items.push(self.create_item(
+                    DebtType::Xxx,
+                    file_path,
+                    line_num,
+                    line,
+                    &lines,
+                    idx,
+                    msg,
+                    language,
+                ));
+            } else if let Some(cap) = self.deprecated_regex.captures(trimmed) {
+                let msg = cap
+                    .get(1)
+                    .map(|m| m.as_str().trim())
+                    .unwrap_or("Deprecated code usage");
+                items.push(self.create_item(
+                    DebtType::Deprecated,
+                    file_path,
+                    line_num,
+                    line,
+                    &lines,
+                    idx,
+                    msg,
+                    language,
+                ));
+            }
+
+            // 2. Anti-pattern checks (when enabled)
+            if self.config.scan_anti_patterns {
+                match language {
+                    "rust" => {
+                        // Skip comments
+                        if !trimmed.starts_with("//") && !trimmed.starts_with("/*") {
+                            if self.rust_unwrap_regex.is_match(trimmed)
+                                && !file_path.contains("test")
+                            {
+                                items.push(self.create_item(
+                                    DebtType::UnwrapPanic,
+                                    file_path,
+                                    line_num,
+                                    line,
+                                    &lines,
+                                    idx,
+                                    "Direct unwrap() can trigger runtime panic in production",
+                                    language,
+                                ));
+                            }
+                            if self.rust_panic_regex.is_match(trimmed)
+                                && !file_path.contains("test")
+                            {
+                                items.push(self.create_item(
+                                    DebtType::UnwrapPanic,
+                                    file_path,
+                                    line_num,
+                                    line,
+                                    &lines,
+                                    idx,
+                                    "Explicit panic!/todo!/unimplemented! invocation in non-test code",
+                                    language,
+                                ));
+                            }
+                            if trimmed.contains("unsafe {") || trimmed.starts_with("unsafe fn") {
+                                items.push(self.create_item(
+                                    DebtType::UnsafeBlock,
+                                    file_path,
+                                    line_num,
+                                    line,
+                                    &lines,
+                                    idx,
+                                    "Unsafe block requires memory safety verification and isolation",
+                                    language,
+                                ));
+                            }
+                        }
+                    }
+                    "typescript" | "javascript" => {
+                        if !trimmed.starts_with("//")
+                            && !trimmed.starts_with("/*")
+                            && !trimmed.starts_with('*')
+                        {
+                            if self.js_sync_io_regex.is_match(trimmed)
+                                && !file_path.contains("test")
+                                && !file_path.contains("scripts")
+                            {
+                                items.push(self.create_item(
+                                    DebtType::SyncIoInAsync,
+                                    file_path,
+                                    line_num,
+                                    line,
+                                    &lines,
+                                    idx,
+                                    "Synchronous file I/O blocks the Node.js event loop",
+                                    language,
+                                ));
+                            }
+                            if language == "typescript" && self.js_any_regex.is_match(trimmed) {
+                                items.push(self.create_item(
+                                    DebtType::TypeBypassAny,
+                                    file_path,
+                                    line_num,
+                                    line,
+                                    &lines,
+                                    idx,
+                                    "Usage of 'any' bypasses compile-time TypeScript type safety",
+                                    language,
+                                ));
+                            }
+                            if self.js_eval_regex.is_match(trimmed) {
+                                items.push(self.create_item(
+                                    DebtType::DangerousEval,
+                                    file_path,
+                                    line_num,
+                                    line,
+                                    &lines,
+                                    idx,
+                                    "Dynamic eval() or Function constructor introduces severe code-injection vulnerability",
+                                    language,
+                                ));
+                            }
+                        }
+                    }
+                    "python" => {
+                        if !trimmed.starts_with('#') {
+                            if self.py_bare_except_regex.is_match(line) {
+                                items.push(self.create_item(
+                                    DebtType::BareExcept,
+                                    file_path,
+                                    line_num,
+                                    line,
+                                    &lines,
+                                    idx,
+                                    "Bare except catches SystemExit and KeyboardInterrupt, masking fatal crashes",
+                                    language,
+                                ));
+                            }
+                            if trimmed.starts_with("from ") && trimmed.contains(" import *") {
+                                items.push(self.create_item(
+                                    DebtType::WildcardImport,
+                                    file_path,
+                                    line_num,
+                                    line,
+                                    &lines,
+                                    idx,
+                                    "Wildcard import pollutes module namespace and obscures dependencies",
+                                    language,
+                                ));
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+
+        items
+    }
+
+    /// Scan an entire directory tree
+    pub fn scan_directory<P: AsRef<Path>>(&self, root: P) -> Vec<DebtItem> {
+        let mut results = Vec::new();
+        let excluded_set: HashSet<&str> = self
+            .config
+            .excluded_dirs
+            .iter()
+            .map(|s| s.as_str())
+            .collect();
+        let ext_set: HashSet<&str> = self
+            .config
+            .included_extensions
+            .iter()
+            .map(|s| s.as_str())
+            .collect();
+
+        let walker = WalkDir::new(root)
+            .follow_links(false)
+            .into_iter()
+            .filter_entry(|e| {
+                if e.file_type().is_dir() {
+                    let name = e.file_name().to_string_lossy();
+                    !excluded_set.contains(name.as_ref())
+                } else {
+                    true
+                }
+            });
+
+        let mut files_scanned = 0;
+        for entry in walker.filter_map(|e| e.ok()) {
+            if files_scanned >= self.config.max_files {
+                break;
+            }
+            if !entry.file_type().is_file() {
+                continue;
+            }
+
+            let path = entry.path();
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            if !ext_set.contains(ext) {
+                continue;
+            }
+
+            if let Ok(metadata) = entry.metadata() {
+                if metadata.len() > self.config.max_file_size_bytes {
+                    continue;
+                }
+            }
+
+            if let Ok(content) = fs::read_to_string(path) {
+                files_scanned += 1;
+                let path_str = path.to_string_lossy();
+                let file_items = self.scan_content(&path_str, &content);
+                results.extend(file_items);
+            }
+        }
+
+        results
+    }
+
+    fn create_item(
+        &self,
+        debt_type: DebtType,
+        file_path: &str,
+        line_number: usize,
+        line: &str,
+        all_lines: &[&str],
+        line_idx: usize,
+        message: &str,
+        language: &str,
+    ) -> DebtItem {
+        let start_idx = line_idx.saturating_sub(2);
+        let end_idx = (line_idx + 3).min(all_lines.len());
+        let snippet = all_lines[start_idx..end_idx].join("\n");
+
+        let normalized_path = file_path.replace('\\', "/");
+        let id_raw = format!(
+            "{}:{}:{}:{}",
+            debt_type.as_str(),
+            normalized_path,
+            line_number,
+            message
+        );
+        let mut hasher = blake3::Hasher::new();
+        hasher.update(id_raw.as_bytes());
+        let id = format!("debt-{}", &hasher.finalize().to_hex()[..16]);
+
+        DebtItem {
+            id,
+            debt_type,
+            file_path: normalized_path,
+            line_number,
+            column: line.find(|c: char| !c.is_whitespace()).unwrap_or(0) + 1,
+            line_content: line.to_string(),
+            snippet,
+            message: message.to_string(),
+            language: language.to_string(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detects_todo_and_fixme_in_rust() {
+        let scanner = DebtScanner::new(ScannerConfig::default());
+        let code = r#"
+// TODO: implement proper rate limiting
+fn handle_request() {
+    // FIXME: race condition on simultaneous requests
+    println!("hello");
+}
+"#;
+        let items = scanner.scan_content("src/server.rs", code);
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].debt_type, DebtType::Todo);
+        assert_eq!(items[0].message, "implement proper rate limiting");
+        assert_eq!(items[1].debt_type, DebtType::Fixme);
+        assert_eq!(items[1].message, "race condition on simultaneous requests");
+    }
+
+    #[test]
+    fn detects_unwrap_anti_pattern() {
+        let scanner = DebtScanner::new(ScannerConfig::default());
+        let code = r#"
+fn parse_number(s: &str) -> i32 {
+    let val = s.parse::<i32>().unwrap();
+    val
+}
+"#;
+        let items = scanner.scan_content("src/calculator.rs", code);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].debt_type, DebtType::UnwrapPanic);
+    }
+
+    #[test]
+    fn detects_js_sync_io_and_any() {
+        let scanner = DebtScanner::new(ScannerConfig::default());
+        let code = r#"
+import fs from 'fs';
+export function loadConfig(): any {
+    const data = fs.readFileSync('/etc/config.json', 'utf8');
+    return JSON.parse(data);
+}
+"#;
+        let items = scanner.scan_content("server/config.ts", code);
+        assert_eq!(items.len(), 2);
+        let types: Vec<_> = items.iter().map(|i| &i.debt_type).collect();
+        assert!(types.contains(&&DebtType::SyncIoInAsync));
+        assert!(types.contains(&&DebtType::TypeBypassAny));
+    }
+}
