@@ -481,12 +481,7 @@ router.post('/state/set', async (req: Request, res: Response) => {
     if (!key) {
       return res.status(400).json({ error: 'Missing required field: key' });
     }
-    const data = await requestPredictionSidecar(
-      'post',
-      '/api/v1/state/set',
-      { key, value },
-      1000
-    );
+    const data = await requestPredictionSidecar('post', '/api/v1/state/set', { key, value }, 1000);
     res.json(data);
   } catch (error) {
     logger.error('[STATE] Set error:', error);
