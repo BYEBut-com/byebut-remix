@@ -93,9 +93,11 @@ try {
   $rustBinary = Join-Path $rustDirectory 'target/debug/byebut-sidecar.exe'
   $services += Start-LocalService 'rust-sidecar' $rustBinary @() $rustDirectory @{
     NODE_ENV = 'development'
-    RAILWAY_ENVIRONMENT = $null
+    RAILWAY_ENVIRONMENT = ''
     HOST = '127.0.0.1'
-    PORT = [string]$rustPort
+    RUST_SIDECAR_PORT = [string]$rustPort
+    LLM_PROVIDER = 'auto'
+    DEEPSEEK_LOCAL_ENABLED = 'false'
     CORS_ALLOWED_ORIGINS = $frontendOrigins
     ENABLE_AUTONOMOUS_BACKGROUND_TASKS = 'false'
   }
@@ -104,21 +106,31 @@ try {
 
   $services += Start-LocalService 'backend' 'npm.cmd' @('run', 'dev:server') $root @{
     NODE_ENV = 'development'
-    RAILWAY_ENVIRONMENT = $null
+    RAILWAY_ENVIRONMENT = ''
     HOST = '127.0.0.1'
     PORT = [string]$backendPort
     RUST_SIDECAR_URL = $rustUrl
+    REDIS_URL = ''
+    FORCE_SIMULATION_MODE = 'true'
     ENABLE_BACKGROUND_JOBS = 'false'
     ENABLE_AUXILIARY_JOBS = 'false'
   }
   Save-ServiceState
   Wait-ForHttp "$backendUrl/api/ping" 'Backend'
 
-  $services += Start-LocalService 'frontend' 'npm.cmd' @('run', 'dev') $root @{
+  $landingDirectory = Join-Path $root 'landing-next'
+  $services += Start-LocalService 'frontend' 'node.exe' @(
+    'node_modules/next/dist/bin/next',
+    'dev',
+    '--hostname',
+    '127.0.0.1'
+  ) $landingDirectory @{
     NODE_ENV = 'development'
-    RAILWAY_ENVIRONMENT = $null
+    RAILWAY_ENVIRONMENT = ''
     PORT = [string]$frontendPort
     HOSTNAME = '127.0.0.1'
+    NEXT_DIST_DIR = ".next-local-$frontendPort"
+    NEXT_PRIVATE_DISABLE_TURBOPACK = '1'
     BACKEND_URL = $backendUrl
     NEXT_PUBLIC_API_URL = $backendUrl
     NEXT_PUBLIC_BACKEND_URL = $backendUrl

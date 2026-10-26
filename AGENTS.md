@@ -1,7 +1,7 @@
 # AGENTS.md — Manual Operativo de Agente (ByeBut)
 
 > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.
-> **Última revisión factual**: 2026-10-23 — evidencia: estructura de disco, sidecars separados (rust-media-sidecar, rust-autonomous-sidecar, rust-sidecar-core, rust-prediction-sidecar, rust-game-dev-sidecar), IDE Excellence implementation (Predictive UX + Learning Loops), `server/routes/subagents.ts`, `landing-next/src/components/ide/*` (9 nuevos hooks), `scripts/setup/start-all-sidecars.ps1`. **Arquitectura microservicios**: Rust sidecar modularizado en servicios especializados.
+> **Última revisión factual de BICC**: 2026-10-26 — prototipo alpha en `rust-shared-modules/src/bicc/`, predictor persistente con etiquetas automáticas de acceso, prefetch de background opt-in y métricas Prometheus, almacenamiento/restauración local de artefactos Cargo, handler Next.js opt-in y almacenamiento de assets Webpack (sin restauración ni aceleración de builds). Sin benchmark representativo de producción, deduplicación del árbol de dependencias Node ni presentación legal de IP verificados; estado y límites en `docs/BICC_ARCHITECTURE_2026-10-26.md`.
 
 Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.** Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.
 
@@ -21,12 +21,12 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | **Rust Sidecar Original**        | INACTIVO — timeout por Self-Play Training        | `rust-sidecar/src/main.rs:319` — Deactivated due to startup timeout                                                                                                                                                        |
 | **rust-sidecar-core**            | LIVE — puerto 8080 (shadow candidate)            | `rust-sidecar-core/` — 5 Superpoderes + DRP + ESG, candidate for cutover                                                                                                                                                   |
 | **rust-media-sidecar**           | OFFLINE — puerto 8083                            | `rust-media-sidecar/` — Neural Media Studio, startup rápido (<1s), 501 endpoints pendientes                                                                                                                                |
-| **rust-autonomous-sidecar**      | LIVE — puerto 8084 (health failing)              | `rust-autonomous-sidecar/` — 42 subagentes, /health no responde                                                                                                                                                            |
+| **rust-autonomous-sidecar**      | API implementada — runtime no verificado         | `rust-autonomous-sidecar/src/main.rs` — 41 nombres registrados; `/health`, `/ready`, `/live`; ejecución responde 501                                                                                                                                                            |
 | **rust-prediction-sidecar**      | OFFLINE — puerto 8087                            | `rust-prediction-sidecar/` — Prediction Engine independiente                                                                                                                                                               |
 | **rust-game-dev-sidecar**        | OFFLINE — N/A                                    | `rust-game-dev-sidecar/` — Game development tools                                                                                                                                                                          |
 | **Neural Media Studio**          | LIVE — 7 endpoints `/api/v1/media/*`             | `server/routes/neural_media.ts` + `rust-sidecar/src/api/neural_media.rs`                                                                                                                                                   |
 | **IDE Excellence**               | LIVE — Predictive UX + Learning Loops            | `landing-next/src/components/ide/*` — 9 hooks implementados (2026-10-23)                                                                                                                                                   |
-| **Subagents Proxy**              | LIVE — `/api/v1/subagents/*`                     | `server/routes/subagents.ts` — Express proxy a Rust subagents                                                                                                                                                              |
+| **Subagents Proxy**              | Montado — ejecución/métricas/estado responden 501 | `server/routes/subagents.ts` — health y registro se reenvían; el contrato no reporta ejecución simulada                                                                                                                                                              |
 | **Supabase Project**             | `bcnlkieshcjseyyqnrwx`                           | `.env.example`                                                                                                                                                                                                             |
 | **Tabla canónica**               | `devices_unified`                                | `supabase/migrations/20260827000001_devices_unified_master.sql`                                                                                                                                                            |
 | **Billing ledger**               | `billing_ledger` (verified)                      | `supabase/migrations/20261007000001_verified_billing_ledger.sql`                                                                                                                                                           |
@@ -46,6 +46,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | **Prediction Learning API**      | LIVE — Endpoints multi-dominio (100% functional) | Rust: `/api/v1/predictions/feedback`, `/api/v1/predictions/metrics`, `/api/v1/predictions/metrics/domain/:domain`, `/api/v1/predictions/metrics/all-domains`, `/api/v1/predictions/tune`, `/api/v1/predictions/thresholds` |
 | **Prediction Dashboard**         | LIVE — Dashboard multi-dominio (100% functional) | Next.js: `/dashboard/predictions` — Tabs: Overview, Por Dominio, Auto-Tuning                                                                                                                                               |
 | **AI Orchestrator Core**         | LIVE — Sovereign Rust Hub (100% functional)      | `rust-sidecar/src/modules/ai_orchestrator/` + `src/api/ai_orchestrator.rs` + Express `/api/v1/ai/*` + Next.js `/dashboard/ai`                                                                                              |
+| **BICC (Intelligent Cache)**      | ALPHA — core, predictor persistente/autoentrenable, prefetch opt-in con métricas, artefactos Cargo, servicio HTTP, handler Next.js y almacenamiento opt-in de assets Webpack | `rust-shared-modules/src/bicc/` + `landing-next/src/lib/cache/` — sin restauración Webpack, sin deduplicación del árbol Node, ni benchmark representativo o presentación legal de IP |
 
 **DECISIÓN ESTRATÉGICA 2026-10-14**: ByeBut Chain L1 (blockchain propia) reemplaza Layer 2 de terceros. Ventajas: control total, Proof-of-Impact (novedad mundial), carbon-negative, diferenciación masiva.
 
@@ -53,17 +54,18 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 
 - `rust-sidecar-core` (8080) — 5 Superpoderes + DRP + ESG — candidate para producción
 - `rust-media-sidecar` (8083) — Neural Media Studio — startup rápido (<1s)
-- `rust-autonomous-sidecar` (8084) — 42 subagentes — agent registry y execution
-- `rust-prediction-sidecar` (8087) — Prediction Engine independiente
+- `rust-autonomous-sidecar` (8084) — 41 nombres registrados; health y listado implementados; ejecución autónoma aún no integrada
+- `rust-prediction-sidecar` (8087) — Prediction Engine independiente + 6 Motores de Innovación Activos (DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS, GUARDIAN)
 - `rust-game-dev-sidecar` — Game development tools
 
 **SCRIPT START-ALL-SIDECARS 2026-10-23**: `scripts/setup/start-all-sidecars.ps1` — Levanta todos los sidecars Rust en paralelo, registra estado y logs.
 
-**DOCUMENTACIÓN 2026-10-23**:
+**DOCUMENTACIÓN 2026-10-26**:
 
 - `docs/SIDECARS_ARCHITECTURE_GUIDE_2026-10-23.md` — Guía completa de arquitectura de sidecars
 - `docs/ESTADO_ACTUAL_SERVICIOS_2026-10-23.md` — Estado actual de servicios
 - `docs/IDE_EXCELLENCE_IMPLEMENTATION_COMPLETE_2026-10-23.md` — Implementación completa de IDE Excellence
+- `docs/BICC_ARCHITECTURE_2026-10-26.md` — Arquitectura completa de BICC (ByeBut Intelligent Compression Cache)
 
 **IP REGISTRADA 2026-10-14**: ByeBut Chain (Proof-of-Impact) está registrada como Trade Secret con Patent Pending planeado. Documento: `docs/IP_REGISTRATION_BYEBUT_CHAIN_2026-10-14.md`. 4 claims de patente: (1) Proof-of-Impact Consensus, (2) Rust Parallel Execution, (3) Native ESG Compliance, (4) Carbon-Negative Operation. CONFIDENTIAL.
 
@@ -108,6 +110,19 @@ POST /api/v1/predictions/analyze
 POST /api/v1/predictions/apply
 GET  /api/v1/predictions/engines
 GET|POST /api/v1/predictions/tech-radar/signals
+POST /api/v1/predictions/diana/scan
+POST /api/v1/predictions/diana/remediate
+GET  /api/v1/predictions/diana/metrics
+POST /api/v1/predictions/spark/analyze
+GET  /api/v1/predictions/spark/health
+POST /api/v1/predictions/omni-test/evaluate
+GET  /api/v1/predictions/omni-test/flaky
+POST /api/v1/predictions/nexus/route
+GET  /api/v1/predictions/nexus/mesh
+POST /api/v1/predictions/chronos/orchestrate
+POST /api/v1/predictions/chronos/conflicts
+POST /api/v1/predictions/guardian/audit
+POST /api/v1/predictions/guardian/remediate
 POST /api/v1/landing/intelligence
 GET  /api/v1/landing/segments
 GET  /api/v1/media/generate-image
@@ -128,6 +143,8 @@ GET  /api/v1/subagents/executor/metrics
 POST /api/v1/subagents/:taskId/cancel
 GET  /api/v1/subagents/state
 ```
+
+Contrato verificado del proxy de subagentes: `GET /health` y `GET /list` reenvían la salud y el registro disponibles; las rutas de ejecución (`POST /execute`, `/task`, `/route`, `/executor/run-all-roadmaps`) conservan el `501` del sidecar porque ejecutar tareas aún no está implementado. `GET /metrics`, `GET /executor/metrics`, `GET /state` y `POST /:taskId/cancel` responden `501` explícito; no se presentan datos del registro como métricas ni como estado de tareas. Errores de transporte del sidecar responden `502`.
 
 ### Módulos Rust activos (confirmados en `rust-sidecar/src/modules/`)
 
@@ -288,8 +305,8 @@ rust-media-sidecar/   Rust media sidecar (OFFLINE), puerto 8083
   Neural Media Studio Generación de imágenes y videos
   Startup rápido      <1 segundo, sin subagentes
 
-rust-autonomous-sidecar/ Rust autonomous sidecar (LIVE — health failing), puerto 8084
-  42 subagentes       Agent registry y execution
+rust-autonomous-sidecar/ Rust autonomous sidecar (runtime no verificado), puerto 8084
+  41 nombres          Agent registry; ejecución autónoma no integrada
   Orchestration       SubagentOrchestrator, TaskRouter, ExecutorEngine
 
 rust-prediction-sidecar/ Rust prediction sidecar (OFFLINE), puerto 8087

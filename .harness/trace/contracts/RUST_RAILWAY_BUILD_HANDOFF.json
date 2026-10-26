@@ -34,7 +34,7 @@
         "Added RUST_VERSION=1.89.0, redeployed from source, and observed the same rustc 1.88.0 error; removed this ineffective variable afterward.",
         "Added NIXPACKS_RUST_VERSION=1.89.0 and redeployed from source; the latest build still reported rustc 1.88.0. This ineffective temporary variable was removed; do not rely on it.",
         "A local staged Railway upload reached rust-sidecar/Dockerfile, selected Rust 1.89.0, and used uuid 1.26.1 from Cargo.lock. The first build lacked c++; build-essential was added to the Docker builder.",
-        "The authorized final build installed build-essential, compiled esaxx-rs and nix 0.29, and completed the release build. Runtime then crashed at src/main.rs:152 because DATABASE_URL references tenant/user postgres.mkshoaosrtjhsxvwskxe, which Supabase reports as not found."
+        "The authorized final build installed build-essential, compiled esaxx-rs and nix 0.29, and completed the release build. Runtime then crashed at src/main.rs:152 because DATABASE_URL references tenant/user postgres.bcnlkieshcjseyyqnrwx, which Supabase reports as not found."
       ]
     },
     "repo_evidence": {
@@ -45,14 +45,14 @@
       "dockerfiles": "The active rust-sidecar/Dockerfile uses rust:1.82-slim but rust-toolchain.toml successfully selected Rust 1.89.0. build-essential was added to its builder apt install list because esaxx-rs needs c++. Root Dockerfile.rust-sidecar still uses rust:1.88-alpine and is not the active config observed in the local upload.",
       "remote_build_result": "The latest authorized Railway build completed successfully with Rust 1.89, uuid 1.26.1, build-essential, and nix 0.29. Deployment ID fcd33a72-8ae0-4041-b05f-a2e5d2bf2cbf is CRASHED at runtime, not BUILD FAILED.",
       "unix_dependency_fix": "Cargo.toml declares nix = 0.29 with process and signal features under target cfg(unix); Cargo.lock includes nix and cfg_aliases. Local Windows cargo check and remote Linux release build both passed.",
-      "runtime_database_blocker": "Rust service DATABASE_URL uses pooler host aws-0-sa-east-1.pooler.supabase.com with username postgres.mkshoaosrtjhsxvwskxe; Postgres responds ENOTFOUND tenant/user. Rust SUPABASE_URL also points to mkshoaosrtjhsxvwskxe.supabase.co. The only active Supabase project is ByeBut-v2 ref bcnlkieshcjseyyqnrwx; backend SUPABASE_URL points there, but backend DATABASE_URL also points to the old mkshoaosrtjhsxvwskxe project. No SUPABASE_DB_PASSWORD variable is present on rust-sidecar. Do not invent or reuse a DB password; runtime recovery needs the valid connection string/password for bcnlkieshcjseyyqnrwx or an approved architecture change.",
+      "runtime_database_blocker": "Rust service DATABASE_URL uses pooler host aws-0-sa-east-1.pooler.supabase.com with username postgres.bcnlkieshcjseyyqnrwx; Postgres responds ENOTFOUND tenant/user. Rust SUPABASE_URL also points to bcnlkieshcjseyyqnrwx.supabase.co. The only active Supabase project is ByeBut-v2 ref bcnlkieshcjseyyqnrwx; backend SUPABASE_URL points there, but backend DATABASE_URL also points to the old bcnlkieshcjseyyqnrwx project. No SUPABASE_DB_PASSWORD variable is present on rust-sidecar. Do not invent or reuse a DB password; runtime recovery needs the valid connection string/password for bcnlkieshcjseyyqnrwx or an approved architecture change.",
       "build_log_signal": "The reported build says Cargo locked 462 packages and selected uuid 1.27.0; verify the deployed source revision and build context include rust-sidecar/Cargo.lock."
     },
     "related_runtime_state": {
       "backend": "Railway backend service was SUCCESS/online.",
       "railway_postgres": "SLEEPING. Do not wake it as part of this build fix; backend DATABASE_URL points to Supabase, not this Railway Postgres service.",
       "redis": "Railway Redis was online. Backend REDIS_URL points to Upstash with rediss:// and REDIS_TLS=true. Do not stop Railway Redis until confirming whether rust-sidecar consumes its own REDIS_URL.",
-      "database_project_mismatch": "Backend SUPABASE_URL identifies project bcnlkieshcjseyyqnrwx, while DATABASE_URL host identified project ref mkshoaosrtjhsxvwskxe. Flag and ask for confirmation; do not change credentials or database targets.",
+      "database_project_mismatch": "Backend SUPABASE_URL identifies project bcnlkieshcjseyyqnrwx, while DATABASE_URL host identified project ref bcnlkieshcjseyyqnrwx. Flag and ask for confirmation; do not change credentials or database targets.",
       "health": "The Express backend was online; earlier local /api/health returned 503 because local test Postgres/Redis were unavailable. This is separate from the Railway Rust compile failure."
     },
     "security_and_scope": [

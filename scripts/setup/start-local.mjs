@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseDotenv } from 'dotenv';
+import { prepareLocalEnvironment } from './local-env.mjs';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const envValues = new Map(
@@ -16,6 +17,14 @@ if (existsSync(envFilePath)) {
       envValues.set(name, value);
       process.env[name] = value;
     }
+  }
+}
+
+const preparedEnvironment = prepareLocalEnvironment(Object.fromEntries(envValues));
+for (const [name, value] of Object.entries(preparedEnvironment)) {
+  if (typeof value === 'string') {
+    envValues.set(name, value);
+    process.env[name] = value;
   }
 }
 
@@ -59,6 +68,12 @@ const remoteDataServices = ['DATABASE_URL', 'SUPABASE_URL'].filter((name) => {
     return true;
   }
 });
+
+if (envValues.get('BYEBUT_ALLOW_REMOTE_DEV_SERVICES') !== 'true') {
+  console.log(
+    'Modo local aislado: se usan credenciales efímeras y servicios de datos en loopback; no se usan credenciales del .env para DB/Supabase.'
+  );
+}
 
 if (remoteDataServices.length > 0 && envValues.get('BYEBUT_ALLOW_REMOTE_DEV_SERVICES') !== 'true') {
   console.error(

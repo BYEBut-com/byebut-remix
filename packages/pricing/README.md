@@ -16,6 +16,8 @@ Unique Source of Truth (SSOT) para todos los precios de ByeBut.
 npm install @byebut/pricing
 ```
 
+El paquete exporta fuentes TypeScript y requiere `typescript >=5.8.2 <6` como dependencia peer en el proyecto consumidor.
+
 ## Uso Básico
 
 ```typescript
