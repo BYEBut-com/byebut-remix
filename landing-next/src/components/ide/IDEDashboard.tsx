@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useCallback, useEffect, useTransition, useRef, Suspense } from 'react';
+import { useState, useCallback, useEffect, useTransition, useRef, useMemo, Suspense } from 'react';
 import React from 'react';
-import Editor from '@monaco-editor/react';
+import Editor, { type OnMount } from '@monaco-editor/react';
 import { ByeButAgentConsole } from '../agent/ByeButAgentConsole';
 import { authenticatedFetch } from '@/lib/api';
 import { filterTreeByQuery, fuzzyMatchScore, parseFavoritePaths } from './ideSearch';
@@ -20,6 +20,13 @@ import {
   parseIDEEditorPreferences,
 } from './editorPreferences';
 import type { IDEEditorPreferences } from './editorPreferences';
+// IDE Excellence Components
+import { InlineHints } from './InlineHints';
+// Predictive UX Hooks
+import { useCodeAnalysisAgent } from './useCodeAnalysisAgent';
+import { useSmartHover } from './SmartHoverDecorations';
+import { useTerminalCommandPrediction } from './TerminalCommandPrediction';
+import { useRelevanceBasedOrdering } from './RelevanceBasedPanelOrdering';
 // Self-contained SVG Icons to eliminate module factory cache issues
 import dynamic from 'next/dynamic';
 
@@ -139,6 +146,26 @@ const EnergyDiscoveryLabPanel = dynamic(() => import('./EnergyDiscoveryLabPanel'
   ssr: false,
 });
 
+// NEW: Excellence Components (2026-10-22)
+const WorkflowExecutionPanel = dynamic(() => import('./WorkflowExecution').then(m => ({ default: m.WorkflowExecution })), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Cargando Workflows...</div>
+  ),
+  ssr: false,
+});
+const MetricsDashboardPanel = dynamic(() => import('./MetricsDashboard').then(m => ({ default: m.MetricsDashboard })), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Cargando Métricas...</div>
+  ),
+  ssr: false,
+});
+const VoiceCommandRegistryPanel = dynamic(() => import('./VoiceCommandRegistry').then(m => ({ default: m.VoiceCommandRegistry })), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Cargando Comandos de Voz...</div>
+  ),
+  ssr: false,
+});
+
 // Loading fallback component for Suspense
 const PanelLoadingFallback = ({ name }: { name: string }) => (
   <div className="p-4 text-xs font-mono text-slate-400 flex items-center gap-2">
@@ -150,6 +177,25 @@ import { IDEPredictorBar } from './IDEPredictorBar';
 import { IDEIconButton, IDEActionButton, IDEStatusBar, IDEPanelHeader } from './IDEDesignSystem';
 import { IDEResizeHandle } from './IDEResizeHandle';
 import { IDE_SIDEBAR_WIDTH, normalizeIDESidebarWidth, parseIDESidebarWidth } from './sidebarWidth';
+import { SemanticSidebar, type SidebarMode } from './SemanticSidebar';
+import { isFeatureEnabled } from '@/lib/featureFlags';
+// Learning Loop Components
+import { useMetaLearningEngine } from './useMetaLearningEngine';
+import { useUserStyleLearning } from './useUserStyleLearning';
+import { usePatternDetection } from './usePatternDetection';
+import { useFeedbackLoop } from './useFeedbackLoop';
+
+const RUST_SIDECAR_LABEL = (() => {
+  const configuredUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL;
+  if (!configuredUrl) return 'Rust Sidecar';
+
+  try {
+    const { hostname, port } = new URL(configuredUrl);
+    return port ? `Rust :${port}` : `Rust (${hostname})`;
+  } catch {
+    return 'Rust Sidecar';
+  }
+})();
 
 // Self-contained SVG Icons to eliminate module factory cache issues
 interface IconProps extends React.SVGProps<SVGSVGElement> {
@@ -601,6 +647,24 @@ const Play = ({ size = 16, className = '', ...props }: IconProps) => (
   </svg>
 );
 
+const Copy = ({ size = 16, className = '', ...props }: IconProps) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+    <path d="M16 8h-2a2 2 0 0 0-2-2v-6a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+  </svg>
+);
+
 const RefreshCw = ({ size = 16, className = '', ...props }: IconProps) => (
   <svg
     width={size}
@@ -922,29 +986,11 @@ function getDiffLines(before: string, after: string) {
 }
 
 export function IDEDashboard() {
-  const [activePanel, setActivePanel] = useState<
-    | 'explorer'
-    | 'search'
-    | 'git'
-    | 'problems'
-    | 'activity'
-    | 'testing'
-    | 'predictions'
-    | 'app-generator'
-    | 'auto-discovery'
-    | 'technical-debt'
-    | 'local-rust'
-    | 'full-stack'
-    | 'continuous-learning'
-    | 'tech-radar'
-    | 'biological-systems'
-    | 'multiverse'
-    | 'quantum-swarm'
-    | 'knowledge-synthesizer'
-    | 'energy-lab'
-    | 'chat-build'
-  >('explorer');
+  type ViewMode = 'classic' | 'compact' | 'focus';
+
+  const [activePanel, setActivePanel] = useState<SidebarMode>('explorer');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
+  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
   const draggedTabPathRef = useRef<string | null>(null);
   const [editorContent, setEditorContent] = useState<string>('');
@@ -986,8 +1032,115 @@ export function IDEDashboard() {
   const [systemHealthHidden, setSystemHealthHidden] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [commandPaletteQuery, setCommandPaletteQuery] = useState('');
+  const [commandPaletteSelectedIndex, setCommandPaletteSelectedIndex] = useState(0);
   const [quickOpenOpen, setQuickOpenOpen] = useState(false);
   const [quickOpenQuery, setQuickOpenQuery] = useState('');
+
+  // ─── Predictive UX Hooks ─────────────────────────────────────────────────
+  // Code Analysis Agent for Monaco
+  const {
+    clearAnalysis,
+    triggerAnalysis,
+    markersCount,
+    hintsCount,
+  } = useCodeAnalysisAgent(editorRef.current, selectedFile, {
+    enabled: true,
+    debounceMs: 500,
+  });
+
+  // Smart Hover Decorations
+  const { isEnabled: smartHoverEnabled } = useSmartHover(editorRef.current, selectedFile, {
+    enabled: true,
+    debounceMs: 300,
+  });
+
+  // Terminal Command Prediction
+  const [predictionInput, setPredictionInput] = useState('');
+  const {
+    suggestions: commandSuggestions,
+    selectedIndex: selectedSuggestionIndex,
+    isLoading: commandSuggestionsLoading,
+    selectSuggestion,
+    clearSuggestions,
+    isEnabled: commandPredictionEnabled,
+  } = useTerminalCommandPrediction(predictionInput, {
+    cwd: selectedFile ? selectedFile.substring(0, selectedFile.lastIndexOf('/')) : undefined,
+  });
+
+  // Relevance-Based Panel Ordering
+  const panelContext = {
+    currentFile: selectedFile || undefined,
+    currentLanguage: selectedFile ? getLanguageFromPath(selectedFile) : undefined,
+    taskType: 'coding' as const,
+  };
+  const {
+    orderedPanels,
+    panelScores,
+    recordPanelUsage,
+    isEnabled: relevanceOrderingEnabled,
+  } = useRelevanceBasedOrdering(panelContext, {
+    enabled: true,
+  });
+
+  // ─── Learning Loop Hooks ───────────────────────────────────────────────
+  // MetaLearningEngine
+  const {
+    state: metaLearningState,
+    triggerSync: triggerMetaLearningSync,
+    recordFeedback: recordMetaLearningFeedback,
+    isEnabled: metaLearningEnabled,
+  } = useMetaLearningEngine(
+    {
+      currentFile: selectedFile || undefined,
+      currentLanguage: selectedFile ? getLanguageFromPath(selectedFile) : undefined,
+    },
+    { enabled: true }
+  );
+
+  // User Style Learning
+  const {
+    profile: userStyleProfile,
+    isAnalyzing: styleAnalyzing,
+    analyzeStyle: analyzeUserStyle,
+    suggestFormatting: suggestUserStyleFormatting,
+    isEnabled: userStyleLearningEnabled,
+  } = useUserStyleLearning(
+    [editorContent], // Code samples for style analysis
+    { enabled: true }
+  );
+
+  // Pattern Detection
+  const {
+    analysis: patternAnalysis,
+    isAnalyzing: patternAnalyzing,
+    analyzePatterns: triggerPatternAnalysis,
+    applyAutoFix: applyPatternAutoFix,
+    dismissPattern,
+    isEnabled: patternDetectionEnabled,
+  } = usePatternDetection(
+    {
+      currentFile: selectedFile || undefined,
+      recentCode: [editorContent],
+      performanceMetrics: undefined, // Could be enhanced later
+    },
+    { enabled: true }
+  );
+
+  // Feedback Loop
+  const {
+    stats: feedbackStats,
+    acceptSuggestion,
+    rejectSuggestion,
+    markAsHelpful,
+    markAsNotHelpful,
+    isEnabled: feedbackLoopEnabled,
+  } = useFeedbackLoop(
+    {
+      currentFile: selectedFile || undefined,
+    },
+    { enabled: true }
+  );
+
   const [quickOpenSelectedIndex, setQuickOpenSelectedIndex] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [terminalTabs, setTerminalTabs] = useState<IDETerminalSession[]>([
@@ -1010,6 +1163,11 @@ export function IDEDashboard() {
     },
     [activeTerminalTab]
   );
+
+  // Sync prediction input with terminal input for command suggestions
+  useEffect(() => {
+    setPredictionInput(terminalInput);
+  }, [terminalInput]);
   const createTerminal = useCallback(() => {
     const newId = nextTerminalIdRef.current;
     nextTerminalIdRef.current += 1;
@@ -1039,7 +1197,7 @@ export function IDEDashboard() {
   const [menuOpen, setMenuOpen] = useState<string | null>(null);
   const [primarySidebarVisible, setPrimarySidebarVisible] = useState(true);
   const [secondarySidebarVisible, setSecondarySidebarVisible] = useState(true);
-  const [layoutMode, setLayoutMode] = useState<'classic' | 'compact' | 'focus'>('classic');
+  const [layoutMode, setLayoutMode] = useState<ViewMode>('classic');
   const focusLayoutSnapshotRef = useRef<{
     sidebarCollapsed: boolean;
     sidebarWidth: number;
@@ -1291,6 +1449,10 @@ export function IDEDashboard() {
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
     .map((result) => result.command);
 
+  useEffect(() => {
+    setCommandPaletteSelectedIndex(0);
+  }, [commandPaletteQuery]);
+
   const explorerQuickActions = [
     { label: 'New File', action: () => setActivePanel('explorer'), icon: FileText },
     { label: 'New Folder', action: () => setActivePanel('explorer'), icon: Folder },
@@ -1389,6 +1551,17 @@ export function IDEDashboard() {
     }
   }, [layoutMode]);
 
+  const requestCloseEditor = useCallback(() => {
+    if (!selectedFile) return;
+    if (editorContent !== originalContent) {
+      setShowSaveReview(true);
+      return;
+    }
+    setSelectedFile(null);
+  }, [editorContent, originalContent, selectedFile]);
+  const requestCloseEditorRef = useRef(requestCloseEditor);
+  requestCloseEditorRef.current = requestCloseEditor;
+
   const menuGroups = [
     {
       id: 'file',
@@ -1396,22 +1569,40 @@ export function IDEDashboard() {
       items: [
         { label: 'New File', action: () => setActivePanel('explorer') },
         { label: 'Open Folder', action: () => setActivePanel('explorer') },
-        { label: 'Save', action: () => setShowSaveReview(true), shortcut: 'Ctrl+S' },
-        { label: 'Close Editor', action: () => setSelectedFile(null), shortcut: 'Ctrl+W' },
+        {
+          label: 'Save',
+          action: () => {
+            if (selectedFile) setShowSaveReview(true);
+          },
+          shortcut: 'Ctrl+S',
+        },
+        { label: 'Close Editor', action: requestCloseEditor, shortcut: 'Ctrl+W' },
       ],
     },
     {
       id: 'edit',
       label: 'Edit',
       items: [
-        { label: 'Undo', action: () => setEditorContent((prev) => prev), shortcut: 'Ctrl+Z' },
-        { label: 'Redo', action: () => setEditorContent((prev) => prev), shortcut: 'Ctrl+Y' },
+        {
+          label: 'Undo',
+          action: () => editorRef.current?.trigger('menu', 'undo', null),
+          shortcut: 'Ctrl+Z',
+        },
+        {
+          label: 'Redo',
+          action: () => editorRef.current?.trigger('menu', 'redo', null),
+          shortcut: 'Ctrl+Y',
+        },
         {
           label: 'Find in Files',
           action: () => setActivePanel('search'),
           shortcut: 'Ctrl+Shift+F',
         },
-        { label: 'Select All', action: () => setEditorContent((prev) => prev), shortcut: 'Ctrl+A' },
+        {
+          label: 'Select All',
+          action: () => void editorRef.current?.getAction('editor.action.selectAll')?.run(),
+          shortcut: 'Ctrl+A',
+        },
       ],
     },
     {
@@ -1531,104 +1722,31 @@ export function IDEDashboard() {
     return files;
   };
 
-  const allFiles = getAllFiles(fileTree);
-  const filteredFiles = allFiles
-    .map((file) => ({ file, score: fuzzyMatchScore(quickOpenQuery, file) }))
-    .filter((result) => result.score !== null)
-    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
-    .map((result) => result.file)
-    .slice(0, 10); // Limit to top 10 results
+  const allFiles = useMemo(() => getAllFiles(fileTree), [fileTree]);
+  const filteredFiles = useMemo(
+    () =>
+      allFiles
+        .map((file) => ({ file, score: fuzzyMatchScore(quickOpenQuery, file) }))
+        .filter((result) => result.score !== null)
+        .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+        .map((result) => result.file)
+        .slice(0, 10),
+    [allFiles, quickOpenQuery]
+  );
 
   // Combine recent files with filtered results
-  const quickOpenResults = quickOpenQuery
-    ? filteredFiles
-    : [...new Set([...recentFiles.slice(0, 5), ...filteredFiles.slice(0, 5)])].slice(0, 10);
+  const quickOpenResults = useMemo(
+    () =>
+      quickOpenQuery
+        ? filteredFiles
+        : [...new Set([...recentFiles.slice(0, 5), ...filteredFiles.slice(0, 5)])].slice(0, 10),
+    [filteredFiles, quickOpenQuery, recentFiles]
+  );
 
   // Reset selected index when query changes
   useEffect(() => {
     setQuickOpenSelectedIndex(0);
   }, [quickOpenQuery]);
-
-  // ─── Keyboard shortcuts ─────────────────────────────────────────────────
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Ctrl+Shift+P: Open command palette
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'P') {
-        e.preventDefault();
-        setCommandPaletteOpen(!commandPaletteOpen);
-        setCommandPaletteQuery('');
-      }
-      // Ctrl+B: Toggle sidebar
-      if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
-        e.preventDefault();
-        setSidebarCollapsed(!sidebarCollapsed);
-      }
-      // Ctrl+`: Toggle terminal
-      if ((e.ctrlKey || e.metaKey) && e.key === '`') {
-        e.preventDefault();
-        setTerminalCollapsed(!terminalCollapsed);
-      }
-      // Ctrl+\: Toggle Split Editor
-      if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
-        e.preventDefault();
-        setSplitEditorEnabled(!splitEditorEnabled);
-      }
-      // Ctrl+P: Quick Open (file search)
-      if ((e.ctrlKey || e.metaKey) && e.key === 'p' && !e.shiftKey) {
-        e.preventDefault();
-        setQuickOpenOpen(true);
-        setQuickOpenQuery('');
-      }
-      // Ctrl+Shift+F: Search
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'F') {
-        e.preventDefault();
-        setActivePanel('search');
-      }
-      // Escape: Close command palette, quick open, or panel
-      if (e.key === 'Escape') {
-        if (commandPaletteOpen) {
-          setCommandPaletteOpen(false);
-          setCommandPaletteQuery('');
-        } else if (quickOpenOpen) {
-          setQuickOpenOpen(false);
-          setQuickOpenQuery('');
-          setQuickOpenSelectedIndex(0);
-        } else if (activePanel !== 'explorer') {
-          setActivePanel('explorer');
-        }
-      }
-      // Quick Open keyboard navigation
-      if (quickOpenOpen) {
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          setQuickOpenSelectedIndex((prev) => Math.min(prev + 1, quickOpenResults.length - 1));
-        }
-        if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          setQuickOpenSelectedIndex((prev) => Math.max(prev - 1, 0));
-        }
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          if (quickOpenResults[quickOpenSelectedIndex]) {
-            void selectFile(quickOpenResults[quickOpenSelectedIndex]);
-            setQuickOpenOpen(false);
-            setQuickOpenQuery('');
-            setQuickOpenSelectedIndex(0);
-          }
-        }
-      }
-      // F12: Go to Definition (placeholder - currently shows alert)
-      if (e.key === 'F12') {
-        e.preventDefault();
-        if (selectedFile) {
-          alert('Go to Definition - Funcionalidad pendiente de implementación con Monaco API');
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [sidebarCollapsed, terminalCollapsed, activePanel, commandPaletteOpen]);
 
   // ─── Resizable panel dimensions ────────────────────────────────────────
   const [sidebarWidth, setSidebarWidth] = useState<number>(IDE_SIDEBAR_WIDTH.default);
@@ -1833,39 +1951,41 @@ export function IDEDashboard() {
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
 
-  // Verificar estado del Rust Sidecar (:8080) - Conexión directa para IDE interno
+  // Consultar el sidecar a través del gateway autenticado de Express.
   useEffect(() => {
     let cancelled = false;
-    const rustApiUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
 
     const checkRust = async () => {
       try {
-        // Conexión directa al Rust Sidecar sin pasar por Express (IDE interno)
-        const res = await fetch(`${rustApiUrl}/health`, {
+        const res = await authenticatedFetch('/api/agent/status', {
           cache: 'no-store',
         });
-        if (!res.ok) throw new Error('health failed');
-        const health = await res.json();
+        if (!res.ok) throw new Error(`Agent status request failed: HTTP ${res.status}`);
+        const status = await res.json();
 
         let capabilities: string[] = [];
-        try {
-          const capRes = await fetch(`${rustApiUrl}/api/agent/capabilities`, {
-            cache: 'no-store',
-          });
-          if (capRes.ok) {
-            const capData = await capRes.json();
-            capabilities = Object.values(capData.capabilities ?? {}).flatMap((items) =>
-              Array.isArray(items) ? items : []
-            ) as string[];
+        if (!status.health_only) {
+          try {
+            const capRes = await authenticatedFetch('/api/agent/capabilities', {
+              cache: 'no-store',
+            });
+            if (capRes.ok) {
+              const capData = await capRes.json();
+              capabilities = Object.values(capData.capabilities ?? {}).flatMap((items) =>
+                Array.isArray(items) ? items : []
+              ) as string[];
+            } else {
+              throw new Error(`Agent capabilities request failed: HTTP ${capRes.status}`);
+            }
+          } catch (error) {
+            console.warn('[IDE] Failed to load agent capabilities:', error);
           }
-        } catch {
-          // ignore capabilities fetch error
         }
 
         if (!cancelled) {
           setRustAgent({
-            status: health.status ?? 'healthy',
-            version: health.version ?? '0.1.0',
+            status: status.status ?? (status.agent_active ? 'healthy' : 'offline'),
+            version: status.version ?? '0.1.0',
             capabilities,
           });
         }
@@ -2026,6 +2146,100 @@ export function IDEDashboard() {
     [addActivity]
   );
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const modifierPressed = event.ctrlKey || event.metaKey;
+
+      if (commandPaletteOpen) {
+        if (event.key === 'Escape' || (modifierPressed && event.shiftKey && event.key === 'P')) {
+          event.preventDefault();
+          setCommandPaletteOpen(false);
+          setCommandPaletteQuery('');
+        }
+        return;
+      }
+
+      if (modifierPressed && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        if (selectedFile) setShowSaveReview(true);
+        return;
+      }
+
+      if (modifierPressed && event.key.toLowerCase() === 'w') {
+        event.preventDefault();
+        requestCloseEditorRef.current();
+        return;
+      }
+
+      if (modifierPressed && event.shiftKey && event.key.toLowerCase() === 'p') {
+        event.preventDefault();
+        setCommandPaletteOpen(true);
+        setCommandPaletteQuery('');
+        return;
+      }
+
+      if (modifierPressed && event.key.toLowerCase() === 'b') {
+        event.preventDefault();
+        setSidebarCollapsed((collapsed) => !collapsed);
+      } else if (modifierPressed && event.key === '`') {
+        event.preventDefault();
+        setTerminalCollapsed((collapsed) => !collapsed);
+      } else if (modifierPressed && event.key === '\\') {
+        event.preventDefault();
+        setSplitEditorEnabled((enabled) => !enabled);
+      } else if (modifierPressed && event.key.toLowerCase() === 'p' && !event.shiftKey) {
+        event.preventDefault();
+        setQuickOpenOpen(true);
+        setQuickOpenQuery('');
+      } else if (modifierPressed && event.shiftKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        setActivePanel('search');
+      } else if (event.key === 'Escape') {
+        if (quickOpenOpen) {
+          setQuickOpenOpen(false);
+          setQuickOpenQuery('');
+          setQuickOpenSelectedIndex(0);
+        } else if (showSaveReview) {
+          setShowSaveReview(false);
+        } else if (settingsOpen) {
+          setSettingsOpen(false);
+        } else if (activePanel !== 'explorer') {
+          setActivePanel('explorer');
+        }
+      } else if (quickOpenOpen && event.key === 'ArrowDown') {
+        event.preventDefault();
+        setQuickOpenSelectedIndex((index) =>
+          Math.min(index + 1, Math.max(quickOpenResults.length - 1, 0))
+        );
+      } else if (quickOpenOpen && event.key === 'ArrowUp') {
+        event.preventDefault();
+        setQuickOpenSelectedIndex((index) => Math.max(index - 1, 0));
+      } else if (quickOpenOpen && event.key === 'Enter') {
+        const path = quickOpenResults[quickOpenSelectedIndex];
+        if (path) {
+          event.preventDefault();
+          void selectFile(path);
+          setQuickOpenOpen(false);
+          setQuickOpenQuery('');
+          setQuickOpenSelectedIndex(0);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    activePanel,
+    commandPaletteOpen,
+    quickOpenOpen,
+    quickOpenResults,
+    quickOpenSelectedIndex,
+    selectFile,
+    selectedFile,
+    settingsOpen,
+    showSaveReview,
+  ]);
+
   const closeTab = useCallback(
     (path: string, e: React.MouseEvent) => {
       e.stopPropagation();
@@ -2088,7 +2302,7 @@ export function IDEDashboard() {
       return {
         success: false,
         stdout: '',
-        stderr: 'No se pudo contactar con Rust Sidecar (8080)',
+        stderr: 'No se pudo contactar con Rust Sidecar',
         execution_time_ms: 0,
       };
     }
@@ -2683,6 +2897,252 @@ export function IDEDashboard() {
 
   const displayedTree = filterTreeByQuery(visibleTree(fileTree), treeSearchQuery);
 
+  const renderSidebarPanel = () => {
+    if (sidebarCollapsed) return null;
+
+    switch (activePanel) {
+      case 'explorer':
+        return (
+          <div className="p-3">
+            <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Explorador
+            </div>
+            <input
+              aria-label="Filtrar archivos del explorador"
+              value={treeSearchQuery}
+              onChange={(event) => setTreeSearchQuery(event.target.value)}
+              placeholder="Filtrar archivos…"
+              className="mb-2 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white placeholder:text-slate-600"
+            />
+            {displayedTree.length > 0 ? (
+              renderTreeNodes(displayedTree)
+            ) : (
+              <p className="py-3 text-[10px] text-slate-500">No hay archivos que coincidan.</p>
+            )}
+          </div>
+        );
+      case 'search': {
+        const results = treeSearchQuery
+          ? allFiles
+              .map((file) => ({ file, score: fuzzyMatchScore(treeSearchQuery, file) }))
+              .filter((result) => result.score !== null)
+              .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+              .slice(0, 20)
+          : [];
+        return (
+          <div className="p-3">
+            <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Buscar archivos
+            </div>
+            <input
+              aria-label="Buscar archivos del workspace"
+              value={treeSearchQuery}
+              onChange={(event) => setTreeSearchQuery(event.target.value)}
+              placeholder="Nombre o ruta…"
+              className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white placeholder:text-slate-600"
+            />
+            <div className="mt-2 space-y-1">
+              {results.map(({ file }) => (
+                <button
+                  key={file}
+                  type="button"
+                  onClick={() => void selectFile(file)}
+                  className="block w-full truncate rounded px-2 py-1 text-left text-[10px] text-slate-300 hover:bg-slate-800"
+                >
+                  {file}
+                </button>
+              ))}
+              {treeSearchQuery && results.length === 0 && (
+                <p className="py-2 text-[10px] text-slate-500">Sin resultados.</p>
+              )}
+            </div>
+          </div>
+        );
+      }
+      case 'git':
+        return (
+          <div className="p-3">
+            <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Control de código fuente
+            </div>
+            <div className="mb-2 flex flex-wrap gap-1">
+              {(['all', 'modified', 'added', 'branch'] as const).map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  aria-pressed={gitViewFilter === filter}
+                  onClick={() => setGitViewFilter(filter)}
+                  className={`rounded px-1.5 py-1 text-[9px] ${
+                    gitViewFilter === filter
+                      ? 'bg-blue-600/30 text-blue-200'
+                      : 'bg-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {filter === 'all' ? 'Todos' : filter === 'branch' ? 'Ramas' : filter}
+                </button>
+              ))}
+            </div>
+            {gitChanges.length === 0 ? (
+              <p className="text-[10px] text-slate-500">No hay cambios detectados.</p>
+            ) : (
+              <ul className="space-y-1">
+                {gitChanges
+                  .filter((change) => gitViewFilter === 'all' || gitViewFilter === 'branch' || change.status === gitViewFilter)
+                  .map((change) => (
+                    <li key={change.file}>
+                      <button
+                        type="button"
+                        onClick={() => void selectFile(change.file)}
+                        className="flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-[10px] text-slate-300 hover:bg-slate-800"
+                      >
+                        <span className="truncate">{change.file}</span>
+                        <span className="shrink-0 text-slate-500">
+                          {change.status} · {change.changes}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </div>
+        );
+      case 'problems':
+        return (
+          <div className="p-3">
+            <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Problemas ({problems.length})
+            </div>
+            {problems.length === 0 ? (
+              <p className="text-[10px] text-slate-500">No hay problemas reportados.</p>
+            ) : (
+              <ul className="space-y-1">
+                {problems.map((problem) => (
+                  <li key={problem.id}>
+                    <button
+                      type="button"
+                      onClick={() => void selectFile(problem.file)}
+                      className="w-full rounded border border-slate-800 p-2 text-left hover:bg-slate-800/60"
+                    >
+                      <span
+                        className={`text-[9px] font-semibold uppercase ${
+                          problem.severity === 'error'
+                            ? 'text-red-300'
+                            : problem.severity === 'warning'
+                              ? 'text-amber-300'
+                              : 'text-blue-300'
+                        }`}
+                      >
+                        {problem.severity} · línea {problem.line}
+                      </span>
+                      <span className="mt-1 block text-[10px] text-slate-300">{problem.message}</span>
+                      <span className="mt-1 block truncate text-[9px] text-slate-500">
+                        {problem.file}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      case 'activity':
+        return (
+          <div className="p-3">
+            <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Actividad reciente
+            </div>
+            {activity.length === 0 ? (
+              <p className="text-[10px] text-slate-500">Todavía no hay actividad en esta sesión.</p>
+            ) : (
+              <ul className="space-y-2">
+                {activity.map((entry) => (
+                  <li key={entry.id} className="rounded border border-slate-800 p-2">
+                    <div className="text-[10px] font-medium text-slate-200">{entry.title}</div>
+                    <div className="mt-1 text-[9px] text-slate-400">{entry.detail}</div>
+                    <time className="mt-1 block text-[9px] text-slate-600">
+                      {new Date(entry.timestamp).toLocaleTimeString()}
+                    </time>
+                    {entry.repeat && (
+                      <button
+                        type="button"
+                        onClick={entry.repeat}
+                        className="mt-1 text-[9px] text-blue-300 hover:text-blue-200"
+                      >
+                        Repetir acción
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      case 'testing':
+        return (
+          <div className="p-3">
+            <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Tareas de verificación
+            </div>
+            <ul className="space-y-1">
+              {DEVELOPMENT_TASKS.filter((task) => /test|check|lint/i.test(`${task.id} ${task.label}`)).map(
+                (task) => (
+                  <li key={task.id}>
+                    <button
+                      type="button"
+                      onClick={() => void runDevelopmentTask(task)}
+                      disabled={runningTask !== null}
+                      className="w-full rounded border border-slate-700/60 bg-slate-800/40 p-2 text-left text-[10px] text-slate-200 hover:bg-slate-800 disabled:cursor-wait disabled:opacity-50"
+                    >
+                      {runningTask === task.id ? 'Ejecutando…' : task.label}
+                    </button>
+                  </li>
+                )
+              )}
+            </ul>
+            <p className="mt-2 text-[9px] text-slate-500">
+              Cada botón inicia el comando local indicado en la configuración de tareas.
+            </p>
+          </div>
+        );
+      case 'predictions':
+        return <Suspense fallback={<PanelLoadingFallback name="Predicciones" />}><PredictionsPanel compact /></Suspense>;
+      case 'app-generator':
+        return <Suspense fallback={<PanelLoadingFallback name="App Generator" />}><AppGeneratorPanel /></Suspense>;
+      case 'auto-discovery':
+        return <Suspense fallback={<PanelLoadingFallback name="Auto Discovery" />}><AutoDiscoveryPanel /></Suspense>;
+      case 'technical-debt':
+        return <Suspense fallback={<PanelLoadingFallback name="Deuda técnica" />}><TechnicalDebtPanel /></Suspense>;
+      case 'local-rust':
+        return <Suspense fallback={<PanelLoadingFallback name="Local Rust" />}><LocalRustPanel /></Suspense>;
+      case 'full-stack':
+        return <Suspense fallback={<PanelLoadingFallback name="Full Stack" />}><FullStackPanel /></Suspense>;
+      case 'continuous-learning':
+        return <Suspense fallback={<PanelLoadingFallback name="Aprendizaje continuo" />}><ContinuousLearningPanel /></Suspense>;
+      case 'tech-radar':
+        return <Suspense fallback={<PanelLoadingFallback name="Tech Radar" />}><TechRadarPanel /></Suspense>;
+      case 'biological-systems':
+        return <Suspense fallback={<PanelLoadingFallback name="Sistemas biológicos" />}><BiologicalSystemsPanel /></Suspense>;
+      case 'multiverse':
+        return <Suspense fallback={<PanelLoadingFallback name="Multiverso" />}><MultiversePanel /></Suspense>;
+      case 'quantum-swarm':
+        return <Suspense fallback={<PanelLoadingFallback name="Quantum Swarm" />}><QuantumSwarmPanel /></Suspense>;
+      case 'knowledge-synthesizer':
+        return <Suspense fallback={<PanelLoadingFallback name="Knowledge Synthesizer" />}><KnowledgeSynthesizerPanel /></Suspense>;
+      case 'energy-lab':
+        return <Suspense fallback={<PanelLoadingFallback name="Energy Lab" />}><EnergyDiscoveryLabPanel /></Suspense>;
+      case 'chat-build':
+        return <Suspense fallback={<PanelLoadingFallback name="Chat Build" />}><ChatBuildPanel /></Suspense>;
+      case 'workflows':
+        return <div className="p-3"><Suspense fallback={<PanelLoadingFallback name="Workflows" />}><WorkflowExecutionPanel /></Suspense></div>;
+      case 'metrics':
+        return <div className="p-3"><Suspense fallback={<PanelLoadingFallback name="Métricas" />}><MetricsDashboardPanel /></Suspense></div>;
+      case 'voice-commands':
+        return <div className="p-3"><Suspense fallback={<PanelLoadingFallback name="Comandos de voz" />}><VoiceCommandRegistryPanel onPanelSelect={setActivePanel} /></Suspense></div>;
+      default:
+        return <p className="p-3 text-[10px] text-slate-500">Seleccioná una herramienta del IDE.</p>;
+    }
+  };
+
   return (
     <div
       className={`flex h-screen flex-col font-sans antialiased overflow-hidden transition-all duration-200 ${
@@ -2810,10 +3270,22 @@ export function IDEDashboard() {
               <span>Health</span>
             </button>
 
-            {/* Rust Sidecar Port */}
-            <div className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Rust :8080</span>
+            {/* Rust Sidecar */}
+            <div
+              className={`flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-mono ${
+                rustAgent.status === 'offline'
+                  ? 'border-red-500/30 bg-red-500/10 text-red-300'
+                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  rustAgent.status === 'offline'
+                    ? 'bg-red-400'
+                    : 'bg-emerald-400 animate-pulse'
+                }`}
+              />
+              <span>{RUST_SIDECAR_LABEL}</span>
             </div>
           </div>
 
@@ -2921,1308 +3393,46 @@ export function IDEDashboard() {
               sidebarCollapsed ? 'items-center' : ''
             }`}
           >
-            {sidebarCollapsed ? (
-              // Icon-only view when collapsed
-              <div className="flex flex-col items-center gap-3 py-4">
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('explorer');
-                  }}
-                  aria-label="Abrir panel Explorador"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'explorer' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="Explorador"
-                >
-                  <Folder size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('search');
-                  }}
-                  aria-label="Abrir panel Buscar"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'search' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="Buscar"
-                >
-                  <Search size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('problems');
-                  }}
-                  aria-label="Abrir panel Diagnósticos Rust"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'problems' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="Diagnósticos"
-                >
-                  <AlertCircle size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('activity');
-                  }}
-                  aria-label="Abrir panel Historial de Actividad"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'activity' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="Actividad"
-                >
-                  <Activity size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('predictions');
-                  }}
-                  aria-label="Abrir panel Predictions (7 motores)"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'predictions' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="Predictions"
-                >
-                  <Sparkles size={16} />
-                </button>
-                {/* ── Build Mode (Unicorn Phase 1) ── */}
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('chat-build');
-                  }}
-                  aria-label="Abrir Build Mode (Unicorn)"
-                  className={`p-2 rounded-lg transition-all duration-200 relative group ${
-                    activePanel === 'chat-build'
-                      ? 'bg-violet-600 text-white shadow-lg shadow-violet-500/30'
-                      : 'text-slate-400 hover:text-violet-300 hover:bg-violet-900/30'
-                  }`}
-                  title="✨ Build Mode — Crear apps desde el chat"
-                >
-                  <span className="text-base leading-none">✨</span>
-                  {/* Active indicator */}
-                  {activePanel === 'chat-build' && (
-                    <span className="absolute -right-0.5 top-1/2 -translate-y-1/2 w-0.5 h-4 bg-violet-400 rounded-full" />
+            <div className="max-h-[48%] shrink-0 overflow-y-auto">
+              <SemanticSidebar
+                activePanel={activePanel}
+                onPanelSelect={setActivePanel}
+                collapsed={sidebarCollapsed}
+              />
+              {/* Predictive UX: Panel Order Controls */}
+              {relevanceOrderingEnabled && !sidebarCollapsed && (
+                <div className="px-2 py-1 border-t border-slate-800/40">
+                  <div className="text-[10px] text-slate-500 mb-1">Panel Relevance:</div>
+                  {orderedPanels.slice(0, 3).map((panel, idx) => (
+                    <div key={idx} className="text-[10px] text-slate-400 truncate">
+                      {String(panel)}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {/* Predictive UX: Panel Order Status */}
+              {isFeatureEnabled('RELEVANCE_BASED_ORDERING') && relevanceOrderingEnabled && !sidebarCollapsed && (
+                <div className="px-2 py-2 border-t border-white/[0.06]">
+                  <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                    <Sparkles size={10} className="text-emerald-400" />
+                    <span>Smart Panel Ordering Active</span>
+                  </div>
+                  {panelScores.length > 0 && (
+                    <div className="mt-1 space-y-1">
+                      {panelScores.slice(0, 3).map((score) => (
+                        <div key={score.panelId} className="flex items-center justify-between text-[10px] text-slate-600">
+                          <span className="truncate">{score.panelId}</span>
+                          <span className="text-emerald-400">{Math.round(score.score)}%</span>
+                        </div>
+                      ))}
+                    </div>
                   )}
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('app-generator');
-                  }}
-                  aria-label="Abrir panel App Generator"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'app-generator' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="App Generator"
-                >
-                  <Play size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('auto-discovery');
-                  }}
-                  aria-label="Abrir panel Auto Discovery"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'auto-discovery' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="Auto Discovery"
-                >
-                  <Search size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('technical-debt');
-                  }}
-                  aria-label="Abrir panel Technical Debt"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'technical-debt' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="Technical Debt"
-                >
-                  <AlertCircle size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('local-rust');
-                  }}
-                  aria-label="Abrir panel Local Rust"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'local-rust' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="Local Rust"
-                >
-                  <ShieldCheck size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('full-stack');
-                  }}
-                  aria-label="Abrir panel Full Stack"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'full-stack' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="Full Stack"
-                >
-                  <Activity size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('continuous-learning');
-                  }}
-                  aria-label="Abrir panel 5 Loops de Aprendizaje Rust"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'continuous-learning' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="5 Loops de Aprendizaje Rust"
-                >
-                  <BrainIcon size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('tech-radar');
-                  }}
-                  aria-label="Abrir panel Tech Radar"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'tech-radar' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'}`}
-                  title="Tech Radar — Señales de Mercado"
-                >
-                  <svg
-                    width={16}
-                    height={16}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92Z" />
-                  </svg>
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('biological-systems');
-                  }}
-                  aria-label="Abrir panel Organismo Biológico"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'biological-systems' ? 'bg-slate-800 text-emerald-400' : 'text-slate-400 hover:text-emerald-400 hover:bg-slate-800/40'}`}
-                  title="Organismo Digital — 5 Subsistemas Biológicos"
-                >
-                  <DnaIcon size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('multiverse');
-                  }}
-                  aria-label="Abrir panel Quantum Multiverse & Wormholes"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'multiverse' ? 'bg-slate-800 text-emerald-300' : 'text-slate-400 hover:text-emerald-300 hover:bg-slate-800/40'}`}
-                  title="Quantum Multiverse & Wormholes (Portal Gun Engine)"
-                >
-                  <span className="text-base leading-none">🌀</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('quantum-swarm');
-                  }}
-                  aria-label="Abrir panel Quantum Swarm Copilot"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'quantum-swarm' ? 'bg-slate-800 text-purple-400' : 'text-slate-400 hover:text-purple-400 hover:bg-slate-800/40'}`}
-                  title="Quantum Swarm Copilot — Bio-Inspired Multi-Agent System"
-                >
-                  <span className="text-base leading-none">🐝</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('knowledge-synthesizer');
-                  }}
-                  aria-label="Abrir panel Knowledge Synthesizer"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'knowledge-synthesizer' ? 'bg-slate-800 text-purple-400' : 'text-slate-400 hover:text-purple-400 hover:bg-slate-800/40'}`}
-                  title="Knowledge Synthesizer (Hybrid RAG + IAEA)"
-                >
-                  <BookIcon size={16} />
-                </button>
-                <button
-                  onClick={() => {
-                    setSidebarCollapsed(false);
-                    setActivePanel('energy-lab');
-                  }}
-                  aria-label="Abrir panel Quantum Energy Discovery Lab"
-                  className={`p-2 rounded-lg transition-colors ${activePanel === 'energy-lab' ? 'bg-slate-800 text-emerald-400' : 'text-slate-400 hover:text-emerald-400 hover:bg-slate-800/40'}`}
-                  title="Quantum Energy Discovery Lab"
-                >
-                  <span className="text-base leading-none">⚡</span>
-                </button>
-              </div>
-            ) : (
-              // Full panel content when expanded
-              <>
-                {activePanel === 'explorer' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <div className="flex items-center justify-between border-b border-slate-800/60 px-2 py-1.5">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
-                          Explorer
-                        </span>
-                        <span className="rounded bg-slate-800 px-1 py-0.5 text-[9px] text-slate-400 font-mono">
-                          {fileTree.length}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1" data-menu-root>
-                        {explorerQuickActions.map(({ label, action, icon: Icon }) => (
-                          <button
-                            key={label}
-                            onClick={action}
-                            className="inline-flex items-center justify-center rounded-md border border-slate-700/80 bg-slate-900/70 px-1.5 py-1 text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
-                            title={label}
-                            aria-label={label}
-                          >
-                            <Icon size={11} />
-                          </button>
-                        ))}
-
-                        <div className="relative">
-                          <button
-                            onClick={() => setExplorerMoreOpen((v) => !v)}
-                            className="inline-flex items-center justify-center rounded-md border border-slate-700/80 bg-slate-900/70 px-1.5 py-1 text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
-                            title="Más acciones"
-                            aria-label="Más acciones del explorador"
-                          >
-                            <ChevronDown size={11} />
-                          </button>
-
-                          {explorerMoreOpen && (
-                            <div className="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-slate-700 bg-[#111827] p-1 shadow-2xl">
-                              {explorerMoreGroups.map((group) => (
-                                <div key={group.label} className="py-1 first:pt-0 last:pb-0">
-                                  <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">
-                                    {group.label}
-                                  </div>
-                                  {group.items.map((item) => (
-                                    <button
-                                      key={item.label}
-                                      onClick={() => {
-                                        item.action();
-                                        setExplorerMoreOpen(false);
-                                      }}
-                                      className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-[10px] text-slate-200 transition-colors hover:bg-slate-800"
-                                    >
-                                      <span>{item.label}</span>
-                                    </button>
-                                  ))}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="border-b border-slate-800/60 bg-gradient-to-r from-slate-900/80 to-slate-900/40 p-2">
-                      <div className="mb-2 flex items-center justify-between rounded-lg border border-slate-800 bg-[#0B0F19]/80 px-2 py-1.5">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="flex h-5 w-5 items-center justify-center rounded bg-blue-500/15 text-[10px] font-bold text-blue-300">
-                            B
-                          </div>
-                          <div className="min-w-0">
-                            <div className="truncate text-[10px] font-semibold text-slate-200">
-                              ByeBut Remix
-                            </div>
-                            <div className="truncate text-[9px] text-slate-500">
-                              Workspace · internal IDE
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() =>
-                              setLayoutMode(layoutMode === 'compact' ? 'classic' : 'compact')
-                            }
-                            className="rounded border px-1.5 py-0.5 text-[9px] font-mono transition-colors hover:bg-slate-800"
-                            title={layoutMode === 'compact' ? 'Modo confortable' : 'Modo compacto'}
-                          >
-                            {layoutMode === 'compact' ? 'Compact' : 'Normal'}
-                          </button>
-                          <div className="rounded-full border border-emerald-800/60 bg-emerald-950/40 px-1.5 py-0.5 text-[9px] text-emerald-300">
-                            live
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {workspaceSummaryCards.map((card) => (
-                          <div
-                            key={card.label}
-                            className={`rounded-md border px-1.5 py-1.5 ${
-                              card.tone === 'cyan'
-                                ? 'border-cyan-900/60 bg-cyan-950/20'
-                                : card.tone === 'amber'
-                                  ? 'border-amber-900/60 bg-amber-950/20'
-                                  : card.tone === 'red'
-                                    ? 'border-red-900/60 bg-red-950/20'
-                                    : card.tone === 'emerald'
-                                      ? 'border-emerald-900/60 bg-emerald-950/20'
-                                      : 'border-blue-900/60 bg-blue-950/20'
-                            }`}
-                          >
-                            <div className="text-[8px] uppercase tracking-wider text-slate-500">
-                              {card.label}
-                            </div>
-                            <div className="mt-0.5 text-[10px] font-semibold text-slate-200 truncate">
-                              {card.value}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto custom-scrollbar p-2">
-                      <label className="mb-2 flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900/70 px-2 py-1.5">
-                        <Search size={12} className="shrink-0 text-slate-500" />
-                        <input
-                          type="search"
-                          value={treeSearchQuery}
-                          onChange={(event) => setTreeSearchQuery(event.target.value)}
-                          placeholder="Filtrar archivos y carpetas…"
-                          aria-label="Filtrar archivos y carpetas"
-                          className="min-w-0 flex-1 bg-transparent text-xs text-slate-200 outline-none placeholder:text-slate-600"
-                        />
-                        {treeSearchQuery && (
-                          <button
-                            type="button"
-                            onClick={() => setTreeSearchQuery('')}
-                            aria-label="Limpiar filtro del explorador"
-                            className="text-slate-500 hover:text-white"
-                          >
-                            ×
-                          </button>
-                        )}
-                      </label>
-                      {favoritePaths.length > 0 && (
-                        <section aria-label="Archivos favoritos" className="mb-2">
-                          <div className="mb-1 px-1 text-[9px] font-semibold uppercase tracking-wider text-amber-400">
-                            Favoritos
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {favoritePaths.map((path) => {
-                              const node = findTreeNode(fileTree, path);
-                              return (
-                                <button
-                                  key={path}
-                                  type="button"
-                                  onClick={() => {
-                                    if (node?.type === 'folder') void toggleFolder(path);
-                                    else if (node) void selectFile(path);
-                                    else toggleFavorite(path);
-                                  }}
-                                  title={node ? path : `${path} — clic para quitar de favoritos`}
-                                  className="max-w-full truncate rounded border border-amber-900/50 bg-amber-950/20 px-1.5 py-1 text-[10px] text-amber-100 hover:bg-amber-900/40"
-                                >
-                                  ★ {path.split('/').pop() || path}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </section>
-                      )}
-                      {treeLoading ? (
-                        <div className="flex items-center gap-2 p-3 text-xs text-slate-500">
-                          <RefreshCw size={12} className="animate-spin text-blue-400" />
-                          <span>Cargando repositorio completo...</span>
-                        </div>
-                      ) : displayedTree.length > 0 ? (
-                        renderTreeNodes(displayedTree)
-                      ) : (
-                        <div className="p-3 text-xs text-slate-500 text-center">
-                          {treeSearchQuery
-                            ? 'No hay coincidencias para este filtro'
-                            : 'No se encontraron elementos en el workspace'}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'git' && (
-                  <div className="flex flex-col h-full overflow-hidden p-3">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Source Control & GitHub
-                      </span>
-                      <button
-                        onClick={() => void syncRepositoryStatus()}
-                        className="rounded border border-slate-700 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-300 hover:text-white"
-                      >
-                        Refresh
-                      </button>
-                    </div>
-
-                    <div className="mb-3 grid grid-cols-2 gap-2">
-                      <div className="rounded-lg border border-cyan-900/60 bg-cyan-950/20 p-2.5">
-                        <div className="text-[8px] uppercase tracking-wider text-cyan-400">
-                          Branch
-                        </div>
-                        <div className="mt-1 text-[11px] font-semibold text-white">
-                          {repoMeta.branch}
-                        </div>
-                      </div>
-                      <div className="rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-2.5">
-                        <div className="text-[8px] uppercase tracking-wider text-emerald-400">
-                          PR status
-                        </div>
-                        <div className="mt-1 text-[11px] font-semibold text-white">
-                          {repoMeta.readyForPr
-                            ? 'ready'
-                            : repoMeta.remoteUrl
-                              ? 'on main'
-                              : 'local-only'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
-                      <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        Actions / CI
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {githubWorkflowNames.slice(0, 5).map((workflow) => (
-                          <span
-                            key={workflow}
-                            className={`rounded-full border px-2 py-0.5 text-[9px] ${repoMeta.githubRepoUrl ? 'border-blue-900/50 bg-blue-950/20 text-blue-300' : 'border-slate-700 bg-slate-800/60 text-slate-400'}`}
-                          >
-                            {workflow}
-                          </span>
-                        ))}
-                        <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-[9px] text-slate-300">
-                          +{Math.max(repoMeta.workflowCount - 5, 0)} more
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
-                      <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        Quick repository actions
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {[
-                          { label: 'Status', cmd: 'git status --short' },
-                          { label: 'Diff', cmd: 'git diff --stat' },
-                          { label: 'Test', cmd: 'npm --prefix landing-next run type-check' },
-                          { label: 'Rust', cmd: 'cargo check --bin byebut-sidecar' },
-                        ].map((item) => (
-                          <button
-                            key={item.label}
-                            onClick={() => void executeCommand(item.cmd, '.')}
-                            className="rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-[10px] text-slate-200 hover:border-slate-500 hover:text-white"
-                          >
-                            {item.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                          PR details
-                        </span>
-                        <span
-                          className={`rounded-full border px-2 py-0.5 text-[9px] ${
-                            repoMeta.readyForPr
-                              ? workflowRuns.length === 0 ||
-                                workflowRuns.every((run) => run.status === 'success')
-                                ? 'border-emerald-700 bg-emerald-900/40 text-emerald-200'
-                                : 'border-amber-700 bg-amber-900/30 text-amber-200'
-                              : 'border-slate-700 bg-slate-800/60 text-slate-300'
-                          }`}
-                        >
-                          {repoMeta.readyForPr
-                            ? workflowRuns.length === 0
-                              ? 'ready'
-                              : workflowRuns.every((run) => run.status === 'success')
-                                ? 'ready'
-                                : 'checks'
-                            : 'local'}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2 overflow-hidden rounded border border-slate-800 bg-[#0B1018] px-2 py-1.5 text-[9px]">
-                        <span className="rounded bg-emerald-950/70 px-1 py-0.5 font-semibold text-emerald-300">
-                          {workflowSummary.success}
-                        </span>
-                        <span className="rounded bg-red-950/70 px-1 py-0.5 font-semibold text-red-300">
-                          {workflowSummary.failed}
-                        </span>
-                        <span className="ml-auto truncate text-slate-400">
-                          {workflowSummary.lastRunAt
-                            ? `last ${new Date(workflowSummary.lastRunAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                            : 'no runs'}
-                        </span>
-                      </div>
-
-                      <div className="mt-2 space-y-1.5 text-[10px] text-slate-300">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-slate-500">Branch</span>
-                          <span className="font-mono text-slate-100">{repoMeta.branch}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-slate-500">Base</span>
-                          <span className="font-mono text-slate-100">{repoMeta.baseBranch}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
-                      <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        Live workflow status
-                      </div>
-                      <div className="space-y-1.5">
-                        {workflowRuns.length > 0 ? (
-                          workflowRuns.map((run) => (
-                            <button
-                              key={run.id}
-                              onClick={() =>
-                                run.url && window.open(run.url, '_blank', 'noopener,noreferrer')
-                              }
-                              className="flex w-full items-center justify-between gap-2 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-left text-[10px] text-slate-200 hover:border-slate-500 hover:text-white"
-                            >
-                              <span className="truncate">{run.name}</span>
-                              <span
-                                className={`rounded-full px-1.5 py-0.5 text-[8px] uppercase ${
-                                  run.status === 'success'
-                                    ? 'bg-emerald-900/40 text-emerald-200'
-                                    : run.status === 'failure'
-                                      ? 'bg-red-900/40 text-red-200'
-                                      : run.status === 'in_progress'
-                                        ? 'bg-amber-900/40 text-amber-200'
-                                        : 'bg-slate-700 text-slate-200'
-                                }`}
-                              >
-                                {run.status === 'in_progress' ? 'running' : run.status}
-                              </span>
-                            </button>
-                          ))
-                        ) : (
-                          <div className="text-[10px] text-slate-400">
-                            {repoMeta.githubRepoUrl
-                              ? 'Fetching live GitHub workflow runs…'
-                              : 'Repository remoto no detectado'}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mb-2 rounded-lg border border-slate-800 bg-slate-900/50 p-2">
-                      <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        Repository snapshot
-                      </div>
-                      <div className="space-y-1.5 text-[10px] text-slate-300">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-slate-500">Branch</span>
-                          <span className="font-mono text-slate-100">{repoMeta.branch}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-slate-500">Remote</span>
-                          <span
-                            className="max-w-[120px] truncate font-mono text-slate-100"
-                            title={repoMeta.remoteLabel}
-                          >
-                            {repoMeta.remoteLabel}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-slate-500">Workflows</span>
-                          <span className="font-mono text-slate-100">{repoMeta.workflowCount}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      <button
-                        onClick={() =>
-                          repoMeta.githubRepoUrl &&
-                          window.open(repoMeta.githubRepoUrl, '_blank', 'noopener,noreferrer')
-                        }
-                        disabled={!repoMeta.githubRepoUrl}
-                        className="rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-[10px] text-slate-200 hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        Open repo
-                      </button>
-                      <button
-                        onClick={() =>
-                          repoMeta.compareUrl &&
-                          window.open(repoMeta.compareUrl, '_blank', 'noopener,noreferrer')
-                        }
-                        disabled={!repoMeta.compareUrl}
-                        className="rounded border border-blue-700 bg-blue-900/30 px-2 py-1 text-[10px] text-blue-200 hover:border-blue-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        View PR
-                      </button>
-                      <button
-                        onClick={() =>
-                          repoMeta.actionsUrl &&
-                          window.open(repoMeta.actionsUrl, '_blank', 'noopener,noreferrer')
-                        }
-                        disabled={!repoMeta.actionsUrl}
-                        className="rounded border border-emerald-700 bg-emerald-900/30 px-2 py-1 text-[10px] text-emerald-200 hover:border-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        Review checks
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'search' && (
-                  <div className="flex flex-col h-full overflow-hidden p-3">
-                    <div className="mb-3">
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                          Search
-                        </span>
-                        <div className="flex gap-1">
-                          <button
-                            onClick={() => setSearchFilter('all')}
-                            className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
-                          >
-                            Todo
-                          </button>
-                          <button
-                            onClick={() => setSearchFilter('files')}
-                            className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'files' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
-                          >
-                            Archivos
-                          </button>
-                          <button
-                            onClick={() => setSearchFilter('content')}
-                            className={`text-[10px] px-2 py-1 rounded ${searchFilter === 'content' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
-                          >
-                            Contenido
-                          </button>
-                        </div>
-                      </div>
-                      <div className="relative">
-                        <input
-                          id="ide-search-input"
-                          name="ide-search-input"
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => void handleSearch(e.target.value)}
-                          placeholder={
-                            searchFilter === 'files'
-                              ? 'Buscar archivos...'
-                              : searchFilter === 'content'
-                                ? 'Buscar contenido...'
-                                : 'Buscar archivo o texto...'
-                          }
-                          className="w-full rounded bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-500"
-                        />
-                        {isSearching && (
-                          <RefreshCw
-                            size={12}
-                            className="absolute right-2.5 top-2.5 animate-spin text-blue-400"
-                          />
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1">
-                      {searchResults.map((item, idx) => (
-                        <div
-                          key={`${item.file}-${idx}`}
-                          onClick={() => void selectFile(item.file)}
-                          className="p-2 rounded bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 cursor-pointer text-xs transition-colors"
-                        >
-                          <div className="font-medium text-blue-300 truncate">{item.file}</div>
-                          {item.line && (
-                            <div className="text-[10px] text-slate-500 mt-0.5">
-                              Línea {item.line}
-                            </div>
-                          )}
-                          {item.snippet && (
-                            <div className="text-[11px] text-slate-400 font-mono mt-1 truncate">
-                              {item.snippet}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                      {searchQuery && !isSearching && searchResults.length === 0 && (
-                        <div className="text-xs text-slate-500 text-center py-4">
-                          Sin coincidencias para &ldquo;{searchQuery}&rdquo;
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'testing' && (
-                  <div className="flex flex-col h-full overflow-hidden p-3">
-                    <div className="mb-3 flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Testing & validation
-                      </span>
-                      <button
-                        onClick={() => void refreshSuiteResults()}
-                        className="rounded border border-slate-700 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-300 hover:text-white"
-                      >
-                        Run checks
-                      </button>
-                    </div>
-
-                    <div className="space-y-2">
-                      {suiteResults.map((suite) => (
-                        <div
-                          key={suite.name}
-                          className="rounded-lg border border-slate-800 bg-slate-900/50 p-2.5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="text-[11px] font-semibold text-slate-100 truncate">
-                                {suite.name}
-                              </div>
-                              <div className="mt-0.5 text-[9px] text-slate-500 font-mono truncate">
-                                {suite.command}
-                              </div>
-                            </div>
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[9px] font-medium ${
-                                suite.status === 'pass'
-                                  ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60'
-                                  : suite.status === 'fail'
-                                    ? 'bg-red-950/60 text-red-300 border border-red-800/60'
-                                    : suite.status === 'running'
-                                      ? 'bg-blue-950/60 text-blue-300 border border-blue-800/60'
-                                      : 'bg-amber-950/60 text-amber-300 border border-amber-800/60'
-                              }`}
-                            >
-                              {suite.status === 'pass'
-                                ? 'pass'
-                                : suite.status === 'fail'
-                                  ? 'fail'
-                                  : suite.status === 'running'
-                                    ? 'running'
-                                    : 'queued'}
-                            </span>
-                          </div>
-                          <div className="mt-2 flex items-center justify-between text-[9px] text-slate-500">
-                            <span>Duration</span>
-                            <span className="font-mono text-slate-400">{suite.duration}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'problems' && (
-                  <div className="flex flex-col h-full overflow-hidden p-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Diagnósticos Rust
-                      </span>
-                      <button
-                        onClick={() => void runCodeInspection()}
-                        disabled={isInspecting}
-                        className="flex items-center gap-1 px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-medium transition-colors disabled:opacity-50"
-                      >
-                        <Play size={10} />
-                        <span>{isInspecting ? 'Escaneando...' : 'Escanear Repo'}</span>
-                      </button>
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 mt-1">
-                      {problems.length === 0 ? (
-                        <div className="p-4 rounded-lg bg-slate-900/50 border border-slate-800/80 text-center">
-                          <CheckCircle
-                            size={20}
-                            className="mx-auto text-emerald-400 mb-2 opacity-80"
-                          />
-                          <p className="text-xs text-slate-400">No hay problemas reportados</p>
-                          <p className="text-[11px] text-slate-600 mt-1">
-                            Presiona &ldquo;Escanear Repo&rdquo; para que el Rust Code Inspector
-                            examine el código.
-                          </p>
-                        </div>
-                      ) : (
-                        problems.map((prob) => (
-                          <div
-                            key={prob.id}
-                            onClick={() => void selectFile(prob.file)}
-                            className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-all hover:brightness-110 ${
-                              prob.severity === 'error'
-                                ? 'border-red-900/60 bg-red-950/20 text-red-200'
-                                : prob.severity === 'warning'
-                                  ? 'border-amber-900/60 bg-amber-950/20 text-amber-200'
-                                  : 'border-blue-900/60 bg-blue-950/20 text-blue-200'
-                            }`}
-                          >
-                            <div className="flex items-center gap-1.5 font-semibold text-[11px]">
-                              <AlertCircle
-                                size={12}
-                                className={
-                                  prob.severity === 'error' ? 'text-red-400' : 'text-amber-400'
-                                }
-                              />
-                              <span className="uppercase tracking-wider">{prob.severity}</span>
-                              {prob.category && (
-                                <span className="text-[10px] text-slate-500 font-normal">
-                                  · {prob.category}
-                                </span>
-                              )}
-                            </div>
-                            <p className="mt-1 text-slate-300 font-medium">{prob.message}</p>
-                            <div className="mt-1 text-[10px] text-slate-500 font-mono truncate">
-                              {prob.file}:{prob.line}
-                            </div>
-                            {prob.suggestedFix && (
-                              <div className="mt-2 p-1.5 rounded bg-black/40 text-[10px] font-mono text-emerald-300 border border-emerald-900/40">
-                                Sugerencia: {prob.suggestedFix}
-                              </div>
-                            )}
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'activity' && (
-                  <div className="flex flex-col h-full overflow-hidden p-3">
-                    <div className="flex items-center justify-between mb-2 pb-1 border-b border-slate-800">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Historial de Actividad
-                      </span>
-                      <button
-                        onClick={() => setActivity([])}
-                        className="text-[10px] text-slate-500 hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-800"
-                      >
-                        Limpiar
-                      </button>
-                    </div>
-
-                    {/* ── Rust Sidecar status + capabilities ── */}
-                    <div
-                      className={`mb-3 rounded-lg border p-2 text-xs transition-all ${
-                        rustAgent.status === 'offline'
-                          ? 'border-red-900/60 bg-red-950/30'
-                          : 'border-emerald-900/50 bg-emerald-950/20'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`}
-                          />
-                          Rust Sidecar :8080
-                        </span>
-                        <span
-                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                            rustAgent.status === 'offline'
-                              ? 'text-red-400 bg-red-950/60'
-                              : 'text-emerald-400 bg-emerald-950/60'
-                          }`}
-                        >
-                          {rustAgent.status}
-                          {rustAgent.version ? ` v${rustAgent.version}` : ''}
-                        </span>
-                      </div>
-                      {rustAgent.status === 'offline' ? (
-                        <p className="text-[10px] text-red-400/80">
-                          Sidecar desconectado — ejecutá{' '}
-                          <span className="font-mono bg-slate-900 px-1 rounded">cargo run</span> en{' '}
-                          <span className="font-mono">rust-sidecar/</span>
-                        </p>
-                      ) : rustAgent.capabilities.length === 0 ? (
-                        <p className="text-[10px] text-slate-500">Cargando capacidades…</p>
-                      ) : (
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {rustAgent.capabilities.map((cap, idx) => (
-                            <span
-                              key={`${cap}-${idx}`}
-                              title={cap}
-                              className="inline-block max-w-[120px] truncate rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[9px] text-slate-300 font-medium"
-                            >
-                              {cap}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2">
-                      {activity.map((entry) => (
-                        <article
-                          key={entry.id}
-                          className="rounded border border-slate-800/80 bg-slate-900/50 p-2 text-xs"
-                        >
-                          <div className="flex items-start gap-1.5">
-                            {entry.status === 'success' ? (
-                              <CheckCircle size={13} className="text-emerald-400 mt-0.5 shrink-0" />
-                            ) : entry.status === 'error' ? (
-                              <AlertCircle size={13} className="text-red-400 mt-0.5 shrink-0" />
-                            ) : (
-                              <Clock size={13} className="text-blue-400 mt-0.5 shrink-0" />
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between">
-                                <strong className="text-slate-200 text-[11px] truncate">
-                                  {entry.title}
-                                </strong>
-                                <span className="text-[9px] text-slate-600">{entry.timestamp}</span>
-                              </div>
-                              <p className="text-[11px] text-slate-400 mt-0.5">{entry.detail}</p>
-                              {entry.file && (
-                                <button
-                                  onClick={() => void selectFile(entry.file!)}
-                                  className="mt-1 flex items-center gap-1 text-[10px] text-blue-400 hover:underline"
-                                >
-                                  <ExternalLink size={10} />
-                                  <span className="truncate">{entry.file}</span>
-                                </button>
-                              )}
-                              {entry.command && (
-                                <div className="mt-1 font-mono text-[9px] text-slate-500 bg-slate-950 p-1 rounded truncate">
-                                  $ {entry.command}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'predictions' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <div className="flex items-center justify-between h-8 px-3 border-b border-white/[0.08] bg-[#0F1422] shrink-0">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                        Predictions
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={() => setPredictionsPanelCompact(!predictionsPanelCompact)}
-                          className="text-[10px] text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 px-2 py-0.5 rounded transition-colors"
-                          title={predictionsPanelCompact ? 'Vista completa' : 'Vista compacta'}
-                          aria-label={
-                            predictionsPanelCompact
-                              ? 'Expandir panel de predicciones'
-                              : 'Compactar panel de predicciones'
-                          }
-                        >
-                          {predictionsPanelCompact ? 'Expandir' : 'Compactar'}
-                        </button>
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel de predicciones"
-                        >
-                          <X size={12} />
-                        </button>
-                      </div>
-                    </div>
-                    <div className="flex-1 overflow-hidden">
-                      <PredictionsPanel compact={predictionsPanelCompact} />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'app-generator' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="App Generator"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel App Generator"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <AppGeneratorPanel />
-                    </div>
-                  </div>
-                )}
-
-                {/* ── Build Mode (Unicorn Plan Phase 1) ─────────────────── */}
-                {activePanel === 'chat-build' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="✨ Build Mode"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar Build Mode"
-                          aria-label="Cerrar panel Build Mode"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <ChatBuildPanel
-                        userTier="pro"
-                        onSwitchToChat={() => setActivePanel('explorer')}
-                        className="h-full"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'auto-discovery' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="Auto Discovery"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel Auto Discovery"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <AutoDiscoveryPanel />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'technical-debt' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="Technical Debt"
-                      actions={
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => setSidebarMaximized((prev) => !prev)}
-                            className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors cursor-pointer"
-                            title={
-                              sidebarMaximized ? 'Restaurar ancho original' : 'Maximizar panel'
-                            }
-                            aria-label={
-                              sidebarMaximized
-                                ? 'Restaurar panel Technical Debt'
-                                : 'Maximizar panel Technical Debt'
-                            }
-                          >
-                            {sidebarMaximized ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
-                          </button>
-                          <button
-                            onClick={() => {
-                              setSidebarMaximized(false);
-                              setActivePanel('explorer');
-                            }}
-                            className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors cursor-pointer"
-                            title="Cerrar panel"
-                            aria-label="Cerrar panel Technical Debt"
-                          >
-                            <X size={12} />
-                          </button>
-                        </div>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <TechnicalDebtPanel />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'local-rust' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="Local Rust"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel Local Rust"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <LocalRustPanel />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'full-stack' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="Full Stack"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel Full Stack"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <FullStackPanel />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'continuous-learning' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="5 Loops de Aprendizaje"
-                      badge="Rust"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel de aprendizaje continuo"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <ContinuousLearningPanel />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'tech-radar' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="Tech Radar"
-                      badge="Señales"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel Tech Radar"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <TechRadarPanel />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'biological-systems' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="Organismo Biológico"
-                      badge="Rust"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel Organismo Biológico"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <BiologicalSystemsPanel />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'multiverse' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="Quantum Multiverse"
-                      badge="Portal Gun"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel Quantum Multiverse"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-y-auto custom-scrollbar p-3">
-                      <MultiversePanel />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'quantum-swarm' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="Quantum Swarm Copilot"
-                      badge="Bio-Agents"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel Quantum Swarm Copilot"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <QuantumSwarmPanel />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'knowledge-synthesizer' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="Knowledge Synthesizer"
-                      badge="Hybrid RAG"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel Knowledge Synthesizer"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <KnowledgeSynthesizerPanel />
-                    </div>
-                  </div>
-                )}
-
-                {activePanel === 'energy-lab' && (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <IDEPanelHeader
-                      title="Quantum Energy Discovery Lab"
-                      badge="Research"
-                      actions={
-                        <button
-                          onClick={() => setActivePanel('explorer')}
-                          className="text-slate-500 hover:text-white p-1 rounded hover:bg-slate-800 transition-colors"
-                          title="Cerrar panel"
-                          aria-label="Cerrar panel Energy Lab"
-                        >
-                          <X size={12} />
-                        </button>
-                      }
-                    />
-                    <div className="flex-1 overflow-hidden">
-                      <EnergyDiscoveryLabPanel />
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
+                </div>
+              )}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto border-t border-white/[0.06]">
+              {renderSidebarPanel()}
+            </div>
             {/* Sidebar resize handle — only when expanded and not maximized */}
             {!sidebarCollapsed && !sidebarMaximized && (
               <IDEResizeHandle
@@ -4430,26 +3640,71 @@ export function IDEDashboard() {
           >
             {selectedFile && (
               <div className="flex items-center gap-1 px-3 py-1.5 border-b border-slate-800/60 bg-[#0B0F19] text-xs text-slate-400">
-                {selectedFile.split('/').map((part, idx, arr) => (
-                  <React.Fragment key={idx}>
-                    <span
-                      className={`cursor-pointer hover:text-blue-400 transition-colors ${
-                        idx === arr.length - 1 ? 'text-slate-200 font-medium' : ''
-                      }`}
-                      onClick={() => {
-                        // Navigate to directory or file
-                        if (idx === arr.length - 1) {
-                          // Already at this file
-                        } else {
-                          // Could implement directory navigation
-                        }
-                      }}
-                    >
-                      {part}
-                    </span>
-                    {idx < arr.length - 1 && <span className="text-slate-600">/</span>}
-                  </React.Fragment>
-                ))}
+                {/* Breadcrumbs Premium con navegación funcional */}
+                {selectedFile.split('/').map((part, idx, arr) => {
+                  const isLast = idx === arr.length - 1;
+                  const pathUpToHere = arr.slice(0, idx + 1).join('/');
+                  return (
+                    <React.Fragment key={idx}>
+                      <span
+                        className={`cursor-pointer hover:text-blue-400 transition-colors flex items-center gap-1 ${
+                          isLast ? 'text-slate-200 font-medium' : ''
+                        }`}
+                        onClick={() => {
+                          // Navigate to directory or file
+                          if (isLast) {
+                            // Already at this file
+                          } else {
+                            // Navigate to parent directory
+                            setActivePanel('explorer');
+                            // Expand file tree to this path
+                            // TODO: Implement tree expansion logic
+                          }
+                        }}
+                        title={isLast ? selectedFile : `Navegar a ${pathUpToHere}`}
+                      >
+                        {idx === 0 && <Folder size={12} className="text-amber-400" />}
+                        {part}
+                      </span>
+                      {idx < arr.length - 1 && (
+                        <span className="text-slate-600 mx-0.5 hover:text-slate-400 transition-colors">/</span>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+                {/* Separador visual */}
+                <div className="flex-1" />
+                {/* Quick actions breadcrumbs */}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      // Copy file path
+                      if (navigator.clipboard) {
+                        navigator.clipboard.writeText(selectedFile);
+                        addActivity({
+                          title: 'Ruta copiada',
+                          detail: selectedFile,
+                          status: 'success',
+                        });
+                      }
+                    }}
+                    className="text-slate-500 hover:text-slate-300 transition-colors"
+                    title="Copiar ruta del archivo"
+                  >
+                    <Copy size={11} />
+                  </button>
+                  <button
+                    onClick={() => {
+                      // Reveal in file tree
+                      setActivePanel('explorer');
+                      // TODO: Implement reveal in tree logic
+                    }}
+                    className="text-slate-500 hover:text-slate-300 transition-colors"
+                    title="Revelar en explorador"
+                  >
+                    <FolderOpen size={11} />
+                  </button>
+                </div>
               </div>
             )}
             <div className={`flex-1 overflow-hidden relative ${splitEditorEnabled ? 'flex' : ''}`}>
@@ -4457,12 +3712,26 @@ export function IDEDashboard() {
                 <>
                   {/* Primary Editor */}
                   <div
-                    className={`${splitEditorEnabled ? 'flex-1 border-r border-slate-800' : 'w-full'} overflow-hidden`}
+                    className={`${splitEditorEnabled ? 'flex-1 border-r border-slate-800' : 'w-full'} overflow-hidden relative`}
                   >
+                    {/* Inline Hints Overlay */}
+                    <InlineHints
+                      hints={hintsCount > 0 ? [{ label: 'Sample hint', line: 1, column: 1, kind: 'variable' }] : []}
+                      visible={hintsCount > 0}
+                    />
+                    {/* Smart Hover Decorations */}
+                    {smartHoverEnabled && (
+                      <div className="absolute top-2 right-2 text-[10px] text-slate-500 bg-slate-900/80 px-2 py-1 rounded">
+                        Smart Hover Active
+                      </div>
+                    )}
                     <Editor
                       height="100%"
                       language={getLanguageFromPath(selectedFile)}
                       value={editorContent}
+                      onMount={(editor) => {
+                        editorRef.current = editor;
+                      }}
                       onChange={(value) => setEditorContent(value || '')}
                       beforeMount={(monaco) => {
                         monaco.editor.defineTheme('premium-dark', monacoPremiumTheme);
@@ -4477,6 +3746,9 @@ export function IDEDashboard() {
                       options={{
                         minimap: {
                           enabled: editorPreferences.minimapEnabled && !splitEditorEnabled,
+                          renderCharacters: false,
+                          showSlider: 'mouseover',
+                          maxColumn: 80,
                         },
                         fontSize: editorPreferences.fontSize,
                         lineNumbers: editorPreferences.lineNumbers ? 'on' : 'off',
@@ -4490,13 +3762,49 @@ export function IDEDashboard() {
                         tabSize: 2,
                         wordWrap: editorPreferences.wordWrap ? 'on' : 'off',
                         renderWhitespace: editorPreferences.renderWhitespace ? 'all' : 'none',
+                        renderLineHighlight: 'all',
+                        renderLineHighlightOnlyWhenFocus: false,
+                        showFoldingControls: 'always',
+                        foldingStrategy: 'indentation',
+                        foldingHighlight: true,
+                        guides: {
+                          indentation: editorPreferences.indentGuides,
+                          bracketPairs: true,
+                          bracketPairsHorizontal: false,
+                        },
+                        quickSuggestions: true,
+                        suggestOnTriggerCharacters: true,
+                        acceptSuggestionOnEnter: 'on',
+                        contextmenu: true,
+                        codeLens: true,
                         bracketPairColorization: {
                           enabled: editorPreferences.bracketPairColorization,
                         },
-                        guides: { indentation: editorPreferences.indentGuides },
                         folding: editorPreferences.folding,
                       }}
                     />
+                    {/* Predictive UX: Inline Hints Status Indicator */}
+                    {isFeatureEnabled('INLINE_SUBAGENT_HINTS') && (hintsCount > 0 || markersCount > 0) && (
+                      <div className="absolute top-2 right-2 flex items-center gap-2 px-2 py-1 bg-slate-900/90 border border-slate-700 rounded text-[10px] text-slate-400">
+                        <span className="flex items-center gap-1">
+                          <Sparkles size={10} className="text-emerald-400" />
+                          {hintsCount} hints
+                        </span>
+                        {markersCount > 0 && (
+                          <span className="flex items-center gap-1">
+                            <AlertCircle size={10} className="text-amber-400" />
+                            {markersCount} markers
+                          </span>
+                        )}
+                        <button
+                          onClick={() => clearAnalysis()}
+                          className="ml-1 hover:text-white transition-colors"
+                          title="Limpiar análisis"
+                        >
+                          <X size={10} />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Secondary Editor (Split View) */}
@@ -4612,16 +3920,18 @@ export function IDEDashboard() {
                   </h3>
                   <p className="text-xs text-slate-400 mt-1.5 max-w-md text-center leading-relaxed">
                     Entorno de ingeniería local de alta densidad con predicción determinística en
-                    Rust (:8080).
+                    el Rust Sidecar configurado.
                   </p>
 
                   {/* Live System Metrics Row */}
                   <div className="mt-5 flex items-center gap-3">
                     <div className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[10px] font-mono">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      <span className="text-emerald-300">Rust :8080</span>
+                      <span className="text-emerald-300">{RUST_SIDECAR_LABEL}</span>
                       <span className="text-emerald-500 font-semibold">
-                        {rustAgent.status === 'healthy' || rustAgent.status === 'connecting'
+                        {rustAgent.status === 'healthy' ||
+                        rustAgent.status === 'connected' ||
+                        rustAgent.status === 'connecting'
                           ? 'LIVE'
                           : rustAgent.status.toUpperCase()}
                       </span>
@@ -4648,7 +3958,9 @@ export function IDEDashboard() {
                       <span className="text-violet-300">
                         {rustAgent.capabilities.length > 0
                           ? `${rustAgent.capabilities.length} caps`
-                          : 'Cargando caps...'}
+                          : rustAgent.status === 'offline'
+                            ? 'Capacidades no disponibles'
+                            : 'Capacidades no reportadas'}
                       </span>
                     </div>
                   </div>
@@ -4669,7 +3981,7 @@ export function IDEDashboard() {
                       >
                         {rustAgent.status === 'offline'
                           ? 'Sidecar Offline'
-                          : 'Prediction Engine Activo'}
+                          : 'Rust Sidecar Online'}
                       </span>
                     </div>
 
@@ -4694,7 +4006,7 @@ export function IDEDashboard() {
                           Rust Engine
                         </span>
                         <span className="text-[10px] text-slate-500 mt-1 line-clamp-1">
-                          Sidecar Local :8080
+                          {RUST_SIDECAR_LABEL}
                         </span>
                       </button>
 
@@ -4928,28 +4240,83 @@ export function IDEDashboard() {
                           </button>
                         ))}
                       </div>
+                      {/* Terminal Command Suggestions */}
+                      {commandPredictionEnabled && commandSuggestions.length > 0 && (
+                        <div className="mt-2 pt-2 border-t border-slate-800/40">
+                          <div className="text-[10px] text-slate-500 mb-1">Sugerencias:</div>
+                          {commandSuggestions.slice(0, 5).map((suggestion, idx) => (
+                            <button
+                              key={idx}
+                              onClick={() => {
+                                setTerminalInput(suggestion.command);
+                                clearSuggestions();
+                              }}
+                              className={`block w-full text-left text-[10px] font-mono px-2 py-1 rounded ${
+                                idx === selectedSuggestionIndex
+                                  ? 'bg-slate-700 text-white'
+                                  : 'text-slate-400 hover:bg-slate-800'
+                              }`}
+                            >
+                              {suggestion.command}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
 
                 {/* Terminal Prompt Input */}
-                <div className="flex items-center gap-2 px-3 py-1.5 border-t border-slate-800/60 bg-black/40">
-                  <span className="text-emerald-400 font-mono text-xs font-bold">$</span>
-                  <input
-                    id="ide-terminal-input"
-                    name="ide-terminal-input"
-                    type="text"
-                    value={terminalInput}
-                    onChange={(e) => setTerminalInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && terminalInput.trim()) {
-                        void executeCommand(terminalInput);
-                        setTerminalInput('');
-                      }
-                    }}
-                    placeholder="Escribí un comando y presioná Enter..."
-                    className="flex-1 bg-transparent text-xs text-white placeholder-slate-600 outline-none font-mono"
-                  />
+                <div className="relative">
+                  <div className="flex items-center gap-2 px-3 py-1.5 border-t border-slate-800/60 bg-black/40">
+                    <span className="text-emerald-400 font-mono text-xs font-bold">$</span>
+                    <input
+                      id="ide-terminal-input"
+                      name="ide-terminal-input"
+                      type="text"
+                      value={terminalInput}
+                      onChange={(e) => setTerminalInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && terminalInput.trim()) {
+                          void executeCommand(terminalInput);
+                          setTerminalInput('');
+                        }
+                      }}
+                      placeholder="Escribí un comando y presioná Enter..."
+                      className="flex-1 bg-transparent text-xs text-white placeholder-slate-600 outline-none font-mono"
+                    />
+                    {/* Predictive UX: Command Suggestions Loading Indicator */}
+                    {isFeatureEnabled('COMMAND_PREDICTION_TERMINAL') && commandPredictionEnabled && commandSuggestionsLoading && (
+                      <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                    )}
+                  </div>
+                  {/* Predictive UX: Command Suggestions Panel */}
+                  {isFeatureEnabled('COMMAND_PREDICTION_TERMINAL') && commandPredictionEnabled && commandSuggestions.length > 0 && (
+                    <div className="absolute bottom-full left-0 right-0 mb-1 bg-slate-900 border border-slate-700 rounded shadow-xl z-50 max-h-48 overflow-y-auto">
+                      {commandSuggestions.map((suggestion, index) => (
+                        <button
+                          key={suggestion.command}
+                          onClick={() => {
+                            selectSuggestion(index);
+                            setTerminalInput(suggestion.command);
+                          }}
+                          className={`w-full px-3 py-2 text-left text-xs font-mono flex items-center gap-2 transition-colors ${
+                            index === selectedSuggestionIndex
+                              ? 'bg-blue-600/30 text-white'
+                              : 'text-slate-300 hover:bg-slate-800'
+                          }`}
+                        >
+                          <span className="text-slate-500">{suggestion.category}</span>
+                          <span className="flex-1">{suggestion.command}</span>
+                          {suggestion.description && (
+                            <span className="text-slate-600 text-[10px] truncate max-w-32">
+                              {suggestion.description}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </>
             )}
@@ -5155,7 +4522,7 @@ export function IDEDashboard() {
                     rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'
                   }`}
                 />
-                <span className="font-semibold">:8080</span>
+                <span className="font-semibold">{RUST_SIDECAR_LABEL}</span>
                 <span className="text-slate-500 text-[9px] font-normal">{rustAgent.status}</span>
               </span>
               <span className="text-slate-700">│</span>
@@ -5360,8 +4727,35 @@ export function IDEDashboard() {
                 id="command-palette-input"
                 name="command-palette-input"
                 type="text"
+                role="combobox"
                 value={commandPaletteQuery}
                 onChange={(e) => setCommandPaletteQuery(e.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    setCommandPaletteSelectedIndex((index) =>
+                      Math.min(index + 1, Math.max(filteredCommands.length - 1, 0))
+                    );
+                  } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    setCommandPaletteSelectedIndex((index) => Math.max(index - 1, 0));
+                  } else if (event.key === 'Enter') {
+                    event.preventDefault();
+                    const selectedCommand = filteredCommands[commandPaletteSelectedIndex];
+                    if (selectedCommand) {
+                      selectedCommand.action();
+                      setCommandPaletteOpen(false);
+                      setCommandPaletteQuery('');
+                    }
+                  }
+                }}
+                aria-expanded="true"
+                aria-controls="command-palette-results"
+                aria-activedescendant={
+                  filteredCommands[commandPaletteSelectedIndex]
+                    ? `command-palette-option-${filteredCommands[commandPaletteSelectedIndex].id}`
+                    : undefined
+                }
                 placeholder="Escribí un comando... (ej: terminal, sidebar, rust)"
                 className="flex-1 bg-transparent text-white text-sm outline-none placeholder-slate-600 font-medium"
                 autoFocus
@@ -5372,7 +4766,12 @@ export function IDEDashboard() {
             </div>
 
             {/* Results */}
-            <div className="max-h-[60vh] overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+            <div
+              id="command-palette-results"
+              role="listbox"
+              className="max-h-[60vh] overflow-y-auto"
+              style={{ scrollbarWidth: 'none' }}
+            >
               {filteredCommands.length === 0 ? (
                 <div className="px-4 py-10 text-center">
                   <div className="text-2xl mb-2">🔍</div>
@@ -5403,46 +4802,57 @@ export function IDEDashboard() {
                           <span>{catIcon}</span>
                           <span>{category}</span>
                         </div>
-                        {categoryCommands.map((cmd) => (
-                          <button
-                            key={cmd.id}
-                            onClick={() => {
-                              cmd.action();
-                              setCommandPaletteOpen(false);
-                              setCommandPaletteQuery('');
-                            }}
-                            className="group w-full px-4 py-2.5 flex items-center justify-between hover:bg-white/[0.05] transition-colors text-left border-b border-white/[0.03] last:border-0"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-6 h-6 rounded-md bg-white/[0.04] group-hover:bg-white/[0.08] flex items-center justify-center text-slate-400 text-[11px] shrink-0 transition-colors">
-                                <span className="font-mono text-xs">
-                                  {category === 'Navigation'
-                                    ? '⎈'
-                                    : category === 'Panels'
-                                      ? '▣'
-                                      : '⇄'}
-                                </span>
+                        {categoryCommands.map((cmd) => {
+                          const commandIndex = filteredCommands.indexOf(cmd);
+                          const isSelected = commandIndex === commandPaletteSelectedIndex;
+
+                          return (
+                            <button
+                              key={cmd.id}
+                              id={`command-palette-option-${cmd.id}`}
+                              role="option"
+                              aria-selected={isSelected}
+                              onMouseEnter={() => setCommandPaletteSelectedIndex(commandIndex)}
+                              onClick={() => {
+                                cmd.action();
+                                setCommandPaletteOpen(false);
+                                setCommandPaletteQuery('');
+                              }}
+                              className={`group w-full px-4 py-2.5 flex items-center justify-between transition-colors text-left border-b border-white/[0.03] last:border-0 ${
+                                isSelected ? 'bg-white/[0.08]' : 'hover:bg-white/[0.05]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-6 h-6 rounded-md bg-white/[0.04] group-hover:bg-white/[0.08] flex items-center justify-center text-slate-400 text-[11px] shrink-0 transition-colors">
+                                  <span className="font-mono text-xs">
+                                    {category === 'Navigation'
+                                      ? '⎈'
+                                      : category === 'Panels'
+                                        ? '▣'
+                                        : '⇄'}
+                                  </span>
+                                </div>
+                                <div className="min-w-0">
+                                  <span className="text-sm text-slate-100 group-hover:text-white font-medium block transition-colors">
+                                    {cmd.label}
+                                  </span>
+                                </div>
                               </div>
-                              <div className="min-w-0">
-                                <span className="text-sm text-slate-100 group-hover:text-white font-medium block transition-colors">
-                                  {cmd.label}
-                                </span>
-                              </div>
-                            </div>
-                            {cmd.shortcut && (
-                              <div className="flex items-center gap-1 shrink-0 ml-4">
-                                {cmd.shortcut.split('+').map((k, i) => (
-                                  <kbd
-                                    key={i}
-                                    className="px-1.5 py-0.5 rounded text-[9px] font-mono text-slate-400 bg-slate-800 border border-slate-700"
-                                  >
-                                    {k}
-                                  </kbd>
-                                ))}
-                              </div>
-                            )}
-                          </button>
-                        ))}
+                              {cmd.shortcut && (
+                                <div className="flex items-center gap-1 shrink-0 ml-4">
+                                  {cmd.shortcut.split('+').map((k, i) => (
+                                    <kbd
+                                      key={i}
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-mono text-slate-400 bg-slate-800 border border-slate-700"
+                                    >
+                                      {k}
+                                    </kbd>
+                                  ))}
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
                       </div>
                     );
                   })}

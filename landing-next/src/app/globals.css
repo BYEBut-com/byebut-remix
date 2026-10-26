@@ -334,3 +334,105 @@
     transform: none !important;
   }
 }
+
+/* ============================================================================
+   IDE INLINE HINTS STYLES
+   ============================================================================ */
+
+.inline-hint {
+  opacity: 0.7;
+  transition: opacity 0.2s ease, box-shadow 0.2s ease;
+}
+
+.inline-hint:hover {
+  opacity: 1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.inline-hint.expanded {
+  opacity: 1;
+  max-width: 400px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.inline-hint-parameter {
+  border-left: 2px solid #60a5fa;
+}
+
+.inline-hint-type {
+  border-left: 2px solid #a78bfa;
+}
+
+.inline-hint-variable {
+  border-left: 2px solid #4ade80;
+}
+
+.inline-hint-function {
+  border-left: 2px solid #facc15;
+}
+
+.inline-hint-default {
+  border-left: 2px solid #94a3b8;
+}
+
+/* ============================================================================
+   IDE COMMAND SUGGESTIONS STYLES
+   ============================================================================ */
+
+.command-suggestions-panel {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  border-radius: 8px;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+}
+
+.suggestion-item {
+  transition: background-color 0.15s ease;
+}
+
+.suggestion-item:hover {
+  background-color: rgba(51, 65, 85, 0.5);
+}
+
+/* ============================================================================
+   IDE PANEL ORDER CONTROLS STYLES
+   ============================================================================ */
+
+.panel-order-controls {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  border-radius: 8px;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+}
+
+/* ============================================================================
+   IDE HOVER PREVIEW STYLES
+   ============================================================================ */
+
+.hover-preview-panel {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  border-radius: 8px;
+  padding: 12px;
+  backdrop-filter: blur(8px);
+  max-width: 400px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.hover-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.3);
+}
+
+.hover-preview-content {
+  font-size: 12px;
+  line-height: 1.5;
+}

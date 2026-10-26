@@ -12,11 +12,7 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-
-const RUST_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ||
-  'http://localhost:3002';
+import { authenticatedFetch } from '@/lib/api';
 
 const POLL_INTERVAL_MS = 30_000;
 const TIMEOUT_MS = 8_000;
@@ -222,7 +218,10 @@ export function usePredictorStatus(): {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
-      const res = await fetch(`${RUST_URL}/api/agent/status`, { signal: controller.signal });
+      const res = await authenticatedFetch('/api/agent/status', {
+        signal: controller.signal,
+        cache: 'no-store',
+      });
       clearTimeout(timeoutId);
 
       // Manejo específico de HTTP 429 (Rate Limiting)
@@ -254,6 +253,25 @@ export function usePredictorStatus(): {
 
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as Record<string, unknown>;
+      if (data.health_only === true) {
+        retryCountRef.current = 0;
+        if (isMounted.current) {
+          setStatus((prev) => ({
+            ...prev,
+            connectionState:
+              data.status === 'connected'
+                ? 'online'
+                : data.status === 'degraded'
+                  ? 'degraded'
+                  : 'offline',
+            version: typeof data.version === 'string' ? data.version : prev.version,
+            alerts: prev.alerts.filter((alert) => alert.id !== 'connection-lost'),
+            lastPollAt: new Date().toISOString(),
+          }));
+        }
+        return;
+      }
+
       const healthScore = calculateHealthScore(data);
       const bioMetrics = estimateBioMetrics(data, healthScore);
       const loops = estimateLearningLoops(

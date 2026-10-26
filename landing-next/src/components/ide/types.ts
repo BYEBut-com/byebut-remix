@@ -65,6 +65,7 @@ export interface CodeScanResult {
   scan_id: string;
   timestamp: string;
   files_scanned: number;
+  files_skipped_oversize?: number;
   lines_of_code: number;
   vulnerabilities_found: number;
   opportunities_found: number;
@@ -75,6 +76,7 @@ export interface CodeScanResult {
   overall_health_score: number; // 0-100
   duration_ms: number;
   scan_type: 'full' | 'incremental' | 'frontend' | 'backend';
+  analysis_method?: 'bounded_static_heuristics';
 }
 
 export interface Vulnerability {

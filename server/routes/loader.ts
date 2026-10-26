@@ -28,6 +28,7 @@ import questRoutes from './quests.js';
 import medalRoutes from './medals.js';
 import stateRoutes from './state.js';
 import paymentRoutes from './payments.js';
+import dlocalRoutes from './dlocal.js';
 import swarmRoutes from './swarm.js';
 import curfewRoutes from './curfew.js';
 import consentRoutes from './consent.js';
@@ -127,6 +128,7 @@ import knowledgeSynthesizerRoutes from './knowledge_synthesizer.js';
 import energyDiscoveryRoutes from './energy_discovery.js';
 import neuralMediaRoutes from './neural_media.js';
 import aiOrchestratorRoutes from './ai_orchestrator.js';
+import subagentsRoutes from './subagents.js';
 // Multi-Model Billing Routes
 import performanceBillingRoutes from './performanceBilling.js';
 import esgCertificationRoutes from './esgCertification.js';
@@ -181,6 +183,7 @@ export function loadRoutes(app: Express) {
 
   // 4. Payments & Monetization
   apiV1Router.use('/payments', paymentRoutes);
+  apiV1Router.use('/dlocal', dlocalRoutes);
   apiV1Router.use('/stripe', stripeRoutes);
   apiV1Router.use('/subscriptions', subscriptionsRoutes);
   apiV1Router.use('/upsell', upsellRoutes);
@@ -219,6 +222,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/media', neuralMediaRoutes);
   // AI Orchestrator Core (Conversational Chat, Intent Routing & Workflows)
   apiV1Router.use('/ai', aiOrchestratorRoutes);
+  // Rust Subagents API (for IDE Predictive UX and Learning Loops)
+  apiV1Router.use('/subagents', subagentsRoutes);
   // Ecosystem Fusion (Wellbeing + Energy + Carbon + $BYE)
   apiV1Router.use('/ecosystem', ecosystemRoutes);
   // Sustainability Excellence Routes (Advanced ESG, Gamification, Marketplace, Tokenization)
@@ -291,11 +296,6 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/metaverse', metaverseRoutes);
   apiV1Router.use('/webhooks', webhookRoutes);
   apiV1Router.use('/notifications', notificationRoutes);
-
-  // Energy Discovery System (experimental)
-  import('./energy.js').then((m) => {
-    apiV1Router.use('/energy', m.default);
-  });
 
   // Prediction Markets & Blockchain Audit & Auto-Learning (tasks 7-9)
   apiV1Router.use('/predictions', predictionRoutes);

@@ -273,59 +273,16 @@ export async function getInsights(
         body: JSON.stringify({ context, insight_type: insightType }),
       },
       2, // 2 retries
-      LONG_OPERATION_TIMEOUT_MS // 2 minutos timeout para insights (puede requerir LLM)
+      LONG_OPERATION_TIMEOUT_MS // 2 minutos timeout para insights
     );
-    return await parseCollection<ComprehensiveInsight>(res, ['items']);
+    return await parseCollection<ComprehensiveInsight>(res, ['items', 'insights']);
   } catch (error) {
     console.error('[RustAPI] Error fetching insights:', error);
-    // Return mock insights when the endpoint fails (IntelligenceCore not fully configured)
-    // This allows the IDE to be functional during development
-    return [
-      {
-        insight_id: 'mock-1',
-        insight_type: 'innovation',
-        title: 'Optimización de consultas a base de datos',
-        description:
-          'Se detectaron oportunidades para optimizar queries SQL en el módulo de usuarios. Agregar índices podría reducir latencia en 40%.',
-        detailed_analysis: 'Mock insight for development',
-        actionable_items: [
-          {
-            action: 'Agregar índice en columnas user_id y timestamp',
-            priority: 'high',
-            estimated_effort: 'quick',
-            expected_benefit: 'Alta',
-          },
-        ],
-        confidence: 0.85,
-        urgency: 'high',
-        data_sources: ['mock'],
-        generated_by: 'rule_engine',
-        generated_at: new Date().toISOString(),
-        tags: [],
-      },
-      {
-        insight_id: 'mock-2',
-        insight_type: 'warning',
-        title: 'Validación de entradas en API endpoints',
-        description:
-          'Los endpoints de autenticación podrían beneficiarse de validación más estricta de inputs para prevenir inyección SQL.',
-        detailed_analysis: 'Mock insight for development',
-        actionable_items: [
-          {
-            action: 'Implementar schema validation con Zod',
-            priority: 'critical',
-            estimated_effort: 'medium',
-            expected_benefit: 'Crítica',
-          },
-        ],
-        confidence: 0.92,
-        urgency: 'critical',
-        data_sources: ['mock'],
-        generated_by: 'heuristic',
-        generated_at: new Date().toISOString(),
-        tags: [],
-      },
-    ];
+    throw new Error(
+      `Internal IDE gateway unavailable at ${RUST_SIDECAR_URL}/api/agent/insights: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
   }
 }
 
@@ -412,6 +369,111 @@ export async function checkConnection(): Promise<boolean> {
   }
 }
 
+// ============ PREDICTION ENGINES (7 MOTORES) ============
+
+export interface EngineAnalyzePayload {
+  app_id?: string;
+  blueprint?: unknown;
+  generated_files?: Record<string, string>;
+}
+
+export interface EngineAnalyzeOutput {
+  engine: string;
+  confidence: number;
+  insights: string[];
+  suggestions: string[];
+  warnings: string[];
+  metrics: Record<string, number>;
+}
+
+/**
+ * Ejecutar análisis para cualquiera de los 7 motores del sidecar de predicciones
+ */
+export async function analyzeEngine(
+  engine:
+    | 'code_analysis'
+    | 'predictions'
+    | 'insights'
+    | 'workflow'
+    | 'creativity'
+    | 'technology'
+    | 'market',
+  payload: EngineAnalyzePayload = {}
+): Promise<EngineAnalyzeOutput> {
+  try {
+    const res = await fetchWithRetry(
+      `${RUST_SIDECAR_URL}/api/v1/predictions/${engine}/analyze`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          app_id: payload.app_id || 'ide-session',
+          blueprint: payload.blueprint || {},
+          generated_files: payload.generated_files || {},
+        }),
+      },
+      1,
+      15000
+    );
+    return await parseJSON<EngineAnalyzeOutput>(res);
+  } catch (error) {
+    console.error(`[RustAPI] Error analyzing engine ${engine}:`, error);
+    throw new Error(
+      `Engine '${engine}' unavailable at ${RUST_SIDECAR_URL}/api/v1/predictions/${engine}/analyze: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
+  }
+}
+
+/**
+ * Obtener métricas de aprendizaje del prediction engine
+ */
+export async function getPredictionMetrics(): Promise<{
+  overall_accuracy: number | null;
+  has_sufficient_data: boolean;
+  total_sample_count: number;
+  domains: Array<{
+    domain: string;
+    samples: number;
+    avg_accuracy: number;
+    avg_error: number;
+    last_updated: string;
+  }>;
+  thresholds: Record<string, number>;
+}> {
+  try {
+    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/v1/predictions/metrics`);
+    return await parseJSON(res);
+  } catch (error) {
+    console.error('[RustAPI] Error fetching prediction metrics:', error);
+    throw new Error(
+      `Prediction metrics unavailable: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Disparar auto-tuning de umbrales
+ */
+export async function tunePredictionThresholds(): Promise<{
+  updated: boolean;
+  thresholds: Record<string, number>;
+  sample_count?: number;
+  weighted_accuracy?: number;
+}> {
+  try {
+    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/v1/predictions/tune`, {
+      method: 'POST',
+    });
+    return await parseJSON(res);
+  } catch (error) {
+    console.error('[RustAPI] Error tuning prediction thresholds:', error);
+    throw new Error(
+      `Prediction tuning failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
 // ============ AUTONOMOUS ============
 
 /**
@@ -423,3 +485,4 @@ export async function generateAutonomousApp(prompt: string): Promise<any> {
     body: JSON.stringify({ prompt, template: 'dashboard_section' }),
   });
 }
+

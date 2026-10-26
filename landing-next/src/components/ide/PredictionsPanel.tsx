@@ -361,6 +361,14 @@ function CodeAnalysisTab({
           <p className={`${compact ? 'text-xs' : 'text-sm'} text-slate-400`}>
             Escaneo de codebase y análisis de calidad
           </p>
+          {state.scanResult?.analysis_method === 'bounded_static_heuristics' && (
+            <p className="mt-1 text-xs text-amber-300">
+              Análisis estático heurístico; confirma los hallazgos antes de tratarlos como vulnerabilidades.
+              {state.scanResult.files_skipped_oversize
+                ? ` Se omitieron ${state.scanResult.files_skipped_oversize} archivos mayores a 4 MiB.`
+                : ''}
+            </p>
+          )}
         </div>
         <button
           onClick={onScan}
@@ -860,47 +868,218 @@ function InsightsTab({
   );
 }
 
-// Tab Content: Workflow (Placeholder)
+// Generic Engine Result Display Component
+interface EngineGenericResult {
+  engine: string;
+  confidence: number;
+  insights: string[];
+  suggestions: string[];
+  warnings: string[];
+  metrics: Record<string, number>;
+}
+
+function EngineGenericTab({
+  engineKey,
+  title,
+  description,
+  buttonLabel,
+  icon: Icon,
+  colorScheme,
+}: {
+  engineKey: 'workflow' | 'creativity' | 'technology' | 'market';
+  title: string;
+  description: string;
+  buttonLabel: string;
+  icon: React.FC<any>;
+  colorScheme: {
+    btn: string;
+    badge: string;
+    border: string;
+  };
+}) {
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<EngineGenericResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleRun = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await RustAPI.analyzeEngine(engineKey, {
+        app_id: 'ide-workspace',
+        generated_files: {
+          'server/index.ts': '// Production server entrypoint',
+          'src/App.tsx': '// Main application UI container',
+        },
+      });
+      setResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error desconocido al invocar motor');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="p-4 space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-sm md:text-base font-semibold text-white flex items-center gap-2">
+            <Icon size={16} />
+            {title}
+          </h3>
+          <p className="text-xs text-slate-400">{description}</p>
+        </div>
+        <button
+          onClick={handleRun}
+          disabled={loading}
+          className={`flex items-center gap-2 px-3 py-1.5 ${colorScheme.btn} hover:opacity-90 disabled:bg-slate-700 disabled:cursor-not-allowed text-white rounded-lg transition text-xs font-medium`}
+        >
+          {loading ? (
+            <>
+              <div className="animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent" />
+              Ejecutando...
+            </>
+          ) : (
+            <>
+              <Icon size={13} />
+              {buttonLabel}
+            </>
+          )}
+        </button>
+      </div>
+
+      {error && <ErrorAlert message={error} onRetry={handleRun} />}
+
+      {result ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <SummaryCard
+              title="Confianza"
+              value={`${Math.round(result.confidence * 100)}%`}
+              color="bg-slate-800"
+            />
+            {Object.entries(result.metrics).map(([key, val]) => (
+              <SummaryCard
+                key={key}
+                title={key.replace(/_/g, ' ')}
+                value={typeof val === 'number' ? (Number.isInteger(val) ? val : val.toFixed(1)) : String(val)}
+                color="bg-slate-800"
+              />
+            ))}
+          </div>
+
+          {result.warnings.length > 0 && (
+            <div className="bg-amber-950/30 border border-amber-800/60 rounded-lg p-3 space-y-1">
+              <h5 className="text-xs font-semibold text-amber-300">Advertencias observadas</h5>
+              {result.warnings.map((w, idx) => (
+                <p key={idx} className="text-xs text-amber-200">⚠ {w}</p>
+              ))}
+            </div>
+          )}
+
+          {result.insights.length > 0 && (
+            <div className="space-y-2">
+              <h5 className="text-xs font-semibold uppercase text-slate-400 tracking-wider">Insights del motor</h5>
+              <div className="space-y-1.5">
+                {result.insights.map((ins, idx) => (
+                  <div key={idx} className="bg-slate-800/40 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200">
+                    💡 {ins}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {result.suggestions.length > 0 && (
+            <div className="space-y-2">
+              <h5 className="text-xs font-semibold uppercase text-slate-400 tracking-wider">Sugerencias priorizadas</h5>
+              <div className="space-y-1.5">
+                {result.suggestions.map((sug, idx) => (
+                  <div key={idx} className="bg-slate-800/40 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-300 flex items-start gap-2">
+                    <CheckCircle size={14} className="text-emerald-400 shrink-0 mt-0.5" />
+                    <span>{sug}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="text-center py-10 border-2 border-dashed border-slate-700 rounded-lg">
+          <Icon size={40} className="mx-auto mb-2 text-slate-500 opacity-60" />
+          <p className="text-xs text-slate-400">Haz clic en "{buttonLabel}" para ejecutar el análisis real</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function WorkflowTab() {
   return (
-    <div className="p-6 text-center text-slate-400">
-      <RefreshCw size={48} className="mx-auto mb-3 text-blue-500" />
-      <p className="text-sm">Workflow Optimization Engine - En construcción</p>
-      <p className="text-xs mt-2">Analiza tu productividad y sugiere mejoras</p>
-    </div>
+    <EngineGenericTab
+      engineKey="workflow"
+      title="Workflow Optimization Engine"
+      description="Analiza tu productividad de desarrollo y ciclo CI/CD"
+      buttonLabel="Optimizar Workflow"
+      icon={RefreshCw}
+      colorScheme={{
+        btn: 'bg-indigo-600',
+        badge: 'bg-indigo-900',
+        border: 'border-indigo-700',
+      }}
+    />
   );
 }
 
-// Tab Content: Creativity (Placeholder)
 function CreativityTab() {
   return (
-    <div className="p-6 text-center text-slate-400">
-      <Play size={48} className="mx-auto mb-3 text-yellow-500" />
-      <p className="text-sm">Creativity Engine - En construcción</p>
-      <p className="text-xs mt-2">Genera soluciones innovadoras y ideas creativas</p>
-    </div>
+    <EngineGenericTab
+      engineKey="creativity"
+      title="Creativity & Exploration Engine"
+      description="Genera soluciones no convencionales y mejoras de diseño"
+      buttonLabel="Explorar Ideas"
+      icon={Play}
+      colorScheme={{
+        btn: 'bg-yellow-600',
+        badge: 'bg-yellow-900',
+        border: 'border-yellow-700',
+      }}
+    />
   );
 }
 
-// Tab Content: Technology (Placeholder)
 function TechnologyTab() {
   return (
-    <div className="p-6 text-center text-slate-400">
-      <Search size={48} className="mx-auto mb-3 text-indigo-500" />
-      <p className="text-sm">Technology Researcher - En construcción</p>
-      <p className="text-xs mt-2">Investiga nuevas tecnologías y tendencias</p>
-    </div>
+    <EngineGenericTab
+      engineKey="technology"
+      title="Technology Researcher"
+      description="Evalúa el stack, compatibilidad de librerías y dependencias"
+      buttonLabel="Evaluar Tecnologías"
+      icon={Search}
+      colorScheme={{
+        btn: 'bg-purple-600',
+        badge: 'bg-purple-900',
+        border: 'border-purple-700',
+      }}
+    />
   );
 }
 
-// Tab Content: Market (Placeholder)
 function MarketTab() {
   return (
-    <div className="p-6 text-center text-slate-400">
-      <GlobeIcon size={48} className="mx-auto mb-3 text-teal-500" />
-      <p className="text-sm">Market Research Engine - En construcción</p>
-      <p className="text-xs mt-2">Analiza oportunidades de mercado y competencia</p>
-    </div>
+    <EngineGenericTab
+      engineKey="market"
+      title="Market Research Engine"
+      description="Evalúa oportunidades de mercado, adopción y ventaja competitiva"
+      buttonLabel="Analizar Mercado"
+      icon={GlobeIcon}
+      colorScheme={{
+        btn: 'bg-teal-600',
+        badge: 'bg-teal-900',
+        border: 'border-teal-700',
+      }}
+    />
   );
 }
 

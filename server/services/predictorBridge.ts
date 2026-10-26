@@ -7,10 +7,9 @@
  * Never blocks main flow - always returns response or fallback.
  */
 
-import axios, { AxiosError } from 'axios';
 import { logger } from './logger.js';
+import { requestPredictionSidecar } from './predictionSidecar.js';
 
-const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
 const PREDICTOR_TIMEOUT_MS = 500;
 
 export interface PredictorResponse {
@@ -19,6 +18,18 @@ export interface PredictorResponse {
   risks: string[];
   suggestions: string[];
   approved: boolean;
+  /** false when the Rust sidecar was unreachable; true when the sidecar responded */
+  sidecar_available: boolean;
+}
+
+/** Detailed result returned by each prediction engine */
+export interface EngineAnalyzeResult {
+  engine: string;
+  confidence: number;
+  insights: string[];
+  suggestions: string[];
+  warnings: string[];
+  metrics: Record<string, number>;
 }
 
 export interface ModulePrediction {
@@ -32,6 +43,25 @@ export interface RiskAssessment {
   score: number; // 0-100
   issues: string[];
   recommendations: string[];
+}
+
+export interface PredictorExecutionContext {
+  task_id: string;
+  goal: string;
+  feature_type: string;
+  target_files: string[];
+  modules: string[];
+  module_confidence: number;
+  risk_level: RiskAssessment['risk_level'];
+  risk_score: number;
+  risk_issues: string[];
+  recommendations: string[];
+  approved: boolean;
+  prediction: string;
+  suggestions: string[];
+  confidence: number;
+  context: Record<string, string>;
+  created_at: string;
 }
 
 export class PredictorBridge {
@@ -54,8 +84,9 @@ export class PredictorBridge {
     });
 
     try {
-      const response = await axios.post(
-        `${RUST_SIDECAR_URL}/api/v1/predictions/analyze`,
+      const response = await requestPredictionSidecar<any>(
+        'post',
+        '/api/v1/predictions/analyze',
         {
           code: codeProposal,
           context: {
@@ -63,42 +94,36 @@ export class PredictorBridge {
             feature_type: featureType,
           },
         },
-        { timeout: PREDICTOR_TIMEOUT_MS }
+        PREDICTOR_TIMEOUT_MS
       );
 
-      const result: PredictorResponse = {
-        prediction: response.data?.prediction || '',
-        confidence: response.data?.confidence || 0,
-        risks: response.data?.risks || [],
-        suggestions: response.data?.suggestions || [],
-        approved: response.data?.approved !== false,
+      return {
+        prediction: response?.prediction || '',
+        confidence: typeof response?.confidence === 'number' ? response.confidence : 0,
+        risks: Array.isArray(response?.risks) ? response.risks : [],
+        suggestions: Array.isArray(response?.suggestions) ? response.suggestions : [],
+        approved: response?.approved !== false,
+        sidecar_available: true,
       };
-
-      const duration = Date.now() - startTime;
-      logger.info(`[PredictorBridge] Analysis complete`, {
-        module_path: modulePath,
-        confidence: result.confidence,
-        risks_count: result.risks.length,
-        duration_ms: duration,
-      });
-
-      return result;
     } catch (error) {
       const duration = Date.now() - startTime;
 
-      // Graceful fallback on timeout or error
-      logger.warn(`[PredictorBridge] Analysis timeout/failed - returning fallback`, {
+      logger.warn(`[PredictorBridge] Analysis timeout/failed - sidecar unavailable`, {
         module_path: modulePath,
         error: error instanceof Error ? error.message : String(error),
         duration_ms: duration,
       });
 
+      // Caller must treat sidecar_available:false as "analysis not performed",
+      // NOT as "no risks found". The approved field is intentionally false here
+      // so autonomous dispatch must explicitly decide whether to proceed without analysis.
       return {
         prediction: '',
         confidence: 0,
         risks: [],
         suggestions: [],
-        approved: true, // Allow to proceed on Rust unavailable
+        approved: false,
+        sidecar_available: false,
       };
     }
   }
@@ -110,34 +135,26 @@ export class PredictorBridge {
     const startTime = Date.now();
 
     logger.info(`[PredictorBridge] Suggesting modules`, {
-      goal: goal.slice(0, 100), // Log first 100 chars
+      goal: goal.slice(0, 100),
       context_keys: Object.keys(context),
     });
 
     try {
-      const response = await axios.post(
-        `${RUST_SIDECAR_URL}/api/v1/predictions/suggest-modules`,
+      const response = await requestPredictionSidecar<any>(
+        'post',
+        '/api/v1/predictions/suggest-modules',
         {
           goal,
           context,
         },
-        { timeout: PREDICTOR_TIMEOUT_MS }
+        PREDICTOR_TIMEOUT_MS
       );
 
-      const result: ModulePrediction = {
-        modules: response.data?.modules || [],
-        confidence: response.data?.confidence || 0,
-        rationale: response.data?.rationale || '',
+      return {
+        modules: Array.isArray(response?.modules) ? response.modules : [],
+        confidence: typeof response?.confidence === 'number' ? response.confidence : 0,
+        rationale: response?.rationale || '',
       };
-
-      const duration = Date.now() - startTime;
-      logger.info(`[PredictorBridge] Module suggestion complete`, {
-        modules_suggested: result.modules.length,
-        confidence: result.confidence,
-        duration_ms: duration,
-      });
-
-      return result;
     } catch (error) {
       const duration = Date.now() - startTime;
 
@@ -147,7 +164,6 @@ export class PredictorBridge {
         duration_ms: duration,
       });
 
-      // Fallback: return empty suggestion
       return {
         modules: [],
         confidence: 0,
@@ -160,6 +176,7 @@ export class PredictorBridge {
    * Assess risk level of code changes
    */
   async assessRisk(code: string, featureType: string): Promise<RiskAssessment> {
+
     const startTime = Date.now();
 
     logger.info(`[PredictorBridge] Assessing risk`, {
@@ -168,20 +185,21 @@ export class PredictorBridge {
     });
 
     try {
-      const response = await axios.post(
-        `${RUST_SIDECAR_URL}/api/v1/predictions/assess-risk`,
+      const response = await requestPredictionSidecar<any>(
+        'post',
+        '/api/v1/predictions/assess-risk',
         {
           code,
           feature_type: featureType,
         },
-        { timeout: PREDICTOR_TIMEOUT_MS }
+        PREDICTOR_TIMEOUT_MS
       );
 
       const result: RiskAssessment = {
-        risk_level: response.data?.risk_level || 'medium',
-        score: response.data?.score || 50,
-        issues: response.data?.issues || [],
-        recommendations: response.data?.recommendations || [],
+        risk_level: response?.risk_level || 'medium',
+        score: response?.score || 50,
+        issues: response?.issues || [],
+        recommendations: response?.recommendations || [],
       };
 
       const duration = Date.now() - startTime;
@@ -202,25 +220,117 @@ export class PredictorBridge {
         duration_ms: duration,
       });
 
-      // Fallback: return medium risk
+      // Return a clearly-marked unavailable result; callers must NOT treat this as "medium risk confirmed"
       return {
         risk_level: 'medium',
-        score: 50,
+        score: -1, // sentinel: -1 means "not computed"
         issues: [],
-        recommendations: [],
+        recommendations: ['Risk assessment unavailable — sidecar unreachable'],
       };
     }
   }
 
   /**
-   * Health check for predictor engine
+   * Analyze code using a specific prediction engine (e.g., code_analysis, predictions, insights, etc.).
+   * Returns the detailed EngineAnalyzeResult as defined by the Rust sidecar.
+   */
+  async analyzeEngine(
+    engine: string,
+    request: { code?: string; generated_files?: Record<string, string> }
+  ): Promise<EngineAnalyzeResult> {
+    const startTime = Date.now();
+    const endpoint = `/api/v1/predictions/${engine}/analyze`;
+    try {
+      const response = await requestPredictionSidecar<any>('post', endpoint, request, PREDICTOR_TIMEOUT_MS);
+      // The sidecar returns fields matching EngineAnalyzeResult; we forward them directly.
+      return {
+        engine: response?.engine ?? engine,
+        confidence: typeof response?.confidence === 'number' ? response.confidence : 0,
+        insights: Array.isArray(response?.insights) ? response.insights : [],
+        suggestions: Array.isArray(response?.suggestions) ? response.suggestions : [],
+        warnings: Array.isArray(response?.warnings) ? response.warnings : [],
+        metrics: typeof response?.metrics === 'object' && response?.metrics !== null ? response.metrics : {},
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      logger.warn(`[PredictorBridge] Engine analysis timeout/failed for ${engine}`, {
+        engine,
+        error: error instanceof Error ? error.message : String(error),
+        duration_ms: duration,
+      });
+      // Return a fallback result indicating unavailability.
+      return {
+        engine,
+        confidence: 0,
+        insights: [],
+        suggestions: [],
+        warnings: [],
+        metrics: {},
+      };
+    }
+  }
+
+  /**
+   * Build the operational payload used by autonomous dispatch.
+   * This unifies prediction, module recommendation, and risk gating before execution.
+   */
+  async prepareExecutionContext(input: {
+    task_id: string;
+    goal: string;
+    feature_type: string;
+    target_files?: string[];
+    context?: Record<string, string>;
+  }): Promise<PredictorExecutionContext> {
+    const targetFiles = input.target_files && input.target_files.length > 0
+      ? input.target_files
+      : ['workspace'];
+
+    const executionContext = {
+      ...(input.context ?? {}),
+      feature_type: input.feature_type,
+      target_files: targetFiles.join(','),
+    };
+
+    const [analysis, modulePrediction, riskAssessment] = await Promise.all([
+      this.analyze(input.goal, targetFiles[0] || 'workspace', input.feature_type),
+      this.suggestModules(input.goal, executionContext),
+      this.assessRisk(input.goal, input.feature_type),
+    ]);
+
+    const approved = analysis.approved && riskAssessment.risk_level !== 'critical';
+    const confidence =
+      Number.isFinite(analysis.confidence) && Number.isFinite(modulePrediction.confidence)
+        ? (analysis.confidence + modulePrediction.confidence) / 2
+        : Math.max(analysis.confidence, modulePrediction.confidence);
+
+    return {
+      task_id: input.task_id,
+      goal: input.goal,
+      feature_type: input.feature_type,
+      target_files: targetFiles,
+      modules: modulePrediction.modules,
+      module_confidence: modulePrediction.confidence,
+      risk_level: riskAssessment.risk_level,
+      risk_score: riskAssessment.score,
+      risk_issues: riskAssessment.issues,
+      recommendations: riskAssessment.recommendations,
+      approved,
+      prediction: analysis.prediction,
+      suggestions: [...analysis.suggestions, ...riskAssessment.recommendations],
+      confidence,
+      context: executionContext,
+      created_at: new Date().toISOString(),
+    };
+  }
+
+  /**
+   * Health check for predictor engine.
+   * Calls GET /health (not /api/v1/predictions/health which does not exist).
    */
   async healthCheck(): Promise<boolean> {
     try {
-      const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/predictions/health`, {
-        timeout: 1000,
-      });
-      return response.status === 200;
+      await requestPredictionSidecar<any>('get', '/health', undefined, 1000);
+      return true;
     } catch (error) {
       logger.warn(`[PredictorBridge] Health check failed`, {
         error: error instanceof Error ? error.message : String(error),

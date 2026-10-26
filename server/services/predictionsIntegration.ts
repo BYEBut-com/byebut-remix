@@ -1,22 +1,28 @@
 /**
- * Predictions Integration Service - Connects 7 prediction engines to app generation
+ * Predictions Integration Service
  *
- * Integrates the 7 Rust prediction engines into the app generation flow:
- * - CodeAnalysisAgent: Analyzes code quality and patterns
- * - PredictionsAgent: Predicts performance and bottlenecks
- * - InsightsAgent: Provides architectural insights
- * - WorkflowAgent: Optimizes development workflow
- * - CreativityAgent: Suggests creative improvements
- * - TechnologyAgent: Recommends technology choices
- * - MarketAgent: Analyzes market fit and trends
+ * NOTE — Engine Status (2026-10-25):
+ *   The 7 named prediction engines below are implemented in rust-prediction-sidecar (puerto 8087):
+ *     POST /api/v1/predictions/code_analysis/analyze
+ *     POST /api/v1/predictions/predictions/analyze
+ *     POST /api/v1/predictions/insights/analyze
+ *     POST /api/v1/predictions/workflow/analyze
+ *     POST /api/v1/predictions/creativity/analyze
+ *     POST /api/v1/predictions/technology/analyze
+ *     POST /api/v1/predictions/market/analyze
+ *
+ *   Calls are proxied via requestPredictionSidecar with fallback degradation if the sidecar is offline.
  */
 
 import { logger } from './logger.js';
+import { requestPredictionSidecar } from './predictionSidecar.js';
 
 export interface PredictionEngine {
   name: string;
   description: string;
   enabled: boolean;
+  /** True only if the Rust sidecar actually implements this engine endpoint */
+  available: boolean;
 }
 
 export interface PredictionRequest {
@@ -27,7 +33,8 @@ export interface PredictionRequest {
 
 export interface PredictionResult {
   engine: string;
-  confidence: number; // 0.0 to 1.0
+  confidence: number | null; // null when engine unavailable
+  engine_status: 'ok' | 'unavailable' | 'error';
   insights: string[];
   suggestions: string[];
   warnings: string[];
@@ -38,113 +45,144 @@ export interface PredictionsAnalysis {
   app_id: string;
   timestamp: string;
   engines: PredictionResult[];
-  overall_confidence: number;
+  /** null when no engines returned real results */
+  overall_confidence: number | null;
   total_suggestions: number;
   total_warnings: number;
   prioritized_actions: string[];
+  available_engine_count: number;
+  unavailable_engine_count: number;
 }
 
 /**
  * Predictions Integration Manager
  */
 export class PredictionsIntegrationManager {
-  private rustSidecarUrl: string;
   private engines: PredictionEngine[] = [
     {
       name: 'code_analysis',
       description: 'Analyzes code quality, complexity, and patterns',
       enabled: true,
+      available: true,
     },
     {
       name: 'predictions',
       description: 'Predicts performance and bottlenecks',
       enabled: true,
+      available: true,
     },
     {
       name: 'insights',
       description: 'Provides architectural insights',
       enabled: true,
+      available: true,
     },
     {
       name: 'workflow',
       description: 'Optimizes development workflow',
       enabled: true,
+      available: true,
     },
     {
       name: 'creativity',
       description: 'Suggests creative improvements',
       enabled: true,
+      available: true,
     },
     {
       name: 'technology',
       description: 'Recommends technology choices',
       enabled: true,
+      available: true,
     },
     {
       name: 'market',
       description: 'Analyzes market fit and trends',
       enabled: true,
+      available: true,
     },
   ];
 
-  constructor() {
-    this.rustSidecarUrl = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
-  }
+  constructor() {}
 
   /**
-   * Run all prediction engines on a generated app
+   * Run all prediction engines on a generated app.
+   *
+   * Engines marked available:false return engine_status:'unavailable' results.
+   * Only engines with real sidecar implementations contribute to overall_confidence.
    */
   async analyzeApp(request: PredictionRequest): Promise<PredictionsAnalysis> {
-    const { app_id, blueprint, generated_files } = request;
+    const { app_id } = request;
     const startTime = Date.now();
+    const enabledEngines = this.engines.filter((e) => e.enabled);
 
     logger.info(
-      `[PredictionsIntegration] Analyzing app ${app_id} with ${this.engines.length} engines`
+      `[PredictionsIntegration] Analyzing app ${app_id}. Enabled: ${enabledEngines.length}, Available: ${enabledEngines.filter((e) => e.available).length}`
     );
 
     const results: PredictionResult[] = [];
     let totalSuggestions = 0;
     let totalWarnings = 0;
+    let availableCount = 0;
+    let unavailableCount = 0;
 
-    // Run each prediction engine
-    for (const engine of this.engines) {
-      if (!engine.enabled) {
+    for (const engine of enabledEngines) {
+      if (!engine.available) {
+        unavailableCount++;
+        results.push({
+          engine: engine.name,
+          confidence: null,
+          engine_status: 'unavailable',
+          insights: [],
+          suggestions: [],
+          warnings: [],
+          metrics: {},
+        });
         continue;
       }
 
+      availableCount++;
       try {
-        const result = await this.runEngine(engine.name, app_id, blueprint, generated_files);
+        const result = await this.runEngine(engine.name, request);
         results.push(result);
         totalSuggestions += result.suggestions.length;
         totalWarnings += result.warnings.length;
-
         logger.info(
           `[PredictionsIntegration] Engine ${engine.name} completed with confidence ${result.confidence}`
         );
       } catch (error) {
-        logger.error(`[PredictionsIntegration] Engine ${engine.name} failed:`, error);
-        // Add placeholder result for failed engine
+        logger.error(`[PredictionsIntegration] Engine ${engine.name} error:`, error);
+        const errMsg = error instanceof Error ? error.message : 'Unknown error';
         results.push({
           engine: engine.name,
-          confidence: 0.0,
-          insights: [`Engine failed: ${error instanceof Error ? error.message : 'Unknown error'}`],
+          confidence: null,
+          engine_status: 'error',
+          insights: [],
           suggestions: [],
-          warnings: [`Prediction engine ${engine.name} failed to run`],
+          warnings: [errMsg],
           metrics: {},
         });
       }
     }
 
-    // Calculate overall confidence
+    // Overall confidence only from engines that returned real results
+    const availableResults = results.filter(
+      (r) => r.engine_status === 'ok' && r.confidence !== null
+    );
     const overallConfidence =
-      results.length > 0 ? results.reduce((sum, r) => sum + r.confidence, 0) / results.length : 0.0;
+      availableResults.length > 0
+        ? availableResults.reduce((sum, r) => sum + (r.confidence as number), 0) /
+          availableResults.length
+        : null;
 
-    // Prioritize actions based on confidence and severity
     const prioritizedActions = this.prioritizeActions(results);
-
     const duration = Date.now() - startTime;
 
-    const analysis: PredictionsAnalysis = {
+    logger.info(
+      `[PredictionsIntegration] Analysis done in ${duration}ms. Available: ${availableCount}, Unavailable: ${unavailableCount}, Confidence: ${overallConfidence}`
+    );
+
+    return {
       app_id,
       timestamp: new Date().toISOString(),
       engines: results,
@@ -152,76 +190,74 @@ export class PredictionsIntegrationManager {
       total_suggestions: totalSuggestions,
       total_warnings: totalWarnings,
       prioritized_actions: prioritizedActions,
+      available_engine_count: availableCount,
+      unavailable_engine_count: unavailableCount,
     };
-
-    logger.info(
-      `[PredictionsIntegration] Analysis completed in ${duration}ms with ${overallConfidence.toFixed(2)} confidence`
-    );
-    return analysis;
   }
 
   /**
-   * Run a single prediction engine
+   * Run a single prediction engine.
+   * Only called for engines with available:true.
+   * Throws if the endpoint returns a non-2xx status or is unreachable.
    */
   private async runEngine(
     engineName: string,
-    app_id: string,
-    blueprint: any,
-    generated_files: Record<string, string>
+    request: PredictionRequest
   ): Promise<PredictionResult> {
-    // Call Rust Sidecar prediction endpoint
-    const url = `${this.rustSidecarUrl}/api/v1/predictions/${engineName}/analyze`;
+    const path = `/api/v1/predictions/${engineName}/analyze`;
 
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    const data = await requestPredictionSidecar<any>(
+      'post',
+      path,
+      {
+        app_id: request.app_id,
+        blueprint: request.blueprint,
+        generated_files: request.generated_files,
       },
-      body: JSON.stringify({
-        app_id,
-        blueprint,
-        generated_files,
-      }),
-    });
+      1500
+    );
 
-    if (!response.ok) {
-      throw new Error(`Prediction engine ${engineName} returned ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data as PredictionResult;
+    return {
+      engine: data?.engine || engineName,
+      confidence: typeof data?.confidence === 'number' ? data.confidence : 0.8,
+      engine_status: 'ok',
+      insights: Array.isArray(data?.insights) ? data.insights : [],
+      suggestions: Array.isArray(data?.suggestions) ? data.suggestions : [],
+      warnings: Array.isArray(data?.warnings) ? data.warnings : [],
+      metrics: data?.metrics && typeof data.metrics === 'object' ? data.metrics : {},
+    };
   }
 
   /**
-   * Prioritize actions based on confidence and severity
+   * Prioritize actions based on confidence and severity.
+   * Skips engines with null confidence (unavailable).
    */
   private prioritizeActions(results: PredictionResult[]): string[] {
     const actions: { action: string; priority: number }[] = [];
 
     for (const result of results) {
+      if (result.engine_status !== 'ok' || result.confidence === null) {
+        continue;
+      }
       // High priority: warnings from high-confidence engines
       if (result.confidence > 0.7) {
         for (const warning of result.warnings) {
           actions.push({ action: warning, priority: 3 });
         }
       }
-
       // Medium priority: suggestions from high-confidence engines
       if (result.confidence > 0.5) {
         for (const suggestion of result.suggestions) {
           actions.push({ action: suggestion, priority: 2 });
         }
       }
-
       // Low priority: insights
       for (const insight of result.insights) {
         actions.push({ action: insight, priority: 1 });
       }
     }
 
-    // Sort by priority (descending)
     actions.sort((a, b) => b.priority - a.priority);
-
     return actions.map((a) => a.action);
   }
 
@@ -278,20 +314,21 @@ export class PredictionsIntegrationManager {
   }
 
   /**
-   * Apply security improvements
+   * Apply security improvements.
+   * Bug fix: was reading from `content` after modifying `improved[filepath]` with another import,
+   * resulting in the security rate-limiter being applied to the original, not the modified, content.
    */
   private applySecurityImprovements(files: Record<string, string>): Record<string, string> {
     const improved = { ...files };
 
-    // Add rate limiting to API routes
     for (const [filepath, content] of Object.entries(files)) {
       if (filepath.includes('route.ts') || filepath.includes('api/')) {
         if (!content.includes('rate limit')) {
-          improved[filepath] = content.replace(
+          const withImport = content.replace(
             /import/,
             'import rateLimit from "express-rate-limit";\nimport'
           );
-          improved[filepath] = content.replace(
+          improved[filepath] = withImport.replace(
             /export async function/,
             '// Security: Rate limiting\nconst limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 100 });\n\nexport async function'
           );
@@ -334,6 +371,19 @@ export class PredictionsIntegrationManager {
       engine.enabled = enabled;
       logger.info(
         `[PredictionsIntegration] Engine ${engineName} ${enabled ? 'enabled' : 'disabled'}`
+      );
+    }
+  }
+
+  /**
+   * Mark an engine as available (to be called once the Rust route is implemented)
+   */
+  setEngineAvailable(engineName: string, available: boolean): void {
+    const engine = this.engines.find((e) => e.name === engineName);
+    if (engine) {
+      engine.available = available;
+      logger.info(
+        `[PredictionsIntegration] Engine ${engineName} availability set to ${available}`
       );
     }
   }

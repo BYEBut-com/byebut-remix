@@ -36,6 +36,14 @@ export const IDE_TOKENS = {
     error: 'text-red-400',
     info: 'text-violet-400',
   },
+  /** Category colors for semantic grouping */
+  category: {
+    development: 'text-blue-500',
+    testing: 'text-amber-500',
+    analysis: 'text-purple-500',
+    experimentation: 'text-emerald-500',
+    monitoring: 'text-red-500',
+  },
   /** Fixed heights (Golden Viewport Metrics) */
   heights: {
     appHeader: 'h-10', // 40px
