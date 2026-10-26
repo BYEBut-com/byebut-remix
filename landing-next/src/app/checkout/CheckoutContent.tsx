@@ -14,6 +14,7 @@ export default function CheckoutContent() {
   const [error, setError] = useState<string | null>(null);
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string>('');
+  const [paymentProvider, setPaymentProvider] = useState<'mercadopago' | 'dlocal'>('dlocal');
 
   const planId = searchParams.get('plan') || 'family-premium';
   const billingCycle = (searchParams.get('cycle') as 'monthly' | 'annual') || 'annual';
@@ -45,28 +46,53 @@ export default function CheckoutContent() {
     setError(null);
 
     try {
-      const response = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      let endpoint: string;
+      let body: any;
+
+      if (paymentProvider === 'dlocal') {
+        // dLocal checkout
+        endpoint = '/api/v1/dlocal/checkout';
+        body = {
+          amount: pricing,
+          currency,
+          country: 'UY',
+          payer: {
+            name: userEmail.split('@')[0] || 'User',
+            email: userEmail,
+          },
+          orderId: `BB-FAM-${Date.now()}`,
+          description: `ByeBut Premium Family - ${billingCycle}`,
+        };
+      } else {
+        // Mercado Pago checkout (legacy)
+        endpoint = '/api/payments/family-subscription';
+        body = {
           planId,
           billingCycle,
           currency,
           payerEmail: userEmail,
-        }),
+        };
+      }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}`,
+        },
+        body: JSON.stringify(body),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Error al crear checkout');
+        throw new Error(data.message || data.error || 'Error al crear checkout');
       }
 
-      // Buscar checkout_url en top level (nuevo contract)
-      if (data.checkout_url) {
-        window.location.href = data.checkout_url;
+      // Get redirect URL (different field names for different providers)
+      const redirectUrl = data.redirectUrl || data.checkout_url;
+      if (redirectUrl) {
+        window.location.href = redirectUrl;
       } else {
         throw new Error('No se recibió URL de checkout válida');
       }
@@ -186,8 +212,40 @@ export default function CheckoutContent() {
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Método de Pago</h3>
 
               <div className="space-y-4">
+                {/* dLocal Option (default for Uruguay) */}
+                <div
+                  className={`border rounded-lg p-4 hover:border-orange-500 cursor-pointer transition-colors ${
+                    paymentProvider === 'dlocal' ? 'border-orange-500 bg-orange-50' : ''
+                  }`}
+                  onClick={() => setPaymentProvider('dlocal')}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-8 bg-emerald-600 rounded flex items-center justify-center">
+                        <span className="text-white text-xs font-bold">dL</span>
+                      </div>
+                      <div>
+                        <p className="font-medium text-gray-900">dLocal</p>
+                        <p className="text-sm text-gray-500">Tarjeta de crédito, débito, Abitab, Redpagos</p>
+                      </div>
+                    </div>
+                    <input
+                      type="radio"
+                      name="payment"
+                      checked={paymentProvider === 'dlocal'}
+                      onChange={() => setPaymentProvider('dlocal')}
+                      className="text-orange-500"
+                    />
+                  </div>
+                </div>
+
                 {/* Mercado Pago Option */}
-                <div className="border rounded-lg p-4 hover:border-orange-500 cursor-pointer transition-colors">
+                <div
+                  className={`border rounded-lg p-4 hover:border-orange-500 cursor-pointer transition-colors ${
+                    paymentProvider === 'mercadopago' ? 'border-orange-500 bg-orange-50' : ''
+                  }`}
+                  onClick={() => setPaymentProvider('mercadopago')}
+                >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-8 bg-blue-600 rounded flex items-center justify-center">
@@ -198,23 +256,13 @@ export default function CheckoutContent() {
                         <p className="text-sm text-gray-500">Tarjeta de crédito, débito, Pix</p>
                       </div>
                     </div>
-                    <input type="radio" name="payment" defaultChecked className="text-orange-500" />
-                  </div>
-                </div>
-
-                {/* Stripe Option (disabled for now) */}
-                <div className="border rounded-lg p-4 opacity-50">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-8 bg-purple-600 rounded flex items-center justify-center">
-                        <span className="text-white text-xs font-bold">S</span>
-                      </div>
-                      <div>
-                        <p className="font-medium text-gray-900">Stripe</p>
-                        <p className="text-sm text-gray-500">Tarjeta de crédito internacional</p>
-                      </div>
-                    </div>
-                    <span className="text-xs text-gray-500">Próximamente</span>
+                    <input
+                      type="radio"
+                      name="payment"
+                      checked={paymentProvider === 'mercadopago'}
+                      onChange={() => setPaymentProvider('mercadopago')}
+                      className="text-orange-500"
+                    />
                   </div>
                 </div>
               </div>
