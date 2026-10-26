@@ -425,4 +425,73 @@ router.post('/guardian/remediate', async (req: Request, res: Response) => {
   }
 });
 
+// ============ MESSAGING & SHARED STATE (Fase 1.2 & 1.3) ============
+
+/**
+ * POST /api/v1/predictions/messaging/publish
+ * Or exposed as /api/v1/messaging/publish
+ */
+router.post('/messaging/publish', async (req: Request, res: Response) => {
+  try {
+    const { topic, payload, sender } = req.body;
+    if (!topic) {
+      return res.status(400).json({ error: 'Missing required field: topic' });
+    }
+    const data = await requestPredictionSidecar(
+      'post',
+      '/api/v1/messaging/publish',
+      { topic, payload, sender },
+      1500
+    );
+    res.json(data);
+  } catch (error) {
+    logger.error('[MESSAGING] Publish error:', error);
+    res.status(500).json({ error: 'Failed to publish message to bus' });
+  }
+});
+
+/**
+ * GET /api/v1/predictions/state/get
+ */
+router.get('/state/get', async (req: Request, res: Response) => {
+  try {
+    const key = req.query.key as string;
+    if (!key) {
+      return res.status(400).json({ error: 'Missing required query: key' });
+    }
+    const data = await requestPredictionSidecar(
+      'get',
+      `/api/v1/state/get?key=${encodeURIComponent(key)}`,
+      undefined,
+      1000
+    );
+    res.json(data);
+  } catch (error) {
+    logger.error('[STATE] Get error:', error);
+    res.status(500).json({ error: 'Failed to retrieve state' });
+  }
+});
+
+/**
+ * POST /api/v1/predictions/state/set
+ */
+router.post('/state/set', async (req: Request, res: Response) => {
+  try {
+    const { key, value } = req.body;
+    if (!key) {
+      return res.status(400).json({ error: 'Missing required field: key' });
+    }
+    const data = await requestPredictionSidecar(
+      'post',
+      '/api/v1/state/set',
+      { key, value },
+      1000
+    );
+    res.json(data);
+  } catch (error) {
+    logger.error('[STATE] Set error:', error);
+    res.status(500).json({ error: 'Failed to set state' });
+  }
+});
+
 export default router;

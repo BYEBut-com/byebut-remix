@@ -126,4 +126,64 @@ describe('Prediction Learning Routes Integration (Express mock)', () => {
       expect(response.body).toEqual({ error: 'Failed to get metrics' });
     });
   });
+
+  describe('POST /api/v1/predictions/messaging/publish', () => {
+    it('returns 400 when topic is missing', async () => {
+      const response = await request(app)
+        .post('/api/v1/predictions/messaging/publish')
+        .send({ payload: { key: 'val' } });
+      expect(response.status).toBe(400);
+      expect(response.body.error).toContain('topic');
+    });
+
+    it('forwards publish request to sidecar', async () => {
+      mocks.requestPredictionSidecar.mockResolvedValueOnce({
+        status: 'published',
+        message_id: 'msg-abc',
+      });
+
+      const response = await request(app)
+        .post('/api/v1/predictions/messaging/publish')
+        .send({ topic: 'test.topic', payload: { action: 'ping' } });
+
+      expect(response.status).toBe(200);
+      expect(response.body.status).toBe('published');
+      expect(mocks.requestPredictionSidecar).toHaveBeenCalledWith(
+        'post',
+        '/api/v1/messaging/publish',
+        { topic: 'test.topic', payload: { action: 'ping' }, sender: undefined },
+        1500
+      );
+    });
+  });
+
+  describe('GET /api/v1/predictions/state/get', () => {
+    it('returns 400 when key query parameter is missing', async () => {
+      const response = await request(app).get('/api/v1/predictions/state/get');
+      expect(response.status).toBe(400);
+      expect(response.body.error).toContain('key');
+    });
+
+    it('returns value from sidecar', async () => {
+      mocks.requestPredictionSidecar.mockResolvedValueOnce({
+        key: 'global_counter',
+        value: 42,
+        found: true,
+      });
+
+      const response = await request(app)
+        .get('/api/v1/predictions/state/get')
+        .query({ key: 'global_counter' });
+
+      expect(response.status).toBe(200);
+      expect(response.body.found).toBe(true);
+      expect(response.body.value).toBe(42);
+      expect(mocks.requestPredictionSidecar).toHaveBeenCalledWith(
+        'get',
+        '/api/v1/state/get?key=global_counter',
+        undefined,
+        1000
+      );
+    });
+  });
 });

@@ -17,6 +17,7 @@ thiserror = "2.0"
 sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid"] }
 dotenv = "0.15"
 rust-shared-modules = { path = "../rust-shared-modules" }
+prediction_hub = { path = "prediction_hub" }
 
 [workspace]
 members = ["prediction_hub"]

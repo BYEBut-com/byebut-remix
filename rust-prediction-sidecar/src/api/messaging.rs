@@ -263,31 +263,15 @@ pub fn configure_messaging(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use actix_web::{body::to_bytes, http::StatusCode, test, web, App};
-
-    async fn make_app() -> impl actix_web::dev::Service<
-        actix_web::test::TestRequest,
-        Response = actix_web::dev::ServiceResponse,
-        Error = actix_web::Error,
-    > {
-        let state = Arc::new(MessagingState::new());
-        test::init_service(
-            App::new()
-                .app_data(web::Data::new(state.clone()))
-                .route("/api/v1/messaging/publish", web::post().to(publish_handler))
-                .route(
-                    "/api/v1/messaging/subscribe",
-                    web::post().to(subscribe_handler),
-                )
-                .route("/api/v1/messaging/consume", web::post().to(consume_handler))
-                .route("/api/v1/messaging/status", web::get().to(status_handler)),
-        )
-        .await
-    }
+    use actix_web::{body::to_bytes, http::StatusCode, test, App};
 
     #[actix_web::test]
     async fn publish_returns_message_id() {
-        let app = make_app().await;
+        let state = Arc::new(MessagingState::new());
+        let app = test::init_service(
+            App::new().configure(|cfg| configure_messaging(cfg, state.clone()))
+        ).await;
+
         let req = test::TestRequest::post()
             .uri("/api/v1/messaging/publish")
             .set_json(serde_json::json!({
@@ -306,7 +290,10 @@ mod tests {
 
     #[actix_web::test]
     async fn subscribe_and_consume_roundtrip() {
-        let app = make_app().await;
+        let state = Arc::new(MessagingState::new());
+        let app = test::init_service(
+            App::new().configure(|cfg| configure_messaging(cfg, state.clone()))
+        ).await;
 
         // Subscribe
         let sub_req = test::TestRequest::post()
@@ -347,7 +334,11 @@ mod tests {
 
     #[actix_web::test]
     async fn status_reports_operational() {
-        let app = make_app().await;
+        let state = Arc::new(MessagingState::new());
+        let app = test::init_service(
+            App::new().configure(|cfg| configure_messaging(cfg, state.clone()))
+        ).await;
+
         let req = test::TestRequest::get()
             .uri("/api/v1/messaging/status")
             .to_request();
@@ -360,7 +351,11 @@ mod tests {
 
     #[actix_web::test]
     async fn publish_missing_topic_returns_400() {
-        let app = make_app().await;
+        let state = Arc::new(MessagingState::new());
+        let app = test::init_service(
+            App::new().configure(|cfg| configure_messaging(cfg, state.clone()))
+        ).await;
+
         let req = test::TestRequest::post()
             .uri("/api/v1/messaging/publish")
             .set_json(serde_json::json!({ "payload": {} }))

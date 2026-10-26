@@ -37,11 +37,19 @@ async fn main() -> std::io::Result<()> {
 
     info!("Starting rust-prediction-sidecar on {}:{}", host, port);
 
-    HttpServer::new(|| {
+    let messaging_state = std::sync::Arc::new(rust_prediction_sidecar::api::messaging::MessagingState::new());
+    let shared_state = std::sync::Arc::new(rust_prediction_sidecar::api::state::SharedStateStore::new());
+
+    HttpServer::new(move || {
+        let msg_state = messaging_state.clone();
+        let st_store = shared_state.clone();
+
         App::new()
             .wrap(Logger::default())
             .route("/live", actix_web::web::get().to(liveness_check))
             .configure(configure_predictions)
+            .configure(|cfg| rust_prediction_sidecar::api::messaging::configure_messaging(cfg, msg_state))
+            .configure(|cfg| rust_prediction_sidecar::api::state::configure_state(cfg, st_store))
             .app_data(actix_web::web::Data::new(ServiceBridge::new()))
     })
     .bind(format!("{}:{}", host, port))?

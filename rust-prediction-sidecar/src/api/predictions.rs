@@ -1,6 +1,6 @@
 //! Predictions API - Endpoints para predicciones
 
-use crate::prediction_modules::*;
+use prediction_hub::*;
 use actix_web::{web, HttpResponse, Responder};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
