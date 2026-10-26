@@ -1,4 +1,5 @@
 # Visión de Excelencia del IDE ByeBut - AI-Native Development Environment
+
 **Fecha**: 2026-10-22
 **Nivel**: Transformación radical de productividad
 **Integración**: 42 Subagentes + Meta Learning + Predictive UX
@@ -9,17 +10,18 @@
 
 ### 1.1 Principios Fundamentales
 
-| Principio | Descripción | Impacto |
-|-----------|-------------|---------|
-| **Predictive UX** | El IDE anticipa tu próximo paso antes de que lo pienses | 80% reducción de acciones manuales |
-| **Context Awareness** | Cada panel sabe en qué archivo, función o tarea estás | 90% reducción de contexto switching |
-| **Zero-Touch Autonomy** | Subagentes ejecutan workflows completos sin intervención | 70% reducción de micro-decisiones |
-| **Cognitive Load Minimization** | La interfaz invisible - solo aparece lo necesario | 60% reducción de fatiga mental |
-| **Feedback Loop Continuo** | Cada acción mejora el sistema de predicción | Mejora exponencial con el tiempo |
+| Principio                       | Descripción                                              | Impacto                             |
+| ------------------------------- | -------------------------------------------------------- | ----------------------------------- |
+| **Predictive UX**               | El IDE anticipa tu próximo paso antes de que lo pienses  | 80% reducción de acciones manuales  |
+| **Context Awareness**           | Cada panel sabe en qué archivo, función o tarea estás    | 90% reducción de contexto switching |
+| **Zero-Touch Autonomy**         | Subagentes ejecutan workflows completos sin intervención | 70% reducción de micro-decisiones   |
+| **Cognitive Load Minimization** | La interfaz invisible - solo aparece lo necesario        | 60% reducción de fatiga mental      |
+| **Feedback Loop Continuo**      | Cada acción mejora el sistema de predicción              | Mejora exponencial con el tiempo    |
 
 ### 1.2 Tu Flujo de Trabajo Autónomo (Analizado)
 
 **Patrones Identificados:**
+
 1. **Iteración Rápida**: Generar → Compilar → Testear → Reparar → Repetir
 2. **Investigación Profunda**: Leer código → Analizar → Predecir → Decidir
 3. **Experimentación**: Prototipar → Validar → Integrar → Documentar
@@ -27,6 +29,7 @@
 5. **Optimización**: Medir → Analizar → Refactor → Validar → Deploy
 
 **Bloqueos Actuales:**
+
 - 17 panels para 5 workflows principales → overhead de navegación
 - Estados de visibilidad ambiguos → pérdida de contexto
 - Sin shortcuts inteligentes → repetición de acciones
@@ -69,25 +72,25 @@
 
 ### 2.2 Integración con 42 Subagentes
 
-| Subagent | Rol en IDE | Trigger Automático |
-|----------|------------|---------------------|
-| **CodeAnalysisAgent** | Analizar archivo actual en background | Al abrir archivo |
-| **AutoRepairAgent** | Sugerir fixes de compilación | Al detectar error |
-| **TestExecutionAgent** | Ejecutar tests de archivos modificados | Al guardar |
-| **CompilerFixAgent** | Aplicar fixes específicos de Rust | Al fallar cargo check |
-| **DependencyFixAgent** | Sugerir actualizaciones de dependencias | Al abrir Cargo.toml |
-| **WarningCleanerAgent** | Limpiar warnings automáticamente | Al detectar clippy warnings |
-| **AutoFormatAgent** | Formatear código al guardar | Al guardar archivo |
-| **MigrationValidatorAgent** | Validar SQL antes de ejecutar | Al abrir migration |
-| **PredictionsAgent** | Predecir bugs/regresiones | Al commitear cambios |
-| **InsightsAgent** | Detectar patrones arquitectónicos | Al modificar estructura |
-| **WorkflowAgent** | Optimizar orden de tareas | Al iniciar workflow |
-| **CreativityAgent** | Sugerir refactorings creativos | Al detectar code smell |
-| **TechnologyAgent** | Recomendar mejoras de stack | Al agregar dependencia |
-| **MarketAgent** | Benchmarking contra industry | Al publicar feature |
-| **DebtTrackerAgent** | Rastrear deuda técnica acumulada | Al commitear |
-| **AutoDiscoveryAgent** | Encontrar código muerto/similar | Al analizar repo |
-| **ErrorPatternAgent** | Aprender de errores pasados | Al ocurrir error |
+| Subagent                    | Rol en IDE                              | Trigger Automático          |
+| --------------------------- | --------------------------------------- | --------------------------- |
+| **CodeAnalysisAgent**       | Analizar archivo actual en background   | Al abrir archivo            |
+| **AutoRepairAgent**         | Sugerir fixes de compilación            | Al detectar error           |
+| **TestExecutionAgent**      | Ejecutar tests de archivos modificados  | Al guardar                  |
+| **CompilerFixAgent**        | Aplicar fixes específicos de Rust       | Al fallar cargo check       |
+| **DependencyFixAgent**      | Sugerir actualizaciones de dependencias | Al abrir Cargo.toml         |
+| **WarningCleanerAgent**     | Limpiar warnings automáticamente        | Al detectar clippy warnings |
+| **AutoFormatAgent**         | Formatear código al guardar             | Al guardar archivo          |
+| **MigrationValidatorAgent** | Validar SQL antes de ejecutar           | Al abrir migration          |
+| **PredictionsAgent**        | Predecir bugs/regresiones               | Al commitear cambios        |
+| **InsightsAgent**           | Detectar patrones arquitectónicos       | Al modificar estructura     |
+| **WorkflowAgent**           | Optimizar orden de tareas               | Al iniciar workflow         |
+| **CreativityAgent**         | Sugerir refactorings creativos          | Al detectar code smell      |
+| **TechnologyAgent**         | Recomendar mejoras de stack             | Al agregar dependencia      |
+| **MarketAgent**             | Benchmarking contra industry            | Al publicar feature         |
+| **DebtTrackerAgent**        | Rastrear deuda técnica acumulada        | Al commitear                |
+| **AutoDiscoveryAgent**      | Encontrar código muerto/similar         | Al analizar repo            |
+| **ErrorPatternAgent**       | Aprender de errores pasados             | Al ocurrir error            |
 
 ---
 
@@ -96,6 +99,7 @@
 ### 3.1 Predictive Code Assistant
 
 **Características:**
+
 - **Context-Aware Completions**: Basado en tu estilo de código y patrones del repo
 - **Smart Imports**: Sugerir imports basados en uso
 - **Error Prediction**: Predecir bugs antes de compilar
@@ -103,6 +107,7 @@
 - **Documentation Generation**: Generar docs automáticamente basado en código
 
 **Implementación:**
+
 ```typescript
 // PredictiveCodeAssistant.tsx
 const suggestions = await executeSubagent('CreativityAgent', {
@@ -111,8 +116,8 @@ const suggestions = await executeSubagent('CreativityAgent', {
   context: {
     recent_edits: last10Edits,
     project_patterns: knownPatterns,
-    user_style: personalStyle
-  }
+    user_style: personalStyle,
+  },
 });
 ```
 
@@ -121,6 +126,7 @@ const suggestions = await executeSubagent('CreativityAgent', {
 **Workflows Predefinidos:**
 
 1. **Nuevo Feature End-to-End**
+
    ```
    CodeGenerationAgent → AutoFormatAgent → TestExecutionAgent
    → CompilerFixAgent → DependencyFixAgent → AutoRepairAgent
@@ -128,18 +134,21 @@ const suggestions = await executeSubagent('CreativityAgent', {
    ```
 
 2. **Debug de Errores de Producción**
+
    ```
    ErrorPatternAgent → CodeAnalysisAgent → AutoRepairAgent
    → TestExecutionAgent → RollbackManager → Validación
    ```
 
 3. **Refactoring Seguro**
+
    ```
    CodeAnalysisAgent → PredictionsAgent → CreativityAgent
    → AutoFormatAgent → TestExecutionAgent → InsightsAgent
    ```
 
 4. **Optimización de Performance**
+
    ```
    CodeAnalysisAgent → PerformanceTestAgent → InsightsAgent
    → CreativityAgent → TestExecutionAgent → Deploy
@@ -152,6 +161,7 @@ const suggestions = await executeSubagent('CreativityAgent', {
    ```
 
 **Trigger de Workflows:**
+
 - Voice command: "Crear nuevo feature X"
 - Keyboard shortcut: Ctrl+Shift+N (New Feature)
 - Menu: Command Palette → "Execute Workflow"
@@ -160,6 +170,7 @@ const suggestions = await executeSubagent('CreativityAgent', {
 ### 3.3 Intelligent Sidebar
 
 **Características:**
+
 - **Collapsible Categories**: 5 grupos semánticos (expandir/colapsar)
 - **Relevance-Based Ordering**: Panels más usados arriba
 - **Context-Aware Filtering**: Solo mostrar panels relevantes al archivo actual
@@ -167,12 +178,13 @@ const suggestions = await executeSubagent('CreativityAgent', {
 - **Search Across Panels**: Buscar en contenido de todos los panels
 
 **Estado Coherente:**
+
 ```typescript
 enum SidebarMode {
-  'expanded',    // Todos los grupos visibles, panels dentro colapsables
-  'compact',     // Solo categorías visibles, click para expandir
-  'collapsed',   // Sidebar oculto, activable con shortcut
-  'focus',       // Solo panel activo visible, otros ocultos
+  expanded, // Todos los grupos visibles, panels dentro colapsables
+  compact, // Solo categorías visibles, click para expandir
+  collapsed, // Sidebar oculto, activable con shortcut
+  focus, // Solo panel activo visible, otros ocultos
 }
 ```
 
@@ -203,12 +215,14 @@ enum SidebarMode {
 ### 3.5 Terminal Intelligence
 
 **Características:**
+
 - **Command Prediction**: Sugerir próximo comando basado en historia
 - **Error Detection**: Detectar errores de shell y sugerir fixes
 - **Auto-Run Workflows**: Ejecutar workflows desde terminal
 - **Output Analysis**: Parsear output y extraer insights
 
 **Integration:**
+
 ```bash
 # Terminal sugiere:
 $ cargo test                    # ✅ TestExecutionAgent sugiere: -- --test-threads=4
@@ -220,17 +234,18 @@ $ npm run dev                  # 💡 WorkflowAgent sugiere: Execute "New Featur
 
 **Panel de Métricas de Productividad:**
 
-| Métrica | Descripción | Fuente |
-|---------|-------------|--------|
-| **Velocity** | Funciones/commits por hora | Git + CodeAnalysisAgent |
-| **Bug Rate** | Bugs detectados vs preventidos | PredictionsAgent |
-| **Debt Trend** | Deuda técnica acumulada | DebtTrackerAgent |
-| **Test Coverage** | Cobertura de tests real | TestExecutionAgent |
-| **Fix Success Rate** | Éxito de auto-repairs | AutoRepairAgent |
-| **Workflow Efficiency** | Tiempo de workflows completados | WorkflowAgent |
-| **Learning Rate** | Mejora de predicciones con el tiempo | MetaLearningEngine |
+| Métrica                 | Descripción                          | Fuente                  |
+| ----------------------- | ------------------------------------ | ----------------------- |
+| **Velocity**            | Funciones/commits por hora           | Git + CodeAnalysisAgent |
+| **Bug Rate**            | Bugs detectados vs preventidos       | PredictionsAgent        |
+| **Debt Trend**          | Deuda técnica acumulada              | DebtTrackerAgent        |
+| **Test Coverage**       | Cobertura de tests real              | TestExecutionAgent      |
+| **Fix Success Rate**    | Éxito de auto-repairs                | AutoRepairAgent         |
+| **Workflow Efficiency** | Tiempo de workflows completados      | WorkflowAgent           |
+| **Learning Rate**       | Mejora de predicciones con el tiempo | MetaLearningEngine      |
 
 **Visualización:**
+
 - Gráficos de tendencias (últimos 30 días)
 - Comparación con baseline personal
 - Alerts cuando métricas degradan
@@ -250,6 +265,7 @@ $ npm run dev                  # 💡 WorkflowAgent sugiere: Execute "New Featur
 - "Buscar código similar" → AutoDiscoveryAgent
 
 **Integration:**
+
 - Web Speech API (ya implementado en ByeButAgentConsole)
 - Context awareness: sabe qué archivo/función estás viendo
 - Feedback visual: muestra comando ejecutándose y resultado
@@ -257,6 +273,7 @@ $ npm run dev                  # 💡 WorkflowAgent sugiere: Execute "New Featur
 ### 3.8 Git Integration Inteligente
 
 **Características:**
+
 - **Smart Commits**: Generar commit messages basados en cambios
 - **Branch Prediction**: Sugerir nombre de branch basado en tarea
 - **Conflict Resolution**: Auto-Resolver conflicts con CodeAnalysisAgent
@@ -264,6 +281,7 @@ $ npm run dev                  # 💡 WorkflowAgent sugiere: Execute "New Featur
 - **Code Review Predictions**: Predecir cambios que serán pedidos
 
 **Workflow:**
+
 ```
 1. Editar archivos → CodeAnalysisAgent trackea cambios
 2. git commit → Auto-generar message con contexto
@@ -332,34 +350,34 @@ $ npm run dev                  # 💡 WorkflowAgent sugiere: Execute "New Featur
 
 ### 5.1 Métricas de Productividad
 
-| Métrica | Antes | Después (Objetivo) | Mejora |
-|---------|-------|-------------------|--------|
-| **Features por semana** | 2.5 | 5.0 | 100% |
-| **Bugs preventidos** | 15% | 60% | 300% |
-| **Tiempo de debug** | 4h/feature | 1h/feature | 75% |
-| **Deuda técnica acumulada** | +50h/mes | -20h/mes | 140% |
-| **Test coverage** | 65% | 85% | 31% |
-| **Commits por día** | 8 | 15 | 88% |
+| Métrica                     | Antes      | Después (Objetivo) | Mejora |
+| --------------------------- | ---------- | ------------------ | ------ |
+| **Features por semana**     | 2.5        | 5.0                | 100%   |
+| **Bugs preventidos**        | 15%        | 60%                | 300%   |
+| **Tiempo de debug**         | 4h/feature | 1h/feature         | 75%    |
+| **Deuda técnica acumulada** | +50h/mes   | -20h/mes           | 140%   |
+| **Test coverage**           | 65%        | 85%                | 31%    |
+| **Commits por día**         | 8          | 15                 | 88%    |
 
 ### 5.2 Métricas de Experiencia
 
-| Métrica | Antes | Después (Objetivo) | Mejora |
-|---------|-------|-------------------|--------|
-| **Clicks para acción común** | 8.5 | 2.0 | 76% |
-| **Context switches/hora** | 12 | 4 | 67% |
-| **Fatiga mental (self-reported)** | 7/10 | 3/10 | 57% |
-| **Satisfacción (self-reported)** | 6/10 | 9/10 | 50% |
-| **Tiempo de onboarding** | 45 min | 10 min | 78% |
+| Métrica                           | Antes  | Después (Objetivo) | Mejora |
+| --------------------------------- | ------ | ------------------ | ------ |
+| **Clicks para acción común**      | 8.5    | 2.0                | 76%    |
+| **Context switches/hora**         | 12     | 4                  | 67%    |
+| **Fatiga mental (self-reported)** | 7/10   | 3/10               | 57%    |
+| **Satisfacción (self-reported)**  | 6/10   | 9/10               | 50%    |
+| **Tiempo de onboarding**          | 45 min | 10 min             | 78%    |
 
 ### 5.3 Métricas de Sistema
 
-| Métrica | Antes | Después (Objetivo) | Mejora |
-|---------|-------|-------------------|--------|
-| **Predicción accuracy** | N/A | 85% | Nuevo |
-| **Workflow completion rate** | N/A | 90% | Nuevo |
-| **Auto-repair success rate** | N/A | 75% | Nuevo |
-| **Learning rate (mejora/sem)** | N/A | 5% | Nuevo |
-| **Lighthouse Performance** | 75 | 95 | 27% |
+| Métrica                        | Antes | Después (Objetivo) | Mejora |
+| ------------------------------ | ----- | ------------------ | ------ |
+| **Predicción accuracy**        | N/A   | 85%                | Nuevo  |
+| **Workflow completion rate**   | N/A   | 90%                | Nuevo  |
+| **Auto-repair success rate**   | N/A   | 75%                | Nuevo  |
+| **Learning rate (mejora/sem)** | N/A   | 5%                 | Nuevo  |
+| **Lighthouse Performance**     | 75    | 95                 | 27%    |
 
 ---
 

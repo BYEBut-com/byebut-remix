@@ -98,17 +98,17 @@
 
 ```typescript
 // Fase 2: Predictive UX
-CODE_ANALYSIS_AGENT_INTEGRATION: true
-INLINE_SUBAGENT_HINTS: true
-SMART_HOVER_CONTEXT: true
-COMMAND_PREDICTION_TERMINAL: true
-RELEVANCE_BASED_ORDERING: true
+CODE_ANALYSIS_AGENT_INTEGRATION: true;
+INLINE_SUBAGENT_HINTS: true;
+SMART_HOVER_CONTEXT: true;
+COMMAND_PREDICTION_TERMINAL: true;
+RELEVANCE_BASED_ORDERING: true;
 
 // Fase 4: Intelligence Deepening
-META_LEARNING_INTEGRATION: true
-USER_STYLE_LEARNING: true
-PATTERN_DETECTION_ADVANCED: true
-FEEDBACK_LOOP: true
+META_LEARNING_INTEGRATION: true;
+USER_STYLE_LEARNING: true;
+PATTERN_DETECTION_ADVANCED: true;
+FEEDBACK_LOOP: true;
 ```
 
 ---
@@ -145,6 +145,7 @@ FEEDBACK_LOOP: true
 **Archivo**: `server/routes/subagents.ts` (NUEVO)
 
 **Endpoints implementados**:
+
 - `POST /api/v1/subagents/execute` - Ejecutar subagent
 - `POST /api/v1/subagents/task` - Enqueue tarea
 - `GET /api/v1/subagents/metrics` - Métricas
@@ -195,14 +196,14 @@ RUST_PREDICTION_SIDECAR_URL=http://localhost:8087
 
 ### Servicios Activos
 
-| Servicio | Puerto | Estado |
-|----------|--------|--------|
-| rust-sidecar-core | 8080 | ✅ Activo |
-| rust-autonomous-sidecar | 8084 | ⚠️ Activo pero no responde /health |
-| rust-media-sidecar | 8083 | ❌ Inactivo |
-| rust-prediction-sidecar | 8087 | ❌ Inactivo |
-| Express Backend | 3002 | - |
-| Next.js Frontend | 3000 | - |
+| Servicio                | Puerto | Estado                             |
+| ----------------------- | ------ | ---------------------------------- |
+| rust-sidecar-core       | 8080   | ✅ Activo                          |
+| rust-autonomous-sidecar | 8084   | ⚠️ Activo pero no responde /health |
+| rust-media-sidecar      | 8083   | ❌ Inactivo                        |
+| rust-prediction-sidecar | 8087   | ❌ Inactivo                        |
+| Express Backend         | 3002   | -                                  |
+| Next.js Frontend        | 3000   | -                                  |
 
 ---
 
@@ -351,6 +352,7 @@ El puerto 8084 está escuchando pero no responde a `/health`. Esto puede afectar
 **Prioridad ALTA** - Esto es lo que falta para que el IDE sea funcional visualmente.
 
 **Acciones**:
+
 - Agregar `<InlineHints />` en la sección del editor
 - Agregar `<CommandSuggestions />` en la sección del terminal
 - Agregar `<PanelOrderControls />` en el sidebar
@@ -361,6 +363,7 @@ El puerto 8084 está escuchando pero no responde a `/health`. Esto puede afectar
 **Prioridad ALTA** - Asegurar que los subagents requeridos existan.
 
 **Acciones**:
+
 - Llamar `GET /api/v1/subagents/list` para ver qué subagentes están registrados
 - Verificar que las capabilities requeridas existan
 - Si no existen, implementar los subagents faltantes o usar fallback local
@@ -370,6 +373,7 @@ El puerto 8084 está escuchando pero no responde a `/health`. Esto puede afectar
 **Prioridad MEDIA** - Necesario para Autonomous subagents.
 
 **Acciones**:
+
 - Diagnosticar por qué no responde
 - Implementar o arreglar el health check endpoint
 
@@ -378,6 +382,7 @@ El puerto 8084 está escuchando pero no responde a `/health`. Esto puede afectar
 **Prioridad MEDIA** - Para funcionalidad completa de Media y Prediction.
 
 **Acciones**:
+
 - Compilar ambos sidecars
 - Iniciar con el script `start-all-sidecars.ps1`
 - Verificar que respondan a `/health`
@@ -387,6 +392,7 @@ El puerto 8084 está escuchando pero no responde a `/health`. Esto puede afectar
 **Prioridad ALTA** - Verificar que todo funcione junto.
 
 **Acciones**:
+
 - Iniciar backend + frontend
 - Abrir IDE en `http://localhost:3000/ide`
 - Probar cada componente de Predictive UX
@@ -428,6 +434,7 @@ El puerto 8084 está escuchando pero no responde a `/health`. Esto puede afectar
 ## 🚀 Para Probar Ahora Mismo
 
 1. **Iniciar backend + frontend**:
+
    ```bash
    cd server && npm run dev:server
    cd landing-next && npm run dev

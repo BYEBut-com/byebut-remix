@@ -10,6 +10,7 @@
 ## 📋 RESUMEN EJECUTIVO
 
 Un sistema de IA local cerrado que actúa como socio fundador en presentaciones, con:
+
 - Memoria contextual de conversaciones previas
 - RAG + Fine-tuning sobre el código base de ByeBut
 - Detección emocional en tiempo real (neuromarketing + psicología)
@@ -74,6 +75,7 @@ Un sistema de IA local cerrado que actúa como socio fundador en presentaciones,
 **Archivo**: `rust-sidecar/src/modules/presentation_agent/llm_client.rs`
 
 **Dependencias**:
+
 ```toml
 [dependencies]
 candle-core = "0.6"
@@ -86,12 +88,14 @@ accelerate = "0.30"
 ```
 
 **Modelo**:
+
 - Base: Mistral 7B v0.3 (mistralai/Mistral-7B-v0.3)
 - Fine-tuning: LoRA adapters (4-8GB VRAM)
 - Quantization: 4-bit (Q4_K) para reducir VRAM a 6-8GB
 - Context window: 8192 tokens
 
 **API**:
+
 ```rust
 pub struct LocalLLMClient {
     model: Option<CandleModel>,
@@ -104,28 +108,28 @@ impl LocalLLMClient {
         let device = Device::new(device);
         let tokenizer = Tokenizer::new(tokenizer_path)?;
         let model = CandleModel::load(model_path, &device)?;
-        
+
         Ok(Self {
             model: Some(model),
             tokenizer: Some(tokenizer),
             device,
         })
     }
-    
+
     pub async fn generate(&self, prompt: &str, max_tokens: u32) -> Result<String> {
         let tokenizer = self.tokenizer.as_ref().ok_or_else(|| ...)?;
         let model = self.model.as_ref().ok_or_else(|| ...)?;
-        
+
         let tokens = tokenizer.encode(prompt, true)?;
         let mut logits = model.forward(&tokens)?;
-        
+
         let mut output_tokens = Vec::new();
         for _ in 0..max_tokens {
             let next_token = logits.argmax();
             output_tokens.push(next_token);
             logits = model.forward(&output_tokens)?;
         }
-        
+
         Ok(tokenizer.decode(&output_tokens)?)
     }
 }
@@ -136,6 +140,7 @@ impl LocalLLMClient {
 **Archivo**: `rust-sidecar/src/modules/presentation_agent/rag_engine.rs`
 
 **Dependencias**:
+
 ```toml
 [dependencies]
 lance = "0.5"
@@ -145,6 +150,7 @@ accelerate = "0.30"
 ```
 
 **Componentes**:
+
 ```rust
 pub struct RAGEngine {
     embedder: EmbeddingModel,
@@ -169,6 +175,7 @@ pub struct LanceDb {
 ```
 
 **Workflow**:
+
 1. **Chunking**: Dividir tu código en chunks de 500-1000 tokens
 2. **Embedding**: Generar embeddings con All-MiniLM-L6-v2
 3. **Indexing**: Guardar embeddings en LanceDB
@@ -180,6 +187,7 @@ pub struct LanceDb {
 **Archivo**: `rust-sidecar/src/modules/presentation_agent/context_engine.rs`
 
 **Persistencia**:
+
 ```rust
 pub struct ContextEngine {
     conversation_history: Arc<RwLock<Vec<ConversationTurn>>>,
@@ -197,6 +205,7 @@ pub struct LocalStorage {
 ```
 
 **Storage Schema**:
+
 ```
 conversations/
   - conversation_id
@@ -227,6 +236,7 @@ presentations/
 **Archivo**: `rust-sidecar/src/modules/presentation_agent/emotional_engine.rs`
 
 **Componentes**:
+
 ```rust
 pub struct EmotionalIntelligenceEngine {
     voice_analyzer: VoiceAnalyzer,
@@ -251,6 +261,7 @@ pub struct NeuroMarketingEngine {
 ```
 
 **Voice Features**:
+
 - Pitch range (Hz)
 - Speaking rate (palabras/minuto)
 - Volume level (dB)
@@ -258,6 +269,7 @@ pub struct NeuroMarketingEngine {
 - Confidence score (0.0-1.0)
 
 **Emotions Detectadas**:
+
 - Confidence (vs. unsure)
 - Excitement (vs. bored)
 - Skepticism (vs. convinced)
@@ -269,6 +281,7 @@ pub struct NeuroMarketingEngine {
 **Archivo**: `rust-sidecar/src/modules/presentation_agent/presentation_generator.rs`
 
 **Componentes**:
+
 ```rust
 pub struct PresentationGenerator {
     llm_client: Arc<LocalLLMClient>,
@@ -291,6 +304,7 @@ pub struct SpeechGenerator {
 ```
 
 **Storytelling Structure**:
+
 1. **Opening**: Hook emocional + introducción impactante
 2. **Problem**: El problema que el audiencia tiene
 3. **Solution**: Tu solución como única y extraordinaria
@@ -299,6 +313,7 @@ pub struct SpeechGenerator {
 6. **CTA**: Call to action persuasivo
 
 **Persuasion Techniques**:
+
 - Reciprocity (das, recibes)
 - Scarcity (oportunidad limitada)
 - Authority (expertise, credenciales)
@@ -310,6 +325,7 @@ pub struct SpeechGenerator {
 **Archivo**: `rust-sidecar/src/modules/presentation_agent/realtime_orchestrator.rs`
 
 **Componentes**:
+
 ```rust
 pub struct RealTimeOrchestrator {
     context_engine: Arc<ContextEngine>,
@@ -335,6 +351,7 @@ pub enum SyncMode {
 ```
 
 **Workflow**:
+
 1. **Escuchar audio**: Whisper transcribe en tiempo real
 2. **Analizar voz**: Voice analyzer extrae features
 3. **Detectar emociones**: Sentiment classifier clasifica
@@ -350,6 +367,7 @@ pub enum SyncMode {
 ### Con Unified Knowledge Engine
 
 **RAG Engine usa tu Unified Knowledge Engine como fuente de conocimiento**:
+
 ```rust
 use crate::modules::unified_knowledge_engine::UnifiedKnowledgeEngine;
 
@@ -362,17 +380,17 @@ impl RAGEngine {
             unified_knowledge,
         }
     }
-    
+
     pub async fn retrieve_context(&self, query: &str) -> Result<Vec<String>> {
         // 1. Buscar en Unified Knowledge Engine
         let unified_results = self.unified_knowledge.search(query).await?;
-        
+
         // 2. Buscar en código base local (RAG)
         let rag_results = self.vector_db.search(query).await?;
-        
+
         // 3. Combinar y rerank
         let combined = Self::combine_and_rerank(unified_results, rag_results);
-        
+
         Ok(combined)
     }
 }
@@ -381,6 +399,7 @@ impl RAGEngine {
 ### Con Intelligence Engine
 
 **Emotional Intelligence Engine usa tu Intelligence Engine para clasificación**:
+
 ```rust
 use crate::modules::intelligence_engine::IntelligenceEngine;
 
@@ -399,6 +418,7 @@ impl EmotionalIntelligenceEngine {
 ### Con Meta-Orchestrator
 
 **Real-Time Orchestrator usa tu Meta-Orchestrator para coordinación**:
+
 ```rust
 use crate::modules::meta_orchestrator::MetaOrchestrator;
 
@@ -521,6 +541,7 @@ impl RealTimeOrchestrator {
 ## 📈 MÉTRICAS DE ÉXITO
 
 ### Técnicas
+
 - Latencia total <200ms (de vos hablando a agente respondiendo)
 - Fine-tuned model accuracy >85% en tu código
 - RAG recall >80% en tu código
@@ -528,12 +549,14 @@ impl RealTimeOrchestrator {
 - Speech-to-text accuracy >95%
 
 ### De Negocio
+
 - Sistema puede presentar cualquier producto ByeBut
 - Sistema puede adaptarse a cualquier audiencia
 - Sistema puede aprender de cada presentación
 - Sistema puede generar reportes post-reunión
 
 ### De Experiencia
+
 - Vos te sentís respaldado por tu socio fundador
 - Audiencia se siente enganchada emocionalmente
 - Presentaciones son memorables y persuasivas

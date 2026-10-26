@@ -294,16 +294,16 @@
 
 ## 3. Matriz de Prioridad e Impacto
 
-| Subagente | Prioridad | Impacto | Innovación | Complejidad | Tiempo Estimado |
-|-----------|-----------|---------|------------|-------------|-----------------|
-| ESGImpactMarketingAgent | ALTA | MUY ALTO | MUY ALTA | MEDIA | 4-6 semanas |
-| TokenizedContentStrategyAgent | ALTA | MUY ALTO | MUY ALTA | MEDIA | 4-6 semanas |
-| NeuralCampaignOrchestratorAgent | ALTA | MUY ALTO | ALTA | ALTA | 6-8 semanas |
-| ViralNeuralContentAgent | ALTA | ALTO | ALTA | MEDIA | 3-4 semanas |
-| CreatorEconomyAgent | ALTA | ALTO | ALTA | MEDIA | 4-5 semanas |
-| SustainabilityBrandArchitectAgent | MEDIA | MEDIO | MEDIA | BAJA | 2-3 semanas |
-| QuantumResilientCampaignAgent | MEDIA | MEDIO | MUY ALTA | ALTA | 5-7 semanas |
-| OmniChannelPredictiveAgent | MEDIA | ALTO | MEDIA | MEDIA | 3-4 semanas |
+| Subagente                         | Prioridad | Impacto  | Innovación | Complejidad | Tiempo Estimado |
+| --------------------------------- | --------- | -------- | ---------- | ----------- | --------------- |
+| ESGImpactMarketingAgent           | ALTA      | MUY ALTO | MUY ALTA   | MEDIA       | 4-6 semanas     |
+| TokenizedContentStrategyAgent     | ALTA      | MUY ALTO | MUY ALTA   | MEDIA       | 4-6 semanas     |
+| NeuralCampaignOrchestratorAgent   | ALTA      | MUY ALTO | ALTA       | ALTA        | 6-8 semanas     |
+| ViralNeuralContentAgent           | ALTA      | ALTO     | ALTA       | MEDIA       | 3-4 semanas     |
+| CreatorEconomyAgent               | ALTA      | ALTO     | ALTA       | MEDIA       | 4-5 semanas     |
+| SustainabilityBrandArchitectAgent | MEDIA     | MEDIO    | MEDIA      | BAJA        | 2-3 semanas     |
+| QuantumResilientCampaignAgent     | MEDIA     | MEDIO    | MUY ALTA   | ALTA        | 5-7 semanas     |
+| OmniChannelPredictiveAgent        | MEDIA     | ALTO     | MEDIA      | MEDIA       | 3-4 semanas     |
 
 ---
 

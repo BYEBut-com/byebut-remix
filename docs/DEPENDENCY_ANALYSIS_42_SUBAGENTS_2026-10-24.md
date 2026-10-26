@@ -30,48 +30,56 @@
 Estos módulos son usados por múltiples subagentes y deben ser movidos a `rust-shared-modules`:
 
 #### 1.1 Intelligence Engine
+
 - **Usado por**: CodeAnalysisAgent, InsightsAgent, CreativityAgent
 - **Dependencias**: `rust-sidecar/src/modules/intelligence_engine.rs`
 - **Funciones**: NLP child safety, análisis de sentimiento, detección de contenido
 - **Prioridad**: ALTA
 
 #### 1.2 Crypto Envelope
+
 - **Usado por**: SecurityAgent, SecurityTestAgent
 - **Dependencias**: `rust-sidecar/src/modules/crypto_envelope.rs`
 - **Funciones**: ZK proofs, AES-256-GCM encryption, anti-replay
 - **Prioridad**: ALTA
 
 #### 1.3 CO2 Tracker
+
 - **Usado por**: ESGImpactMarketingAgent (futuro)
 - **Dependencias**: `rust-sidecar/src/modules/co2_tracker.rs`
 - **Funciones**: Batch CO2 tracking, Merkle ESG certificates
 - **Prioridad**: MEDIA
 
 #### 1.4 Common Utils
+
 - **Usado por**: Todos los subagentes
 - **Dependencias**: `rust-sidecar/src/modules/common.rs`
 - **Funciones**: Tipos comunes, utilidades, errores
 - **Prioridad**: ALTA
 
 #### 1.5 Web Search Bridge
+
 - **Usado por**: InvestigationAgent, WebSearchAgent, StackOverflowAgent
 - **Dependencias**: `rust-sidecar/src/modules/web_search_bridge.rs`
 - **Funciones**: Búsqueda web con LRU cache, Brave Search API
 - **Prioridad**: ALTA
 
 #### 1.6 LLM Integration
+
 - **Usado por**: CodeGenerationAgent, CreativityAgent, TechnologyAgent
 - **Dependencias**: `rust-sidecar/src/modules/ollama_client.rs`
 - **Funciones**: Ollama Client para CPU-only LLM
 - **Prioridad**: ALTA
 
 #### 1.7 Prediction Engine
+
 - **Usado por**: PredictionsAgent, BusinessPredictor, PerformancePredictor
 - **Dependencias**: `rust-sidecar/src/modules/unified_prediction_engine.rs`
 - **Funciones**: Predicciones multi-dominio, learning loop
 - **Prioridad**: ALTA
 
 #### 1.8 Unified Knowledge Engine
+
 - **Usado por**: InsightsAgent, TechnologyAgent, CreativityAgent
 - **Dependencias**: `rust-sidecar/src/modules/unified_knowledge_engine.rs`
 - **Funciones**: Fusión de conocimiento local + cloud
@@ -82,6 +90,7 @@ Estos módulos son usados por múltiples subagentes y deben ser movidos a `rust-
 ### 2. Módulos Específicos por Categoría de Subagentes
 
 #### 2.1 Generator Subagents
+
 - **CodeGeneratorAgent**: `code_generator.rs`, `code_generator_offline/`
 - **FrontendGeneratorAgent**: `landing_generator.rs`
 - **BackendGeneratorAgent**: `code_generator.rs`
@@ -89,6 +98,7 @@ Estos módulos son usados por múltiples subagentes y deben ser movidos a `rust-
 - **DocGeneratorAgent**: `documentation_generator.rs`
 
 #### 2.2 Prediction Subagents
+
 - **CodeAnalysisAgent**: `typescript_analyzer.rs`
 - **PredictionsAgent**: `prediction_engine.rs` (legacy)
 - **InsightsAgent**: `imperial_intelligence_engine.rs`
@@ -98,6 +108,7 @@ Estos módulos son usados por múltiples subagentes y deben ser movidos a `rust-
 - **MarketAgent**: `market_research_engine.rs`
 
 #### 2.3 Testing Subagents
+
 - **UnitTestAgent**: `testing.rs`
 - **IntegrationTestAgent**: `testing.rs`
 - **E2ETestAgent**: `testing.rs`
@@ -105,11 +116,13 @@ Estos módulos son usados por múltiples subagentes y deben ser movidos a `rust-
 - **SecurityTestAgent**: `security_scanner.rs`
 
 #### 2.4 Investigation Subagents
+
 - **CodeSearchAgent**: `investigation.rs`
 - **WebSearchAgent**: `web_search_bridge.rs`
 - **StackOverflowAgent**: `web_search_bridge.rs`
 
 #### 2.5 Learning Subagents
+
 - **CrossAgentLearning**: `meta_learning_engine.rs`
 - **PatternMiningAgent**: `learning_engine.rs`
 - **EvolutionAgent**: `self_play_training.rs`
@@ -213,17 +226,20 @@ async-trait = "0.1"
 ## Prioridad de Migración
 
 ### Fase 1: Core Modules (Semana 1-2)
+
 1. `common.rs` - Base para todo
 2. `intelligence_engine.rs` - Usado por múltiples subagentes
 3. `crypto_envelope.rs` - Seguridad crítica
 4. `web_search_bridge.rs` - Búsqueda web
 
 ### Fase 2: LLM & Prediction (Semana 3)
+
 1. `ollama_client.rs` - LLM integration
 2. `unified_prediction_engine.rs` - Predicciones
 3. `unified_knowledge_engine.rs` - Conocimiento
 
 ### Fase 3: Domain-Specific (Semana 4)
+
 1. `co2_tracker.rs` - ESG
 2. `typescript_analyzer.rs` - Code analysis
 3. Otros módulos específicos según necesidad

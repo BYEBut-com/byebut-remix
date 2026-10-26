@@ -190,6 +190,7 @@ Neural Media Studio tiene:
 **Lo que veo:**
 
 Los 42 subagentes están:
+
 - Registrados en Agent Registry
 - Pero la ejecución está NOT IMPLEMENTED
 - Extraordinary Orchestrator existe pero no está integrado

@@ -10,6 +10,7 @@ Contexto: ByeBut Remix - Neural Media Studio & Generador de Apps
 ### 1. TTS Real - Text-to-Speech local vs API externa
 
 **Predicción del Predictor:**
+
 - **Título**: Implementar TTS Local con Kokoro-82M
 - **Priority**: 93.0/100
 - **Impact**: 95.0/100 | **Risk**: 20.0/100 | **Effort**: 40.0/100
@@ -20,6 +21,7 @@ Contexto: ByeBut Remix - Neural Media Studio & Generador de Apps
 Reemplazar placeholder de osciladores con TTS open source (Kokoro-82M o Piper TTS)
 
 **Pasos de Implementación:**
+
 1. Descargar modelo Kokoro-82M desde HuggingFace
 2. Integrar en audio_generator.rs como alternativa a osciladores
 3. Implementar endpoint /api/v1/media/tts/generate
@@ -27,6 +29,7 @@ Reemplazar placeholder de osciladores con TTS open source (Kokoro-82M o Piper TT
 5. Testing: comparar calidad vs ElevenLabs
 
 **Análisis de Herramientas Externas vs Local:**
+
 - **Herramientas Pagas**: ElevenLabs ($50-100/1M chars), Inworld ($10/1M chars)
 - **Alternativa Local**: Kokoro-82M (Apache 2.0, $0.70/1M chars, <50ms latency)
 - **Recomendación**: **LOCAL** - Kokoro-82M ofrece 80/100 calidad vs 100/100 ElevenLabs, pero zero cost y latencia mejor
@@ -36,6 +39,7 @@ Reemplazar placeholder de osciladores con TTS open source (Kokoro-82M o Piper TT
 ### 2. Voice Interface - Pipeline TTS+STT para conversaciones
 
 **Predicción del Predictor:**
+
 - **Título**: Implementar Voice Interface Local
 - **Priority**: 88.0/100
 - **Impact**: 90.0/100 | **Risk**: 25.0/100 | **Effort**: 50.0/100
@@ -46,6 +50,7 @@ Reemplazar placeholder de osciladores con TTS open source (Kokoro-82M o Piper TT
 Pipeline TTS (Kokoro) + STT (Whisper) para conversaciones naturales sin egress
 
 **Pasos de Implementación:**
+
 1. Crear módulo voice_interface.rs con pipeline TTS+STT
 2. Integrar Whisper STT (ya existe) + Kokoro TTS
 3. Implementar endpoint /api/v1/voice/converse
@@ -53,6 +58,7 @@ Pipeline TTS (Kokoro) + STT (Whisper) para conversaciones naturales sin egress
 5. Testing: latencia <200ms target
 
 **Análisis de Herramientas Externas vs Local:**
+
 - **Herramientas Pagas**: ElevenLabs ($50-100/1M + STT), Deepgram ($0.26-0.46/hr STT + $30/1M TTS)
 - **Alternativa Local**: Kokoro TTS + Whisper STT (ya implementado)
 - **Recomendación**: **LOCAL** - Whisper ya existe, solo falta integrar Kokoro
@@ -62,6 +68,7 @@ Pipeline TTS (Kokoro) + STT (Whisper) para conversaciones naturales sin egress
 ### 3. Image-to-Video - Integración con video generator
 
 **Predicción del Predictor:**
+
 - **Título**: Implementar Image-to-Video FFmpeg-based
 - **Priority**: 80.0/100
 - **Impact**: 80.0/100 | **Risk**: 25.0/100 | **Effort**: 45.0/100
@@ -72,6 +79,7 @@ Pipeline TTS (Kokoro) + STT (Whisper) para conversaciones naturales sin egress
 Extender video_generator para aceptar imagen de referencia y generar video
 
 **Pasos de Implementación:**
+
 1. Extender VideoRequest con reference_image field
 2. Implementar frame extraction de imagen de referencia
 3. Generar frames de transición usando render engine
@@ -79,6 +87,7 @@ Extender video_generator para aceptar imagen de referencia y generar video
 5. Testing: coherencia visual >80%
 
 **Análisis de Herramientas Externas vs Local:**
+
 - **Herramientas Pagas**: Luma Image-to-Video (precio no especificado), Gemini Omni (por uso)
 - **Alternativa Local**: FFmpeg-based (extender video_generator existente)
 - **Recomendación**: **LOCAL** - video_generator ya existe, solo extender funcionalidad
@@ -88,6 +97,7 @@ Extender video_generator para aceptar imagen de referencia y generar video
 ### 4. Conversational Editing - Chat-based editing con Ollama
 
 **Predicción del Predictor:**
+
 - **Título**: Implementar Conversational Editing con Ollama
 - **Priority**: 78.0/100
 - **Impact**: 85.0/100 | **Risk**: 35.0/100 | **Effort**: 50.0/100
@@ -98,6 +108,7 @@ Extender video_generator para aceptar imagen de referencia y generar video
 Chat-based editing usando Ollama + Style Transfer para refinamientos iterativos
 
 **Pasos de Implementación:**
+
 1. Crear chat interface endpoint /api/v1/media/edit/chat
 2. Integrar Ollama client para parsear ediciones
 3. Convertir ediciones a StyleTransferRequest
@@ -105,6 +116,7 @@ Chat-based editing usando Ollama + Style Transfer para refinamientos iterativos
 5. Testing: latencia <500ms por iteración
 
 **Análisis de Herramientas Externas vs Local:**
+
 - **Herramientas Pagas**: Gemini Omni Interactions API (por uso), Luma Layers (por uso)
 - **Alternativa Local**: Ollama (Mistral 7B local) + Style Transfer (ya implementado)
 - **Recomendación**: **LOCAL** - Ollama + Style Transfer ya disponibles
@@ -114,6 +126,7 @@ Chat-based editing usando Ollama + Style Transfer para refinamientos iterativos
 ### 5. Marketplace de Plugins - Sistema de plugins compartibles
 
 **Predicción del Predictor:**
+
 - **Título**: Implementar Marketplace Local Git-based
 - **Priority**: 75.0/100
 - **Impact**: 75.0/100 | **Risk**: 30.0/100 | **Effort**: 60.0/100
@@ -124,6 +137,7 @@ Chat-based editing usando Ollama + Style Transfer para refinamientos iterativos
 Sistema de plugins compartibles usando Git + SQLite, zero egress
 
 **Pasos de Implementación:**
+
 1. Diseñar schema de PluginManifest (metadata, dependencies)
 2. Implementar backend SQLite para registry
 3. Crear sistema de Git clone para instalación
@@ -131,6 +145,7 @@ Sistema de plugins compartibles usando Git + SQLite, zero egress
 5. Frontend: UI para browsing e instalación
 
 **Análisis de Herramientas Externas vs Local:**
+
 - **Herramientas Pagas**: No aplica - Marketplace es infraestructura propia
 - **Alternativa Local**: Git-based marketplace + SQLite (ya tiene Supabase)
 - **Recomendación**: **LOCAL** - Infraestructura propia, zero egress
@@ -140,6 +155,7 @@ Sistema de plugins compartibles usando Git + SQLite, zero egress
 ### 6. 9 Aspect Ratios - Extender sovereign_render_engine
 
 **Predicción del Predictor:**
+
 - **Título**: Agregar 9 Aspect Ratios a Sovereign Render Engine
 - **Priority**: 70.0/100
 - **Impact**: 65.0/100 | **Risk**: 15.0/100 | **Effort**: 20.0/100
@@ -150,12 +166,14 @@ Sistema de plugins compartibles usando Git + SQLite, zero egress
 Extender de 5 a 9 ratios (1:3, 3:1, 2:1, 1:2) como Luma Uni-1
 
 **Pasos de Implementación:**
+
 1. Agregar enum variants para 4 nuevos ratios
 2. Implementar cálculo dinámico de width/height
 3. Actualizar Zod schemas en Express routes
 4. Testing: verificar output en cada ratio
 
 **Análisis de Herramientas Externas vs Local:**
+
 - **Herramientas Pagas**: No aplica - Es feature de renderizado
 - **Alternativa Local**: Extender sovereign_render_engine (100% Rust)
 - **Recomendación**: **LOCAL** - Zero cost, 100% sovereign
@@ -165,6 +183,7 @@ Extender de 5 a 9 ratios (1:3, 3:1, 2:1, 1:2) como Luma Uni-1
 ### 7. Video Extension - Capacidad de extender videos
 
 **Predicción del Predictor:**
+
 - **Título**: Implementar Video Extension FFmpeg-based
 - **Priority**: 68.0/100
 - **Impact**: 70.0/100 | **Risk**: 30.0/100 | **Effort**: 55.0/100
@@ -175,12 +194,14 @@ Extender de 5 a 9 ratios (1:3, 3:1, 2:1, 1:2) como Luma Uni-1
 Capacidad de extender videos existentes manteniendo coherencia
 
 **Pasos de Implementación:**
+
 1. Extender VideoRequest con extension_mode field
 2. Implementar generación de frames N+1 a N+X
 3. Usar ffmpeg para concatenar videos
 4. Testing: coherencia temporal >75%
 
 **Análisis de Herramientas Externas vs Local:**
+
 - **Herramientas Pagas**: Gemini Omni Video Extension (por uso), Luma (por uso)
 - **Alternativa Local**: FFmpeg-based (extender video_generator)
 - **Recomendación**: **LOCAL** - video_generator ya existe
@@ -190,6 +211,7 @@ Capacidad de extender videos existentes manteniendo coherencia
 ### 8. Speech-to-Speech - Pipeline audio-audio
 
 **Predicción del Predictor:**
+
 - **Título**: Implementar Speech-to-Speech con Sesame CSM-1B
 - **Priority**: 72.0/100
 - **Impact**: 85.0/100 | **Risk**: 35.0/100 | **Effort**: 70.0/100
@@ -200,6 +222,7 @@ Capacidad de extender videos existentes manteniendo coherencia
 Pipeline audio-audio usando Sesame CSM-1B (Apache 2.0) para realtime conversational
 
 **Pasos de Implementación:**
+
 1. Descargar Sesame CSM-1B desde HuggingFace
 2. Integrar con Ollama como bridge
 3. Implementar endpoint /api/v1/speech/speech-to-speech
@@ -207,6 +230,7 @@ Pipeline audio-audio usando Sesame CSM-1B (Apache 2.0) para realtime conversatio
 5. Fallback a TTS+STT pipeline si falla
 
 **Análisis de Herramientas Externas vs Local:**
+
 - **Herramientas Pagas**: StepAudio 3 Realtime (Enterprise), Qwen Audio (Enterprise)
 - **Alternativa Local**: Sesame CSM-1B (Apache 2.0), Fish Speech Drama 3 (FISH AUDIO COMMUNITY LICENSE)
 - **Recomendación**: **LOCAL** - Sesame CSM-1B es Apache 2.0 (comercial)
@@ -240,6 +264,7 @@ Pipeline audio-audio usando Sesame CSM-1B (Apache 2.0) para realtime conversatio
 Todas las alternativas open source son viables y permiten mantener la diferenciación sovereign de ByeBut.
 
 **Beneficios:**
+
 - **Costo**: $0 (todos los modelos son open source)
 - **Privacidad**: Zero-egress, todo procesamiento local
 - **Control**: Full control sobre stack, sin dependencias de APIs
@@ -248,15 +273,16 @@ Todas las alternativas open source son viables y permiten mantener la diferencia
 
 **Modelos Open Source Recomendados:**
 
-| Feature | Modelo Open Source | Licencia | Calidad | Costo |
-|---------|-------------------|----------|---------|-------|
-| TTS | Kokoro-82M | Apache 2.0 | 80/100 | $0.70/1M chars |
-| TTS (fallback) | Piper TTS | GPL-3.0 | 75/100 | $0 |
-| STT | Whisper (ya existe) | MIT | 85/100 | $0 |
-| Speech-to-Speech | Sesame CSM-1B | Apache 2.0 | 85/100 | $0 |
-| LLM | Ollama (Mistral 7B) | Apache 2.0 | 85/100 | $0 |
+| Feature          | Modelo Open Source  | Licencia   | Calidad | Costo          |
+| ---------------- | ------------------- | ---------- | ------- | -------------- |
+| TTS              | Kokoro-82M          | Apache 2.0 | 80/100  | $0.70/1M chars |
+| TTS (fallback)   | Piper TTS           | GPL-3.0    | 75/100  | $0             |
+| STT              | Whisper (ya existe) | MIT        | 85/100  | $0             |
+| Speech-to-Speech | Sesame CSM-1B       | Apache 2.0 | 85/100  | $0             |
+| LLM              | Ollama (Mistral 7B) | Apache 2.0 | 85/100  | $0             |
 
 **Integración con Ollama:**
+
 - Ollama NO tiene TTS nativo
 - xOllama (fork) tiene `mannix/supertonic:3` (10 voices, 31 languages)
 - SES CLI soporta Kokoro, Piper, Chatterbox
@@ -267,16 +293,19 @@ Todas las alternativas open source son viables y permiten mantener la diferencia
 ## 📋 Roadmap Sugerido (100% Local)
 
 ### Fase 1 (2-3 semanas) - Quick Wins
+
 1. ✅ **TTS Real con Kokoro-82M** (40h)
 2. ✅ **Voice Interface** (60h) - Whisper + Kokoro
 3. ✅ **9 Aspect Ratios** (20h) - Extender render engine
 
 ### Fase 2 (3-4 semanas) - Core Capabilities
+
 4. ✅ **Image-to-Video** (50h) - Extender video_generator
 5. ✅ **Conversational Editing** (55h) - Ollama + Style Transfer
 6. ✅ **Video Extension** (60h) - FFmpeg-based
 
 ### Fase 3 (4-5 semanas) - Advanced Features
+
 7. ✅ **Marketplace Local** (80h) - Git-based + SQLite
 8. ✅ **Speech-to-Speech** (100h) - Sesame CSM-1B
 
@@ -287,26 +316,31 @@ Todas las alternativas open source son viables y permiten mantener la diferencia
 ## 🔬 Innovaciones Posibles (Beyond Market Leaders)
 
 ### 1. Sovereign TTS with Style Conditioning
+
 - **Idea**: Integrar Style Transfer (ya implementado) con Kokoro TTS
 - **Innovación**: Generar voz con estilo visual de imagen (color, mood, lighting)
 - **Diferenciador**: Nadie ofrece TTS con style conditioning visual
 
 ### 2. Hybrid Sovereign+Cloud TTS
+
 - **Idea**: Kokoro local + ElevenLabs cloud como tier premium
 - **Innovación**: Auto-selección por calidad requirement
 - **Diferenciador**: Flexibilidad sin forzar dependencia
 
 ### 3. Voice Consistency Across Media
+
 - **Idea**: Usar Character Consistency (ya implementado) para mantener voz en videos
 - **Innovación**: Mismo personaje, misma voz en imagen + video + audio
 - **Diferenciador**: Cross-media voice consistency
 
 ### 4. Real-time Voice Adaptation
+
 - **Idea**: Adaptar voz según contexto (emotional, formal, casual)
 - **Innovación**: Voice tags como Fish Speech S2 `[laugh]`, `[whispers]`
 - **Diferenciador**: Dynamic voice adaptation
 
 ### 5. Zero-Knowledge Voice Verification
+
 - **Idea**: Verificar que TTS no ha sido manipulado con zk-proofs
 - **Innovación**: Audio authenticity verification
 - **Diferenciador**: Security-first voice pipeline
@@ -316,12 +350,14 @@ Todas las alternativas open source son viables y permiten mantener la diferencia
 ## 🎯 Conclusión
 
 **Estado de Herramientas Externas:**
+
 - **8 gaps pendientes**
 - **6 requieren herramientas pagas** (si se usa APIs externas)
 - **8 tienen alternativas open source 100% viables**
 - **Costo total de APIs externas**: ~$200-500/mes estimado
 
 **Estado de Alternativas Locales:**
+
 - **Costo total**: $0 (todos open source)
 - **Calidad promedio**: 80-90% de comercial
 - **Diferenciador**: Sovereign Stack (Zero Egress)
@@ -329,6 +365,7 @@ Todas las alternativas open source son viables y permiten mantener la diferencia
 
 **Recomendación Final:**
 Implementar **100% Local Strategy** con Kokoro-82M + Piper TTS + Sesame CSM-1B + Ollama. Esto permite:
+
 - Mantener diferenciación sovereign
 - Zero cost mensual
 - Privacidad total

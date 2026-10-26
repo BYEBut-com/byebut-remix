@@ -1,4 +1,5 @@
 # Plan de Implementación Paralela - IDE Excellence
+
 **Fecha**: 2026-10-22
 **Estrategia**: Implementación agresiva con feature flags
 **Status**: 🟢 En progreso activo
@@ -16,28 +17,30 @@
 
 ### Matriz real de separación
 
-| Dominio | Puerto objetivo | Estado del código separado | Condición antes de enrutar tráfico |
-| --- | ---: | --- | --- |
-| Core | 8090 (sombra) | CO2 savings/credit/batch/metrics/report, DRP read-only status y ESG handlers están conectados a los módulos reales y cubiertos por pruebas; datos ESG marcados como sintéticos. Smoke-test y rutas sin contrato live continúan `501` | Completar paridad de auth/rutas con 8080, aislar smoke-test de side effects y validar runtime/dependencias antes de cutover |
-| Media | 8083 | Contenedor Compose cableado; plantillas disponibles; generación/procesamiento devuelve `501` | Implementar generadores y preservar contratos/auth del consumidor |
-| Autonomous | 8084 | Registry expone 41 nombres con conteo coherente; ejecución devuelve `501`; listener local existente no devuelve HTTP | Integrar agentes reales, diagnosticar el listener existente y validar ejecución segura antes de habilitar el bridge |
-| Biological | 8085 | Módulo vive en el sidecar monolítico; no hay crate/servicio separado verificado | Extraer dependencias y handlers con contratos y pruebas |
-| Energy | 8086 | Módulo core existe; no hay servicio/handlers separados verificados | Extraer API y validar cálculos frente al contrato vigente |
-| Prediction | 8087 | Crate independiente con API propia; paridad con las APIs de predicción del monolito no verificada | Comparar endpoints, persistencia, DTO, auth y feedback antes de habilitar el bridge |
-| Blockchain | 8088 | RPC vive en el sidecar monolítico; no hay crate/servicio separado verificado | Extraer API y validar auth, firmas y compatibilidad |
-| Knowledge | 8089 | Synthesizer vive en el sidecar monolítico; no hay crate/servicio separado verificado | Extraer API y validar acceso a datos y límites de egreso |
+| Dominio    | Puerto objetivo | Estado del código separado                                                                                                                                                                                                           | Condición antes de enrutar tráfico                                                                                          |
+| ---------- | --------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Core       |   8090 (sombra) | CO2 savings/credit/batch/metrics/report, DRP read-only status y ESG handlers están conectados a los módulos reales y cubiertos por pruebas; datos ESG marcados como sintéticos. Smoke-test y rutas sin contrato live continúan `501` | Completar paridad de auth/rutas con 8080, aislar smoke-test de side effects y validar runtime/dependencias antes de cutover |
+| Media      |            8083 | Contenedor Compose cableado; plantillas disponibles; generación/procesamiento devuelve `501`                                                                                                                                         | Implementar generadores y preservar contratos/auth del consumidor                                                           |
+| Autonomous |            8084 | Registry expone 41 nombres con conteo coherente; ejecución devuelve `501`; listener local existente no devuelve HTTP                                                                                                                 | Integrar agentes reales, diagnosticar el listener existente y validar ejecución segura antes de habilitar el bridge         |
+| Biological |            8085 | Módulo vive en el sidecar monolítico; no hay crate/servicio separado verificado                                                                                                                                                      | Extraer dependencias y handlers con contratos y pruebas                                                                     |
+| Energy     |            8086 | Módulo core existe; no hay servicio/handlers separados verificados                                                                                                                                                                   | Extraer API y validar cálculos frente al contrato vigente                                                                   |
+| Prediction |            8087 | Crate independiente con API propia; paridad con las APIs de predicción del monolito no verificada                                                                                                                                    | Comparar endpoints, persistencia, DTO, auth y feedback antes de habilitar el bridge                                         |
+| Blockchain |            8088 | RPC vive en el sidecar monolítico; no hay crate/servicio separado verificado                                                                                                                                                         | Extraer API y validar auth, firmas y compatibilidad                                                                         |
+| Knowledge  |            8089 | Synthesizer vive en el sidecar monolítico; no hay crate/servicio separado verificado                                                                                                                                                 | Extraer API y validar acceso a datos y límites de egreso                                                                    |
 
 ---
 
 ## Tareas en Paralelo
 
 ### 🔴 CRÍTICO: Arreglar Rust Sidecar
+
 - [x] Corregir errores Rust de tests/targets desactualizados y validar con `cargo check --tests` — 2026-10-22
 - [x] Verificar que el sidecar inicie correctamente
 - [x] Compilar el binario predictor de Game Dev SDK (`cargo check --bin predict_game_dev_sdk`) — 2026-10-22
 - [ ] Probar una ejecución segura de `/api/v1/subagents/execute` — el endpoint puede mutar el workspace; no invocar sin un modo read-only/fixture aislado verificable
 
 ### 🟡 FASE 1: Fundamentos (En paralelo con Rust)
+
 - [x] Feature flags creados
 - [x] SidebarGroup component
 - [x] SemanticSidebar integrado en IDEDashboard
@@ -46,6 +49,7 @@
 - [x] Command palette: navegación ↑↓, selección visual, Enter ejecuta y Escape cierra — 2026-10-22
 
 ### 🟢 FASE 2: Predictive UX (En paralelo)
+
 - [ ] CodeAnalysisAgent hook en Monaco
 - [ ] Inline hints component
 - [ ] Smart hover decorations
@@ -53,6 +57,7 @@
 - [ ] Relevance-based panel ordering
 
 ### 🔵 FASE 3: Workflow Orchestration (En paralelo)
+
 - [x] Definir 5 workflows predefinidos
 - [x] Workflow execution UI component
 - [x] WorkflowExecution montado en el panel lateral y conectado a WorkflowAgent con confirmación explícita; las respuestas se identifican como orientación genérica, sin ejecución de etapas
@@ -60,6 +65,7 @@
 - [x] Analytics de workflows: historial local acotado a 100 ejecuciones y latencias/contadores del endpoint real de métricas
 
 ### 🟣 FASE 4: Intelligence Deepening (En paralelo)
+
 - [x] Metrics dashboard component
 - [x] MetricsDashboard montado en el panel lateral, con datos reales del orquestador y estado de error explícito
 - [ ] MetaLearningEngine integration
@@ -68,6 +74,7 @@
 - [ ] Feedback loop implementation
 
 ### 🟠 FASE 5: Voice & Accessibility (En paralelo)
+
 - [x] Voice command registry
 - [x] VoiceCommandRegistry integrado en IDEDashboard
 - [x] Voice workflow triggers para análisis genérico, con wake phrase y confirmación explícita

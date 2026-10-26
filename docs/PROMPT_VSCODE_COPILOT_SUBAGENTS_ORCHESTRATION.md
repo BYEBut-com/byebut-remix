@@ -15,6 +15,7 @@ Actúa como orquestador principal del sistema de subagentes Rust de ByeBut. Tu t
 ## 🎯 CONTEXTO DEL PROYECTO
 
 ### Stack Tecnológico
+
 - **Backend**: Express (TypeScript) - puerto 3002
 - **Frontend**: Next.js 16+ (React 19) - puerto 3000
 - **Rust Sidecar**: Actix-web - puerto 8080
@@ -22,7 +23,9 @@ Actúa como orquestador principal del sistema de subagentes Rust de ByeBut. Tu t
 - **LLM Local**: Ollama (Mistral 7B Q4_K_M)
 
 ### Sistema de Subagentes Rust
+
 El sistema tiene subagentes especializados en `rust-sidecar/src/autonomous/subagents/`:
+
 - **AgentRegistry**: Registro y descubrimiento de subagentes
 - **TaskRouter**: Enrutamiento inteligente de tareas
 - **SubagentExecutorEngine**: Motor de ejecución de tareas registradas
@@ -34,6 +37,7 @@ El sistema tiene subagentes especializados en `rust-sidecar/src/autonomous/subag
 No inventes agentes especializados que no estén registrados en `rust-sidecar/src/main.rs`. El `WorkspaceWriterAgent` es un escritor de archivos, no un generador de código ni un ejecutor de comandos.
 
 ### Módulos Relevantes
+
 - **Neural Media**: `rust-sidecar/src/modules/media_generation/`
 - **Audio Generator**: `rust-sidecar/src/modules/media_generation/audio_generator.rs`
 - **Video Generator**: `rust-sidecar/src/modules/media_generation/video_generator.rs`
@@ -94,11 +98,13 @@ No inventes agentes especializados que no estén registrados en `rust-sidecar/sr
 **Contrato**: Enviar `format` con `1:3`, `3:1`, `2:1` o `1:2`. La prueba de integración `rust-sidecar/tests/sovereign_aspect_ratios.rs` verifica los ocho presets fijos y el límite de 2048 px (`cargo test --test sovereign_aspect_ratios`). No se añadió validación Zod: `server/routes/neural_media.ts` no proxifica el endpoint soberano; Next.js reescribe `/api/v1/*` directamente al sidecar. No cambiar el contrato de `generate-image`, que usa otra API y otro schema.
 
 **Archivos a Modificar**:
+
 1. `rust-sidecar/src/modules/media_generation/sovereign_render_engine.rs` - Agregar ratios
 2. `rust-sidecar/src/api/neural_media.rs` - Endpoint soberano existente; no requiere cambios para los nuevos formatos
 3. `server/routes/neural_media.ts` - Proxy/schema independiente; no requiere cambios para este contrato
 
 **Pasos de Implementación**:
+
 1. Agregar los presets 1:3, 3:1, 2:1 y 1:2 al motor soberano.
 2. Verificar dimensiones y límites con la prueba de integración específica.
 3. Mantener intacto `generate-image` y su schema independiente.
@@ -168,16 +174,19 @@ El `DocumentWriterAgent` existente conserva su whitelist explícita para las tar
 ## 💡 INNOVACIONES SUGERIDAS (Beyond Market Leaders)
 
 ### Innovación #1: Sovereign TTS with Style Conditioning
+
 - Integrar Style Transfer (ya implementado) con Kokoro TTS
 - Generar voz con estilo visual de imagen (color, mood, lighting)
 - Diferenciador: Nadie ofrece TTS con style conditioning visual
 
 ### Innovación #2: Voice Consistency Across Media
+
 - Usar Character Consistency (ya implementado) para mantener voz en videos
 - Mismo personaje, misma voz en imagen + video + audio
 - Diferenciador: Cross-media voice consistency
 
 ### Innovación #3: Real-time Voice Adaptation
+
 - Adaptar voz según contexto (emotional, formal, casual)
 - Voice tags como Fish Speech S2 `[laugh]`, `[whispers]`
 - Diferenciador: Dynamic voice adaptation
@@ -187,16 +196,19 @@ El `DocumentWriterAgent` existente conserva su whitelist explícita para las tar
 ## 🎯 ESTRATEGIA DE IMPLEMENTACIÓN
 
 ### Fase 1: Quick Wins (Gaps 1, 2, 5)
+
 - TTS Real con Kokoro-82M
 - Voice Interface Local
 - 9 Aspect Ratios
 
 ### Fase 2: Core Capabilities (Gap 4 pendiente; gaps 3 y 6 implementados)
+
 - Image-to-Video determinístico con FFmpeg (implementado)
 - Conversational Editing con Ollama
 - Video Extension del último frame con FFmpeg (implementado)
 
 ### Fase 3: Advanced Features (Gaps 7, 8)
+
 - Marketplace de Plugins
 - Speech-to-Speech
 
@@ -205,12 +217,14 @@ El `DocumentWriterAgent` existente conserva su whitelist explícita para las tar
 ## 🔧 COMANDOS ÚTILES
 
 ### Compilar Rust Sidecar
+
 ```bash
 cd rust-sidecar
 cargo check --bin byebut-sidecar
 ```
 
 ### Ejecutar Rust Sidecar
+
 ```bash
 cd rust-sidecar
 cargo run --bin byebut-sidecar
@@ -219,6 +233,7 @@ cargo run --bin byebut-sidecar
 En Windows, serializar `cargo build`/`cargo run` con el wrapper del repo: `& "$env:USERPROFILE\.cargo\bin\cargo-serial.ps1" -CargoArguments @('run','--bin','byebut-sidecar')`.
 
 ### Endpoints propuestos (no asumir que ya están montados)
+
 ```bash
 # TTS
 curl -X POST http://localhost:8080/api/v1/media/tts/generate \

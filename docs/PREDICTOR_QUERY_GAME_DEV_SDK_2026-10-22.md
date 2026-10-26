@@ -10,25 +10,25 @@
 
 ### TAM (Total Addressable Market)
 
-| **Segmento** | **Tamaño 2026** | **CAGR** | **2033/34** | **ByeBut Opportunity** |
-|--------------|----------------|----------|-------------|------------------------|
-| Game Engines | $4.2B | 15.6% | $11.6B | 0.5% = $21M ARR |
-| Game Dev Tools | $560M | 11.45% | $1.49B | 2% = $11.2M ARR |
-| No-code Platforms | $4.2B | 17.8% | $16.8B | 1% = $42M ARR |
-| SDK Market | $2.365B | 11.8% | $5.686B | 1.5% = $35.5M ARR |
+| **Segmento**      | **Tamaño 2026** | **CAGR** | **2033/34** | **ByeBut Opportunity** |
+| ----------------- | --------------- | -------- | ----------- | ---------------------- |
+| Game Engines      | $4.2B           | 15.6%    | $11.6B      | 0.5% = $21M ARR        |
+| Game Dev Tools    | $560M           | 11.45%   | $1.49B      | 2% = $11.2M ARR        |
+| No-code Platforms | $4.2B           | 17.8%    | $16.8B      | 1% = $42M ARR          |
+| SDK Market        | $2.365B         | 11.8%    | $5.686B     | 1.5% = $35.5M ARR      |
 
 **TAM Addressable (conservador)**: ~$2.5B (intersección de Game Dev Tools + SDK para game engines)
 **TAM Addressable (agresivo)**: ~$6.5B (incluyendo no-code platforms y game engines)
 
 ### Competidores Principales
 
-| **Competidor** | **Market Share** | **ByeBut Advantage** | **Attack Vector** |
-|----------------|------------------|----------------------|-------------------|
-| Unity Asset Store | 22% | Sovereign Render + AI | Generación de assets vs marketplace estático |
-| Unreal Marketplace | 15% | Rust performance + ESG | Carbon-negative vs Unreal (high carbon footprint) |
-| GitHub Copilot | 18% | Game-specific patterns | Copilot es genérico, ByeBut es especializado |
-| GameMaker Studio | 5% | Multi-engine support | GameMaker es closed-source, ByeBut es open core |
-| Construct 3 | 3% | Professional-grade features | Construct es no-code limitado, ByeBut es pro |
+| **Competidor**     | **Market Share** | **ByeBut Advantage**        | **Attack Vector**                                 |
+| ------------------ | ---------------- | --------------------------- | ------------------------------------------------- |
+| Unity Asset Store  | 22%              | Sovereign Render + AI       | Generación de assets vs marketplace estático      |
+| Unreal Marketplace | 15%              | Rust performance + ESG      | Carbon-negative vs Unreal (high carbon footprint) |
+| GitHub Copilot     | 18%              | Game-specific patterns      | Copilot es genérico, ByeBut es especializado      |
+| GameMaker Studio   | 5%               | Multi-engine support        | GameMaker es closed-source, ByeBut es open core   |
+| Construct 3        | 3%               | Professional-grade features | Construct es no-code limitado, ByeBut es pro      |
 
 ### Tendencias de Mercado (2026)
 
@@ -83,18 +83,21 @@
 ### 1. SUBSCRIPTION MODEL: "ByeBut Game Dev Suite"
 
 **Tiers:**
+
 - **Indie ($49/mes)**: Unity Plugin básico + Asset Generator (hasta 5 proyectos)
 - **Pro ($199/mes)**: Unity + Unreal + Code Generator Game Patterns (ilimitado)
 - **Studio ($999/mes)**: Todo Pro + API dedicada + Soporte SLA + Custom integrations
 - **Enterprise (Custom)**: On-premise deployment + Training + Dedicated dev team
 
 **ARR Projection (conservador Year 1):**
+
 - 500 Indies × $49 = $24.5K/mes = $294K/año
 - 100 Pros × $199 = $19.9K/mes = $239K/año
 - 20 Studios × $999 = $19.98K/mes = $240K/año
 - **Total Year 1**: ~$773K ARR
 
 **ARR Projection (agresivo Year 3):**
+
 - 5,000 Indies × $49 = $245K/mes = $2.94M/año
 - 1,000 Pros × $199 = $199K/mes = $2.39M/año
 - 100 Studios × $999 = $99.9K/mes = $1.2M/año
@@ -106,6 +109,7 @@
 **Modelo:** $0.10 por asset generado (imagen/textura) + $0.50 por video corto (5s)
 
 **Uso estimado:**
+
 - Indie: 50 assets/mes = $5/mes (upsell a subscription)
 - Pro: 500 assets/mes = $50/mes (bajo subscription)
 - Studio: 5,000 assets/mes = $500/mes (incluido en Pro tier)
@@ -117,12 +121,14 @@
 **Comisión:** 30% sobre transacciones
 
 **Categories:**
+
 - Textures/Models generados con Sovereign Render
 - Code templates para Unity/Unreal
 - Character consistency tools
 - Plugins específicos por vertical (casino, healthcare, education)
 
 **Projection:**
+
 - Year 1: $50K GMV (Gross Merchandise Value) = $15K revenue
 - Year 3: $500K GMV = $150K revenue
 
@@ -131,17 +137,20 @@
 **Modelo:** $0.001 por token generado + subscription premium
 
 **Features:**
+
 - Unity C# patterns (player controller, inventory, combat)
 - Unreal C++ patterns (character, AI, networking)
 - Godot GDScript patterns
 - Code refactoring específico para game engines
 
 **Competitive advantage vs GitHub Copilot:**
+
 - Especializado en game dev (no genérico)
 - Integra con Sovereign Render (genera assets + código)
 - Context-aware de Unity/Unreal best practices
 
 **Projection:**
+
 - Year 1: 1M tokens = $1K (beta testing)
 - Year 3: 100M tokens = $100K + $50K subscription
 
@@ -156,6 +165,7 @@
 **Competidores:** Ninguno tiene generación de assets nativa en el editor
 
 **Diferenciador:**
+
 - Prompt-to-texture en Unity Inspector
 - Prompt-to-video cutscene generator en Unreal Sequencer
 - Character consistency tracker para NPCs
@@ -167,6 +177,7 @@
 **Innovación:** ML-based tracking de consistencia de personajes entre frames/escenas
 
 **Uso:**
+
 - NPCs consistentes en VR/AR
 - Cinematic cuts con coherencia visual
 - Animación facial + voz sincronizada
@@ -190,6 +201,7 @@
 **Innovación:** Genera game design docs, mechanics, balance curves desde prompts
 
 **Integración:**
+
 - Genera mechanics document
 - Balance curves (damage, economy, progression)
 - QA test cases automáticos
@@ -203,6 +215,7 @@
 **Innovación:** Predice cuellos de botella antes de que ocurran
 
 **Features:**
+
 - Static analysis de código → predicción de frame drops
 - Asset optimization suggestions
 - Memory leak prediction
@@ -218,11 +231,13 @@
 ### 1. OPEN SOURCE CORE + PAID PREMIUM
 
 **Estrategia:**
+
 - Core SDK (Rust FFI) open source (MIT)
 - Unity/Unreal plugins open source
 - **Premium features**: Cloud rendering, advanced AI, enterprise support
 
 **Why funciona:**
+
 - Adoptación rápida (devs aman open source)
 - Upsell natural cuando necesitan features premium
 - Community building (GitHub stars → credibility)
@@ -230,11 +245,13 @@
 ### 2. INTEGRACIÓN CON BYEBUT EXISTENTE
 
 **Diferenciador ÚNICO:**
+
 - Usa los 5 Superpoderes Rust (Sovereign Render, Crypto Envelope, etc.)
 - Carbon-negative generation (ESG selling point para studios AAA)
 - $BYE token discounts para indie devs
 
 **Competidores no tienen:**
+
 - ESG branding en game dev tools
 - Token-based discounts
 - Multi-vertical platform (family + school + game dev)
@@ -244,6 +261,7 @@
 **Innovación:** Ya existe en CasinoEcoDimming (70/30 split)
 
 **Extensión a Game Dev:**
+
 - AAA studios que usan ByeBut para optimization
 - Performance fees: 10% de ahorro en dev time
 - Ejemplo: Studio ahorra $100K/año → ByeBut gana $10K
@@ -251,11 +269,13 @@
 ### 4. EDUCATIONAL PIPELINE
 
 **Strategy:**
+
 - Gratis para universities/students
 - Paid cuando gradúan y empiezan a monetizar
 - Partnerships con game dev schools
 
 **Revenue deferred pero alta LTV:**
+
 - Student → Indie → Studio → Enterprise
 - LTV promedio: $5K over 5 años
 
@@ -263,13 +283,13 @@
 
 ## 📈 PROYECCIÓN DE INGRESOS (5-YEAR PLAN)
 
-| **Year** | **ARR** | **Growth** | **Key Drivers** |
-|----------|---------|------------|-----------------|
-| Year 1 | $773K | - | Launch Indie/Pro tiers, early adopters |
-| Year 2 | $2.1M | 172% | Studio tier, marketplace launch, code generator |
-| Year 3 | $6.8M | 224% | Enterprise deals, cross-platform generator |
-| Year 4 | $15M | 121% | AI-assisted designer, performance profiler |
-| Year 5 | $35M | 133% | Dominance in ESG game dev, token economy |
+| **Year** | **ARR** | **Growth** | **Key Drivers**                                 |
+| -------- | ------- | ---------- | ----------------------------------------------- |
+| Year 1   | $773K   | -          | Launch Indie/Pro tiers, early adopters          |
+| Year 2   | $2.1M   | 172%       | Studio tier, marketplace launch, code generator |
+| Year 3   | $6.8M   | 224%       | Enterprise deals, cross-platform generator      |
+| Year 4   | $15M    | 121%       | AI-assisted designer, performance profiler      |
+| Year 5   | $35M    | 133%       | Dominance in ESG game dev, token economy        |
 
 **CAGR 5-Year**: 113%
 
@@ -326,32 +346,32 @@
 ### 1. Ranking de Oportunidades (Priority Score)
 
 | **Oportunidad** | **Priority** | **Impact** | **Risk** | **Effort** | **Confidence** | **ROI (months)** |
-|----------------|-------------|------------|----------|------------|----------------|------------------|
-| ... | ... | ... | ... | ... | ... | ... |
+| --------------- | ------------ | ---------- | -------- | ---------- | -------------- | ---------------- |
+| ...             | ...          | ...        | ...      | ...        | ...            | ...              |
 
 ### 2. Roadmap de Implementación (Time-to-Market)
 
 | **Feature** | **Phase** | **Time (weeks)** | **Dependencies** | **Blocking Risk** |
-|-------------|-----------|-----------------|------------------|-------------------|
-| ... | ... | ... | ... | ... |
+| ----------- | --------- | ---------------- | ---------------- | ----------------- |
+| ...         | ...       | ...              | ...              | ...               |
 
 ### 3. Predicciones de Ingresos (Revenue Forecast)
 
 | **Year** | **Scenario Optimista** | **Scenario Base** | **Scenario Pesimista** |
-|----------|----------------------|-------------------|----------------------|
-| ... | ... | ... | ... |
+| -------- | ---------------------- | ----------------- | ---------------------- |
+| ...      | ...                    | ...               | ...                    |
 
 ### 4. Análisis de Competencia (Competitive Analysis)
 
 | **Competidor** | **Threat Level** | **ByeBut Counter-strategy** | **Timeline to Counter** |
-|----------------|------------------|---------------------------|-------------------------|
-| ... | ... | ... | ... |
+| -------------- | ---------------- | --------------------------- | ----------------------- |
+| ...            | ...              | ...                         | ...                     |
 
 ### 5. Innovaciones Tecnológicas (Tech Innovation)
 
 | **Innovación** | **Novelty** | **Feasibility** | **Market Fit** | **Implementation Complexity** |
-|----------------|------------|----------------|---------------|-------------------------------|
-| ... | ... | ... | ... | ... |
+| -------------- | ----------- | --------------- | -------------- | ----------------------------- |
+| ...            | ...         | ...             | ...            | ...                           |
 
 ---
 

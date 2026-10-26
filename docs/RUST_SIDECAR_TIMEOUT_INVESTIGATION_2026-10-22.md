@@ -12,6 +12,7 @@ El Rust Sidecar escucha en el puerto 8080 pero **no responde a ningún request H
 ### 1. Análisis de Logs
 
 **Startup sequence del Rust Sidecar**:
+
 - ✅ 42 subagentes registrados exitosamente
 - ✅ TechRadar worker iniciado
 - ✅ AI Orchestrator inicializado
@@ -21,6 +22,7 @@ El Rust Sidecar escucha en el puerto 8080 pero **no responde a ningún request H
 - ⚠️ PostgreSQL: unavailable al startup (modo degradado)
 
 **Problemas observados**:
+
 - Database error code 14 en LocalKnowledgeBase
 - PostgreSQL unavailable al startup
 - Muchos deprecated modules usados (BiologicalImmuneSystem, PredictionOrchestrator, etc.)
@@ -29,33 +31,40 @@ El Rust Sidecar escucha en el puerto 8080 pero **no responde a ningún request H
 ### 2. Aislamiento del Problema
 
 **Test 1: Deshabilitar Governor middleware**
+
 - Resultado: ❌ Timeout persiste
 - Conclusión: Governor no es la causa
 
 **Test 2: Deshabilitar todos los middlewares (CORS, Logger, Compress)**
+
 - Resultado: ❌ Timeout persiste
 - Conclusión: Middlewares no son la causa
 
 **Test 3: Simplificar health check (endpoint inline sin dependencias)**
+
 - Resultado: ❌ Timeout persiste
 - Conclusión: El problema está en el startup sequence, no en los endpoints
 
 ### 3. Root Cause Analysis
 
 **Hipótesis 1: Deadlock en inicialización de workers**
+
 - Los 6 workers de Actix-web pueden estar bloqueados por alguna dependencia compartida
 - Posible lock en SwarmOrchestrator o subagentes
 
 **Hipótesis 2: Contention en recursos**
+
 - 42 subagentes iniciando simultáneamente
 - Muchos mutex/rwlocks siendo adquiridos durante startup
 - Posible deadlock en el Orquestador de subagentes
 
 **Hipótesis 3: Problema con base de datos SQLite**
+
 - LocalKnowledgeBase error code 14 indica permisos o bloqueo de archivo
 - Fallback a `:memory:` puede estar causando issues en concurrencia
 
 **Hipótess 4: Timeout en async initialization**
+
 - Algunos módulos pueden estar haciendo async ops que no completan
 - TechRadar worker iniciado pero puede estar bloqueado en alguna operación de red
 

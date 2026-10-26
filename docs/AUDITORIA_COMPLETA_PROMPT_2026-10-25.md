@@ -1,4 +1,5 @@
 # Prompt de Auditoría Completa del Proyecto ByeBut
+
 **Fecha**: 2026-10-25
 **Objetivo**: Auditoría integral de completitud del código y arquitectura microservicios mediante sub-agentes Rust
 
@@ -7,6 +8,7 @@
 ## 🎯 OBJETIVO GENERAL
 
 Realizar una auditoría sistemática del proyecto ByeBut utilizando el sistema de sub-agentes Rust para verificar:
+
 1. **Completitud de código** en cada servicio Rust
 2. **Implementación de endpoints** vs planificación
 3. **Integración inter-servicios** y dependencias
@@ -21,23 +23,23 @@ Realizar una auditoría sistemática del proyecto ByeBut utilizando el sistema d
 
 ### Servicios Rust Microservicios
 
-| Servicio | Puerto | Propósito | Directorio |
-|----------|--------|-----------|------------|
-| rust-sidecar-core | 8080 | 5 Superpoderes + DRP + ESG | `rust-sidecar-core/` |
-| rust-media-sidecar | 8083 | Neural Media Studio | `rust-media-sidecar/` |
-| rust-autonomous-sidecar | 8084 | 42 subagentes | `rust-autonomous-sidecar/` |
-| rust-prediction-sidecar | 8087 | Prediction Engine | `rust-prediction-sidecar/` |
-| rust-game-dev-sidecar | 8090 | Game Dev Tools | `rust-game-dev-sidecar/` |
-| rust-sidecar original | 8080 (legado) | Monolito original | `rust-sidecar/` |
+| Servicio                | Puerto        | Propósito                  | Directorio                 |
+| ----------------------- | ------------- | -------------------------- | -------------------------- |
+| rust-sidecar-core       | 8080          | 5 Superpoderes + DRP + ESG | `rust-sidecar-core/`       |
+| rust-media-sidecar      | 8083          | Neural Media Studio        | `rust-media-sidecar/`      |
+| rust-autonomous-sidecar | 8084          | 42 subagentes              | `rust-autonomous-sidecar/` |
+| rust-prediction-sidecar | 8087          | Prediction Engine          | `rust-prediction-sidecar/` |
+| rust-game-dev-sidecar   | 8090          | Game Dev Tools             | `rust-game-dev-sidecar/`   |
+| rust-sidecar original   | 8080 (legado) | Monolito original          | `rust-sidecar/`            |
 
 ### Servicios Complementarios
 
-| Servicio | Puerto | Directorio |
-|----------|--------|------------|
-| Express Backend | 3002 | `server/` |
-| Next.js Frontend | 3000 | `landing-next/` |
-| PostgreSQL | 5432 | Docker Compose |
-| Redis | 6379 | Docker Compose |
+| Servicio         | Puerto | Directorio      |
+| ---------------- | ------ | --------------- |
+| Express Backend  | 3002   | `server/`       |
+| Next.js Frontend | 3000   | `landing-next/` |
+| PostgreSQL       | 5432   | Docker Compose  |
+| Redis            | 6379   | Docker Compose  |
 
 ---
 
@@ -46,6 +48,7 @@ Realizar una auditoría sistemática del proyecto ByeBut utilizando el sistema d
 ### 1.1 rust-sidecar-core (Puerto 8080)
 
 **Módulos a auditar**:
+
 - `src/modules/intelligence_engine.rs` - NLP child safety
 - `src/modules/crypto_envelope.rs` - ZK envelope AES-256-GCM
 - `src/modules/co2_tracker.rs` - CO2 batch + Merkle ESG certificates
@@ -60,6 +63,7 @@ Realizar una auditoría sistemática del proyecto ByeBut utilizando el sistema d
 - `src/modules/web_search_bridge.rs` - Web search integration
 
 **Endpoints a verificar**:
+
 ```
 GET  /health
 GET  /api/v1/drp/status
@@ -78,6 +82,7 @@ POST /api/v1/predictions/tech-radar/signals
 ```
 
 **Verificaciones**:
+
 - [ ] Todos los módulos están implementados
 - [ ] Todos los endpoints responden con código 200/201/202
 - [ ] Health check verifica dependencias (PostgreSQL, rust-media-sidecar)
@@ -92,6 +97,7 @@ POST /api/v1/predictions/tech-radar/signals
 ### 1.2 rust-media-sidecar (Puerto 8083)
 
 **Módulos a auditar**:
+
 - `src/modules/media_generation/image_generator.rs`
 - `src/modules/media_generation/video_generator.rs`
 - `src/modules/media_generation/quality_checker.rs`
@@ -99,6 +105,7 @@ POST /api/v1/predictions/tech-radar/signals
 - `src/modules/media_generation/template_manager.rs`
 
 **Endpoints a verificar**:
+
 ```
 GET  /health
 GET  /api/v1/media/templates
@@ -111,6 +118,7 @@ POST /api/v1/media/clear-cache
 ```
 
 **Verificaciones**:
+
 - [ ] Health check responde
 - [ ] 7 endpoints implementados (501 donde no está implementado)
 - [ ] Startup time < 1s (según especificación)
@@ -125,6 +133,7 @@ POST /api/v1/media/clear-cache
 ### 1.3 rust-autonomous-sidecar (Puerto 8084)
 
 **Módulos a auditar**:
+
 - `src/autonomous/subagents/subagent_orchestrator.rs`
 - `src/autonomous/subagents/agent_registry.rs`
 - `src/autonomous/subagents/task_router.rs`
@@ -134,6 +143,7 @@ POST /api/v1/media/clear-cache
 
 **42 subagentes a verificar**:
 Revisar registro en `agent_registry.rs` para confirmar que los 42 subagentes están:
+
 - [ ] Registrados con capabilities correctas
 - [ ] Con implementación de `execute()`
 - [ ] Con validación de parámetros
@@ -141,6 +151,7 @@ Revisar registro en `agent_registry.rs` para confirmar que los 42 subagentes est
 - [ ] Con logging de ejecución
 
 **Endpoints a verificar**:
+
 ```
 GET  /health
 POST /api/v1/subagents/execute
@@ -157,6 +168,7 @@ WS   /api/v1/subagents/logs/ws
 ```
 
 **Verificaciones**:
+
 - [ ] Health check responde (actualmente timeout - diagnosticar)
 - [ ] AgentAuth loopback protection implementado
 - [ ] Cola de tareas funcional
@@ -172,12 +184,14 @@ WS   /api/v1/subagents/logs/ws
 ### 1.4 rust-prediction-sidecar (Puerto 8087)
 
 **Módulos a auditar**:
+
 - `src/modules/prediction_engine.rs`
 - `src/modules/domain_prediction_engines.rs`
 - `src/modules/learning_engine.rs`
 - `src/modules/prediction_learning.rs`
 
 **Endpoints a verificar**:
+
 ```
 GET  /health
 POST /api/v1/predictions/feedback
@@ -189,6 +203,7 @@ POST /api/v1/predictions/thresholds
 ```
 
 **Verificaciones**:
+
 - [ ] Health check responde
 - [ ] Learning por dominio implementado (HashMap<DomainType, PredictionAccuracyMetrics>)
 - [ ] Feedback loop funcional
@@ -202,6 +217,7 @@ POST /api/v1/predictions/thresholds
 ### 1.5 rust-game-dev-sidecar (Puerto 8090)
 
 **Módulos a auditar**:
+
 - `src/integrations/unity_bridge.rs`
 - `src/integrations/unreal_bridge.rs`
 - `src/integrations/godot_bridge.rs`
@@ -209,6 +225,7 @@ POST /api/v1/predictions/thresholds
 - `src/modules/scene_composer.rs`
 
 **Endpoints a verificar**:
+
 ```
 GET  /health
 POST /api/v1/game-dev/generate-asset
@@ -220,6 +237,7 @@ POST /api/v1/game-dev/export-godot
 ```
 
 **Verificaciones**:
+
 - [ ] Health check responde
 - [ ] Integración Unity funcional
 - [ ] Integración Unreal funcional
@@ -235,6 +253,7 @@ POST /api/v1/game-dev/export-godot
 **Estado**: Inactivo por timeout en Self-Play Training
 
 **Verificaciones**:
+
 - [ ] Self-Play Training deshabilitado durante startup (parche aplicado)
 - [ ] 5 Superpoderes migrados a rust-sidecar-core
 - [ ] Neural Media migrado a rust-media-sidecar
@@ -249,6 +268,7 @@ POST /api/v1/game-dev/export-godot
 ### 2.1 Service Bridge
 
 **Verificaciones**:
+
 - [ ] `ServiceBridge` implementado en rust-sidecar-core
 - [ ] Comunicación con rust-media-sidecar (8083) funcional
 - [ ] Comunicación con rust-autonomous-sidecar (8084) funcional
@@ -263,6 +283,7 @@ POST /api/v1/game-dev/export-godot
 **Archivo**: `server/routes/subagents.ts`
 
 **Verificaciones**:
+
 - [ ] Proxy a Rust subagents implementado
 - [ ] Authentication middleware aplicado
 - [ ] Error handling de timeouts
@@ -274,6 +295,7 @@ POST /api/v1/game-dev/export-godot
 **Directorio**: `landing-next/src/components/ide/`
 
 **Verificaciones**:
+
 - [ ] 9 hooks implementados (según IDE Excellence Implementation)
 - [ ] Predictive UX components renderizan
 - [ ] Learning Loops components renderizan
@@ -288,6 +310,7 @@ POST /api/v1/game-dev/export-godot
 ### 3.1 Supabase PostgreSQL
 
 **Migraciones a verificar**:
+
 - `supabase/migrations/20260827000001_devices_unified_master.sql` - Tabla canónica
 - `supabase/migrations/20261007000001_verified_billing_ledger.sql` - Billing ledger
 - `supabase/migrations/20261014000001_bye_token_pricing.sql` - $BYE Pricing
@@ -295,6 +318,7 @@ POST /api/v1/game-dev/export-godot
 - `supabase/migrations/20261015000003_prediction_learning.sql` - Prediction Learning
 
 **Verificaciones**:
+
 - [ ] Todas las migraciones aplicadas en Supabase
 - [ ] Tablas creadas con structure correcto
 - [ ] RLS policies implementadas
@@ -306,6 +330,7 @@ POST /api/v1/game-dev/export-godot
 ### 3.2 Redis
 
 **Verificaciones**:
+
 - [ ] Redis conectable desde todos los sidecars
 - [ ] Cache de Neural Media funcional
 - [ ] Session storage implementado
@@ -318,17 +343,18 @@ POST /api/v1/game-dev/export-godot
 
 ### 4.1 5 Superpoderes
 
-| Superpoder | Estado | Verificaciones |
-|-------------|--------|----------------|
-| Intelligence Engine | LIVE | [ ] NLP child safety funcional<br>[ ] Rule engine integrado<br>[ ] Local AI integrado |
-| Crypto Envelope | LIVE | [ ] ZK envelope funcional<br>[ ] AES-256-GCM implementado<br>[ ] Anti-replay mechanism |
-| CO2 Tracker | LIVE | [ ] CO2 batch funcional<br>[ ] Merkle ESG certificates<br>[ ] Integration con Supabase |
-| Security Sentry | LIVE | [ ] AtomicBool Kill-Switch<br>[ ] Audit SHA-256<br>[ ] Logging de eventos |
-| Energy Discovery | LIVE | [ ] Análisis molecular<br>[ ] Quantum simulation<br>[ ] Integration con prediction engine |
+| Superpoder          | Estado | Verificaciones                                                                            |
+| ------------------- | ------ | ----------------------------------------------------------------------------------------- |
+| Intelligence Engine | LIVE   | [ ] NLP child safety funcional<br>[ ] Rule engine integrado<br>[ ] Local AI integrado     |
+| Crypto Envelope     | LIVE   | [ ] ZK envelope funcional<br>[ ] AES-256-GCM implementado<br>[ ] Anti-replay mechanism    |
+| CO2 Tracker         | LIVE   | [ ] CO2 batch funcional<br>[ ] Merkle ESG certificates<br>[ ] Integration con Supabase    |
+| Security Sentry     | LIVE   | [ ] AtomicBool Kill-Switch<br>[ ] Audit SHA-256<br>[ ] Logging de eventos                 |
+| Energy Discovery    | LIVE   | [ ] Análisis molecular<br>[ ] Quantum simulation<br>[ ] Integration con prediction engine |
 
 ### 4.2 DRP + ESG
 
 **Verificaciones**:
+
 - [ ] DRP Wave 6 implementado
 - [ ] ESG Reporting Engine (GRI/SASB/TCFD/ESRS) funcional
 - [ ] Endpoint `/api/v1/drp/status` responde
@@ -339,6 +365,7 @@ POST /api/v1/game-dev/export-godot
 ### 4.3 Neural Media Studio
 
 **Verificaciones**:
+
 - [ ] 7 endpoints implementados
 - [ ] Generación de imágenes funcional
 - [ ] Generación de videos funcional
@@ -350,6 +377,7 @@ POST /api/v1/game-dev/export-godot
 ### 4.4 Prediction Engine
 
 **Verificaciones**:
+
 - [ ] Learning por dominio implementado
 - [ ] Feedback loop funcional
 - [ ] Auto-tuning implementado
@@ -360,6 +388,7 @@ POST /api/v1/game-dev/export-godot
 ### 4.5 Autonomous Mode
 
 **Verificaciones**:
+
 - [ ] Executor (7-step workflow) implementado
 - [ ] Observer implementado
 - [ ] Learning Engine integrado
@@ -377,6 +406,7 @@ POST /api/v1/game-dev/export-godot
 **Archivo**: `docs/ROADMAP_BLOCKCHAIN_2026-10-14.md`
 
 **Verificaciones**:
+
 - [ ] Roadmap documentado
 - [ ] Tasks por fase definidas
 - [ ] Dependencies identificadas
@@ -388,6 +418,7 @@ POST /api/v1/game-dev/export-godot
 **Archivo**: `docs/ROADMAP_CO2_2026-10-14.md`
 
 **Verificaciones**:
+
 - [ ] Roadmap documentado
 - [ ] Tasks por fase definidas
 - [ ] Dependencies identificadas
@@ -399,6 +430,7 @@ POST /api/v1/game-dev/export-godot
 **Archivo**: `docs/ROADMAP_ECOSYSTEM_2026-10-14.md`
 
 **Verificaciones**:
+
 - [ ] Roadmap documentado
 - [ ] Tasks por fase definidas
 - [ ] Dependencies identificadas
@@ -414,6 +446,7 @@ POST /api/v1/game-dev/export-godot
 **Archivo**: `.env.example`
 
 **Verificaciones**:
+
 - [ ] Todas las variables requeridas documentadas
 - [ ] JWT_SECRET configurado
 - [ ] DATABASE_URL configurado con sslmode=require para Supabase
@@ -426,6 +459,7 @@ POST /api/v1/game-dev/export-godot
 **Archivo**: `docker-compose.yml`
 
 **Verificaciones**:
+
 - [ ] Todos los servicios definidos
 - [ ] Puertos configurados correctamente
 - [ ] Volumes configurados
@@ -437,11 +471,13 @@ POST /api/v1/game-dev/export-godot
 ### 6.3 Scripts de Setup
 
 **Archivos**:
+
 - `scripts/setup/start-all-sidecars.ps1`
 - `scripts/setup/start-local.ps1`
 - `scripts/setup/cargo-serial.ps1`
 
 **Verificaciones**:
+
 - [ ] Script `start-all-sidecars.ps1` compila todos los sidecars
 - [ ] Script `start-all-sidecars.ps1` inicia todos los sidecars
 - [ ] Script `start-all-sidecars.ps1` valida health checks
@@ -456,6 +492,7 @@ POST /api/v1/game-dev/export-godot
 ### 7.1 Autenticación y Autorización
 
 **Verificaciones**:
+
 - [ ] JWT implementation en Express
 - [ ] JWT verification en Rust sidecars
 - [ ] AgentAuth loopback protection en subagentes
@@ -465,6 +502,7 @@ POST /api/v1/game-dev/export-godot
 ### 7.2 Secrets Management
 
 **Verificaciones**:
+
 - [ ] Secrets en `.env` (no commiteados)
 - [ ] No secrets hardcodeados en código
 - [ ] `.gitignore` incluye archivos sensibles
@@ -473,6 +511,7 @@ POST /api/v1/game-dev/export-godot
 ### 7.3 Input Validation
 
 **Verificaciones**:
+
 - [ ] Input validation en todos los endpoints
 - [ ] SQL injection prevention (parameterized queries)
 - [ ] XSS prevention en Next.js
@@ -486,6 +525,7 @@ POST /api/v1/game-dev/export-godot
 ### 8.1 Logging
 
 **Verificaciones**:
+
 - [ ] Logging estructurado en todos los servicios
 - [ ] Log levels configurables
 - [ ] Logs de errores con stack traces
@@ -495,6 +535,7 @@ POST /api/v1/game-dev/export-godot
 ### 8.2 Métricas
 
 **Verificaciones**:
+
 - [ ] Métricas de requests por endpoint
 - [ ] Métricas de latencia
 - [ ] Métricas de errores
@@ -505,6 +546,7 @@ POST /api/v1/game-dev/export-godot
 ### 8.3 Health Checks
 
 **Verificaciones**:
+
 - [ ] Health check en todos los servicios
 - [ ] Health check verifica dependencias
 - [ ] Health check expone métricas básicas
@@ -517,6 +559,7 @@ POST /api/v1/game-dev/export-godot
 ### 9.1 Tests Unitarios
 
 **Verificaciones**:
+
 - [ ] Tests de módulos Rust
 - [ ] Tests de componentes Next.js
 - [ ] Tests de rutas Express
@@ -526,6 +569,7 @@ POST /api/v1/game-dev/export-godot
 ### 9.2 Tests de Integración
 
 **Verificaciones**:
+
 - [ ] Tests de integración Express ↔ Rust
 - [ ] Tests de integración Rust ↔ Supabase
 - [ ] Tests de integración Rust ↔ Redis
@@ -535,6 +579,7 @@ POST /api/v1/game-dev/export-godot
 ### 9.3 Tests E2E
 
 **Verificaciones**:
+
 - [ ] Tests E2E de user flows críticos
 - [ ] Tests E2E de autonomous execution
 - [ ] Tests E2E de prediction learning
@@ -547,6 +592,7 @@ POST /api/v1/game-dev/export-godot
 ### 10.1 Documentación Técnica
 
 **Verificaciones**:
+
 - [ ] `AGENTS.md` actualizado
 - [ ] `docs/SIDECARS_ARCHITECTURE_GUIDE_2026-10-23.md` actualizado
 - [ ] `docs/ESTADO_ACTUAL_SERVICIOS_2026-10-23.md` actualizado
@@ -557,6 +603,7 @@ POST /api/v1/game-dev/export-godot
 ### 10.2 Documentación de API
 
 **Verificaciones**:
+
 - [ ] OpenAPI/Swagger para Express
 - [ ] Documentación de endpoints Rust
 - [ ] Ejemplos de uso de subagentes
@@ -569,6 +616,7 @@ POST /api/v1/game-dev/export-godot
 El reporte final debe incluir:
 
 ### Resumen Ejecutivo
+
 - % de completitud por servicio
 - % de endpoints implementados
 - % de tests con coverage
@@ -576,6 +624,7 @@ El reporte final debe incluir:
 - Recomendaciones prioritarias
 
 ### Detalle por Servicio
+
 ```
 ## Servicio: [Nombre]
 - **Estado**: [LIVE/OFFLINE/PARTIAL]
@@ -592,11 +641,13 @@ El reporte final debe incluir:
 ```
 
 ### Matriz de Dependencias
+
 - Diagrama de dependencias entre servicios
 - Endpoints que dependen de otros servicios
 - Points of failure identificados
 
 ### Roadmap de Completitud
+
 - Tareas pendientes por prioridad
 - Estimación de esfuerzo
 - Dependencies entre tareas
@@ -632,6 +683,7 @@ curl -X POST http://127.0.0.1:8080/api/v1/subagents/execute \
 ### Paso 3: Generar Reporte de Completitud
 
 El subagent debe:
+
 1. Leer todos los archivos de código de cada servicio
 2. Verificar implementación de endpoints
 3. Verificar tests

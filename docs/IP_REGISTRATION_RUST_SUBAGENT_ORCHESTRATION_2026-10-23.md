@@ -26,9 +26,11 @@
 1. **AgentRegistry**: Central registry that maintains 22 specialized subagents with capability indexing, performance tracking, and availability status. Supports dynamic registration and capability-based lookup.
 
 2. **TaskRouter**: Intelligent routing engine that uses a weighted scoring algorithm:
+
    ```
    Score = (capability_match * 0.4) + (performance_score * 0.3) + (availability * 0.2) + (load_factor * 0.1)
    ```
+
    Returns primary agent and backup agents with confidence scores.
 
 3. **SubagentExecutorEngine**: Execution engine that coordinates task delegation, dependency resolution, and parallel execution with semaphore-based concurrency control (max 4 concurrent tasks).
@@ -129,19 +131,20 @@
 
 ### Architecture Components
 
-| Component | Technology | Innovation |
-|-----------|-----------|------------|
-| **AgentRegistry** | Rust + Tokio RwLock | 22 pre-registered subagents with capability indexing |
-| **TaskRouter** | Rust + weighted scoring | Multi-criteria routing algorithm |
-| **SubagentExecutorEngine** | Rust + semaphore | Parallel execution with dependency resolution |
-| **CodeExecutionBridge** | Rust + Git subprocess | Sandbox isolation + auto-commit |
-| **WorkspaceWriterAgent** | Rust + path validation | Granular allowlist + explicit rejection |
-| **StreamingSubagent** | Rust + Tokio broadcast | Global log hub with WebSocket integration |
-| **RoadmapOrchestration** | Rust + dependency graph | 3 parallel roadmaps with 12 tasks |
+| Component                  | Technology              | Innovation                                           |
+| -------------------------- | ----------------------- | ---------------------------------------------------- |
+| **AgentRegistry**          | Rust + Tokio RwLock     | 22 pre-registered subagents with capability indexing |
+| **TaskRouter**             | Rust + weighted scoring | Multi-criteria routing algorithm                     |
+| **SubagentExecutorEngine** | Rust + semaphore        | Parallel execution with dependency resolution        |
+| **CodeExecutionBridge**    | Rust + Git subprocess   | Sandbox isolation + auto-commit                      |
+| **WorkspaceWriterAgent**   | Rust + path validation  | Granular allowlist + explicit rejection              |
+| **StreamingSubagent**      | Rust + Tokio broadcast  | Global log hub with WebSocket integration            |
+| **RoadmapOrchestration**   | Rust + dependency graph | 3 parallel roadmaps with 12 tasks                    |
 
 ### Pre-Registered Subagents (22 Total)
 
 **Generator Subagents (5)**:
+
 - CodeGenerator (code_generation, rust_codegen, typescript_codegen)
 - AppGenerator (app_scaffolding, full_stack_create, repo_init)
 - ComponentGenerator (ui_components, react_templates, design_tokens)
@@ -149,6 +152,7 @@
 - MediaGenerator (neural_media, asset_generation, media_templates)
 
 **Prediction Subagents (7)**:
+
 - TechnologyPredictor (tech_radar, stack_selection, radar_signals)
 - ArchitecturePredictor (arch_evaluation, drift_detection, pattern_analysis)
 - PerformancePredictor (latency_prediction, resource_forecast, profiling)
@@ -158,17 +162,20 @@
 - InnovationPredictor (emerging_tech, novelty_score, patent_landscape)
 
 **Testing Subagents (4)**:
+
 - UnitTestAgent (unit_test, mocking, coverage)
 - IntegrationTestAgent (integration_test, api_test, db_test)
 - E2ETestAgent (e2e_test, browser_simulation, user_flows)
 - SecurityTestAgent (security_audit, penetration_test, dependency_check)
 
 **Investigation Subagents (3)**:
+
 - CodeAnalysisAgent (static_analysis, ast_traversal, complexity)
 - DependencyAnalysisAgent (dependency_graph, vulnerability_scan, license_audit)
 - ArchitectureAnalysisAgent (system_boundary, coupling_analysis, dead_code)
 
 **Learning Subagents (3)**:
+
 - CrossAgentLearning (cross_agent_sync, pattern_propagation, knowledge_transfer)
 - PatternMiningAgent (pattern_mining, clustering, anomaly_mining)
 - EvolutionAgent (genetic_evolution, self_assessment, capability_expansion)
@@ -176,14 +183,17 @@
 ### Roadmap Tasks (12 Total)
 
 **Blockchain L1 Roadmap (2 tasks)**:
+
 - BC-101: Implementar consenso Proof-of-Impact y validación de bloques (Critical)
 - BC-102: Formal verification de contratos y estado L1 (High)
 
 **CO2 & ESG Roadmap (2 tasks)**:
+
 - CO2-201: Cálculo batch de huella de carbono y emisión de certificados Merkle ESG (High)
 - CO2-202: Monitoreo de descarbonización y reporte SASB/GRI automatizado (Medium)
 
 **Digital Ecosystem Roadmap (8 tasks)**:
+
 - ECO-301: Fusion Engine y telemetría de bienestar digital (High)
 - UNI-101: Crear endpoint POST /api/v1/agent/chat-build (Critical)
 - UNI-102: Live preview en tiempo real en consola de agente (High)
@@ -199,44 +209,44 @@
 
 ### vs LangChain (Python)
 
-| Aspect | LangChain | Rust Subagent Orchestration |
-|--------|-----------|----------------------------|
-| **Language** | Python | Rust (memory-safe, no GC) |
-| **Architecture** | Modular components across libraries | Vertical integrated stack |
-| **Sandbox** | Filesystem workspace folder | Git sandbox + allowlist + explicit rejection |
-| **Security** | User-configured guardrails | Loopback-first by default |
-| **Streaming** | LangSmith external service | Built-in broadcast hub |
-| **Performance** | Python runtime overhead | Native Rust performance |
+| Aspect           | LangChain                           | Rust Subagent Orchestration                  |
+| ---------------- | ----------------------------------- | -------------------------------------------- |
+| **Language**     | Python                              | Rust (memory-safe, no GC)                    |
+| **Architecture** | Modular components across libraries | Vertical integrated stack                    |
+| **Sandbox**      | Filesystem workspace folder         | Git sandbox + allowlist + explicit rejection |
+| **Security**     | User-configured guardrails          | Loopback-first by default                    |
+| **Streaming**    | LangSmith external service          | Built-in broadcast hub                       |
+| **Performance**  | Python runtime overhead             | Native Rust performance                      |
 
 ### vs CrewAI (Python)
 
-| Aspect | CrewAI | Rust Subagent Orchestration |
-|--------|--------|----------------------------|
-| **Orchestration** | Flows + Router | Registry + Router + Executor + Bridge |
-| **Filesystem** | Workspace folder restrictions | Allowlist + 60+ sensitive pattern rejections |
-| **Execution** | Sequential or hierarchical | Parallel with semaphore + dependency resolution |
-| **Security** | User-configured | Loopback-first + token-based rejection |
-| **Logging** | CrewAI Tracing (external) | Global broadcast hub (internal) |
+| Aspect            | CrewAI                        | Rust Subagent Orchestration                     |
+| ----------------- | ----------------------------- | ----------------------------------------------- |
+| **Orchestration** | Flows + Router                | Registry + Router + Executor + Bridge           |
+| **Filesystem**    | Workspace folder restrictions | Allowlist + 60+ sensitive pattern rejections    |
+| **Execution**     | Sequential or hierarchical    | Parallel with semaphore + dependency resolution |
+| **Security**      | User-configured               | Loopback-first + token-based rejection          |
+| **Logging**       | CrewAI Tracing (external)     | Global broadcast hub (internal)                 |
 
 ### vs AutoGPT (Python)
 
-| Aspect | AutoGPT | Rust Subagent Orchestration |
-|--------|---------|----------------------------|
-| **Sandbox** | `RESTRICT_TO_WORKSPACE` path jail | Git sandbox + allowlist + explicit rejection |
-| **Commands** | Shell disabled by default | No command execution in WorkspaceWriterAgent |
-| **Path Security** | allowed_root restriction | Token-based + extension-based rejection |
+| Aspect              | AutoGPT                           | Rust Subagent Orchestration                       |
+| ------------------- | --------------------------------- | ------------------------------------------------- |
+| **Sandbox**         | `RESTRICT_TO_WORKSPACE` path jail | Git sandbox + allowlist + explicit rejection      |
+| **Commands**        | Shell disabled by default         | No command execution in WorkspaceWriterAgent      |
+| **Path Security**   | allowed_root restriction          | Token-based + extension-based rejection           |
 | **File Management** | WorkspaceManager + virus scanning | Allowlist mode + 10 MiB limit + pattern rejection |
-| **Auto-Commit** | Manual Git operations | Auto-commit in sandbox with no-push policy |
+| **Auto-Commit**     | Manual Git operations             | Auto-commit in sandbox with no-push policy        |
 
 ### vs Rust Agent Frameworks (recursive-agent, caliban, rustant)
 
-| Aspect | Rust Frameworks | Rust Subagent Orchestration |
-|--------|----------------|----------------------------|
-| **Scope** | Sandbox-only (FsPolicy, ShellPolicy) | Full orchestration stack |
-| **Components** | Policy validation | Registry + Router + Executor + Bridge + Hub |
-| **Routing** | None | Weighted multi-criteria scoring |
-| **Logging** | Standard tracing | Global broadcast hub with WebSocket |
-| **Integration** | Component-level | Vertical stack integration |
+| Aspect          | Rust Frameworks                      | Rust Subagent Orchestration                 |
+| --------------- | ------------------------------------ | ------------------------------------------- |
+| **Scope**       | Sandbox-only (FsPolicy, ShellPolicy) | Full orchestration stack                    |
+| **Components**  | Policy validation                    | Registry + Router + Executor + Bridge + Hub |
+| **Routing**     | None                                 | Weighted multi-criteria scoring             |
+| **Logging**     | Standard tracing                     | Global broadcast hub with WebSocket         |
+| **Integration** | Component-level                      | Vertical stack integration                  |
 
 ---
 
@@ -345,13 +355,13 @@ This document contains proprietary and confidential information of ByeBut Founda
 
 ### Appendix C: Innovation Claims Summary
 
-| Claim # | Title | Novelty |
-| ------- | ----- | ------- |
-| 1 | Vertical Orchestration Architecture | First Rust vertical stack integrating registry, routing, execution, sandboxing, and streaming |
-| 2 | Loopback-First Security Architecture | First multi-agent system with loopback-only endpoints by default |
-| 3 | Granular Filesystem Allowlist with Explicit Rejection | First system with token-based and extension-based rejection combined with allowlist |
-| 4 | Git Sandbox Isolation with Auto-Commit | First system combining Git sandbox with auto-commit and no-push policy |
-| 5 | Real-Time Streaming Log Hub | First system with global broadcast hub integrated into orchestration stack |
+| Claim # | Title                                                 | Novelty                                                                                       |
+| ------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 1       | Vertical Orchestration Architecture                   | First Rust vertical stack integrating registry, routing, execution, sandboxing, and streaming |
+| 2       | Loopback-First Security Architecture                  | First multi-agent system with loopback-only endpoints by default                              |
+| 3       | Granular Filesystem Allowlist with Explicit Rejection | First system with token-based and extension-based rejection combined with allowlist           |
+| 4       | Git Sandbox Isolation with Auto-Commit                | First system combining Git sandbox with auto-commit and no-push policy                        |
+| 5       | Real-Time Streaming Log Hub                           | First system with global broadcast hub integrated into orchestration stack                    |
 
 ---
 

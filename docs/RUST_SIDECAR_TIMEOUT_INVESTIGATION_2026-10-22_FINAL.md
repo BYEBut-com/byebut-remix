@@ -15,6 +15,7 @@ El Rust Sidecar escucha en el puerto 8080 pero **no responde a ningún request H
 ### 1. Análisis de Logs
 
 **Startup sequence del Rust Sidecar**:
+
 - ✅ 42 subagentes registrados exitosamente
 - ✅ TechRadar worker iniciado
 - ✅ AI Orchestrator inicializado
@@ -25,6 +26,7 @@ El Rust Sidecar escucha en el puerto 8080 pero **no responde a ningún request H
 - ❌ **Self-Play Training ejecutándose durante startup** - 10 tareas con accuracy 86-88%
 
 **Problemas observados**:
+
 - Database error code 14 en LocalKnowledgeBase
 - PostgreSQL unavailable al startup
 - Muchos deprecated modules usados (BiologicalImmuneSystem, PredictionOrchestrator, etc.)
@@ -34,32 +36,39 @@ El Rust Sidecar escucha en el puerto 8080 pero **no responde a ningún request H
 ### 2. Aislamiento del Problema (6 Tests)
 
 **Test 1: Deshabilitar Governor middleware**
+
 - Resultado: ❌ Timeout persiste
 - Conclusión: Governor no es la causa
 
 **Test 2: Deshabilitar todos los middlewares (CORS, Logger, Compress)**
+
 - Resultado: ❌ Timeout persiste
 - Conclusión: Middlewares no son la causa
 
 **Test 3: Simplificar health check (endpoint inline sin dependencias)**
+
 - Resultado: ❌ Timeout persiste
 - Conclusión: El problema está en el startup sequence, no en los endpoints
 
 **Test 4: Deshabilitar registro de 42 subagentes**
+
 - Resultado: ❌ Timeout persiste
 - Conclusión: Los subagentes no son la causa directa
 
 **Test 5: Deshabilitar TechRadar worker**
+
 - Resultado: ❌ Timeout persiste
 - Conclusión: TechRadar no es la causa
 
 **Test 6: Deshabilitar todos los workers (subagentes + TechRadar)**
+
 - Resultado: ❌ Timeout persiste
 - Conclusión: Los workers no son la causa directa
 
 ### 3. Root Cause Final: Self-Play Training
 
 **Descubrimiento crítico**: El log muestra Self-Play Training ejecutándose durante el startup:
+
 ```
 [SelfPlay] Sesión #1 completada: 10 tareas, accuracy 86.8%
 [LearningEngine] Feedback recorded: execution=self-play-...
@@ -75,6 +84,7 @@ Este Self-Play Training está bloqueando el startup sequence y previniendo que l
 ### Solución 1: Parche Inmediato (Alto riesgo)
 
 Deshabilitar Self-Play Training durante startup:
+
 - Mover Self-Play Training a background task después de que el servidor esté ready
 - No ejecutar training hasta después de que Actix workers respondan requests
 
@@ -87,6 +97,7 @@ Crear un servicio simplificado para Neural Media Studio:
 El Rust Sidecar actual es un monolito con 42 subagentes, Self-Play Training, TechRadar, Learning Engine, y muchos otros módulos que NO son necesarios para generar imágenes/videos.
 
 **Arquitectura propuesta**:
+
 - Crear `rust-media-sidecar` separado que solo implemente:
   - `/api/v1/media/generate-image`
   - `/api/v1/media/generate-video`
@@ -97,6 +108,7 @@ El Rust Sidecar actual es un monolito con 42 subagentes, Self-Play Training, Tec
 - Startup rápido (< 1 segundo)
 
 **Ventajas**:
+
 - Aislamiento de problemas
 - Startup rápido
 - Mantenimiento simple
@@ -107,6 +119,7 @@ El Rust Sidecar actual es un monolito con 42 subagentes, Self-Play Training, Tec
 ### Solución 3: Refactorización Completa (No recomendada)
 
 Refactorizar main.rs y módulos:
+
 - Mover inicialización a módulos separados
 - Implementar startup sequence fases (fase 1: core, fase 2: heavy modules)
 - Add health checks entre fases para detectar bloqueos
@@ -116,11 +129,13 @@ Refactorizar main.rs y módulos:
 ## Cambios Implementados
 
 ### Geo-Block Middleware (PERMANENTE)
+
 - `server/middleware/geo-block.ts`: Agregado cache de 1 hora para resultados de geo-IP
 - `server/index.ts`: Reactivado geo-block middleware con cache
 - **Beneficio**: El middleware geo-block ahora puede reactivarse sin causar timeouts
 
 ### Rust Sidecar (TEMPORAL - Restaurado)
+
 - `rust-sidecar/src/main.rs`: Subagentes y workers deshabilitados temporalmente durante testing
 - **Estado**: Restaurado a configuración original (todos los componentes habilitados)
 
@@ -138,6 +153,7 @@ Refactorizar main.rs y módulos:
 El Rust Sidecar actual está diseñado para ser un "super-orquestador" con 42 subagentes, Self-Play Training, Learning Engine, y muchas capacidades de IA. Esto es excesivo para generar imágenes/videos.
 
 Un servicio simplificado permitiría:
+
 - Neural Media Studio funcional
 - Startup rápido
 - Mantenimiento simple

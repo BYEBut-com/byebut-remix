@@ -6,23 +6,30 @@
 ## Cambios PERMANENTES (Mantener)
 
 ### 1. Geo-Block Middleware con Cache
+
 **Archivo**: `server/middleware/geo-block.ts`
+
 - Agregado cache Map<TTL> para resultados de geo-IP
 - TTL de 1 hora para evitar llamadas repetidas a ip-api.com
 - Previene timeouts en requests subsequentes
 
 **Archivo**: `server/index.ts`
+
 - Reactivado geo-block middleware con cache
 - **Estado**: ✅ PERMANENTE - Esta optimización debe mantenerse
 
 ### 2. Generador de ZIP con JSZip
+
 **Archivo**: `server/services/zipGenerator.ts`
+
 - Cambiado a JSZip en lugar de archiver
 - Más confiable para Node.js
 - **Estado**: ✅ PERMANENTE - JSZip es más estable
 
 ### 3. Nuevo Servicio: rust-media-sidecar (Opción A - Separación de Servicios)
+
 **Directorio**: `rust-media-sidecar/` (NUEVO)
+
 - Creado servicio simplificado para Neural Media Studio
 - Puerto: 8081 (diferente del Rust Sidecar original en 8080)
 - Sin subagentes, sin Self-Play Training, sin Learning Engine
@@ -31,20 +38,26 @@
 - **Estado**: ✅ PERMANENTE - Este servicio complementa el Rust Sidecar original para Neural Media Studio
 
 ### 4. Configuración de Secret Manager para Separación de Servicios
+
 **Archivo**: `server/services/secretManager.ts`
+
 - Agregado `RUST_MEDIA_SIDECAR_URL` como secret opcional
 - Agregado filtro para variables de entorno que incluyen 'RUST' y 'SIDECAR'
 - Actualizado path de `.env` para cargar desde root del proyecto (usando `path.resolve`)
 - **Estado**: ✅ PERMANENTE - Permite separación clara de servicios
 
 ### 5. Configuración de Variables de Entorno
+
 **Archivo**: `.env`
+
 - Mantenido `RUST_SIDECAR_URL=http://localhost:8080` (original monolith)
 - Agregado `RUST_MEDIA_SIDECAR_URL=http://localhost:8081` (simplified service)
 - **Estado**: ✅ PERMANENTE - Separación clara entre servicios
 
 ### 6. Actualización de Rutas Neural Media
+
 **Archivo**: `server/routes/neural_media.ts`
+
 - Cambiadas rutas de `/api/v1/neural/*` a `/api/v1/media/*`
 - Configurado para usar `RUST_MEDIA_SIDECAR_URL` específicamente
 - ```typescript
@@ -55,19 +68,25 @@
 - **Estado**: ✅ PERMANENTE - Neural Media Studio usa servicio simplificado
 
 ### 7. Restitución de Defaults del Rust Bridge
+
 **Archivo**: `server/services/rustBridge.ts`
+
 - Restituido `DEFAULT_SIDECAR_URL` a `http://localhost:8080` (original)
 - **Estado**: ✅ PERMANENTE - Rust Bridge default apunta al servicio original
 
 ### 8. Restitución de Index Server Defaults
+
 **Archivo**: `server/index.ts`
+
 - Restituido `RUST_SIDECAR_URL` default a 8080 (original)
 - **Estado**: ✅ PERMANENTE - Server default apunta al servicio original
 
 ## Cambios TEMPORALES (Deshabilitados durante testing)
 
 ### 1. Rust Sidecar Original (Port 8080)
+
 **Estado**: ⚠️ INACTIVO - Timeout por Self-Play Training
+
 - El Rust Sidecar original (42 subagentes, Self-Play Training) sigue en el puerto 8080
 - No responde requests HTTP debido a Self-Play Training bloqueando el startup
 - **Acción**: Requiere parche o reemplazo completo
@@ -75,7 +94,9 @@
   - `rust-sidecar/src/main.rs` - No modificado permanentemente
 
 ### 2. Referencias Hardcoded a 8080
+
 **Archivos que todavía tienen hardcoded 8080** (requieren actualización a 8081 si van a usar rust-media-sidecar):
+
 - `server/services/generatorEngine.ts` - Línea 667
 - `server/services/advancedGeneratorIntegration.ts` - Línea 54
 - `server/routes/agent_learning.ts` - Línea 387, 446
@@ -96,7 +117,9 @@
 ## Seguridad (Estado Actual)
 
 ### Auth de Admin en App Generator
+
 **Archivo**: `server/routes/generator.ts`
+
 - `requireAdmin` está habilitado ✅
 - Requiere autenticación de admin para crear/listar/descargar/eliminar aplicaciones
 - **Estado**: ✅ PRODUCCIÓN - Mantener habilitado
@@ -156,7 +179,9 @@ curl http://localhost:3002/api/v1/media/cache-status
 ## Cambios REALIZADOS en Sesión 2026-10-22 (Modularización de Rust Sidecar)
 
 ### 8. Nuevo Servicio: rust-sidecar-core (8080) - Módulos CORE Separados
+
 **Directorio**: `rust-sidecar-core/` (NUEVO)
+
 - Servicio Rust independiente con 20 módulos CORE
 - Puerto: 8080
 - Incluye 5 Superpoderes: intelligence_engine, crypto_envelope, co2_tracker, security_sentry, energy_discovery_v2
@@ -169,7 +194,9 @@ curl http://localhost:3002/api/v1/media/cache-status
 - **Simplificaciones temporales documentadas**: TickTask, fatigue_predictor, Swarm integration, full API handlers
 
 ### 9. Nuevo Servicio: rust-autonomous-sidecar (8084) - 42 Subagentes
+
 **Directorio**: `rust-autonomous-sidecar/` (NUEVO)
+
 - Servicio Rust independiente para orquestación de 42 subagentes
 - Puerto: 8084
 - Service Bridge para comunicación inter-servicios
@@ -183,7 +210,9 @@ curl http://localhost:3002/api/v1/media/cache-status
 - **Subagents listados** (42): AutoDiscoveryAgent, AutoFormatAgent, AutoRepairAgent, AutomationDocumentationAgent, BackendGeneratorAgent, CICDPredictionAgent, CodeAnalysisAgent, CodeGenerationAgent, CodeQualityAgent, CodeSearchAgent, CompilerFixAgent, CreativityAgent, DataVizAgent, DebtTrackerAgent, DependencyFixAgent, DocGeneratorAgent, DocumentWriterAgent, DocumentationAgent, E2ETestAgent, ErrorPatternAgent, FrontendGeneratorAgent, GitHubAgent, InsightsAgent, IntegrationTestAgent, MarketAgent, MigrationGeneratorAgent, MigrationValidatorAgent, PerformanceTestAgent, PredictionsAgent, ReviewLocalStateAgent, ReviewSecondContractAgent, SecurityAgent, SecurityTestAgent, StackOverflowAgent, TechnologyAgent, TestExecutionAgent, TestGeneratorAgent, UnitTestAgent, WarningCleanerAgent, WebSearchAgent, WorkflowAgent
 
 ### 10. Prueba de Comunicación Inter-Servicios
+
 **Servicios probados**:
+
 - rust-sidecar-core (8080) ✅
 - rust-media-sidecar (8081) ✅
 - Service Bridge entre ambos ✅

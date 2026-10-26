@@ -44,6 +44,7 @@ Existing AI presentation assistants (e.g., Microsoft Copilot, ChatGPT-based syst
 ### Prior Art
 
 Prior art includes:
+
 - Static presentation software (PowerPoint, Keynote)
 - AI presentation generators (Beautiful.ai, Gamma, Tome)
 - Speech-to-text systems (Whisper, Google Speech-to-Text)
@@ -51,6 +52,7 @@ Prior art includes:
 - Voice analysis systems (pitch, pace, volume detection)
 
 However, none of these prior art systems combine:
+
 - Real-time emotional detection with vocal synchronization
 - Local closed-source operation without external API dependencies
 - Memory of prior conversations and relationship state
@@ -77,6 +79,7 @@ The present invention provides a system and method for AI-assisted presentations
 6. **Real-Time Orchestrator**: A system that coordinates all components, includes a sync coordinator for dynamic handoff between human presenter and AI agent, and enables real-time adaptation based on emotional states and engagement levels.
 
 The system operates entirely locally (zero-egress), ensuring privacy and security of sensitive business data. The system can operate in three modes:
+
 - **Andres Leads**: Human presenter leads, AI agent listens and prepares
 - **Agent Leads**: AI agent presents, human listens and complements
 - **Hybrid**: Dynamic mode where handoff occurs based on emotional states and engagement levels
@@ -94,6 +97,7 @@ The system comprises the following components, implemented in Rust:
 #### 1. Local LLM Client
 
 The Local LLM Client provides closed-source LLM inference without external API dependencies. The client uses:
+
 - **Framework**: Candle (Rust-native LLM inference framework)
 - **Model**: Mistral 7B v0.3 fine-tuned via LoRA (Low-Rank Adaptation)
 - **Quantization**: 4-bit (Q4_K) to reduce VRAM requirements to 6-8GB
@@ -101,6 +105,7 @@ The Local LLM Client provides closed-source LLM inference without external API d
 - **Latency**: 30-80ms per generation
 
 The Local LLM Client includes:
+
 - Model loading and initialization
 - Tokenization and detokenization
 - Forward pass inference
@@ -204,6 +209,7 @@ The present invention claims the following novel combinations:
 ## CLAIMS
 
 **Claim 1**: A system for AI-assisted presentations with real-time emotional detection and vocal synchronization, comprising:
+
 - a local closed-source large language model (LLM) client that operates without external API dependencies;
 - a retrieval-augmented generation (RAG) engine that combines embeddings, local vector database, and fine-tuning on presenter's codebase;
 - a context engine that maintains conversation history, shared knowledge, and relationship state;
@@ -226,6 +232,7 @@ The present invention claims the following novel combinations:
 **Claim 8**: The system of Claim 1, wherein the system operates in three modes: human presenter leads (Andres Leads), AI agent leads (Agent Leads), and dynamic hybrid mode (Hybrid) based on emotional states and engagement levels.
 
 **Claim 9**: A method for AI-assisted presentations with real-time emotional detection and vocal synchronization, comprising:
+
 - capturing audio input and transcribing to text in real-time;
 - analyzing voice features (pitch, pace, volume, hesitation markers);
 - classifying sentiment and emotions (confidence, excitement, skepticism, confusion, interest);
@@ -235,6 +242,7 @@ The present invention claims the following novel combinations:
 - reproducing audio for AI agent speech.
 
 **Claim 10**: The method of Claim 9, further comprising:
+
 - maintaining conversation history, shared knowledge, and relationship state for personalized adaptation;
 - incorporating neuromarketing techniques (psychological hooks, cognitive biases) in response generation;
 - analyzing presentation effectiveness post-presentation and adapting future presentations accordingly.
@@ -264,6 +272,7 @@ This application claims priority to a provisional patent application filed on Oc
 ### Embodiment 1: Business Pitch Presentation
 
 A user (Andrés) prepares for a business pitch to investors. The system:
+
 - Loads context: Product = ByeBut, Audience = VCs, Objective = Funding
 - Generates 15 slides with persuasive structure and CTA
 - During presentation, AI agent detects skepticism from investors
@@ -275,6 +284,7 @@ A user (Andrés) prepares for a business pitch to investors. The system:
 ### Embodiment 2: Product Demo Presentation
 
 A user prepares for a product demo to a corporate client. The system:
+
 - Loads context: Product = Device Agent, Audience = Enterprise, Objective = Sale
 - Generates slides highlighting technical capabilities
 - During presentation, AI agent detects confusion on technical details
@@ -300,6 +310,7 @@ The present invention provides several advantages over prior art:
 ## INDUSTRIAL APPLICABILITY
 
 The present invention is applicable to:
+
 - Business presentations (sales, funding, partnerships)
 - Product demonstrations
 - Investor pitches
