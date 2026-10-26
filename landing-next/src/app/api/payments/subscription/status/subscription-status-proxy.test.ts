@@ -32,7 +32,7 @@ describe('subscription status proxy', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ plan: 'free' }), {
+        new Response(JSON.stringify({ exists: true, subscription: { status: 'active', planType: 'free', currentPeriodEndsAt: null } }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         })
@@ -46,6 +46,9 @@ describe('subscription status proxy', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ plan: 'free' });
+    const data = await response.json();
+    expect(data.hasActiveSubscription).toBe(true);
+    expect(data.plan).toBe('free');
+    expect(data.status).toBe('active');
   });
 });

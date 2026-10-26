@@ -1,38 +1,19 @@
 /**
  * ChildrenListSection - Lista de hijos para el dashboard
- * @ts-ignore - TypeScript errors temporarily disabled
  */
 
-// @ts-ignore
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-// @ts-ignore
 import { FadeIn } from '../../ui/StateTransition';
-// @ts-ignore
 import { DeviceCardSkeleton } from '../../ui/skeleton';
-// @ts-ignore
 import { EmptyDevicesState } from '../../ui/EmptyState';
-// @ts-ignore
 import ChildCard from './ChildCard';
-
-interface FamilyChild {
-  id: string | number;
-  name: string;
-  age: number;
-  screenTimeToday: number | null;
-  screenTimeLimit: number | null;
-  status: 'active' | 'paused';
-  device: string;
-  deviceId?: string;
-  enforcementStatus?: 'pending' | 'active' | 'disabled' | 'error';
-  lastSeenAt?: string | null;
-  isTransitioning?: boolean;
-}
+import type { FamilyChild, SwarmDecision } from '@/types/dashboard';
 
 interface ChildrenListSectionProps {
   children: FamilyChild[];
   loading: boolean;
   error: string | null;
-  latestDecision: any;
+  latestDecision: SwarmDecision | null;
   pausingDeviceId: string | number | null;
   hoveredCard: string | null;
   formatMinutes: (m: number) => string;
@@ -87,20 +68,17 @@ export default function ChildrenListSection({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {children.map((child, index) => {
             // Check if latest decision is a LOCK_DEVICE for this device
+            const action = latestDecision?.action_proposed?.toLowerCase();
             const isLockDecisionForDevice =
-              latestDecision &&
-              latestDecision.action_proposed.toLowerCase().includes('lock_device') &&
-              latestDecision.action_proposed
-                .toLowerCase()
-                .includes(child.deviceId?.toLowerCase() || '');
+              action?.includes('lock_device') === true &&
+              action.includes(child.deviceId?.toLowerCase() || '');
 
             const swarmExplanation = isLockDecisionForDevice
-              ? latestDecision.explanation?.summary
+              ? latestDecision?.explanation?.summary
               : undefined;
 
             return (
               <FadeIn key={child.id} delay={index * 0.1}>
-                {/* @ts-ignore - ChildDevice compatible with FamilyChild for this context */}
                 <ChildCard
                   child={child}
                   formatMinutes={formatMinutes}

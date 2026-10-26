@@ -297,7 +297,9 @@ export default function TechnicalDebtPanel() {
             </span>
           </div>
           <h1 className="mt-0.5 text-sm font-semibold text-white">
-            {activeTab === 'diana' ? 'DIANA — Debt Intelligence & Remediation' : 'Auditoría de Integridad'}
+            {activeTab === 'diana'
+              ? 'DIANA — Debt Intelligence & Remediation'
+              : 'Auditoría de Integridad'}
           </h1>
           <p className="mt-0.5 text-[11px] text-slate-400">
             {activeTab === 'diana'
@@ -343,7 +345,11 @@ export default function TechnicalDebtPanel() {
               className="inline-flex min-h-8 items-center gap-1.5 border border-sky-500/40 bg-sky-500/10 px-3 text-[11px] font-medium text-sky-100 transition hover:bg-sky-500/20 disabled:cursor-wait disabled:opacity-60 cursor-pointer"
             >
               <Zap size={13} className="text-amber-400" aria-hidden="true" />
-              {dianaLoading ? 'Escaneando AST...' : dianaReport ? 'Re-analizar DIANA' : 'Escanear con DIANA'}
+              {dianaLoading
+                ? 'Escaneando AST...'
+                : dianaReport
+                  ? 'Re-analizar DIANA'
+                  : 'Escanear con DIANA'}
             </button>
           ) : (
             <>
@@ -407,8 +413,9 @@ export default function TechnicalDebtPanel() {
                   DIANA Core Engine Listo
                 </div>
                 <p className="mt-2 text-slate-400">
-                  Escanea el repositorio para extraer de forma semántica TODO/FIXME/XXX, detectar anti-patrones
-                  (unwraps inseguros, sync I/O, type bypasses) y generar parches automáticos con rollback seguro.
+                  Escanea el repositorio para extraer de forma semántica TODO/FIXME/XXX, detectar
+                  anti-patrones (unwraps inseguros, sync I/O, type bypasses) y generar parches
+                  automáticos con rollback seguro.
                 </p>
                 <button
                   type="button"
@@ -503,7 +510,14 @@ export default function TechnicalDebtPanel() {
                       </button>
                     </div>
                     <div className="mt-2 text-[11px] text-slate-400">
-                      Archivo: <code className="text-sky-200">{selectedPatch.file_path}:{selectedPatch.line_number}</code> | Rollback: <code className="text-slate-500">{selectedPatch.rollback_hash.slice(0, 16)}...</code>
+                      Archivo:{' '}
+                      <code className="text-sky-200">
+                        {selectedPatch.file_path}:{selectedPatch.line_number}
+                      </code>{' '}
+                      | Rollback:{' '}
+                      <code className="text-slate-500">
+                        {selectedPatch.rollback_hash.slice(0, 16)}...
+                      </code>
                     </div>
                     <pre className="mt-2 overflow-x-auto rounded bg-slate-900 p-2 font-mono text-xs text-emerald-300">
                       {selectedPatch.unified_diff}
@@ -514,7 +528,11 @@ export default function TechnicalDebtPanel() {
                         onClick={() => copyPatchToClipboard(selectedPatch)}
                         className="inline-flex items-center gap-1 rounded bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
                       >
-                        {copiedId === selectedPatch.patch_id ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                        {copiedId === selectedPatch.patch_id ? (
+                          <Check size={12} className="text-emerald-400" />
+                        ) : (
+                          <Copy size={12} />
+                        )}
                         {copiedId === selectedPatch.patch_id ? 'Diff Copiado' : 'Copiar Diff'}
                       </button>
                     </div>
@@ -528,7 +546,9 @@ export default function TechnicalDebtPanel() {
                   </div>
                   {dianaReport.top_priorities.map((item) => {
                     const sevLower = item.classified.severity.toLowerCase();
-                    const patch = dianaReport.auto_patches.find((p) => p.debt_id === item.classified.item.id);
+                    const patch = dianaReport.auto_patches.find(
+                      (p) => p.debt_id === item.classified.item.id
+                    );
 
                     return (
                       <article
@@ -573,7 +593,9 @@ export default function TechnicalDebtPanel() {
                         </pre>
 
                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/60 pt-2 text-[11px] text-slate-400">
-                          <span>Esfuerzo est.: {item.effort_hours}h | ROI: {item.roi_ratio.toFixed(1)}x</span>
+                          <span>
+                            Esfuerzo est.: {item.effort_hours}h | ROI: {item.roi_ratio.toFixed(1)}x
+                          </span>
 
                           {patch && (
                             <button
@@ -604,7 +626,9 @@ export default function TechnicalDebtPanel() {
                   <ShieldCheck size={16} className="text-emerald-300" aria-hidden="true" />
                   Auditoría bajo demanda
                 </div>
-                <p className="mt-2 text-slate-400">El escaneo no comienza hasta que lo solicites.</p>
+                <p className="mt-2 text-slate-400">
+                  El escaneo no comienza hasta que lo solicites.
+                </p>
               </div>
             )}
 
@@ -672,7 +696,9 @@ export default function TechnicalDebtPanel() {
                                 ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
                                 : 'border-slate-700/80 bg-slate-800/60 text-slate-300 hover:border-slate-600 hover:bg-slate-700/80 hover:text-white'
                             }`}
-                            title={copiedId === finding.id ? '¡Copiado!' : 'Copiar detalle del error'}
+                            title={
+                              copiedId === finding.id ? '¡Copiado!' : 'Copiar detalle del error'
+                            }
                             aria-label="Copiar detalle del error al portapapeles"
                           >
                             {copiedId === finding.id ? (

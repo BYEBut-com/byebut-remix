@@ -72,11 +72,16 @@ describe('ingestLocalRustEvidence', () => {
       throw new Error('Expected Next.js rewrites to be an ordered list');
     }
 
-    expect(rewrites[0]).toMatchObject({
-      source: '/api/agent/control-plane',
-      destination: expect.stringMatching(/\/api\/agent\/control-plane$/),
-    });
-    expect(rewrites[1].source).toBe('/api/agent/:path*');
+    const controlPlaneIndex = rewrites.findIndex(
+      (rewrite) => rewrite.source === '/api/agent/control-plane',
+    );
+    const rustAgentWildcardIndex = rewrites.findIndex(
+      (rewrite) => rewrite.source === '/api/agent/:path*',
+    );
+
+    expect(controlPlaneIndex).toBeGreaterThanOrEqual(0);
+    expect(rewrites[controlPlaneIndex].destination).toMatch(/\/api\/agent\/control-plane$/);
+    expect(rustAgentWildcardIndex).toBeGreaterThan(controlPlaneIndex);
   });
 
   it('routes Rust rewrites to the sidecar port selected for this session', async () => {

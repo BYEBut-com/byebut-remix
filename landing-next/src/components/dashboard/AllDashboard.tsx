@@ -418,15 +418,14 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
               />
 
               <DevicesSection
-                // @ts-ignore - FamilyChild to Device mapping compatibility
-                devices={children.map((c: FamilyChild) => ({
+                devices={children.map((c: FamilyChild): Device => ({
                   id: c.id.toString(),
                   device_id: c.deviceId || '',
                   device_name: c.name || `${term.deviceLabel} sin nombre`,
                   device_type: c.device_type,
                   is_active: c.status === 'active',
-                  created_at: c.created_at,
-                  updated_at: c.updated_at,
+                  created_at: c.created_at || new Date().toISOString(),
+                  updated_at: c.updated_at || new Date().toISOString(),
                   last_seen_at: c.lastSeenAt || null,
                   enforcement_status: c.enforcementStatus || 'pending',
                   enforcement_enabled: false,

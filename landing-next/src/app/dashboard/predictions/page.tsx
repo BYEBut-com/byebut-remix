@@ -178,7 +178,10 @@ export default function PredictionsDashboardPage() {
       {/* ── Tab Content ────────────────────────────────────────────────── */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
-          <PredictionMetricsGrid metrics={globalMetrics?.accuracy_metrics} />
+          <PredictionMetricsGrid
+            metrics={globalMetrics?.accuracy_metrics}
+            hasSufficientData={globalMetrics?.has_sufficient_data}
+          />
 
           {thresholds && (
             <div className="bg-white rounded-2xl border border-slate-200 p-6">

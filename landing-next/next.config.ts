@@ -1,9 +1,19 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { BiccWebpackArtifactPlugin } from './src/lib/cache/bicc-webpack-artifact-plugin.mjs';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || '.next',
+
+  ...(process.env.BICC_CACHE_URL
+    ? {
+        cacheHandler: './src/lib/cache/bicc-cache-handler.mjs',
+        cacheMaxMemorySize: 0,
+      }
+    : {}),
+
   typescript: {
     ignoreBuildErrors: false,
   },
@@ -149,7 +159,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/api/agent/:path*',
-        destination: `${rustSidecarUrl}/api/agent/:path*`,
+        destination: `${backendUrl}/api/agent/:path*`,
       },
       {
         source: '/api/v1/auth/webauthn/:path*',
@@ -158,6 +168,10 @@ const nextConfig: NextConfig = {
       {
         source: '/api/v1/drp/:path*',
         destination: `${backendUrl}/api/v1/drp/:path*`,
+      },
+      {
+        source: '/api/v1/subagents/:path*',
+        destination: `${backendUrl}/api/v1/subagents/:path*`,
       },
       {
         source: '/api/v1/:path*',
@@ -188,6 +202,20 @@ const nextConfig: NextConfig = {
 
   // Webpack optimizations
   webpack: (config, { isServer }) => {
+    if (process.env.BICC_WEBPACK_CACHE_ENABLED === 'true') {
+      const baseUrl = process.env.BICC_CACHE_URL;
+      if (!baseUrl) {
+        throw new Error('BICC_CACHE_URL is required when BICC Webpack artifact storage is enabled');
+      }
+      config.plugins.push(
+        new BiccWebpackArtifactPlugin({
+          baseUrl,
+          token: process.env.BICC_CACHE_TOKEN,
+          compilerName: isServer ? 'server' : 'client',
+        }),
+      );
+    }
+
     // Fallback para dependencias opcionales de @coinbase/cdp-sdk
     if (!isServer) {
       config.resolve = {

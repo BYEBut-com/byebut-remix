@@ -52,108 +52,110 @@ export function useSmartHover(
   const hoverProviderRef = useRef<monaco.IDisposable | null>(null);
 
   // Fetch hover information from Rust subagent
-  const fetchHoverInfo = useCallback(async (
-    symbol: string,
-    line: number,
-    column: number
-  ): Promise<HoverInfo | null> => {
-    if (!isFeatureEnabled('SMART_HOVER_CONTEXT')) {
-      return null;
-    }
-
-    try {
-      const response = await fetch('/api/v1/subagents/execute', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          description: 'Get hover information for code symbol',
-          parameters: {
-            symbol,
-            line,
-            column,
-            file_path: filePath,
-            show_references: showReferences,
-            show_related_symbols: showRelatedSymbols,
-          },
-          required_capability: 'code_analysis',
-        }),
-      });
-
-      if (!response.ok) {
+  const fetchHoverInfo = useCallback(
+    async (symbol: string, line: number, column: number): Promise<HoverInfo | null> => {
+      if (!isFeatureEnabled('SMART_HOVER_CONTEXT')) {
         return null;
       }
 
-      const result = await response.json();
-      return result.success && result.result ? result.result : null;
-    } catch (error) {
-      console.error('Hover info error:', error);
-      return null;
-    }
-  }, [filePath, showReferences, showRelatedSymbols]);
+      try {
+        const response = await fetch('/api/v1/subagents/execute', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            description: 'Get hover information for code symbol',
+            parameters: {
+              symbol,
+              line,
+              column,
+              file_path: filePath,
+              show_references: showReferences,
+              show_related_symbols: showRelatedSymbols,
+            },
+            required_capability: 'code_analysis',
+          }),
+        });
+
+        if (!response.ok) {
+          return null;
+        }
+
+        const result = await response.json();
+        return result.success && result.result ? result.result : null;
+      } catch (error) {
+        console.error('Hover info error:', error);
+        return null;
+      }
+    },
+    [filePath, showReferences, showRelatedSymbols]
+  );
 
   // Format hover info for Monaco
-  const formatHoverContent = useCallback((info: HoverInfo): monaco.IMarkdownString[] => {
-    const contents: monaco.IMarkdownString[] = [];
+  const formatHoverContent = useCallback(
+    (info: HoverInfo): monaco.IMarkdownString[] => {
+      const contents: monaco.IMarkdownString[] = [];
 
-    // Symbol signature
-    if (info.signature) {
+      // Symbol signature
+      if (info.signature) {
+        contents.push({
+          value: `\`\`\`typescript\n${info.signature}\n\`\`\``,
+          isTrusted: true,
+          supportHtml: false,
+        });
+      }
+
+      // Type information
       contents.push({
-        value: `\`\`\`typescript\n${info.signature}\n\`\`\``,
+        value: `**Type:** \`${info.type}\``,
         isTrusted: true,
         supportHtml: false,
       });
-    }
 
-    // Type information
-    contents.push({
-      value: `**Type:** \`${info.type}\``,
-      isTrusted: true,
-      supportHtml: false,
-    });
+      // Documentation
+      if (info.documentation) {
+        contents.push({
+          value: `\n${info.documentation}`,
+          isTrusted: true,
+          supportHtml: false,
+        });
+      }
 
-    // Documentation
-    if (info.documentation) {
-      contents.push({
-        value: `\n${info.documentation}`,
-        isTrusted: true,
-        supportHtml: false,
-      });
-    }
+      // References count
+      if (showReferences && info.references !== undefined) {
+        contents.push({
+          value: `\n\n**References:** ${info.references}`,
+          isTrusted: true,
+          supportHtml: false,
+        });
+      }
 
-    // References count
-    if (showReferences && info.references !== undefined) {
-      contents.push({
-        value: `\n\n**References:** ${info.references}`,
-        isTrusted: true,
-        supportHtml: false,
-      });
-    }
+      // Related symbols
+      if (showRelatedSymbols && info.relatedSymbols && info.relatedSymbols.length > 0) {
+        const relatedList = info.relatedSymbols
+          .map((s) => `- \`${s.name}\` (${s.type}) at line ${s.line}`)
+          .join('\n');
+        contents.push({
+          value: `\n\n**Related Symbols:**\n${relatedList}`,
+          isTrusted: true,
+          supportHtml: false,
+        });
+      }
 
-    // Related symbols
-    if (showRelatedSymbols && info.relatedSymbols && info.relatedSymbols.length > 0) {
-      const relatedList = info.relatedSymbols
-        .map((s) => `- \`${s.name}\` (${s.type}) at line ${s.line}`)
-        .join('\n');
-      contents.push({
-        value: `\n\n**Related Symbols:**\n${relatedList}`,
-        isTrusted: true,
-        supportHtml: false,
-      });
-    }
+      // Definition location
+      if (info.definition) {
+        contents.push({
+          value: `\n\n**Defined at:** ${info.definition.file}:${info.definition.line}:${info.definition.column}`,
+          isTrusted: true,
+          supportHtml: false,
+        });
+      }
 
-    // Definition location
-    if (info.definition) {
-      contents.push({
-        value: `\n\n**Defined at:** ${info.definition.file}:${info.definition.line}:${info.definition.column}`,
-        isTrusted: true,
-        supportHtml: false,
-      });
-    }
-
-    return contents;
-  }, [showReferences, showRelatedSymbols]);
+      return contents;
+    },
+    [showReferences, showRelatedSymbols]
+  );
 
   // Setup hover provider
   useEffect(() => {
@@ -162,59 +164,61 @@ export function useSmartHover(
     }
 
     let disposed = false;
-    void import('monaco-editor').then((monaco) => {
-      if (disposed) return;
+    void import('monaco-editor')
+      .then((monaco) => {
+        if (disposed) return;
 
-      const model = editor.getModel();
-      if (!model) return;
+        const model = editor.getModel();
+        if (!model) return;
 
-      if (hoverProviderRef.current) {
-        hoverProviderRef.current.dispose();
-      }
-
-      hoverProviderRef.current = monaco.languages.registerHoverProvider(model.getLanguageId(), {
-        async provideHover(model, position, token) {
-          const word = model.getWordAtPosition(position);
-          if (!word) return null;
-
-          const symbol = word.word;
-          const line = position.lineNumber;
-          const column = position.column;
-
-          if (hoverTimeoutRef.current) {
-            clearTimeout(hoverTimeoutRef.current);
-          }
-
-          return new Promise((resolve) => {
-            hoverTimeoutRef.current = setTimeout(async () => {
-              if (token.isCancellationRequested) {
-                resolve(null);
-                return;
-              }
-
-              const hoverInfo = await fetchHoverInfo(symbol, line, column);
-              if (!hoverInfo) {
-                resolve(null);
-                return;
-              }
-
-              const contents = formatHoverContent(hoverInfo);
-              resolve({
-                range: new monaco.Range(
-                  position.lineNumber,
-                  word.startColumn,
-                  position.lineNumber,
-                  word.endColumn
-                ),
-                contents,
-              });
-            }, debounceMs);
-          });
+        if (hoverProviderRef.current) {
+          hoverProviderRef.current.dispose();
         }
+
+        hoverProviderRef.current = monaco.languages.registerHoverProvider(model.getLanguageId(), {
+          async provideHover(model, position, token) {
+            const word = model.getWordAtPosition(position);
+            if (!word) return null;
+
+            const symbol = word.word;
+            const line = position.lineNumber;
+            const column = position.column;
+
+            if (hoverTimeoutRef.current) {
+              clearTimeout(hoverTimeoutRef.current);
+            }
+
+            return new Promise((resolve) => {
+              hoverTimeoutRef.current = setTimeout(async () => {
+                if (token.isCancellationRequested) {
+                  resolve(null);
+                  return;
+                }
+
+                const hoverInfo = await fetchHoverInfo(symbol, line, column);
+                if (!hoverInfo) {
+                  resolve(null);
+                  return;
+                }
+
+                const contents = formatHoverContent(hoverInfo);
+                resolve({
+                  range: new monaco.Range(
+                    position.lineNumber,
+                    word.startColumn,
+                    position.lineNumber,
+                    word.endColumn
+                  ),
+                  contents,
+                });
+              }, debounceMs);
+            });
+          },
+        });
+      })
+      .catch((error: unknown) => {
+        console.error('Monaco hover provider initialization failed:', error);
       });
-    }).catch((error: unknown) => {
-      console.error('Monaco hover provider initialization failed:', error);
-    });
 
     return () => {
       disposed = true;
@@ -255,10 +259,7 @@ export function HoverPreview({ info, onClose }: HoverPreviewProps) {
     <div className="hover-preview-panel">
       <div className="hover-preview-header">
         <h3 className="text-sm font-bold text-slate-200">{info.symbol}</h3>
-        <button
-          onClick={onClose}
-          className="text-slate-400 hover:text-white"
-        >
+        <button onClick={onClose} className="text-slate-400 hover:text-white">
           ×
         </button>
       </div>
@@ -276,9 +277,7 @@ export function HoverPreview({ info, onClose }: HoverPreviewProps) {
         </div>
 
         {info.documentation && (
-          <div className="mb-2 text-xs text-slate-300">
-            {info.documentation}
-          </div>
+          <div className="mb-2 text-xs text-slate-300">{info.documentation}</div>
         )}
 
         {info.references !== undefined && (

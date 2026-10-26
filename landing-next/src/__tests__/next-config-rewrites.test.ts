@@ -61,4 +61,35 @@ describe('Next.js API rewrites', () => {
       destination: 'https://backend.example/api/v1/drp/:path*',
     });
   });
+
+  it('routes agent and subagent APIs through Express before the Rust catch-all', async () => {
+    vi.stubEnv('BACKEND_URL', 'https://backend.example');
+    vi.stubEnv('RUST_SIDECAR_URL', 'http://rust.example');
+
+    const rewrites = await nextConfig.rewrites?.();
+    const entries = Array.isArray(rewrites)
+      ? rewrites
+      : rewrites
+        ? [
+            ...(rewrites.beforeFiles ?? []),
+            ...(rewrites.afterFiles ?? []),
+            ...(rewrites.fallback ?? []),
+          ]
+        : [];
+    const catchAllIndex = entries.findIndex(({ source }) => source === '/api/v1/:path*');
+    const agentIndex = entries.findIndex(({ source }) => source === '/api/agent/:path*');
+    const subagentsIndex = entries.findIndex(({ source }) => source === '/api/v1/subagents/:path*');
+
+    expect(agentIndex).toBeGreaterThanOrEqual(0);
+    expect(subagentsIndex).toBeGreaterThanOrEqual(0);
+    expect(subagentsIndex).toBeLessThan(catchAllIndex);
+    expect(entries[agentIndex]).toEqual({
+      source: '/api/agent/:path*',
+      destination: 'https://backend.example/api/agent/:path*',
+    });
+    expect(entries[subagentsIndex]).toEqual({
+      source: '/api/v1/subagents/:path*',
+      destination: 'https://backend.example/api/v1/subagents/:path*',
+    });
+  });
 });

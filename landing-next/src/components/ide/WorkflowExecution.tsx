@@ -86,12 +86,8 @@ export function WorkflowExecution() {
     }
   }, [analyticsEnabled]);
 
-  const workflows = useMemo(
-    () => [...PREDEFINED_WORKFLOWS, ...customWorkflows],
-    [customWorkflows]
-  );
-  const selectedWorkflow =
-    workflows.find((workflow) => workflow.id === selectedWorkflowId) ?? null;
+  const workflows = useMemo(() => [...PREDEFINED_WORKFLOWS, ...customWorkflows], [customWorkflows]);
+  const selectedWorkflow = workflows.find((workflow) => workflow.id === selectedWorkflowId) ?? null;
 
   const saveCustomWorkflow = () => {
     const name = workflowName.trim();
@@ -202,9 +198,7 @@ export function WorkflowExecution() {
   return (
     <section className="space-y-3" aria-label="Workflows del IDE">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Workflows
-        </h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">Workflows</h2>
         {builderEnabled && (
           <button
             type="button"
@@ -225,7 +219,10 @@ export function WorkflowExecution() {
       </p>
 
       {storageError && (
-        <p role="alert" className="rounded border border-amber-700/50 bg-amber-950/30 p-2 text-[10px] text-amber-200">
+        <p
+          role="alert"
+          className="rounded border border-amber-700/50 bg-amber-950/30 p-2 text-[10px] text-amber-200"
+        >
           No se pudo guardar o leer el estado local: {storageError}
         </p>
       )}
@@ -307,13 +304,16 @@ export function WorkflowExecution() {
                 : !executionUiEnabled
                   ? 'Ejecución de workflows deshabilitada'
                   : workflowAgentEnabled
-                  ? 'Solicitar sugerencias generales'
-                  : 'Integración con WorkflowAgent deshabilitada'}
+                    ? 'Solicitar sugerencias generales'
+                    : 'Integración con WorkflowAgent deshabilitada'}
             </button>
           </div>
 
           {runError && (
-            <p role="alert" className="rounded border border-red-700/50 bg-red-950/30 p-2 text-xs text-red-300">
+            <p
+              role="alert"
+              className="rounded border border-red-700/50 bg-red-950/30 p-2 text-xs text-red-300"
+            >
               {runError}
             </p>
           )}

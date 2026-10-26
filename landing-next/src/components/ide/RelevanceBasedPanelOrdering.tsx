@@ -163,13 +163,19 @@ export function useRelevanceBasedOrdering(
 
   // Stable refs — prevent object identity churn from triggering useEffect on every render
   const contextRef = useRef(context);
-  useEffect(() => { contextRef.current = context; });
+  useEffect(() => {
+    contextRef.current = context;
+  });
 
   const panelsRef = useRef(panels);
-  useEffect(() => { panelsRef.current = panels; });
+  useEffect(() => {
+    panelsRef.current = panels;
+  });
 
   const usageHistoryRef = useRef(usageHistory);
-  useEffect(() => { usageHistoryRef.current = usageHistory; });
+  useEffect(() => {
+    usageHistoryRef.current = usageHistory;
+  });
 
   // Load usage history from localStorage
   useEffect(() => {
@@ -199,86 +205,89 @@ export function useRelevanceBasedOrdering(
   }, []);
 
   // Record panel usage
-  const recordPanelUsage = useCallback((panelId: string) => {
-    const now = Date.now();
-    const history = new Map(usageHistory);
-    history.set(panelId, now);
-    setUsageHistory(history);
-    saveUsageHistory(history);
-  }, [usageHistory, saveUsageHistory]);
+  const recordPanelUsage = useCallback(
+    (panelId: string) => {
+      const now = Date.now();
+      const history = new Map(usageHistory);
+      history.set(panelId, now);
+      setUsageHistory(history);
+      saveUsageHistory(history);
+    },
+    [usageHistory, saveUsageHistory]
+  );
 
   // Calculate relevance score for a panel
-  const calculatePanelScore = useCallback((
-    panel: PanelMetadata,
-    ctx: PanelContext
-  ): PanelScore => {
-    let contextMatch = 0;
-    let usageFrequency = 0;
-    let timeDecay = 1;
-    let taskRelevance = 0;
+  const calculatePanelScore = useCallback(
+    (panel: PanelMetadata, ctx: PanelContext): PanelScore => {
+      let contextMatch = 0;
+      let usageFrequency = 0;
+      let timeDecay = 1;
+      let taskRelevance = 0;
 
-    // Context match: language relevance
-    if (ctx.currentLanguage && panel.relevantLanguages.includes(ctx.currentLanguage)) {
-      contextMatch += 0.4;
-    }
+      // Context match: language relevance
+      if (ctx.currentLanguage && panel.relevantLanguages.includes(ctx.currentLanguage)) {
+        contextMatch += 0.4;
+      }
 
-    // Context match: task type relevance
-    if (ctx.taskType && panel.relevantTaskTypes.includes(ctx.taskType)) {
-      contextMatch += 0.3;
-    }
+      // Context match: task type relevance
+      if (ctx.taskType && panel.relevantTaskTypes.includes(ctx.taskType)) {
+        contextMatch += 0.3;
+      }
 
-    // Context match: file patterns
-    if (ctx.currentFile && panel.relevanceSignals.filePatterns) {
-      const matchesPattern = panel.relevanceSignals.filePatterns.some(pattern => {
-        const regex = new RegExp(pattern.replace('*', '.*'));
-        return regex.test(ctx.currentFile!);
-      });
-      if (matchesPattern) contextMatch += 0.2;
-    }
+      // Context match: file patterns
+      if (ctx.currentFile && panel.relevanceSignals.filePatterns) {
+        const matchesPattern = panel.relevanceSignals.filePatterns.some((pattern) => {
+          const regex = new RegExp(pattern.replace('*', '.*'));
+          return regex.test(ctx.currentFile!);
+        });
+        if (matchesPattern) contextMatch += 0.2;
+      }
 
-    // Context match: error patterns
-    if (ctx.recentErrors && panel.relevanceSignals.errorPatterns) {
-      const matchesError = ctx.recentErrors.some(error =>
-        panel.relevanceSignals.errorPatterns!.some(pattern =>
-          error.toLowerCase().includes(pattern.toLowerCase())
-        )
-      );
-      if (matchesError) contextMatch += 0.3;
-    }
+      // Context match: error patterns
+      if (ctx.recentErrors && panel.relevanceSignals.errorPatterns) {
+        const matchesError = ctx.recentErrors.some((error) =>
+          panel.relevanceSignals.errorPatterns!.some((pattern) =>
+            error.toLowerCase().includes(pattern.toLowerCase())
+          )
+        );
+        if (matchesError) contextMatch += 0.3;
+      }
 
-    // Usage frequency: recent access
-    const lastAccess = usageHistoryRef.current.get(panel.id);
-    if (lastAccess) {
-      const hoursSinceAccess = (Date.now() - lastAccess) / (1000 * 60 * 60);
-      usageFrequency = Math.max(0, 1 - hoursSinceAccess / timeDecayHours);
-    }
+      // Usage frequency: recent access
+      const lastAccess = usageHistoryRef.current.get(panel.id);
+      if (lastAccess) {
+        const hoursSinceAccess = (Date.now() - lastAccess) / (1000 * 60 * 60);
+        usageFrequency = Math.max(0, 1 - hoursSinceAccess / timeDecayHours);
+      }
 
-    // Time decay: prefer recently used panels
-    timeDecay = usageFrequency;
+      // Time decay: prefer recently used panels
+      timeDecay = usageFrequency;
 
-    // Task relevance: match task type
-    if (ctx.taskType && panel.relevantTaskTypes.includes(ctx.taskType)) {
-      taskRelevance = 1;
-    }
+      // Task relevance: match task type
+      if (ctx.taskType && panel.relevantTaskTypes.includes(ctx.taskType)) {
+        taskRelevance = 1;
+      }
 
-    // Combine factors
-    const combinedScore =
-      (panel.basePriority / 100) * 0.3 +
-      contextMatch * contextWeight +
-      usageFrequency * usageWeight +
-      taskRelevance * 0.2;
+      // Combine factors
+      const combinedScore =
+        (panel.basePriority / 100) * 0.3 +
+        contextMatch * contextWeight +
+        usageFrequency * usageWeight +
+        taskRelevance * 0.2;
 
-    return {
-      panelId: panel.id,
-      score: combinedScore,
-      factors: {
-        contextMatch,
-        usageFrequency,
-        timeDecay,
-        taskRelevance,
-      },
-    };
-  }, [timeDecayHours, usageWeight, contextWeight]); // usageHistory accessed via ref — stable
+      return {
+        panelId: panel.id,
+        score: combinedScore,
+        factors: {
+          contextMatch,
+          usageFrequency,
+          timeDecay,
+          taskRelevance,
+        },
+      };
+    },
+    [timeDecayHours, usageWeight, contextWeight]
+  ); // usageHistory accessed via ref — stable
 
   // Calculate scores for all panels
   useEffect(() => {
@@ -290,13 +299,13 @@ export function useRelevanceBasedOrdering(
     const currentContext = contextRef.current;
     const currentPanels = panelsRef.current;
 
-    const scores = currentPanels.map(panel => calculatePanelScore(panel, currentContext));
+    const scores = currentPanels.map((panel) => calculatePanelScore(panel, currentContext));
     setPanelScores(scores);
 
     // Sort panels by score
     const sorted = [...currentPanels].sort((a, b) => {
-      const scoreA = scores.find(s => s.panelId === a.id)?.score ?? 0;
-      const scoreB = scores.find(s => s.panelId === b.id)?.score ?? 0;
+      const scoreA = scores.find((s) => s.panelId === a.id)?.score ?? 0;
+      const scoreB = scores.find((s) => s.panelId === b.id)?.score ?? 0;
       return scoreB - scoreA;
     });
 
@@ -328,20 +337,15 @@ export function PanelOrderControls({
   return (
     <div className="panel-order-controls">
       <div className="flex items-center justify-between px-3 py-2 border-b border-slate-700">
-        <span className="text-xs text-slate-400">
-          Panel Order (Relevance-Based)
-        </span>
-        <button
-          onClick={onResetOrder}
-          className="text-xs text-slate-400 hover:text-white"
-        >
+        <span className="text-xs text-slate-400">Panel Order (Relevance-Based)</span>
+        <button onClick={onResetOrder} className="text-xs text-slate-400 hover:text-white">
           Reset
         </button>
       </div>
 
       <div className="max-h-64 overflow-y-auto">
         {panels.map((panel, index) => {
-          const score = scores.find(s => s.panelId === panel.id);
+          const score = scores.find((s) => s.panelId === panel.id);
           return (
             <div
               key={panel.id}

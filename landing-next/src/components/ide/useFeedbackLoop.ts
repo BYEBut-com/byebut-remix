@@ -13,7 +13,13 @@ import { isFeatureEnabled } from '@/lib/featureFlags';
 export interface FeedbackItem {
   id: string;
   timestamp: number;
-  type: 'suggestion_accepted' | 'suggestion_rejected' | 'prediction_correct' | 'prediction_incorrect' | 'helpful' | 'not_helpful';
+  type:
+    | 'suggestion_accepted'
+    | 'suggestion_rejected'
+    | 'prediction_correct'
+    | 'prediction_incorrect'
+    | 'helpful'
+    | 'not_helpful';
   context: {
     feature: string;
     file?: string;
@@ -31,11 +37,14 @@ export interface FeedbackStats {
   rejected: number;
   accuracy: number;
   helpfulness: number;
-  byFeature: Record<string, {
-    total: number;
-    accuracy: number;
-    helpfulness: number;
-  }>;
+  byFeature: Record<
+    string,
+    {
+      total: number;
+      accuracy: number;
+      helpfulness: number;
+    }
+  >;
 }
 
 export function calculateFeedbackStats(history: FeedbackItem[]): FeedbackStats {
@@ -67,39 +76,26 @@ export function calculateFeedbackStats(history: FeedbackItem[]): FeedbackStats {
     if (item.type === 'prediction_correct') {
       predictionCounts.correct++;
       featureStats.accuracy++;
-      predictionCountByFeature.set(
-        feature,
-        (predictionCountByFeature.get(feature) ?? 0) + 1
-      );
+      predictionCountByFeature.set(feature, (predictionCountByFeature.get(feature) ?? 0) + 1);
     } else if (item.type === 'prediction_incorrect') {
       predictionCounts.incorrect++;
-      predictionCountByFeature.set(
-        feature,
-        (predictionCountByFeature.get(feature) ?? 0) + 1
-      );
+      predictionCountByFeature.set(feature, (predictionCountByFeature.get(feature) ?? 0) + 1);
     }
 
     if (item.type === 'helpful') {
       helpfulnessCounts.helpful++;
       featureStats.helpfulness++;
-      helpfulnessCountByFeature.set(
-        feature,
-        (helpfulnessCountByFeature.get(feature) ?? 0) + 1
-      );
+      helpfulnessCountByFeature.set(feature, (helpfulnessCountByFeature.get(feature) ?? 0) + 1);
     } else if (item.type === 'not_helpful') {
       helpfulnessCounts.notHelpful++;
       featureStats.helpfulness--;
-      helpfulnessCountByFeature.set(
-        feature,
-        (helpfulnessCountByFeature.get(feature) ?? 0) + 1
-      );
+      helpfulnessCountByFeature.set(feature, (helpfulnessCountByFeature.get(feature) ?? 0) + 1);
     }
   });
 
   const predictionTotal = predictionCounts.correct + predictionCounts.incorrect;
   const helpfulnessTotal = helpfulnessCounts.helpful + helpfulnessCounts.notHelpful;
-  stats.accuracy =
-    predictionTotal > 0 ? predictionCounts.correct / predictionTotal : 0;
+  stats.accuracy = predictionTotal > 0 ? predictionCounts.correct / predictionTotal : 0;
   stats.helpfulness =
     helpfulnessTotal > 0
       ? (helpfulnessCounts.helpful - helpfulnessCounts.notHelpful) / helpfulnessTotal
@@ -109,12 +105,9 @@ export function calculateFeedbackStats(history: FeedbackItem[]): FeedbackStats {
     const featurePredictions = predictionCountByFeature.get(feature) ?? 0;
     const featureHelpfulnessVotes = helpfulnessCountByFeature.get(feature) ?? 0;
 
-    featureStats.accuracy =
-      featurePredictions > 0 ? featureStats.accuracy / featurePredictions : 0;
+    featureStats.accuracy = featurePredictions > 0 ? featureStats.accuracy / featurePredictions : 0;
     featureStats.helpfulness =
-      featureHelpfulnessVotes > 0
-        ? featureStats.helpfulness / featureHelpfulnessVotes
-        : 0;
+      featureHelpfulnessVotes > 0 ? featureStats.helpfulness / featureHelpfulnessVotes : 0;
   });
 
   return stats;
@@ -169,112 +162,141 @@ export function useFeedbackLoop(
   }, [persistenceKey]);
 
   // Save feedback history to localStorage
-  const saveFeedbackHistory = useCallback((history: FeedbackItem[]) => {
-    if (typeof window === 'undefined') return;
+  const saveFeedbackHistory = useCallback(
+    (history: FeedbackItem[]) => {
+      if (typeof window === 'undefined') return;
 
-    try {
-      localStorage.setItem(persistenceKey, JSON.stringify(history));
-    } catch (error) {
-      console.error('Failed to save feedback history:', error);
-    }
-  }, [persistenceKey]);
+      try {
+        localStorage.setItem(persistenceKey, JSON.stringify(history));
+      } catch (error) {
+        console.error('Failed to save feedback history:', error);
+      }
+    },
+    [persistenceKey]
+  );
 
   const calculateStats = useCallback((history: FeedbackItem[]) => {
     setStats(calculateFeedbackStats(history));
   }, []);
 
   // Submit feedback to Rust subagent
-  const submitFeedback = useCallback(async (feedback: Omit<FeedbackItem, 'id' | 'timestamp'>): Promise<boolean> => {
-    if (!isFeatureEnabled('FEEDBACK_LOOP')) {
-      return false;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      const response = await fetch('/api/v1/subagents/execute', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          description: 'Submit user feedback for learning',
-          parameters: {
-            feedback: {
-              ...feedback,
-              timestamp: Date.now(),
-            },
-          },
-          required_capability: 'feedback_collection',
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Feedback submission failed: ${response.statusText}`);
+  const submitFeedback = useCallback(
+    async (feedback: Omit<FeedbackItem, 'id' | 'timestamp'>): Promise<boolean> => {
+      if (!isFeatureEnabled('FEEDBACK_LOOP')) {
+        return false;
       }
 
-      const result = await response.json();
-      return result.success;
-    } catch (error) {
-      console.error('Feedback submission error:', error);
-      return false;
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, []);
+      setIsSubmitting(true);
+
+      try {
+        const response = await fetch('/api/v1/subagents/execute', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            description: 'Submit user feedback for learning',
+            parameters: {
+              feedback: {
+                ...feedback,
+                timestamp: Date.now(),
+              },
+            },
+            required_capability: 'feedback_collection',
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`Feedback submission failed: ${response.statusText}`);
+        }
+
+        const result = await response.json();
+        return result.success;
+      } catch (error) {
+        console.error('Feedback submission error:', error);
+        return false;
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    []
+  );
 
   // Record feedback
-  const recordFeedback = useCallback((
-    type: FeedbackItem['type'],
-    context: FeedbackItem['context'],
-    userComment?: string
-  ) => {
-    if (!enabled) return;
+  const recordFeedback = useCallback(
+    (type: FeedbackItem['type'], context: FeedbackItem['context'], userComment?: string) => {
+      if (!enabled) return;
 
-    const feedback: FeedbackItem = {
-      id: `feedback-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      timestamp: Date.now(),
-      type,
-      context: {
-        ...context,
-        feature: context.feature || 'unknown',
-      },
-      userComment,
-      severity: type.includes('accepted') || type.includes('correct') || type === 'helpful' ? 'positive' :
-                type.includes('rejected') || type.includes('incorrect') || type === 'not_helpful' ? 'negative' : 'neutral',
-    };
+      const feedback: FeedbackItem = {
+        id: `feedback-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        timestamp: Date.now(),
+        type,
+        context: {
+          ...context,
+          feature: context.feature || 'unknown',
+        },
+        userComment,
+        severity:
+          type.includes('accepted') || type.includes('correct') || type === 'helpful'
+            ? 'positive'
+            : type.includes('rejected') || type.includes('incorrect') || type === 'not_helpful'
+              ? 'negative'
+              : 'neutral',
+      };
 
-    // Add to local history
-    const newHistory = [...feedbackHistory, feedback];
-    setFeedbackHistory(newHistory);
-    saveFeedbackHistory(newHistory);
-    calculateStats(newHistory);
+      // Add to local history
+      const newHistory = [...feedbackHistory, feedback];
+      setFeedbackHistory(newHistory);
+      saveFeedbackHistory(newHistory);
+      calculateStats(newHistory);
 
-    // Submit to subagent if auto-submit is enabled
-    if (autoSubmit) {
-      submitFeedback(feedback);
-    }
+      // Submit to subagent if auto-submit is enabled
+      if (autoSubmit) {
+        submitFeedback(feedback);
+      }
 
-    // Notify callback
-    onFeedback?.(feedback);
-  }, [enabled, autoSubmit, feedbackHistory, saveFeedbackHistory, calculateStats, submitFeedback, onFeedback]);
+      // Notify callback
+      onFeedback?.(feedback);
+    },
+    [
+      enabled,
+      autoSubmit,
+      feedbackHistory,
+      saveFeedbackHistory,
+      calculateStats,
+      submitFeedback,
+      onFeedback,
+    ]
+  );
 
   // Quick feedback helpers
-  const acceptSuggestion = useCallback((context: FeedbackItem['context'], comment?: string) => {
-    recordFeedback('suggestion_accepted', context, comment);
-  }, [recordFeedback]);
+  const acceptSuggestion = useCallback(
+    (context: FeedbackItem['context'], comment?: string) => {
+      recordFeedback('suggestion_accepted', context, comment);
+    },
+    [recordFeedback]
+  );
 
-  const rejectSuggestion = useCallback((context: FeedbackItem['context'], comment?: string) => {
-    recordFeedback('suggestion_rejected', context, comment);
-  }, [recordFeedback]);
+  const rejectSuggestion = useCallback(
+    (context: FeedbackItem['context'], comment?: string) => {
+      recordFeedback('suggestion_rejected', context, comment);
+    },
+    [recordFeedback]
+  );
 
-  const markAsHelpful = useCallback((context: FeedbackItem['context'], comment?: string) => {
-    recordFeedback('helpful', context, comment);
-  }, [recordFeedback]);
+  const markAsHelpful = useCallback(
+    (context: FeedbackItem['context'], comment?: string) => {
+      recordFeedback('helpful', context, comment);
+    },
+    [recordFeedback]
+  );
 
-  const markAsNotHelpful = useCallback((context: FeedbackItem['context'], comment?: string) => {
-    recordFeedback('not_helpful', context, comment);
-  }, [recordFeedback]);
+  const markAsNotHelpful = useCallback(
+    (context: FeedbackItem['context'], comment?: string) => {
+      recordFeedback('not_helpful', context, comment);
+    },
+    [recordFeedback]
+  );
 
   // Clear feedback history
   const clearHistory = useCallback(() => {
@@ -291,13 +313,18 @@ export function useFeedbackLoop(
   }, [saveFeedbackHistory]);
 
   // Get feedback for a specific feature
-  const getFeatureFeedback = useCallback((feature: string) => {
-    return stats.byFeature[feature] || {
-      total: 0,
-      accuracy: 0,
-      helpfulness: 0,
-    };
-  }, [stats]);
+  const getFeatureFeedback = useCallback(
+    (feature: string) => {
+      return (
+        stats.byFeature[feature] || {
+          total: 0,
+          accuracy: 0,
+          helpfulness: 0,
+        }
+      );
+    },
+    [stats]
+  );
 
   return {
     feedbackHistory,

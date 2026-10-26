@@ -12,37 +12,42 @@ interface PredictionAccuracyMetrics {
 
 interface PredictionMetricsGridProps {
   metrics?: PredictionAccuracyMetrics;
+  hasSufficientData?: boolean;
 }
 
-export default function PredictionMetricsGrid({ metrics }: PredictionMetricsGridProps) {
+export default function PredictionMetricsGrid({ metrics, hasSufficientData = true }: PredictionMetricsGridProps) {
   const metricsData = [
     {
       label: 'Accuracy General',
-      value: metrics?.prediction_accuracy_pct ?? 0,
+      value: metrics?.prediction_accuracy_pct ?? null,
       icon: <Target className="w-5 h-5" />,
       color: 'blue',
-      format: (v: number) => `${v.toFixed(1)}%`,
+      format: (v: number | null) =>
+        hasSufficientData && v !== null ? `${v.toFixed(1)}%` : '⚠ Datos insuficientes (< 5 muestras)',
     },
     {
       label: 'Accuracy Costos',
-      value: metrics?.cost_estimate_accuracy_pct ?? 0,
+      value: metrics?.cost_estimate_accuracy_pct ?? null,
       icon: <DollarSign className="w-5 h-5" />,
       color: 'emerald',
-      format: (v: number) => `${v.toFixed(1)}%`,
+      format: (v: number | null) =>
+        hasSufficientData && v !== null ? `${v.toFixed(1)}%` : '⚠ Datos insuficientes (< 5 muestras)',
     },
     {
       label: 'Accuracy Tiempo',
-      value: metrics?.time_estimate_accuracy_pct ?? 0,
+      value: metrics?.time_estimate_accuracy_pct ?? null,
       icon: <Clock className="w-5 h-5" />,
       color: 'amber',
-      format: (v: number) => `${v.toFixed(1)}%`,
+      format: (v: number | null) =>
+        hasSufficientData && v !== null ? `${v.toFixed(1)}%` : '⚠ Datos insuficientes (< 5 muestras)',
     },
     {
       label: 'Accuracy Impacto',
-      value: metrics?.impact_estimate_accuracy_pct ?? 0,
+      value: metrics?.impact_estimate_accuracy_pct ?? null,
       icon: <TrendingUp className="w-5 h-5" />,
       color: 'purple',
-      format: (v: number) => `${v.toFixed(1)}%`,
+      format: (v: number | null) =>
+        hasSufficientData && v !== null ? `${v.toFixed(1)}%` : '⚠ Datos insuficientes (< 5 muestras)',
     },
   ];
 

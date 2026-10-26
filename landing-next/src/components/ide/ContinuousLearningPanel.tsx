@@ -123,7 +123,10 @@ export default function ContinuousLearningPanel() {
       </ul>
 
       {error && (
-        <p role="alert" className="rounded border border-red-700/50 bg-red-950/30 p-2 text-[10px] text-red-300">
+        <p
+          role="alert"
+          className="rounded border border-red-700/50 bg-red-950/30 p-2 text-[10px] text-red-300"
+        >
           No se pudieron cargar métricas de aprendizaje: {error}
         </p>
       )}
@@ -156,7 +159,8 @@ export default function ContinuousLearningPanel() {
             <Metric
               label="Precisión de predicción"
               value={
-                snapshot.hasSufficientData && snapshot.accuracyMetrics.prediction_accuracy_pct !== null
+                snapshot.hasSufficientData &&
+                snapshot.accuracyMetrics.prediction_accuracy_pct !== null
                   ? `${snapshot.accuracyMetrics.prediction_accuracy_pct.toFixed(1)}%`
                   : '⚠ Datos insuficientes (< 5 muestras)'
               }
@@ -164,7 +168,8 @@ export default function ContinuousLearningPanel() {
             <Metric
               label="Precisión de costo"
               value={
-                snapshot.hasSufficientData && snapshot.accuracyMetrics.cost_estimate_accuracy_pct !== null
+                snapshot.hasSufficientData &&
+                snapshot.accuracyMetrics.cost_estimate_accuracy_pct !== null
                   ? `${snapshot.accuracyMetrics.cost_estimate_accuracy_pct.toFixed(1)}%`
                   : '⚠ Datos insuficientes (< 5 muestras)'
               }
@@ -172,7 +177,8 @@ export default function ContinuousLearningPanel() {
             <Metric
               label="Precisión de tiempo"
               value={
-                snapshot.hasSufficientData && snapshot.accuracyMetrics.time_estimate_accuracy_pct !== null
+                snapshot.hasSufficientData &&
+                snapshot.accuracyMetrics.time_estimate_accuracy_pct !== null
                   ? `${snapshot.accuracyMetrics.time_estimate_accuracy_pct.toFixed(1)}%`
                   : '⚠ Datos insuficientes (< 5 muestras)'
               }
@@ -180,7 +186,8 @@ export default function ContinuousLearningPanel() {
             <Metric
               label="Precisión de impacto"
               value={
-                snapshot.hasSufficientData && snapshot.accuracyMetrics.impact_estimate_accuracy_pct !== null
+                snapshot.hasSufficientData &&
+                snapshot.accuracyMetrics.impact_estimate_accuracy_pct !== null
                   ? `${snapshot.accuracyMetrics.impact_estimate_accuracy_pct.toFixed(1)}%`
                   : '⚠ Datos insuficientes (< 5 muestras)'
               }

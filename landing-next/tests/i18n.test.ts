@@ -63,6 +63,36 @@ const messages = {
       title: 'Centro de Privacidad',
     },
   },
+  'es-UY': {
+    common: {
+      appName: 'ByeBut',
+      login: 'Iniciar Sesión',
+      logout: 'Cerrar Sesión',
+      register: 'Registrarse',
+      settings: 'Configuración',
+      help: 'Ayuda',
+      language: 'Idioma',
+    },
+    auth: {
+      email: 'Email',
+      password: 'Contraseña',
+      rememberMe: 'Recuérdame',
+      forgotPassword: '¿Olvidaste tu contraseña?',
+      noAccount: '¿No tienes una cuenta?',
+      haveAccount: '¿Ya tienes una cuenta?',
+    },
+    dashboard: {
+      title: 'Dashboard',
+      welcome: 'Bienvenido',
+      devices: 'Dispositivos',
+      screenTime: 'Tiempo de Pantalla',
+      carbonSaved: 'Carbono Ahorrado',
+      ecoPoints: 'Puntos Eco',
+    },
+    privacy: {
+      title: 'Centro de Privacidad',
+    },
+  },
   pt: {
     common: {
       appName: 'ByeBut',
@@ -100,12 +130,13 @@ describe('i18n Configuration', () => {
     it('should have all required locales', () => {
       expect(locales).toContain('en');
       expect(locales).toContain('es');
+      expect(locales).toContain('es-UY');
       expect(locales).toContain('pt');
-      expect(locales).toHaveLength(3);
+      expect(locales).toHaveLength(4);
     });
 
     it('should have a valid default locale', () => {
-      expect(defaultLocale).toBe('es');
+      expect(defaultLocale).toBe('es-UY');
       expect(locales).toContain(defaultLocale);
     });
   });
@@ -225,6 +256,13 @@ describe('i18n Configuration', () => {
       expect(es.common.appName).toBe('ByeBut');
       expect(es.auth.email).toBe('Email');
       expect(es.dashboard.title).toBe('Dashboard');
+    });
+
+    it('Spanish (Uruguay) locale should be complete', () => {
+      const es_uy = messages['es-UY'];
+      expect(es_uy.common.appName).toBe('ByeBut');
+      expect(es_uy.auth.email).toBe('Email');
+      expect(es_uy.dashboard.title).toBe('Dashboard');
     });
 
     it('Portuguese locale should be complete', () => {

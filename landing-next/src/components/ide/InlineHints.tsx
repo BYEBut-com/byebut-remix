@@ -31,9 +31,12 @@ export function InlineHints({ hints, visible = true, onHintClick }: InlineHintsP
     return null;
   }
 
-  const toggleHint = useCallback((hintId: string) => {
-    setExpandedHint(expandedHint === hintId ? null : hintId);
-  }, [expandedHint]);
+  const toggleHint = useCallback(
+    (hintId: string) => {
+      setExpandedHint(expandedHint === hintId ? null : hintId);
+    },
+    [expandedHint]
+  );
 
   const getHintIcon = (kind: InlineHint['kind']) => {
     switch (kind) {
@@ -74,9 +77,7 @@ export function InlineHints({ hints, visible = true, onHintClick }: InlineHintsP
         return (
           <div
             key={hintId}
-            className={`inline-hint ${getHintColor(hint.kind)} ${
-              isExpanded ? 'expanded' : ''
-            }`}
+            className={`inline-hint ${getHintColor(hint.kind)} ${isExpanded ? 'expanded' : ''}`}
             onClick={() => {
               toggleHint(hintId);
               onHintClick?.(hint);

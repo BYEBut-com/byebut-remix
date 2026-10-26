@@ -10,6 +10,7 @@ dotenv.config({ path: path.resolve(__dirname, '.env.test') });
 import '@testing-library/jest-dom';
 import { expect, afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import React from 'react';
 
 // Cleanup after each test
 afterEach(() => {
@@ -33,10 +34,8 @@ vi.mock('next/navigation', () => ({
 
 // Mock Next.js Image
 vi.mock('next/image', () => ({
-  default: (props: any) => {
-    const { src, alt, ...rest } = props;
-    return { type: 'img', props: { src, alt, ...rest } };
-  },
+  default: ({ src, alt, ...rest }: any) =>
+    React.createElement('img', { src, alt, ...rest }),
 }));
 
 // Mock Supabase client for frontend

@@ -80,10 +80,14 @@ export function usePatternDetection(
 
   // Keep stable refs to avoid re-creating callbacks when context/callbacks change
   const contextRef = useRef(context);
-  useEffect(() => { contextRef.current = context; });
+  useEffect(() => {
+    contextRef.current = context;
+  });
 
   const onPatternDetectedRef = useRef(onPatternDetected);
-  useEffect(() => { onPatternDetectedRef.current = onPatternDetected; });
+  useEffect(() => {
+    onPatternDetectedRef.current = onPatternDetected;
+  });
 
   // Fetch pattern analysis from Rust subagent — never throws; degrades gracefully
   const fetchPatternAnalysis = useCallback(async (): Promise<PatternAnalysis> => {
@@ -178,10 +182,13 @@ export function usePatternDetection(
 
     // Detect behavior patterns
     if (ctx.recentActions) {
-      const actionCounts = ctx.recentActions.reduce((acc, action) => {
-        acc[action] = (acc[action] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>);
+      const actionCounts = ctx.recentActions.reduce(
+        (acc, action) => {
+          acc[action] = (acc[action] || 0) + 1;
+          return acc;
+        },
+        {} as Record<string, number>
+      );
 
       Object.entries(actionCounts).forEach(([action, count]) => {
         if (count > 10) {
@@ -233,8 +240,12 @@ export function usePatternDetection(
   // Stable refs to analysis functions so analyzePatterns doesn't recreate on every render
   const fetchPatternAnalysisRef = useRef(fetchPatternAnalysis);
   const detectPatternsLocallyRef = useRef(detectPatternsLocally);
-  useEffect(() => { fetchPatternAnalysisRef.current = fetchPatternAnalysis; });
-  useEffect(() => { detectPatternsLocallyRef.current = detectPatternsLocally; });
+  useEffect(() => {
+    fetchPatternAnalysisRef.current = fetchPatternAnalysis;
+  });
+  useEffect(() => {
+    detectPatternsLocallyRef.current = detectPatternsLocally;
+  });
 
   // Analyze patterns
   const analyzePatterns = useCallback(async () => {
@@ -258,8 +269,20 @@ export function usePatternDetection(
           patterns,
           summary: {
             total: patterns.length,
-            byType: patterns.reduce((acc, p) => { acc[p.type] = (acc[p.type] || 0) + 1; return acc; }, {} as Record<string, number>),
-            bySeverity: patterns.reduce((acc, p) => { acc[p.severity] = (acc[p.severity] || 0) + 1; return acc; }, {} as Record<string, number>),
+            byType: patterns.reduce(
+              (acc, p) => {
+                acc[p.type] = (acc[p.type] || 0) + 1;
+                return acc;
+              },
+              {} as Record<string, number>
+            ),
+            bySeverity: patterns.reduce(
+              (acc, p) => {
+                acc[p.severity] = (acc[p.severity] || 0) + 1;
+                return acc;
+              },
+              {} as Record<string, number>
+            ),
           },
           trends: { improving: [], worsening: [], stable: [] },
         };
@@ -269,7 +292,7 @@ export function usePatternDetection(
       setLastAnalysis(Date.now());
 
       // Notify callback via ref to avoid dep on potentially unstable function
-      newAnalysis.patterns.forEach(pattern => {
+      newAnalysis.patterns.forEach((pattern) => {
         onPatternDetectedRef.current?.(pattern);
       });
     } catch (error) {
@@ -298,44 +321,46 @@ export function usePatternDetection(
     };
   }, [enabled, analysisIntervalMs, analyzePatterns]);
 
-
   // Apply auto-fix for a pattern
-  const applyAutoFix = useCallback(async (patternId: string): Promise<boolean> => {
-    if (!autoFix) return false;
+  const applyAutoFix = useCallback(
+    async (patternId: string): Promise<boolean> => {
+      if (!autoFix) return false;
 
-    try {
-      const response = await fetch('/api/v1/subagents/execute', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          description: 'Apply auto-fix for detected pattern',
-          parameters: {
-            pattern_id: patternId,
-            context: contextRef.current,
+      try {
+        const response = await fetch('/api/v1/subagents/execute', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
           },
-          required_capability: 'pattern_detection',
-        }),
-      });
+          body: JSON.stringify({
+            description: 'Apply auto-fix for detected pattern',
+            parameters: {
+              pattern_id: patternId,
+              context: contextRef.current,
+            },
+            required_capability: 'pattern_detection',
+          }),
+        });
 
-      if (!response.ok) {
+        if (!response.ok) {
+          return false;
+        }
+
+        const result = await response.json();
+        return result.success && result.result?.fixed === true;
+      } catch (error) {
+        console.error('Auto-fix failed:', error);
         return false;
       }
-
-      const result = await response.json();
-      return result.success && result.result?.fixed === true;
-    } catch (error) {
-      console.error('Auto-fix failed:', error);
-      return false;
-    }
-  }, [autoFix, context]);
+    },
+    [autoFix, context]
+  );
 
   // Dismiss a pattern
   const dismissPattern = useCallback((patternId: string) => {
-    setAnalysis(prev => ({
+    setAnalysis((prev) => ({
       ...prev,
-      patterns: prev.patterns.filter(p => p.id !== patternId),
+      patterns: prev.patterns.filter((p) => p.id !== patternId),
       summary: {
         ...prev.summary,
         total: prev.summary.total - 1,

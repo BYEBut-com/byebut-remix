@@ -60,15 +60,15 @@ export function parsePredictionLearningSnapshot(value: unknown): PredictionLearn
   }
 
   const hasSufficientData =
-    typeof value.has_sufficient_data === 'boolean'
-      ? value.has_sufficient_data
-      : false;
+    typeof value.has_sufficient_data === 'boolean' ? value.has_sufficient_data : false;
 
-  const totalSampleCount = typeof value.total_sample_count === 'number' && Number.isFinite(value.total_sample_count)
-    ? Math.max(0, Math.floor(value.total_sample_count))
-    : typeof value.feedback_history_size === 'number' && Number.isFinite(value.feedback_history_size)
-      ? Math.max(0, Math.floor(value.feedback_history_size))
-      : 0;
+  const totalSampleCount =
+    typeof value.total_sample_count === 'number' && Number.isFinite(value.total_sample_count)
+      ? Math.max(0, Math.floor(value.total_sample_count))
+      : typeof value.feedback_history_size === 'number' &&
+          Number.isFinite(value.feedback_history_size)
+        ? Math.max(0, Math.floor(value.feedback_history_size))
+        : 0;
 
   // Domains
   const domains: DomainMetricItem[] = [];
@@ -76,8 +76,12 @@ export function parsePredictionLearningSnapshot(value: unknown): PredictionLearn
     for (const d of value.domains) {
       if (isRecord(d) && typeof d.domain === 'string') {
         const samples = typeof d.samples === 'number' && Number.isFinite(d.samples) ? d.samples : 0;
-        const avg_accuracy = typeof d.avg_accuracy === 'number' && Number.isFinite(d.avg_accuracy) ? d.avg_accuracy : 0;
-        const avg_error = typeof d.avg_error === 'number' && Number.isFinite(d.avg_error) ? d.avg_error : 0;
+        const avg_accuracy =
+          typeof d.avg_accuracy === 'number' && Number.isFinite(d.avg_accuracy)
+            ? d.avg_accuracy
+            : 0;
+        const avg_error =
+          typeof d.avg_error === 'number' && Number.isFinite(d.avg_error) ? d.avg_error : 0;
         domains.push({
           domain: d.domain,
           samples,
@@ -90,9 +94,12 @@ export function parsePredictionLearningSnapshot(value: unknown): PredictionLearn
   }
 
   // 2. Legacy / Sub-metrics if present (accuracy_metrics)
-  let predictionAccuracy: number | null = overallAccuracy !== null
-    ? (overallAccuracy <= 1.0 ? overallAccuracy * 100 : overallAccuracy)
-    : null;
+  let predictionAccuracy: number | null =
+    overallAccuracy !== null
+      ? overallAccuracy <= 1.0
+        ? overallAccuracy * 100
+        : overallAccuracy
+      : null;
   let costAccuracy: number | null = null;
   let timeAccuracy: number | null = null;
   let impactAccuracy: number | null = null;
@@ -118,12 +125,18 @@ export function parsePredictionLearningSnapshot(value: unknown): PredictionLearn
       metrics.impact_estimate_accuracy_pct,
       'impact_estimate_accuracy_pct'
     );
-    calibration = typeof metrics.confidence_calibration === 'number' ? readFiniteNumber(metrics.confidence_calibration, 'confidence_calibration') : 0;
-    predictionsMade = typeof metrics.total_predictions_made === 'number' ? readFiniteNumber(metrics.total_predictions_made, 'total_predictions_made') : totalSampleCount;
-    predictionsExecuted = typeof metrics.total_predictions_executed === 'number' ? readFiniteNumber(
-      metrics.total_predictions_executed,
-      'total_predictions_executed'
-    ) : totalSampleCount;
+    calibration =
+      typeof metrics.confidence_calibration === 'number'
+        ? readFiniteNumber(metrics.confidence_calibration, 'confidence_calibration')
+        : 0;
+    predictionsMade =
+      typeof metrics.total_predictions_made === 'number'
+        ? readFiniteNumber(metrics.total_predictions_made, 'total_predictions_made')
+        : totalSampleCount;
+    predictionsExecuted =
+      typeof metrics.total_predictions_executed === 'number'
+        ? readFiniteNumber(metrics.total_predictions_executed, 'total_predictions_executed')
+        : totalSampleCount;
 
     for (const pct of [predictionAccuracy, costAccuracy, timeAccuracy, impactAccuracy]) {
       if (pct !== null && (pct < 0 || pct > 100)) {
@@ -141,9 +154,10 @@ export function parsePredictionLearningSnapshot(value: unknown): PredictionLearn
     }
   }
 
-  const lastUpdated = typeof value.last_updated === 'string' && Number.isFinite(Date.parse(value.last_updated))
-    ? value.last_updated
-    : new Date().toISOString();
+  const lastUpdated =
+    typeof value.last_updated === 'string' && Number.isFinite(Date.parse(value.last_updated))
+      ? value.last_updated
+      : new Date().toISOString();
 
   return {
     overall_accuracy: overallAccuracy,

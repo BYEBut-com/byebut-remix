@@ -109,7 +109,7 @@ export function useMetaLearningEngine(
 
     // Analyze trends per domain
     const domainMap = new Map<string, LearningMetric[]>();
-    sorted.forEach(metric => {
+    sorted.forEach((metric) => {
       const existing = domainMap.get(metric.domain) || [];
       existing.push(metric);
       domainMap.set(metric.domain, existing);
@@ -150,7 +150,7 @@ export function useMetaLearningEngine(
     });
 
     // Check for anomalies
-    sorted.forEach(metric => {
+    sorted.forEach((metric) => {
       if (metric.accuracy < 0.5 && metric.confidence > 0.8) {
         insights.push({
           type: 'anomaly',
@@ -168,7 +168,7 @@ export function useMetaLearningEngine(
   const syncLearningState = useCallback(async () => {
     if (!enabled) return;
 
-    setState(prev => ({ ...prev, isLearning: true }));
+    setState((prev) => ({ ...prev, isLearning: true }));
 
     try {
       const metrics = await fetchLearningMetrics();
@@ -182,12 +182,12 @@ export function useMetaLearningEngine(
       });
 
       // Notify callback of new insights
-      insights.forEach(insight => {
+      insights.forEach((insight) => {
         onInsight?.(insight);
       });
     } catch (error) {
       console.error('Meta-learning sync error:', error);
-      setState(prev => ({ ...prev, isLearning: false }));
+      setState((prev) => ({ ...prev, isLearning: false }));
     }
   }, [enabled, onInsight]);
 
@@ -216,38 +216,36 @@ export function useMetaLearningEngine(
   }, [syncLearningState]);
 
   // Record prediction feedback
-  const recordFeedback = useCallback(async (
-    domain: string,
-    prediction: any,
-    actual: any,
-    accuracy: number
-  ) => {
-    if (!isFeatureEnabled('META_LEARNING_INTEGRATION')) {
-      return;
-    }
+  const recordFeedback = useCallback(
+    async (domain: string, prediction: any, actual: any, accuracy: number) => {
+      if (!isFeatureEnabled('META_LEARNING_INTEGRATION')) {
+        return;
+      }
 
-    try {
-      await fetch('/api/v1/subagents/execute', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          description: 'Record prediction feedback for meta-learning',
-          parameters: {
-            domain,
-            prediction,
-            actual,
-            accuracy,
-            context,
+      try {
+        await fetch('/api/v1/subagents/execute', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
           },
-          required_capability: 'meta_learning',
-        }),
-      });
-    } catch (error) {
-      console.error('Feedback recording error:', error);
-    }
-  }, [context]);
+          body: JSON.stringify({
+            description: 'Record prediction feedback for meta-learning',
+            parameters: {
+              domain,
+              prediction,
+              actual,
+              accuracy,
+              context,
+            },
+            required_capability: 'meta_learning',
+          }),
+        });
+      } catch (error) {
+        console.error('Feedback recording error:', error);
+      }
+    },
+    [context]
+  );
 
   return {
     state,

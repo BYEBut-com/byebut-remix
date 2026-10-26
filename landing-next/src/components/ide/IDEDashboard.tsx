@@ -147,24 +147,31 @@ const EnergyDiscoveryLabPanel = dynamic(() => import('./EnergyDiscoveryLabPanel'
 });
 
 // NEW: Excellence Components (2026-10-22)
-const WorkflowExecutionPanel = dynamic(() => import('./WorkflowExecution').then(m => ({ default: m.WorkflowExecution })), {
-  loading: () => (
-    <div className="p-4 text-xs font-mono text-slate-400">Cargando Workflows...</div>
-  ),
-  ssr: false,
-});
-const MetricsDashboardPanel = dynamic(() => import('./MetricsDashboard').then(m => ({ default: m.MetricsDashboard })), {
-  loading: () => (
-    <div className="p-4 text-xs font-mono text-slate-400">Cargando Métricas...</div>
-  ),
-  ssr: false,
-});
-const VoiceCommandRegistryPanel = dynamic(() => import('./VoiceCommandRegistry').then(m => ({ default: m.VoiceCommandRegistry })), {
-  loading: () => (
-    <div className="p-4 text-xs font-mono text-slate-400">Cargando Comandos de Voz...</div>
-  ),
-  ssr: false,
-});
+const WorkflowExecutionPanel = dynamic(
+  () => import('./WorkflowExecution').then((m) => ({ default: m.WorkflowExecution })),
+  {
+    loading: () => (
+      <div className="p-4 text-xs font-mono text-slate-400">Cargando Workflows...</div>
+    ),
+    ssr: false,
+  }
+);
+const MetricsDashboardPanel = dynamic(
+  () => import('./MetricsDashboard').then((m) => ({ default: m.MetricsDashboard })),
+  {
+    loading: () => <div className="p-4 text-xs font-mono text-slate-400">Cargando Métricas...</div>,
+    ssr: false,
+  }
+);
+const VoiceCommandRegistryPanel = dynamic(
+  () => import('./VoiceCommandRegistry').then((m) => ({ default: m.VoiceCommandRegistry })),
+  {
+    loading: () => (
+      <div className="p-4 text-xs font-mono text-slate-400">Cargando Comandos de Voz...</div>
+    ),
+    ssr: false,
+  }
+);
 
 // Loading fallback component for Suspense
 const PanelLoadingFallback = ({ name }: { name: string }) => (
@@ -1038,15 +1045,14 @@ export function IDEDashboard() {
 
   // ─── Predictive UX Hooks ─────────────────────────────────────────────────
   // Code Analysis Agent for Monaco
-  const {
-    clearAnalysis,
-    triggerAnalysis,
-    markersCount,
-    hintsCount,
-  } = useCodeAnalysisAgent(editorRef.current, selectedFile, {
-    enabled: true,
-    debounceMs: 500,
-  });
+  const { clearAnalysis, triggerAnalysis, markersCount, hintsCount } = useCodeAnalysisAgent(
+    editorRef.current,
+    selectedFile,
+    {
+      enabled: true,
+      debounceMs: 500,
+    }
+  );
 
   // Smart Hover Decorations
   const { isEnabled: smartHoverEnabled } = useSmartHover(editorRef.current, selectedFile, {
@@ -2987,7 +2993,12 @@ export function IDEDashboard() {
             ) : (
               <ul className="space-y-1">
                 {gitChanges
-                  .filter((change) => gitViewFilter === 'all' || gitViewFilter === 'branch' || change.status === gitViewFilter)
+                  .filter(
+                    (change) =>
+                      gitViewFilter === 'all' ||
+                      gitViewFilter === 'branch' ||
+                      change.status === gitViewFilter
+                  )
                   .map((change) => (
                     <li key={change.file}>
                       <button
@@ -3034,7 +3045,9 @@ export function IDEDashboard() {
                       >
                         {problem.severity} · línea {problem.line}
                       </span>
-                      <span className="mt-1 block text-[10px] text-slate-300">{problem.message}</span>
+                      <span className="mt-1 block text-[10px] text-slate-300">
+                        {problem.message}
+                      </span>
                       <span className="mt-1 block truncate text-[9px] text-slate-500">
                         {problem.file}
                       </span>
@@ -3084,20 +3097,20 @@ export function IDEDashboard() {
               Tareas de verificación
             </div>
             <ul className="space-y-1">
-              {DEVELOPMENT_TASKS.filter((task) => /test|check|lint/i.test(`${task.id} ${task.label}`)).map(
-                (task) => (
-                  <li key={task.id}>
-                    <button
-                      type="button"
-                      onClick={() => void runDevelopmentTask(task)}
-                      disabled={runningTask !== null}
-                      className="w-full rounded border border-slate-700/60 bg-slate-800/40 p-2 text-left text-[10px] text-slate-200 hover:bg-slate-800 disabled:cursor-wait disabled:opacity-50"
-                    >
-                      {runningTask === task.id ? 'Ejecutando…' : task.label}
-                    </button>
-                  </li>
-                )
-              )}
+              {DEVELOPMENT_TASKS.filter((task) =>
+                /test|check|lint/i.test(`${task.id} ${task.label}`)
+              ).map((task) => (
+                <li key={task.id}>
+                  <button
+                    type="button"
+                    onClick={() => void runDevelopmentTask(task)}
+                    disabled={runningTask !== null}
+                    className="w-full rounded border border-slate-700/60 bg-slate-800/40 p-2 text-left text-[10px] text-slate-200 hover:bg-slate-800 disabled:cursor-wait disabled:opacity-50"
+                  >
+                    {runningTask === task.id ? 'Ejecutando…' : task.label}
+                  </button>
+                </li>
+              ))}
             </ul>
             <p className="mt-2 text-[9px] text-slate-500">
               Cada botón inicia el comando local indicado en la configuración de tareas.
@@ -3105,41 +3118,117 @@ export function IDEDashboard() {
           </div>
         );
       case 'predictions':
-        return <Suspense fallback={<PanelLoadingFallback name="Predicciones" />}><PredictionsPanel compact /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Predicciones" />}>
+            <PredictionsPanel compact />
+          </Suspense>
+        );
       case 'app-generator':
-        return <Suspense fallback={<PanelLoadingFallback name="App Generator" />}><AppGeneratorPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="App Generator" />}>
+            <AppGeneratorPanel />
+          </Suspense>
+        );
       case 'auto-discovery':
-        return <Suspense fallback={<PanelLoadingFallback name="Auto Discovery" />}><AutoDiscoveryPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Auto Discovery" />}>
+            <AutoDiscoveryPanel />
+          </Suspense>
+        );
       case 'technical-debt':
-        return <Suspense fallback={<PanelLoadingFallback name="Deuda técnica" />}><TechnicalDebtPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Deuda técnica" />}>
+            <TechnicalDebtPanel />
+          </Suspense>
+        );
       case 'local-rust':
-        return <Suspense fallback={<PanelLoadingFallback name="Local Rust" />}><LocalRustPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Local Rust" />}>
+            <LocalRustPanel />
+          </Suspense>
+        );
       case 'full-stack':
-        return <Suspense fallback={<PanelLoadingFallback name="Full Stack" />}><FullStackPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Full Stack" />}>
+            <FullStackPanel />
+          </Suspense>
+        );
       case 'continuous-learning':
-        return <Suspense fallback={<PanelLoadingFallback name="Aprendizaje continuo" />}><ContinuousLearningPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Aprendizaje continuo" />}>
+            <ContinuousLearningPanel />
+          </Suspense>
+        );
       case 'tech-radar':
-        return <Suspense fallback={<PanelLoadingFallback name="Tech Radar" />}><TechRadarPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Tech Radar" />}>
+            <TechRadarPanel />
+          </Suspense>
+        );
       case 'biological-systems':
-        return <Suspense fallback={<PanelLoadingFallback name="Sistemas biológicos" />}><BiologicalSystemsPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Sistemas biológicos" />}>
+            <BiologicalSystemsPanel />
+          </Suspense>
+        );
       case 'multiverse':
-        return <Suspense fallback={<PanelLoadingFallback name="Multiverso" />}><MultiversePanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Multiverso" />}>
+            <MultiversePanel />
+          </Suspense>
+        );
       case 'quantum-swarm':
-        return <Suspense fallback={<PanelLoadingFallback name="Quantum Swarm" />}><QuantumSwarmPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Quantum Swarm" />}>
+            <QuantumSwarmPanel />
+          </Suspense>
+        );
       case 'knowledge-synthesizer':
-        return <Suspense fallback={<PanelLoadingFallback name="Knowledge Synthesizer" />}><KnowledgeSynthesizerPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Knowledge Synthesizer" />}>
+            <KnowledgeSynthesizerPanel />
+          </Suspense>
+        );
       case 'energy-lab':
-        return <Suspense fallback={<PanelLoadingFallback name="Energy Lab" />}><EnergyDiscoveryLabPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Energy Lab" />}>
+            <EnergyDiscoveryLabPanel />
+          </Suspense>
+        );
       case 'chat-build':
-        return <Suspense fallback={<PanelLoadingFallback name="Chat Build" />}><ChatBuildPanel /></Suspense>;
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Chat Build" />}>
+            <ChatBuildPanel />
+          </Suspense>
+        );
       case 'workflows':
-        return <div className="p-3"><Suspense fallback={<PanelLoadingFallback name="Workflows" />}><WorkflowExecutionPanel /></Suspense></div>;
+        return (
+          <div className="p-3">
+            <Suspense fallback={<PanelLoadingFallback name="Workflows" />}>
+              <WorkflowExecutionPanel />
+            </Suspense>
+          </div>
+        );
       case 'metrics':
-        return <div className="p-3"><Suspense fallback={<PanelLoadingFallback name="Métricas" />}><MetricsDashboardPanel /></Suspense></div>;
+        return (
+          <div className="p-3">
+            <Suspense fallback={<PanelLoadingFallback name="Métricas" />}>
+              <MetricsDashboardPanel />
+            </Suspense>
+          </div>
+        );
       case 'voice-commands':
-        return <div className="p-3"><Suspense fallback={<PanelLoadingFallback name="Comandos de voz" />}><VoiceCommandRegistryPanel onPanelSelect={setActivePanel} /></Suspense></div>;
+        return (
+          <div className="p-3">
+            <Suspense fallback={<PanelLoadingFallback name="Comandos de voz" />}>
+              <VoiceCommandRegistryPanel onPanelSelect={setActivePanel} />
+            </Suspense>
+          </div>
+        );
       default:
-        return <p className="p-3 text-[10px] text-slate-500">Seleccioná una herramienta del IDE.</p>;
+        return (
+          <p className="p-3 text-[10px] text-slate-500">Seleccioná una herramienta del IDE.</p>
+        );
     }
   };
 
@@ -3280,9 +3369,7 @@ export function IDEDashboard() {
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  rustAgent.status === 'offline'
-                    ? 'bg-red-400'
-                    : 'bg-emerald-400 animate-pulse'
+                  rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'
                 }`}
               />
               <span>{RUST_SIDECAR_LABEL}</span>
@@ -3411,24 +3498,29 @@ export function IDEDashboard() {
                 </div>
               )}
               {/* Predictive UX: Panel Order Status */}
-              {isFeatureEnabled('RELEVANCE_BASED_ORDERING') && relevanceOrderingEnabled && !sidebarCollapsed && (
-                <div className="px-2 py-2 border-t border-white/[0.06]">
-                  <div className="flex items-center gap-2 text-[10px] text-slate-500">
-                    <Sparkles size={10} className="text-emerald-400" />
-                    <span>Smart Panel Ordering Active</span>
-                  </div>
-                  {panelScores.length > 0 && (
-                    <div className="mt-1 space-y-1">
-                      {panelScores.slice(0, 3).map((score) => (
-                        <div key={score.panelId} className="flex items-center justify-between text-[10px] text-slate-600">
-                          <span className="truncate">{score.panelId}</span>
-                          <span className="text-emerald-400">{Math.round(score.score)}%</span>
-                        </div>
-                      ))}
+              {isFeatureEnabled('RELEVANCE_BASED_ORDERING') &&
+                relevanceOrderingEnabled &&
+                !sidebarCollapsed && (
+                  <div className="px-2 py-2 border-t border-white/[0.06]">
+                    <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                      <Sparkles size={10} className="text-emerald-400" />
+                      <span>Smart Panel Ordering Active</span>
                     </div>
-                  )}
-                </div>
-              )}
+                    {panelScores.length > 0 && (
+                      <div className="mt-1 space-y-1">
+                        {panelScores.slice(0, 3).map((score) => (
+                          <div
+                            key={score.panelId}
+                            className="flex items-center justify-between text-[10px] text-slate-600"
+                          >
+                            <span className="truncate">{score.panelId}</span>
+                            <span className="text-emerald-400">{Math.round(score.score)}%</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto border-t border-white/[0.06]">
               {renderSidebarPanel()}
@@ -3667,7 +3759,9 @@ export function IDEDashboard() {
                         {part}
                       </span>
                       {idx < arr.length - 1 && (
-                        <span className="text-slate-600 mx-0.5 hover:text-slate-400 transition-colors">/</span>
+                        <span className="text-slate-600 mx-0.5 hover:text-slate-400 transition-colors">
+                          /
+                        </span>
                       )}
                     </React.Fragment>
                   );
@@ -3716,7 +3810,11 @@ export function IDEDashboard() {
                   >
                     {/* Inline Hints Overlay */}
                     <InlineHints
-                      hints={hintsCount > 0 ? [{ label: 'Sample hint', line: 1, column: 1, kind: 'variable' }] : []}
+                      hints={
+                        hintsCount > 0
+                          ? [{ label: 'Sample hint', line: 1, column: 1, kind: 'variable' }]
+                          : []
+                      }
                       visible={hintsCount > 0}
                     />
                     {/* Smart Hover Decorations */}
@@ -3784,27 +3882,28 @@ export function IDEDashboard() {
                       }}
                     />
                     {/* Predictive UX: Inline Hints Status Indicator */}
-                    {isFeatureEnabled('INLINE_SUBAGENT_HINTS') && (hintsCount > 0 || markersCount > 0) && (
-                      <div className="absolute top-2 right-2 flex items-center gap-2 px-2 py-1 bg-slate-900/90 border border-slate-700 rounded text-[10px] text-slate-400">
-                        <span className="flex items-center gap-1">
-                          <Sparkles size={10} className="text-emerald-400" />
-                          {hintsCount} hints
-                        </span>
-                        {markersCount > 0 && (
+                    {isFeatureEnabled('INLINE_SUBAGENT_HINTS') &&
+                      (hintsCount > 0 || markersCount > 0) && (
+                        <div className="absolute top-2 right-2 flex items-center gap-2 px-2 py-1 bg-slate-900/90 border border-slate-700 rounded text-[10px] text-slate-400">
                           <span className="flex items-center gap-1">
-                            <AlertCircle size={10} className="text-amber-400" />
-                            {markersCount} markers
+                            <Sparkles size={10} className="text-emerald-400" />
+                            {hintsCount} hints
                           </span>
-                        )}
-                        <button
-                          onClick={() => clearAnalysis()}
-                          className="ml-1 hover:text-white transition-colors"
-                          title="Limpiar análisis"
-                        >
-                          <X size={10} />
-                        </button>
-                      </div>
-                    )}
+                          {markersCount > 0 && (
+                            <span className="flex items-center gap-1">
+                              <AlertCircle size={10} className="text-amber-400" />
+                              {markersCount} markers
+                            </span>
+                          )}
+                          <button
+                            onClick={() => clearAnalysis()}
+                            className="ml-1 hover:text-white transition-colors"
+                            title="Limpiar análisis"
+                          >
+                            <X size={10} />
+                          </button>
+                        </div>
+                      )}
                   </div>
 
                   {/* Secondary Editor (Split View) */}
@@ -3919,8 +4018,8 @@ export function IDEDashboard() {
                     </span>
                   </h3>
                   <p className="text-xs text-slate-400 mt-1.5 max-w-md text-center leading-relaxed">
-                    Entorno de ingeniería local de alta densidad con predicción determinística en
-                    el Rust Sidecar configurado.
+                    Entorno de ingeniería local de alta densidad con predicción determinística en el
+                    Rust Sidecar configurado.
                   </p>
 
                   {/* Live System Metrics Row */}
@@ -3979,9 +4078,7 @@ export function IDEDashboard() {
                             : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
                         }`}
                       >
-                        {rustAgent.status === 'offline'
-                          ? 'Sidecar Offline'
-                          : 'Rust Sidecar Online'}
+                        {rustAgent.status === 'offline' ? 'Sidecar Offline' : 'Rust Sidecar Online'}
                       </span>
                     </div>
 
@@ -4286,37 +4383,41 @@ export function IDEDashboard() {
                       className="flex-1 bg-transparent text-xs text-white placeholder-slate-600 outline-none font-mono"
                     />
                     {/* Predictive UX: Command Suggestions Loading Indicator */}
-                    {isFeatureEnabled('COMMAND_PREDICTION_TERMINAL') && commandPredictionEnabled && commandSuggestionsLoading && (
-                      <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                    )}
+                    {isFeatureEnabled('COMMAND_PREDICTION_TERMINAL') &&
+                      commandPredictionEnabled &&
+                      commandSuggestionsLoading && (
+                        <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                      )}
                   </div>
                   {/* Predictive UX: Command Suggestions Panel */}
-                  {isFeatureEnabled('COMMAND_PREDICTION_TERMINAL') && commandPredictionEnabled && commandSuggestions.length > 0 && (
-                    <div className="absolute bottom-full left-0 right-0 mb-1 bg-slate-900 border border-slate-700 rounded shadow-xl z-50 max-h-48 overflow-y-auto">
-                      {commandSuggestions.map((suggestion, index) => (
-                        <button
-                          key={suggestion.command}
-                          onClick={() => {
-                            selectSuggestion(index);
-                            setTerminalInput(suggestion.command);
-                          }}
-                          className={`w-full px-3 py-2 text-left text-xs font-mono flex items-center gap-2 transition-colors ${
-                            index === selectedSuggestionIndex
-                              ? 'bg-blue-600/30 text-white'
-                              : 'text-slate-300 hover:bg-slate-800'
-                          }`}
-                        >
-                          <span className="text-slate-500">{suggestion.category}</span>
-                          <span className="flex-1">{suggestion.command}</span>
-                          {suggestion.description && (
-                            <span className="text-slate-600 text-[10px] truncate max-w-32">
-                              {suggestion.description}
-                            </span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  {isFeatureEnabled('COMMAND_PREDICTION_TERMINAL') &&
+                    commandPredictionEnabled &&
+                    commandSuggestions.length > 0 && (
+                      <div className="absolute bottom-full left-0 right-0 mb-1 bg-slate-900 border border-slate-700 rounded shadow-xl z-50 max-h-48 overflow-y-auto">
+                        {commandSuggestions.map((suggestion, index) => (
+                          <button
+                            key={suggestion.command}
+                            onClick={() => {
+                              selectSuggestion(index);
+                              setTerminalInput(suggestion.command);
+                            }}
+                            className={`w-full px-3 py-2 text-left text-xs font-mono flex items-center gap-2 transition-colors ${
+                              index === selectedSuggestionIndex
+                                ? 'bg-blue-600/30 text-white'
+                                : 'text-slate-300 hover:bg-slate-800'
+                            }`}
+                          >
+                            <span className="text-slate-500">{suggestion.category}</span>
+                            <span className="flex-1">{suggestion.command}</span>
+                            {suggestion.description && (
+                              <span className="text-slate-600 text-[10px] truncate max-w-32">
+                                {suggestion.description}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                 </div>
               </>
             )}

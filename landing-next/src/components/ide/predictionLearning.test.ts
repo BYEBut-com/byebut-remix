@@ -67,4 +67,3 @@ describe('parsePredictionLearningSnapshot', () => {
     expect(result.accuracyMetrics.prediction_accuracy_pct).toBeNull();
   });
 });
-

@@ -62,7 +62,10 @@ export function matchVoiceCommand(
   const wakePhrase = 'hola byebut';
   if (!normalized.startsWith(wakePhrase)) return null;
 
-  const commandText = normalized.slice(wakePhrase.length).replace(/^[,.:;\s]+/, '').trim();
+  const commandText = normalized
+    .slice(wakePhrase.length)
+    .replace(/^[,.:;\s]+/, '')
+    .trim();
   return (
     VOICE_COMMANDS.find((command) => {
       if (command.analysis && !allowWorkflowAnalysis) return false;
@@ -240,12 +243,19 @@ export function VoiceCommandRegistry({
       )}
 
       <ul className="space-y-2">
-        {VOICE_COMMANDS.filter((command) => !command.analysis || workflowTriggersEnabled).map((command) => (
-          <li key={command.id} className="rounded-lg border border-slate-700/50 bg-slate-800/40 p-2">
-            <div className="text-[11px] font-medium text-white">“Hola ByeBut, {command.phrase}”</div>
-            <div className="mt-1 text-[10px] text-slate-400">{command.description}</div>
-          </li>
-        ))}
+        {VOICE_COMMANDS.filter((command) => !command.analysis || workflowTriggersEnabled).map(
+          (command) => (
+            <li
+              key={command.id}
+              className="rounded-lg border border-slate-700/50 bg-slate-800/40 p-2"
+            >
+              <div className="text-[11px] font-medium text-white">
+                “Hola ByeBut, {command.phrase}”
+              </div>
+              <div className="mt-1 text-[10px] text-slate-400">{command.description}</div>
+            </li>
+          )
+        )}
       </ul>
 
       <div aria-live="polite" className="space-y-1 text-[10px] text-slate-300">
@@ -255,9 +265,7 @@ export function VoiceCommandRegistry({
 
       {visualFeedbackEnabled && analysisResult && (
         <div className="rounded-lg border border-emerald-800/50 bg-emerald-950/20 p-2">
-          <p className="mb-1 text-[10px] text-emerald-200">
-            Sugerencias generales · WorkflowAgent
-          </p>
+          <p className="mb-1 text-[10px] text-emerald-200">Sugerencias generales · WorkflowAgent</p>
           <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-[10px] text-slate-200">
             {analysisResult}
           </pre>

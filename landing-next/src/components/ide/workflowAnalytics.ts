@@ -85,10 +85,7 @@ export function readWorkflowHistory(storage: StorageLike): WorkflowRunRecord[] {
 
 export function recordWorkflowRun(storage: StorageLike, record: WorkflowRunRecord): void {
   const history = readWorkflowHistory(storage);
-  storage.setItem(
-    WORKFLOW_HISTORY_STORAGE_KEY,
-    JSON.stringify([...history, record].slice(-100))
-  );
+  storage.setItem(WORKFLOW_HISTORY_STORAGE_KEY, JSON.stringify([...history, record].slice(-100)));
 }
 
 export function readCustomWorkflows(storage: StorageLike): WorkflowDefinition[] {
@@ -129,10 +126,7 @@ export function readCustomWorkflows(storage: StorageLike): WorkflowDefinition[] 
   });
 }
 
-export function writeCustomWorkflows(
-  storage: StorageLike,
-  workflows: WorkflowDefinition[]
-): void {
+export function writeCustomWorkflows(storage: StorageLike, workflows: WorkflowDefinition[]): void {
   storage.setItem(CUSTOM_WORKFLOWS_STORAGE_KEY, JSON.stringify(workflows));
 }
 

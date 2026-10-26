@@ -485,4 +485,3 @@ export async function generateAutonomousApp(prompt: string): Promise<any> {
     body: JSON.stringify({ prompt, template: 'dashboard_section' }),
   });
 }
-

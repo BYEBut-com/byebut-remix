@@ -37,11 +37,7 @@ export function useCodeAnalysisAgent(
   filePath: string | null,
   options: UseCodeAnalysisAgentOptions = {}
 ) {
-  const {
-    enabled = true,
-    debounceMs = 500,
-    onError,
-  } = options;
+  const { enabled = true, debounceMs = 500, onError } = options;
 
   const analysisTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const markersRef = useRef<Map<string, monaco.editor.IMarkerData>>(new Map());
@@ -67,108 +63,117 @@ export function useCodeAnalysisAgent(
   }, [editor]);
 
   // Analyze code using Rust subagent
-  const analyzeCode = useCallback(async (code: string, language: string) => {
-    if (!isFeatureEnabled('CODE_ANALYSIS_AGENT_INTEGRATION')) {
-      return [];
-    }
-
-    try {
-      // Call Rust subagent for code analysis
-      const response = await fetch('/api/v1/subagents/execute', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          description: 'Analyze code for errors, warnings, and suggestions',
-          parameters: {
-            code,
-            language,
-            file_path: filePath,
-          },
-          required_capability: 'code_analysis',
-        }),
-      });
-
-      // Graceful degradation — sidecar unavailable, return empty results
-      if (!response.ok) {
+  const analyzeCode = useCallback(
+    async (code: string, language: string) => {
+      if (!isFeatureEnabled('CODE_ANALYSIS_AGENT_INTEGRATION')) {
         return [];
       }
 
-      const result = await response.json();
+      try {
+        // Call Rust subagent for code analysis
+        const response = await fetch('/api/v1/subagents/execute', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            description: 'Analyze code for errors, warnings, and suggestions',
+            parameters: {
+              code,
+              language,
+              file_path: filePath,
+            },
+            required_capability: 'code_analysis',
+          }),
+        });
 
-      if (result.success && result.result?.analyses) {
-        return result.result.analyses as CodeAnalysisResult[];
+        // Graceful degradation — sidecar unavailable, return empty results
+        if (!response.ok) {
+          return [];
+        }
+
+        const result = await response.json();
+
+        if (result.success && result.result?.analyses) {
+          return result.result.analyses as CodeAnalysisResult[];
+        }
+
+        return [];
+      } catch (error) {
+        console.error('Code analysis error:', error);
+        onError?.(error as Error);
+        return [];
       }
-
-      return [];
-    } catch (error) {
-      console.error('Code analysis error:', error);
-      onError?.(error as Error);
-      return [];
-    }
-  }, [filePath, onError]);
+    },
+    [filePath, onError]
+  );
 
   // Apply markers to Monaco editor
-  const applyMarkers = useCallback(async (analyses: CodeAnalysisResult[]) => {
-    if (!editor) return;
+  const applyMarkers = useCallback(
+    async (analyses: CodeAnalysisResult[]) => {
+      if (!editor) return;
 
-    const model = editor.getModel();
-    if (!model) return;
-    const monaco = await import('monaco-editor');
-    if (editor.getModel() !== model) return;
+      const model = editor.getModel();
+      if (!model) return;
+      const monaco = await import('monaco-editor');
+      if (editor.getModel() !== model) return;
 
-    const markers: monaco.editor.IMarkerData[] = analyses.map((analysis) => ({
-      severity: getMonacoSeverity(monaco, analysis.severity),
-      message: analysis.message,
-      startLineNumber: analysis.line,
-      startColumn: analysis.column,
-      endLineNumber: analysis.line,
-      endColumn: analysis.column + 1,
-      source: analysis.source,
-      code: analysis.code,
-    }));
+      const markers: monaco.editor.IMarkerData[] = analyses.map((analysis) => ({
+        severity: getMonacoSeverity(monaco, analysis.severity),
+        message: analysis.message,
+        startLineNumber: analysis.line,
+        startColumn: analysis.column,
+        endLineNumber: analysis.line,
+        endColumn: analysis.column + 1,
+        source: analysis.source,
+        code: analysis.code,
+      }));
 
-    monaco.editor.setModelMarkers(model, 'code-analysis-agent', markers);
+      monaco.editor.setModelMarkers(model, 'code-analysis-agent', markers);
 
-    // Store markers for decoration mapping
-    markersRef.current.clear();
-    analyses.forEach((analysis, index) => {
-      const key = `${analysis.line}:${analysis.column}`;
-      markersRef.current.set(key, markers[index]);
-    });
-  }, [editor]);
+      // Store markers for decoration mapping
+      markersRef.current.clear();
+      analyses.forEach((analysis, index) => {
+        const key = `${analysis.line}:${analysis.column}`;
+        markersRef.current.set(key, markers[index]);
+      });
+    },
+    [editor]
+  );
 
   // Apply inline hints
-  const applyInlineHints = useCallback(async (hints: InlineHint[]) => {
-    if (!editor) return;
+  const applyInlineHints = useCallback(
+    async (hints: InlineHint[]) => {
+      if (!editor) return;
 
-    const model = editor.getModel();
-    if (!model) return;
-    const monaco = await import('monaco-editor');
-    if (editor.getModel() !== model) return;
+      const model = editor.getModel();
+      if (!model) return;
+      const monaco = await import('monaco-editor');
+      if (editor.getModel() !== model) return;
 
-    const decorations: monaco.editor.IModelDeltaDecoration[] = hints.map((hint) => ({
-      range: new monaco.Range(hint.line, hint.column, hint.line, hint.column),
-      options: {
-        after: {
-          content: ` ${hint.label}`,
-          inlineClassName: getInlineHintClassName(hint.kind),
-          hoverMessage: { value: hint.description || '' },
+      const decorations: monaco.editor.IModelDeltaDecoration[] = hints.map((hint) => ({
+        range: new monaco.Range(hint.line, hint.column, hint.line, hint.column),
+        options: {
+          after: {
+            content: ` ${hint.label}`,
+            inlineClassName: getInlineHintClassName(hint.kind),
+            hoverMessage: { value: hint.description || '' },
+          },
+          stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
         },
-        stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
-      },
-    }));
+      }));
 
-    decorationsRef.current = editor.deltaDecorations(decorationsRef.current, decorations);
+      decorationsRef.current = editor.deltaDecorations(decorationsRef.current, decorations);
 
-    // Store hints
-    inlineHintsRef.current.clear();
-    hints.forEach((hint) => {
-      const key = `${hint.line}:${hint.column}`;
-      inlineHintsRef.current.set(key, hint);
-    });
-  }, [editor]);
+      // Store hints
+      inlineHintsRef.current.clear();
+      hints.forEach((hint) => {
+        const key = `${hint.line}:${hint.column}`;
+        inlineHintsRef.current.set(key, hint);
+      });
+    },
+    [editor]
+  );
 
   // Trigger analysis on content change
   const triggerAnalysis = useCallback(() => {

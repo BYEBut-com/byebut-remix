@@ -39,11 +39,7 @@ export function useUserStyleLearning(
   codeSamples: string[] = [],
   options: UseUserStyleLearningOptions = {}
 ) {
-  const {
-    enabled = true,
-    autoDetect = true,
-    persistenceKey = 'user-style-profile',
-  } = options;
+  const { enabled = true, autoDetect = true, persistenceKey = 'user-style-profile' } = options;
 
   const [profile, setProfile] = useState<UserStyleProfile | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -51,7 +47,9 @@ export function useUserStyleLearning(
 
   // Stable ref for codeSamples — prevents auto-detect useEffect from firing on every render
   const codeSamplesRef = useRef(codeSamples);
-  useEffect(() => { codeSamplesRef.current = codeSamples; });
+  useEffect(() => {
+    codeSamplesRef.current = codeSamples;
+  });
 
   // Load profile from localStorage
   useEffect(() => {
@@ -68,59 +66,67 @@ export function useUserStyleLearning(
   }, [persistenceKey]);
 
   // Save profile to localStorage
-  const saveProfile = useCallback((newProfile: UserStyleProfile) => {
-    if (typeof window === 'undefined') return;
+  const saveProfile = useCallback(
+    (newProfile: UserStyleProfile) => {
+      if (typeof window === 'undefined') return;
 
-    try {
-      localStorage.setItem(persistenceKey, JSON.stringify(newProfile));
-      setProfile(newProfile);
-    } catch (error) {
-      console.error('Failed to save user style profile:', error);
-    }
-  }, [persistenceKey]);
+      try {
+        localStorage.setItem(persistenceKey, JSON.stringify(newProfile));
+        setProfile(newProfile);
+      } catch (error) {
+        console.error('Failed to save user style profile:', error);
+      }
+    },
+    [persistenceKey]
+  );
 
   // Analyze code style from samples — never throws; returns null on sidecar failure
-  const analyzeCodeStyle = useCallback(async (samples: string[]): Promise<UserStyleProfile | null> => {
-    if (!isFeatureEnabled('USER_STYLE_LEARNING')) {
-      return null;
-    }
-
-    try {
-      const response = await fetch('/api/v1/subagents/execute', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          description: 'Analyze user coding style from samples',
-          parameters: {
-            samples,
-            auto_detect: autoDetect,
-          },
-          required_capability: 'code_analysis',
-        }),
-      });
-
-      // Graceful degradation — no console.error spam when sidecar is unavailable
-      if (!response.ok) {
+  const analyzeCodeStyle = useCallback(
+    async (samples: string[]): Promise<UserStyleProfile | null> => {
+      if (!isFeatureEnabled('USER_STYLE_LEARNING')) {
         return null;
       }
 
-      const result = await response.json();
-      if (result.success && result.result?.profile) {
-        return result.result.profile as UserStyleProfile;
-      }
+      try {
+        const response = await fetch('/api/v1/subagents/execute', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            description: 'Analyze user coding style from samples',
+            parameters: {
+              samples,
+              auto_detect: autoDetect,
+            },
+            required_capability: 'code_analysis',
+          }),
+        });
 
-      return null;
-    } catch {
-      // Network or parse error — silently degrade to local detection
-      return null;
-    }
-  }, [autoDetect]);
+        // Graceful degradation — no console.error spam when sidecar is unavailable
+        if (!response.ok) {
+          return null;
+        }
+
+        const result = await response.json();
+        if (result.success && result.result?.profile) {
+          return result.result.profile as UserStyleProfile;
+        }
+
+        return null;
+      } catch {
+        // Network or parse error — silently degrade to local detection
+        return null;
+      }
+    },
+    [autoDetect]
+  );
 
   // Stable ref so analyzeStyle doesn't recreate when analyzeCodeStyle changes
   const analyzeCodeStyleRef = useRef(analyzeCodeStyle);
-  useEffect(() => { analyzeCodeStyleRef.current = analyzeCodeStyle; });
+  useEffect(() => {
+    analyzeCodeStyleRef.current = analyzeCodeStyle;
+  });
 
   // Detect style locally (fallback)
   const detectStyleLocally = useCallback((samples: string[]): UserStyleProfile => {
@@ -139,7 +145,7 @@ export function useUserStyleLearning(
     let arrowFunctionCount = 0;
     let functionDeclarationCount = 0;
 
-    samples.forEach(sample => {
+    samples.forEach((sample) => {
       // Detect naming convention
       const camelCaseMatches = sample.match(/[a-z][a-zA-Z0-9]*/g) || [];
       const snakeCaseMatches = sample.match(/[a-z][a-z0-9_]*[a-z0-9]/g) || [];
@@ -153,7 +159,7 @@ export function useUserStyleLearning(
 
       // Detect semicolon usage
       const linesWithSemicolon = (sample.match(/;/g) || []).length;
-      const linesWithoutSemicolon = sample.split('\n').filter(line => {
+      const linesWithoutSemicolon = sample.split('\n').filter((line) => {
         const trimmed = line.trim();
         return trimmed.length > 0 && !trimmed.endsWith(';') && !trimmed.startsWith('//');
       }).length;
@@ -205,7 +211,8 @@ export function useUserStyleLearning(
 
     const dominantQuote = singleQuoteCount > doubleQuoteCount ? 'single' : 'double';
 
-    const dominantFunction = arrowFunctionCount > functionDeclarationCount ? 'arrow' : 'declaration';
+    const dominantFunction =
+      arrowFunctionCount > functionDeclarationCount ? 'arrow' : 'declaration';
 
     return {
       namingConvention: dominantNaming,
@@ -220,10 +227,14 @@ export function useUserStyleLearning(
 
   // Stable ref for detectStyleLocally and saveProfile
   const detectStyleLocallyRef = useRef(detectStyleLocally);
-  useEffect(() => { detectStyleLocallyRef.current = detectStyleLocally; });
+  useEffect(() => {
+    detectStyleLocallyRef.current = detectStyleLocally;
+  });
 
   const saveProfileRef = useRef(saveProfile);
-  useEffect(() => { saveProfileRef.current = saveProfile; });
+  useEffect(() => {
+    saveProfileRef.current = saveProfile;
+  });
 
   // Trigger style analysis — reads samples from ref, no unstable deps
   const analyzeStyle = useCallback(async () => {
@@ -266,50 +277,56 @@ export function useUserStyleLearning(
   }, [enabled, autoDetect, analyzeStyle]);
 
   // Suggest formatting based on profile
-  const suggestFormatting = useCallback((code: string): string => {
-    if (!profile) return code;
+  const suggestFormatting = useCallback(
+    (code: string): string => {
+      if (!profile) return code;
 
-    let formatted = code;
+      let formatted = code;
 
-    // Apply quote style
-    if (profile.quoteStyle === 'single') {
-      formatted = formatted.replace(/"/g, "'");
-    } else if (profile.quoteStyle === 'double') {
-      formatted = formatted.replace(/'/g, '"');
-    }
+      // Apply quote style
+      if (profile.quoteStyle === 'single') {
+        formatted = formatted.replace(/"/g, "'");
+      } else if (profile.quoteStyle === 'double') {
+        formatted = formatted.replace(/'/g, '"');
+      }
 
-    // Apply semicolon style
-    if (profile.semicolonUsage === 'always') {
-      formatted = formatted.replace(/([;{])\s*\n/g, '$1\n');
-    }
+      // Apply semicolon style
+      if (profile.semicolonUsage === 'always') {
+        formatted = formatted.replace(/([;{])\s*\n/g, '$1\n');
+      }
 
-    return formatted;
-  }, [profile]);
+      return formatted;
+    },
+    [profile]
+  );
 
   // Get style score for a code sample
-  const getStyleScore = useCallback((code: string): number => {
-    if (!profile) return 0;
+  const getStyleScore = useCallback(
+    (code: string): number => {
+      if (!profile) return 0;
 
-    let score = 0;
-    let totalChecks = 0;
+      let score = 0;
+      let totalChecks = 0;
 
-    // Check naming convention
-    totalChecks++;
-    if (profile.namingConvention === 'camelCase') {
-      const camelCaseMatches = code.match(/[a-z][a-zA-Z0-9]*/g) || [];
-      if (camelCaseMatches.length > 0) score += 1;
-    }
+      // Check naming convention
+      totalChecks++;
+      if (profile.namingConvention === 'camelCase') {
+        const camelCaseMatches = code.match(/[a-z][a-zA-Z0-9]*/g) || [];
+        if (camelCaseMatches.length > 0) score += 1;
+      }
 
-    // Check quote style
-    totalChecks++;
-    if (profile.quoteStyle === 'single') {
-      const singleQuotes = (code.match(/'/g) || []).length;
-      const doubleQuotes = (code.match(/"/g) || []).length;
-      if (singleQuotes > doubleQuotes) score += 1;
-    }
+      // Check quote style
+      totalChecks++;
+      if (profile.quoteStyle === 'single') {
+        const singleQuotes = (code.match(/'/g) || []).length;
+        const doubleQuotes = (code.match(/"/g) || []).length;
+        if (singleQuotes > doubleQuotes) score += 1;
+      }
 
-    return totalChecks > 0 ? score / totalChecks : 0;
-  }, [profile]);
+      return totalChecks > 0 ? score / totalChecks : 0;
+    },
+    [profile]
+  );
 
   return {
     profile,

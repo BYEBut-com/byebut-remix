@@ -3,7 +3,7 @@ import { BiccWebpackArtifactPlugin } from './bicc-webpack-artifact-plugin.mjs';
 
 function createWebpackCompiler(
   assets: Record<string, string | Uint8Array | (() => string | Uint8Array)>,
-  buildHash = 'build-hash',
+  buildHash = 'build-hash'
 ) {
   let processAssets:
     | ((compilation: {
@@ -19,7 +19,7 @@ function createWebpackCompiler(
           processAssets: {
             tapPromise: (
               options: { name: string; stage: number },
-              callback: () => Promise<void>,
+              callback: () => Promise<void>
             ) => void;
           };
         };
@@ -45,13 +45,15 @@ function createWebpackCompiler(
       Object.entries(assets).map(([name, source]) => [
         name,
         { source: typeof source === 'function' ? source : () => source },
-      ]),
+      ])
     ),
     hooks: {
       processAssets: {
-        tapPromise: vi.fn((_options: { name: string; stage: number }, callback: typeof processAssets) => {
-          processAssets = async () => callback?.(compilation);
-        }),
+        tapPromise: vi.fn(
+          (_options: { name: string; stage: number }, callback: typeof processAssets) => {
+            processAssets = async () => callback?.(compilation);
+          }
+        ),
       },
     },
   };
@@ -90,9 +92,7 @@ describe('BiccWebpackArtifactPlugin', () => {
         return new Response(null, { status: 204 });
       }
       const content = entries.get(decodeURIComponent(key));
-      return content
-        ? new Response(content, { status: 200 })
-        : new Response(null, { status: 404 });
+      return content ? new Response(content, { status: 200 }) : new Response(null, { status: 404 });
     });
     vi.stubGlobal('fetch', fetchMock);
     const webpack = createWebpackCompiler({
@@ -121,8 +121,8 @@ describe('BiccWebpackArtifactPlugin', () => {
       vi.fn(async (_input: URL | RequestInfo, init?: RequestInit) =>
         init?.method === 'PUT'
           ? new Response(null, { status: 502 })
-          : new Response(null, { status: 404 }),
-      ),
+          : new Response(null, { status: 404 })
+      )
     );
     const webpack = createWebpackCompiler({ 'bundle.js': 'bundle' });
     new BiccWebpackArtifactPlugin({
@@ -135,19 +135,22 @@ describe('BiccWebpackArtifactPlugin', () => {
 
   it('skips unreadable SizeOnlySource assets with a warning', async () => {
     const entries = new Map<string, Buffer>();
-    vi.stubGlobal('fetch', vi.fn(async (input: URL | RequestInfo, init?: RequestInit) => {
-      const key = decodeURIComponent(new URL(String(input)).pathname.split('/').at(-1)!);
-      if (init?.method === 'PUT') {
-        const body = Buffer.from(init.body as Uint8Array);
-        const tagsLength = body.readUInt32BE(0);
-        entries.set(key, body.subarray(4 + tagsLength));
-        return new Response(null, { status: 204 });
-      }
-      const content = entries.get(key);
-      return content
-        ? new Response(content, { status: 200 })
-        : new Response(null, { status: 404 });
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: URL | RequestInfo, init?: RequestInit) => {
+        const key = decodeURIComponent(new URL(String(input)).pathname.split('/').at(-1)!);
+        if (init?.method === 'PUT') {
+          const body = Buffer.from(init.body as Uint8Array);
+          const tagsLength = body.readUInt32BE(0);
+          entries.set(key, body.subarray(4 + tagsLength));
+          return new Response(null, { status: 204 });
+        }
+        const content = entries.get(key);
+        return content
+          ? new Response(content, { status: 200 })
+          : new Response(null, { status: 404 });
+      })
+    );
     const webpack = createWebpackCompiler({
       'unreadable.js': () => {
         throw new Error('Content and Map of this Source is not available');
@@ -166,7 +169,11 @@ describe('BiccWebpackArtifactPlugin', () => {
     ]);
     const manifest = [...entries.entries()].find(([key]) => key.startsWith('bicc-webpack-build:'));
     expect(JSON.parse(manifest![1].toString()).assets).toEqual([
-      { name: 'readable.js', contentKey: expect.stringMatching(/^bicc-webpack-content:/), sizeBytes: 6 },
+      {
+        name: 'readable.js',
+        contentKey: expect.stringMatching(/^bicc-webpack-content:/),
+        sizeBytes: 6,
+      },
     ]);
   });
 
@@ -176,14 +183,14 @@ describe('BiccWebpackArtifactPlugin', () => {
         new BiccWebpackArtifactPlugin({
           baseUrl: 'http://cache.example.test',
           compilerName: 'client',
-        }),
+        })
     ).toThrow(/HTTPS/);
     expect(
       () =>
         new BiccWebpackArtifactPlugin({
           baseUrl: 'https://cache.example.test',
           compilerName: 'client',
-        }),
+        })
     ).toThrow(/TOKEN is required/);
   });
 });

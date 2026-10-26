@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -19,7 +23,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     }
   },
   "include": [
@@ -27,12 +33,17 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next-local-3001/types/**/*.ts",
+    ".next-local-3001/dev/types/**/*.ts",
+    ".next-local-3000/types/**/*.ts",
+    ".next-local-3000/dev/types/**/*.ts",
+    ".next-bicc-validation/types/**/*.ts",
+    ".next-bicc-validation/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
-    "src/components/dashboard/AllDashboardSimplified.tsx",
-    "src/components/dashboard/dashboard/ChildrenListSection.tsx",
+    "node_modules_old_*",
     "**/*.test.ts",
     "**/*.test.tsx",
     "**/__tests__/**",

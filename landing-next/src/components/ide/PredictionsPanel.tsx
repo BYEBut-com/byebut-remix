@@ -363,7 +363,8 @@ function CodeAnalysisTab({
           </p>
           {state.scanResult?.analysis_method === 'bounded_static_heuristics' && (
             <p className="mt-1 text-xs text-amber-300">
-              Análisis estático heurístico; confirma los hallazgos antes de tratarlos como vulnerabilidades.
+              Análisis estático heurístico; confirma los hallazgos antes de tratarlos como
+              vulnerabilidades.
               {state.scanResult.files_skipped_oversize
                 ? ` Se omitieron ${state.scanResult.files_skipped_oversize} archivos mayores a 4 MiB.`
                 : ''}
@@ -963,7 +964,13 @@ function EngineGenericTab({
               <SummaryCard
                 key={key}
                 title={key.replace(/_/g, ' ')}
-                value={typeof val === 'number' ? (Number.isInteger(val) ? val : val.toFixed(1)) : String(val)}
+                value={
+                  typeof val === 'number'
+                    ? Number.isInteger(val)
+                      ? val
+                      : val.toFixed(1)
+                    : String(val)
+                }
                 color="bg-slate-800"
               />
             ))}
@@ -973,17 +980,24 @@ function EngineGenericTab({
             <div className="bg-amber-950/30 border border-amber-800/60 rounded-lg p-3 space-y-1">
               <h5 className="text-xs font-semibold text-amber-300">Advertencias observadas</h5>
               {result.warnings.map((w, idx) => (
-                <p key={idx} className="text-xs text-amber-200">⚠ {w}</p>
+                <p key={idx} className="text-xs text-amber-200">
+                  ⚠ {w}
+                </p>
               ))}
             </div>
           )}
 
           {result.insights.length > 0 && (
             <div className="space-y-2">
-              <h5 className="text-xs font-semibold uppercase text-slate-400 tracking-wider">Insights del motor</h5>
+              <h5 className="text-xs font-semibold uppercase text-slate-400 tracking-wider">
+                Insights del motor
+              </h5>
               <div className="space-y-1.5">
                 {result.insights.map((ins, idx) => (
-                  <div key={idx} className="bg-slate-800/40 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200">
+                  <div
+                    key={idx}
+                    className="bg-slate-800/40 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200"
+                  >
                     💡 {ins}
                   </div>
                 ))}
@@ -993,10 +1007,15 @@ function EngineGenericTab({
 
           {result.suggestions.length > 0 && (
             <div className="space-y-2">
-              <h5 className="text-xs font-semibold uppercase text-slate-400 tracking-wider">Sugerencias priorizadas</h5>
+              <h5 className="text-xs font-semibold uppercase text-slate-400 tracking-wider">
+                Sugerencias priorizadas
+              </h5>
               <div className="space-y-1.5">
                 {result.suggestions.map((sug, idx) => (
-                  <div key={idx} className="bg-slate-800/40 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-300 flex items-start gap-2">
+                  <div
+                    key={idx}
+                    className="bg-slate-800/40 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-300 flex items-start gap-2"
+                  >
                     <CheckCircle size={14} className="text-emerald-400 shrink-0 mt-0.5" />
                     <span>{sug}</span>
                   </div>
@@ -1008,7 +1027,9 @@ function EngineGenericTab({
       ) : (
         <div className="text-center py-10 border-2 border-dashed border-slate-700 rounded-lg">
           <Icon size={40} className="mx-auto mb-2 text-slate-500 opacity-60" />
-          <p className="text-xs text-slate-400">Haz clic en "{buttonLabel}" para ejecutar el análisis real</p>
+          <p className="text-xs text-slate-400">
+            Haz clic en "{buttonLabel}" para ejecutar el análisis real
+          </p>
         </div>
       )}
     </div>

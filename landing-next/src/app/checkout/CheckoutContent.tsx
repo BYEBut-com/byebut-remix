@@ -226,7 +226,9 @@ export default function CheckoutContent() {
                       </div>
                       <div>
                         <p className="font-medium text-gray-900">dLocal</p>
-                        <p className="text-sm text-gray-500">Tarjeta de crédito, débito, Abitab, Redpagos</p>
+                        <p className="text-sm text-gray-500">
+                          Tarjeta de crédito, débito, Abitab, Redpagos
+                        </p>
                       </div>
                     </div>
                     <input

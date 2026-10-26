@@ -65,6 +65,10 @@ import { useSpeechVoices } from '@/hooks/useSpeechVoices';
 import { ActionsPopover } from './ActionsPopover';
 import { ChatBuildPanel } from './ChatBuildPanel';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface TokenMetering {
@@ -190,6 +194,62 @@ const QUICK_PROMPTS = [
     category: 'Subagentes',
   },
   {
+    label: '🧪 Ejecutar Tests Reales',
+    text: 'Ejecutar tests del proyecto con TestExecutionAgent (cargo test, pytest, jest, etc.)',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'execute_subagent_task',
+    category: 'Testing',
+  },
+  {
+    label: '🔧 Auto-Reparar Errores',
+    text: 'Detectar y reparar errores de compilación automáticamente con AutoRepairAgent',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'execute_subagent_task',
+    category: 'Reparación',
+  },
+  {
+    label: '🦀 Fix Errores Rust',
+    text: 'Aplicar fixes específicos de Rust con CompilerFixAgent (cargo check, clippy)',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'execute_subagent_task',
+    category: 'Reparación',
+  },
+  {
+    label: '📦 Reparar Dependencias',
+    text: 'Reparar errores de dependencias con DependencyFixAgent (Cargo.toml, package.json)',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'execute_subagent_task',
+    category: 'Reparación',
+  },
+  {
+    label: '🧹 Limpiar Warnings',
+    text: 'Ejecutar rustfmt y clippy --fix para limpiar warnings con WarningCleanerAgent',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'execute_subagent_task',
+    category: 'Formateo',
+  },
+  {
+    label: '✨ Auto-Formatear Código',
+    text: 'Formatear código automáticamente con AutoFormatAgent (rustfmt, prettier, black)',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'execute_subagent_task',
+    category: 'Formateo',
+  },
+  {
+    label: '🗄️ Validar Migraciones',
+    text: 'Validar migraciones SQL antes de aplicar con MigrationValidatorAgent',
+    mode: 'code',
+    gate: 'action',
+    actionId: 'execute_subagent_task',
+    category: 'Base de Datos',
+  },
+  {
     label: '🔍 Inspeccionar TODO el repo',
     text: 'Chequear todo el código del repo ByeBut Remix',
     mode: 'code',
@@ -273,6 +333,84 @@ const QUICK_PROMPTS = [
 
 const STORAGE_KEY = 'byebut-agent-history';
 
+// ─── Premium CSS Keyframes (injectados en el DOM) ───────────────────────────────
+const injectPremiumStyles = () => {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById('premium-console-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'premium-console-styles';
+  style.textContent = `
+    @keyframes logo-pulse {
+      0%, 100% { box-shadow: 0 0 20px #10B98140, 0 0 40px #10B98120; }
+      50% { box-shadow: 0 0 30px #10B98160, 0 0 60px #10B98130; }
+    }
+    
+    @keyframes connection-pulse {
+      0%, 100% { box-shadow: 0 0 8px currentColor; }
+      50% { box-shadow: 0 0 16px currentColor, 0 0 24px currentColor; }
+    }
+    
+    @keyframes shimmer {
+      0% { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+    
+    @keyframes glow-border {
+      0%, 100% { border-color: #10B98140; box-shadow: 0 0 10px #10B98130; }
+      50% { border-color: #10B98160; box-shadow: 0 0 20px #10B98150; }
+    }
+    
+    @keyframes message-appear {
+      0% { opacity: 0; transform: translateY(10px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    
+    @keyframes premium-gradient-shift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    
+    .premium-message-appear {
+      animation: message-appear 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .premium-button-hover {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .premium-button-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3);
+    }
+    
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 3px;
+    }
+    
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #10B981, #059669);
+      border-radius: 3px;
+    }
+    
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #10B981, #0D9488);
+    }
+  `;
+  document.head.appendChild(style);
+};
+
+// Llamar al cargar el componente
+useEffect(() => {
+  injectPremiumStyles();
+}, []);
+
 // ─── Markdown simple renderer ─────────────────────────────────────────────────
 function renderInlineMarkdown(text: string) {
   return text.split(/(\*\*.+?\*\*)/g).map((part, index) => {
@@ -348,7 +486,7 @@ function TokenBadge({ metering }: { metering: TokenMetering }) {
   );
 }
 
-// ─── Message Bubble ───────────────────────────────────────────────────────────
+// ─── Message Bubble Premium ───────────────────────────────────────────────────────
 function MessageBubble({
   msg,
   onAction,
@@ -367,31 +505,53 @@ function MessageBubble({
     !['social', 'repair', 'meta'].includes(msg.metadata.intent.toLowerCase());
 
   return (
-    <div className={`flex gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
-      {/* Avatar */}
+    <div className={`flex gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'} premium-message-appear`}>
+      {/* Avatar con glow premium */}
       <div
-        className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"
+        className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold relative"
         style={{
           background: isUser
             ? 'linear-gradient(135deg, #1A5F1A, #10B981)'
             : 'linear-gradient(135deg, #0D1117, #161B22)',
           border: isUser ? '1px solid #10B98140' : '1px solid #C9A22740',
+          boxShadow: isUser ? '0 0 15px #10B98130' : '0 0 15px #C9A22730',
         }}
       >
         {isUser ? '👤' : '🦀'}
+        {/* Inner glow ring */}
+        <div
+          className="absolute inset-0 rounded-full pointer-events-none"
+          style={{
+            boxShadow: 'inset 0 0 8px rgba(255, 255, 255, 0.15)',
+          }}
+        />
       </div>
 
       {/* Bubble */}
       <div
-        className={`flex-1 max-w-[80%] ${isUser ? 'items-end' : 'items-start'} flex flex-col gap-1`}
+        className={`flex-1 max-w-[80% ${isUser ? 'items-end' : 'items-start'} flex flex-col gap-1`}
       >
         <div
-          className="rounded-2xl px-4 py-3"
+          className="rounded-2xl px-4 py-3 relative overflow-hidden"
           style={{
-            background: isUser ? 'linear-gradient(135deg, #1A5F1A40, #10B98120)' : '#161B22',
+            background: isUser 
+              ? 'linear-gradient(135deg, rgba(26, 95, 26, 0.4), rgba(16, 185, 129, 0.2))' 
+              : 'linear-gradient(135deg, #161B22, #0D1117)',
             border: isUser ? '1px solid #10B98130' : '1px solid #30363D',
+            boxShadow: isUser 
+              ? '0 4px 20px rgba(16, 185, 129, 0.15)' 
+              : '0 4px 20px rgba(0, 0, 0, 0.3)',
           }}
         >
+          {/* Shimmer effect overlay */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-5"
+            style={{
+              background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent)',
+              backgroundSize: '200% 100%',
+              animation: 'shimmer 3s infinite',
+            }}
+          />
           {isUser ? (
             <p className="text-slate-200 text-sm">{msg.content}</p>
           ) : (
@@ -1576,25 +1736,43 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 description: taskDescription,
+                parameters: params.parameters ?? params,
                 priority: (params.priority as number) || 1,
                 required_capability: params.required_capability as string | undefined,
               }),
             });
-            const result = await res.json();
-            if (result.task_id) setActiveTaskId(result.task_id);
+            const result: unknown = await res.json();
+            if (
+              !res.ok ||
+              !isRecord(result) ||
+              result.success !== true ||
+              typeof result.task_id !== 'string' ||
+              typeof result.subagent_name !== 'string' ||
+              typeof result.execution_time_ms !== 'number' ||
+              !Number.isFinite(result.execution_time_ms) ||
+              result.execution_time_ms < 0 ||
+              !('result' in result)
+            ) {
+              const detail =
+                isRecord(result) && typeof result.error === 'string'
+                  ? result.error
+                  : `El sidecar no confirmó la ejecución (HTTP ${res.status}).`;
+              throw new Error(detail);
+            }
+            setActiveTaskId(result.task_id);
             setMessages((prev) => [
               ...prev,
               {
                 id: `subagent-res-${Date.now()}`,
                 role: 'Agent',
-                content: result.success
-                  ? `⚡ **Subagente [${result.subagent_name}] completó la tarea:**\n\n${typeof result.result === 'string' ? result.result : JSON.stringify(result.result, null, 2)}\n\n*Latencia:* ${result.execution_time_ms}ms`
-                  : `❌ **Fallo en subagente [${result.subagent_name}]:** ${result.error || 'Error desconocido'}`,
+                content: `⚡ **Subagente [${result.subagent_name}] completó la tarea:**\n\n${typeof result.result === 'string' ? result.result : JSON.stringify(result.result, null, 2)}\n\n*Latencia:* ${result.execution_time_ms}ms`,
                 timestamp: new Date().toISOString(),
               },
             ]);
-          } catch (e: any) {
-            sendMessage(`❌ Error al delegar al subagente: ${e.message}`);
+          } catch (error: unknown) {
+            const message =
+              error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
+            sendMessage(`❌ Error al delegar al subagente: ${message}`);
           } finally {
             setWorkingState('idle');
           }
@@ -1607,18 +1785,40 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             const res = await fetch('/api/v1/subagents/executor/run-all-roadmaps', {
               method: 'POST',
             });
-            const data = await res.json();
+            const data: unknown = await res.json();
+            const metrics = isRecord(data) ? data.metrics : null;
+            const successRate = isRecord(metrics) ? metrics.success_rate : null;
+            if (
+              !res.ok ||
+              !isRecord(data) ||
+              data.success === false ||
+              typeof data.tasks_processed !== 'number' ||
+              !Number.isInteger(data.tasks_processed) ||
+              data.tasks_processed < 0 ||
+              typeof successRate !== 'number' ||
+              !Number.isFinite(successRate) ||
+              successRate < 0 ||
+              successRate > 1
+            ) {
+              const detail =
+                isRecord(data) && typeof data.error === 'string'
+                  ? data.error
+                  : `El sidecar no confirmó la ejecución de los roadmaps (HTTP ${res.status}).`;
+              throw new Error(detail);
+            }
             setMessages((prev) => [
               ...prev,
               {
                 id: `roadmaps-res-${Date.now()}`,
                 role: 'Agent',
-                content: `🚀 **Ejecución de Roadmaps completada:**\n\nTareas procesadas: **${data.tasks_processed}**\nTasa de éxito: **${(data.metrics?.success_rate * 100 || 100).toFixed(1)}%**`,
+                content: `🚀 **Ejecución de Roadmaps completada:**\n\nTareas procesadas: **${data.tasks_processed}**\nTasa de éxito: **${(successRate * 100).toFixed(1)}%**`,
                 timestamp: new Date().toISOString(),
               },
             ]);
-          } catch (e: any) {
-            sendMessage(`❌ Error ejecutando roadmaps: ${e.message}`);
+          } catch (error: unknown) {
+            const message =
+              error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
+            sendMessage(`❌ Error ejecutando roadmaps: ${message}`);
           } finally {
             setWorkingState('idle');
           }
@@ -1663,60 +1863,94 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
   return (
     <div
       id="byebut-agent-console"
-      className="flex flex-col h-full min-h-0 overflow-hidden"
+      className="flex flex-col h-full min-h-0 overflow-hidden relative"
       style={{
         background: 'linear-gradient(160deg, #0D1117 0%, #0a0f1a 60%, #0D1117 100%)',
         borderRadius: '16px',
         border: '1px solid #21262D',
         minHeight: 0,
+        boxShadow: '0 0 40px rgba(16, 185, 129, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.03)',
       }}
     >
       {/* ── Header ── */}
       <header
-        className="h-12 shrink-0 flex items-center gap-2 px-3 overflow-hidden"
+        className="h-12 shrink-0 flex items-center gap-2 px-3 overflow-hidden relative"
         style={{
-          background: 'linear-gradient(90deg, #0D1117, #161B22)',
+          background: 'linear-gradient(90deg, #0D1117 0%, #161B22 50%, #0D1117 100%)',
           borderBottom: '1px solid #21262D',
         }}
       >
-        {/* Logo - icon only */}
-        <div className="shrink-0">
+        {/* Ambient glow effect */}
+        <div
+          className="absolute inset-0 opacity-30 pointer-events-none"
+          style={{
+            background: 'radial-gradient(circle at 20% 50%, rgba(16, 185, 129, 0.08) 0%, transparent 50%)',
+          }}
+        />
+        {/* Logo - icon only with premium glow */}
+        <div className="shrink-0 relative">
           <div
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-sm flex-shrink-0"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-sm flex-shrink-0 relative"
             style={{
               background: 'linear-gradient(135deg, #1A5F1A, #10B981)',
-              boxShadow: '0 0 12px #10B98150',
+              boxShadow: '0 0 20px #10B98140, 0 0 40px #10B98120',
+              animation: 'logo-pulse 3s ease-in-out infinite',
             }}
           >
             🦀
           </div>
+          {/* Inner glow ring */}
+          <div
+            className="absolute inset-0 rounded-lg pointer-events-none"
+            style={{
+              boxShadow: 'inset 0 0 10px rgba(16, 185, 129, 0.3)',
+            }}
+          />
         </div>
 
-        {/* Connection status - icon only with tooltip */}
+        {/* Connection status - premium glow */}
         <div
-          className="w-2 h-2 rounded-full shrink-0"
+          className="w-2 h-2 rounded-full shrink-0 relative"
           style={{
             background: isConnected ? '#10B981' : '#EF4444',
-            animation: isConnected ? 'pulse 2s infinite' : 'none',
+            animation: isConnected ? 'connection-pulse 2s infinite' : 'none',
+            boxShadow: isConnected ? '0 0 10px #10B981' : '0 0 10px #EF4444',
           }}
           title={isConnected ? 'Conectado al motor Rust' : 'Desconectado'}
-        />
+        >
+          {/* Outer glow ring */}
+          <div
+            className="absolute inset-0 rounded-full pointer-events-none"
+            style={{
+              boxShadow: `inset 0 0 4px ${isConnected ? '#10B981' : '#EF4444'}`,
+            }}
+          />
+        </div>
 
-        {/* Actions button with badge */}
+        {/* Actions button with badge - premium */}
         <button
           ref={actionsButtonRef}
           onClick={() => setIsActionsPopoverOpen(!isActionsPopoverOpen)}
-          className="relative px-2 py-1 rounded-lg text-[10px] transition-colors shrink-0"
+          className="relative px-2 py-1 rounded-lg text-[10px] premium-button-hover shrink-0"
           style={{
-            background: isActionsPopoverOpen ? '#10B98120' : '#21262D',
-            border: `1px solid ${isActionsPopoverOpen ? '#10B98140' : '#30363D'}`,
+            background: isActionsPopoverOpen 
+              ? 'linear-gradient(135deg, #10B98130, #05966920)' 
+              : 'linear-gradient(135deg, #21262D, #1A1F29)',
+            border: `1px solid ${isActionsPopoverOpen ? '#10B98160' : '#30363D'}`,
             color: isActionsPopoverOpen ? '#10B981' : '#8B949E',
+            boxShadow: isActionsPopoverOpen ? '0 0 15px #10B98130' : 'none',
           }}
           title="Acciones y filtros"
         >
           ⚡
           {selectedCategory !== 'Todos' && (
-            <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full" />
+            <span 
+              className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full"
+              style={{
+                boxShadow: '0 0 8px #10B981',
+                animation: 'pulse 2s infinite',
+              }}
+            />
           )}
         </button>
 
@@ -1736,28 +1970,41 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           </div>
         )}
 
-        {/* Unicorn Plan: Build Mode Toggle */}
+        {/* Unicorn Plan: Build Mode Toggle - Premium */}
         <button
           onClick={() => setIsBuildMode(!isBuildMode)}
-          className="px-2 py-1 rounded-lg text-[10px] font-semibold transition-all duration-200 shrink-0 flex items-center gap-1 border"
+          className="px-2 py-1 rounded-lg text-[10px] font-semibold premium-button-hover shrink-0 flex items-center gap-1 border relative overflow-hidden"
           style={{
-            background: isBuildMode ? 'linear-gradient(135deg, #7C3AED40, #6366F150)' : '#21262D',
+            background: isBuildMode 
+              ? 'linear-gradient(135deg, #7C3AED50, #6366F130)' 
+              : 'linear-gradient(135deg, #21262D, #1A1F29)',
             borderColor: isBuildMode ? '#8B5CF6' : '#30363D',
             color: isBuildMode ? '#C4B5FD' : '#8B949E',
-            boxShadow: isBuildMode ? '0 0 10px #8B5CF640' : 'none',
+            boxShadow: isBuildMode ? '0 0 20px #8B5CF640, 0 0 40px #8B5CF620' : 'none',
           }}
           title={
             isBuildMode ? 'Volver a modo chat normal' : 'Activar Build Mode (Generador de Apps)'
           }
         >
-          <span>🏗️</span>
-          <span>{isBuildMode ? 'Build Mode ON' : 'Build Mode'}</span>
+          {/* Shimmer effect */}
+          {isBuildMode && (
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background: 'linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.2), transparent)',
+                backgroundSize: '200% 100%',
+                animation: 'shimmer 2s infinite',
+              }}
+            />
+          )}
+          <span className="relative z-10">🏗️</span>
+          <span className="relative z-10">{isBuildMode ? 'Build Mode ON' : 'Build Mode'}</span>
         </button>
 
         {/* Spacer */}
         <div className="flex-1 min-w-0" />
 
-        {/* TTS toggle - icon only */}
+        {/* TTS toggle - premium */}
         <button
           onClick={() => {
             if (isTtsEnabled && typeof window !== 'undefined' && window.speechSynthesis) {
@@ -1767,34 +2014,62 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             setIsTtsEnabled(!isTtsEnabled);
           }}
           title={isTtsEnabled ? 'Desactivar voz' : 'Activar lectura en voz alta'}
-          className="px-1.5 py-1 rounded text-[10px] transition-colors shrink-0"
+          className="px-1.5 py-1 rounded text-[10px] premium-button-hover shrink-0 relative overflow-hidden"
           style={{
-            background: isTtsEnabled ? '#10B98120' : '#21262D',
-            border: `1px solid ${isTtsEnabled ? '#10B98140' : '#30363D'}`,
+            background: isTtsEnabled 
+              ? 'linear-gradient(135deg, #10B98130, #05966920)' 
+              : 'linear-gradient(135deg, #21262D, #1A1F29)',
+            border: `1px solid ${isTtsEnabled ? '#10B98160' : '#30363D'}`,
             color: isTtsEnabled ? '#10B981' : '#8B949E',
+            boxShadow: isTtsEnabled ? '0 0 15px #10B98130' : 'none',
           }}
         >
-          {isTtsEnabled ? '🔊' : '🔇'}
+          {/* Inner glow */}
+          {isTtsEnabled && (
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                boxShadow: 'inset 0 0 8px rgba(16, 185, 129, 0.3)',
+              }}
+            />
+          )}
+          <span className="relative z-10">{isTtsEnabled ? '🔊' : '🔇'}</span>
         </button>
 
-        {/* Stop button when speaking */}
+        {/* Stop button when speaking - premium pulse */}
         {isSpeaking && (
           <button
             onClick={stopSpeech}
             title="Detener voz (ESC)"
-            className="px-1.5 py-1 rounded text-[10px] transition-colors shrink-0"
-            style={{ background: '#EF444420', border: '1px solid #EF444440', color: '#EF4444' }}
+            className="px-1.5 py-1 rounded text-[10px] premium-button-hover shrink-0 relative overflow-hidden"
+            style={{
+              background: 'linear-gradient(135deg, #EF444430, #DC262620)',
+              border: '1px solid #EF444460',
+              color: '#EF4444',
+              boxShadow: '0 0 20px #EF444430, 0 0 40px #EF444420',
+              animation: 'glow-border 2s infinite',
+            }}
           >
-            ⏹
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background: 'radial-gradient(circle at center, rgba(239, 68, 68, 0.2), transparent)',
+              }}
+            />
+            <span className="relative z-10">⏹</span>
           </button>
         )}
 
-        {/* Clear button */}
+        {/* Clear button - premium */}
         <button
           onClick={clearConversation}
           title="Limpiar conversación"
-          className="px-1.5 py-1 rounded text-[10px] transition-colors shrink-0"
-          style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
+          className="px-1.5 py-1 rounded text-[10px] premium-button-hover shrink-0"
+          style={{
+            background: 'linear-gradient(135deg, #21262D, #1A1F29)',
+            border: '1px solid #30363D',
+            color: '#8B949E',
+          }}
         >
           🗑️
         </button>
@@ -1891,16 +2166,39 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         </div>
       )}
 
-      {/* ── Live Subagent Execution & Streaming Terminal ── */}
+      {/* ── Live Subagent Execution & Streaming Terminal - Premium ── */}
       {showLiveConsole && liveLogs.length > 0 && (
-        <div className="mx-4 my-2 p-3 rounded-xl shrink-0 border border-emerald-500/30 bg-[#0B0F19]/90 backdrop-blur-md shadow-xl">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+        <div 
+          className="mx-4 my-2 p-3 rounded-xl shrink-0 border border-emerald-500/30 bg-[#0B0F19]/90 backdrop-blur-md shadow-xl relative overflow-hidden"
+          style={{
+            boxShadow: '0 0 30px rgba(16, 185, 129, 0.15), inset 0 1px 0 rgba(16, 185, 129, 0.1)',
+          }}
+        >
+          {/* Ambient glow */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: 'radial-gradient(circle at 20% 50%, rgba(16, 185, 129, 0.08) 0%, transparent 70%)',
+            }}
+          />
+          
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 relative z-10">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <span 
+                className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"
+                style={{
+                  boxShadow: '0 0 10px #10B981, 0 0 20px #10B981',
+                }}
+              />
               <span className="text-[11px] font-mono font-semibold text-emerald-400 tracking-wider">
                 ⚡ SUBAGENT LIVE STREAM (RUST ENGINE)
               </span>
-              <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-950/80 text-emerald-400 border border-emerald-800/40">
+              <span 
+                className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-950/80 text-emerald-400 border border-emerald-800/40"
+                style={{
+                  boxShadow: '0 0 8px rgba(16, 185, 129, 0.3)',
+                }}
+              >
                 zero-egress
               </span>
             </div>
@@ -1909,7 +2207,17 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                 <button
                   onClick={async () => {
                     try {
-                      await fetch(`/api/v1/subagents/${activeTaskId}/cancel`, { method: 'POST' });
+                      const response = await fetch(`/api/v1/subagents/${activeTaskId}/cancel`, {
+                        method: 'POST',
+                      });
+                      const result: unknown = await response.json();
+                      if (!response.ok || !isRecord(result) || result.success !== true) {
+                        const detail =
+                          isRecord(result) && typeof result.error === 'string'
+                            ? result.error
+                            : `El sidecar no confirmó la cancelación (HTTP ${response.status}).`;
+                        throw new Error(detail);
+                      }
                       setLiveLogs((prev) => [
                         ...prev,
                         {
@@ -1919,8 +2227,18 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                         },
                       ]);
                       setActiveTaskId(null);
-                    } catch (e) {
-                      console.error('Error cancelando tarea:', e);
+                    } catch (error: unknown) {
+                      const message =
+                        error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
+                      console.error('Error cancelando tarea:', error);
+                      setLiveLogs((prev) => [
+                        ...prev,
+                        {
+                          agent_id: 'system',
+                          timestamp: new Date().toISOString(),
+                          message: `No se pudo confirmar la cancelación: ${message}`,
+                        },
+                      ]);
                     }
                   }}
                   className="px-2 py-0.5 text-[10px] font-mono rounded bg-red-950 text-red-400 border border-red-800 hover:bg-red-900 transition-colors"
@@ -1939,10 +2257,16 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             </div>
           </div>
 
-          {/* Logs scroll area */}
-          <div className="max-h-36 overflow-y-auto space-y-1 font-mono text-[11px] custom-scrollbar pr-1">
+          {/* Logs scroll area - premium */}
+          <div className="max-h-36 overflow-y-auto space-y-1 font-mono text-[11px] custom-scrollbar pr-1 relative z-10">
             {liveLogs.map((log, idx) => (
-              <div key={idx} className="flex items-start gap-2 text-slate-300 leading-tight">
+              <div 
+                key={idx} 
+                className="flex items-start gap-2 text-slate-300 leading-tight premium-message-appear"
+                style={{
+                  textShadow: '0 0 10px rgba(16, 185, 129, 0.3)',
+                }}
+              >
                 <span className="text-slate-600 shrink-0 text-[10px]">
                   {new Date(log.timestamp).toLocaleTimeString('es-AR', {
                     hour: '2-digit',
@@ -1950,10 +2274,24 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                     second: '2-digit',
                   })}
                 </span>
-                <span className="text-blue-400 font-semibold shrink-0">[{log.agent_id}]</span>
+                <span 
+                  className="text-blue-400 font-semibold shrink-0"
+                  style={{
+                    textShadow: '0 0 8px rgba(59, 130, 246, 0.5)',
+                  }}
+                >
+                  [{log.agent_id}]
+                </span>
                 <span className="flex-1 break-words">{log.message}</span>
                 {typeof log.progress === 'number' && (
-                  <span className="text-emerald-400 shrink-0 text-[10px]">{log.progress}%</span>
+                  <span 
+                    className="text-emerald-400 shrink-0 text-[10px]"
+                    style={{
+                      textShadow: '0 0 8px rgba(16, 185, 129, 0.5)',
+                    }}
+                  >
+                    {log.progress}%
+                  </span>
                 )}
               </div>
             ))}
@@ -1961,15 +2299,39 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         </div>
       )}
 
-      {/* ── Working Details Panel ── */}
+      {/* ── Working Details Panel - Premium ── */}
       {workingDetails && !showLiveConsole && (
         <div
-          className="mx-5 p-3 rounded-xl shrink-0"
-          style={{ background: '#161B22', border: '1px solid #30363D' }}
+          className="mx-5 p-3 rounded-xl shrink-0 relative overflow-hidden"
+          style={{ 
+            background: 'linear-gradient(135deg, #161B22, #0D1117)',
+            border: '1px solid #30363D',
+            boxShadow: '0 0 20px rgba(16, 185, 129, 0.1)',
+          }}
         >
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <div className="text-[10px] text-emerald-400 font-mono truncate">{workingDetails}</div>
+          {/* Ambient glow */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: 'radial-gradient(circle at 10% 50%, rgba(16, 185, 129, 0.1) 0%, transparent 60%)',
+            }}
+          />
+          
+          <div className="flex items-center gap-2 relative z-10">
+            <span 
+              className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"
+              style={{
+                boxShadow: '0 0 10px #10B981, 0 0 20px #10B981',
+              }}
+            />
+            <div 
+              className="text-[10px] text-emerald-400 font-mono truncate"
+              style={{
+                textShadow: '0 0 8px rgba(16, 185, 129, 0.5)',
+              }}
+            >
+              {workingDetails}
+            </div>
           </div>
         </div>
       )}
@@ -1995,32 +2357,64 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               <MessageBubble key={msg.id} msg={msg} onAction={handleAction} />
             ))}
 
-            {/* Typing indicator */}
+            {/* Typing indicator - premium */}
             {isLoading && (
-              <div className="flex gap-3">
+              <div className="flex gap-3 premium-message-appear">
                 <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0 relative"
                   style={{
                     background: 'linear-gradient(135deg, #0D1117, #161B22)',
                     border: '1px solid #C9A22740',
+                    boxShadow: '0 0 15px #C9A22730',
                   }}
                 >
                   🦀
+                  {/* Inner glow ring */}
+                  <div
+                    className="absolute inset-0 rounded-full pointer-events-none"
+                    style={{
+                      boxShadow: 'inset 0 0 8px rgba(201, 162, 39, 0.3)',
+                    }}
+                  />
                 </div>
                 <div
-                  className="px-4 py-3 rounded-2xl flex items-center gap-2"
-                  style={{ background: '#161B22', border: '1px solid #30363D' }}
+                  className="px-4 py-3 rounded-2xl flex items-center gap-2 relative overflow-hidden"
+                  style={{ 
+                    background: 'linear-gradient(135deg, #161B22, #0D1117)',
+                    border: '1px solid #30363D',
+                    boxShadow: '0 0 20px rgba(16, 185, 129, 0.15)',
+                  }}
                 >
-                  <div className="flex gap-1">
+                  {/* Shimmer effect */}
+                  <div
+                    className="absolute inset-0 pointer-events-none"
+                    style={{
+                      background: 'linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.1), transparent)',
+                      backgroundSize: '200% 100%',
+                      animation: 'shimmer 2s infinite',
+                    }}
+                  />
+                  
+                  <div className="flex gap-1 relative z-10">
                     {[0, 1, 2].map((i) => (
                       <div
                         key={i}
                         className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce"
-                        style={{ animationDelay: `${i * 0.15}s` }}
+                        style={{ 
+                          animationDelay: `${i * 0.15}s`,
+                          boxShadow: '0 0 8px #10B981',
+                        }}
                       />
                     ))}
                   </div>
-                  <span className="text-slate-500 text-xs">Procesando en Rust…</span>
+                  <span 
+                    className="text-slate-500 text-xs relative z-10"
+                    style={{
+                  textShadow: '0 0 8px rgba(16, 185, 129, 0.3)',
+                }}
+              >
+                Procesando en Rust…
+              </span>
                 </div>
               </div>
             )}
@@ -2043,25 +2437,52 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         </div>
       )}
 
-      {/* ── Input area ── */}
-      <div className="shrink-0 px-3 py-3" style={{ borderTop: '1px solid #21262D' }}>
-        {/* Voice error banner */}
+      {/* ── Input area - Premium ── */}
+      <div 
+        className="shrink-0 px-3 py-3 relative overflow-hidden"
+        style={{ 
+          borderTop: '1px solid #21262D',
+          background: 'linear-gradient(180deg, rgba(13, 17, 23, 0.5), rgba(10, 15, 26, 0.8))',
+        }}
+      >
+        {/* Ambient glow effect */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: 'radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.05) 0%, transparent 50%)',
+          }}
+        />
+        
+        {/* Voice error banner - premium */}
         {voiceState === 'error_permission' && (
           <div
-            className="mb-2 px-3 py-2 rounded-lg text-xs"
-            style={{ background: '#F59E0B20', border: '1px solid #F59E0B40', color: '#F59E0B' }}
+            className="mb-2 px-3 py-2 rounded-lg text-xs relative overflow-hidden"
+            style={{ 
+              background: 'linear-gradient(135deg, #F59E0B30, #D9770620)',
+              border: '1px solid #F59E0B40',
+              color: '#F59E0B',
+              boxShadow: '0 0 15px rgba(245, 158, 11, 0.2)',
+            }}
           >
-            ⚠️ Micrófono bloqueado. Podés seguir escribiendo sin problema.
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background: 'radial-gradient(circle at 20% 50%, rgba(245, 158, 11, 0.1), transparent)',
+              }}
+            />
+            <span className="relative z-10">⚠️ Micrófono bloqueado. Podés seguir escribiendo sin problema.</span>
           </div>
         )}
 
         <div
-          className="flex items-end gap-3 rounded-2xl px-4 py-3"
+          className="flex items-end gap-3 rounded-2xl px-4 py-3 relative z-10"
           style={{
-            background: '#161B22',
+            background: 'linear-gradient(135deg, #161B22, #0D1117)',
             border: `1px solid ${isListening ? '#10B98160' : '#30363D'}`,
-            transition: 'border-color 0.2s',
-            boxShadow: isListening ? '0 0 20px #10B98120' : 'none',
+            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+            boxShadow: isListening 
+              ? '0 0 30px rgba(16, 185, 129, 0.3), 0 0 60px rgba(16, 185, 129, 0.15), inset 0 1px 0 rgba(16, 185, 129, 0.2)' 
+              : '0 4px 20px rgba(0, 0, 0, 0.3)',
           }}
         >
           {/* Waveform or text indicator */}
@@ -2091,7 +2512,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             style={{ maxHeight: 120, overflowY: 'auto' }}
           />
 
-          {/* File upload button */}
+          {/* File upload button - premium */}
           <input
             ref={fileInputRef}
             type="file"
@@ -2104,57 +2525,86 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             onClick={() => fileInputRef.current?.click()}
             disabled={isLoading || isUploading}
             title="Subir archivo o imagen"
-            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200"
+            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center premium-button-hover relative overflow-hidden"
             style={{
               background: 'linear-gradient(135deg, #3B82F6, #6366F1)',
-              boxShadow: '0 0 8px #3B82F630',
+              boxShadow: '0 0 15px rgba(59, 130, 246, 0.4), 0 0 30px rgba(59, 130, 246, 0.2)',
             }}
           >
+            {/* Inner glow */}
+            <div
+              className="absolute inset-0 rounded-full pointer-events-none"
+              style={{
+                boxShadow: 'inset 0 0 10px rgba(255, 255, 255, 0.2)',
+              }}
+            />
             {isUploading ? (
-              <span className="text-white text-xs">⏳</span>
+              <span className="text-white text-xs relative z-10">⏳</span>
             ) : (
-              <span className="text-white text-lg">📎</span>
+              <span className="text-white text-lg relative z-10">📎</span>
             )}
           </button>
 
-          {/* Screen capture button */}
+          {/* Screen capture button - premium */}
           <button
             onClick={handleScreenCapture}
             disabled={isLoading || isCapturing}
             title="Capturar pantalla"
-            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200"
+            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center premium-button-hover relative overflow-hidden"
             style={{
               background: 'linear-gradient(135deg, #8B5CF6, #A855F7)',
-              boxShadow: '0 0 8px #8B5CF630',
+              boxShadow: '0 0 15px rgba(139, 92, 246, 0.4), 0 0 30px rgba(139, 92, 246, 0.2)',
             }}
           >
+            {/* Inner glow */}
+            <div
+              className="absolute inset-0 rounded-full pointer-events-none"
+              style={{
+                boxShadow: 'inset 0 0 10px rgba(255, 255, 255, 0.2)',
+              }}
+            />
             {isCapturing ? (
-              <span className="text-white text-xs">⏳</span>
+              <span className="text-white text-xs relative z-10">⏳</span>
             ) : (
-              <span className="text-white text-lg">📷</span>
+              <span className="text-white text-lg relative z-10">📷</span>
             )}
           </button>
 
-          {/* Voice button */}
+          {/* Voice button - premium pulse */}
           <button
             id="voice-toggle-btn"
             onClick={isListening ? stopVoice : startVoice}
             disabled={isLoading || voiceState === 'requesting_permission'}
             title={isListening ? 'Detener grabación' : 'Hablar con el agente'}
-            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200"
+            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center premium-button-hover relative overflow-hidden"
             style={{
               background: isListening
                 ? 'linear-gradient(135deg, #DC2626, #EF4444)'
                 : 'linear-gradient(135deg, #1A5F1A, #10B981)',
-              boxShadow: isListening ? '0 0 16px #DC262650' : '0 0 8px #10B98130',
+              boxShadow: isListening 
+                ? '0 0 25px rgba(220, 38, 38, 0.5), 0 0 50px rgba(220, 38, 38, 0.3), inset 0 0 10px rgba(255, 255, 255, 0.2)' 
+                : '0 0 15px rgba(16, 185, 129, 0.4), 0 0 30px rgba(16, 185, 129, 0.2)',
+              animation: isListening ? 'glow-border 1.5s infinite' : 'none',
             }}
           >
+            {/* Inner glow */}
+            <div
+              className="absolute inset-0 rounded-full pointer-events-none"
+              style={{
+                boxShadow: 'inset 0 0 10px rgba(255, 255, 255, 0.2)',
+              }}
+            />
             {voiceState === 'requesting_permission' ? (
-              <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <div 
+                className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin relative z-10"
+                style={{
+                  boxShadow: '0 0 10px rgba(255, 255, 255, 0.5)',
+                }}
+              />
             ) : isListening ? (
-              <span className="text-white text-xs">⏹</span>
+              <span className="text-white text-xs relative z-10">⏹</span>
             ) : (
-              <span className="text-white text-xs">🎙</span>
+              <span className="text-white text-xs relative z-10">🎙</span>
             )}
           </button>
 

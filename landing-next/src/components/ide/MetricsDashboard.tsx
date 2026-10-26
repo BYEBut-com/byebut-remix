@@ -98,18 +98,30 @@ export function MetricsDashboard() {
           Orquestador Rust · acumulado del proceso
         </h3>
         {metricsError ? (
-          <p role="alert" className="rounded border border-red-700/50 bg-red-950/30 p-2 text-[10px] text-red-300">
+          <p
+            role="alert"
+            className="rounded border border-red-700/50 bg-red-950/30 p-2 text-[10px] text-red-300"
+          >
             No se pudieron obtener las métricas reales: {metricsError}
           </p>
         ) : metrics ? (
           <div className="grid grid-cols-2 gap-2">
-            <MetricCard label="Subagentes registrados" value={String(metrics.registered_subagents)} />
+            <MetricCard
+              label="Subagentes registrados"
+              value={String(metrics.registered_subagents)}
+            />
             <MetricCard label="Tareas en cola" value={String(metrics.queue_depth)} />
             <MetricCard label="Tareas procesadas" value={String(metrics.total_tasks_processed)} />
-            <MetricCard label="Tasa de éxito" value={`${(metrics.success_rate * 100).toFixed(1)}%`} />
+            <MetricCard
+              label="Tasa de éxito"
+              value={`${(metrics.success_rate * 100).toFixed(1)}%`}
+            />
             <MetricCard label="Tareas exitosas" value={String(metrics.successful_tasks)} />
             <MetricCard label="Tareas fallidas" value={String(metrics.failed_tasks)} />
-            <MetricCard label="Latencia promedio" value={`${Math.round(metrics.average_latency_ms)} ms`} />
+            <MetricCard
+              label="Latencia promedio"
+              value={`${Math.round(metrics.average_latency_ms)} ms`}
+            />
           </div>
         ) : (
           <p className="text-[10px] text-slate-500">
@@ -154,8 +166,8 @@ export function MetricsDashboard() {
             </div>
           )}
           <p className="mt-2 text-[9px] text-slate-500">
-            El historial de workflows se guarda solo en este navegador. Las métricas del
-            orquestador corresponden al proceso activo y pueden reiniciarse.
+            El historial de workflows se guarda solo en este navegador. Las métricas del orquestador
+            corresponden al proceso activo y pueden reiniciarse.
           </p>
         </div>
       )}

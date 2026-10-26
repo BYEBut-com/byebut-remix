@@ -41,8 +41,6 @@ interface ExecutorResponse {
   records: TaskExecutionRecord[];
 }
 
-const RUST_BASE = 'http://localhost:8080';
-
 const ROADMAP_COLORS: Record<string, { bg: string; border: string; text: string; dot: string }> = {
   BlockchainL1: {
     bg: 'rgba(99,102,241,0.08)',
@@ -94,15 +92,20 @@ export default function SubagentExecutorDashboard() {
     setRunning(true);
     setError(null);
     try {
-      const res = await fetch(`${RUST_BASE}/api/v1/subagents/executor/run-all-roadmaps`, {
+      const res = await fetch('/api/v1/subagents/executor/run-all-roadmaps', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(
+          body?.error ?? `La ejecución no está disponible (HTTP ${res.status}).`
+        );
+      }
       const data = await res.json();
       setResponse(data);
-    } catch (e: any) {
-      setError(e.message ?? 'Error desconocido');
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : 'Ocurrió un error inesperado.');
     } finally {
       setRunning(false);
     }
@@ -150,11 +153,11 @@ export default function SubagentExecutorDashboard() {
             >
               <span style={{ fontSize: '1.75rem' }}>🤖</span>
               <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: '#e0e7ff' }}>
-                SubAgent Executor Engine
+                Estado del executor de subagentes
               </h1>
             </div>
             <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.875rem' }}>
-              Sistema Extraordinario — CodeMutator + GitSandbox + 3 Roadmaps paralelos
+              La ejecución autónoma aún no está integrada; este panel no simula tareas.
             </p>
           </div>
           <button
@@ -183,10 +186,10 @@ export default function SubagentExecutorDashboard() {
                 <span style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>
                   ⚙️
                 </span>
-                Ejecutando Roadmaps...
+                Consultando disponibilidad...
               </>
             ) : (
-              <>🚀 Ejecutar Todos los Roadmaps</>
+              <>Consultar disponibilidad de ejecución</>
             )}
           </button>
         </div>
@@ -206,7 +209,7 @@ export default function SubagentExecutorDashboard() {
               fontSize: '0.875rem',
             }}
           >
-            ❌ {error} — ¿El Rust sidecar está corriendo en el puerto 8080?
+            ❌ {error}
           </div>
         )}
 

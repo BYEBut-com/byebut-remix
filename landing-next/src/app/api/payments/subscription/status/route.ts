@@ -69,7 +69,12 @@ export async function GET(request: NextRequest) {
     });
 
     if (!response.ok) {
-      // Graceful degradation — treat any non-2xx as "no subscription"
+      // Preserve authentication errors, graceful degradation for other errors
+      if (response.status === 401) {
+        const errorData = await response.json().catch(() => ({ error: 'Unauthorized' }));
+        return NextResponse.json(errorData, { status: 401 });
+      }
+      // Graceful degradation — treat other non-2xx as "no subscription"
       return NextResponse.json({
         hasActiveSubscription: false,
         plan: null,

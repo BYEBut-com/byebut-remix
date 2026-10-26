@@ -34,12 +34,7 @@ export function useTerminalCommandPrediction(
   } = {},
   options: UseTerminalCommandPredictionOptions = {}
 ) {
-  const {
-    enabled = true,
-    debounceMs = 400,
-    maxSuggestions = 5,
-    minConfidence = 0.5,
-  } = options;
+  const { enabled = true, debounceMs = 400, maxSuggestions = 5, minConfidence = 0.5 } = options;
 
   const [suggestions, setSuggestions] = useState<CommandSuggestion[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
@@ -55,7 +50,6 @@ export function useTerminalCommandPrediction(
       setSelectedIndex(-1);
       return;
     }
-
 
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
@@ -119,33 +113,34 @@ export function useTerminalCommandPrediction(
   ]);
 
   // Handle keyboard navigation
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (suggestions.length === 0) return;
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (suggestions.length === 0) return;
 
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault();
-        setSelectedIndex((prev) =>
-          prev < suggestions.length - 1 ? prev + 1 : prev
-        );
-        break;
-      case 'ArrowUp':
-        e.preventDefault();
-        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
-        break;
-      case 'Tab':
-        e.preventDefault();
-        if (selectedIndex >= 0) {
-          // Auto-complete with selected suggestion
-          e.stopPropagation();
-        }
-        break;
-      case 'Escape':
-        setSuggestions([]);
-        setSelectedIndex(-1);
-        break;
-    }
-  }, [suggestions.length, selectedIndex]);
+      switch (e.key) {
+        case 'ArrowDown':
+          e.preventDefault();
+          setSelectedIndex((prev) => (prev < suggestions.length - 1 ? prev + 1 : prev));
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
+          break;
+        case 'Tab':
+          e.preventDefault();
+          if (selectedIndex >= 0) {
+            // Auto-complete with selected suggestion
+            e.stopPropagation();
+          }
+          break;
+        case 'Escape':
+          setSuggestions([]);
+          setSelectedIndex(-1);
+          break;
+      }
+    },
+    [suggestions.length, selectedIndex]
+  );
 
   // Attach keyboard event listener
   useEffect(() => {
@@ -233,13 +228,8 @@ export function CommandSuggestions({
   return (
     <div className="command-suggestions-panel">
       <div className="flex items-center justify-between px-3 py-2 border-b border-slate-700">
-        <span className="text-xs text-slate-400">
-          Command Suggestions
-        </span>
-        <button
-          onClick={onClose}
-          className="text-slate-400 hover:text-white text-xs"
-        >
+        <span className="text-xs text-slate-400">Command Suggestions</span>
+        <button onClick={onClose} className="text-slate-400 hover:text-white text-xs">
           Esc to close
         </button>
       </div>
@@ -263,16 +253,12 @@ export function CommandSuggestions({
                 <span className="text-sm">{getCategoryIcon(suggestion.category)}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <code className="text-sm text-slate-200 truncate">
-                      {suggestion.command}
-                    </code>
+                    <code className="text-sm text-slate-200 truncate">{suggestion.command}</code>
                     <span className={`text-xs ${getCategoryColor(suggestion.category)}`}>
                       {suggestion.category}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-400 mt-1">
-                    {suggestion.description}
-                  </div>
+                  <div className="text-xs text-slate-400 mt-1">{suggestion.description}</div>
                   <div className="flex items-center gap-2 mt-1">
                     <div className="text-xs text-slate-500">
                       Confidence: {Math.round(suggestion.confidence * 100)}%

@@ -1,14 +1,19 @@
 /**
  * AllDashboardSimplified - Versión refactorizada del dashboard principal
  * Usa componentes especializados para mejor arquitectura y mantenibilidad
- * @ts-ignore - TypeScript errors temporarily disabled for this alternative component
  */
 
-// @ts-ignore
 import { useState, useEffect, lazy, Suspense } from 'react';
-// @ts-ignore
-import { BarChart3, RefreshCw, Sparkles, Brain, Bell, Settings, Loader2 } from 'lucide-react';
-// @ts-ignore
+import {
+  BarChart3,
+  RefreshCw,
+  Sparkles,
+  Brain,
+  Bell,
+  Settings,
+  Loader2,
+  type LucideIcon,
+} from 'lucide-react';
 import {
   devicesApi,
   childDevicesApi,
@@ -16,8 +21,8 @@ import {
   type Device,
   type ChildDevice,
 } from '@/lib/api';
-// @ts-ignore
 import { useSwarmDecisions } from '@/hooks/hooks/useSwarmDecisions';
+import type { FamilyChild } from '@/types/dashboard';
 
 // Lazy-load componentes avanzados
 const GamificationPanel = lazy(() => import('@/components/dashboard/dashboard/GamificationPanel'));
@@ -54,6 +59,34 @@ interface AllDashboardProps {
   onAddChild?: () => void;
 }
 
+type ActivePanel = 'main' | 'gamification' | 'co2' | 'esg' | 'enterprise' | 'analytics';
+
+const PANEL_OPTIONS: { id: ActivePanel; label: string; icon: LucideIcon }[] = [
+  { id: 'main', label: 'Principal', icon: BarChart3 },
+  { id: 'gamification', label: 'Gamificación', icon: Sparkles },
+  { id: 'co2', label: 'CO2', icon: Sparkles },
+  { id: 'esg', label: 'ESG', icon: Sparkles },
+  { id: 'enterprise', label: 'Enterprise', icon: Settings },
+  { id: 'analytics', label: 'Analytics', icon: Brain },
+];
+
+function toFamilyChild(
+  device: ChildDevice,
+  screenTime: Record<string, { total_minutes: number; session_count: number }>
+): FamilyChild {
+  return {
+    id: device.id,
+    name: device.device_name,
+    status: device.enforcement_status === 'paused' ? 'paused' : 'active',
+    device: device.device_name,
+    deviceId: device.device_id,
+    enforcementStatus: device.enforcement_status === 'paused' ? 'disabled' : 'active',
+    lastSeenAt: device.last_heartbeat_at,
+    screenTimeToday: screenTime[device.device_id]?.total_minutes ?? null,
+    screenTimeLimit: null,
+  };
+}
+
 export default function AllDashboardSimplified({
   userName = 'María',
   tenantId,
@@ -66,9 +99,7 @@ export default function AllDashboardSimplified({
   const [pendingSwarmCommands, setPendingSwarmCommands] = useState<number>(0);
   const [connectivityAlerts, setConnectivityAlerts] = useState<string[]>([]);
   const [showLinkModal, setShowLinkModal] = useState(false);
-  const [activePanel, setActivePanel] = useState<
-    'main' | 'gamification' | 'co2' | 'esg' | 'enterprise' | 'analytics'
-  >('main');
+  const [activePanel, setActivePanel] = useState<ActivePanel>('main');
 
   // Device data
   const [devices, setDevices] = useState<Device[]>([]);
@@ -255,8 +286,7 @@ export default function AllDashboardSimplified({
           <div className="lg:col-span-2 space-y-6">
             {/* Children Section (Primary for families) */}
             <ChildrenSection
-              // @ts-ignore - ChildDevice[] assignable to FamilyChild[] for now
-              children={childDevices}
+              children={childDevices.map((device) => toFamilyChild(device, childDevicesScreenTime))}
               loading={loading}
               error={error}
               onAddChild={handleAddChild}
@@ -317,17 +347,10 @@ export default function AllDashboardSimplified({
 
         {/* Panel Selector */}
         <div className="mt-8 flex flex-wrap gap-2 justify-center">
-          {[
-            { id: 'main', label: 'Principal', icon: BarChart3 },
-            { id: 'gamification', label: 'Gamificación', icon: Sparkles },
-            { id: 'co2', label: 'CO2', icon: Sparkles },
-            { id: 'esg', label: 'ESG', icon: Sparkles },
-            { id: 'enterprise', label: 'Enterprise', icon: Settings },
-            { id: 'analytics', label: 'Analytics', icon: Brain },
-          ].map((panel) => (
+          {PANEL_OPTIONS.map((panel) => (
             <button
               key={panel.id}
-              onClick={() => setActivePanel(panel.id as any)}
+              onClick={() => setActivePanel(panel.id)}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
                 activePanel === panel.id
                   ? 'bg-orange-500 text-white'
