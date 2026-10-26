@@ -599,7 +599,7 @@ export function fallbackToMockResponse(request: {
 function generateBlockchainGuidance(prompt: string, context?: LearningContext): string {
   const step = context?.roadmap_step || 'desconocido';
 
-  const guidance: Record<string, string> = {
+  const guidance: Record<string, string> & { default: string } = {
     'consensus-engine':
       'Para implementar el Consensus Engine Proof-of-Impact: 1) En rust-sidecar/src/modules/blockchain/consensus_engine.rs implementa ProofOfImpactConsensus con cálculo de las 5 dimensiones (carbono 30%, ESG 25%, energía 20%, wellness 15%, screen_time 10%), 2) Aplica anti-Sybil con fingerprinting SHA256(device_id || owner_id || date), 3) Integra con libp2p gossipsub para propagación de bloques, 4) Agrega pruebas en tests/consensus_test.rs.',
     'p2p-network':
@@ -609,13 +609,13 @@ function generateBlockchainGuidance(prompt: string, context?: LearningContext): 
     default: `Para el paso "${step}" del roadmap Blockchain: revisa docs/BYEBUT_BLOCKCHAIN_L1_ARCHITECTURE_2026-10-14.md para arquitectura detallada, sigue el diseño de Proof-of-Impact, y usa las dependencias libp2p ya configuradas.`,
   };
 
-  return guidance[step] || guidance['default'];
+  return guidance[step] ?? guidance.default;
 }
 
 function generateCO2Guidance(prompt: string, context?: LearningContext): string {
   const step = context?.roadmap_step || 'desconocido';
 
-  const guidance: Record<string, string> = {
+  const guidance: Record<string, string> & { default: string } = {
     'emissions-tracking':
       'Para tracking de emisiones: 1) Usa rust-sidecar/src/modules/co2_tracker.rs ya existente, 2) Integra con ESG Reporting Engine en esg_reporting_engine.rs, 3) Agrega endpoints en server/routes/carbon.ts, 4) Persiste en Supabase tabla billing_ledger.',
     'carbon-credits':
@@ -623,13 +623,13 @@ function generateCO2Guidance(prompt: string, context?: LearningContext): string 
     default: `Para el paso "${step}" del roadmap CO2: usa el CO2 Tracker existente, integra con ESG Reporting Engine, y sigue las migraciones en supabase/migrations/ para schema.`,
   };
 
-  return guidance[step] || guidance['default'];
+  return guidance[step] ?? guidance.default;
 }
 
 function generateEcosystemGuidance(prompt: string, context?: LearningContext): string {
   const step = context?.roadmap_step || 'desconocido';
 
-  const guidance: Record<string, string> = {
+  const guidance: Record<string, string> & { default: string } = {
     'wellness-features':
       'Para features de bienestar: 1) Usa wellness_engine.rs consolidado, 2) Agrega nuevos hábitos en la configuración, 3) Integra con gamificación en xp_calculator.rs, 4) Agrega dashboard en Next.js /dashboard/family.',
     'energy-integration':
@@ -637,7 +637,7 @@ function generateEcosystemGuidance(prompt: string, context?: LearningContext): s
     default: `Para el paso "${step}" del roadmap Ecosystem: usa los módulos consolidados (wellness_engine, energy_discovery_v2), integra con gamificación, y sigue los patrones establecidos en AGENTS.md.`,
   };
 
-  return guidance[step] || guidance['default'];
+  return guidance[step] ?? guidance.default;
 }
 
 // ============================================================================

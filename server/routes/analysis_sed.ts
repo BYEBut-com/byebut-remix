@@ -9,12 +9,12 @@
 import { Router, Request, Response } from 'express';
 import { RustSidecarBridge, SedAnalysisReport } from '../services/rustBridge.js';
 import { logger } from '../services/logger.js';
+import { RUST_SIDECAR_URL, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 
 let bridgeInstance: RustSidecarBridge | null = null;
 function getRustBridge(): RustSidecarBridge {
   if (!bridgeInstance) {
-    const url = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
-    bridgeInstance = new RustSidecarBridge(url, { timeout: 5000, metricsEnabled: true });
+    bridgeInstance = new RustSidecarBridge(RUST_SIDECAR_URL, { timeout: SIDECAR_TIMEOUTS.DEFAULT, metricsEnabled: true });
   }
   return bridgeInstance;
 }

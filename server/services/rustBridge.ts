@@ -960,7 +960,11 @@ export class RustSidecarBridge {
 
       return {
         agent_active: isHealthy || health.status === 'degraded',
-        status: isHealthy ? 'connected' : health.status === 'degraded' ? 'degraded' : 'disconnected',
+        status: isHealthy
+          ? 'connected'
+          : health.status === 'degraded'
+            ? 'degraded'
+            : 'disconnected',
         health_only: true,
         health_status: health.status,
         service: health.service,

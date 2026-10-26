@@ -42,7 +42,7 @@ let redisConnected = false;
  * Get or create Redis connection
  *
  * - Attempts to connect to REDIS_URL if provided
- * - Falls back to localhost:6379 for development
+ * - If REDIS_URL not configured, returns null (graceful degradation)
  * - If Redis unavailable, operations return falsy values (graceful degradation)
  */
 export function getRedisClient(): Redis | null {
@@ -50,9 +50,15 @@ export function getRedisClient(): Redis | null {
     return redisClient;
   }
 
-  try {
-    const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
+  const redisUrl = process.env.REDIS_URL;
 
+  // If REDIS_URL not configured or empty, return null for graceful degradation
+  if (!redisUrl || redisUrl.trim() === '') {
+    logger.debug('REDIS_URL not configured, Redis unavailable');
+    return null;
+  }
+
+  try {
     redisClient = new Redis(redisUrl, {
       retryStrategy: (times) => {
         const delay = Math.min(times * 50, 2000);

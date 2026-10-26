@@ -19,10 +19,9 @@
 import { Router, Request, Response } from 'express';
 import axios from 'axios';
 import { logger } from '../services/logger.js';
+import { RUST_SIDECAR_URL, SIDECAR_API_PATHS, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 
 const router = Router();
-
-const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
 
 // ============================================================================
 // MIDDLEWARE
@@ -51,7 +50,7 @@ router.post('/activate', async (req: Request, res: Response) => {
     logger.info('[ByBotBot] Solicitud de activación');
 
     const response = await axios.post(
-      `${RUST_SIDECAR_URL}/api/v1/bybotbot/activate`,
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/activate`,
       req.body || {},
       { timeout: 10000 }
     );
@@ -75,7 +74,7 @@ router.post('/deactivate', async (req: Request, res: Response) => {
     logger.info('[ByBotBot] Solicitud de desactivación');
 
     const response = await axios.post(
-      `${RUST_SIDECAR_URL}/api/v1/bybotbot/deactivate`,
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/deactivate`,
       {},
       { timeout: 10000 }
     );
@@ -96,8 +95,8 @@ router.post('/deactivate', async (req: Request, res: Response) => {
  */
 router.get('/status', async (req: Request, res: Response) => {
   try {
-    const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/bybotbot/status`, {
-      timeout: 5000,
+    const response = await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/status`, {
+      timeout: SIDECAR_TIMEOUTS.STATUS,
     });
 
     res.json(response.data);
@@ -118,8 +117,8 @@ router.post('/tasks', async (req: Request, res: Response) => {
   try {
     logger.info('[ByBotBot] Creando tarea', { title: req.body.title });
 
-    const response = await axios.post(`${RUST_SIDECAR_URL}/api/v1/bybotbot/tasks`, req.body, {
-      timeout: 10000,
+    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/tasks`, req.body, {
+      timeout: SIDECAR_TIMEOUTS.DEFAULT,
     });
 
     res.status(201).json(response.data);
@@ -138,8 +137,8 @@ router.post('/tasks', async (req: Request, res: Response) => {
  */
 router.get('/tasks', async (req: Request, res: Response) => {
   try {
-    const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/bybotbot/tasks`, {
-      timeout: 10000,
+    const response = await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/tasks`, {
+      timeout: SIDECAR_TIMEOUTS.DEFAULT,
     });
 
     res.json(response.data);
@@ -160,8 +159,8 @@ router.get('/tasks/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/bybotbot/tasks/${id}`, {
-      timeout: 10000,
+    const response = await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/tasks/${id}`, {
+      timeout: SIDECAR_TIMEOUTS.DEFAULT,
     });
 
     res.json(response.data);
@@ -185,7 +184,7 @@ router.post('/tasks/:id/approve', async (req: Request, res: Response) => {
     logger.info('[ByBotBot] Aprobando tarea', { id });
 
     const response = await axios.post(
-      `${RUST_SIDECAR_URL}/api/v1/bybotbot/tasks/${id}/approve`,
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/tasks/${id}/approve`,
       req.body,
       { timeout: 10000 }
     );
@@ -211,7 +210,7 @@ router.post('/tasks/:id/cancel', async (req: Request, res: Response) => {
     logger.info('[ByBotBot] Cancelando tarea', { id });
 
     const response = await axios.post(
-      `${RUST_SIDECAR_URL}/api/v1/bybotbot/tasks/${id}/cancel`,
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.BYBOTBOT}/tasks/${id}/cancel`,
       {},
       { timeout: 10000 }
     );

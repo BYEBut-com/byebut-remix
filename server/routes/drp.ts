@@ -17,13 +17,8 @@ import crypto from 'crypto';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { optionalAuth } from '../middleware/auth.js';
 import { logger } from '../services/logger.js';
+import { RUST_SIDECAR_URL, SIDECAR_API_PATHS, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 
-const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL ?? 'http://localhost:8080';
-
-/** Status endpoint timeout (ms) */
-const STATUS_TIMEOUT_MS = 10_000;
-/** Smoke-test endpoint timeout — must cover the full test run (ms) */
-const SMOKE_TEST_TIMEOUT_MS = 35_000;
 /** Minimum gap between smoke-test calls per user (ms) */
 const SMOKE_RATE_LIMIT_MS = 10_000;
 
@@ -50,8 +45,8 @@ router.get(
     const requestId = (req.headers['x-request-id'] as string | undefined) ?? crypto.randomUUID();
 
     try {
-      const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/drp/status`, {
-        timeout: STATUS_TIMEOUT_MS,
+      const response = await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.DRP}/status`, {
+        timeout: SIDECAR_TIMEOUTS.DEFAULT,
       });
 
       logger.info('DRP_STATUS_FORWARDED', {
@@ -166,8 +161,8 @@ router.post(
         payload.duration_seconds = duration_seconds;
       }
 
-      const response = await axios.post(`${RUST_SIDECAR_URL}/api/v1/drp/smoke-test`, payload, {
-        timeout: SMOKE_TEST_TIMEOUT_MS,
+      const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.DRP}/smoke-test`, payload, {
+        timeout: SIDECAR_TIMEOUTS.SMOKE_TEST,
       });
 
       logger.info('DRP_SMOKE_TEST_FORWARDED', {

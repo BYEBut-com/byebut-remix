@@ -15,15 +15,20 @@ const normalizeSidecarUrl = (value?: string): string | undefined => {
   return value.trim().replace(/\/$/, '');
 };
 
-const SUBAGENT_SIDECAR_URLS = Array.from(new Set([
-  normalizeSidecarUrl(process.env.RUST_AUTONOMOUS_SIDECAR_URL),
-  'http://127.0.0.1:8084',
-  'http://localhost:8084',
-].filter((value): value is string => Boolean(value))));
+const SUBAGENT_SIDECAR_URLS = Array.from(
+  new Set(
+    [
+      normalizeSidecarUrl(process.env.RUST_AUTONOMOUS_SIDECAR_URL),
+      'http://127.0.0.1:8084',
+      'http://localhost:8084',
+    ].filter((value): value is string => Boolean(value))
+  )
+);
 
-const getSubagentClient = () => axios.create({
-  timeout: 30000,
-});
+const getSubagentClient = () =>
+  axios.create({
+    timeout: 30000,
+  });
 
 async function proxySubagentRequest<T = any>(
   method: 'get' | 'post',
@@ -59,11 +64,7 @@ async function proxySubagentRequest<T = any>(
   throw lastError ?? new Error('Failed to reach any configured subagent sidecar');
 }
 
-function respondSidecarUnavailable(
-  res: express.Response,
-  operation: string,
-  error: unknown
-): void {
+function respondSidecarUnavailable(res: express.Response, operation: string, error: unknown): void {
   console.error(`Subagent ${operation} error:`, error);
   res.status(502).json({
     success: false,
@@ -75,11 +76,7 @@ function respondSidecarUnavailable(
   });
 }
 
-function respondNotImplemented(
-  res: express.Response,
-  message: string,
-  errorCode: string
-): void {
+function respondNotImplemented(res: express.Response, message: string, errorCode: string): void {
   res.status(501).json({
     success: false,
     error: message,

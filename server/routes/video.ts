@@ -21,6 +21,7 @@ import {
   VideoResponseSchema,
 } from '../schemas/video.js';
 import { z } from 'zod';
+import { RUST_SIDECAR_URL, SIDECAR_API_PATHS } from '../config/sidecar.js';
 
 const router = Router();
 
@@ -63,7 +64,7 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     let result: any;
     try {
       const rustResponse = await fetch(
-        `${process.env.RUST_SIDECAR_URL || 'http://localhost:8080'}/api/v1/media/video/generate`,
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.MEDIA}/video/generate`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

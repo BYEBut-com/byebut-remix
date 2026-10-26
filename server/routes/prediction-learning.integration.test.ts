@@ -1,0 +1,135 @@
+// @vitest-environment node
+
+import express from 'express';
+import request from 'supertest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  requestPredictionSidecar: vi.fn(),
+}));
+
+vi.mock('../services/predictionSidecar.js', () => ({
+  requestPredictionSidecar: mocks.requestPredictionSidecar,
+  getPredictionSidecarUrls: vi.fn(() => ['http://localhost:8087']),
+}));
+
+vi.mock('../middleware/auth.js', () => ({
+  requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
+  extractJWT: () => (_req: unknown, _res: unknown, next: () => void) => next(),
+  authenticateUser: () => (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
+
+import predictionLearningRouter from './prediction-learning.js';
+
+describe('Prediction Learning Routes Integration (Express mock)', () => {
+  let app: express.Express;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    app = express();
+    app.use(express.json());
+    app.use('/api/v1/predictions', predictionLearningRouter);
+  });
+
+  describe('POST /api/v1/predictions/feedback', () => {
+    it('returns 400 when prediction_id is missing', async () => {
+      const response = await request(app)
+        .post('/api/v1/predictions/feedback')
+        .send({
+          predicted_impact: 0.8,
+          actual_impact: 0.75,
+        });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error: 'Missing required fields' });
+      expect(mocks.requestPredictionSidecar).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when predicted_impact is missing', async () => {
+      const response = await request(app)
+        .post('/api/v1/predictions/feedback')
+        .send({
+          prediction_id: 'pred-123',
+          actual_impact: 0.75,
+        });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error: 'Missing required fields' });
+    });
+
+    it('returns 200 with has_sufficient_data when body is valid', async () => {
+      const mockSidecarResponse = {
+        success: true,
+        accuracy: 0.88,
+        has_sufficient_data: true,
+        domain: 'security',
+        timestamp: '2026-10-25T06:00:00.000Z',
+      };
+      mocks.requestPredictionSidecar.mockResolvedValueOnce(mockSidecarResponse);
+
+      const response = await request(app)
+        .post('/api/v1/predictions/feedback')
+        .send({
+          prediction_id: 'pred-abc-123',
+          domain: 'security',
+          predicted_impact: 0.8,
+          actual_impact: 0.85,
+          confidence_pct: 90,
+          was_successful: true,
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(mockSidecarResponse);
+      expect(mocks.requestPredictionSidecar).toHaveBeenCalledWith(
+        'post',
+        '/api/v1/predictions/feedback',
+        expect.objectContaining({
+          prediction_id: 'pred-abc-123',
+          domain: 'security',
+          predicted_impact: 0.8,
+          actual_impact: 0.85,
+        }),
+        1500
+      );
+    });
+  });
+
+  describe('GET /api/v1/predictions/metrics', () => {
+    it('returns overall_accuracy null when no feedback data exists', async () => {
+      const mockSidecarMetricsNoData = {
+        overall_accuracy: null,
+        has_sufficient_data: false,
+        total_sample_count: 0,
+        note: 'overall_accuracy is weighted by domain sample count; null when no feedback registered',
+        feedback_history_size: 0,
+        domains: [],
+        thresholds: {
+          confidence_min: 0.55,
+        },
+      };
+      mocks.requestPredictionSidecar.mockResolvedValueOnce(mockSidecarMetricsNoData);
+
+      const response = await request(app).get('/api/v1/predictions/metrics');
+
+      expect(response.status).toBe(200);
+      expect(response.body.overall_accuracy).toBeNull();
+      expect(response.body.has_sufficient_data).toBe(false);
+      expect(response.body.total_sample_count).toBe(0);
+      expect(mocks.requestPredictionSidecar).toHaveBeenCalledWith(
+        'get',
+        '/api/v1/predictions/metrics',
+        undefined,
+        1500
+      );
+    });
+
+    it('returns 500 when prediction sidecar request fails', async () => {
+      mocks.requestPredictionSidecar.mockRejectedValueOnce(new Error('Connection refused'));
+
+      const response = await request(app).get('/api/v1/predictions/metrics');
+
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({ error: 'Failed to get metrics' });
+    });
+  });
+});

@@ -51,11 +51,7 @@ const DLOCAL_STATUS_MAP: Record<string, PaymentState> = {
  * Check if dLocal is configured
  */
 export function isDLocalConfigured(): boolean {
-  return !!(
-    DLOCAL_X_LOGIN &&
-    DLOCAL_TRANS_KEY &&
-    DLOCAL_SECRET_KEY
-  );
+  return !!(DLOCAL_X_LOGIN && DLOCAL_TRANS_KEY && DLOCAL_SECRET_KEY);
 }
 
 /**
@@ -119,7 +115,9 @@ async function dLocalRequest<T>(
   method: 'POST' | 'GET' = 'POST'
 ): Promise<T> {
   if (!isDLocalConfigured()) {
-    throw new Error('dLocal is not configured. Set DLOCAL_X_LOGIN, DLOCAL_TRANS_KEY, and DLOCAL_SECRET_KEY');
+    throw new Error(
+      'dLocal is not configured. Set DLOCAL_X_LOGIN, DLOCAL_TRANS_KEY, and DLOCAL_SECRET_KEY'
+    );
   }
 
   const xDate = generateTimestamp();
@@ -133,7 +131,7 @@ async function dLocalRequest<T>(
     'Content-Type': 'application/json',
     'X-Version': API_VERSION,
     'User-Agent': USER_AGENT,
-    'Authorization': signature,
+    Authorization: signature,
   };
 
   const url = `${DLOCAL_HOST}${endpoint}`;
@@ -418,7 +416,10 @@ export async function processWebhook(webhookData: any): Promise<{
     logger.error('[dLocal] Webhook processing error', {
       error: error instanceof Error ? error.message : 'Unknown error',
     });
-    return { handled: false, error: error instanceof Error ? error.message : 'webhook_processing_error' };
+    return {
+      handled: false,
+      error: error instanceof Error ? error.message : 'webhook_processing_error',
+    };
   }
 }
 

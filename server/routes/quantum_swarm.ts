@@ -9,10 +9,10 @@ import crypto from 'crypto';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { optionalAuth } from '../middleware/auth.js';
 import { logger } from '../services/logger.js';
+import { RUST_SIDECAR_URL, SIDECAR_API_PATHS, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 
-const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL ?? 'http://localhost:8080';
-const DEFAULT_TIMEOUT_MS = 30_000;
-const SCAN_TIMEOUT_MS = 60_000;
+const DEFAULT_TIMEOUT_MS = SIDECAR_TIMEOUTS.DEFAULT * 3; // 30s for quantum operations
+const SCAN_TIMEOUT_MS = SIDECAR_TIMEOUTS.SCAN;
 
 const router = Router();
 router.use(optionalAuth);
@@ -72,7 +72,7 @@ router.post(
       return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
     try {
       const response = await axios.post(
-        `${RUST_SIDECAR_URL}/api/v1/quantum/swarm/discover`,
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}/swarm/discover`,
         parsed.data,
         { timeout: DEFAULT_TIMEOUT_MS }
       );
@@ -93,7 +93,7 @@ router.post(
       return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
     try {
       const response = await axios.post(
-        `${RUST_SIDECAR_URL}/api/v1/quantum/shark/scan`,
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}/shark/scan`,
         parsed.data,
         { timeout: SCAN_TIMEOUT_MS }
       );
@@ -114,7 +114,7 @@ router.post(
       return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
     try {
       const response = await axios.post(
-        `${RUST_SIDECAR_URL}/api/v1/quantum/multiverse/fork`,
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}/multiverse/fork`,
         parsed.data,
         { timeout: DEFAULT_TIMEOUT_MS }
       );
@@ -135,7 +135,7 @@ router.post(
       return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
     try {
       const response = await axios.post(
-        `${RUST_SIDECAR_URL}/api/v1/quantum/multiverse/collapse`,
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}/multiverse/collapse`,
         parsed.data,
         { timeout: DEFAULT_TIMEOUT_MS }
       );
@@ -152,7 +152,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
     try {
-      const response = await axios.get(`${RUST_SIDECAR_URL}/api/v1/quantum/mitochondrial/health`, {
+      const response = await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}/mitochondrial/health`, {
         timeout: DEFAULT_TIMEOUT_MS,
       });
       return res.status(response.status).json(response.data);
@@ -161,5 +161,15 @@ router.get(
     }
   })
 );
+
+// Health check endpoint for this router
+router.get('/health', async (_req: Request, res: Response) => {
+  res.json({
+    service: 'quantum-swarm-proxy',
+    status: 'operational',
+    sidecar_url: RUST_SIDECAR_URL,
+    note: 'Quantum Swarm endpoints are experimental and may not be implemented on the sidecar',
+  });
+});
 
 export default router;

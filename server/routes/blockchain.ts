@@ -70,6 +70,9 @@ router.get('/validators', async (_req: Request, res: Response) => {
 router.get('/validator/:id/impact-score', async (req: Request, res: Response) => {
   try {
     const validatorId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!validatorId) {
+      return res.status(400).json({ error: 'Validator id is required' });
+    }
     const score = await rustBridge.getValidatorImpactScore(validatorId);
     return res.status(200).json(score);
   } catch (error: any) {
@@ -85,6 +88,9 @@ router.get('/validator/:id/impact-score', async (req: Request, res: Response) =>
 router.get('/block/:number', async (req: Request, res: Response) => {
   try {
     const rawNumber = Array.isArray(req.params.number) ? req.params.number[0] : req.params.number;
+    if (!rawNumber) {
+      return res.status(400).json({ error: 'Block number is required' });
+    }
     const blockNum = parseInt(rawNumber, 10);
     if (isNaN(blockNum)) {
       return res.status(400).json({ error: 'Invalid block number' });
@@ -106,6 +112,9 @@ router.get('/block/:number', async (req: Request, res: Response) => {
 router.get('/token/balance/:account', async (req: Request, res: Response) => {
   try {
     const account = Array.isArray(req.params.account) ? req.params.account[0] : req.params.account;
+    if (!account) {
+      return res.status(400).json({ error: 'Account is required' });
+    }
     const balance = await rustBridge.getL1TokenBalance(account);
     return res.status(200).json(balance);
   } catch (error: any) {
@@ -131,6 +140,9 @@ router.get('/token/supply', async (_req: Request, res: Response) => {
 router.get('/token/history/:account', async (req: Request, res: Response) => {
   try {
     const account = Array.isArray(req.params.account) ? req.params.account[0] : req.params.account;
+    if (!account) {
+      return res.status(400).json({ error: 'Account is required' });
+    }
     const history = await rustBridge.getL1TokenHistory(account);
     return res.status(200).json(history);
   } catch (error: any) {

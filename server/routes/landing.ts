@@ -8,11 +8,11 @@
 import { Router } from 'express';
 import axios from 'axios';
 import { logger } from '../services/logger.js';
+import { RUST_SIDECAR_URL_CLEAN, SIDECAR_API_PATHS, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 
 const router = Router();
 
-const RUST_SIDECAR_URL = (process.env.RUST_SIDECAR_URL || 'http://localhost:8080').replace(/\/$/, '');
-const RUST_LANDING_API_URL = `${RUST_SIDECAR_URL}/api/landing`;
+const RUST_LANDING_API_URL = `${RUST_SIDECAR_URL_CLEAN}${SIDECAR_API_PATHS.LANDING}`;
 
 /**
  * GET /api/landing/metrics

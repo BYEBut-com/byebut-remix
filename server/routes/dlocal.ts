@@ -42,13 +42,15 @@ const CheckoutRequestSchema = z.object({
     name: z.string().min(1, 'payer name is required'),
     email: z.string().email('payer email must be valid'),
     document: z.string().optional(),
-    address: z.object({
-      state: z.string().optional(),
-      city: z.string().optional(),
-      zip_code: z.string().optional(),
-      street: z.string().optional(),
-      number: z.string().optional(),
-    }).optional(),
+    address: z
+      .object({
+        state: z.string().optional(),
+        city: z.string().optional(),
+        zip_code: z.string().optional(),
+        street: z.string().optional(),
+        number: z.string().optional(),
+      })
+      .optional(),
   }),
   orderId: z.string().min(1, 'orderId is required'),
   paymentMethodId: z.enum(['CARD', 'TICKET']).optional(),
@@ -66,7 +68,11 @@ router.get('/config', (_req: Request, res: Response) => {
     ...getDLocalConfig(),
     supportedCurrencies: ['USD', 'UYU'],
     supportedPaymentMethods: [
-      { id: 'CARD', name: 'Credit/Debit Cards', methods: ['Visa', 'Mastercard', 'OCA', 'Lider', 'American Express'] },
+      {
+        id: 'CARD',
+        name: 'Credit/Debit Cards',
+        methods: ['Visa', 'Mastercard', 'OCA', 'Lider', 'American Express'],
+      },
       { id: 'TICKET', name: 'Cash Payments', methods: ['Abitab', 'Redpagos'] },
     ],
   });
@@ -124,8 +130,7 @@ router.post('/checkout', requireAuth, async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('[dLocal] Error creating payment:', error);
-    const errorMessage =
-      error instanceof Error ? error.message : 'Failed to create payment';
+    const errorMessage = error instanceof Error ? error.message : 'Failed to create payment';
 
     res.status(500).json({
       error: 'PAYMENT_CREATION_FAILED',
@@ -184,91 +189,87 @@ router.get('/payment/:id', optionalAuth, async (req: Request, res: Response) => 
  * - State machine transitions (legal state tracking)
  * - Audit trail (payment_state_transitions table)
  */
-router.post(
-  '/webhook',
-  webhookRateLimiter,
-  async (req: Request, res: Response) => {
-    const startTime = Date.now();
-    const requestId = (req.headers['x-request-id'] as string) || `dl-${Date.now()}`;
+router.post('/webhook', webhookRateLimiter, async (req: Request, res: Response) => {
+  const startTime = Date.now();
+  const requestId = (req.headers['x-request-id'] as string) || `dl-${Date.now()}`;
 
-    try {
-      const webhookData = req.body;
+  try {
+    const webhookData = req.body;
 
-      // Validate required fields
-      if (!webhookData.id || !webhookData.status) {
-        logger.warn('[dLocal] Invalid webhook payload', { webhookData });
-        return res.status(400).json({
-          error: 'INVALID_PAYLOAD',
-          message: 'Missing required fields: id, status',
-        });
-      }
-
-      // Validate signature if provided
-      const signatureHeader = req.headers['authorization'] as string;
-      if (signatureHeader) {
-        const isValid = validateWebhookSignature(
-          signatureHeader,
-          webhookData.id,
-          webhookData.status,
-          new Date().toISOString()
-        );
-
-        if (!isValid) {
-          logger.warn('[dLocal] Invalid webhook signature', {
-            paymentId: webhookData.id,
-            signature: signatureHeader,
-          });
-          return res.status(401).json({
-            error: 'INVALID_SIGNATURE',
-            message: 'Webhook signature validation failed',
-          });
-        }
-      }
-
-      // Process webhook through unified service
-      const result = await processWebhook(webhookData);
-
-      // If processing failed, return 500 so provider retries
-      if (!result.handled) {
-        const processingTime = Date.now() - startTime;
-        res.status(500).json({
-          handled: false,
-          error: result.error || 'webhook_processing_failed',
-          processingTimeMs: processingTime,
-          request_id: requestId,
-        });
-        return;
-      }
-
-      const processingTime = Date.now() - startTime;
-      console.log('[dLocal] ✅ Webhook processed successfully', {
-        requestId,
-        processingTimeMs: processingTime,
-      });
-
-      res.status(200).json({
-        handled: true,
-        processingTimeMs: processingTime,
-        request_id: requestId,
-      });
-    } catch (error) {
-      const processingTime = Date.now() - startTime;
-      console.error('[dLocal] ❌ Webhook processing error', {
-        requestId,
-        error: error instanceof Error ? error.message : 'Unknown error',
-        processingTimeMs: processingTime,
-        ip: req.ip,
-      });
-
-      // Return 500 so dLocal will retry with exponential backoff
-      res.status(500).json({
-        handled: false,
-        error: error instanceof Error ? error.message : 'webhook_processing_error',
-        processingTimeMs: processingTime,
-        request_id: requestId,
+    // Validate required fields
+    if (!webhookData.id || !webhookData.status) {
+      logger.warn('[dLocal] Invalid webhook payload', { webhookData });
+      return res.status(400).json({
+        error: 'INVALID_PAYLOAD',
+        message: 'Missing required fields: id, status',
       });
     }
+
+    // Validate signature if provided
+    const signatureHeader = req.headers['authorization'] as string;
+    if (signatureHeader) {
+      const isValid = validateWebhookSignature(
+        signatureHeader,
+        webhookData.id,
+        webhookData.status,
+        new Date().toISOString()
+      );
+
+      if (!isValid) {
+        logger.warn('[dLocal] Invalid webhook signature', {
+          paymentId: webhookData.id,
+          signature: signatureHeader,
+        });
+        return res.status(401).json({
+          error: 'INVALID_SIGNATURE',
+          message: 'Webhook signature validation failed',
+        });
+      }
+    }
+
+    // Process webhook through unified service
+    const result = await processWebhook(webhookData);
+
+    // If processing failed, return 500 so provider retries
+    if (!result.handled) {
+      const processingTime = Date.now() - startTime;
+      res.status(500).json({
+        handled: false,
+        error: result.error || 'webhook_processing_failed',
+        processingTimeMs: processingTime,
+        request_id: requestId,
+      });
+      return;
+    }
+
+    const processingTime = Date.now() - startTime;
+    console.log('[dLocal] ✅ Webhook processed successfully', {
+      requestId,
+      processingTimeMs: processingTime,
+    });
+
+    res.status(200).json({
+      handled: true,
+      processingTimeMs: processingTime,
+      request_id: requestId,
+    });
+  } catch (error) {
+    const processingTime = Date.now() - startTime;
+    console.error('[dLocal] ❌ Webhook processing error', {
+      requestId,
+      error: error instanceof Error ? error.message : 'Unknown error',
+      processingTimeMs: processingTime,
+      ip: req.ip,
+    });
+
+    // Return 500 so dLocal will retry with exponential backoff
+    res.status(500).json({
+      handled: false,
+      error: error instanceof Error ? error.message : 'webhook_processing_error',
+      processingTimeMs: processingTime,
+      request_id: requestId,
+    });
   }
-);
+});
 
 export default router;

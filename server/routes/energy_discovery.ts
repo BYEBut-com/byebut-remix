@@ -8,10 +8,16 @@
 import express, { Request, Response } from 'express';
 import { z } from 'zod';
 import { logger } from '../services/logger.js';
-import { authenticateUser, extractJWT } from '../middleware/auth.js';
+import { authenticateUser, extractJWT, optionalAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { RUST_SIDECAR_URL, SIDECAR_API_PATHS } from '../config/sidecar.js';
 
 const router = express.Router();
+
+// In development, use optional auth to allow local IDE access
+const isDevelopment = process.env.NODE_ENV === 'development';
+const authMiddleware = isDevelopment ? optionalAuth : extractJWT();
+const userMiddleware = isDevelopment ? optionalAuth : authenticateUser();
 
 // ============ SCHEMAS ============
 
@@ -91,8 +97,8 @@ function checkRateLimit(userId: string, limit: number, windowMs: number): boolea
  */
 router.post(
   '/analyze-molecular',
-  extractJWT(),
-  authenticateUser(),
+  authMiddleware,
+  userMiddleware,
   asyncHandler(async (req: Request, res: Response) => {
     const validation = AnalyzeMolecularSchema.safeParse(req.body);
     if (!validation.success) {
@@ -105,7 +111,7 @@ router.post(
 
     try {
       const response = await fetch(
-        process.env.RUST_SIDECAR_URL || 'http://localhost:8080' + '/api/energy/analyze-molecular',
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/analyze-molecular`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -144,8 +150,8 @@ router.post(
  */
 router.post(
   '/simulate-physics',
-  extractJWT(),
-  authenticateUser(),
+  authMiddleware,
+  userMiddleware,
   asyncHandler(async (req: Request, res: Response) => {
     const validation = SimulatePhysicsSchema.safeParse(req.body);
     if (!validation.success) {
@@ -158,7 +164,7 @@ router.post(
 
     try {
       const response = await fetch(
-        process.env.RUST_SIDECAR_URL || 'http://localhost:8080' + '/api/energy/simulate-physics',
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/simulate-physics`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -197,8 +203,8 @@ router.post(
  */
 router.post(
   '/code-to-energy',
-  extractJWT(),
-  authenticateUser(),
+  authMiddleware,
+  userMiddleware,
   asyncHandler(async (req: Request, res: Response) => {
     const validation = CodeToEnergySchema.safeParse(req.body);
     if (!validation.success) {
@@ -211,7 +217,7 @@ router.post(
 
     try {
       const response = await fetch(
-        process.env.RUST_SIDECAR_URL || 'http://localhost:8080' + '/api/energy/code-to-energy',
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/code-to-energy`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -242,17 +248,17 @@ router.post(
 );
 
 /**
- * GET /api/v1/energy/discover
+ * POST /api/v1/energy/discover
  * Auto-discover new energy sources
  */
-router.get(
+router.post(
   '/discover',
-  extractJWT(),
-  authenticateUser(),
+  authMiddleware,
+  userMiddleware,
   asyncHandler(async (req: Request, res: Response) => {
     try {
       const response = await fetch(
-        process.env.RUST_SIDECAR_URL || 'http://localhost:8080' + '/api/energy/discover',
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/discover`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -285,8 +291,8 @@ router.get(
  */
 router.post(
   '/batch-simulate',
-  extractJWT(),
-  authenticateUser(),
+  authMiddleware,
+  userMiddleware,
   asyncHandler(async (req: Request, res: Response) => {
     const userId = (req as any).user?.id;
 
@@ -309,7 +315,7 @@ router.post(
 
     try {
       const response = await fetch(
-        process.env.RUST_SIDECAR_URL || 'http://localhost:8080' + '/api/energy/batch-simulate',
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/batch-simulate`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -346,14 +352,14 @@ router.post(
  */
 router.get(
   '/discoveries',
-  extractJWT(),
-  authenticateUser(),
+  authMiddleware,
+  userMiddleware,
   asyncHandler(async (req: Request, res: Response) => {
     try {
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
 
       const response = await fetch(
-        `${process.env.RUST_SIDECAR_URL || 'http://localhost:8080'}/api/energy/discoveries?limit=${limit}`,
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/discoveries?limit=${limit}`,
         {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
@@ -381,8 +387,8 @@ router.get(
  */
 router.post(
   '/export-esg',
-  extractJWT(),
-  authenticateUser(),
+  authMiddleware,
+  userMiddleware,
   asyncHandler(async (req: Request, res: Response) => {
     const validation = ExportEsgSchema.safeParse(req.body);
     if (!validation.success) {
@@ -395,7 +401,7 @@ router.post(
 
     try {
       const response = await fetch(
-        process.env.RUST_SIDECAR_URL || 'http://localhost:8080' + '/api/energy/export-esg',
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/export-esg`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

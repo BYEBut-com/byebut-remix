@@ -21,7 +21,9 @@ dotenv.config();
 const parseDatabaseUrl = (): PoolConfig => {
   const databaseUrl = process.env.DATABASE_URL;
 
-  if (databaseUrl) {
+  // Only use DATABASE_URL if explicitly set (not from system env if we want to override)
+  // Also ignore if it appears to be a Supabase cloud URL (contains .supabase.co or tenant pattern)
+  if (databaseUrl && !databaseUrl.startsWith('#') && !databaseUrl.includes('.supabase.co') && !databaseUrl.includes('postgres.')) {
     logger.info('Using DATABASE_URL for direct PostgreSQL pool');
     const connectionUrl = new URL(databaseUrl);
     const sslmode = connectionUrl.searchParams.get('sslmode');
@@ -32,7 +34,9 @@ const parseDatabaseUrl = (): PoolConfig => {
     };
 
     // Handle SSL mode - disable verification for self-signed certs in development
-    if (sslmode === 'no-verify' || sslmode === 'disable' || process.env.NODE_ENV === 'development') {
+    if (sslmode === 'disable' || process.env.NODE_ENV === 'development') {
+      config.ssl = false;
+    } else if (sslmode === 'no-verify') {
       config.ssl = { rejectUnauthorized: false };
     }
 
@@ -40,6 +44,7 @@ const parseDatabaseUrl = (): PoolConfig => {
   }
 
   // Otherwise, construct from individual environment variables
+  logger.info('Using individual DB parameters for PostgreSQL pool');
   return {
     host: process.env.DB_HOST || 'localhost',
     port: parseInt(process.env.DB_PORT || '5432', 10),
@@ -60,8 +65,9 @@ const poolConfig: PoolConfig = {
 
   // SSL configuration (required for Supabase/cloud databases)
   // For Supabase, we need to rejectUnauthorized: false due to self-signed certificates
+  // In development, force SSL to false for local PostgreSQL
   ssl:
-    process.env.DB_SSL === 'false'
+    process.env.NODE_ENV === 'development' || process.env.DB_SSL === 'false'
       ? false
       : {
           rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true' ? true : false,

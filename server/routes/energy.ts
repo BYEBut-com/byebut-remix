@@ -5,9 +5,9 @@
 
 import { Router, Request, Response } from 'express';
 import axios from 'axios';
+import { RUST_SIDECAR_URL, SIDECAR_API_PATHS, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 
 const router = Router();
-const SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
 
 // Types
 interface EnergyDiscovery {
@@ -36,7 +36,7 @@ interface AnalysisResult {
 router.get('/discover', async (req: Request, res: Response) => {
   try {
     const response = await axios.post(
-      `${SIDECAR_URL}/energy/discover`,
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/discover`,
       {},
       {
         timeout: 30000,
@@ -73,7 +73,7 @@ router.post('/analyze', async (req: Request, res: Response) => {
     }
 
     const response = await axios.post(
-      `${SIDECAR_URL}/energy/analyze`,
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/analyze`,
       {
         name,
         formula,
@@ -115,7 +115,7 @@ router.post('/simulate', async (req: Request, res: Response) => {
     }
 
     const response = await axios.post(
-      `${SIDECAR_URL}/energy/simulate`,
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/simulate`,
       {
         temperature,
         pressure,
@@ -157,7 +157,7 @@ router.post('/code-to-energy', async (req: Request, res: Response) => {
     }
 
     const response = await axios.post(
-      `${SIDECAR_URL}/energy/code-to-energy`,
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/code-to-energy`,
       {
         code,
       },
@@ -186,7 +186,7 @@ router.post('/code-to-energy', async (req: Request, res: Response) => {
  */
 router.get('/status', async (req: Request, res: Response) => {
   try {
-    const response = await axios.get(`${SIDECAR_URL}/energy/status`, {
+    const response = await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/status`, {
       timeout: 5000,
     });
 

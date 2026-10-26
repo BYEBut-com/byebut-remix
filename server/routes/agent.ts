@@ -23,6 +23,14 @@ const router = express.Router();
 const isDevelopment = process.env.NODE_ENV === 'development';
 router.use(optionalAuth);
 
+function requireScanAccess(req: Request, res: Response, next: express.NextFunction): void {
+  if (isDevelopment) {
+    next();
+    return;
+  }
+  requireAdmin(req, res, next);
+}
+
 router.get('/capabilities', async (req: Request, res: Response) => {
   try {
     const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
@@ -43,19 +51,29 @@ router.get('/control-plane', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/shell/execute', requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
-    const result = await rustBridge.proxyAgentRequest(
-      'POST',
-      '/api/agent/shell/execute',
-      jwt,
-      req.body
-    );
-    return res.json(result);
-  } catch {
-    return res.status(502).json({ error: 'Agent sidecar unavailable' });
+router.post('/shell/execute', async (req: Request, res: Response) => {
+  // In development, bypass admin requirement for local IDE access
+  if (isDevelopment) {
+    try {
+      const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
+      const result = await rustBridge.proxyAgentRequest(
+        'POST',
+        '/api/agent/shell/execute',
+        jwt,
+        req.body
+      );
+      return res.json(result);
+    } catch {
+      return res.status(502).json({ error: 'Agent sidecar unavailable' });
+    }
   }
+  // In production, require admin
+  return requireAdmin(req, res, () => {
+    const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
+    rustBridge.proxyAgentRequest('POST', '/api/agent/shell/execute', jwt, req.body)
+      .then(result => res.json(result))
+      .catch(() => res.status(502).json({ error: 'Agent sidecar unavailable' }));
+  });
 });
 
 router.post('/file/read', requireAdmin, async (req: Request, res: Response) => {
@@ -156,6 +174,16 @@ router.post('/insights', async (req: Request, res: Response) => {
   try {
     const { insight_type, context, urgency } = req.body || {};
 
+    // Check if Rust sidecar is available
+    const health = await rustBridge.healthCheck().catch(() => ({ status: 'down' }));
+    if (health.status !== 'ok' && health.status !== 'healthy') {
+      return res.status(503).json({
+        error: 'Service Unavailable',
+        message: 'Rust sidecar is not responding',
+        status: 'sidecar_unavailable',
+      });
+    }
+
     const result = await rustBridge.getAgentInsights({
       insight_type: insight_type || 'general',
       context: context || {},
@@ -165,9 +193,20 @@ router.post('/insights', async (req: Request, res: Response) => {
     return res.json(result);
   } catch (error) {
     console.error('Agent insights failed:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    // Return 503 for sidecar configuration issues instead of 500
+    if (errorMessage.includes('not configured') || errorMessage.includes('application data')) {
+      return res.status(503).json({
+        error: 'Service Unavailable',
+        message: 'Agent insights endpoint not configured on Rust sidecar',
+        status: 'not_configured',
+      });
+    }
+
     return res.status(500).json({
       error: 'Internal Server Error',
-      message: error instanceof Error ? error.message : 'Unknown error',
+      message: errorMessage,
     });
   }
 });
@@ -178,8 +217,8 @@ router.get('/status', async (req: Request, res: Response) => {
     return res.json(status);
   } catch (error) {
     console.error('Agent status failed:', error);
-    return res.status(500).json({
-      error: 'Internal Server Error',
+    return res.status(502).json({
+      error: 'Agent sidecar unavailable',
       message: error instanceof Error ? error.message : 'Unknown error',
     });
   }
@@ -206,7 +245,7 @@ const proxyImperialRequest = async (
   }
 };
 
-router.get('/imperial-intelligence/vulnerabilities', async (req: Request, res: Response) => {
+router.get('/imperial-intelligence/vulnerabilities', requireScanAccess, async (req: Request, res: Response) => {
   const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
   return proxyImperialRequest(
     req,
@@ -216,7 +255,7 @@ router.get('/imperial-intelligence/vulnerabilities', async (req: Request, res: R
   );
 });
 
-router.get('/imperial-intelligence/opportunities', async (req: Request, res: Response) => {
+router.get('/imperial-intelligence/opportunities', requireScanAccess, async (req: Request, res: Response) => {
   const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
   return proxyImperialRequest(
     req,
@@ -236,7 +275,7 @@ router.get('/imperial-intelligence/predictions/priority', async (req: Request, r
   );
 });
 
-router.post('/imperial-intelligence/scan', async (req: Request, res: Response) => {
+router.post('/imperial-intelligence/scan', requireScanAccess, async (req: Request, res: Response) => {
   return proxyImperialRequest(
     req,
     res,

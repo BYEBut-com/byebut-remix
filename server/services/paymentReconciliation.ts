@@ -19,7 +19,7 @@ export interface ReconciliationResult {
   expired_payments_found: number;
   huerfanos_found: number;
   synced_from_provider: number;
-  errors: Array<{ payment_id: string; reason: string }>;
+  errors: Array<{ payment_id?: string; reason: string }>;
   timestamp: Date;
 }
 
@@ -84,8 +84,11 @@ export async function runDailyReconciliation(): Promise<ReconciliationResult> {
 /**
  * Handle expired payments (PENDING > 24h)
  */
-async function handleExpiredPayments(): Promise<{ count: number; errors: any[] }> {
-  const errors = [];
+async function handleExpiredPayments(): Promise<{
+  count: number;
+  errors: ReconciliationResult['errors'];
+}> {
+  const errors: ReconciliationResult['errors'] = [];
   let count = 0;
 
   try {
@@ -168,8 +171,11 @@ async function handleExpiredPayments(): Promise<{ count: number; errors: any[] }
 /**
  * Handle huérfano payments (in Supabase but NOT in Mercado Pago)
  */
-async function handleHuerfanoPayments(): Promise<{ count: number; errors: any[] }> {
-  const errors = [];
+async function handleHuerfanoPayments(): Promise<{
+  count: number;
+  errors: ReconciliationResult['errors'];
+}> {
+  const errors: ReconciliationResult['errors'] = [];
   let count = 0;
 
   try {
@@ -258,8 +264,11 @@ async function handleHuerfanoPayments(): Promise<{ count: number; errors: any[] 
 /**
  * Sync payments from Mercado Pago that don't exist in Supabase
  */
-async function syncPaymentsFromProvider(): Promise<{ count: number; errors: any[] }> {
-  const errors = [];
+async function syncPaymentsFromProvider(): Promise<{
+  count: number;
+  errors: ReconciliationResult['errors'];
+}> {
+  const errors: ReconciliationResult['errors'] = [];
   let count = 0;
 
   try {
@@ -289,9 +298,13 @@ async function syncPaymentsFromProvider(): Promise<{ count: number; errors: any[
 
     // Check each payment against Supabase
     for (const mpPayment of result.results) {
-      try {
-        const paymentId = mpPayment.id.toString();
+      if (mpPayment.id === undefined || mpPayment.id === null) {
+        errors.push({ reason: 'Mercado Pago returned a payment without an id' });
+        continue;
+      }
+      const paymentId = mpPayment.id.toString();
 
+      try {
         // Check if payment exists in billing_ledger
         const { data: existing, error: checkError } = await supabaseAdmin
           .from('billing_ledger')
@@ -354,7 +367,7 @@ async function syncPaymentsFromProvider(): Promise<{ count: number; errors: any[
         });
       } catch (error) {
         errors.push({
-          payment_id: mpPayment.id.toString(),
+          payment_id: paymentId,
           reason: error instanceof Error ? error.message : 'Unknown error',
         });
       }

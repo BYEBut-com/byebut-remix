@@ -1,6 +1,6 @@
 /**
  * Centralized Sidecar Configuration
- * 
+ *
  * This module centralizes all sidecar-related configuration to avoid
  * code duplication across route files.
  */

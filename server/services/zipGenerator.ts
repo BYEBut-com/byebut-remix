@@ -15,53 +15,8 @@ export class ZipGenerator {
    * Files format: Map<filepath, content>
    */
   static async createZip(files: Map<string, string>, appName: string): Promise<Buffer> {
-    try {
-      // Dynamically import archiver (if available)
-      let archiver: any;
-      try {
-        const modName = 'archiver';
-        // @ts-ignore - optional dynamic import
-        const archiverModule: any = await import(/* @vite-ignore */ modName);
-        archiver = archiverModule.default || archiverModule;
-      } catch (e) {
-        logger.warn('[ZipGenerator] archiver not available, using fallback JSZip');
-        return this.createZipWithJSZip(files, appName);
-      }
-
-      const tempDir = tmpdir();
-      const zipPath = join(tempDir, `${appName}-${Date.now()}.zip`);
-
-      return new Promise((resolve, reject) => {
-        const output = createWriteStream(zipPath);
-        const archive = archiver('zip', { zlib: { level: 9 } });
-
-        archive.on('error', (err: Error) => {
-          reject(err);
-        });
-
-        output.on('close', async () => {
-          try {
-            const buffer = await fs.readFile(zipPath);
-            await fs.unlink(zipPath); // Clean up temp file
-            resolve(buffer);
-          } catch (err) {
-            reject(err);
-          }
-        });
-
-        archive.pipe(output);
-
-        // Add files to archive
-        for (const [filepath, content] of files.entries()) {
-          archive.append(content, { name: filepath });
-        }
-
-        archive.finalize();
-      });
-    } catch (error) {
-      logger.error('[ZipGenerator] Failed to create ZIP:', error);
-      throw error;
-    }
+    // Use JSZip directly as it's more reliable for Node.js
+    return this.createZipWithJSZip(files, appName);
   }
 
   /**

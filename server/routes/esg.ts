@@ -25,8 +25,7 @@ import { logger } from '../services/logger.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 import crypto from 'crypto';
 import axios from 'axios';
-
-const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
+import { RUST_SIDECAR_URL, SIDECAR_API_PATHS, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 
 const router = Router();
 
@@ -398,8 +397,8 @@ router.get(
       // Call Rust Sidecar @ GET /api/v1/esg/demo
       let response: { statusCode: number; body: unknown } | null = null;
       try {
-        const axiosResponse = await axios.get(`${RUST_SIDECAR_URL}/api/v1/esg/demo`, {
-          timeout: 5000,
+        const axiosResponse = await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ESG}/demo`, {
+          timeout: SIDECAR_TIMEOUTS.STATUS,
         });
         response = { statusCode: axiosResponse.status, body: axiosResponse.data };
       } catch {
@@ -474,7 +473,7 @@ router.post(
       let consolidatedResponse: { statusCode: number; body: unknown } | null = null;
       try {
         const axiosResponse = await axios.post(
-          `${RUST_SIDECAR_URL}/api/v1/esg/report`,
+          `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ESG}/report`,
           {
             organization_id,
             period,

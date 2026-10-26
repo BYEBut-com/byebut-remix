@@ -382,9 +382,7 @@ export class PredictionsIntegrationManager {
     const engine = this.engines.find((e) => e.name === engineName);
     if (engine) {
       engine.available = available;
-      logger.info(
-        `[PredictionsIntegration] Engine ${engineName} availability set to ${available}`
-      );
+      logger.info(`[PredictionsIntegration] Engine ${engineName} availability set to ${available}`);
     }
   }
 }

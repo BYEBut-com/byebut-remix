@@ -40,7 +40,7 @@ export function initializeRedis() {
           (global as any)[REDIS_INITIALIZED_FLAG] = true;
         }
       } else {
-        logger.warn('⚠️ Redis unavailable (running without cache)');
+        logger.info('ℹ️  Redis not configured (running without cache)');
         (global as any)[REDIS_INITIALIZED_FLAG] = true;
       }
     } catch (error) {

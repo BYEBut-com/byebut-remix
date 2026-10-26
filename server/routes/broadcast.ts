@@ -26,6 +26,7 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { logger } from '../services/logger.js';
+import { RUST_SIDECAR_URL, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -33,7 +34,7 @@ import { logger } from '../services/logger.js';
 function getRustWsUrl(): string {
   return (
     process.env.RUST_WS_URL ||
-    process.env.RUST_SIDECAR_URL ||
+    RUST_SIDECAR_URL ||
     (process.env.NODE_ENV === 'production' ? 'http://rust-sidecar:8080' : 'http://localhost:8080')
   );
 }

@@ -176,7 +176,6 @@ export class PredictorBridge {
    * Assess risk level of code changes
    */
   async assessRisk(code: string, featureType: string): Promise<RiskAssessment> {
-
     const startTime = Date.now();
 
     logger.info(`[PredictorBridge] Assessing risk`, {
@@ -241,7 +240,12 @@ export class PredictorBridge {
     const startTime = Date.now();
     const endpoint = `/api/v1/predictions/${engine}/analyze`;
     try {
-      const response = await requestPredictionSidecar<any>('post', endpoint, request, PREDICTOR_TIMEOUT_MS);
+      const response = await requestPredictionSidecar<any>(
+        'post',
+        endpoint,
+        request,
+        PREDICTOR_TIMEOUT_MS
+      );
       // The sidecar returns fields matching EngineAnalyzeResult; we forward them directly.
       return {
         engine: response?.engine ?? engine,
@@ -249,7 +253,10 @@ export class PredictorBridge {
         insights: Array.isArray(response?.insights) ? response.insights : [],
         suggestions: Array.isArray(response?.suggestions) ? response.suggestions : [],
         warnings: Array.isArray(response?.warnings) ? response.warnings : [],
-        metrics: typeof response?.metrics === 'object' && response?.metrics !== null ? response.metrics : {},
+        metrics:
+          typeof response?.metrics === 'object' && response?.metrics !== null
+            ? response.metrics
+            : {},
       };
     } catch (error) {
       const duration = Date.now() - startTime;
@@ -281,9 +288,8 @@ export class PredictorBridge {
     target_files?: string[];
     context?: Record<string, string>;
   }): Promise<PredictorExecutionContext> {
-    const targetFiles = input.target_files && input.target_files.length > 0
-      ? input.target_files
-      : ['workspace'];
+    const targetFiles =
+      input.target_files && input.target_files.length > 0 ? input.target_files : ['workspace'];
 
     const executionContext = {
       ...(input.context ?? {}),

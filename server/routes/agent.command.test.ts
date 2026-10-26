@@ -5,12 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   runAgentCommand: vi.fn(),
   proxyAgentRequest: vi.fn(),
+  getAgentStatus: vi.fn(),
 }));
 
 vi.mock('../index.js', () => ({
   rustBridge: {
     runAgentCommand: mocks.runAgentCommand,
     proxyAgentRequest: mocks.proxyAgentRequest,
+    getAgentStatus: mocks.getAgentStatus,
   },
 }));
 
@@ -38,6 +40,7 @@ describe('Agent command authorization', () => {
       auto_executed: false,
     });
     mocks.proxyAgentRequest.mockReset();
+    mocks.getAgentStatus.mockReset();
   });
 
   it('rejects unauthenticated and non-admin requests before invoking the bridge', async () => {
@@ -123,5 +126,79 @@ describe('Agent command authorization', () => {
 
     expect(mocks.proxyAgentRequest).not.toHaveBeenCalled();
     expect(mocks.runAgentCommand).not.toHaveBeenCalled();
+  });
+
+  it('proxies status and capabilities to the Rust sidecar', async () => {
+    mocks.getAgentStatus.mockResolvedValue({ agent_active: true });
+    mocks.proxyAgentRequest.mockResolvedValue({
+      agent: 'rust-sidecar',
+      capabilities: ['chat'],
+    });
+
+    const status = await request(app).get('/api/agent/status');
+    const capabilities = await request(app).get('/api/agent/capabilities');
+
+    expect(status.status).toBe(200);
+    expect(status.body).toEqual({ agent_active: true });
+    expect(mocks.getAgentStatus).toHaveBeenCalledOnce();
+    expect(capabilities.status).toBe(200);
+    expect(capabilities.body).toEqual({
+      agent: 'rust-sidecar',
+      capabilities: ['chat'],
+    });
+    expect(mocks.proxyAgentRequest).toHaveBeenCalledWith(
+      'GET',
+      '/api/agent/capabilities',
+      'dev-mode-jwt'
+    );
+  });
+
+  it('returns 502 when the Rust sidecar is unavailable for status', async () => {
+    mocks.getAgentStatus.mockRejectedValue(new Error('connection refused'));
+    const status = await request(app).get('/api/agent/status');
+
+    expect(status.status).toBe(502);
+    expect(status.body.error).toBe('Agent sidecar unavailable');
+  });
+
+  it('requires an admin role before proxying codebase scans outside development', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'test';
+    mocks.proxyAgentRequest.mockResolvedValue({
+      success: true,
+      scan_result: { scan_id: 'scan-1' },
+      error: null,
+    });
+
+    try {
+      const denied = await request(app)
+        .post('/api/agent/imperial-intelligence/scan')
+        .send({ force_rescan: true });
+      const forbidden = await request(app)
+        .post('/api/agent/imperial-intelligence/scan')
+        .set('x-test-role', 'user')
+        .send({ force_rescan: true });
+      const allowed = await request(app)
+        .post('/api/agent/imperial-intelligence/scan')
+        .set('x-test-role', 'admin')
+        .send({ force_rescan: true });
+
+      expect(denied.status).toBe(401);
+      expect(forbidden.status).toBe(403);
+      expect(allowed.status).toBe(200);
+      expect(mocks.proxyAgentRequest).toHaveBeenCalledWith(
+        'POST',
+        '/api/imperial-intelligence/scan',
+        'dev-mode-jwt',
+        { force_rescan: true },
+        120000
+      );
+    } finally {
+      if (previousNodeEnv === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = previousNodeEnv;
+      }
+    }
   });
 });

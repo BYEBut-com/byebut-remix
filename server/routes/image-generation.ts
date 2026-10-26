@@ -15,6 +15,7 @@ import { logger } from '../services/logger.js';
 import { RustSidecarBridge } from '../services/rustBridge.js';
 import { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
+import { RUST_SIDECAR_URL, SIDECAR_API_PATHS } from '../config/sidecar.js';
 
 const router = Router();
 const rustBridge = new RustSidecarBridge();
@@ -157,7 +158,7 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     let result: any;
     try {
       const rustResponse = await fetch(
-        `${process.env.RUST_SIDECAR_URL || 'http://localhost:8080'}/api/v1/media/generate`,
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.MEDIA}/generate`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

@@ -4,8 +4,7 @@ import axios from 'axios';
 import { getRedisClient } from '../lib/redis.js';
 import { logger } from '../services/logger.js';
 import { optionalAuth } from '../middleware/auth.js';
-
-const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
+import { RUST_SIDECAR_URL, SIDECAR_API_PATHS, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 
 // === Zod Schemas ===
 export const RAGProcessSchema = z.object({
@@ -140,7 +139,7 @@ async function getCached<T>(key: string): Promise<T | null> {
     const cached = await redis.get(key);
     return cached ? JSON.parse(cached) : null;
   } catch (error) {
-    logger.warn('[KnowledgeCache] Error fetching from cache:', error);
+    logger.error('[KnowledgeCache] Error fetching from cache', error);
     return null;
   }
 }
@@ -151,7 +150,7 @@ async function setCached<T>(key: string, value: T, ttlSeconds: number = 3600): P
   try {
     await redis.setex(key, ttlSeconds, JSON.stringify(value));
   } catch (error) {
-    logger.warn('[KnowledgeCache] Error writing to cache:', error);
+    logger.error('[KnowledgeCache] Error writing to cache', error);
   }
 }
 
@@ -164,7 +163,7 @@ async function invalidateKeys(pattern: string): Promise<void> {
       await redis.del(...keys);
     }
   } catch (error) {
-    logger.warn('[KnowledgeCache] Error deleting cache pattern:', error);
+    logger.error('[KnowledgeCache] Error deleting cache pattern', error);
   }
 }
 
@@ -186,9 +185,9 @@ router.post('/rag/process', async (req: Request, res: Response) => {
       return res.json(cached);
     }
 
-    const response = await axios.post(`${RUST_SIDECAR_URL}/api/knowledge/rag/process`, body, {
+    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/rag/process`, body, {
       headers: { 'Content-Type': 'application/json' },
-      timeout: 10000,
+      timeout: SIDECAR_TIMEOUTS.DEFAULT,
     });
 
     const data = response.data;
@@ -213,9 +212,9 @@ router.post('/iaea/scrap', async (req: Request, res: Response) => {
       return res.json(cached);
     }
 
-    const response = await axios.post(`${RUST_SIDECAR_URL}/api/knowledge/iaea/scrap`, body, {
+    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/iaea/scrap`, body, {
       headers: { 'Content-Type': 'application/json' },
-      timeout: 10000,
+      timeout: SIDECAR_TIMEOUTS.DEFAULT,
     });
 
     const data = response.data;
@@ -240,9 +239,9 @@ router.post('/iaea/protocols', async (req: Request, res: Response) => {
       return res.json(cached);
     }
 
-    const response = await axios.post(`${RUST_SIDECAR_URL}/api/knowledge/iaea/protocols`, body, {
+    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/iaea/protocols`, body, {
       headers: { 'Content-Type': 'application/json' },
-      timeout: 10000,
+      timeout: SIDECAR_TIMEOUTS.DEFAULT,
     });
 
     const data = response.data;
@@ -261,9 +260,9 @@ router.post('/iaea/protocols', async (req: Request, res: Response) => {
 router.post('/iaea/sync', async (req: Request, res: Response) => {
   try {
     const body = IaeaSyncSchema.parse(req.body);
-    const response = await axios.post(`${RUST_SIDECAR_URL}/api/knowledge/iaea/sync`, body, {
+    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/iaea/sync`, body, {
       headers: { 'Content-Type': 'application/json' },
-      timeout: 15000,
+      timeout: SIDECAR_TIMEOUTS.DEFAULT * 1.5,
     });
 
     const data = response.data;
@@ -285,9 +284,9 @@ router.post('/iaea/sync', async (req: Request, res: Response) => {
 router.post('/local/query', async (req: Request, res: Response) => {
   try {
     const body = LocalQuerySchema.parse(req.body);
-    const response = await axios.post(`${RUST_SIDECAR_URL}/api/knowledge/local/query`, body, {
+    const response = await axios.post(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/local/query`, body, {
       headers: { 'Content-Type': 'application/json' },
-      timeout: 10000,
+      timeout: SIDECAR_TIMEOUTS.DEFAULT,
     });
 
     return res.json(response.data);
@@ -303,18 +302,36 @@ router.post('/local/query', async (req: Request, res: Response) => {
 // GET /api/v1/knowledge/metrics
 router.get('/metrics', async (_req: Request, res: Response) => {
   try {
-    const response = await axios.get(`${RUST_SIDECAR_URL}/api/knowledge/metrics`, {
-      timeout: 10000,
+    const response = await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.KNOWLEDGE}/metrics`, {
+      timeout: SIDECAR_TIMEOUTS.DEFAULT,
     });
 
     return res.json(response.data);
   } catch (error) {
     logger.error('Knowledge metrics error:', error);
     if (axios.isAxiosError(error) && error.response) {
+      // If 404, return 501 Not Implemented with helpful message
+      if (error.response.status === 404) {
+        return res.status(501).json({
+          error: 'Not Implemented',
+          message: 'Knowledge metrics endpoint not implemented on Rust sidecar',
+          sidecar_url: RUST_SIDECAR_URL,
+        });
+      }
       return res.status(error.response.status).json(error.response.data);
     }
     return res.status(500).json({ error: 'Knowledge metrics fetch failed' });
   }
+});
+
+// Health check endpoint for this router
+router.get('/health', async (_req: Request, res: Response) => {
+  res.json({
+    service: 'knowledge-synthesizer-proxy',
+    status: 'operational',
+    sidecar_url: RUST_SIDECAR_URL,
+    note: 'Knowledge Synthesizer endpoints are experimental and may not be implemented on the sidecar',
+  });
 });
 
 export default router;

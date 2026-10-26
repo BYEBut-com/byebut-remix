@@ -62,6 +62,9 @@ declare namespace NodeJS {
     R2_SECRET_ACCESS_KEY?: string;
     REDIS_TLS?: string;
     REDIS_URL?: string;
+    RUST_AUTONOMOUS_SIDECAR_URL?: string;
+    RUST_MEDIA_SIDECAR_URL?: string;
+    RUST_PREDICTION_SIDECAR_URL?: string;
     RUST_SIDECAR_URL?: string;
     SENDGRID_API_KEY?: string;
     SENDGRID_FROM_EMAIL?: string;

@@ -35,6 +35,25 @@ interface SecureConfig {
   supabaseKey: string;
 }
 
+function isAllowedSupabaseUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' && url.hostname.endsWith('.supabase.co')) {
+      return true;
+    }
+
+    const isProductionRuntime =
+      process.env.NODE_ENV === 'production' || Boolean(process.env.RAILWAY_ENVIRONMENT);
+    return (
+      !isProductionRuntime &&
+      url.protocol === 'http:' &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function getSecureSupabaseConfig(): SecureConfig {
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -62,8 +81,7 @@ export function getSecureSupabaseConfig(): SecureConfig {
     process.exit(1);
   }
 
-  // Validar formato básico
-  if (!supabaseUrl.includes('supabase.co')) {
+  if (!isAllowedSupabaseUrl(supabaseUrl)) {
     console.error('❌ Invalid SUPABASE_URL format');
     process.exit(1);
   }

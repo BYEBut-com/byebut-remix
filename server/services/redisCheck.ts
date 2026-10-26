@@ -20,8 +20,8 @@ export interface RedisHealthResult {
 export async function checkRedisHealth(): Promise<RedisHealthResult> {
   const start = Date.now();
 
-  // Check if REDIS_URL is configured
-  if (!process.env.REDIS_URL) {
+  // Check if REDIS_URL is configured (handle empty string)
+  if (!process.env.REDIS_URL || process.env.REDIS_URL.trim() === '') {
     emitServiceWarning(
       'RedisHealth',
       'REDIS_URL not configured - Redis is optional, system will work without caching',
@@ -36,6 +36,17 @@ export async function checkRedisHealth(): Promise<RedisHealthResult> {
 
   try {
     const client = await getRedisClient();
+
+    if (!client) {
+      const latencyMs = Date.now() - start;
+      logger.warn('[RedisHealth] Redis client initialization failed', { latencyMs });
+      return {
+        status: 'degraded',
+        latencyMs,
+        message: 'Redis client initialization failed. System will work without caching.',
+        configured: true,
+      };
+    }
 
     // Simple PING command to verify connection
     const response = await client.ping();

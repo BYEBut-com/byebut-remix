@@ -84,7 +84,7 @@ export function setupAgentLearningWebSocket(server: any) {
       console.log(`[AgentLearningWebSocket] Connection closed from ${clientIp}`);
     });
 
-    ws.on('error', (error) => {
+    ws.on('error', (error: Error) => {
       console.error(`[AgentLearningWebSocket] WebSocket error from ${clientIp}:`, error);
     });
 

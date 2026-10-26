@@ -33,7 +33,12 @@ export async function initializeRedis(config?: RedisConfig): Promise<Redis> {
     return redisClient;
   }
 
-  const redisUrl = config?.url || process.env.REDIS_URL || 'redis://localhost:6379';
+  const redisUrl = config?.url || process.env.REDIS_URL;
+
+  // If no REDIS_URL is configured, don't try to connect
+  if (!redisUrl || redisUrl.trim() === '') {
+    throw new Error('REDIS_URL not configured');
+  }
 
   const clientConfig: any = {
     host: config?.host || 'localhost',
@@ -88,8 +93,13 @@ export async function initializeRedis(config?: RedisConfig): Promise<Redis> {
 
 /**
  * Get Redis client (lazy initialization)
+ * Returns null if REDIS_URL is not configured
  */
-export async function getRedisClient(): Promise<Redis> {
+export async function getRedisClient(): Promise<Redis | null> {
+  if (!process.env.REDIS_URL || process.env.REDIS_URL.trim() === '') {
+    return null;
+  }
+
   if (!redisClient) {
     return initializeRedis();
   }
@@ -127,6 +137,9 @@ export async function storeWebhookNonce(
   }
 
   const client = await getRedisClient();
+  if (!client) {
+    throw new Error('Redis client is unavailable while REDIS_URL is configured');
+  }
   const key = `webhook:nonce:${provider}:${nonce}`;
 
   const result = await client.set(key, new Date().toISOString(), 'EX', ttlSeconds, 'NX');
@@ -149,6 +162,9 @@ export async function checkWebhookNonce(provider: string, nonce: string): Promis
   }
 
   const client = await getRedisClient();
+  if (!client) {
+    throw new Error('Redis client is unavailable while REDIS_URL is configured');
+  }
   const key = `webhook:nonce:${provider}:${nonce}`;
   const exists = await client.exists(key);
   return exists === 1;
@@ -169,6 +185,8 @@ export async function cacheChecksum(
   ttlSeconds: number = 86400 // 24 hours
 ): Promise<void> {
   const client = await getRedisClient();
+  if (!client) return;
+
   const key = `checksum:${platform}:${architecture}:${version}`;
 
   const metadata = {
@@ -191,6 +209,8 @@ export async function getCachedChecksum(
   version: string
 ): Promise<string | null> {
   const client = await getRedisClient();
+  if (!client) return null;
+
   const key = `checksum:${platform}:${architecture}:${version}`;
 
   const data = await client.get(key);
@@ -221,6 +241,8 @@ export async function cacheDPAStatus(
   ttlSeconds: number = 300 // 5 minutes
 ): Promise<void> {
   const client = await getRedisClient();
+  if (!client) return;
+
   const key = `dpa:status:${providerName}`;
 
   await client.setex(
@@ -242,6 +264,8 @@ export async function cacheDPAStatus(
  */
 export async function getCachedDPAStatus(providerName: string): Promise<DPAProviderStatus | null> {
   const client = await getRedisClient();
+  if (!client) return null;
+
   const key = `dpa:status:${providerName}`;
 
   const data = await client.get(key);
@@ -255,6 +279,8 @@ export async function getCachedDPAStatus(providerName: string): Promise<DPAProvi
  */
 export async function invalidateDPACache(providerName: string): Promise<void> {
   const client = await getRedisClient();
+  if (!client) return;
+
   const key = `dpa:status:${providerName}`;
   await client.del(key);
   console.log(`[Redis] 🗑️  Invalidated DPA cache: ${providerName}`);
@@ -273,6 +299,8 @@ export async function cachePublicKey(
   ttlSeconds: number = 7776000 // 90 days
 ): Promise<void> {
   const client = await getRedisClient();
+  if (!client) return;
+
   const key = `ed25519:pubkey:${deviceId}`;
 
   await client.setex(
@@ -292,6 +320,8 @@ export async function cachePublicKey(
  */
 export async function getCachedPublicKey(deviceId: string): Promise<string | null> {
   const client = await getRedisClient();
+  if (!client) return null;
+
   const key = `ed25519:pubkey:${deviceId}`;
 
   const data = await client.get(key);
@@ -306,6 +336,8 @@ export async function getCachedPublicKey(deviceId: string): Promise<string | nul
  */
 export async function invalidatePublicKey(deviceId: string): Promise<void> {
   const client = await getRedisClient();
+  if (!client) return;
+
   const key = `ed25519:pubkey:${deviceId}`;
   await client.del(key);
   console.log(`[Redis] 🗑️  Invalidated public key cache: ${deviceId}`);
@@ -323,8 +355,15 @@ export async function checkRedisHealth(): Promise<{
   latency_ms?: number;
   error?: string;
 }> {
+  const client = await getRedisClient();
+  if (!client) {
+    return {
+      status: 'unhealthy',
+      error: 'REDIS_URL not configured',
+    };
+  }
+
   try {
-    const client = await getRedisClient();
     const start = Date.now();
     await client.ping();
     const latency = Date.now() - start;

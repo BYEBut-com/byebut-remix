@@ -64,6 +64,12 @@ const BYPASS_PATHS = new Set([
 ]);
 
 // ============================================
+// CACHE PARA GEO-IP (evita llamadas repetidas)
+// ============================================
+const GEO_IP_CACHE = new Map<string, { data: GeoIPResponse; timestamp: number }>();
+const CACHE_TTL_MS = 3600000; // 1 hora de TTL
+
+// ============================================
 // TYPES
 // ============================================
 
@@ -96,7 +102,7 @@ function extractClientIp(req: Request): string | null {
   const xForwardedFor = req.headers['x-forwarded-for'];
   if (xForwardedFor) {
     const ips = (xForwardedFor as string).split(',').map((ip) => ip.trim());
-    return ips[0];
+    return ips[0] ?? null;
   }
 
   // X-Real-IP
@@ -112,6 +118,7 @@ function extractClientIp(req: Request): string | null {
 /**
  * Obtiene información geográfica de una IP usando ip-api.com (free tier)
  * Límite: 45 requests/min, 1000 requests/day
+ * CON CACHE: Reutiliza resultados por 1 hora para evitar llamadas repetidas
  */
 async function getGeoInfo(ip: string): Promise<GeoIPResponse | null> {
   try {
@@ -125,12 +132,22 @@ async function getGeoInfo(ip: string): Promise<GeoIPResponse | null> {
       };
     }
 
+    // Verificar cache primero
+    const cached = GEO_IP_CACHE.get(ip);
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+      logger.debug('[GeoBlock] Using cached geo info', { ip });
+      return cached.data;
+    }
+
+    // Si no está en cache o expiró, hacer request
     const response = await fetch(
       `http://ip-api.com/json/${ip}?fields=status,country,countryName,region,regionName,city,isp,query`
     );
     const data = (await response.json()) as GeoIPResponse;
 
     if (data.status === 'success') {
+      // Guardar en cache
+      GEO_IP_CACHE.set(ip, { data, timestamp: Date.now() });
       return data;
     }
 

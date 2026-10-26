@@ -295,12 +295,7 @@ router.post('/generate-image', async (req: Request, res: Response) => {
   try {
     const body = ImageGenerationSchema.parse(req.body);
 
-    const data = await rustBridge.proxyRequest(
-      'POST',
-      '/api/v1/media/generate-image',
-      body,
-      30000
-    );
+    const data = await rustBridge.proxyRequest('POST', '/api/v1/media/generate-image', body, 30000);
 
     res.json(data);
   } catch (error: any) {

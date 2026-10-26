@@ -54,7 +54,6 @@ import { shutdownRedisConnections } from './services/redisLifecycle.js';
 // Constants
 const DEFAULT_PORT = 3002;
 const FRONTEND_PORT = 3000;
-const RUST_SIDECAR_PORT = 8080;
 const GO_BACKEND_PORT = 8081;
 const SWAGGER_PATH = '/api-docs';
 const HEALTH_CHECK_PATH = '/health';
@@ -390,6 +389,7 @@ app.get('/api/metrics/admin', (req: Request, res: Response) => {
 // ─── Geo-Blocking Middleware (OFAC SDN List) ───────────────────────────────
 // Aplicar geo-blocking a todas las rutas excepto health checks
 // Bloquea IPs de jurisdicciones sancionadas
+// OPTIMIZADO: Ahora con cache de 1 hora para evitar timeouts
 app.use(geoBlockMiddleware);
 
 // Bridge routes – proxy to Rust sidecar

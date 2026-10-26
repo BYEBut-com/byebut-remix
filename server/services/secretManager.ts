@@ -8,8 +8,14 @@
 import dotenv from 'dotenv';
 import crypto from 'crypto';
 import logger from './logger.js';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-dotenv.config();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const envPath = path.resolve(__dirname, '../../.env');
+
+dotenv.config({ path: envPath });
 
 interface SecretConfig {
   name: string;
@@ -78,7 +84,14 @@ const SECRET_CONFIGS: SecretConfig[] = [
     name: 'Rust Sidecar URL',
     envVar: 'RUST_SIDECAR_URL',
     required: false,
-    description: 'Rust sidecar service URL',
+    description: 'Rust sidecar service URL (original monolith)',
+    validate: (value) => value.startsWith('http://') || value.startsWith('https://'),
+  },
+  {
+    name: 'Rust Media Sidecar URL',
+    envVar: 'RUST_MEDIA_SIDECAR_URL',
+    required: false,
+    description: 'Rust media sidecar service URL (simplified for Neural Media Studio)',
     validate: (value) => value.startsWith('http://') || value.startsWith('https://'),
   },
   {
@@ -128,7 +141,7 @@ class SecretManager {
     logger.info('Initializing Secret Manager...');
     const availableEnvVars = Object.keys(process.env).filter(
       (k) =>
-        k.includes('SUPABASE') || k.includes('JWT') || k.includes('DATABASE') || k.includes('SWARM')
+        k.includes('SUPABASE') || k.includes('JWT') || k.includes('DATABASE') || k.includes('SWARM') || k.includes('RUST') || k.includes('SIDECAR')
     );
     logger.info(`Available environment variables: ${availableEnvVars.join(', ')}`);
 

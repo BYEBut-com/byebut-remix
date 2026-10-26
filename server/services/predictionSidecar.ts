@@ -24,9 +24,10 @@ export async function requestPredictionSidecar<T = unknown>(
   for (const baseUrl of urls) {
     try {
       const url = `${baseUrl}${path}`;
-      const response = method === 'get'
-        ? await axios.get<T>(url, { timeout, validateStatus: () => true })
-        : await axios.post<T>(url, body, { timeout, validateStatus: () => true });
+      const response =
+        method === 'get'
+          ? await axios.get<T>(url, { timeout, validateStatus: () => true })
+          : await axios.post<T>(url, body, { timeout, validateStatus: () => true });
 
       const httpStatus = typeof response?.status === 'number' ? response.status : 200;
       const payload = response && 'data' in response ? response.data : response;

@@ -39,7 +39,7 @@ class RedisCache {
   private async initialize(): Promise<void> {
     const redisUrl = process.env.REDIS_URL;
 
-    if (!redisUrl) {
+    if (!redisUrl || redisUrl.trim() === '') {
       if (process.env.NODE_ENV === 'production') {
         logger.error(
           '[RedisCache] REDIS_URL requerido en producción pero no está configurado. El caché está deshabilitado; las queries irán directo a DB con performance degradada.'
@@ -55,6 +55,12 @@ class RedisCache {
 
     try {
       logger.info('[RedisCache] Inicializando conexión Redis...');
+
+      // Validate URL before creating client
+      if (!redisUrl.startsWith('redis://') && !redisUrl.startsWith('rediss://')) {
+        logger.warn('[RedisCache] REDIS_URL tiene formato inválido. Debe empezar con redis:// o rediss://');
+        return;
+      }
 
       this.client = createClient({
         url: redisUrl,
