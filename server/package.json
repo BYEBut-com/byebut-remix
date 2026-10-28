@@ -103,7 +103,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/moment-timezone": "^0.5.13",
     "@types/multer": "^2.2.0",
-    "@types/node": "^22.10.6",
+    "@types/node": "^26.6.5",
     "@types/nodemailer": "^8.0.2",
     "@types/otplib": "^7.0.0",
     "@types/passport": "^1.0.17",
