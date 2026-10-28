@@ -88,7 +88,7 @@
     "timezone": "^1.0.23",
     "tweetnacl": "^1.0.3",
     "tweetnacl-util": "^0.15.1",
-    "twilio": "^6.1.1",
+    "twilio": "^6.2.0",
     "uuid": "^14.0.2",
     "winston": "^3.17.0",
     "zod": "^4.4.3"
