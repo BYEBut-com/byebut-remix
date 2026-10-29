@@ -73,7 +73,10 @@ interface SectorInnovationHubProps {
   title?: string;
 }
 
-export default function SectorInnovationHub({ segment, title = 'Innovation Hub' }: SectorInnovationHubProps) {
+export default function SectorInnovationHub({
+  segment,
+  title = 'Innovation Hub',
+}: SectorInnovationHubProps) {
   const relevantEngines = INNOVATION_ENGINES.filter((engine) =>
     engine.relevantFor.includes(segment)
   );

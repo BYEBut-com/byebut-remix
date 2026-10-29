@@ -55,8 +55,8 @@ export function NeuroHeatmapOverlay({ insights }: NeuroHeatmapOverlayProps) {
                 pt.type === 'rage_click'
                   ? 'radial-gradient(circle, rgba(239, 68, 68, 0.8) 0%, transparent 70%)'
                   : pt.type === 'click'
-                  ? 'radial-gradient(circle, rgba(59, 130, 246, 0.7) 0%, transparent 70%)'
-                  : 'radial-gradient(circle, rgba(16, 185, 129, 0.5) 0%, transparent 70%)',
+                    ? 'radial-gradient(circle, rgba(59, 130, 246, 0.7) 0%, transparent 70%)'
+                    : 'radial-gradient(circle, rgba(16, 185, 129, 0.5) 0%, transparent 70%)',
             }}
           />
         ))}
@@ -112,9 +112,7 @@ export function NeuroHeatmapOverlay({ insights }: NeuroHeatmapOverlayProps) {
 
           <div className="flex justify-between items-center">
             <span className="text-slate-400">Velocidad:</span>
-            <span className="text-purple-400 capitalize">
-              {insights.engagement_velocity}
-            </span>
+            <span className="text-purple-400 capitalize">{insights.engagement_velocity}</span>
           </div>
 
           <div className="pt-2 border-t border-slate-800">
@@ -124,7 +122,8 @@ export function NeuroHeatmapOverlay({ insights }: NeuroHeatmapOverlayProps) {
             </div>
           </div>
           <p className="border-t border-slate-800 pt-2 text-[10px] leading-relaxed text-slate-400">
-            Señales calculadas en este navegador; no son analíticas de visitas ni probabilidades de conversión.
+            Señales calculadas en este navegador; no son analíticas de visitas ni probabilidades de
+            conversión.
           </p>
         </div>
       </motion.div>

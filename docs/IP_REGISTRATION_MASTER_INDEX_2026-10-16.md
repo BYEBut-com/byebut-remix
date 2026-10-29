@@ -270,11 +270,9 @@
 
 ## 🏷️ TRADEMARK FILING TIMELINE
 
-
 - **2026-11-01**: File USPTO Trademark Applications for all trademarks
 - **Attorney**: [Trademark Attorney Name]
 - **Jurisdiction**: USPTO (United States)
-
 
 - **2027-02-01**: File International Trademark Applications (Madrid Protocol)
 - **Jurisdiction**: WIPO (World Intellectual Property Organization)
@@ -286,25 +284,25 @@
 
 ### Conservative Estimate
 
-| Component                            | Value (USD)   |
-| ------------------------------------ | ------------- |
-| Previously Registered (ByeBut Chain) | $50M          |
-| Initial Portfolio (9 innovations)    | $130M         |
-| Educational Sovereign Sentinel (2026-10-27) | $50M   |
-| Autonomous Patent Forge (2026-10-27)        | $100M  |
-| ByePay Mesh & Impact Protocol (2026-10-27)  | $150M  |
-| **TOTAL CONSERVATIVE**               | **$480M USD** |
+| Component                                   | Value (USD)   |
+| ------------------------------------------- | ------------- |
+| Previously Registered (ByeBut Chain)        | $50M          |
+| Initial Portfolio (9 innovations)           | $130M         |
+| Educational Sovereign Sentinel (2026-10-27) | $50M          |
+| Autonomous Patent Forge (2026-10-27)        | $100M         |
+| ByePay Mesh & Impact Protocol (2026-10-27)  | $150M         |
+| **TOTAL CONSERVATIVE**                      | **$480M USD** |
 
 ### Optimistic Estimate
 
-| Component                            | Value (USD)   |
-| ------------------------------------ | ------------- |
-| Previously Registered (ByeBut Chain) | $100M         |
-| Initial Portfolio (9 innovations)    | $265M         |
-| Educational Sovereign Sentinel (2026-10-27) | $100M  |
-| Autonomous Patent Forge (2026-10-27)        | $200M  |
-| ByePay Mesh & Impact Protocol (2026-10-27)  | $300M  |
-| **TOTAL OPTIMISTIC**                 | **$965M USD** |
+| Component                                   | Value (USD)   |
+| ------------------------------------------- | ------------- |
+| Previously Registered (ByeBut Chain)        | $100M         |
+| Initial Portfolio (9 innovations)           | $265M         |
+| Educational Sovereign Sentinel (2026-10-27) | $100M         |
+| Autonomous Patent Forge (2026-10-27)        | $200M         |
+| ByePay Mesh & Impact Protocol (2026-10-27)  | $300M         |
+| **TOTAL OPTIMISTIC**                        | **$965M USD** |
 
 ### Valuation Range
 

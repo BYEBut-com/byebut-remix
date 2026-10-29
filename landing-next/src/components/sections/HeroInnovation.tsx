@@ -52,9 +52,18 @@ const ASPIRATIONAL_COPY: Record<
     cardTitle: 'Bienestar en Cada Momento',
     cardTagline: 'Herramientas para el bienestar digital cotidiano',
     impactBullets: [
-      { title: 'Más tiempo para compartir', desc: 'Explora opciones para priorizar cenas, proyectos y pasatiempos.' },
-      { title: 'Armonía y Equilibrio Natural', desc: 'Acuerdos fluidos que cuidan la energía de toda la familia.' },
-      { title: 'Privacidad desde el diseño', desc: 'Conoce cómo ByeBut aborda la seguridad y el control de datos.' },
+      {
+        title: 'Más tiempo para compartir',
+        desc: 'Explora opciones para priorizar cenas, proyectos y pasatiempos.',
+      },
+      {
+        title: 'Armonía y Equilibrio Natural',
+        desc: 'Acuerdos fluidos que cuidan la energía de toda la familia.',
+      },
+      {
+        title: 'Privacidad desde el diseño',
+        desc: 'Conoce cómo ByeBut aborda la seguridad y el control de datos.',
+      },
     ],
   },
   enterprise: {
@@ -72,9 +81,18 @@ const ASPIRATIONAL_COPY: Record<
     cardTitle: 'Ventaja Competitiva',
     cardTagline: 'Opciones para equipos y organizaciones',
     impactBullets: [
-      { title: 'Foco Profundo Continuo', desc: 'Proyectos completados con mayor velocidad y máxima precisión.' },
-      { title: 'Bienestar que Multiplica', desc: 'Equipos energizados que impulsan el crecimiento del negocio.' },
-      { title: 'Indicadores de Éxito', desc: 'Claridad total en el retorno de inversión y satisfacción laboral.' },
+      {
+        title: 'Foco Profundo Continuo',
+        desc: 'Proyectos completados con mayor velocidad y máxima precisión.',
+      },
+      {
+        title: 'Bienestar que Multiplica',
+        desc: 'Equipos energizados que impulsan el crecimiento del negocio.',
+      },
+      {
+        title: 'Indicadores de Éxito',
+        desc: 'Claridad total en el retorno de inversión y satisfacción laboral.',
+      },
     ],
   },
   schools: {
@@ -92,9 +110,18 @@ const ASPIRATIONAL_COPY: Record<
     cardTitle: 'Innovación en el Aula',
     cardTagline: 'Recursos para comunidades educativas',
     impactBullets: [
-      { title: 'Concentración Inspirada', desc: 'Estudiantes enfocados en explorar, crear y aprender.' },
-      { title: 'Facilidad Docente', desc: 'Clases dinámicas que potencian el talento de cada educador.' },
-      { title: 'Adopción Inmediata', desc: 'Implementación simple y elegante en toda la comunidad educativa.' },
+      {
+        title: 'Concentración Inspirada',
+        desc: 'Estudiantes enfocados en explorar, crear y aprender.',
+      },
+      {
+        title: 'Facilidad Docente',
+        desc: 'Clases dinámicas que potencian el talento de cada educador.',
+      },
+      {
+        title: 'Adopción Inmediata',
+        desc: 'Implementación simple y elegante en toda la comunidad educativa.',
+      },
     ],
   },
   null: {
@@ -112,9 +139,18 @@ const ASPIRATIONAL_COPY: Record<
     cardTitle: 'Tu Mejor Versión',
     cardTagline: 'Explora opciones para una vida digital equilibrada',
     impactBullets: [
-      { title: 'Tiempo para lo que Amás', desc: 'Dedicate a tus pasiones con total presencia y satisfacción.' },
-      { title: 'Energía y Enfoque Constante', desc: 'Lográ tus objetivos diarios con serenidad y entusiasmo.' },
-      { title: 'Acceso Instantáneo', desc: 'Comenzá en un minuto y descubrí los beneficios hoy mismo.' },
+      {
+        title: 'Tiempo para lo que Amás',
+        desc: 'Dedicate a tus pasiones con total presencia y satisfacción.',
+      },
+      {
+        title: 'Energía y Enfoque Constante',
+        desc: 'Lográ tus objetivos diarios con serenidad y entusiasmo.',
+      },
+      {
+        title: 'Acceso Instantáneo',
+        desc: 'Comenzá en un minuto y descubrí los beneficios hoy mismo.',
+      },
     ],
   },
 };
@@ -139,9 +175,18 @@ export function HeroInnovation({
           cardTitle: SEGMENT_METADATA[segment].label,
           cardTagline: 'Información y alcance según disponibilidad',
           impactBullets: [
-            { title: 'Explora las opciones', desc: 'Conoce qué herramientas están disponibles para este sector.' },
-            { title: 'Consulta el alcance', desc: 'El equipo puede aclarar requisitos y disponibilidad.' },
-            { title: 'Evalúa el encaje', desc: 'Revisa si la solución se ajusta a tus necesidades.' },
+            {
+              title: 'Explora las opciones',
+              desc: 'Conoce qué herramientas están disponibles para este sector.',
+            },
+            {
+              title: 'Consulta el alcance',
+              desc: 'El equipo puede aclarar requisitos y disponibilidad.',
+            },
+            {
+              title: 'Evalúa el encaje',
+              desc: 'Revisa si la solución se ajusta a tus necesidades.',
+            },
           ],
         }
       : ASPIRATIONAL_COPY[segment ?? 'null'];
@@ -159,8 +204,8 @@ export function HeroInnovation({
             segment === 'enterprise'
               ? 'radial-gradient(ellipse 80% 50% at 50% 20%, rgba(168, 85, 247, 0.25) 0%, transparent 80%)'
               : segment === 'schools'
-              ? 'radial-gradient(ellipse 80% 50% at 50% 20%, rgba(59, 130, 246, 0.25) 0%, transparent 80%)'
-              : 'radial-gradient(ellipse 80% 50% at 50% 20%, rgba(16, 185, 129, 0.25) 0%, transparent 80%)',
+                ? 'radial-gradient(ellipse 80% 50% at 50% 20%, rgba(59, 130, 246, 0.25) 0%, transparent 80%)'
+                : 'radial-gradient(ellipse 80% 50% at 50% 20%, rgba(16, 185, 129, 0.25) 0%, transparent 80%)',
         }}
       />
 
@@ -190,7 +235,9 @@ export function HeroInnovation({
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
               <VolumetricCTAButton
                 href={copy.ctaHref}
-                variant={segment === 'enterprise' ? 'purple' : segment === 'schools' ? 'cyan' : 'emerald'}
+                variant={
+                  segment === 'enterprise' ? 'purple' : segment === 'schools' ? 'cyan' : 'emerald'
+                }
                 pulse={true}
                 className="!px-8 !py-4 text-base uppercase font-bold tracking-wide shadow-[0_0_30px_rgba(16,185,129,0.3)]"
               >
@@ -221,7 +268,9 @@ export function HeroInnovation({
 
             <div className="min-h-12" aria-live="polite">
               {predictorLoading ? (
-                <p className="text-xs text-slate-400">Consultando sugerencias para este contexto…</p>
+                <p className="text-xs text-slate-400">
+                  Consultando sugerencias para este contexto…
+                </p>
               ) : predictorSuggestion ? (
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-300">
@@ -266,7 +315,9 @@ export function HeroInnovation({
                       <div className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
                         {bullet.title}
                       </div>
-                      <div className="text-xs text-slate-400 mt-1 leading-relaxed">{bullet.desc}</div>
+                      <div className="text-xs text-slate-400 mt-1 leading-relaxed">
+                        {bullet.desc}
+                      </div>
                     </div>
                   ))}
                 </div>

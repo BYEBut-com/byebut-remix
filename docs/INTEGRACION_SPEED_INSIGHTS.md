@@ -26,7 +26,7 @@ Vercel Speed Insights proporciona métricas de rendimiento reales de usuarios (R
 
 ### Código Agregado
 
-```tsx
+````tsx
 // landing-next/src/app/layout.tsx
 import { SpeedInsights } from '@vercel/speed-insights/next';
 
@@ -88,3 +88,4 @@ npm uninstall @vercel/speed-insights
 ## Historial
 
 - **2026-08-19**: Implementación inicial de Speed Insights en `landing-next`
+````

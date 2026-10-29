@@ -249,9 +249,7 @@ export function useOrchestrationChain() {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       setIsRunning(false);
-      setCurrentChain((prev) =>
-        prev ? { ...prev, status: 'failed' } : null
-      );
+      setCurrentChain((prev) => (prev ? { ...prev, status: 'failed' } : null));
     }
   }, []);
 
@@ -290,30 +288,42 @@ export function useAutoOrchestration() {
   /**
    * Auto-trigger en detección de debt técnico
    */
-  const triggerOnDebtDetected = useCallback(async (context: any) => {
-    await runChain('debt_to_routing', context);
-  }, [runChain]);
+  const triggerOnDebtDetected = useCallback(
+    async (context: any) => {
+      await runChain('debt_to_routing', context);
+    },
+    [runChain]
+  );
 
   /**
    * Auto-trigger en degradación de performance
    */
-  const triggerOnPerformanceDrop = useCallback(async (context: any) => {
-    await runChain('performance_to_security', context);
-  }, [runChain]);
+  const triggerOnPerformanceDrop = useCallback(
+    async (context: any) => {
+      await runChain('performance_to_security', context);
+    },
+    [runChain]
+  );
 
   /**
    * Auto-trigger en falla de tests
    */
-  const triggerOnTestFailure = useCallback(async (context: any) => {
-    await runChain('test_to_security', context);
-  }, [runChain]);
+  const triggerOnTestFailure = useCallback(
+    async (context: any) => {
+      await runChain('test_to_security', context);
+    },
+    [runChain]
+  );
 
   /**
    * Auto-trigger en conflictos de routing
    */
-  const triggerOnRoutingConflict = useCallback(async (context: any) => {
-    await runChain('routing_to_security', context);
-  }, [runChain]);
+  const triggerOnRoutingConflict = useCallback(
+    async (context: any) => {
+      await runChain('routing_to_security', context);
+    },
+    [runChain]
+  );
 
   return {
     triggerOnDebtDetected,

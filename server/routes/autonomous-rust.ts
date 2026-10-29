@@ -10,7 +10,8 @@ import logger from '../services/logger.js';
 
 const router = Router();
 
-const RUST_AUTONOMOUS_SIDECAR_URL = process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084';
+const RUST_AUTONOMOUS_SIDECAR_URL =
+  process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084';
 
 /**
  * Helper: Proxy request to Rust sidecar

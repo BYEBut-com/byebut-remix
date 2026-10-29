@@ -28,7 +28,8 @@ import LandingPageClient from './LandingPageClient';
 // SEO Metadata completa para landing principal
 export const metadata: Metadata = {
   title: 'ByeBut | Bienestar Digital Inteligente con IA - Innovation Hub',
-  description: 'Plataforma de bienestar digital con 6 motores de innovación (DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS, GUARDIAN). Soluciones para familias, empresas, escuelas, gobierno, healthcare y más. ESG reporting automático, ROI calculator y bienestar digital predictivo.',
+  description:
+    'Plataforma de bienestar digital con 6 motores de innovación (DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS, GUARDIAN). Soluciones para familias, empresas, escuelas, gobierno, healthcare y más. ESG reporting automático, ROI calculator y bienestar digital predictivo.',
   keywords: [
     'bienestar digital',
     'control parental',
@@ -63,7 +64,8 @@ export const metadata: Metadata = {
     locale: 'es_ES',
     url: 'https://byebut.com',
     title: 'ByeBut | Bienestar Digital Inteligente con IA',
-    description: 'Plataforma de bienestar digital con 6 motores de innovación. Soluciones para familias, empresas, escuelas y más.',
+    description:
+      'Plataforma de bienestar digital con 6 motores de innovación. Soluciones para familias, empresas, escuelas y más.',
     siteName: 'ByeBut',
     images: [
       {
@@ -77,7 +79,8 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'ByeBut | Bienestar Digital Inteligente con IA',
-    description: 'Plataforma de bienestar digital con 6 motores de innovación. Soluciones para familias, empresas, escuelas y más.',
+    description:
+      'Plataforma de bienestar digital con 6 motores de innovación. Soluciones para familias, empresas, escuelas y más.',
     images: ['https://byebut.com/og-landing.jpg'],
     creator: '@byebut',
   },

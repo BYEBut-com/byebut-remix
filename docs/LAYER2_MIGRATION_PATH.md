@@ -108,7 +108,7 @@ Both off-chain and Layer 2 systems run in parallel:
 
 **Migration Process**:
 
-```typescript
+````typescript
 // User clicks "Migrate to Layer 2"
 
 1. Create Layer 2 wallet (Rust Sidecar)
@@ -332,3 +332,4 @@ If Layer 2 has critical issues:
 The Layer 2 migration path provides a gradual, secure transition from centralized off-chain tokens to a full blockchain ecosystem. By maintaining dual operation during migration, we ensure user safety while incentivizing adoption of the more secure and verifiable Layer 2 system.
 
 The modular architecture allows us to add public chain liquidity as an optional feature for advanced users, while maintaining the fast, fee-free experience for mainstream users who prefer the custodial Layer 2 approach.
+````

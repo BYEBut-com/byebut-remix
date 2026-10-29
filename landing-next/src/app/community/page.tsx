@@ -67,7 +67,8 @@ const SEGMENT_COMMUNITY: Record<
   },
   government: {
     title: 'Comunidad Pública',
-    description: 'Espacio para instituciones públicas y organizaciones con objetivos de cumplimiento y bienestar digital.',
+    description:
+      'Espacio para instituciones públicas y organizaciones con objetivos de cumplimiento y bienestar digital.',
     features: [
       'Compartir modelos de gobierno digital y soberanía de datos',
       'Discutir políticas de cumplimiento y trazabilidad',
@@ -82,7 +83,8 @@ const SEGMENT_COMMUNITY: Record<
   },
   healthcare: {
     title: 'Comunidad de Salud',
-    description: 'Connect con profesionales y organizaciones del sector de salud para privacidad y bienestar digital.',
+    description:
+      'Connect con profesionales y organizaciones del sector de salud para privacidad y bienestar digital.',
     features: [
       'Compartir estrategias de privacidad y bienestar digital',
       'Discutir seguridad en entornos clínicos',
@@ -112,7 +114,8 @@ const SEGMENT_COMMUNITY: Record<
   },
   retail: {
     title: 'Comunidad Retail',
-    description: 'Conectá con equipos retail para optimizar productividad y experiencia de clientes.',
+    description:
+      'Conectá con equipos retail para optimizar productividad y experiencia de clientes.',
     features: [
       'Compartir prácticas de eficiencia y bienestar',
       'Discutir desempeño de equipos en tiendas',
@@ -157,7 +160,8 @@ const SEGMENT_COMMUNITY: Record<
   },
   'tech-startups': {
     title: 'Comunidad Startups',
-    description: 'Comunidad para fundadores y equipos emergentes con foco en crecimiento saludable.',
+    description:
+      'Comunidad para fundadores y equipos emergentes con foco en crecimiento saludable.',
     features: [
       'Compartir prácticas de escala y bienestar',
       'Discutir productividad acelerada',
@@ -219,7 +223,21 @@ export default function CommunityPage() {
 
         {/* Segment Selector */}
         <div className="flex gap-3 mb-12 flex-wrap">
-          {(['families', 'enterprise', 'schools', 'government', 'healthcare', 'retail', 'office', 'video-studio', 'tech-startups', 'web3', 'esg'] as Segment[]).map((seg) => (
+          {(
+            [
+              'families',
+              'enterprise',
+              'schools',
+              'government',
+              'healthcare',
+              'retail',
+              'office',
+              'video-studio',
+              'tech-startups',
+              'web3',
+              'esg',
+            ] as Segment[]
+          ).map((seg) => (
             <button
               key={seg}
               onClick={() => setSegment(seg)}

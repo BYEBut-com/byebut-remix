@@ -22,11 +22,11 @@ La migración se realizará en **4 fases** over 10 semanas, con enfoque en:
 
 ### Pricing Legacy Actual
 
-| Segment | Current Pricing | Billing Model | Customers | Status |
-| --------- | ---------------- | --------------- | ----------- | -------- |
-| Families | Free ($0), Basic ($6.99/mes), Premium ($9.99/mes), Lifetime ($149.99) | Flat subscription | ~TBD | Active |
-| Enterprise | Starter ($10/seat/mes), Growth ($8/seat/mes), Scale ($6/seat/mes) | Per-seat subscription | ~TBD | Active |
-| Schools | Pilot ($1,000), Basic ($25/student/año), Institutional ($35/student/año) | Per-student/year | ~TBD | Active |
+| Segment    | Current Pricing                                                          | Billing Model         | Customers | Status |
+| ---------- | ------------------------------------------------------------------------ | --------------------- | --------- | ------ |
+| Families   | Free ($0), Basic ($6.99/mes), Premium ($9.99/mes), Lifetime ($149.99)    | Flat subscription     | ~TBD      | Active |
+| Enterprise | Starter ($10/seat/mes), Growth ($8/seat/mes), Scale ($6/seat/mes)        | Per-seat subscription | ~TBD      | Active |
+| Schools    | Pilot ($1,000), Basic ($25/student/año), Institutional ($35/student/año) | Per-student/year      | ~TBD      | Active |
 
 ### Limitaciones del Modelo Actual
 
@@ -42,14 +42,14 @@ La migración se realizará en **4 fases** over 10 semanas, con enfoque en:
 
 ### Nuevos Modelos Disponibles
 
-| Stream | Model | Pricing Range | Target Segment |
-| -------- | ------- | --------------- | ---------------- |
-| Families | Freemium + Tiered Subscription | $0-75/mes | B2C families |
-| Performance | Pay-per-Savings | $0.015-0.03/kWh or $50/ton CO2 | Casino, Gov, Retail |
-| Hybrid | Subscription + Performance Share | Base + % of savings | Enterprise, Schools, Healthcare |
-| ESG | Revenue Share | $1,000 fee + 25% of savings | ESG certifications |
-| Data Analytics | Subscription | $50-500/mes | DaaS customers |
-| Consulting | Project-based | $2,000-10,000/project | Professional services |
+| Stream         | Model                            | Pricing Range                  | Target Segment                  |
+| -------------- | -------------------------------- | ------------------------------ | ------------------------------- |
+| Families       | Freemium + Tiered Subscription   | $0-75/mes                      | B2C families                    |
+| Performance    | Pay-per-Savings                  | $0.015-0.03/kWh or $50/ton CO2 | Casino, Gov, Retail             |
+| Hybrid         | Subscription + Performance Share | Base + % of savings            | Enterprise, Schools, Healthcare |
+| ESG            | Revenue Share                    | $1,000 fee + 25% of savings    | ESG certifications              |
+| Data Analytics | Subscription                     | $50-500/mes                    | DaaS customers                  |
+| Consulting     | Project-based                    | $2,000-10,000/project          | Professional services           |
 
 ---
 
@@ -65,12 +65,12 @@ Clientes legacy NO serán migrados automáticamente. Mantendrán su pricing actu
 
 ### Migration Triggers
 
-| Trigger | Applicability | Process |
-| --------- | --------------- | --------- |
-| Contract renewal | Enterprise, Schools | Offer new pricing options at renewal |
-| Feature request | All segments | New features require new pricing model |
-| Voluntary upgrade | All segments | Self-service upgrade in dashboard |
-| Sunset date | Legacy features | 12-month notice before sunsetting |
+| Trigger           | Applicability       | Process                                |
+| ----------------- | ------------------- | -------------------------------------- |
+| Contract renewal  | Enterprise, Schools | Offer new pricing options at renewal   |
+| Feature request   | All segments        | New features require new pricing model |
+| Voluntary upgrade | All segments        | Self-service upgrade in dashboard      |
+| Sunset date       | Legacy features     | 12-month notice before sunsetting      |
 
 ---
 
@@ -86,7 +86,7 @@ Deploy nueva infraestructura sin impactar operaciones existentes
 
 **Migrations to apply:**
 
-```sql
+````sql
 -- Order matters - apply in sequence
 
 1. 20261009_performance_based_contracts.sql
@@ -825,3 +825,4 @@ La migración a multi-model billing es una oportunidad significativa para aument
 - New revenue streams from performance-based models
 - Higher customer satisfaction from value-aligned pricing
 - Stronger competitive position with multi-model flexibility
+````

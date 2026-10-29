@@ -32,7 +32,7 @@ Copiar:
 
 **Railway:**
 
-```env
+````env
 SUPABASE_URL=<copiar desde arriba>
 SUPABASE_PUBLISHABLE_KEY=<copiar desde arriba>
 SUPABASE_SERVICE_ROLE_KEY=<copiar desde arriba>
@@ -473,3 +473,4 @@ SELECT query, calls, mean_exec_time FROM pg_stat_statements ORDER BY mean_exec_t
 - [x] Test de email confirmación funciona
 
 🚀 **Listo para producción!**
+````

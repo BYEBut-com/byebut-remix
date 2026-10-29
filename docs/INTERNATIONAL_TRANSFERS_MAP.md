@@ -21,7 +21,7 @@ Los únicos datos que se transfieren a servidores son los mínimos necesarios pa
 
 ### 2.1 Datos de Cuenta (servidor)
 
-```Usuario (cualquier país)
+````Usuario (cualquier país)
     ↓ HTTPS/TLS 1.3
 Supabase API Gateway (EE.UU. - multi-región)
     ↓
@@ -128,3 +128,4 @@ PostgreSQL (cifrado en reposo)
 | Versión | Fecha      | Cambio           |
 | ------- | ---------- | ---------------- |
 | 1.0     | 2026-07-25 | Creación inicial |
+````

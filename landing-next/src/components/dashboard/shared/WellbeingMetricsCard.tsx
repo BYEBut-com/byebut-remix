@@ -30,7 +30,10 @@ export function WellbeingMetricsCard({
     if (label.toLowerCase().includes('focus') || label.toLowerCase().includes('enfoque')) {
       return Brain;
     }
-    if (label.toLowerCase().includes('engagement') || label.toLowerCase().includes('satisfaction')) {
+    if (
+      label.toLowerCase().includes('engagement') ||
+      label.toLowerCase().includes('satisfaction')
+    ) {
       return Star;
     }
     return Activity;

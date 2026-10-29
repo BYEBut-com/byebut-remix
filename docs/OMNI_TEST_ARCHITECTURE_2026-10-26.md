@@ -16,7 +16,7 @@ El ecosistema ByeBut cuenta con más de 405 archivos de pruebas distribuidos ent
 
 ## 2. Componentes del Motor (`rust-shared-modules/src/omni_test/`)
 
-```┌────────────────────────────────────────────────────────┐
+````┌────────────────────────────────────────────────────────┐
 │                 OMNI-TEST Core Engine                  │
 ├────────────────────────────────────────────────────────┤
 │  ┌─────────────────┐  ┌─────────────────────────────┐  │
@@ -75,3 +75,4 @@ El ecosistema ByeBut cuenta con más de 405 archivos de pruebas distribuidos ent
 1. **Claim 1 (Impact-Driven Multi-Language Test Filtering)**: Método para reducir el tiempo de pipeline mediante el mapeo semántico de diferencias en repositorios híbridos Rust/TypeScript hacia suites críticas.
 2. **Claim 2 (Variance & Flip-Rate Flaky Test Quarantine)**: Sistema autónomo de identificación y cuarentena de pruebas con ejecuciones no deterministas sin intervención humana.
 3. **Claim 3 (Syntactic Scaffold Synthesis for Safety Domains)**: Generador estático de aserciones de borde para interfaces financieras y criptográficas.
+````

@@ -68,7 +68,9 @@ router.get('/events', (req: Request, res: Response) => {
   logger.info(`[VoiceSSE] Client connected: ${clientId} (Total: ${sseClients.size})`);
 
   // Initial handshake
-  res.write(`event: connected\ndata: ${JSON.stringify({ client_id: clientId, timestamp: new Date().toISOString() })}\n\n`);
+  res.write(
+    `event: connected\ndata: ${JSON.stringify({ client_id: clientId, timestamp: new Date().toISOString() })}\n\n`
+  );
 
   req.on('close', () => {
     sseClients.delete(clientId);
@@ -96,28 +98,56 @@ router.post('/command', async (req: Request, res: Response) => {
   let task_type = 'workflow_optimize';
   let is_high_impact = false;
 
-  if (normalized.includes('deuda') || normalized.includes('limpia') || normalized.includes('diana')) {
+  if (
+    normalized.includes('deuda') ||
+    normalized.includes('limpia') ||
+    normalized.includes('diana')
+  ) {
     target_agent = 'DebtTrackerAgent';
     task_type = 'scan_debt';
     is_high_impact = true;
-  } else if (normalized.includes('repara') || normalized.includes('arregla') || normalized.includes('spark')) {
+  } else if (
+    normalized.includes('repara') ||
+    normalized.includes('arregla') ||
+    normalized.includes('spark')
+  ) {
     target_agent = 'AutoRepairAgent';
     task_type = 'repair_cycle';
     is_high_impact = true;
-  } else if (normalized.includes('test') || normalized.includes('prueba') || normalized.includes('verific')) {
+  } else if (
+    normalized.includes('test') ||
+    normalized.includes('prueba') ||
+    normalized.includes('verific')
+  ) {
     target_agent = 'TestExecutionAgent';
     task_type = 'run_suite';
-  } else if (normalized.includes('dependencia') || normalized.includes('paquete') || normalized.includes('chronos')) {
+  } else if (
+    normalized.includes('dependencia') ||
+    normalized.includes('paquete') ||
+    normalized.includes('chronos')
+  ) {
     target_agent = 'DependencyFixAgent';
     task_type = 'check_dependencies';
     is_high_impact = true;
-  } else if (normalized.includes('seguridad') || normalized.includes('audita') || normalized.includes('guardian')) {
+  } else if (
+    normalized.includes('seguridad') ||
+    normalized.includes('audita') ||
+    normalized.includes('guardian')
+  ) {
     target_agent = 'SecurityAgent';
     task_type = 'security_audit';
-  } else if (normalized.includes('descubr') || normalized.includes('analiza repo') || normalized.includes('necesidad')) {
+  } else if (
+    normalized.includes('descubr') ||
+    normalized.includes('analiza repo') ||
+    normalized.includes('necesidad')
+  ) {
     target_agent = 'AutoDiscoveryAgent';
     task_type = 'auto_discover';
-  } else if (normalized.includes('plan') || normalized.includes('estrategia') || normalized.includes('roadmap')) {
+  } else if (
+    normalized.includes('plan') ||
+    normalized.includes('estrategia') ||
+    normalized.includes('roadmap')
+  ) {
     target_agent = 'PlanningAgent';
     task_type = 'plan_roadmap';
   }
@@ -144,7 +174,7 @@ router.post('/command', async (req: Request, res: Response) => {
   }
 
   const decision_id = uuidv4();
-  const confirmation_required = is_high_impact || risk_score > 0.20;
+  const confirmation_required = is_high_impact || risk_score > 0.2;
 
   let agent_response = '';
   if (confirmation_required) {
@@ -217,7 +247,10 @@ router.post('/confirm', async (req: Request, res: Response) => {
 
   if (approved === false) {
     decision.status = 'REJECTED';
-    broadcastVoiceEvent('decision_rejected', { decision_id, message: 'Operación cancelada por Andrés' });
+    broadcastVoiceEvent('decision_rejected', {
+      decision_id,
+      message: 'Operación cancelada por Andrés',
+    });
     return res.status(200).json({
       success: true,
       decision_id,

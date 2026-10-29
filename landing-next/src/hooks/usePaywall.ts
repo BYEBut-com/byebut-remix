@@ -18,9 +18,7 @@ export function usePaywall() {
   const [activeTrigger, setActiveTrigger] = useState<PaywallTrigger>('device_limit');
 
   // Determina si el usuario tiene plan activo premium o lifetime
-  const isPremium = Boolean(
-    user?.app_metadata?.is_premium
-  );
+  const isPremium = Boolean(user?.app_metadata?.is_premium);
 
   const openPaywall = useCallback((trigger: PaywallTrigger = 'device_limit') => {
     setActiveTrigger(trigger);

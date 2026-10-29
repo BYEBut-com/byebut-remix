@@ -94,7 +94,7 @@
 
 #### **Opción 1: Smoke Tests Automatizados**
 
-```bash
+````bash
 # Linux/Mac
 
 npm run smoke:health
@@ -431,3 +431,4 @@ npm run railway:env
 **Última actualización:** 17 Agosto 2026
 **Consolidado desde:** 11 documentos Railway individuales
 **Status:** ✅ Production Ready
+````

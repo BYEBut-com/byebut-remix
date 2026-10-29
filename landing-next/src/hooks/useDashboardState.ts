@@ -75,33 +75,36 @@ export function useDashboardState() {
   /**
    * Guardar estado en el predictor
    */
-  const saveState = useCallback(async (partialState: Partial<DashboardState>) => {
-    setIsSyncing(true);
-    setError(null);
+  const saveState = useCallback(
+    async (partialState: Partial<DashboardState>) => {
+      setIsSyncing(true);
+      setError(null);
 
-    try {
-      const res = await authenticatedFetch('/api/v1/predictions/state/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...state,
-          ...partialState,
-          last_sync: new Date().toISOString(),
-          version: (state?.version || 0) + 1,
-        }),
-      });
+      try {
+        const res = await authenticatedFetch('/api/v1/predictions/state/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...state,
+            ...partialState,
+            last_sync: new Date().toISOString(),
+            version: (state?.version || 0) + 1,
+          }),
+        });
 
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-      const data = await res.json();
-      setState(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save state');
-      console.error('[DashboardState] Error:', err);
-    } finally {
-      setIsSyncing(false);
-    }
-  }, [state]);
+        const data = await res.json();
+        setState(data);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to save state');
+        console.error('[DashboardState] Error:', err);
+      } finally {
+        setIsSyncing(false);
+      }
+    },
+    [state]
+  );
 
   /**
    * Sincronizar estado bidireccionalmente
@@ -231,11 +234,14 @@ export function useDashboardState() {
    * Auto-sync cada 5 minutos
    */
   useEffect(() => {
-    const interval = setInterval(() => {
-      if (state) {
-        syncState();
-      }
-    }, 5 * 60 * 1000); // 5 minutos
+    const interval = setInterval(
+      () => {
+        if (state) {
+          syncState();
+        }
+      },
+      5 * 60 * 1000
+    ); // 5 minutos
 
     return () => clearInterval(interval);
   }, [state, syncState]);

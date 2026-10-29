@@ -4,7 +4,7 @@
 
 ### Run All MercadoPago Tests
 
-```bash
+````bash
 npm run test:mercadopago
 
 ```text
@@ -345,3 +345,4 @@ npm run test:mercadopago
 - [MercadoPago Integration](./MERCADOPAGO_INTEGRATION.md)
 - [TEST_COVERAGE_AUDIT.md](../TEST_COVERAGE_AUDIT.md)
 - [Webhook Security](./architecture/WEBHOOK_SECURITY.md)
+````

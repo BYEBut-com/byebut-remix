@@ -99,12 +99,19 @@ export function PricingReal({ segment }: PricingRealProps) {
   const getDisplayPrice = (tier: PlanTier): { price: string; monthly: number } => {
     const basePrice = isAnnual ? tier.annualUSD / 12 : tier.monthlyUSD;
     const convertedPrice = convertCurrency(basePrice, currency);
-    const formattedPrice = formatPrice(convertedPrice, currency, currency === 'UYU' ? 'es-UY' : 'en-US');
+    const formattedPrice = formatPrice(
+      convertedPrice,
+      currency,
+      currency === 'UYU' ? 'es-UY' : 'en-US'
+    );
     return { price: formattedPrice, monthly: convertedPrice };
   };
 
   return (
-    <section id="pricing" className="relative py-28 sm:py-36 bg-[#050811] text-white overflow-hidden border-t border-white/5">
+    <section
+      id="pricing"
+      className="relative py-28 sm:py-36 bg-[#050811] text-white overflow-hidden border-t border-white/5"
+    >
       {/* Background Ambient Aura */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-emerald-500/[0.04] blur-[150px] rounded-full" />
@@ -152,9 +159,7 @@ export function PricingReal({ segment }: PricingRealProps) {
             <button
               onClick={() => setIsAnnual(false)}
               className={`px-5 py-2 text-xs sm:text-sm font-semibold rounded-full transition-all duration-300 ${
-                !isAnnual
-                  ? 'bg-white text-black shadow-lg'
-                  : 'text-slate-400 hover:text-white'
+                !isAnnual ? 'bg-white text-black shadow-lg' : 'text-slate-400 hover:text-white'
               }`}
             >
               Facturación Mensual

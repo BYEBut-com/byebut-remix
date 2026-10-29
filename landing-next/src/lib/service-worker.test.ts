@@ -58,7 +58,9 @@ function createWorkerHarness(
     keys: vi.fn(async () => ['bioheal-v1']),
     open: vi.fn(async () => cache),
     delete: vi.fn(async () => true),
-    match: vi.fn(async (_request?: Request | string) => staleResponse as WorkerResponse | undefined),
+    match: vi.fn(
+      async (_request?: Request | string) => staleResponse as WorkerResponse | undefined
+    ),
   };
   const self = {
     addEventListener: (type: string, handler: (event: WorkerEvent) => void) => {
@@ -214,10 +216,7 @@ describe('active PWA service worker API caching', () => {
   it('purges previously cached API entries when the worker activates', async () => {
     const apiRequest = new Request('https://byebut.test/api/v1/profile');
     const staticRequest = new Request('https://byebut.test/_next/static/app.js');
-    const { handlers, removedRequests } = createWorkerHarness(vi.fn(), [
-      apiRequest,
-      staticRequest,
-    ]);
+    const { handlers, removedRequests } = createWorkerHarness(vi.fn(), [apiRequest, staticRequest]);
 
     let activation: Promise<unknown> | undefined;
     handlers.get('activate')?.({

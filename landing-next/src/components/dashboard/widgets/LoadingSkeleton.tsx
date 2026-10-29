@@ -8,7 +8,11 @@ export interface LoadingSkeletonProps {
   hasCharts?: boolean;
 }
 
-export function LoadingSkeleton({ cardsCount = 4, hasHero = true, hasCharts = true }: LoadingSkeletonProps) {
+export function LoadingSkeleton({
+  cardsCount = 4,
+  hasHero = true,
+  hasCharts = true,
+}: LoadingSkeletonProps) {
   return (
     <div className="space-y-6 pb-12 animate-pulse">
       {/* Hero Skeleton */}
@@ -51,4 +55,3 @@ export function LoadingSkeleton({ cardsCount = 4, hasHero = true, hasCharts = tr
   );
 }
 export default LoadingSkeleton;
-

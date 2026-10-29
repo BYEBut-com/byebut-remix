@@ -53,7 +53,7 @@ Plan para llevar ByeBut a staging con:
 
 ## 🏗️ Arquitectura - Diagrama de Flujo
 
-```┌─────────────────────────────────────────────────────────────┐
+````┌─────────────────────────────────────────────────────────────┐
 │                    STAGING DEPLOYMENT                        │
 └─────────────────────────────────────────────────────────────┘
 
@@ -364,3 +364,4 @@ docker-compose up -d --no-build # Use previous image
 - **Redis DEBE estar disponible** (no fallback a memory)
 - **DEVICE_JWT_SECRET DEBE ser diferente de JWT_SECRET**
 - **RLS policies DEBEN ser verificadas en HTTP** (no asumir que funcionan)
+````

@@ -13,7 +13,7 @@ ByeBut uses Grafana Loki for centralized log aggregation and Grafana for visuali
 
 ### 1. Start Logging Stack
 
-```bash
+````bash
 docker-compose -f docker-compose.logging.yml up -d
 
 ```text
@@ -269,3 +269,4 @@ LOKI_PASSWORD=your-password
 - `grafana-datasources.yml` - Grafana data source provisioning
 - `grafana-dashboards.yml` - Grafana dashboard provisioning
 - `server/utils/lokiLogger.ts` - Loki logger implementation
+````

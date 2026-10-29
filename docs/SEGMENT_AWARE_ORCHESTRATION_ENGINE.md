@@ -82,7 +82,7 @@ Esta documentación describe la arquitectura conceptual del SAOE. La implementac
 
 **Componentes técnicos**:
 
-```rust
+````rust
 // AppRegistry trait
 pub trait AppRegistry: Send + Sync {
     async fn register(&self, app: AppMetadata) -> Result<()>;
@@ -1013,3 +1013,4 @@ impl PredictionEngine {
 ---
 
 **Innovación que cambia el sistema: No es 1 bomba gigante, ni 100.000 bombitas sueltas. Es 100.000 bombitas coordinadas por un sistema nervioso central inteligente.**
+````

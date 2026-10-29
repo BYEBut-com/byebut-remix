@@ -40,9 +40,7 @@ export default function APIPage() {
         <section className="rounded-xl border border-amber-200 bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center gap-3">
             <Key aria-hidden="true" className="h-5 w-5 text-amber-700" />
-            <h2 className="text-xl font-semibold text-slate-900">
-              No se emiten claves API
-            </h2>
+            <h2 className="text-xl font-semibold text-slate-900">No se emiten claves API</h2>
           </div>
 
           <div className="flex items-start gap-3 rounded-lg bg-amber-50 p-4">

@@ -18,7 +18,7 @@
 
 **Core Configuration:**
 
-```PORT=3002
+````PORT=3002
 NODE_ENV=production
 FRONTEND_URL=[https://www.byebut.com](https://www.byebut.com)
 VITE_API_URL=[https://byebut-remix-production.up.railway.app](https://byebut-remix-production.up.railway.app)
@@ -138,3 +138,4 @@ These are required for the service to start.
 ---
 
 **🔧 Configure these variables NOW in Railway dashboard to fix the deployment.**
+````

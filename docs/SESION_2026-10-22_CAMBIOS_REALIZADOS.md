@@ -164,7 +164,7 @@
 
 ## Verificación Exitosa
 
-```bash
+````bash
 # Servicio rust-media-sidecar funciona directamente
 
 curl [http://localhost:8081/health](http://localhost:8081/health)
@@ -243,3 +243,4 @@ curl [http://localhost:3002/api/v1/media/cache-status](http://localhost:3002/api
    - Neural Media Studio usa rust-media-sidecar (8081) - ✅ Funcional
    - Otras funcionalidades seguirán usando Rust Sidecar original (8080) cuando se reactive
    - Ventaja: No rompe el contrato de Biological/Energy/Quantum
+````

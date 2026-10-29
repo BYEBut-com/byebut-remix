@@ -55,7 +55,7 @@ Due to Railway CLI authentication issues in GitHub Actions, we'll use the **Rail
 
 **Core Configuration:**
 
-```NODE_ENV=production
+````NODE_ENV=production
 PORT=3002
 FRONTEND_URL=[https://www.byebut.com](https://www.byebut.com)
 VITE_API_URL=[https://byebut-remix-production.up.railway.app](https://byebut-remix-production.up.railway.app)
@@ -199,23 +199,23 @@ SWARM_ENCRYPTION_KEY=c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c
 
    ```bash
    curl [https://[BACKEND_URL]/health](https://[BACKEND_URL]/health)
-   ```
+````
 
-   Expected response:
+Expected response:
 
-   ```json
-   {
-     "status": "healthy",
-     "services": {
-       "database": { "status": "healthy" },
-       "storage": { "status": "healthy" },
-       "rustSidecar": { "status": "healthy" }
-     }
-   }
-   ```
+```json
+{
+  "status": "healthy",
+  "services": {
+    "database": { "status": "healthy" },
+    "storage": { "status": "healthy" },
+    "rustSidecar": { "status": "healthy" }
+  }
+}
+```
 
 1. **Test Rust Sidecar**
-   ```bash
+   ````bash
    curl [https://[RUST_URL]/api/health](https://[RUST_URL]/api/health)
    ```   Expected response:
    ```json
@@ -223,7 +223,7 @@ SWARM_ENCRYPTION_KEY=c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c
      "status": "ok",
      "agents": ["curfew", "co2", "security", "relay"]
    }
-   ```
+   ````
 
 ### **STEP 7: UPDATE VERCEL FRONTEND**
 

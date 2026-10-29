@@ -32,7 +32,7 @@ Sin idempotencia, esto causa:
 
 ### Arquitectura
 
-```┌─────────────────┐
+````┌─────────────────┐
 │  MercadoPago    │
 │  Webhook Event  │
 └────────┬────────┘
@@ -526,3 +526,4 @@ export const webhookRateLimiter = rateLimit({
 ---
 
 **Estado:** Sistema en producción con fallback automático. Redis recomendado pero no requerido.
+````

@@ -10,17 +10,17 @@ El proyecto en Vercel es **`byebut-remix`** (NO `landing-next`)
 
 ### Frontend (Vercel)
 
-| Tipo                    | URL                                                | Estado                     |
-| ----------------------- | -------------------------------------------------- | -------------------------- |
-| **Dominio Principal**   | `[https://www.byebut.com`](https://www.byebut.com`)                           | ✅ Activo                  |
-| **Dominio Alternativo** | `[https://byebut.com`](https://byebut.com`)                               | ✅ Activo (redirect a www) |
-| **URL Vercel**          | `[https://byebut-remix.vercel.app`](https://byebut-remix.vercel.app`)                  | ✅ Activo                  |
+| Tipo                    | URL                                                                                                     | Estado                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------- |
+| **Dominio Principal**   | `[https://www.byebut.com`](https://www.byebut.com`)                                                     | ✅ Activo                  |
+| **Dominio Alternativo** | `[https://byebut.com`](https://byebut.com`)                                                             | ✅ Activo (redirect a www) |
+| **URL Vercel**          | `[https://byebut-remix.vercel.app`](https://byebut-remix.vercel.app`)                                   | ✅ Activo                  |
 | **URL Deployment**      | `[https://byebut-remix-m91y3pdqi-byebut.vercel.app`](https://byebut-remix-m91y3pdqi-byebut.vercel.app`) | ✅ Latest                  |
 
 ### Backend (Railway)
 
-| Tipo            | URL                                              | Estado    |
-| --------------- | ------------------------------------------------ | --------- |
+| Tipo            | URL                                                                                                 | Estado    |
+| --------------- | --------------------------------------------------------------------------------------------------- | --------- |
 | **API Backend** | `[https://byebut-remix-production.up.railway.app`](https://byebut-remix-production.up.railway.app`) | ✅ Activo |
 
 ---
@@ -29,7 +29,7 @@ El proyecto en Vercel es **`byebut-remix`** (NO `landing-next`)
 
 ### `.env.example` (Raíz)
 
-```bash
+````bash
 MERCADOPAGO_WEBHOOK_URL=[https://www.byebut.com/api/mercado-pago/webhook](https://www.byebut.com/api/mercado-pago/webhook)
 
 ```text
@@ -128,3 +128,4 @@ vercel --prod
 
 **Responsable:** ByeBut Remix Team
 **Última verificación:** 19 Ago 2026
+````

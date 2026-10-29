@@ -102,7 +102,6 @@
 
 ## 2. Schools (Escuelas)
 
-
 - Director/Coordinador preocupado por:
   - Bienestar estudiantil
   - Focus en clase
@@ -110,13 +109,11 @@
   - ESG reporting
   - Energy savings
 
-
 1. **Bajos niveles de foco** → Screen time management
 2. **Baja engagement parental** → Portal para padres
 3. **Sin datos de wellbeing** → Tracking + reporting
 4. **Sin reporting ESG** → Automatización
 5. **Altos costos energéticos** → 30-40% reduction
-
 
 - Mejores resultados académicos: Focus improvement 23%
 - Parent engagement: Portal real-time
@@ -209,7 +206,6 @@
 
 ## 3. Enterprise (Empresas)
 
-
 - HR Director / CTO / C-Suite preocupado por:
   - Burnout digital
   - Productividad
@@ -217,12 +213,10 @@
   - Brand sustainability
   - Energy savings
 
-
 1. **Alto turnover por burnout** → 20-30% reduction = $100k-$300k savings
 2. **Reporting ESG manual** → Automatización = $20k-$45k savings
 3. **Sin datos de carbon** → Tracking + certificates = $30k-$80k value
 4. **Altos costos energéticos** → 30-40% reduction = bonus
-
 
 - **Burnout Reduction**: $100,000-$300,000/año savings
 - **ESG Automation**: $20,000-$45,000/año savings
@@ -318,7 +312,6 @@
 
 ## 4. Government (Gobierno)
 
-
 - Director de Salud Pública / CIO preocupado por:
   - Salud pública (mental health)
   - Impacto en comunidad
@@ -326,12 +319,10 @@
   - Energy savings
   - Digital wellbeing
 
-
 1. **Salud mental deteriorada** → Tracking + intervención
 2. **Sin datos de impacto** → Analytics + reporting
 3. **Compliance ESG** → Automatización
 4. **Altos costos energéticos** → 30-40% reduction
-
 
 - **Public Health Impact**: Mejor salud mental en comunidad
 - **Data-Driven Decisions**: Analytics de wellbeing
@@ -414,7 +405,6 @@
 
 ## 5. Healthcare (Hospitales)
 
-
 - Hospital Director / Chief Medical Officer preocupado por:
   - Patient wellbeing
   - Staff burnout
@@ -422,12 +412,10 @@
   - ESG reporting
   - Digital hygiene
 
-
 1. **Burnout de staff médico** → 20-30% reduction
 2. **Patient wellbeing deteriorado** → Digital hygiene + environment control
 3. **Sin reporting ESG** → Automatización
 4. **Altos costos energéticos** → 30-40% reduction
-
 
 - **Staff Burnout Reduction**: Mejor atención al paciente
 - **Patient Wellbeing**: Mejor recovery rates
@@ -510,7 +498,6 @@
 
 ## 6. Casino (Eco-Dimming)
 
-
 - Casino Manager / Operations Director preocupado por:
   - Energy efficiency
   - Regulatory compliance
@@ -518,12 +505,10 @@
   - Eco-dimming compliance
   - Cost reduction
 
-
 1. **Altos costos energéticos** → 30-40% reduction
 2. **Regulatory compliance** → Eco-dimming automation
 3. **Sin datos de energía** → Tracking + reporting
 4. **Player experience** → Optimized lighting
-
 
 - **Energy Savings**: 30-40% reduction = massive cost savings
 - **Regulatory Compliance**: Auto eco-dimming
@@ -606,7 +591,6 @@
 
 ## 7. Retail (Tiendas)
 
-
 - Retail Manager / Operations Director preocupado por:
   - Staff productivity
   - Energy efficiency
@@ -614,12 +598,10 @@
   - Labor costs
   - ESG reporting
 
-
 1. **Baja productividad staff** → Digital wellbeing + focus
 2. **Altos costos energéticos** → 30-40% reduction
 3. **Sin datos de performance** → Analytics
 4. **Sin reporting ESG** → Automatización
-
 
 - **Productivity**: Mejor focus + wellbeing
 - **Energy Savings**: 30-40% reduction
@@ -703,7 +685,6 @@
 
 ## 8. Office (Productividad)
 
-
 - Office Manager / HR Director preocupado por:
   - Staff productivity
   - Burnout reduction
@@ -711,12 +692,10 @@
   - ESG reporting
   - Hybrid work optimization
 
-
 1. **Baja productividad en office** → Digital wellbeing + focus
 2. **Burnout de staff** → 20-30% reduction
 3. **Altos costos energéticos** → 30-40% reduction
 4. **Sin reporting ESG** → Automatización
-
 
 - **Productivity**: Mejor focus + wellbeing
 - **Burnout Reduction**: 20-30% = cost savings

@@ -29,7 +29,7 @@
 
 **Archivo:** `vercel.json` (crear)
 
-```json
+````json
 {
   "version": 2,
   "builds": [
@@ -125,7 +125,7 @@
 
    [Install]
    WantedBy=multi-user.target
-   ```
+````
 
 1. Iniciar servicio: `systemctl start byebut-rust`
 2. Configurar HTTPS con Let's Encrypt
@@ -151,7 +151,7 @@
 
 **Archivo:** `.env.example` (crear)
 
-```bash
+````bash
 # Supabase
 
 SUPABASE_URL=your_supabase_url
@@ -777,3 +777,4 @@ node scripts/seedData.js
 - Demo para inversores
 - Launch público
 - Escalado a producción
+````

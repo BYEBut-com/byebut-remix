@@ -24,7 +24,7 @@ El sistema no solo responde a las solicitudes del código Rust (`byebut-sidecar`
 
 Agregar a `.env` y `.env.example`:
 
-```bash
+````bash
 # ========================================
 # MCP (MODEL CONTEXT PROTOCOL) / MICROSOFT FOUNDRY
 
@@ -213,3 +213,4 @@ Test Files  1 passed (1)
 Tests       8 passed (8)
 
 ```text
+````

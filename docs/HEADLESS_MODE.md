@@ -8,7 +8,7 @@ The Headless Generator is a CLI binary for automated app generation in CI/CD pip
 
 Build the headless generator binary:
 
-```bash
+````bash
 cd rust-sidecar
 cargo build --release --bin headless-generator
 
@@ -275,3 +275,4 @@ Check the logs for detailed error messages. Use `--json` flag to get structured 
 - Direct deployment to cloud providers
 - Integration with prediction engines for optimization
 - Custom template support
+````

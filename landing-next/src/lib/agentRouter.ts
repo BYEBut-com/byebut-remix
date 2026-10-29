@@ -202,7 +202,9 @@ export async function executeTask(
   } catch (error) {
     // Try backup agent if available
     if (routing.backup_agent) {
-      console.warn(`[AgentRouter] Primary agent ${routing.primary_agent} failed, trying backup ${routing.backup_agent}`);
+      console.warn(
+        `[AgentRouter] Primary agent ${routing.primary_agent} failed, trying backup ${routing.backup_agent}`
+      );
       // TODO: Implement fallback to backup agent
     }
 
@@ -221,7 +223,10 @@ export function getAgentInfo(agent: AgentType): {
   description: string;
   capabilities: string[];
 } {
-  const AGENT_INFO: Record<AgentType, { name: string; description: string; capabilities: string[] }> = {
+  const AGENT_INFO: Record<
+    AgentType,
+    { name: string; description: string; capabilities: string[] }
+  > = {
     DIANA: {
       name: 'DIANA',
       description: 'Code quality analysis and technical debt tracking',
@@ -230,12 +235,22 @@ export function getAgentInfo(agent: AgentType): {
     SPARK: {
       name: 'SPARK',
       description: 'Deep architecture and pattern analysis',
-      capabilities: ['Architecture review', 'Pattern detection', 'Dependency analysis', 'Scalability assessment'],
+      capabilities: [
+        'Architecture review',
+        'Pattern detection',
+        'Dependency analysis',
+        'Scalability assessment',
+      ],
     },
     'OMNI-TEST': {
       name: 'OMNI-TEST',
       description: 'Test generation and flaky test detection',
-      capabilities: ['Test generation', 'Flaky test detection', 'Coverage analysis', 'Test execution'],
+      capabilities: [
+        'Test generation',
+        'Flaky test detection',
+        'Coverage analysis',
+        'Test execution',
+      ],
     },
     NEXUS: {
       name: 'NEXUS',
@@ -245,12 +260,22 @@ export function getAgentInfo(agent: AgentType): {
     CHRONOS: {
       name: 'CHRONOS',
       description: 'Temporal orchestration and conflict resolution',
-      capabilities: ['Workflow orchestration', 'Conflict resolution', 'Sequential execution', 'Time management'],
+      capabilities: [
+        'Workflow orchestration',
+        'Conflict resolution',
+        'Sequential execution',
+        'Time management',
+      ],
     },
     GUARDIAN: {
       name: 'GUARDIAN',
       description: 'Security audit and vulnerability remediation',
-      capabilities: ['Security audits', 'Vulnerability scanning', 'Remediation', 'Compliance checks'],
+      capabilities: [
+        'Security audits',
+        'Vulnerability scanning',
+        'Remediation',
+        'Compliance checks',
+      ],
     },
     AUTO: {
       name: 'AUTO',

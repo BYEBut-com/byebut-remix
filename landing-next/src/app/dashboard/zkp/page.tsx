@@ -10,7 +10,10 @@ interface VerificationResult {
   proof_hash: string;
 }
 
-function isVerificationResult(value: unknown, expectedProofHash: string): value is VerificationResult {
+function isVerificationResult(
+  value: unknown,
+  expectedProofHash: string
+): value is VerificationResult {
   if (typeof value !== 'object' || value === null) return false;
   const result = value as Record<string, unknown>;
 
@@ -61,7 +64,9 @@ export default function ZkpDashboardPage() {
 
       const data: unknown = await res.json();
       if (!isVerificationResult(data, generatedProof.proof_hash)) {
-        throw new Error('El verificador devolvió una respuesta inválida o no vinculada a esta prueba.');
+        throw new Error(
+          'El verificador devolvió una respuesta inválida o no vinculada a esta prueba.'
+        );
       }
       setVerificationResult(data);
     } catch (err) {
@@ -82,10 +87,13 @@ export default function ZkpDashboardPage() {
             </div>
             <div>
               <div className="flex items-center space-x-3">
-                <h1 className="text-2xl font-bold tracking-tight text-white">Demostrador Schnorr sobre Ristretto255</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-white">
+                  Demostrador Schnorr sobre Ristretto255
+                </h1>
               </div>
               <p className="text-sm text-slate-400 mt-1">
-                Prueba criptográfica de conocimiento generada localmente. No demuestra una política emitida, identidad ni autorización.
+                Prueba criptográfica de conocimiento generada localmente. No demuestra una política
+                emitida, identidad ni autorización.
               </p>
             </div>
           </div>
@@ -111,7 +119,8 @@ export default function ZkpDashboardPage() {
                 required
               />
               <span className="text-xs text-slate-500 mt-1 block">
-                Se genera un testigo aleatorio efímero en este navegador; no se comprueba ninguna credencial emitida.
+                Se genera un testigo aleatorio efímero en este navegador; no se comprueba ninguna
+                credencial emitida.
               </span>
             </div>
 
@@ -178,7 +187,9 @@ export default function ZkpDashboardPage() {
                 >
                   <div>
                     <span className="font-bold text-sm block">
-                      {verificationResult.verified ? 'PRUEBA DE CONOCIMIENTO VÁLIDA' : 'PRUEBA INVÁLIDA'}
+                      {verificationResult.verified
+                        ? 'PRUEBA DE CONOCIMIENTO VÁLIDA'
+                        : 'PRUEBA INVÁLIDA'}
                     </span>
                     <span className="text-xs">Alcance: {verificationResult.scope}</span>
                   </div>

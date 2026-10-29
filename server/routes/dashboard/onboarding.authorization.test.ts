@@ -52,9 +52,7 @@ describe('device onboarding authorization', () => {
     });
     vi.mocked(supabaseAdmin.from).mockReturnValue(sessionQuery as never);
 
-    const response = await request(
-      createApp('550e8400-e29b-41d4-a716-446655440004')
-    )
+    const response = await request(createApp('550e8400-e29b-41d4-a716-446655440004'))
       .post('/register')
       .send({
         session_token: 'valid-session-token',
@@ -103,13 +101,11 @@ describe('device onboarding authorization', () => {
       return [sessionQuery, consumeQuery].shift() as never;
     });
 
-    const response = await request(createApp(userId))
-      .post('/register')
-      .send({
-        session_token: 'valid-session-token',
-        device_uuid: 'hardware-device',
-        device_type: 'computer',
-      });
+    const response = await request(createApp(userId)).post('/register').send({
+      session_token: 'valid-session-token',
+      device_uuid: 'hardware-device',
+      device_type: 'computer',
+    });
 
     expect(response.status).toBe(409);
     expect(response.body.error).toBe('SESSION_ALREADY_USED');

@@ -11,7 +11,7 @@ This document describes the JWT validation flow for WebSocket connections in the
 
 ## Architecture
 
-```┌─────────────────┐
+````┌─────────────────┐
 │   Device Agent  │ (Python, Node.js, etc.)
 │   (Heartbeat)   │
 └────────┬────────┘
@@ -313,3 +313,4 @@ jwt.sign(payload, secret, { expiresIn: '30d' });
 
 **Last Verified**: 2026-08-27 by Kiro Agent
 **Next Review Date**: 2026-09-10 (Monthly)
+````

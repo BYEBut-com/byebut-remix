@@ -26,7 +26,7 @@ Already configured in `.github/workflows/owasp-zap.yml`:
 
 #### Install OWASP ZAP
 
-```bash
+````bash
 # macOS
 
 brew install zaproxy
@@ -243,3 +243,4 @@ gh workflow run owasp-zap.yml
 - [OWASP ZAP Documentation]([https://www.zaproxy.org/docs/](https://www.zaproxy.org/docs/))
 - [OWASP Top 10]([https://owasp.org/www-project-top-ten/](https://owasp.org/www-project-top-ten/))
 - [ZAP GitHub Actions]([https://github.com/zaproxy/action-full-scan](https://github.com/zaproxy/action-full-scan))
+````

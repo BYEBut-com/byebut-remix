@@ -143,7 +143,7 @@
 
 #### 1.1 Generación de Card Tokens
 
-```typescript
+````typescript
 // Frontend: MercadoPago.js
 const cardForm = mp.cardForm({
   amount: '29.99',
@@ -520,3 +520,4 @@ logger.error('[Security] Token validation failed', {
 ---
 
 Esta guía proporciona un roadmap completo para PCI-DSS SAQ A-EP compliance para ByeBut. La implementación de card tokens vía Mercado Pago simplifica significativamente los requisitos, pero se requiere documentación completa, testing de seguridad y procedimientos operacionales para alcanzar compliance completo.
+````

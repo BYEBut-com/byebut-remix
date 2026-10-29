@@ -11,7 +11,8 @@ import logger from '../services/logger.js';
 
 const router = Router();
 
-const RUST_PREDICTION_SIDECAR_URL = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
+const RUST_PREDICTION_SIDECAR_URL =
+  process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
 
 /**
  * Helper: Proxy request to Rust sidecar using axios for reliable IPv4 local loopback

@@ -51,7 +51,7 @@ Before starting the smoke test, verify all services are running:
 
 **Verification command**:
 
-```bash
+````bash
 # Check tables exist
 
 curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables') \
@@ -187,7 +187,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
     -H "Authorization: Bearer [USER_JWT]" \
     -H "Content-Type: application/json" \
     -d '{"device_type":"computer","device_name":"Test Device"}'
-  ```
+````
 
 - [ ] **Expected**: Device appears in devices list with ID
 
@@ -208,6 +208,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 #### 2.3 Send Test Metrics Update
 
 - [ ] From backend terminal or Postman, trigger test event:
+
   ```bash
   # Option 1: Use backend test endpoint (if exists)
   curl -X POST [http://localhost:3002/api/test/ws-event](http://localhost:3002/api/test/ws-event) \
@@ -235,6 +236,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 #### 2.4 Test Burnout Alert Toast
 
 - [ ] Send test alert event:
+
   ```bash
   curl -X POST [http://localhost:3002/api/test/ws-event](http://localhost:3002/api/test/ws-event) \
     -H "Content-Type: application/json" \
@@ -259,6 +261,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 #### 2.5 Test WebSocket Reconnection
 
 - [ ] With device detail page open, stop WebSocket server:
+
   ```bash
   # In backend terminal, stop server (Ctrl+C)
   ```
@@ -299,13 +302,13 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 **Estimated Time**: 10 minutes
 **Goal**: User can download .exe, install agent, and see first heartbeat
 
-
 #### 3.1 Build Installer (Pre-test Setup)
 
 **If installer not pre-built, run build script first:**
 
 - [ ] Navigate to `device-agent/` directory
 - [ ] Activate Python virtual environment:
+
   ```bash
   # Windows
   .venv\Scripts\Activate.ps1
@@ -314,6 +317,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
   ```
 
 - [ ] Run build script:
+
   ```bash
   # Windows
   pwsh build-windows.ps1
@@ -375,6 +379,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 - [ ] **Expected**: `ByeButAgent.exe` present
 - [ ] **Expected**: `config.json` created with default values
 - [ ] Open `config.json`:
+
   ```json
   {
     "backend_url": "[http://localhost:3002",](http://localhost:3002",)
@@ -391,7 +396,9 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 
 - [ ] Open backend terminal logs
 - [ ] Watch for incoming heartbeat:
-  ```  [INFO] Heartbeat received from device [device_id]
+
+  ```[INFO] Heartbeat received from device [device_id]
+
   ```
 
 - [ ] **Expected**: First heartbeat within 60 seconds of agent start
@@ -433,7 +440,6 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 
 **Estimated Time**: 8 minutes
 **Goal**: New user completes guided onboarding from signup to first device
-
 
 #### 4.1 Create Fresh User (Signup Flow)
 
@@ -602,7 +608,7 @@ Document any bugs, warnings, or unexpected behavior:
 
 **Errors** (🔴 red in console):
 
-```[List any errors here]
+````[List any errors here]
 
 ```text
 **Warnings** (🟡 yellow in console):
@@ -821,3 +827,4 @@ Test the smoke test in multiple browsers:
 - Estimated total time: 45-60 minutes for full test (excluding setup)
 - Run this test on staging before production deployment
 - Update this checklist as new blockers or features are added
+````

@@ -28,7 +28,7 @@
 
 ### Registro del Device Agent
 
-```POST /api/child-devices/register
+````POST /api/child-devices/register
 Body: {
   device_name: string,
   platform: 'windows' | 'mac' | 'android' | 'ios',
@@ -299,3 +299,4 @@ def apply_dns_rules(rules):
 3. Crear device agent MVP en Python
 4. Integrar con FamilyDashboard
 5. Testing E2E de enforcement real
+````

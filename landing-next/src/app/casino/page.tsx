@@ -6,17 +6,10 @@ export const metadata: Metadata = {
   title: 'ByeBut Casino | Eco-Dimming Inteligente + Ahorro Energético',
   description:
     'Gestión energética inteligente de displays 4K con ahorro sustancial. Reducción de huella de carbono sin comprometer la experiencia del cliente.',
-  keywords: [
-    'eco-dimming',
-    'ahorro energético',
-    'displays 4K',
-    'casino',
-    'sostenibilidad',
-  ],
+  keywords: ['eco-dimming', 'ahorro energético', 'displays 4K', 'casino', 'sostenibilidad'],
   openGraph: {
     title: 'ByeBut Casino | Eco-Dimming Inteligente',
-    description:
-      'Gestión energética inteligente de displays con eco-dimming adaptativo.',
+    description: 'Gestión energética inteligente de displays con eco-dimming adaptativo.',
     url: 'https://byebut.com/casino',
     type: 'website',
     images: [

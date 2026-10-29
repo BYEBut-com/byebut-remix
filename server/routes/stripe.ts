@@ -129,9 +129,7 @@ router.post('/checkout', requireAuth, async (req: Request, res: Response) => {
 
     if (
       currentSubscription?.payment_provider &&
-      ['active', 'pending', 'pending_cancellation', 'past_due'].includes(
-        currentSubscription.status
-      )
+      ['active', 'pending', 'pending_cancellation', 'past_due'].includes(currentSubscription.status)
     ) {
       res.status(409).json({
         error: 'SUBSCRIPTION_ALREADY_EXISTS',
@@ -285,7 +283,9 @@ router.post(
     const startTime = Date.now();
 
     if (!isStripeWebhookConfigured()) {
-      console.warn('[Stripe] Webhook unavailable because Stripe webhook configuration is incomplete');
+      console.warn(
+        '[Stripe] Webhook unavailable because Stripe webhook configuration is incomplete'
+      );
       res.status(503).json({ error: 'STRIPE_WEBHOOK_NOT_CONFIGURED', retryable: true });
       return;
     }

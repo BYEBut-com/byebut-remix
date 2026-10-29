@@ -44,7 +44,7 @@
 
 **Configuración**:
 
-```rust
+````rust
 // rust-sidecar/src/main.rs:480-486
 let layer2_master_seed = env::var("LAYER2_MASTER_SEED")
     .unwrap_or_else( | _ | "byebut-layer2-master-seed-32-bytes-long".to_string())
@@ -655,3 +655,4 @@ GET  /api/v1/esg/demo
 **AUDITADO**: 2026-10-14
 **EVIDENCIA**: Código, DB migrations, arquitectura
 **ESTADO**: READY PARA EJECUCIÓN
+````

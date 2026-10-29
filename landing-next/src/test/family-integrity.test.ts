@@ -102,17 +102,15 @@ describe('family profile integration', () => {
 
     render(createElement(FamilyDashboard));
 
-    expect(
-      screen.getByText(/\[DEMO\].*métricas familiares.*datos de ejemplo/i)
-    ).toBeTruthy();
+    expect(screen.getByText(/\[DEMO\].*métricas familiares.*datos de ejemplo/i)).toBeTruthy();
     expect(await screen.findByText('Nominal')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Administrar dispositivos' }).getAttribute('href')).toBe(
-      '/dashboard/devices'
-    );
     expect(
-      screen.getAllByRole('button', { name: 'Editar (demo)' }).every((button) =>
-        button.hasAttribute('disabled')
-      )
+      screen.getByRole('link', { name: 'Administrar dispositivos' }).getAttribute('href')
+    ).toBe('/dashboard/devices');
+    expect(
+      screen
+        .getAllByRole('button', { name: 'Editar (demo)' })
+        .every((button) => button.hasAttribute('disabled'))
     ).toBe(true);
     expect(screen.getByText('PDF no disponible en esta demo')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(

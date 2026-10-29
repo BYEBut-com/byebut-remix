@@ -24,7 +24,8 @@
 
 - **Ubicación**: `rust-shared-modules/`
 - **Estructura**:
-  ```  rust-shared-modules/
+
+  ```rust-shared-modules/
   ├── Cargo.toml
   ├── src/
   │   ├── lib.rs

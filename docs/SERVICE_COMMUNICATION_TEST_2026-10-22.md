@@ -11,7 +11,7 @@
 
 #### rust-media-sidecar (8081)
 
-```✅ Estado: Healthy
+````✅ Estado: Healthy
 ✅ Puerto: 8081
 ✅ Bind: 127.0.0.1:8081
 ✅ Workers: 6
@@ -221,3 +221,4 @@ ALTER DATABASE byebut SET lc_messages TO 'en_US.UTF-8';
 
 **Estado**: ✅ COMPLETADO - Comunicación inter-servicios verificada exitosamente
 **Última actualización**: 2026-10-22
+````

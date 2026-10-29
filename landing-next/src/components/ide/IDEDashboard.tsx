@@ -149,15 +149,12 @@ const EnergyDiscoveryLabPanel = dynamic(() => import('./EnergyDiscoveryLabPanel'
   ssr: false,
 });
 
-const ElectroGravitationalTopology3D = dynamic(
-  () => import('./ElectroGravitationalTopology3D'),
-  {
-    loading: () => (
-      <div className="p-4 text-xs font-mono text-slate-400">Proyectando Topología 3D...</div>
-    ),
-    ssr: false,
-  }
-);
+const ElectroGravitationalTopology3D = dynamic(() => import('./ElectroGravitationalTopology3D'), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Proyectando Topología 3D...</div>
+  ),
+  ssr: false,
+});
 
 // NEW: Excellence Components (2026-10-22)
 const WorkflowExecutionPanel = dynamic(
@@ -1664,12 +1661,36 @@ export function IDEDashboard() {
       id: 'view',
       label: 'View',
       items: [
-        { label: 'Classic Layout', action: () => setLayoutMode('classic'), className: IDE_TOKENS.glass.panel },
-        { label: 'Compact Layout', action: () => setLayoutMode('compact'), className: IDE_TOKENS.glass.panel },
-        { label: 'Focus Layout', action: () => setLayoutMode('focus'), className: IDE_TOKENS.glass.panel },
-        { label: 'Toggle Primary Sidebar', action: () => setPrimarySidebarVisible((v) => !v), className: IDE_TOKENS.glass.panel },
-        { label: 'Toggle Secondary Sidebar', action: () => setSecondarySidebarVisible((v) => !v), className: IDE_TOKENS.glass.panel },
-        { label: 'Toggle Panel', action: () => setShowAgent((v) => !v), className: IDE_TOKENS.glass.panel },
+        {
+          label: 'Classic Layout',
+          action: () => setLayoutMode('classic'),
+          className: IDE_TOKENS.glass.panel,
+        },
+        {
+          label: 'Compact Layout',
+          action: () => setLayoutMode('compact'),
+          className: IDE_TOKENS.glass.panel,
+        },
+        {
+          label: 'Focus Layout',
+          action: () => setLayoutMode('focus'),
+          className: IDE_TOKENS.glass.panel,
+        },
+        {
+          label: 'Toggle Primary Sidebar',
+          action: () => setPrimarySidebarVisible((v) => !v),
+          className: IDE_TOKENS.glass.panel,
+        },
+        {
+          label: 'Toggle Secondary Sidebar',
+          action: () => setSecondarySidebarVisible((v) => !v),
+          className: IDE_TOKENS.glass.panel,
+        },
+        {
+          label: 'Toggle Panel',
+          action: () => setShowAgent((v) => !v),
+          className: IDE_TOKENS.glass.panel,
+        },
         {
           label: 'Toggle Terminal',
           action: () => setTerminalCollapsed((v) => !v),
@@ -3377,7 +3398,6 @@ export function IDEDashboard() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-
           {/* Status Badges */}
           <div className="flex items-center gap-1.5">
             {/* System Health */}
@@ -3499,8 +3519,6 @@ export function IDEDashboard() {
           </button>
         </div>
       </header>
-
-
 
       {/* Main Workspace Body */}
       <div ref={containerRef} className="flex flex-1 min-h-0 overflow-hidden relative">

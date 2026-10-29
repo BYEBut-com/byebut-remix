@@ -5,8 +5,7 @@ import { sha512 } from '@noble/hashes/sha512';
 const BIGINT_ZERO = BigInt(0);
 const BIGINT_EIGHT = BigInt(8);
 const BIGINT_BYTE_MASK = BigInt(255);
-const SCALAR_ORDER =
-  (BigInt(1) << BigInt(252)) + BigInt('27742317777372353535851937790883648493');
+const SCALAR_ORDER = (BigInt(1) << BigInt(252)) + BigInt('27742317777372353535851937790883648493');
 const MAX_TENANT_ID_BYTES = 128;
 const encoder = new TextEncoder();
 
@@ -72,10 +71,7 @@ function toHex(bytes: Uint8Array): string {
 }
 
 function hashToScalar(domain: string, parts: Uint8Array[]): bigint {
-  const framed = concatBytes([
-    encoder.encode(domain),
-    ...parts.map(lengthPrefix),
-  ]);
+  const framed = concatBytes([encoder.encode(domain), ...parts.map(lengthPrefix)]);
   return decodeLittleEndian(sha512(framed)) % SCALAR_ORDER;
 }
 
@@ -120,7 +116,7 @@ export function generateSchnorrProof(tenantId: string): SchnorrProof {
       nonceCommitment,
       responseBytes,
       encodeU64(BigInt(timestampMs)),
-    ]),
+    ])
   );
 
   return {

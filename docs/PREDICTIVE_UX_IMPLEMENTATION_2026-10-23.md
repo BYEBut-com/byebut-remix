@@ -28,7 +28,7 @@
 
 **Uso**:
 
-```typescript
+````typescript
 const { clearAnalysis, triggerAnalysis, markersCount, hintsCount } = useCodeAnalysisAgent(
   editorRef.current,
   selectedFile,
@@ -353,3 +353,4 @@ Pueden deshabilitarse individualmente si hay problemas.
 - ⏳ Integración UI pendiente
 - ⏳ Testing pendiente
 - ⏳ Validación con subagentes Rust pendiente
+````

@@ -79,12 +79,14 @@ router.post('/shell/execute', async (req: Request, res: Response) => {
     rustBridge
       .proxyAgentRequest('POST', '/api/agent/shell/execute', jwt, req.body)
       .then((result) => res.json(result))
-      .catch(() => res.json({
-        status: 'degraded',
-        sidecarAvailable: false,
-        message: 'Rust sidecar unavailable - shell execution not available',
-        timestamp: new Date().toISOString(),
-      }));
+      .catch(() =>
+        res.json({
+          status: 'degraded',
+          sidecarAvailable: false,
+          message: 'Rust sidecar unavailable - shell execution not available',
+          timestamp: new Date().toISOString(),
+        })
+      );
   });
 });
 

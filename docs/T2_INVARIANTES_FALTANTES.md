@@ -64,7 +64,7 @@ Los tests actuales (`test_registration.py`, `test_heartbeat.py`) cubren **happy 
 
 **Recomendación T2** (PRIORIDAD #1):
 
-```python
+````python
 def test_ed25519_sign_verify_roundtrip():
     """Verify generated keys can actually sign and verify"""
     agent.generate_ed25519_keypair()
@@ -240,3 +240,4 @@ Los tests actuales son **buenos para validar flujo normal**, pero **faltan edge 
 ---
 
 _Última actualización: 28 Ago 2026_
+````

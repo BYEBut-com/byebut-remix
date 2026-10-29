@@ -309,7 +309,7 @@
 
 Agregar al `.env`:
 
-```bash
+````bash
 # ========================================
 # RUST SIDECAR MICROSERVICES
 
@@ -385,3 +385,4 @@ RUST_KNOWLEDGE_SIDECAR_URL=[http://localhost:8087](http://localhost:8087)
 ## Conclusión
 
 El Rust Sidecar original es un monolito demasiado complejo con startup lento y timeout HTTP. La solución es separar módulos en microservicios independientes, cada uno con startup rápido y aislamiento de problemas. Esto ya se demostró exitoso con rust-media-sidecar (8081), que funciona perfectamente con startup < 1 segundo.
+````

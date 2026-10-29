@@ -218,12 +218,7 @@ export function VoiceRecorder({
           ) : state.isRecording ? (
             <div className="h-4 w-4 rounded-sm bg-white" />
           ) : (
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -238,19 +233,13 @@ export function VoiceRecorder({
           <span className="text-sm font-mono text-red-400">{durationFormatted}</span>
         )}
 
-        {state.isProcessing && (
-          <span className="text-sm text-slate-400">Procesando audio...</span>
-        )}
+        {state.isProcessing && <span className="text-sm text-slate-400">Procesando audio...</span>}
       </div>
 
-      {state.error && (
-        <div className="text-xs text-red-400">{state.error}</div>
-      )}
+      {state.error && <div className="text-xs text-red-400">{state.error}</div>}
 
       {state.transcript && (
-        <div className="text-xs text-slate-300 italic">
-          "{state.transcript}"
-        </div>
+        <div className="text-xs text-slate-300 italic">"{state.transcript}"</div>
       )}
     </div>
   );

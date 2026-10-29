@@ -320,8 +320,6 @@ export function HeroPremium({ segment, metrics, isRealTime, onSegmentSelect }: H
             </p>
           </div>
 
-
-
           {/* Trust indicators - minimal, clean */}
           <div className="mb-8 flex justify-start animate-fade-in" style={{ animationDelay: '1s' }}>
             <button

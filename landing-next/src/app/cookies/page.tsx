@@ -20,8 +20,8 @@ export default function CookiesPage() {
               ByeBut no incorpora actualmente analítica de terceros ni rastreo publicitario en la
               aplicación. La autenticación web usa el proveedor de identidad configurado para la
               instalación; según esa configuración, los datos de sesión pueden guardarse en el
-              almacenamiento del navegador o gestionarse mediante una cookie de sesión. El agente
-              de dispositivo funciona localmente, pero la aplicación web puede comunicarse con el
+              almacenamiento del navegador o gestionarse mediante una cookie de sesión. El agente de
+              dispositivo funciona localmente, pero la aplicación web puede comunicarse con el
               backend y la base de datos configurados para la cuenta.
             </p>
 
@@ -30,11 +30,10 @@ export default function CookiesPage() {
               La aplicación puede usar almacenamiento de sesión necesario para autenticar
               solicitudes. El backend reconoce la cookie de sesión `byebut_session`; el cliente de
               autenticación también puede persistir la sesión en el almacenamiento local del
-              navegador. No afirmamos que todos los datos del producto permanezcan en el dispositivo.
+              navegador. No afirmamos que todos los datos del producto permanezcan en el
+              dispositivo.
             </p>
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">
-              Analítica y telemetría
-            </h2>
+            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Analítica y telemetría</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
               La aplicación no envía eventos de uso a PostHog, Sentry, Google Analytics ni Vercel
               Analytics. Los endpoints heredados de captura de eventos están deshabilitados. Las
@@ -52,9 +51,9 @@ export default function CookiesPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Gestión de Cookies</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Puedes cerrar sesión desde la aplicación y borrar el almacenamiento de ByeBut desde
-              la configuración del navegador. Bloquear todo el almacenamiento puede impedir el
-              inicio de sesión.
+              Puedes cerrar sesión desde la aplicación y borrar el almacenamiento de ByeBut desde la
+              configuración del navegador. Bloquear todo el almacenamiento puede impedir el inicio
+              de sesión.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Cookies Locales</h2>

@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useScrollEffect } from '@/hooks/useScrollEffect';
 import { COLORS } from '@/lib/design-constants';
-import { TYPOGRAPHY, getGlowShadow, PREMIUM_SHADOWS, getStaggerDelay } from '@/lib/design-system-v2';
+import {
+  TYPOGRAPHY,
+  getGlowShadow,
+  PREMIUM_SHADOWS,
+  getStaggerDelay,
+} from '@/lib/design-system-v2';
 import { type Segment } from '@/lib/segments';
 
 type SegmentType = Segment | null;

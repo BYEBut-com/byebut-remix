@@ -135,7 +135,7 @@
 
 ### Key Data Structures
 
-```rust
+````rust
 pub struct Executor {
     pub prediction_engine: PredictionEngine,
     pub observer: Observer,
@@ -301,3 +301,4 @@ This document contains proprietary and confidential information of ByeBut Founda
 **Document ID**: IP-AUTONOMOUS-DEV-AGENT-2026-10-16
 **Version**: 1.0
 **Classification**: CONFIDENTIAL
+````

@@ -11,10 +11,14 @@ interface TrustBuilderProps {
 }
 
 export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
-  const segmentData: Record<string, { title: string; subtitle: string; items: { label: string; description: string }[] }> = {
+  const segmentData: Record<
+    string,
+    { title: string; subtitle: string; items: { label: string; description: string }[] }
+  > = {
     families: {
       title: 'Transparencia del piloto familiar',
-      subtitle: 'El panel familiar está en demostración y todavía no muestra datos de dispositivos.',
+      subtitle:
+        'El panel familiar está en demostración y todavía no muestra datos de dispositivos.',
       items: [
         {
           label: '[DEMO] Panel ilustrativo',
@@ -22,11 +26,13 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
         },
         {
           label: 'Integración pendiente',
-          description: 'La conexión y el control real de dispositivos aún no están disponibles en esta vista.',
+          description:
+            'La conexión y el control real de dispositivos aún no están disponibles en esta vista.',
         },
         {
           label: 'Sin métricas verificadas',
-          description: 'No se presentan ahorros energéticos, métricas de bienestar ni certificados reales.',
+          description:
+            'No se presentan ahorros energéticos, métricas de bienestar ni certificados reales.',
         },
         {
           label: 'Planes para Uruguay pendientes',
@@ -39,22 +45,18 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
       subtitle: 'Diseñado con docentes, procesamiento local, código auditable',
       items: [
         {
-
           label: 'Cumplimiento FERPA/COPPA',
           description: 'Privacidad absoluta para estudiantes. Cero telemetría invasiva',
         },
         {
-
           label: 'Filtro Local de Contenidos',
           description: 'Procesamiento en dispositivo con reglas locales seguras',
         },
         {
-
           label: 'Aprobado Educativo',
           description: 'Políticas configurables por grado y nivel académico',
         },
         {
-
           label: 'Implementación Rápida',
           description: 'Despliegue centralizado en minutos',
         },
@@ -65,22 +67,18 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
       subtitle: 'Arquitectura verificable, procesamiento local, soporte dedicado',
       items: [
         {
-
           label: 'Arquitectura Local-First',
           description: 'Procesamiento en premises. Datos bajo control corporativo',
         },
         {
-
           label: 'Criptografía Rust',
           description: 'Ed25519 + SHA-256. Validación matemática de integridad',
         },
         {
-
           label: 'SLA Garantizado',
           description: '99.5% uptime con compensación por downtime',
         },
         {
-
           label: 'Soporte Dedicado',
           description: 'Success manager, technical support, monitoring 24/7',
         },
@@ -91,22 +89,18 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
       subtitle: 'Protección estricta de datos clínicos y bienestar digital',
       items: [
         {
-
           label: 'Zero Data Egress',
           description: 'Los datos nunca salen de la infraestructura médica',
         },
         {
-
           label: 'Cumplimiento HIPAA',
           description: 'Estándares estrictos de confidencialidad de datos de pacientes',
         },
         {
-
           label: 'Auditoría Continua',
           description: 'Logs criptográficos inmutables para compliance',
         },
         {
-
           label: 'Soporte Especializado',
           description: 'Acompañamiento en integración con sistemas de salud',
         },
@@ -117,22 +111,18 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
       subtitle: 'Soberanía de datos y seguridad verificable de nivel estatal',
       items: [
         {
-
           label: 'Soberanía Total',
           description: 'Alojamiento e inferencia 100% on-premises',
         },
         {
-
           label: 'Seguridad Militar',
           description: 'Cifrado robusto y aislamiento de entornos críticos',
         },
         {
-
           label: 'Trazabilidad Criptográfica',
           description: 'Registros auditables para organismos de control',
         },
         {
-
           label: 'Garantía de Continuidad',
           description: 'Arquitectura resiliente sin dependencias externas',
         },
@@ -143,22 +133,18 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
       subtitle: 'Gestión energética inteligente con ROI verificable',
       items: [
         {
-
           label: 'Eco-Dimming Adaptativo',
           description: 'Ajuste automático basado en condiciones ambientales',
         },
         {
-
           label: 'Monitoreo Energético',
           description: 'Métricas en tiempo real por display y zona',
         },
         {
-
           label: 'Carbon Tracking',
           description: 'Cálculo automático para reportes ESG',
         },
         {
-
           label: 'Ahorro Garantizado',
           description: 'Reducción de 30-40% en costos energéticos',
         },
@@ -169,22 +155,18 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
       subtitle: 'Reducción de turnover y optimización de productividad',
       items: [
         {
-
           label: 'Tracking de Turnover',
           description: 'Análisis predictivo basado en bienestar',
         },
         {
-
           label: 'Optimización de Horarios',
           description: 'Recomendaciones basadas en fatiga digital',
         },
         {
-
           label: 'Productividad Real',
           description: 'Métricas por empleado y por tienda',
         },
         {
-
           label: 'Bienestar del Equipo',
           description: 'Alertas proactivas de burnout',
         },
@@ -195,22 +177,18 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
       subtitle: 'Prevención de burnout y optimización de productividad',
       items: [
         {
-
           label: 'Modo Enfoque',
           description: 'Bloqueo de distracciones durante trabajo profundo',
         },
         {
-
           label: 'Meeting Analytics',
           description: 'Análisis de carga y optimización',
         },
         {
-
           label: 'Productividad en Tiempo Real',
           description: 'Métricas de bienestar del equipo',
         },
         {
-
           label: 'Alertas de Burnout',
           description: 'Detección temprana de sobrecarga',
         },

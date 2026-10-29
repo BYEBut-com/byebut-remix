@@ -11,11 +11,7 @@ export const metadata: Metadata = {
   title: 'ByeBut Familias | Vista de demostración',
   description:
     'Propuesta de bienestar digital familiar en desarrollo. Esta demostración no presenta mediciones reales ni resultados certificados.',
-  keywords: [
-    'bienestar digital familiar',
-    'gestión de dispositivos',
-    'demostración ByeBut',
-  ],
+  keywords: ['bienestar digital familiar', 'gestión de dispositivos', 'demostración ByeBut'],
   openGraph: {
     title: 'ByeBut Familias | Vista de demostración',
     description:
@@ -52,9 +48,7 @@ export default function FamiliesPage() {
       >
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center">
-            <h1 className="text-5xl font-bold mb-6">
-              Bienestar digital familiar, en desarrollo
-            </h1>
+            <h1 className="text-5xl font-bold mb-6">Bienestar digital familiar, en desarrollo</h1>
             <p className="text-xl text-green-100 max-w-3xl mx-auto mb-8">
               ByeBut explora herramientas para acompañar los hábitos digitales del hogar. Esta
               página presenta una propuesta: no está conectada a dispositivos ni registra datos
@@ -104,9 +98,7 @@ export default function FamiliesPage() {
             </div>
 
             <div className="bg-red-50 rounded-lg p-6">
-              <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Consumo energético
-              </h3>
+              <h3 className="text-xl font-semibold text-red-800 mb-3">Consumo energético</h3>
               <p className="text-gray-700">
                 El consumo y el costo dependen del equipo, del uso y de la tarifa local. Esta página
                 no mide energía ni calcula ahorros reales.
@@ -143,9 +135,7 @@ export default function FamiliesPage() {
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">💻</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Reglas por dispositivo
-              </h3>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Reglas por dispositivo</h3>
               <p className="text-gray-600 text-sm">
                 Escenario ilustrativo; esta página no ejecuta reglas ni apagados.
               </p>
@@ -161,9 +151,7 @@ export default function FamiliesPage() {
 
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">🌱</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Estimación de CO₂
-              </h3>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Estimación de CO₂</h3>
               <p className="text-gray-600 text-sm">
                 No hay registros reales ni certificados activos en esta página.
               </p>
@@ -171,9 +159,7 @@ export default function FamiliesPage() {
 
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">🧭</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Hábitos de pantalla
-              </h3>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Hábitos de pantalla</h3>
               <p className="text-gray-600 text-sm">
                 No realiza diagnósticos ni análisis de salud mental.
               </p>
@@ -186,9 +172,7 @@ export default function FamiliesPage() {
       <section id="impacto" className={`${SPACING.section} bg-white`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Estado actual de la propuesta
-            </h2>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Estado actual de la propuesta</h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
               Límites visibles de esta demostración familiar.
             </p>
@@ -200,20 +184,20 @@ export default function FamiliesPage() {
           >
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
-              <div className="text-2xl font-bold mb-2">[DEMO]</div>
-              <div className="text-green-100">Panel ilustrativo</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold mb-2">Pendiente</div>
-              <div className="text-green-100">Conexión a dispositivos</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold mb-2">No disponible</div>
-              <div className="text-green-100">Métricas verificadas</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold mb-2">Pendiente</div>
-              <div className="text-green-100">Precios y checkout en Uruguay</div>
+                <div className="text-2xl font-bold mb-2">[DEMO]</div>
+                <div className="text-green-100">Panel ilustrativo</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold mb-2">Pendiente</div>
+                <div className="text-green-100">Conexión a dispositivos</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold mb-2">No disponible</div>
+                <div className="text-green-100">Métricas verificadas</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold mb-2">Pendiente</div>
+                <div className="text-green-100">Precios y checkout en Uruguay</div>
               </div>
             </div>
           </div>

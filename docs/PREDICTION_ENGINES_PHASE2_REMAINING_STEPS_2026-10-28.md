@@ -34,7 +34,7 @@ La Fase 2 está al 70% de completitud. La infraestructura base está implementad
 
 **Arquitectura Requerida**:
 
-```Gateway → Task Request → NEXUS Router → Subagent → Process → Result → Gateway
+````Gateway → Task Request → NEXUS Router → Subagent → Process → Result → Gateway
 
 ```text
 **Implementación**:
@@ -63,7 +63,7 @@ La Fase 2 está al 70% de completitud. La infraestructura base está implementad
        MediaGeneration,
        Prediction,
    }
-   ```
+````
 
 1. **Implementar cola de tareas** en cada sidecar:
    - Cada sidecar debe tener un endpoint `/tasks/poll`
@@ -125,6 +125,7 @@ La Fase 2 está al 70% de completitud. La infraestructura base está implementad
 **Tests Requeridos**:
 
 1. **Test de Registro de Agentes**:
+
    ```rust
    #[tokio::test]
    async fn test_agent_registration() {
@@ -135,6 +136,7 @@ La Fase 2 está al 70% de completitud. La infraestructura base está implementad
    ```
 
 1. **Test de Routing de Tareas**:
+
    ```rust
    #[tokio::test]
    async fn test_task_routing() {
@@ -145,6 +147,7 @@ La Fase 2 está al 70% de completitud. La infraestructura base está implementad
    ```
 
 1. **Test de Auto-Healing**:
+
    ```rust
    #[tokio::test]
    async fn test_auto_healing() {
@@ -253,13 +256,13 @@ La Fase 2 está al 70% de completitud. La infraestructura base está implementad
 
 ## 📊 Resumen de Estimaciones
 
-| Paso | Estimación | Prioridad |
-| ------ | ------------- | ----------- |
-| Ejecución real de tareas | 4-6h | Alta |
-| CHRONOS para builds | 6-8h | Media |
-| Tests de integración | 4-6h | Alta |
-| Simulación de fallos | 3-4h | Media |
-| Benchmark de performance | 4-5h | Baja |
+| Paso                     | Estimación | Prioridad |
+| ------------------------ | ---------- | --------- |
+| Ejecución real de tareas | 4-6h       | Alta      |
+| CHRONOS para builds      | 6-8h       | Media     |
+| Tests de integración     | 4-6h       | Alta      |
+| Simulación de fallos     | 3-4h       | Media     |
+| Benchmark de performance | 4-5h       | Baja      |
 
 **Total Estimado**: 21-29 horas (3-4 días de trabajo)
 

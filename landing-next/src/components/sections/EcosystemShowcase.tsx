@@ -311,7 +311,10 @@ export function EcosystemShowcase({ segment, metrics, isRealTime }: EcosystemSho
           >
             <span
               className="text-xs font-semibold tracking-wide"
-              style={{ color: COLORS.families.primary, fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" }}
+              style={{
+                color: COLORS.families.primary,
+                fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+              }}
             >
               {segment
                 ? `Soluciones para ${segment === 'families' ? 'Familias' : segment === 'schools' ? 'Escuelas' : 'Empresas'}`
@@ -321,7 +324,10 @@ export function EcosystemShowcase({ segment, metrics, isRealTime }: EcosystemSho
 
           <h2
             className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-6 leading-tight"
-            style={{ letterSpacing: '-0.04em', fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" }}
+            style={{
+              letterSpacing: '-0.04em',
+              fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+            }}
           >
             {segment ? (
               <>
@@ -402,7 +408,8 @@ export function EcosystemShowcase({ segment, metrics, isRealTime }: EcosystemSho
             }}
           >
             <span className="text-xs font-semibold" style={{ color: COLORS.families.primary }}>
-              Ocho verticales de producto y un módulo ambiental opcional. Explora el alcance de cada solución.
+              Ocho verticales de producto y un módulo ambiental opcional. Explora el alcance de cada
+              solución.
             </span>
           </div>
         </div>

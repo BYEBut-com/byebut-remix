@@ -32,7 +32,8 @@
 
 1. **Validator Selection Algorithm**: Weighted random selection where probability of being selected as validator is proportional to accumulated impact points:
 
-   ```   P(validator) = validator_impact_points / total_network_impact_points
+   ```P(validator) = validator_impact_points / total_network_impact_points
+
    ```
 
 1. **Impact Verification System**: Third-party or cryptographic verification of impact claims:

@@ -15,21 +15,25 @@ Este documento describe la arquitectura de cohesión implementada para orquestar
 ## 1. Principios de Cohesión
 
 ### 1.1 Single Source of Truth (SSoT)
+
 - **`lib/segments.ts`**: Única fuente de verdad para tipos de segmento
 - **`lib/design-system-v2.ts`**: Sistema de diseño unificado (colores, tipografía, espaciado)
 - **Todas las referencias a segmentos** se originan desde `lib/segments.ts`
 
 ### 1.2 Tipado Estricto
+
 - Todos los componentes usan `type Segment` de `lib/segments.ts`
 - Eliminados tipos duplicados (`family` vs `families`, `school` vs `schools`)
 - TypeScript garantiza consistencia en tiempo de compilación
 
 ### 1.3 Integración Predictiva
+
 - **`useInnovationPredictor`**: Hook unificado para recomendaciones predictivas
 - Landing principal y landings verticales usan el mismo predictor
 - Dominios diferenciados: `landing_page`, `landing_{segment}`
 
 ### 1.4 Navegación Contextual
+
 - CTAs inteligentes que conectan landing → dashboard específico del segmento
 - Cross-sector navigation usa tipos estándar
 - Header adapta navegación según segmento actual
@@ -41,6 +45,7 @@ Este documento describe la arquitectura de cohesión implementada para orquestar
 ### 2.1 Landing Principal (`src/app/page.tsx`)
 
 **Flujo de Secciones**:
+
 ```
 HeaderSegmentedTheme
   ↓
@@ -69,6 +74,7 @@ FooterPremium
 ```
 
 **Integraciones**:
+
 - `useLandingMetrics`: Métricas en tiempo real
 - `useInnovationPredictor`: Recomendaciones predictivas
 - `SegmentSelector`: Usa `ALL_SEGMENTS` de `lib/segments.ts`
@@ -76,6 +82,7 @@ FooterPremium
 ### 2.2 Landings Verticales (`src/components/landings/VerticalLandingTemplate.tsx`)
 
 **Flujo de Secciones**:
+
 ```
 HeaderSegmentedTheme
   ↓
@@ -107,6 +114,7 @@ FooterPremium
 ```
 
 **Integraciones**:
+
 - `useInnovationPredictor`: Fetch recommendations por dominio `landing_{segment}`
 - `CrossSectorNavigation`: Usa `ALL_SEGMENTS` de `lib/segments.ts`
 - CTAs contextuales: Link a `/dashboard/{segment}`
@@ -114,6 +122,7 @@ FooterPremium
 ### 2.3 Dashboard (`src/app/(dashboard)/page.tsx`)
 
 **Flujo de Secciones**:
+
 ```
 Header (context-aware)
   ↓
@@ -131,6 +140,7 @@ WidgetGrid
 ```
 
 **Integraciones**:
+
 - `InnovationHubPanel`: 6 motores de innovación orquestados
 - Sistema de diseño unificado: usa `COLORS` de `design-system-v2.ts`
 - Smart routing: redirige a `/dashboard/{segment}` según `account_type`
@@ -157,10 +167,11 @@ export const ALL_SEGMENTS = [
   'esg',
 ] as const;
 
-export type Segment = typeof ALL_SEGMENTS[number];
+export type Segment = (typeof ALL_SEGMENTS)[number];
 ```
 
 **Componentes que usan este tipo**:
+
 - ✅ `CrossSectorNavigation`
 - ✅ `SectorInnovationHub`
 - ✅ `VerticalLandingTemplate`
@@ -171,17 +182,19 @@ export type Segment = typeof ALL_SEGMENTS[number];
 ### 3.2 Design System (`lib/design-system-v2.ts`)
 
 **Colores Unificados**:
+
 ```typescript
 export const COLORS = {
-  primary: '#059669',    // Emerald-600 (Bienestar)
-  accent: '#0d9488',     // Teal (Tecnología)
-  cta: '#f97316',        // Orange-500 (Urgencia)
-  luxury: '#fbbf24',     // Gold (ESG)
+  primary: '#059669', // Emerald-600 (Bienestar)
+  accent: '#0d9488', // Teal (Tecnología)
+  cta: '#f97316', // Orange-500 (Urgencia)
+  luxury: '#fbbf24', // Gold (ESG)
   // ...
 };
 ```
 
 **Componentes que usan este sistema**:
+
 - ✅ Landing principal (HeroInnovation, InnovationMotorsShowcase)
 - ✅ Landings verticales (VerticalLandingTemplate)
 - ✅ Dashboard (StatsGrid, StatCard, QuickActions)
@@ -194,12 +207,14 @@ export const COLORS = {
 ### 4.1 Landing Principal
 
 **HeroInnovation**:
+
 - Showcase visual de 6 motores (DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS, GUARDIAN)
 - Auto-rotación cada 3 segundos
 - Hover effects con glow personalizado
 - Copy contextual por segmento
 
 **InnovationMotorsShowcase**:
+
 - Sección de features con motores detallados
 - Mostrar conexiones entre motores (orquestación en cadena)
 - Stats por motor (ej: "85% debt reducida" para DIANA)
@@ -208,20 +223,21 @@ export const COLORS = {
 ### 4.2 Landings Verticales
 
 **SectorInnovationHub**:
+
 - Filtra motores relevantes por segmento
 - Usa tipos estándar de `lib/segments.ts`
 - Gradiente contextual por segmento
 
 **Ejemplo**:
+
 ```typescript
-const relevantEngines = INNOVATION_ENGINES.filter((engine) =>
-  engine.relevantFor.includes(segment)
-);
+const relevantEngines = INNOVATION_ENGINES.filter((engine) => engine.relevantFor.includes(segment));
 ```
 
 ### 4.3 Dashboard
 
 **InnovationHubPanel**:
+
 - Tabs individuales por motor
 - Orquestación en cadena (DIANA → SPARK → NEXUS)
 - Recomendaciones predictivas (qué motor usar cuándo)
@@ -236,6 +252,7 @@ const relevantEngines = INNOVATION_ENGINES.filter((engine) =>
 ### 5.1 Landing → Dashboard
 
 **HeroInnovation CTAs**:
+
 ```typescript
 const SEGMENT_COPY = {
   families: {
@@ -248,6 +265,7 @@ const SEGMENT_COPY = {
 ```
 
 **VerticalLandingTemplate CTA Final**:
+
 ```typescript
 <div className="flex flex-col sm:flex-row gap-4 justify-center">
   <Link href={ctaFinal.ctaLink}>{ctaFinal.ctaText}</Link>
@@ -258,6 +276,7 @@ const SEGMENT_COPY = {
 ### 5.2 Cross-Sector Navigation
 
 **CrossSectorNavigation**:
+
 - Usa `ALL_SEGMENTS` de `lib/segments.ts`
 - Filtra sectores excluyendo el actual
 - Links contextuales a landings verticales
@@ -265,6 +284,7 @@ const SEGMENT_COPY = {
 ### 5.3 Header Context-Aware
 
 **HeaderSegmentedTheme**:
+
 - Adapta colores por segmento
 - Navegación primary (anchors internos) vs secondary (rutas externas)
 - Icono ChevronDown indica scroll en página actual
@@ -276,6 +296,7 @@ const SEGMENT_COPY = {
 ### 6.1 Hook Unificado
 
 **`useInnovationPredictor`**:
+
 ```typescript
 const { recommendations, fetchRecommendations } = useInnovationPredictor();
 
@@ -289,6 +310,7 @@ fetchRecommendations({ domain: `landing_${segment}` });
 ### 6.2 Dashboard Integration
 
 **InnovationHubPanel**:
+
 - API calls a `/api/v1/predictions/{engine}/health`
 - API calls a `/api/v1/predictions/{engine}/analyze`
 - API calls a `/api/v1/predictions/recommendations`
@@ -301,6 +323,7 @@ fetchRecommendations({ domain: `landing_${segment}` });
 ### 7.1 Dashboard Colors
 
 **Antes** (hardcoded):
+
 ```typescript
 text-[#0D1117]
 border-[#E2E8F0]
@@ -308,6 +331,7 @@ bg-[#1A5F1A]
 ```
 
 **Después** (design system):
+
 ```typescript
 text-slate-900
 border-gray-200
@@ -317,6 +341,7 @@ style={{ backgroundColor: COLORS.primary }}
 ### 7.2 Landing Colors
 
 **HeroInnovation**:
+
 - Usa `COLORS.primary` (#059669) para acentos
 - Usa `getGlowShadow(COLORS.primary, 'medium')` para efectos
 - Gradientes consistentes con `design-system-v2.ts`
@@ -324,6 +349,7 @@ style={{ backgroundColor: COLORS.primary }}
 ### 7.3 Landings Verticales
 
 **VerticalLandingTemplate**:
+
 - Usa `GRADIENTS` de `design-constants.ts`
 - Gradientes hero personalizados por config
 - Consistencia de espaciado con `SPACING.section`
@@ -335,6 +361,7 @@ style={{ backgroundColor: COLORS.primary }}
 ### 8.1 Estandarización de Tipos
 
 **Archivos modificados**:
+
 - ✅ `src/components/sectors/CrossSectorNavigation.tsx`
   - Importa `ALL_SEGMENTS`, `SEGMENT_METADATA`, `type Segment` de `lib/segments.ts`
   - Reemplaza tipos duplicados
@@ -358,6 +385,7 @@ style={{ backgroundColor: COLORS.primary }}
 ### 8.2 Integración Innovation Hub
 
 **Archivos modificados**:
+
 - ✅ `src/app/page.tsx`
   - Agrega `InnovationMotorsShowcase` cuando se selecciona segmento
   - Landing principal ahora muestra Innovation Hub contextual
@@ -369,6 +397,7 @@ style={{ backgroundColor: COLORS.primary }}
 ### 8.3 Navegación Contextual
 
 **Archivos modificados**:
+
 - ✅ `src/components/sections/HeroInnovation.tsx`
   - Agrega `dashboardHref` a `SEGMENT_COPY`
   - Segundo CTA "Ver Demo Dashboard" contextual
@@ -380,6 +409,7 @@ style={{ backgroundColor: COLORS.primary }}
 ### 8.4 Cohesión Visual Dashboard
 
 **Archivos modificados**:
+
 - ✅ `src/app/(dashboard)/page.tsx`
   - Importa `COLORS` de `design-system-v2.ts`
   - Reemplaza colores hardcoded con sistema de diseño
@@ -391,14 +421,14 @@ style={{ backgroundColor: COLORS.primary }}
 
 ### 9.1 Antes vs Después
 
-| Aspecto | Antes | Después |
-|---------|-------|---------|
-| Tipos de segmento | Duplicados en 5+ archivos | Unificados en `lib/segments.ts` |
-| Innovation Hub en landing | Solo en dashboard | Integrado en landing principal y verticales |
-| Predictor de innovación | Solo en landing principal | Integrado en landings verticales |
-| Navegación landing → dashboard | CTAs genéricos | CTAs contextuales por segmento |
-| Colores dashboard | Hardcoded (#1A5F1A, #E2E8F0) | Design system unificado |
-| Cross-sector navigation | Tipos duplicados | Usa `ALL_SEGMENTS` estándar |
+| Aspecto                        | Antes                        | Después                                     |
+| ------------------------------ | ---------------------------- | ------------------------------------------- |
+| Tipos de segmento              | Duplicados en 5+ archivos    | Unificados en `lib/segments.ts`             |
+| Innovation Hub en landing      | Solo en dashboard            | Integrado en landing principal y verticales |
+| Predictor de innovación        | Solo en landing principal    | Integrado en landings verticales            |
+| Navegación landing → dashboard | CTAs genéricos               | CTAs contextuales por segmento              |
+| Colores dashboard              | Hardcoded (#1A5F1A, #E2E8F0) | Design system unificado                     |
+| Cross-sector navigation        | Tipos duplicados             | Usa `ALL_SEGMENTS` estándar                 |
 
 ### 9.2 Mejoras de UX
 

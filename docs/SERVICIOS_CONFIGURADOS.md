@@ -11,7 +11,7 @@
 
 **Estado:** ✅ Configurado y listo
 
-```env
+````env
 NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
 VITE_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
 
@@ -444,3 +444,4 @@ npm run dev
 **Última actualización:** 25 de Agosto, 2026
 **Mantenedor:** ByeBut FullStack Team
 **Estado:** ✅ 6/8 servicios configurados (75%)
+````

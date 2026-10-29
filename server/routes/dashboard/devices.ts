@@ -35,8 +35,13 @@ async function authorizeDeviceAccess(
     .maybeSingle();
 
   if (deviceError) {
-    logger.error('Device access lookup failed', { error: deviceError.message, device_id: deviceId });
-    res.status(500).json({ error: 'Internal Server Error', message: 'Failed to verify device access' });
+    logger.error('Device access lookup failed', {
+      error: deviceError.message,
+      device_id: deviceId,
+    });
+    res
+      .status(500)
+      .json({ error: 'Internal Server Error', message: 'Failed to verify device access' });
     return null;
   }
   if (!device) {
@@ -63,7 +68,9 @@ async function authorizeDeviceAccess(
       account_id: device.account_id,
       user_id: userId,
     });
-    res.status(500).json({ error: 'Internal Server Error', message: 'Failed to verify device access' });
+    res
+      .status(500)
+      .json({ error: 'Internal Server Error', message: 'Failed to verify device access' });
     return null;
   }
   if (!membership) {

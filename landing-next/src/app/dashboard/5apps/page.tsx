@@ -112,7 +112,8 @@ export default function Dashboard5AppsOverview() {
             </span>
           </div>
           <p className="text-sm text-slate-400 mt-1">
-            Subsistemas internos de alto rendimiento: BICC Cache, Profiler, Telemetría, Scheduler y Parsers AST
+            Subsistemas internos de alto rendimiento: BICC Cache, Profiler, Telemetría, Scheduler y
+            Parsers AST
           </p>
         </div>
 

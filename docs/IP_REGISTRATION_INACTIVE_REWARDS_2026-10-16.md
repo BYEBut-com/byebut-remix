@@ -133,7 +133,7 @@
 
 ### Key Data Structures
 
-```python
+````python
 class InactiveRewardsTracker:
     reward_rate: float = 0.00001  # $BYE per 30 seconds
     hourly_cap: float = 0.0012    # $BYE per hour
@@ -291,3 +291,4 @@ This document contains proprietary and confidential information of ByeBut Founda
 **Document ID**: IP-INACTIVE-REWARDS-2026-10-16
 **Version**: 1.0
 **Classification**: CONFIDENTIAL
+````

@@ -11,7 +11,7 @@
 
 **Síntoma:**
 
-```Error: Cannot find module 'express'
+````Error: Cannot find module 'express'
 Error: Cannot find module '@supabase/supabase-js'
 
 ```text
@@ -281,3 +281,4 @@ NODE_ENV=production PORT=3002 node --import tsx server/index.ts
 - **Railway Platform:** Contact Railway support
 
 **Estado:** Ready for deployment with comprehensive troubleshooting guide
+````

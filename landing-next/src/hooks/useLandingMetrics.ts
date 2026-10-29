@@ -39,7 +39,8 @@ export function useLandingMetrics() {
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
   const configuredBackendUrl = process.env.NEXT_PUBLIC_API_URL;
-  const backendUrl = configuredBackendUrl ||
+  const backendUrl =
+    configuredBackendUrl ||
     (process.env.NODE_ENV === 'development' ? 'http://localhost:3002' : null);
   const API_URL = backendUrl ? `${backendUrl.replace(/\/$/, '')}/api/v1/landing` : null;
 

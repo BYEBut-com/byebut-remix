@@ -26,7 +26,7 @@ Added explicit Redis health check at server startup with **fail-fast** behavior:
 
 #### Production Environment (`NODE_ENV=production`)
 
-```typescript
+````typescript
 if (process.env.NODE_ENV === 'production' || process.env.REDIS_REQUIRED === 'true') {
   if (redisHealthAtStartup.status !== 'healthy') {
     logger.error('🚨 CRITICAL: Redis health check failed at startup');
@@ -312,3 +312,4 @@ REDIS_REQUIRED=true npm run dev:server
 
 **Last Updated**: 2026-08-27 15:15 UTC
 **Ready for Staging**: Yes ✅
+````

@@ -37,7 +37,12 @@ interface SchoolMetrics {
 }
 
 export default function SchoolDashboard() {
-  const { data: remoteData, loading, error, refetch } = useDashboardData<SchoolMetrics | null>({
+  const {
+    data: remoteData,
+    loading,
+    error,
+    refetch,
+  } = useDashboardData<SchoolMetrics | null>({
     expressEndpoint: '/api/v1/drp/status',
     sidecarFallbackUrl: 'http://localhost:8080/api/v1/drp/status',
     revalidateIntervalMs: 60000,

@@ -297,43 +297,46 @@ export function SmartQuiz() {
 
   const currentQuestion = QUESTIONS[currentQuestionIndex];
 
-  const handleAnswer = useCallback(async (answerId: string) => {
-    const newAnswers = { ...answers, [currentQuestion.id]: answerId };
-    setAnswers(newAnswers);
+  const handleAnswer = useCallback(
+    async (answerId: string) => {
+      const newAnswers = { ...answers, [currentQuestion.id]: answerId };
+      setAnswers(newAnswers);
 
-    // Check if this is the last question or if we need to skip to result
-    const nextQuestionId = currentQuestion.options.find((opt) => opt.id === answerId)?.next;
+      // Check if this is the last question or if we need to skip to result
+      const nextQuestionId = currentQuestion.options.find((opt) => opt.id === answerId)?.next;
 
-    if (nextQuestionId === 'result' || !nextQuestionId) {
-      // Calculate recommendation
-      const rec = calculateRecommendation(newAnswers);
-      setRecommendation(rec);
-      setShowResult(true);
-
-      // Send quiz results to predictor for learning
-      try {
-        await personalize({
-          segment: Object.keys(RECOMMENDATIONS).find(key => newAnswers.user_type === key),
-          current_section: 'quiz',
-          scroll_depth: 100,
-          time_on_page: 60,
-        });
-      } catch (err) {
-        console.warn('[SmartQuiz] Predictor unavailable, using local recommendation:', err);
-      }
-    } else {
-      // Find next question by ID
-      const nextQuestionIndex = QUESTIONS.findIndex((q) => q.id === nextQuestionId);
-      if (nextQuestionIndex !== -1) {
-        setCurrentQuestionIndex(nextQuestionIndex);
-      } else {
-        // Fallback to result
+      if (nextQuestionId === 'result' || !nextQuestionId) {
+        // Calculate recommendation
         const rec = calculateRecommendation(newAnswers);
         setRecommendation(rec);
         setShowResult(true);
+
+        // Send quiz results to predictor for learning
+        try {
+          await personalize({
+            segment: Object.keys(RECOMMENDATIONS).find((key) => newAnswers.user_type === key),
+            current_section: 'quiz',
+            scroll_depth: 100,
+            time_on_page: 60,
+          });
+        } catch (err) {
+          console.warn('[SmartQuiz] Predictor unavailable, using local recommendation:', err);
+        }
+      } else {
+        // Find next question by ID
+        const nextQuestionIndex = QUESTIONS.findIndex((q) => q.id === nextQuestionId);
+        if (nextQuestionIndex !== -1) {
+          setCurrentQuestionIndex(nextQuestionIndex);
+        } else {
+          // Fallback to result
+          const rec = calculateRecommendation(newAnswers);
+          setRecommendation(rec);
+          setShowResult(true);
+        }
       }
-    }
-  }, [answers, currentQuestion, personalize]);
+    },
+    [answers, currentQuestion, personalize]
+  );
 
   const calculateRecommendation = (userAnswers: Record<string, string>) => {
     const userType = userAnswers.user_type;

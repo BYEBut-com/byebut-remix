@@ -283,7 +283,8 @@ export default function ElectroGravitationalTopology3D() {
             </h2>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Visualización tridimensional y mapeo de atracción gravitacional de los 6 Motores de Innovación en tiempo real.
+            Visualización tridimensional y mapeo de atracción gravitacional de los 6 Motores de
+            Innovación en tiempo real.
           </p>
         </div>
 

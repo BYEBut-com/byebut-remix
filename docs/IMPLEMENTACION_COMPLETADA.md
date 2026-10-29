@@ -149,7 +149,7 @@ Se completó la implementación de **Proof of Concept (POC) LocalFirst** para By
 
 ## Arquitectura Implementada
 
-```┌─────────────────────┐                              ┌─────────────────────┐
+````┌─────────────────────┐ ┌─────────────────────┐
 │  Device A (parent)  │                              │  Device B (child)   │
 │                     │                              │                     │
 │  Private Key A      │                              │  Private Key B      │
@@ -428,3 +428,4 @@ Los 3 componentes críticos están implementados:
 
 **Última actualización:** 2026-07-22
 **Próxima revisión:** Después de Sprint 1 (limpieza Rust + libsodium)
+````

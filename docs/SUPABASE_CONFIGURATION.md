@@ -4,7 +4,7 @@
 
 ### 1. Crear Proyecto en Supabase
 
-1. **Ir a [Supabase Dashboard]([https://supabase.com/dashboard](https://supabase.com/dashboard))**
+1. **Ir a [Supabase Dashboard](<[https://supabase.com/dashboard](https://supabase.com/dashboard)>)**
 2. Click en "New Project"
 3. Configurar proyecto:
    - **Name:** `byebut-staging`
@@ -17,7 +17,7 @@
 
 Una vez creado el proyecto, obtener estas credenciales:
 
-```bash
+````bash
 # En Project Settings → API
 
 SUPABASE_URL=[https://byebut-staging.supabase.co](https://byebut-staging.supabase.co)
@@ -360,3 +360,4 @@ INSERT INTO devices_unified (
 🔧 **En Progreso:** 5. Configuración de Supabase proyecto staging
 
 📋 **Próximo:** 6. Configuración de GitHub Actions para deployment staging 7. Configuración de monitoring básico para staging 8. Verificar endpoints de timeline funcionando
+````

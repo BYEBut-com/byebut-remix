@@ -29,14 +29,17 @@ export async function POST(request: NextRequest) {
     let recommendations: PredictionResponse;
 
     try {
-      const response = await fetch(`${predictionSidecarUrl}/api/v1/predictions/blog-recommendations`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(2000), // 2 second timeout
-      });
+      const response = await fetch(
+        `${predictionSidecarUrl}/api/v1/predictions/blog-recommendations`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(2000), // 2 second timeout
+        }
+      );
 
       if (response.ok) {
         recommendations = await response.json();
@@ -47,8 +50,7 @@ export async function POST(request: NextRequest) {
       // Fallback to local scoring if sidecar is unavailable
       console.log('Using fallback recommendation algorithm:', error);
 
-      const scoredPosts = BLOG_POSTS
-        .filter((post) => post.id !== body.currentPostId)
+      const scoredPosts = BLOG_POSTS.filter((post) => post.id !== body.currentPostId)
         .map((post) => {
           let score = 0;
           const reasons: string[] = [];
@@ -60,9 +62,7 @@ export async function POST(request: NextRequest) {
           }
 
           // Tag overlap boost
-          const commonTags = post.tags.filter((tag) =>
-            body.currentPostTags.includes(tag)
-          );
+          const commonTags = post.tags.filter((tag) => body.currentPostTags.includes(tag));
           if (commonTags.length > 0) {
             score += commonTags.length * 15;
             reasons.push(`Tags en común: ${commonTags.join(', ')}`);
@@ -123,7 +123,9 @@ export async function POST(request: NextRequest) {
           predictionReason: rec.reason,
         };
       })
-      .filter((p): p is BlogPost & { predictionScore: number; predictionReason: string } => p !== null);
+      .filter(
+        (p): p is BlogPost & { predictionScore: number; predictionReason: string } => p !== null
+      );
 
     return NextResponse.json({
       recommendations: recommendedPosts,
@@ -131,9 +133,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error('Error in blog recommendations:', error);
-    return NextResponse.json(
-      { error: 'Failed to generate recommendations' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to generate recommendations' }, { status: 500 });
   }
 }

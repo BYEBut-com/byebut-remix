@@ -31,7 +31,9 @@ describe('DeviceStatusWidget', () => {
   it('labels fallback devices as demo when the API omits the device list', async () => {
     render(<DeviceStatusWidget accountId="account-1" />);
 
-    expect(await screen.findByText('[DEMO] Datos ilustrativos; sin conexión al backend.')).toBeVisible();
+    expect(
+      await screen.findByText('[DEMO] Datos ilustrativos; sin conexión al backend.')
+    ).toBeVisible();
     expect(screen.getByText('iPhone de Juan')).toBeVisible();
   });
 });

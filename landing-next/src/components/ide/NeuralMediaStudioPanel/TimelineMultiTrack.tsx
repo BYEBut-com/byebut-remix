@@ -31,12 +31,7 @@ import {
   Download,
   Wand2,
 } from 'lucide-react';
-import type {
-  TimelineState,
-  TimelineTrack,
-  TrackClip,
-  TrackKind,
-} from './timeline-types';
+import type { TimelineState, TimelineTrack, TrackClip, TrackKind } from './timeline-types';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -45,18 +40,18 @@ const TRACK_HEIGHT_PX = 56;
 const MIN_CLIP_DURATION = 0.5;
 
 const TRACK_COLORS: Record<TrackKind, string> = {
-  video:  'bg-cyan-600',
-  audio:  'bg-emerald-600',
-  image:  'bg-violet-600',
-  text:   'bg-amber-500',
+  video: 'bg-cyan-600',
+  audio: 'bg-emerald-600',
+  image: 'bg-violet-600',
+  text: 'bg-amber-500',
   effect: 'bg-rose-500',
 };
 
 const TRACK_KIND_LABELS: Record<TrackKind, string> = {
-  video:  'Video',
-  audio:  'Audio',
-  image:  'Imagen',
-  text:   'Texto',
+  video: 'Video',
+  audio: 'Audio',
+  image: 'Imagen',
+  text: 'Texto',
   effect: 'Efecto',
 };
 
@@ -150,7 +145,13 @@ interface TrackHeaderProps {
   onAddClip: () => void;
 }
 
-function TrackHeader({ track, onToggleLock, onToggleVisible, onDelete, onAddClip }: TrackHeaderProps) {
+function TrackHeader({
+  track,
+  onToggleLock,
+  onToggleVisible,
+  onDelete,
+  onAddClip,
+}: TrackHeaderProps) {
   return (
     <div
       className="flex items-center gap-1.5 px-3 border-b border-slate-800 shrink-0"
@@ -160,7 +161,9 @@ function TrackHeader({ track, onToggleLock, onToggleVisible, onDelete, onAddClip
       <div className={`w-2.5 h-2.5 rounded-full ${track.color} shrink-0`} />
 
       {/* Label */}
-      <span className="text-[11px] font-semibold text-slate-200 truncate flex-1">{track.label}</span>
+      <span className="text-[11px] font-semibold text-slate-200 truncate flex-1">
+        {track.label}
+      </span>
 
       {/* Controls */}
       <div className="flex items-center gap-0.5 shrink-0">
@@ -208,7 +211,16 @@ interface ClipBlockProps {
   onDelete: () => void;
 }
 
-function ClipBlock({ clip, track, pxPerSec, isSelected, onSelect, onDragEnd, onResizeEnd, onDelete }: ClipBlockProps) {
+function ClipBlock({
+  clip,
+  track,
+  pxPerSec,
+  isSelected,
+  onSelect,
+  onDragEnd,
+  onResizeEnd,
+  onDelete,
+}: ClipBlockProps) {
   const dragRef = useRef<{ startX: number; startSec: number } | null>(null);
   const resizeRef = useRef<{ startX: number; startDuration: number } | null>(null);
 
@@ -293,7 +305,10 @@ function ClipBlock({ clip, track, pxPerSec, isSelected, onSelect, onDragEnd, onR
             <button
               title="Eliminar clip"
               onMouseDown={(e) => e.stopPropagation()}
-              onClick={(e) => { e.stopPropagation(); onDelete(); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
               className="p-0.5 rounded hover:bg-black/30 text-white/70 hover:text-white"
             >
               <Trash2 className="w-2.5 h-2.5" />
@@ -319,9 +334,16 @@ function TimelineRuler({ durationSec, pxPerSec }: { durationSec: number; pxPerSe
   for (let t = 0; t <= durationSec; t += tickInterval) ticks.push(t);
 
   return (
-    <div className="relative h-6 border-b border-slate-700 bg-slate-950/60 shrink-0" style={{ width: durationSec * pxPerSec }}>
+    <div
+      className="relative h-6 border-b border-slate-700 bg-slate-950/60 shrink-0"
+      style={{ width: durationSec * pxPerSec }}
+    >
       {ticks.map((t) => (
-        <div key={t} className="absolute top-0 flex flex-col items-center" style={{ left: t * pxPerSec }}>
+        <div
+          key={t}
+          className="absolute top-0 flex flex-col items-center"
+          style={{ left: t * pxPerSec }}
+        >
           <div className="w-px h-2.5 bg-slate-600" />
           <span className="text-[9px] text-slate-500 mt-0.5 select-none">{formatTime(t)}</span>
         </div>
@@ -491,19 +513,29 @@ export function TimelineMultiTrack({ onExport, onOpenMotionBrush }: TimelineMult
 
   return (
     <div className="flex flex-col h-full bg-[#0B0F19] text-slate-200 select-none">
-
       {/* ── Toolbar ──────────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-800 shrink-0 flex-wrap">
-
         {/* Playback controls */}
         <div className="flex items-center gap-1">
-          <button onClick={() => seekTo(0)} title="Al inicio" className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
+          <button
+            onClick={() => seekTo(0)}
+            title="Al inicio"
+            className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+          >
             <SkipBack className="w-4 h-4" />
           </button>
-          <button onClick={togglePlay} title={playing ? 'Pausa' : 'Reproducir'} className="p-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white transition-colors">
+          <button
+            onClick={togglePlay}
+            title={playing ? 'Pausa' : 'Reproducir'}
+            className="p-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white transition-colors"
+          >
             {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           </button>
-          <button onClick={() => seekTo(timeline.durationSec)} title="Al final" className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
+          <button
+            onClick={() => seekTo(timeline.durationSec)}
+            title="Al final"
+            className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+          >
             <SkipForward className="w-4 h-4" />
           </button>
         </div>
@@ -522,7 +554,9 @@ export function TimelineMultiTrack({ onExport, onOpenMotionBrush }: TimelineMult
           >
             <ZoomOut className="w-4 h-4" />
           </button>
-          <span className="text-[11px] text-slate-400 w-10 text-center">{Math.round(timeline.zoom * 100)}%</span>
+          <span className="text-[11px] text-slate-400 w-10 text-center">
+            {Math.round(timeline.zoom * 100)}%
+          </span>
           <button
             title="Zoom in"
             onClick={() => setTimeline((p) => ({ ...p, zoom: clamp(p.zoom * 1.5, 0.25, 8) }))}
@@ -577,9 +611,11 @@ export function TimelineMultiTrack({ onExport, onOpenMotionBrush }: TimelineMult
 
       {/* ── Main editor area ──────────────────────────────────────────────────── */}
       <div className="flex flex-1 overflow-hidden">
-
         {/* Track headers (fixed left column) */}
-        <div className="flex flex-col shrink-0 border-r border-slate-800 overflow-y-auto" style={{ width: 180 }}>
+        <div
+          className="flex flex-col shrink-0 border-r border-slate-800 overflow-y-auto"
+          style={{ width: 180 }}
+        >
           {/* Ruler spacer */}
           <div className="h-6 border-b border-slate-700 bg-slate-950/60 shrink-0" />
           {timeline.tracks.map((track) => (
@@ -597,7 +633,6 @@ export function TimelineMultiTrack({ onExport, onOpenMotionBrush }: TimelineMult
         {/* Scrollable timeline canvas */}
         <div ref={scrollRef} className="flex-1 overflow-auto">
           <div style={{ width: timeline.durationSec * pxPerSec, minWidth: '100%' }}>
-
             {/* Ruler */}
             <div onClick={handleRulerClick} className="cursor-crosshair relative">
               <TimelineRuler durationSec={timeline.durationSec} pxPerSec={pxPerSec} />
@@ -617,7 +652,10 @@ export function TimelineMultiTrack({ onExport, onOpenMotionBrush }: TimelineMult
                 onClick={() => setTimeline((p) => ({ ...p, selectedClipId: null }))}
               >
                 {/* Track grid lines every 5s */}
-                {Array.from({ length: Math.floor(timeline.durationSec / 5) + 1 }, (_, i) => i * 5).map((t) => (
+                {Array.from(
+                  { length: Math.floor(timeline.durationSec / 5) + 1 },
+                  (_, i) => i * 5
+                ).map((t) => (
                   <div
                     key={t}
                     className="absolute top-0 bottom-0 w-px bg-slate-800/40"
@@ -656,13 +694,20 @@ export function TimelineMultiTrack({ onExport, onOpenMotionBrush }: TimelineMult
         <ClipInspector
           clip={selectedClipInfo.clip}
           track={selectedClipInfo.track}
-          onOpenMotionBrush={() => onOpenMotionBrush?.(selectedClipInfo.clip, selectedClipInfo.track)}
+          onOpenMotionBrush={() =>
+            onOpenMotionBrush?.(selectedClipInfo.clip, selectedClipInfo.track)
+          }
           onChange={(updates) => {
             setTimeline((prev) => ({
               ...prev,
               tracks: prev.tracks.map((t) =>
                 t.id === selectedClipInfo.track.id
-                  ? { ...t, clips: t.clips.map((c) => (c.id === selectedClipInfo.clip.id ? { ...c, ...updates } : c)) }
+                  ? {
+                      ...t,
+                      clips: t.clips.map((c) =>
+                        c.id === selectedClipInfo.clip.id ? { ...c, ...updates } : c
+                      ),
+                    }
                   : t
               ),
             }));
@@ -694,7 +739,10 @@ function AddTrackMenu({ onAdd }: { onAdd: (kind: TrackKind) => void }) {
           {kinds.map((k) => (
             <button
               key={k}
-              onClick={() => { onAdd(k); setOpen(false); }}
+              onClick={() => {
+                onAdd(k);
+                setOpen(false);
+              }}
               className="flex items-center gap-2 w-full px-4 py-2 text-xs hover:bg-slate-700 text-slate-200 transition-colors"
             >
               <div className={`w-2 h-2 rounded-full ${TRACK_COLORS[k]}`} />
@@ -767,7 +815,11 @@ function ClipInspector({ clip, track, onChange, onOpenMotionBrush }: ClipInspect
         {/* Volume (audio / video tracks) */}
         {(track.kind === 'audio' || track.kind === 'video') && (
           <div className="flex items-center gap-1.5">
-            {(clip.volume ?? 1) > 0 ? <Volume2 className="w-3.5 h-3.5 text-slate-400" /> : <VolumeX className="w-3.5 h-3.5 text-slate-400" />}
+            {(clip.volume ?? 1) > 0 ? (
+              <Volume2 className="w-3.5 h-3.5 text-slate-400" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5 text-slate-400" />
+            )}
             <input
               type="range"
               min={0}
@@ -777,7 +829,9 @@ function ClipInspector({ clip, track, onChange, onOpenMotionBrush }: ClipInspect
               onChange={(e) => onChange({ volume: Number(e.target.value) })}
               className="w-24 accent-cyan-500"
             />
-            <span className="text-[11px] text-slate-400 w-8">{Math.round((clip.volume ?? 1) * 100)}%</span>
+            <span className="text-[11px] text-slate-400 w-8">
+              {Math.round((clip.volume ?? 1) * 100)}%
+            </span>
           </div>
         )}
 

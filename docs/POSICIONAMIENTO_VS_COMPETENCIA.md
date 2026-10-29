@@ -23,7 +23,7 @@
 
 #### Arquitectura Actual
 
-```[Dispositivo Menor]
+````[Dispositivo Menor]
     ↓ TODO sale del dispositivo
 [Servidores Qustodio]
     ↓ Procesamiento + Almacenamiento
@@ -356,3 +356,4 @@ Esta diferencia arquitectónica debe reflejarse en:
 **Documento preparado para continuar con Términos y Condiciones específicos**
 
 **¿Querés que ahora construya los T&C centrados en menores sobre esta base?**
+````

@@ -75,7 +75,7 @@ Crear un nuevo proyecto Supabase limpio con esquema consolidado y políticas RLS
 
 **1.1 Crear Nuevo Proyecto Supabase**
 
-```bash
+````bash
 # Desde Supabase Dashboard
 
 1. Crear nuevo proyecto: "byebut-production-v2"
@@ -563,3 +563,4 @@ CMD ["rust-sidecar"]
 **Autor:** Análisis técnico consolidado del notebook de auditorías
 **Última actualización:** 26 de Agosto, 2026
 **Versión:** 1.0.0
+````

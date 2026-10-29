@@ -172,9 +172,7 @@ export default function BlogPage() {
               className="group p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/30 dark:hover:border-blue-500/30 shadow-md hover:shadow-xl transition-all"
             >
               <BookOpen className="w-8 h-8 text-blue-600 dark:text-blue-400 mb-4" />
-              <h3 className="font-bold text-slate-950 dark:text-white text-lg mb-2">
-                RSS Feed
-              </h3>
+              <h3 className="font-bold text-slate-950 dark:text-white text-lg mb-2">RSS Feed</h3>
               <p className="text-slate-600 dark:text-slate-400 text-sm">
                 Suscribite para recibir nuevos artículos en tu lector favorito.
               </p>

@@ -94,9 +94,7 @@ export function ImpactCounter({ metrics, isRealTime, connectionError }: ImpactCo
   const { elementRef, isVisible } = useScrollEffect({ threshold: 0.2 });
 
   const hasMetrics = metrics !== null;
-  const progressPercentage = metrics
-    ? Math.min((metrics.co2_kg / 20000) * 100, 100)
-    : null;
+  const progressPercentage = metrics ? Math.min((metrics.co2_kg / 20000) * 100, 100) : null;
 
   return (
     <section

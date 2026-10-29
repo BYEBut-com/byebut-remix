@@ -195,11 +195,7 @@ router.post(
       return;
     }
 
-    setSessionCookie(
-      res,
-      sessionData.session.access_token,
-      sessionData.session.expires_at
-    );
+    setSessionCookie(res, sessionData.session.access_token, sessionData.session.expires_at);
 
     res.status(201).json({
       message: 'User registered successfully',

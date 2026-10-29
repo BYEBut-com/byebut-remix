@@ -214,7 +214,6 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=xxx
 
 ## B. Setup Flutter (iOS + Android)
 
-
 \\\ash
 flutter create byebut_app
 cd byebut_app
@@ -231,7 +230,6 @@ flutter pub add firebase_messaging
 flutter pub add uuid
 flutter pub add intl
 \\\
-
 
 \\\
 byebut_app/
@@ -284,7 +282,6 @@ byebut_app/
 ├── .env (gitignored)
 └── .env.example
 \\\
-
 
 **lib/config/api_config.dart:**
 \\\dart
@@ -444,7 +441,6 @@ flutter_linter: ^2.0.0
 flutter:
 uses-material-design: true
 \\\
-
 
 \\\
 API_BASE_URL=[http://10.0.2.2:3002](http://10.0.2.2:3002)

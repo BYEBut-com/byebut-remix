@@ -200,85 +200,85 @@ router.post(
   validate(VerifyOnboardingSchema),
   requireAccountAccess(),
   async (req, res) => {
-  try {
-    const { session_token, pin_code } = req.body;
-    const accountId = (req as AuthenticatedRequest).accountId!;
+    try {
+      const { session_token, pin_code } = req.body;
+      const accountId = (req as AuthenticatedRequest).accountId!;
 
-    logger.debug(`Verifying onboarding: session_token=${!!session_token}, pin=${!!pin_code}`);
+      logger.debug(`Verifying onboarding: session_token=${!!session_token}, pin=${!!pin_code}`);
 
-    // 1. Find onboarding_session by token or PIN
-    let query = supabaseAdmin
-      .from('onboarding_sessions')
-      .select('*')
-      .eq('account_id', accountId)
-      .eq('status', 'pending');
+      // 1. Find onboarding_session by token or PIN
+      let query = supabaseAdmin
+        .from('onboarding_sessions')
+        .select('*')
+        .eq('account_id', accountId)
+        .eq('status', 'pending');
 
-    if (session_token) {
-      query = query.eq('session_token', session_token);
-    } else if (pin_code) {
-      const hashedPin = createHash('sha256').update(pin_code).digest('hex');
-      query = query.eq('pin_code', hashedPin); // pin_code column stores SHA-256 hash
-    }
+      if (session_token) {
+        query = query.eq('session_token', session_token);
+      } else if (pin_code) {
+        const hashedPin = createHash('sha256').update(pin_code).digest('hex');
+        query = query.eq('pin_code', hashedPin); // pin_code column stores SHA-256 hash
+      }
 
-    const { data: session, error: sessionError } = await query.single();
+      const { data: session, error: sessionError } = await query.single();
 
-    if (sessionError || !session) {
-      logger.warn('Onboarding session not found or already used');
-      return res.status(400).json({
-        error: 'Bad Request',
-        message: 'Invalid or expired session',
+      if (sessionError || !session) {
+        logger.warn('Onboarding session not found or already used');
+        return res.status(400).json({
+          error: 'Bad Request',
+          message: 'Invalid or expired session',
+        });
+      }
+
+      // 2. Check if expired
+      if (new Date() > new Date(session.expires_at)) {
+        logger.warn('Onboarding session expired');
+        return res.status(400).json({
+          error: 'Bad Request',
+          message: 'Session has expired. Generate a new one.',
+        });
+      }
+
+      // 3. Activate session
+      const { data: activatedSession, error: updateError } = await supabaseAdmin
+        .from('onboarding_sessions')
+        .update({ status: 'active' })
+        .eq('id', session.id)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle();
+
+      if (updateError) {
+        logger.error('Failed to activate session:', updateError);
+        return res.status(500).json({
+          error: 'Internal Server Error',
+          message: 'Failed to verify onboarding',
+        });
+      }
+      if (!activatedSession) {
+        return res.status(409).json({
+          error: 'SESSION_ALREADY_USED',
+          message: 'Onboarding session is no longer pending',
+        });
+      }
+
+      logger.info(`✓ Onboarding verified for session=${session.id}`);
+
+      // 4. Return download URL + account info
+      res.status(200).json({
+        session_id: session.id,
+        account_id: accountId,
+        device_agent_download_url: 'https://github.com/byebut/device-agent/releases/latest',
+        supported_platforms: ['windows', 'macos', 'linux', 'ios', 'android', 'smart_tv'],
+        message: 'Onboarding verified. Download device agent and continue setup.',
       });
-    }
-
-    // 2. Check if expired
-    if (new Date() > new Date(session.expires_at)) {
-      logger.warn('Onboarding session expired');
-      return res.status(400).json({
-        error: 'Bad Request',
-        message: 'Session has expired. Generate a new one.',
-      });
-    }
-
-    // 3. Activate session
-    const { data: activatedSession, error: updateError } = await supabaseAdmin
-      .from('onboarding_sessions')
-      .update({ status: 'active' })
-      .eq('id', session.id)
-      .eq('status', 'pending')
-      .select('id')
-      .maybeSingle();
-
-    if (updateError) {
-      logger.error('Failed to activate session:', updateError);
-      return res.status(500).json({
+    } catch (error) {
+      logger.error('Onboarding verification exception:', error);
+      res.status(500).json({
         error: 'Internal Server Error',
         message: 'Failed to verify onboarding',
       });
     }
-    if (!activatedSession) {
-      return res.status(409).json({
-        error: 'SESSION_ALREADY_USED',
-        message: 'Onboarding session is no longer pending',
-      });
-    }
-
-    logger.info(`✓ Onboarding verified for session=${session.id}`);
-
-    // 4. Return download URL + account info
-    res.status(200).json({
-      session_id: session.id,
-      account_id: accountId,
-      device_agent_download_url: 'https://github.com/byebut/device-agent/releases/latest',
-      supported_platforms: ['windows', 'macos', 'linux', 'ios', 'android', 'smart_tv'],
-      message: 'Onboarding verified. Download device agent and continue setup.',
-    });
-  } catch (error) {
-    logger.error('Onboarding verification exception:', error);
-    res.status(500).json({
-      error: 'Internal Server Error',
-      message: 'Failed to verify onboarding',
-    });
-  }
   }
 );
 

@@ -265,7 +265,7 @@ Por cada plataforma, identificar:
 
 ### Template de Documento
 
-````markdown
+`````markdown
 # [Plataforma] - Análisis Competitivo
 
 **Fecha de investigación**: [YYYY-MM-DD]
@@ -457,4 +457,8 @@ Por cada plataforma, identificar:
 **ESPECIFICACIÓN COMPLETA**: 2026-10-20
 **PRÓXIMO PASO**: Asignar tareas a subagentes de Rust
 ````
-````
+`````
+
+```
+
+```

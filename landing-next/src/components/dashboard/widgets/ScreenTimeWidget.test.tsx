@@ -24,7 +24,9 @@ describe('ScreenTimeWidget', () => {
   it('labels fallback metrics as demo when the API omits screen-time data', async () => {
     render(<ScreenTimeWidget accountId="account-1" />);
 
-    expect(await screen.findByText('[DEMO] Datos ilustrativos; sin conexión al backend.')).toBeVisible();
+    expect(
+      await screen.findByText('[DEMO] Datos ilustrativos; sin conexión al backend.')
+    ).toBeVisible();
     expect(screen.getByText('2h 25m')).toBeVisible();
   });
 });

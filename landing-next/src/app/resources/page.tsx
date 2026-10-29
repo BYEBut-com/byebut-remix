@@ -200,8 +200,16 @@ const SEGMENT_RESOURCES: Record<
       },
     ],
     additionalResources: [
-      { title: 'Documentación de Soberanía', description: 'Protección de datos y ubicación de infraestructura.', href: '/security' },
-      { title: 'Cámara de Gobierno', description: 'Casos de uso y evolución del sector público.', href: '/blog' },
+      {
+        title: 'Documentación de Soberanía',
+        description: 'Protección de datos y ubicación de infraestructura.',
+        href: '/security',
+      },
+      {
+        title: 'Cámara de Gobierno',
+        description: 'Casos de uso y evolución del sector público.',
+        href: '/blog',
+      },
     ],
   },
   healthcare: {
@@ -238,8 +246,16 @@ const SEGMENT_RESOURCES: Record<
       },
     ],
     additionalResources: [
-      { title: 'Guía operacional de salud', description: 'Buenas prácticas para despliegue seguro.', href: '/contact' },
-      { title: 'Privacidad de pacientes', description: 'Protección de datos sensibles y cumplimiento.', href: '/security' },
+      {
+        title: 'Guía operacional de salud',
+        description: 'Buenas prácticas para despliegue seguro.',
+        href: '/contact',
+      },
+      {
+        title: 'Privacidad de pacientes',
+        description: 'Protección de datos sensibles y cumplimiento.',
+        href: '/security',
+      },
     ],
   },
   casino: {
@@ -276,8 +292,16 @@ const SEGMENT_RESOURCES: Record<
       },
     ],
     additionalResources: [
-      { title: 'Guía de juego responsable', description: 'Métricas y procedimientos de operación.', href: '/blog' },
-      { title: 'Cumplimiento sectorial', description: 'Protocolos regulatorios y seguridad.', href: '/contact' },
+      {
+        title: 'Guía de juego responsable',
+        description: 'Métricas y procedimientos de operación.',
+        href: '/blog',
+      },
+      {
+        title: 'Cumplimiento sectorial',
+        description: 'Protocolos regulatorios y seguridad.',
+        href: '/contact',
+      },
     ],
   },
   retail: {
@@ -314,8 +338,16 @@ const SEGMENT_RESOURCES: Record<
       },
     ],
     additionalResources: [
-      { title: 'Productividad retail', description: 'Alineación de tiempos y foco del equipo.', href: '/blog' },
-      { title: 'Atención al cliente', description: 'Mejora de sensibilidad y experiencia.', href: '/contact' },
+      {
+        title: 'Productividad retail',
+        description: 'Alineación de tiempos y foco del equipo.',
+        href: '/blog',
+      },
+      {
+        title: 'Atención al cliente',
+        description: 'Mejora de sensibilidad y experiencia.',
+        href: '/contact',
+      },
     ],
   },
   office: {
@@ -352,8 +384,16 @@ const SEGMENT_RESOURCES: Record<
       },
     ],
     additionalResources: [
-      { title: 'Relajación y energía', description: 'Buenos hábitos para mantener foco.', href: '/blog' },
-      { title: 'Colaboración híbrida', description: 'Cómo gestionar trabajo remotos y presenciales.', href: '/contact' },
+      {
+        title: 'Relajación y energía',
+        description: 'Buenos hábitos para mantener foco.',
+        href: '/blog',
+      },
+      {
+        title: 'Colaboración híbrida',
+        description: 'Cómo gestionar trabajo remotos y presenciales.',
+        href: '/contact',
+      },
     ],
   },
   'video-studio': {
@@ -390,8 +430,16 @@ const SEGMENT_RESOURCES: Record<
       },
     ],
     additionalResources: [
-      { title: 'Creatividad y foco', description: 'Ajustes para reducir distracciones.', href: '/blog' },
-      { title: 'Productividad creativa', description: 'Cómo dosificar trabajo y descanso.', href: '/contact' },
+      {
+        title: 'Creatividad y foco',
+        description: 'Ajustes para reducir distracciones.',
+        href: '/blog',
+      },
+      {
+        title: 'Productividad creativa',
+        description: 'Cómo dosificar trabajo y descanso.',
+        href: '/contact',
+      },
     ],
   },
   'tech-startups': {
@@ -429,7 +477,11 @@ const SEGMENT_RESOURCES: Record<
     ],
     additionalResources: [
       { title: 'Startup focus', description: 'Cómo priorizar con menos desgaste.', href: '/blog' },
-      { title: 'Crecimiento sano', description: 'Modelos operativos con foco sostenible.', href: '/contact' },
+      {
+        title: 'Crecimiento sano',
+        description: 'Modelos operativos con foco sostenible.',
+        href: '/contact',
+      },
     ],
   },
   web3: {
@@ -466,8 +518,16 @@ const SEGMENT_RESOURCES: Record<
       },
     ],
     additionalResources: [
-      { title: 'Seguridad y focus', description: 'Cómo integrar productividad y riesgo digital.', href: '/blog' },
-      { title: 'Comunidad Web3', description: 'Buenas prácticas para comunidades y equipos.', href: '/contact' },
+      {
+        title: 'Seguridad y focus',
+        description: 'Cómo integrar productividad y riesgo digital.',
+        href: '/blog',
+      },
+      {
+        title: 'Comunidad Web3',
+        description: 'Buenas prácticas para comunidades y equipos.',
+        href: '/contact',
+      },
     ],
   },
   esg: {
@@ -504,8 +564,16 @@ const SEGMENT_RESOURCES: Record<
       },
     ],
     additionalResources: [
-      { title: 'Reporte ESG', description: 'Trazabilidad real y medición de impacto.', href: '/blog' },
-      { title: 'Sostenibilidad operativa', description: 'Indicadores para equipos y organizaciones.', href: '/contact' },
+      {
+        title: 'Reporte ESG',
+        description: 'Trazabilidad real y medición de impacto.',
+        href: '/blog',
+      },
+      {
+        title: 'Sostenibilidad operativa',
+        description: 'Indicadores para equipos y organizaciones.',
+        href: '/contact',
+      },
     ],
   },
 };
@@ -535,7 +603,21 @@ export default function ResourcesPage() {
       <div className="max-w-6xl mx-auto px-5 py-20">
         {/* Segment Selector */}
         <div className="flex justify-center gap-3 mb-16 flex-wrap">
-          {(['families', 'enterprise', 'schools', 'government', 'healthcare', 'retail', 'office', 'video-studio', 'tech-startups', 'web3', 'esg'] as Segment[]).map((seg) => (
+          {(
+            [
+              'families',
+              'enterprise',
+              'schools',
+              'government',
+              'healthcare',
+              'retail',
+              'office',
+              'video-studio',
+              'tech-startups',
+              'web3',
+              'esg',
+            ] as Segment[]
+          ).map((seg) => (
             <button
               key={seg}
               onClick={() => setSegment(seg)}

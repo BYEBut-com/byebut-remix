@@ -36,7 +36,9 @@ const rustBridge = new RustSidecarBridge(
 const ImageGenerationSchema = z.object({
   prompt: z.string().min(1).max(1000),
   provider: z.enum(['openai', 'local', 'stable-diffusion', 'sovereign']).default('sovereign'),
-  size: z.enum(['256x256', '512x512', '1024x1024', '1792x1024', '1024x1792', 'square', 'hd']).default('512x512'),
+  size: z
+    .enum(['256x256', '512x512', '1024x1024', '1792x1024', '1024x1792', 'square', 'hd'])
+    .default('512x512'),
   style: z.string().optional(),
   context: z.string().optional(),
 });

@@ -17,9 +17,9 @@ export default function PressPage() {
           <div className="prose prose-slate max-w-none">
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Sobre ByeBut</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              ByeBut es una plataforma de bienestar digital con foco inicial en Uruguay. Su
-              objetivo es ayudar a familias e instituciones a crear relaciones digitales
-              saludables mediante herramientas que priorizan la privacidad.
+              ByeBut es una plataforma de bienestar digital con foco inicial en Uruguay. Su objetivo
+              es ayudar a familias e instituciones a crear relaciones digitales saludables mediante
+              herramientas que priorizan la privacidad.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Datos Clave</h2>

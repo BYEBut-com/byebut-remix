@@ -163,9 +163,10 @@ export function Header({ segment }: HeaderProps) {
 
   const { isAuthenticated, user, logout } = useAuthStore();
   const colors = COLORS[segment ?? 'families'];
-  const navConfig = pathname !== '/' && segment
-    ? NAVIGATION_CONFIG[segment] || NAVIGATION_CONFIG.families
-    : HOME_NAVIGATION_CONFIG;
+  const navConfig =
+    pathname !== '/' && segment
+      ? NAVIGATION_CONFIG[segment] || NAVIGATION_CONFIG.families
+      : HOME_NAVIGATION_CONFIG;
 
   // Callbacks memorizados para performance
   const handleAuthClick = useCallback((mode: 'login' | 'register' = 'register') => {

@@ -29,7 +29,8 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               <Logo variant="full" size={40} theme="white" />
             </Link>
             <p className="text-sm text-slate-400 font-light leading-relaxed max-w-sm">
-              La plataforma de bienestar y equilibrio consciente que devuelve horas reales a tu vida diaria y familiar.
+              La plataforma de bienestar y equilibrio consciente que devuelve horas reales a tu vida
+              diaria y familiar.
             </p>
             <div className="pt-2 text-xs font-mono text-emerald-400">
               ESTÁNDAR SOBERANO // PRIVACIDAD 100%
@@ -48,7 +49,10 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
-                <Link href="/dashboard/enterprise" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  href="/dashboard/enterprise"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Empresas
                 </Link>
               </li>

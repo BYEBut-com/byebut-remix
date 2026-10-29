@@ -86,7 +86,6 @@
 - **Cloudflare R2** (storage)
 - **API completa con ~50 endpoints**
 
-
 - Express.js con middleware avanzado
 - PostgreSQL vía Supabase
 - Redis para rate limiting
@@ -94,7 +93,6 @@
 - Rate limiting distribuido
 - Health checks y monitoring
 - Swagger/OpenAPI documentation
-
 
 - **Backend API Base:** ~$20,000
 - **Servicios de Negocio (Dunning, Upsell, Retention):** ~$15,000
@@ -114,13 +112,11 @@
 - **API REST** en `[http://127.0.0.1:8080`](http://127.0.0.1:8080`)
 - **Tests:** 7/12 pasan (58% success rate)
 
-
 - Rust 1.75+ (última versión estable)
 - Actix-web framework
 - SQLx para PostgreSQL
 - Criptografía avanzada
 - Sistema multi-agente con inteligencia artificial
-
 
 - **Desarrollo Rust:** ~$20,000 (salario senior developer)
 - **Arquitectura Swarm AI:** ~$5,000
@@ -140,7 +136,6 @@
 - **API Keys** (security)
 - **~15 tablas** con relaciones complejas
 
-
 - **Diseño de esquema:** ~$5,000
 - **Migraciones y scripts:** ~$5,000
 - **Optimización queries:** ~$5,000
@@ -156,7 +151,6 @@
 - **Integration Tests:** Tests de servicios
 - **Vitest Setup:** Mocks configurados correctamente
 - **Coverage:** 60% mínimo en rutas críticas
-
 
 - **Tests unitarios:** ~$3,000
 - **Tests E2E:** ~$3,000

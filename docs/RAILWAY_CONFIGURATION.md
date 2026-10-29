@@ -4,7 +4,7 @@
 
 ### 1. Crear Proyecto en Railway
 
-1. **Ir a [Railway.app]([https://railway.app/](https://railway.app/))**
+1. **Ir a [Railway.app](<[https://railway.app/](https://railway.app/)>)**
 2. Click en "New Project"
 3. Seleccionar "Deploy from GitHub"
 4. Elegir el repositorio `ByeBut Remix`
@@ -15,7 +15,7 @@
 
 Agregar las siguientes variables en Railway Dashboard → Settings → Variables:
 
-```bash
+````bash
 # ========== SUPABASE STAGING ==========
 
 SUPABASE_URL=[https://byebut-staging.supabase.co](https://byebut-staging.supabase.co)
@@ -87,7 +87,7 @@ En Railway Dashboard → Settings → Domains:
 4. Probar el endpoint de health:
    ```bash
    curl [https://byebut-backend-staging.up.railway.app/health](https://byebut-backend-staging.up.railway.app/health)
-   ```
+````
 
 ### 7. Configurar Monitoreo
 
@@ -108,7 +108,7 @@ En Railway Dashboard → Logs:
 
 ## Script para Configuración Automática (CLI)
 
-```bash
+````bash
 # Instalar Railway CLI
 
 npm i -g @railway/cli
@@ -167,3 +167,4 @@ railway up
 🔧 **En Progreso:** 3. Configuración de Railway para backend staging
 
 📋 **Próximo:** 4. Configuración de Vercel para frontend staging 5. Configuración de Supabase proyecto staging
+````

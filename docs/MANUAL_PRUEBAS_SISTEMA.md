@@ -11,19 +11,19 @@ Todos estos binarios fueron compilados en tu máquina y están listos para corre
 
 ### A. Motores de Rust (100% Offline / Sin Internet)
 
-| Qué prueba                        | Comando de Terminal                                | Qué hace                                                                                      |
-| --------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **Local AI (Inferencia NLP)**     | `cd rust-sidecar; cargo run --bin demo_local_ai`   | Evalúa 3 textos (inofensivo, acoso, autolesión) en 40 microsegundos sin tocar internet.       |
-| **P2P Swarm Mesh**                | `cd rust-sidecar; cargo run --bin demo_swarm_mesh` | Levanta 2 nodos enjambre, negocia consenso con firmas Ed25519 y despacha tareas distribuidas. |
-| **Suite Completa de Rust**        | `cd rust-sidecar; cargo test --lib`                | Ejecuta todos los tests de crypto_envelope, local_ai, rule_engine, co2_tracker y swarm_mesh.  |
-| **Rust Sidecar Servidor HTTP/WS** | `cd rust-sidecar; cargo run`                       | Levanta el servidor local en `[http://localhost:8080`](http://localhost:8080`) (puerto REST y WebSocket `/ws/relay`).   |
+| Qué prueba                        | Comando de Terminal                                | Qué hace                                                                                                              |
+| --------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Local AI (Inferencia NLP)**     | `cd rust-sidecar; cargo run --bin demo_local_ai`   | Evalúa 3 textos (inofensivo, acoso, autolesión) en 40 microsegundos sin tocar internet.                               |
+| **P2P Swarm Mesh**                | `cd rust-sidecar; cargo run --bin demo_swarm_mesh` | Levanta 2 nodos enjambre, negocia consenso con firmas Ed25519 y despacha tareas distribuidas.                         |
+| **Suite Completa de Rust**        | `cd rust-sidecar; cargo test --lib`                | Ejecuta todos los tests de crypto_envelope, local_ai, rule_engine, co2_tracker y swarm_mesh.                          |
+| **Rust Sidecar Servidor HTTP/WS** | `cd rust-sidecar; cargo run`                       | Levanta el servidor local en `[http://localhost:8080`](http://localhost:8080`) (puerto REST y WebSocket `/ws/relay`). |
 
 ---
 
 ### B. Servidor Express y Frontend Next.js
 
-| Servicio                 | Comando de Terminal            | Puerto Local            |
-| ------------------------ | ------------------------------ | ----------------------- |
+| Servicio                 | Comando de Terminal            | Puerto Local                                      |
+| ------------------------ | ------------------------------ | ------------------------------------------------- |
 | **Backend Express**      | `cd server; npm run dev`       | `[http://localhost:3002`](http://localhost:3002`) |
 | **Frontend Web Next.js** | `cd landing-next; npm run dev` | `[http://localhost:3000`](http://localhost:3000`) |
 
@@ -54,15 +54,17 @@ Una vez encendidos el backend y el frontend, podés ingresar a estas URLs:
 
 1. **Desconectá el Wi-Fi o cable de red** de tu computadora.
 2. Abrí PowerShell y ejecutá:
-   ```powershell
+   ````powershell
    cd "C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar"
    cargo run --bin demo_local_ai
    ```   **Resultado observable**: El clasificador evalúa los textos en 0.05 ms con 100% de precisión y cero conexión a la red.
 
-1. Ejecutá el enjambre P2P:
-   ```powershell
+   ````
+3. Ejecutá el enjambre P2P:
+   ````powershell
    cargo run --bin demo_swarm_mesh
    ```   **Resultado observable**: Los dos nodos se comunican, validan criptografía asimétrica y coordinan consenso sin ningún servidor exterior.
+   ````
 
 ---
 
@@ -72,12 +74,13 @@ Una vez encendidos el backend y el frontend, podés ingresar a estas URLs:
 
 1. Conectá el Wi-Fi.
 2. En una terminal ejecutá el test de verificación de GDPR y borrado unificado en Supabase:
+
    ```powershell
    cd "C:\Users\byebu\Desktop\ByeBut Remix"
    node test-t4-gdpr.js
    ```
 
-1. Para validar que el bridge Express con Circuit Breakers responde al sidecar:
+3. Para validar que el bridge Express con Circuit Breakers responde al sidecar:
    ```powershell
    cd "C:\Users\byebu\Desktop\ByeBut Remix\server"
    npm test -- services/rustBridge-superpowers.test.ts

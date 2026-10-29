@@ -73,7 +73,7 @@
 
 **Test Health Check:**
 
-```bash
+````bash
 curl [https://byebut-remix-production.up.railway.app/health](https://byebut-remix-production.up.railway.app/health)
 
 ```text
@@ -115,3 +115,4 @@ After fixing the health check path:
 ---
 
 **🔧 FIX THE HEALTH CHECK PATH IN RAILWAY DASHBOARD NOW: Change `/salud` to `/health` in Settings → Healthcheck section.**
+````

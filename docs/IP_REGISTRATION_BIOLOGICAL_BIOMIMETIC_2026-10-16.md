@@ -164,7 +164,7 @@
 
 ### Key Data Structures
 
-```rust
+````rust
 pub struct ImmuneSystem {
     pub threat_detectors: Vec<ThreatDetector>,
     pub antibody_factory: AntibodyFactory,
@@ -333,3 +333,4 @@ This document contains proprietary and confidential information of ByeBut Founda
 **Document ID**: IP-BIOLOGICAL-BIOMIMETIC-2026-10-16
 **Version**: 1.0
 **Classification**: CONFIDENTIAL
+````

@@ -40,7 +40,7 @@
 
 **Recomendación**:
 
-```diff
+````diff
 
 - "Encriptación de extremo a extremo (E2E)"
 + "Cifrado en tránsito (TLS) y en reposo (AES-256)"
@@ -263,3 +263,4 @@ El landing está **marketing-forward**: presenta features como shipped cuando es
 ---
 
 _Auditoría ejecutada según §8.4 AGENTS.md (Claims de producto)._
+````

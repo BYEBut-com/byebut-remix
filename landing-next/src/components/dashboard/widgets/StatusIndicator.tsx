@@ -13,7 +13,13 @@ export interface StatusIndicatorProps {
   compact?: boolean;
 }
 
-export function StatusIndicator({ name, status, latencyMs, port, compact = false }: StatusIndicatorProps) {
+export function StatusIndicator({
+  name,
+  status,
+  latencyMs,
+  port,
+  compact = false,
+}: StatusIndicatorProps) {
   const config = {
     online: {
       color: 'bg-emerald-500',
@@ -47,7 +53,10 @@ export function StatusIndicator({ name, status, latencyMs, port, compact = false
 
   if (compact) {
     return (
-      <div className="flex items-center gap-1.5" title={`${name} (${port ? `:${port}` : ''}): ${config.label}`}>
+      <div
+        className="flex items-center gap-1.5"
+        title={`${name} (${port ? `:${port}` : ''}): ${config.label}`}
+      >
         <span className={`w-2 h-2 rounded-full ${config.color} animate-pulse`} />
         <span className="text-xs font-mono text-slate-400">{name}</span>
       </div>
@@ -55,12 +64,18 @@ export function StatusIndicator({ name, status, latencyMs, port, compact = false
   }
 
   return (
-    <div className={`flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-900/60 border ${config.border}`}>
+    <div
+      className={`flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-900/60 border ${config.border}`}
+    >
       <div className="flex items-center gap-2.5">
-        <span className={`w-2.5 h-2.5 rounded-full ${config.color} ${status === 'online' ? 'shadow-sm shadow-emerald-500/50' : ''}`} />
+        <span
+          className={`w-2.5 h-2.5 rounded-full ${config.color} ${status === 'online' ? 'shadow-sm shadow-emerald-500/50' : ''}`}
+        />
         <div>
           <span className="text-xs font-semibold text-white block">{name}</span>
-          {port && <span className="text-[10px] font-mono text-slate-500 block">Puerto :{port}</span>}
+          {port && (
+            <span className="text-[10px] font-mono text-slate-500 block">Puerto :{port}</span>
+          )}
         </div>
       </div>
       <div className="text-right">
@@ -73,4 +88,3 @@ export function StatusIndicator({ name, status, latencyMs, port, compact = false
   );
 }
 export default StatusIndicator;
-

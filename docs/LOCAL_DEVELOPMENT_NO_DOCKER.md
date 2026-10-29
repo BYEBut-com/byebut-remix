@@ -25,7 +25,7 @@ Este documento explica cómo ejecutar el proyecto ByeBut localmente sin usar Doc
 
 Copia el archivo `.env.example` a `.env` y configura las variables necesarias:
 
-```bash
+````bash
 cp .env.example .env
 
 ```text
@@ -225,3 +225,4 @@ npm run staging:deploy
 - Variables de entorno en `.env.staging`
 - Logs via `docker-compose logs`
 - Build optimizado
+````

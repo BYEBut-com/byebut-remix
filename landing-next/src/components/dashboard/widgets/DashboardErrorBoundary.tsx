@@ -36,7 +36,8 @@ export class DashboardErrorBoundary extends Component<Props, State> {
             {this.props.fallbackTitle || 'Error al cargar este panel'}
           </h3>
           <p className="text-slate-400 text-xs max-w-md">
-            {this.state.error?.message || 'Ocurrió un error inesperado al renderizar los datos del dashboard.'}
+            {this.state.error?.message ||
+              'Ocurrió un error inesperado al renderizar los datos del dashboard.'}
           </p>
           <button
             onClick={() => this.setState({ hasError: false, error: null })}
@@ -53,4 +54,3 @@ export class DashboardErrorBoundary extends Component<Props, State> {
   }
 }
 export default DashboardErrorBoundary;
-

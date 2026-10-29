@@ -66,9 +66,8 @@ describe('Stripe webhook billing ledger', () => {
     type: 'invoice.payment_succeeded' | 'invoice.payment_failed',
     invoiceObject: ReturnType<typeof invoice>
   ) {
-    const { processStripeWebhook } = await vi.importActual<typeof import('./stripe.js')>(
-      './stripe.js'
-    );
+    const { processStripeWebhook } =
+      await vi.importActual<typeof import('./stripe.js')>('./stripe.js');
     return processStripeWebhook({
       id: `evt_${type}`,
       type,
@@ -134,9 +133,8 @@ describe('Stripe webhook billing ledger', () => {
   });
 
   it('links a completed checkout to the user stored in signed Stripe metadata', async () => {
-    const { processStripeWebhook } = await vi.importActual<typeof import('./stripe.js')>(
-      './stripe.js'
-    );
+    const { processStripeWebhook } =
+      await vi.importActual<typeof import('./stripe.js')>('./stripe.js');
     const userId = '00000000-0000-4000-8000-000000000001';
     const result = await processStripeWebhook({
       id: 'evt_checkout_completed',

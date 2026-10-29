@@ -57,7 +57,7 @@
 
 ### 2.1 Flujo de Registro Mejorado
 
-```POST /api/auth/register
+````POST /api/auth/register
 {
   email: string,
   password: string,
@@ -335,3 +335,4 @@ ALTER TABLE profiles ADD COLUMN:
 **Implementado por:** Devin AI Assistant
 **Revisado por:** Staff Engineer (simulado)
 **Estado:** APROBADO para producción P0 - Compliance básico implementado
+````

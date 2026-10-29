@@ -27,13 +27,13 @@ ByeBut implements a comprehensive ESG (Environmental, Social, Governance) report
 
 ### Carbon Footprint Tracking
 
-| Metric | Demo Value | Production Target | Unit |
-| -------- | ----------- | ------------------- | ------ |
-| Total CO₂ Saved | 0.24 | 1,000+ | tonnes/year |
-| Total kWh Avoided | 857 | 5,000,000+ | kWh/year |
-| Equivalent Trees | 11 | 50,000+ | trees planted |
-| Merkle Root | ✓ Verified | ✓ Verified | SHA-256 |
-| Events Verified | 90,000 | 10,000,000+ | events |
+| Metric            | Demo Value | Production Target | Unit          |
+| ----------------- | ---------- | ----------------- | ------------- |
+| Total CO₂ Saved   | 0.24       | 1,000+            | tonnes/year   |
+| Total kWh Avoided | 857        | 5,000,000+        | kWh/year      |
+| Equivalent Trees  | 11         | 50,000+           | trees planted |
+| Merkle Root       | ✓ Verified | ✓ Verified        | SHA-256       |
+| Events Verified   | 90,000     | 10,000,000+       | events        |
 
 ### Energy Efficiency
 
@@ -54,7 +54,7 @@ ByeBut implements a comprehensive ESG (Environmental, Social, Governance) report
 
 **Methodology**:
 
-```CO₂ Saved (tonnes) = Screen Time Reduced (hours) × Device Power (kW) × Grid Intensity (kg CO₂/kWh) / 1,000
+````CO₂ Saved (tonnes) = Screen Time Reduced (hours) × Device Power (kW) × Grid Intensity (kg CO₂/kWh) / 1,000
 
 ```text
 **Example** (100 users, 1 hour/day reduction, smartphones):
@@ -354,3 +354,4 @@ API: [https://api.byebut.com/v1/esg](https://api.byebut.com/v1/esg)
 ---
 
 *This document is updated quarterly to reflect the latest ESG metrics and achievements.*
+````

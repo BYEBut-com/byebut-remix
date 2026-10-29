@@ -21,7 +21,20 @@ import { PREMIUM_SHADOWS, getGlowShadow } from '@/lib/design-system-v2';
 import { type Segment } from '@/lib/segments';
 import { useLandingPredictor } from '@/hooks/useLandingPredictor';
 
-type SocialProofSegment = 'families' | 'enterprise' | 'schools' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office' | 'video-studio' | 'tech-startups' | 'web3' | 'esg' | null;
+type SocialProofSegment =
+  | 'families'
+  | 'enterprise'
+  | 'schools'
+  | 'government'
+  | 'healthcare'
+  | 'casino'
+  | 'retail'
+  | 'office'
+  | 'video-studio'
+  | 'tech-startups'
+  | 'web3'
+  | 'esg'
+  | null;
 
 type SegmentConfig = {
   title: string;
@@ -298,7 +311,9 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
               className="text-xl sm:text-2xl font-semibold text-[#0D1117] mb-2"
               style={{ fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" }}
             >
-              {segment === 'families' ? 'Alcance de la demostración' : 'Capacidad Técnica Verificada'}
+              {segment === 'families'
+                ? 'Alcance de la demostración'
+                : 'Capacidad Técnica Verificada'}
             </h3>
             <p
               className="text-sm sm:text-base text-[#4B5563] max-w-lg mx-auto"

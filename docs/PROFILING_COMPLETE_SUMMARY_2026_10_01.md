@@ -199,7 +199,7 @@ All documentation complete:
 
 ## Implementation Roadmap
 
-```Oct 1: ✅ Profiling Complete
+````Oct 1: ✅ Profiling Complete
        ✅ Analysis Complete
        ✅ Plan Created
 
@@ -417,3 +417,4 @@ The ByeBut Rust Sidecar profiling and optimization project is complete and ready
 ---
 
 **¡Listo para optimizar! 🚀**
+````

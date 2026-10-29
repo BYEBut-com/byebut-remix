@@ -45,7 +45,7 @@ Ir a "Settings" → "Variables" para cada servicio:
 
 ### **Backend Variables:**
 
-```NODE_ENV=production
+````NODE_ENV=production
 PORT=3002
 FRONTEND_URL=[https://www.byebut.com](https://www.byebut.com)
 VITE_API_URL=[https://byebut-remix-production.up.railway.app](https://byebut-remix-production.up.railway.app)
@@ -138,3 +138,4 @@ curl [https://[RUST_SIDECAR_URL]/api/health](https://[RUST_SIDECAR_URL]/api/heal
 ## ⚠️ **NOTA IMPORTANTE**
 
 Debido a que Railway CLI no soporta login directo con token en Windows, el deployment se debe hacer manualmente desde el dashboard. Los scripts automatizados que creé estarán disponibles para cuando el Railway CLI sea más compatible con Windows.
+````

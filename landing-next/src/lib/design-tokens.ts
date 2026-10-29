@@ -18,4 +18,3 @@ export const DASHBOARD_TOKENS = {
     carbon: 'from-emerald-600 to-green-700',
   },
 } as const;
-

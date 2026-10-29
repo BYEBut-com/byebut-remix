@@ -76,7 +76,7 @@ ByeBut es plataforma **multi-segmento** (no one-product-fits-all):
 
 **Tabla principal**: `devices_unified`
 
-```sql
+````sql
 CREATE TABLE devices_unified (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   device_id TEXT UNIQUE NOT NULL,
@@ -209,3 +209,4 @@ docker-compose up
 ---
 
 _Última actualización: 2026-08-28_
+````

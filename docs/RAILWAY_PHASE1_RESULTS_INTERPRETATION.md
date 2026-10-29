@@ -9,7 +9,7 @@
 
 ### **Resultados Esperados:**
 
-```json
+````json
 // /health
 {"status":"healthy","timestamp":"2026-08-18T...","uptime":<nuevo uptime>}
 
@@ -288,3 +288,4 @@
 ---
 
 **Ejecuta los smoke tests post-deploy y copia los resultados aquí para diagnóstico exacto.**
+````

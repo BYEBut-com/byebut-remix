@@ -69,7 +69,6 @@ describe('Auth Middleware', () => {
         app_metadata: mockUser.app_metadata,
         user_metadata: mockUser.user_metadata,
       });
-
     });
 
     it('should reject request without authorization header', async () => {

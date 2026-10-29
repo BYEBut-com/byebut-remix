@@ -1,7 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Sparkles, TrendingUp, Zap, Shield, Users, Brain, Lightbulb, ArrowRight } from 'lucide-react';
+import {
+  Sparkles,
+  TrendingUp,
+  Zap,
+  Shield,
+  Users,
+  Brain,
+  Lightbulb,
+  ArrowRight,
+} from 'lucide-react';
 import { Sector, SECTORS, SECTOR_LABELS, SECTOR_COLORS } from '@/types/sector-shared';
 
 interface InnovationFeature {
@@ -18,7 +27,8 @@ const INNOVATION_FEATURES: InnovationFeature[] = [
   {
     id: 'eco-dimming',
     title: 'Eco-Dimming Inteligente',
-    description: 'Gestión energética adaptativa de displays con ML que reduce consumo hasta 40% sin comprometer experiencia.',
+    description:
+      'Gestión energética adaptativa de displays con ML que reduce consumo hasta 40% sin comprometer experiencia.',
     icon: Zap,
     sectors: ['casino', 'retail', 'office'],
     status: 'live',
@@ -27,7 +37,8 @@ const INNOVATION_FEATURES: InnovationFeature[] = [
   {
     id: 'esg-automation',
     title: 'ESG Reporting Automatizado',
-    description: 'Generación automática de reportes ESG certificados con métricas en tiempo real y compliance integrado.',
+    description:
+      'Generación automática de reportes ESG certificados con métricas en tiempo real y compliance integrado.',
     icon: Shield,
     sectors: ['enterprise', 'school', 'government', 'healthcare', 'retail', 'office'],
     status: 'live',
@@ -36,7 +47,8 @@ const INNOVATION_FEATURES: InnovationFeature[] = [
   {
     id: 'burnout-prediction',
     title: 'Predicción de Burnout',
-    description: 'IA que detecta patrones de sobrecarga digital antes de que se conviertan en burnout con 85% de precisión.',
+    description:
+      'IA que detecta patrones de sobrecarga digital antes de que se conviertan en burnout con 85% de precisión.',
     icon: Brain,
     sectors: ['enterprise', 'healthcare', 'office'],
     status: 'beta',
@@ -45,7 +57,8 @@ const INNOVATION_FEATURES: InnovationFeature[] = [
   {
     id: 'focus-mode',
     title: 'Modo Enfoque Adaptativo',
-    description: 'Bloqueo inteligente de distracciones basado en contexto de trabajo y patrones individuales de productividad.',
+    description:
+      'Bloqueo inteligente de distracciones basado en contexto de trabajo y patrones individuales de productividad.',
     icon: TrendingUp,
     sectors: ['enterprise', 'school', 'office'],
     status: 'live',
@@ -54,7 +67,8 @@ const INNOVATION_FEATURES: InnovationFeature[] = [
   {
     id: 'family-rewards',
     title: 'Recompensas Familiares $BYE',
-    description: 'Sistema de gamificación que incentiva tiempo offline positivo con tokens $BYE canjeables.',
+    description:
+      'Sistema de gamificación que incentiva tiempo offline positivo con tokens $BYE canjeables.',
     icon: Sparkles,
     sectors: ['family'],
     status: 'live',
@@ -63,7 +77,8 @@ const INNOVATION_FEATURES: InnovationFeature[] = [
   {
     id: 'anti-cyberbullying',
     title: 'Anti-Ciberacoso Proactivo',
-    description: 'Detección temprana de bullying digital con NLP y alertas automáticas a padres y administradores.',
+    description:
+      'Detección temprana de bullying digital con NLP y alertas automáticas a padres y administradores.',
     icon: Users,
     sectors: ['school', 'family'],
     status: 'beta',
@@ -72,7 +87,8 @@ const INNOVATION_FEATURES: InnovationFeature[] = [
   {
     id: 'energy-forecast',
     title: 'Forecast Energético',
-    description: 'Predicción de consumo energético con optimización automática de horarios y carga.',
+    description:
+      'Predicción de consumo energético con optimización automática de horarios y carga.',
     icon: Lightbulb,
     sectors: ['casino', 'retail', 'office'],
     status: 'coming-soon',
@@ -87,7 +103,9 @@ interface InnovationHubProps {
 
 export function InnovationHub({ currentSector, className = '' }: InnovationHubProps) {
   const [selectedSector, setSelectedSector] = useState<Sector | 'all'>('all');
-  const [selectedStatus, setSelectedStatus] = useState<'all' | 'live' | 'beta' | 'coming-soon'>('all');
+  const [selectedStatus, setSelectedStatus] = useState<'all' | 'live' | 'beta' | 'coming-soon'>(
+    'all'
+  );
 
   const filteredFeatures = INNOVATION_FEATURES.filter((feature) => {
     const sectorMatch = selectedSector === 'all' || feature.sectors.includes(selectedSector);
@@ -235,7 +253,9 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
         {filteredFeatures.length === 0 && (
           <div className="text-center py-12">
             <Sparkles className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-600">No hay innovaciones que coincidan con los filtros seleccionados.</p>
+            <p className="text-gray-600">
+              No hay innovaciones que coincidan con los filtros seleccionados.
+            </p>
           </div>
         )}
       </div>

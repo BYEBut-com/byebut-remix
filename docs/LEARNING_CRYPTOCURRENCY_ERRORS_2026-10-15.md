@@ -11,7 +11,7 @@
 
 Se intentó derivar una `WalletAddress` de una `VerifyingKey` de Ed25519:
 
-```rust
+````rust
 // Código incorrecto
 let signer_wallet = WalletAddress::from_hex(&hex::encode(self.treasury_verifying_key.to_bytes()))
     .unwrap_or_else( | _ | WalletAddress::generate());
@@ -66,3 +66,4 @@ let signer_wallet = WalletAddress::generate();
 - **Funcionalidad**: No hubo impacto funcional, el código corregido mantiene el mismo comportamiento
 - **Seguridad**: El cambio no afecta la seguridad; la treasury key sigue siendo usada para firmar transiciones
 - **Mantenibilidad**: Código más simple y menos propenso a errores futuros
+````

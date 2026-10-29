@@ -15,8 +15,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: 'ByeBut Office | Productividad Office',
-    description:
-      'Prevención de burnout y productividad para equipos office con bienestar digital.',
+    description: 'Prevención de burnout y productividad para equipos office con bienestar digital.',
     url: 'https://byebut.com/office',
     type: 'website',
     images: [

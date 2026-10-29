@@ -31,7 +31,9 @@ interface VoiceNotification {
 export function VoiceAgentInterface() {
   const [isRecording, setIsRecording] = useState(false);
   const [transcript, setTranscript] = useState('');
-  const [agentResponse, setAgentResponse] = useState('Hola Andrés, estoy listo para escuchar tus instrucciones.');
+  const [agentResponse, setAgentResponse] = useState(
+    'Hola Andrés, estoy listo para escuchar tus instrucciones.'
+  );
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [pendingDecision, setPendingDecision] = useState<DecisionCard | null>(null);
   const [notifications, setNotifications] = useState<VoiceNotification[]>([]);
@@ -66,12 +68,17 @@ export function VoiceAgentInterface() {
 
     eventSource.addEventListener('task_started', (e: any) => {
       const data = JSON.parse(e.data);
-      addNotification('info', 'Ejecución Iniciada', `Subagente ${data.agent_name} ejecutando ${data.task_type}`);
+      addNotification(
+        'info',
+        'Ejecución Iniciada',
+        `Subagente ${data.agent_name} ejecutando ${data.task_type}`
+      );
     });
 
     eventSource.addEventListener('task_completed', (e: any) => {
       const data = JSON.parse(e.data);
-      const msg = data.agent_summary || `Subagente ${data.agent_name} completó la tarea exitosamente.`;
+      const msg =
+        data.agent_summary || `Subagente ${data.agent_name} completó la tarea exitosamente.`;
       addNotification('success', 'Tarea Completada', msg);
       setAgentResponse(msg);
       speakResponse(msg);
@@ -122,7 +129,12 @@ export function VoiceAgentInterface() {
           // If user says "sí", "proceder", "confirmar", auto-confirm
           if (pendingDecision && result.isFinal) {
             const lower = result.transcript.toLowerCase();
-            if (lower.includes('sí') || lower.includes('proced') || lower.includes('confirm') || lower.includes('dale')) {
+            if (
+              lower.includes('sí') ||
+              lower.includes('proced') ||
+              lower.includes('confirm') ||
+              lower.includes('dale')
+            ) {
               handleConfirm(true);
               return;
             }
@@ -209,8 +221,8 @@ export function VoiceAgentInterface() {
                 n.type === 'success'
                   ? 'bg-emerald-950/80 border-emerald-500/40 text-emerald-200'
                   : n.type === 'error'
-                  ? 'bg-rose-950/80 border-rose-500/40 text-rose-200'
-                  : 'bg-slate-900/90 border-slate-700/60 text-slate-200'
+                    ? 'bg-rose-950/80 border-rose-500/40 text-rose-200'
+                    : 'bg-slate-900/90 border-slate-700/60 text-slate-200'
               }`}
             >
               <div className="flex justify-between font-semibold mb-0.5">
@@ -258,7 +270,9 @@ export function VoiceAgentInterface() {
         {/* Agent Speech / Transcript Display */}
         <div className="text-xs leading-relaxed text-slate-300 min-h-[36px] max-h-24 overflow-y-auto px-1">
           {isRecording ? (
-            <span className="text-emerald-400 italic font-mono">{transcript || 'Escuchando tu voz Andrés…'}</span>
+            <span className="text-emerald-400 italic font-mono">
+              {transcript || 'Escuchando tu voz Andrés…'}
+            </span>
           ) : isProcessing ? (
             <span className="text-amber-400 animate-pulse">Orquestando con agentes autónomos…</span>
           ) : (
@@ -269,7 +283,11 @@ export function VoiceAgentInterface() {
         {/* Audio Waveform & Mic Controls */}
         <div className="flex items-center justify-between pt-2 border-t border-slate-800/60">
           <div className="h-6 flex items-center px-2">
-            <VoiceWaveVisualizer isActive={isRecording || isSpeaking} color={isRecording ? '#10B981' : '#38BDF8'} bars={18} />
+            <VoiceWaveVisualizer
+              isActive={isRecording || isSpeaking}
+              color={isRecording ? '#10B981' : '#38BDF8'}
+              bars={18}
+            />
           </div>
 
           <button

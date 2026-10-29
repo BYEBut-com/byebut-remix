@@ -10,7 +10,7 @@
 
 **Error from GitHub Actions:**
 
-```Invalid RAILWAY_TOKEN. Please check that it is valid and has access to the resource you're trying to use.
+````Invalid RAILWAY_TOKEN. Please check that it is valid and has access to the resource you're trying to use.
 
 ```text
 **Current Token:** `7207b598-5988-4e17-9df1-13439da320fd`
@@ -68,7 +68,7 @@ Once the new token is configured:
 
    ```powershell
    & "C:\Program Files\GitHub CLI\gh.exe" workflow run railway-deploy.yml -f deploy_rust=true
-   ```
+````
 
 1. **Monitor deployment:**
    - Check GitHub Actions for success

@@ -104,9 +104,7 @@ export function VolumetricCTAButton({
         <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
 
         {/* Content */}
-        <span className="relative z-10 flex items-center gap-2 drop-shadow-md">
-          {children}
-        </span>
+        <span className="relative z-10 flex items-center gap-2 drop-shadow-md">{children}</span>
       </Link>
     </motion.div>
   );

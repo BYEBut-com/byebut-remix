@@ -36,7 +36,12 @@ interface HealthcareMetrics {
 }
 
 export default function HealthcareDashboard() {
-  const { data: remoteData, loading, error, refetch } = useDashboardData<HealthcareMetrics | null>({
+  const {
+    data: remoteData,
+    loading,
+    error,
+    refetch,
+  } = useDashboardData<HealthcareMetrics | null>({
     expressEndpoint: '/api/v1/drp/status',
     sidecarFallbackUrl: 'http://localhost:8080/api/v1/drp/status',
     revalidateIntervalMs: 60000,

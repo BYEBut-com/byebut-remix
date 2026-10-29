@@ -22,7 +22,7 @@ Un sistema de IA local cerrado que actúa como socio fundador en presentaciones,
 
 ## 🏗️ ARQUITECTURA GENERAL
 
-```┌─────────────────────────────────────────────────────────────────┐
+````┌─────────────────────────────────────────────────────────────────┐
 │                    PRESENTATION AGENT (Rust)                   │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
@@ -595,3 +595,4 @@ impl RealTimeOrchestrator {
 4. **Implementación Fase 1 (Proof of Concept)**: PENDIENTE
 
 ¿Querés que prepare el documento de patente ahora?
+````

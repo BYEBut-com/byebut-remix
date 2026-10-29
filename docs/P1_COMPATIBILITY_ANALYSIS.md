@@ -19,7 +19,7 @@ El Python Device Agent (`device-agent/`) está usando el **endpoint legacy `/api
 
 **Payload** (from `register_and_heartbeat.py`):
 
-```json
+````json
 {
   "device_name": "string",
   "platform": "windows" | "mac" | "android" | "ios",
@@ -370,3 +370,4 @@ storage_mode: 'local', // Default to local for privacy
 - `server/routes/devices-unified.ts` — New unified endpoints
 - `server/schemas/device.ts` — Zod validation schemas
 - `.kiro/trace/contracts/P1_DEVICE_AGENT_INTEGRATION.md` — P1 contract
+````

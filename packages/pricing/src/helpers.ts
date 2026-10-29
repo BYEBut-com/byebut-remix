@@ -244,16 +244,10 @@ export function getFamilyPlanPrice(
 ): { amount: number; currency: 'UYU' | 'USD' } {
   const norm = currency?.toUpperCase() || 'UYU';
   if (norm === 'UYU') {
-    const amount =
-      cycle === 'annual'
-        ? (plan.annualUYU ?? 3900)
-        : (plan.monthlyUYU ?? 390);
+    const amount = cycle === 'annual' ? (plan.annualUYU ?? 3900) : (plan.monthlyUYU ?? 390);
     return { amount, currency: 'UYU' };
   }
-  const amount =
-    cycle === 'annual'
-      ? (plan.annualUSD ?? 99.99)
-      : (plan.monthlyUSD ?? 9.99);
+  const amount = cycle === 'annual' ? (plan.annualUSD ?? 99.99) : (plan.monthlyUSD ?? 9.99);
   return { amount, currency: 'USD' };
 }
 
@@ -295,11 +289,7 @@ const DEFAULT_EXCHANGE_RATES: Record<string, number> = {
  * @param customRate - Optional custom exchange rate (overrides default)
  * @returns Converted amount in target currency
  */
-export function convertCurrency(
-  amount: number,
-  toCurrency: string,
-  customRate?: number
-): number {
+export function convertCurrency(amount: number, toCurrency: string, customRate?: number): number {
   const rate = customRate ?? DEFAULT_EXCHANGE_RATES[toCurrency.toUpperCase()];
   if (!rate) {
     console.warn(`No exchange rate found for ${toCurrency}, using USD`);

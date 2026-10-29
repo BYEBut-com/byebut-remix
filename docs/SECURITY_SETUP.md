@@ -50,6 +50,7 @@ Este comando verifica:
 ## 📁 Archivos Críticos
 
 ###
+
 \`\`\`
 .env.production # Variables de producción
 .env.local # Variables locales
@@ -58,6 +59,7 @@ Este comando verifica:
 \`\`\`
 
 ###
+
 \`\`\`
 .env.example # Ejemplo con placeholders
 .codeium/mcp_config.json.template # Template de configuración MCP

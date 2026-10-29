@@ -87,7 +87,14 @@ function VectorHandAtom({ size }: { size: number }) {
       className="w-full h-full p-1"
     >
       <defs>
-        <linearGradient id={`neon-cyan-violet-${idSuffix}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`neon-cyan-violet-${idSuffix}`}
+          x1="0"
+          y1="0"
+          x2="100"
+          y2="100"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#22D3EE" />
           <stop offset="50%" stopColor="#818CF8" />
           <stop offset="100%" stopColor="#C084FC" />
@@ -102,19 +109,47 @@ function VectorHandAtom({ size }: { size: number }) {
       </defs>
 
       {/* Symmetrical Quantum Atom in the center */}
-      <g filter={`url(#atom-glow-${idSuffix})`} stroke={`url(#neon-cyan-violet-${idSuffix})`} strokeWidth="2.2" strokeLinecap="round">
+      <g
+        filter={`url(#atom-glow-${idSuffix})`}
+        stroke={`url(#neon-cyan-violet-${idSuffix})`}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      >
         {/* Core */}
         <circle cx="50" cy="38" r="4" fill="#38BDF8" />
         <circle cx="50" cy="38" r="1.5" fill="#FFFFFF" />
 
         {/* Vertical Orbit */}
-        <ellipse cx="50" cy="38" rx="8" ry="22" stroke={`url(#neon-cyan-violet-${idSuffix})`} strokeWidth="1.8" />
+        <ellipse
+          cx="50"
+          cy="38"
+          rx="8"
+          ry="22"
+          stroke={`url(#neon-cyan-violet-${idSuffix})`}
+          strokeWidth="1.8"
+        />
 
         {/* 60 deg Orbit */}
-        <ellipse cx="50" cy="38" rx="8" ry="22" transform="rotate(60 50 38)" stroke={`url(#neon-cyan-violet-${idSuffix})`} strokeWidth="1.8" />
+        <ellipse
+          cx="50"
+          cy="38"
+          rx="8"
+          ry="22"
+          transform="rotate(60 50 38)"
+          stroke={`url(#neon-cyan-violet-${idSuffix})`}
+          strokeWidth="1.8"
+        />
 
         {/* 120 deg Orbit */}
-        <ellipse cx="50" cy="38" rx="8" ry="22" transform="rotate(120 50 38)" stroke={`url(#neon-cyan-violet-${idSuffix})`} strokeWidth="1.8" />
+        <ellipse
+          cx="50"
+          cy="38"
+          rx="8"
+          ry="22"
+          transform="rotate(120 50 38)"
+          stroke={`url(#neon-cyan-violet-${idSuffix})`}
+          strokeWidth="1.8"
+        />
 
         {/* Electrons */}
         <circle cx="50" cy="16" r="1.8" fill="#22D3EE" />
@@ -123,7 +158,13 @@ function VectorHandAtom({ size }: { size: number }) {
       </g>
 
       {/* Elegant Minimalist Human Hand Contour cupping upwards */}
-      <g stroke={`url(#neon-cyan-violet-${idSuffix})`} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none">
+      <g
+        stroke={`url(#neon-cyan-violet-${idSuffix})`}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      >
         {/* Palm curve */}
         <path d="M 22 72 C 32 64, 42 62, 58 64 C 70 66, 78 60, 84 52" />
         {/* Fingers contour */}

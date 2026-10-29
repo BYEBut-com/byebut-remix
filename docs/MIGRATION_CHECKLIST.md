@@ -40,7 +40,7 @@
 
 ### SSH al servidor
 
-```bash
+````bash
 ssh root@<SERVER_IP>
 
 ```text
@@ -49,7 +49,7 @@ ssh root@<SERVER_IP>
 
   ```bash
   curl -fsSL [https://cdn.coollabs.io/coolify/install.sh](https://cdn.coollabs.io/coolify/install.sh) | bash
-  ```
+````
 
 - [ ] Docker instalado y corriendo
 - [ ] Firewall configurado (ufw)
@@ -189,6 +189,7 @@ ssh root@<SERVER_IP>
 ### DNS Cutover
 
 - [ ] Verificar DNS apunta a Hetzner IP:
+
   ```bash
   dig api.byebut.com
   dig www.byebut.com
@@ -239,7 +240,7 @@ ssh root@<SERVER_IP>
 
 ### Coolify no conecta al servidor
 
-```bash
+````bash
 ssh root@<SERVER_IP>
 docker ps  # Verificar Docker corriendo
 ufw status  # Verificar firewall
@@ -277,3 +278,4 @@ ufw status  # Verificar firewall
 **Fecha inicio**: _____
 **Fecha fin**: _____
 **Notas**: _____________________________
+````

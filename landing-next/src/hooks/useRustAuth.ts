@@ -9,8 +9,7 @@ interface RustAuthValidation {
 }
 
 const RUST_AUTH_UNAVAILABLE = 'Rust auth endpoints are not mounted in the active runtime';
-const PASSWORD_VALIDATION_UNAVAILABLE =
-  `${RUST_AUTH_UNAVAILABLE}; the displayed strength is only a local estimate.`;
+const PASSWORD_VALIDATION_UNAVAILABLE = `${RUST_AUTH_UNAVAILABLE}; the displayed strength is only a local estimate.`;
 
 export function useRustAuth() {
   const [error, setError] = useState<string | null>(null);

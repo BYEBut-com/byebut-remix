@@ -39,7 +39,7 @@
 
 **Falta en backend**:
 
-```sql
+````sql
 -- Necesario en tabla user_consents:
 ALTER TABLE user_consents ADD COLUMN ip_address TEXT;
 ALTER TABLE user_consents ADD COLUMN user_agent TEXT;
@@ -131,7 +131,7 @@ interface SendVerificationRequest {
    ADD COLUMN verification_method TEXT,
    ADD COLUMN email_verified BOOLEAN DEFAULT false,
    ADD COLUMN verification_metadata JSONB;
-   ```
+````
 
 1. **Implementar captura de IP en backend**:
 

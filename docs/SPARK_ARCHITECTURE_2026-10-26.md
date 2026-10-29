@@ -16,7 +16,7 @@ SPARK resuelve los cuellos de botella de latencia, consumo excesivo de memoria y
 
 ## 2. Componentes del Motor (`rust-shared-modules/src/spark/`)
 
-```┌────────────────────────────────────────────────────────┐
+````┌────────────────────────────────────────────────────────┐
 │                   SPARK Core Engine                    │
 ├────────────────────────────────────────────────────────┤
 │  ┌─────────────────┐  ┌─────────────────────────────┐  │
@@ -83,3 +83,4 @@ SPARK resuelve los cuellos de botella de latencia, consumo excesivo de memoria y
 2. **Claim 2 (Dynamic Mitigation Dispatch)**: Sistema autónomo de despacho jerárquico de mitigaciones de memoria sin detención del proceso principal.
 3. **Claim 3 (Syntactic Performance Pattern Optimization)**: Analizador estático y heurístico para la detección de contención de I/O y clones superfluos en Rust y TypeScript.
 4. **Claim 4 (Self-Healing Multi-Service Circuit Breaker)**: Autómata de autorecuperación distribuido con mitigación de cascada de fallas en microservicios Rust.
+````

@@ -5,4 +5,3 @@ export * from './DashboardErrorBoundary';
 export * from './CarbonFootprintWidget';
 export * from './DeviceStatusWidget';
 export * from './ScreenTimeWidget';
-

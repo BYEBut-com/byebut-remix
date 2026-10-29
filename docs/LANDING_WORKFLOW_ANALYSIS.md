@@ -16,6 +16,7 @@
 ### Evolución Posterior (8-18 Agosto 2026)
 
 ####
+
 1. `a5fbe62` - feat: Add frontend OAuth improvements and landing pages
 2. `f66053e` - feat: landing-next enhancements with new components and API routes
 3. `fb61b9b` - Enhance landing page with new features and components
@@ -31,7 +32,7 @@
 
 **Versión 9a8ec43 (8 Agosto):**
 
-```typescript
+````typescript
 export const dynamic = 'force-static';
 
 export default function LandingPage() {
@@ -144,7 +145,7 @@ export default function LandingPage() {
    ```bash
    git status
    git pull origin main
-   ```
+````
 
 1. **Limpiar cache si es necesario:**
 
@@ -261,7 +262,7 @@ export default function LandingPage() {
 
 ### Script de Limpieza (clean-cache.ps1)
 
-```powershell
+````powershell
 Write-Host "Limpiando cache de Next.js..."
 Remove-Item -Recurse -Force .next\dev\cache\turbopack -ErrorAction SilentlyContinue
 Write-Host "Cache limpiado exitosamente."
@@ -305,3 +306,4 @@ if ($process) {
 **Última actualización:** 18 de Agosto 2026
 **Responsable:** Cascade AI Assistant
 **Estado:** Activo - Requiere revisión periódica
+````

@@ -21,7 +21,7 @@ This document defines the port allocation for ByeBut Remix services across devel
 
 #### Option 1: Frontend + Backend (Recommended)
 
-```bash
+````bash
 # Terminal 1 - Frontend
 
 npm run dev
@@ -243,3 +243,4 @@ August 2026
 ## Approver
 
 Architecture Review Board
+````

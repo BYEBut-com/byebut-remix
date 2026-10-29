@@ -27,13 +27,9 @@ export default function PredictorMetricsCard({
   // Calculate aggregate metrics
   const totalPredictions = metrics.reduce((sum, m) => sum + m.total_predictions, 0);
   const avgAccuracy =
-    metrics.length > 0
-      ? metrics.reduce((sum, m) => sum + m.accuracy_pct, 0) / metrics.length
-      : 0;
+    metrics.length > 0 ? metrics.reduce((sum, m) => sum + m.accuracy_pct, 0) / metrics.length : 0;
   const avgVariance =
-    metrics.length > 0
-      ? metrics.reduce((sum, m) => sum + m.variance_pct, 0) / metrics.length
-      : 0;
+    metrics.length > 0 ? metrics.reduce((sum, m) => sum + m.variance_pct, 0) / metrics.length : 0;
   const hasHighVariance = metrics.some((m) => m.variance_pct > 200);
 
   return (
@@ -52,7 +48,9 @@ export default function PredictorMetricsCard({
         {anomalies > 0 && (
           <div className="flex items-center gap-1 text-sm font-medium text-amber-600">
             <AlertTriangle className="w-4 h-4" />
-            <span>{anomalies} anomalía{anomalies !== 1 ? 's' : ''}</span>
+            <span>
+              {anomalies} anomalía{anomalies !== 1 ? 's' : ''}
+            </span>
           </div>
         )}
       </div>
@@ -68,9 +66,7 @@ export default function PredictorMetricsCard({
         </div>
         <div className="space-y-1">
           <p className="text-sm text-slate-600">Total Predicciones</p>
-          <p className="text-2xl font-bold text-slate-900">
-            {totalPredictions.toLocaleString()}
-          </p>
+          <p className="text-2xl font-bold text-slate-900">{totalPredictions.toLocaleString()}</p>
         </div>
       </div>
 
@@ -100,8 +96,8 @@ export default function PredictorMetricsCard({
           {avgAccuracy >= 80
             ? 'Predictor funcionando óptimamente'
             : avgAccuracy >= 60
-            ? 'Predictor aceptable - considerar tuning'
-            : 'Predictor requiere atención'}
+              ? 'Predictor aceptable - considerar tuning'
+              : 'Predictor requiere atención'}
         </p>
       </div>
 
@@ -113,7 +109,9 @@ export default function PredictorMetricsCard({
             {metrics.slice(0, 3).map((metric) => (
               <div key={metric.domain} className="flex items-center justify-between text-sm">
                 <span className="text-slate-600">{metric.domain}</span>
-                <span className="font-medium text-slate-900">{metric.accuracy_pct.toFixed(1)}%</span>
+                <span className="font-medium text-slate-900">
+                  {metric.accuracy_pct.toFixed(1)}%
+                </span>
               </div>
             ))}
             {metrics.length > 3 && (

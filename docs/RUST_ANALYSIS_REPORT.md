@@ -178,7 +178,7 @@ El código Rust de ByeBut Sidecar muestra **excelentes prácticas de ingeniería
 **Impacto**: Regresiones no detectadas en código Rust
 **Recomendación**: Agregar job en CI workflow:
 
-```yaml
+````yaml
 
 - name: Run Rust tests
   run: cd rust-sidecar && cargo test --all-features
@@ -685,3 +685,4 @@ Con las recomendaciones priorizadas arriba, el código Rust puede alcanzar un **
 **Reporte generado automáticamente por Devin AI Agent**
 **Fecha**: 2026-10-06
 **Versión**: 1.0
+````

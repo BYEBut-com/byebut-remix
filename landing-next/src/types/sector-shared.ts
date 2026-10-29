@@ -7,14 +7,7 @@
 // SECTORS
 // ============================================
 export type Sector =
-  | 'family'
-  | 'enterprise'
-  | 'school'
-  | 'government'
-  | 'healthcare'
-  | 'casino'
-  | 'retail'
-  | 'office';
+  'family' | 'enterprise' | 'school' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';
 
 export const SECTORS: Sector[] = [
   'family',
@@ -38,16 +31,17 @@ export const SECTOR_LABELS: Record<Sector, string> = {
   office: 'Oficina',
 };
 
-export const SECTOR_COLORS: Record<Sector, { primary: string; secondary: string; accent: string }> = {
-  family: { primary: '#9333ea', secondary: '#7c3aed', accent: '#a855f7' },
-  enterprise: { primary: '#2563eb', secondary: '#1d4ed8', accent: '#3b82f6' },
-  school: { primary: '#0891b2', secondary: '#0e7490', accent: '#06b6d4' },
-  government: { primary: '#059669', secondary: '#047857', accent: '#10b981' },
-  healthcare: { primary: '#dc2626', secondary: '#b91c1c', accent: '#ef4444' },
-  casino: { primary: '#a855f7', secondary: '#9333ea', accent: '#c084fc' },
-  retail: { primary: '#ea580c', secondary: '#c2410c', accent: '#f97316' },
-  office: { primary: '#4f46e5', secondary: '#4338ca', accent: '#6366f1' },
-};
+export const SECTOR_COLORS: Record<Sector, { primary: string; secondary: string; accent: string }> =
+  {
+    family: { primary: '#9333ea', secondary: '#7c3aed', accent: '#a855f7' },
+    enterprise: { primary: '#2563eb', secondary: '#1d4ed8', accent: '#3b82f6' },
+    school: { primary: '#0891b2', secondary: '#0e7490', accent: '#06b6d4' },
+    government: { primary: '#059669', secondary: '#047857', accent: '#10b981' },
+    healthcare: { primary: '#dc2626', secondary: '#b91c1c', accent: '#ef4444' },
+    casino: { primary: '#a855f7', secondary: '#9333ea', accent: '#c084fc' },
+    retail: { primary: '#ea580c', secondary: '#c2410c', accent: '#f97316' },
+    office: { primary: '#4f46e5', secondary: '#4338ca', accent: '#6366f1' },
+  };
 
 // ============================================
 // ENERGY METRICS (Presente en TODOS los sectores)
@@ -360,7 +354,13 @@ export const DASHBOARD_CONFIGS: Record<Sector, DashboardConfig> = {
     sector: 'enterprise',
     title: 'Dashboard Enterprise',
     subtitle: 'Burnout reduction + ESG automation + energy savings',
-    features: ['Burnout Reduction', 'ESG Reporting', 'Energy Savings', 'Productivity', 'Team Analytics'],
+    features: [
+      'Burnout Reduction',
+      'ESG Reporting',
+      'Energy Savings',
+      'Productivity',
+      'Team Analytics',
+    ],
     primaryColor: SECTOR_COLORS.enterprise.primary,
     secondaryColor: SECTOR_COLORS.enterprise.secondary,
   },
@@ -368,7 +368,13 @@ export const DASHBOARD_CONFIGS: Record<Sector, DashboardConfig> = {
     sector: 'school',
     title: 'Dashboard Schools',
     subtitle: 'Wellbeing estudiantil + parent engagement + ESG reporting',
-    features: ['Student Wellbeing', 'Class Analytics', 'Parent Engagement', 'Energy Savings', 'ESG Reporting'],
+    features: [
+      'Student Wellbeing',
+      'Class Analytics',
+      'Parent Engagement',
+      'Energy Savings',
+      'ESG Reporting',
+    ],
     primaryColor: SECTOR_COLORS.school.primary,
     secondaryColor: SECTOR_COLORS.school.secondary,
   },
@@ -376,7 +382,13 @@ export const DASHBOARD_CONFIGS: Record<Sector, DashboardConfig> = {
     sector: 'government',
     title: 'Dashboard Government',
     subtitle: 'Public health + ESG compliance + transparency',
-    features: ['Public Health', 'ESG Reporting', 'Public Dashboard', 'Energy Savings', 'Program Analytics'],
+    features: [
+      'Public Health',
+      'ESG Reporting',
+      'Public Dashboard',
+      'Energy Savings',
+      'Program Analytics',
+    ],
     primaryColor: SECTOR_COLORS.government.primary,
     secondaryColor: SECTOR_COLORS.government.secondary,
   },
@@ -384,7 +396,13 @@ export const DASHBOARD_CONFIGS: Record<Sector, DashboardConfig> = {
     sector: 'healthcare',
     title: 'Dashboard Healthcare',
     subtitle: 'Patient wellbeing + staff burnout + ESG compliance',
-    features: ['Patient Wellbeing', 'Staff Burnout', 'ESG Reporting', 'Energy Savings', 'Device Management'],
+    features: [
+      'Patient Wellbeing',
+      'Staff Burnout',
+      'ESG Reporting',
+      'Energy Savings',
+      'Device Management',
+    ],
     primaryColor: SECTOR_COLORS.healthcare.primary,
     secondaryColor: SECTOR_COLORS.healthcare.secondary,
   },
@@ -392,7 +410,13 @@ export const DASHBOARD_CONFIGS: Record<Sector, DashboardConfig> = {
     sector: 'casino',
     title: 'Casino Dashboard',
     subtitle: 'Energy · Eco-Dimming · Compliance · Player Experience',
-    features: ['Energy Savings', 'Eco-Dimming', 'Regulatory Compliance', 'Machine Analytics', 'Player Experience'],
+    features: [
+      'Energy Savings',
+      'Eco-Dimming',
+      'Regulatory Compliance',
+      'Machine Analytics',
+      'Player Experience',
+    ],
     primaryColor: SECTOR_COLORS.casino.primary,
     secondaryColor: SECTOR_COLORS.casino.secondary,
   },
@@ -400,7 +424,13 @@ export const DASHBOARD_CONFIGS: Record<Sector, DashboardConfig> = {
     sector: 'retail',
     title: 'Dashboard Retail',
     subtitle: 'Staff productivity + energy efficiency + ESG compliance',
-    features: ['Staff Productivity', 'Energy Savings', 'ESG Reporting', 'Staff Analytics', 'Device Management'],
+    features: [
+      'Staff Productivity',
+      'Energy Savings',
+      'ESG Reporting',
+      'Staff Analytics',
+      'Device Management',
+    ],
     primaryColor: SECTOR_COLORS.retail.primary,
     secondaryColor: SECTOR_COLORS.retail.secondary,
   },
@@ -408,7 +438,13 @@ export const DASHBOARD_CONFIGS: Record<Sector, DashboardConfig> = {
     sector: 'office',
     title: 'Dashboard Office',
     subtitle: 'Staff productivity + burnout reduction + energy efficiency',
-    features: ['Staff Productivity', 'Burnout Reduction', 'Energy Savings', 'ESG Reporting', 'Hybrid Work'],
+    features: [
+      'Staff Productivity',
+      'Burnout Reduction',
+      'Energy Savings',
+      'ESG Reporting',
+      'Hybrid Work',
+    ],
     primaryColor: SECTOR_COLORS.office.primary,
     secondaryColor: SECTOR_COLORS.office.secondary,
   },

@@ -14,10 +14,7 @@ import { request, ApiResponse } from '../api';
 export type DeviceType = 'desktop' | 'laptop' | 'mobile' | 'tablet' | 'server';
 
 export type SustainableActionType =
-  | 'screen_time_reduction'
-  | 'energy_efficiency'
-  | 'carbon_offset'
-  | 'wellness_achievement';
+  'screen_time_reduction' | 'energy_efficiency' | 'carbon_offset' | 'wellness_achievement';
 
 export interface SustainableAction {
   action_type: SustainableActionType;
@@ -180,9 +177,7 @@ export const ecosystemApi = {
   /**
    * Get predictor metrics for a specific domain
    */
-  getPredictorMetricsByDomain: (
-    domain: string
-  ): Promise<ApiResponse<PredictionAccuracyMetrics>> =>
+  getPredictorMetricsByDomain: (domain: string): Promise<ApiResponse<PredictionAccuracyMetrics>> =>
     request<PredictionAccuracyMetrics>(
       'GET',
       `/api/v1/predictions/metrics/domain/${domain}`,
@@ -221,7 +216,9 @@ export const ecosystemApi = {
   /**
    * Get token balance
    */
-  getTokenBalance: (userId: string): Promise<ApiResponse<{ balance: number; transactions: any[] }>> =>
+  getTokenBalance: (
+    userId: string
+  ): Promise<ApiResponse<{ balance: number; transactions: any[] }>> =>
     request<{ balance: number; transactions: any[] }>(
       'GET',
       `/api/v1/ecosystem/tokens/${userId}`,

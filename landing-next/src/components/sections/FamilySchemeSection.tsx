@@ -198,12 +198,12 @@ export function FamilySchemeSection() {
                     </div>
                   </div>
                   <p className="text-sm text-emerald-100/80 leading-relaxed">
-                    La propuesta contempla horarios familiares compartidos. El panel de esta demo
-                    no configura ni ejecuta reglas en dispositivos.
+                    La propuesta contempla horarios familiares compartidos. El panel de esta demo no
+                    configura ni ejecuta reglas en dispositivos.
                   </p>
                   <div className="p-3.5 bg-emerald-950/60 rounded-xl border border-emerald-800/40 text-xs text-emerald-200">
-                    ✨ <strong className="text-white">Ejemplo de regla:</strong> horario de descanso;
-                    no se ejecuta desde esta demostración.
+                    ✨ <strong className="text-white">Ejemplo de regla:</strong> horario de
+                    descanso; no se ejecuta desde esta demostración.
                   </div>
                 </div>
               )}

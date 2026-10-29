@@ -12,7 +12,7 @@
 
 ### Current Coverage Targets
 
-```Lines:     60% (critical paths)
+````Lines: 60% (critical paths)
 Functions: 55% (critical paths)
 
 ```text
@@ -485,3 +485,4 @@ August 2026
 ## Approver
 
 QA Lead, Tech Lead
+````

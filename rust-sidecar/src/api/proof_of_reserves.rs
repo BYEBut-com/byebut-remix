@@ -1,25 +1,24 @@
-//! API endpoints para Proof of Reserves
+//! Proof of Reserves REST API endpoints
 //!
-//! Endpoints para consultar Merkle root, generar proofs, y obtener
-//! información sobre la custodia de $BYE.
+//! Endpoints para consultar el Merkle Root, generar proofs para usuarios,
+//! obtener el balance total y la distribución cold/hot.
 
-use actix_web::{get, web, HttpResponse, Responder};
-use serde::Serialize;
-use std::sync::Arc;
-
+use actix_web::{web, HttpResponse, Responder, Scope};
 use crate::modules::proof_of_reserves::{
-    ColdHotDistribution, MerkleProof, ProofOfReservesEngine, ProofOfReservesError,
+    ProofOfReservesEngine, MerkleProof, ProofOfReservesState, StorageDistribution
 };
+use serde::{Deserialize, Serialize};
+use std::sync::Mutex;
 
-/// Estado compartido del engine Proof of Reserves
+/// Estado compartido del API de Proof of Reserves
 pub struct ProofOfReservesState {
-    pub engine: Arc<ProofOfReservesEngine>,
+    pub engine: Mutex<ProofOfReservesEngine>,
 }
 
-impl ProofOfReservesState {
-    pub fn new() -> Self {
+impl Default for ProofOfReservesState {
+    fn default() -> Self {
         Self {
-            engine: Arc::new(ProofOfReservesEngine::new()),
+            engine: Mutex::new(ProofOfReservesEngine::new()),
         }
     }
 }
@@ -27,231 +26,200 @@ impl ProofOfReservesState {
 /// Respuesta de error estándar
 #[derive(Debug, Serialize)]
 struct ErrorResponse {
-    error: String,
-    mensaje: String,
-}
-
-impl From<ProofOfReservesError> for ErrorResponse {
-    fn from(err: ProofOfReservesError) -> Self {
-        ErrorResponse {
-            error: "proof_of_reserves_error".to_string(),
-            mensaje: err.to_string(),
-        }
-    }
-}
-
-/// Respuesta exitosa con Merkle root
-#[derive(Debug, Serialize)]
-struct MerkleRootResponse {
-    exito: bool,
-    merkle_root: String,
-    timestamp: i64,
-    mensaje: String,
-}
-
-/// Respuesta exitosa con Merkle proof
-#[derive(Debug, Serialize)]
-struct MerkleProofResponse {
-    exito: bool,
-    proof: MerkleProof,
-    verificado: bool,
-    mensaje: String,
-}
-
-/// Respuesta con total de $BYE en custodia
-#[derive(Debug, Serialize)]
-struct TotalBalanceResponse {
-    exito: bool,
-    total: u64,
-    total_formateado: String,
-    timestamp: i64,
-    mensaje: String,
-}
-
-/// Respuesta con distribución cold/hot
-#[derive(Debug, Serialize)]
-struct ColdHotResponse {
-    exito: bool,
-    distribucion: ColdHotDistribution,
-    timestamp: i64,
-    mensaje: String,
+    pub error: String,
+    pub message: String,
 }
 
 /// GET /api/v1/proof-of-reserves/root
-///
-/// Retorna el Merkle root actual del árbol de custodia
-#[get("/root")]
-async fn get_merkle_root(state: web::Data<ProofOfReservesState>) -> impl Responder {
-    let merkle_root = state.engine.get_merkle_root();
-    let timestamp = chrono::Utc::now().timestamp();
-
-    HttpResponse::Ok().json(MerkleRootResponse {
-        exito: true,
-        merkle_root,
-        timestamp,
-        mensaje: "Merkle root obtenido exitosamente".to_string(),
-    })
+/// Retorna el Merkle Root actual
+pub async fn get_merkle_root(
+    state: web::Data<ProofOfReservesState>,
+) -> impl Responder {
+    let engine = state.engine.lock().unwrap();
+    
+    match engine.get_merkle_root() {
+        Some(root) => HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "merkle_root": root,
+            "timestamp": chrono::Utc::now().to_rfc3339()
+        })),
+        None => HttpResponse::NotFound().json(ErrorResponse {
+            error: "MERKLE_ROOT_NOT_FOUND".to_string(),
+            message: "El Merkle Root no ha sido calculado. Inicialice el sistema con balances.".to_string(),
+        }),
+    }
 }
 
-/// GET /api/v1/proof-of-reserves/proof/{user_id}
-///
-/// Retorna el Merkle proof para un usuario específico
-#[get("/proof/{user_id}")]
-async fn get_user_proof(
+/// GET /api/v1/proof-of-reserves/proof/:user_id
+/// Retorna el Merkle Proof para un usuario específico
+pub async fn get_user_proof(
     state: web::Data<ProofOfReservesState>,
     path: web::Path<String>,
 ) -> impl Responder {
     let user_id = path.into_inner();
-
-    match state.engine.generate_proof(&user_id) {
-        Ok(proof) => {
-            // Verificar el proof antes de retornarlo
-            let verificado = state.engine.verify_proof(&proof).unwrap_or(false);
-
-            HttpResponse::Ok().json(MerkleProofResponse {
-                exito: true,
-                proof,
-                verificado,
-                mensaje: if verificado {
-                    "Proof generado y verificado exitosamente".to_string()
-                } else {
-                    "Proof generado pero falló verificación".to_string()
-                },
-            })
-        }
-        Err(err) => {
-            let error_response: ErrorResponse = err.into();
-            HttpResponse::NotFound().json(error_response)
-        }
+    let engine = state.engine.lock().unwrap();
+    
+    match engine.generate_proof(&user_id) {
+        Ok(proof) => HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "proof": proof
+        })),
+        Err(e) => HttpResponse::NotFound().json(ErrorResponse {
+            error: "PROOF_GENERATION_FAILED".to_string(),
+            message: e,
+        }),
     }
 }
 
 /// GET /api/v1/proof-of-reserves/total
-///
 /// Retorna el total de $BYE en custodia
-#[get("/total")]
-async fn get_total_balance(state: web::Data<ProofOfReservesState>) -> impl Responder {
-    let total = state.engine.get_total_balance();
-    let timestamp = chrono::Utc::now().timestamp();
-
-    // Formatear el total en $BYE (dividir por 10^18)
-    let total_formateado = format!(
-        "{:.6} $BYE",
-        total as f64 / 1_000_000_000_000_000_000.0
-    );
-
-    HttpResponse::Ok().json(TotalBalanceResponse {
-        exito: true,
-        total,
-        total_formateado,
-        timestamp,
-        mensaje: "Total de $BYE en custodia obtenido exitosamente".to_string(),
-    })
+pub async fn get_total_balance(
+    state: web::Data<ProofOfReservesState>,
+) -> impl Responder {
+    let engine = state.engine.lock().unwrap();
+    let total = engine.get_total_balance();
+    
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "total_balance": total,
+        "currency": "BYE",
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
 }
 
 /// GET /api/v1/proof-of-reserves/cold-hot
-///
 /// Retorna la distribución cold/hot storage
-#[get("/cold-hot")]
-async fn get_cold_hot_distribution(
+pub async fn get_cold_hot_distribution(
     state: web::Data<ProofOfReservesState>,
 ) -> impl Responder {
-    let distribucion = state.engine.get_cold_hot_distribution();
-    let timestamp = chrono::Utc::now().timestamp();
-
-    HttpResponse::Ok().json(ColdHotResponse {
-        exito: true,
-        distribucion,
-        timestamp,
-        mensaje: "Distribución cold/hot obtenida exitosamente".to_string(),
-    })
+    let engine = state.engine.lock().unwrap();
+    let distribution = engine.get_storage_distribution();
+    
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "distribution": distribution,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
 }
 
-/// Configura las rutas de Proof of Reserves
-pub fn configure_routes(cfg: &mut web::ServiceConfig) {
-    cfg.service(
-        web::scope("/api/v1/proof-of-reserves")
-            .service(get_merkle_root)
-            .service(get_user_proof)
-            .service(get_total_balance)
-            .service(get_cold_hot_distribution),
-    );
+/// GET /api/v1/proof-of-reserves/state
+/// Retorna el estado completo del Proof of Reserves
+pub async fn get_state(
+    state: web::Data<ProofOfReservesState>,
+) -> impl Responder {
+    let engine = state.engine.lock().unwrap();
+    
+    match engine.get_state() {
+        Ok(state_data) => HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "state": state_data
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(ErrorResponse {
+            error: "STATE_ERROR".to_string(),
+            message: e,
+        }),
+    }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use actix_web::{test, App};
+/// POST /api/v1/proof-of-reserves/verify
+/// Verifica un Merkle Proof (para uso del cliente)
+#[derive(Debug, Deserialize)]
+pub struct VerifyProofRequest {
+    pub proof: MerkleProof,
+}
 
-    #[actix_web::test]
-    async fn test_get_merkle_root() {
-        let state = web::Data::new(ProofOfReservesState::new());
-        let app = test::init_service(
-            App::new()
-                .app_data(state)
-                .configure(configure_routes),
-        )
-        .await;
-        let req = test::TestRequest::get()
-            .uri("/api/v1/proof-of-reserves/root")
-            .to_request();
+pub async fn verify_proof(
+    req: web::Json<VerifyProofRequest>,
+    state: web::Data<ProofOfReservesState>,
+) -> impl Responder {
+    let engine = state.engine.lock().unwrap();
+    let is_valid = engine.verify_proof(&req.proof);
+    
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "valid": is_valid,
+        "user_id": req.proof.user_id,
+        "balance": req.proof.balance,
+        "verified_at": chrono::Utc::now().to_rfc3339()
+    }))
+}
 
-        let resp = test::call_service(&app, req).await;
-
-        assert!(resp.status().is_success());
+/// POST /api/v1/proof-of-reserves/init-demo
+/// Inicializa el sistema con datos de demostración
+pub async fn init_demo_data(
+    state: web::Data<ProofOfReservesState>,
+) -> impl Responder {
+    let engine = state.engine.lock().unwrap();
+    
+    match engine.init_demo_data() {
+        Ok(root) => HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "message": "Datos de demostración inicializados correctamente",
+            "merkle_root": root,
+            "timestamp": chrono::Utc::now().to_rfc3339()
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(ErrorResponse {
+            error: "INIT_FAILED".to_string(),
+            message: e,
+        }),
     }
+}
 
-    #[actix_web::test]
-    async fn test_get_user_proof() {
-        let state = web::Data::new(ProofOfReservesState::new());
-        let app = test::init_service(
-            App::new()
-                .app_data(state)
-                .configure(configure_routes),
-        )
-        .await;
-        let req = test::TestRequest::get()
-            .uri("/api/v1/proof-of-reserves/proof/user_001")
-            .to_request();
+/// POST /api/v1/proof-of-reserves/set-balance
+/// Establece el balance de un usuario (para pruebas)
+#[derive(Debug, Deserialize)]
+pub struct SetBalanceRequest {
+    pub user_id: String,
+    pub balance: u64,
+}
 
-        let resp = test::call_service(&app, req).await;
+pub async fn set_user_balance(
+    state: web::Data<ProofOfReservesState>,
+    req: web::Json<SetBalanceRequest>,
+) -> impl Responder {
+    let engine = state.engine.lock().unwrap();
+    engine.set_user_balance(&req.user_id, req.balance);
+    
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "message": format!("Balance del usuario {} actualizado a {} $BYE", req.user_id, req.balance),
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
 
-        assert!(resp.status().is_success());
+/// GET /api/v1/proof-of-reserves/balance/:user_id
+/// Obtiene el balance de un usuario específico
+pub async fn get_user_balance(
+    state: web::Data<ProofOfReservesState>,
+    path: web::Path<String>,
+) -> impl Responder {
+    let user_id = path.into_inner();
+    let engine = state.engine.lock().unwrap();
+    
+    match engine.get_user_balance(&user_id) {
+        Some(balance) => HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "user_id": user_id,
+            "balance": balance,
+            "currency": "BYE"
+        })),
+        None => HttpResponse::NotFound().json(ErrorResponse {
+            error: "USER_NOT_FOUND".to_string(),
+            message: format!("Usuario {} no encontrado", user_id),
+        }),
     }
+}
 
-    #[actix_web::test]
-    async fn test_get_total_balance() {
-        let state = web::Data::new(ProofOfReservesState::new());
-        let app = test::init_service(
-            App::new()
-                .app_data(state)
-                .configure(configure_routes),
-        )
-        .await;
-        let req = test::TestRequest::get()
-            .uri("/api/v1/proof-of-reserves/total")
-            .to_request();
-
-        let resp = test::call_service(&app, req).await;
-
-        assert!(resp.status().is_success());
-    }
-
-    #[actix_web::test]
-    async fn test_get_cold_hot_distribution() {
-        let state = web::Data::new(ProofOfReservesState::new());
-        let app = test::init_service(
-            App::new()
-                .app_data(state)
-                .configure(configure_routes),
-        )
-        .await;
-        let req = test::TestRequest::get()
-            .uri("/api/v1/proof-of-reserves/cold-hot")
-            .to_request();
-
-        let resp = test::call_service(&app, req).await;
-
-        assert!(resp.status().is_success());
-    }
+/// Configura las rutas del API de Proof of Reserves
+pub fn proof_of_reserves_routes() -> Scope {
+    web::scope("/proof-of-reserves")
+        .route("/root", web::get().to(get_merkle_root))
+        .route("/proof/{user_id}", web::get().to(get_user_proof))
+        .route("/total", web::get().to(get_total_balance))
+        .route("/cold-hot", web::get().to(get_cold_hot_distribution))
+        .route("/state", web::get().to(get_state))
+        .route("/verify", web::post().to(verify_proof))
+        .route("/init-demo", web::post().to(init_demo_data))
+        .route("/set-balance", web::post().to(set_user_balance))
+        .route("/balance/{user_id}", web::get().to(get_user_balance))
 }

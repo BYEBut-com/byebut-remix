@@ -16,7 +16,7 @@ Guía completa para ejecutar, escribir y debuguear tests end-to-end del sistema 
 
 ## Quick Start
 
-```bash
+````bash
 # 1. Instalar dependencias (una sola vez)
 
 npm install
@@ -470,3 +470,4 @@ npm run test:e2e:unified
 
 **Last Updated**: 2026-08-29
 **Maintained by**: ByeBut Dev Team
+````

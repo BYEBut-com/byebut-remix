@@ -15,7 +15,7 @@ interface UseSectorDataReturn<T> {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  config: typeof DASHBOARD_CONFIGS[Sector];
+  config: (typeof DASHBOARD_CONFIGS)[Sector];
 }
 
 /**
@@ -100,11 +100,15 @@ export function useEnergyMetrics(sector: Sector, entityId?: string) {
   });
 
   // Extraer métricas de energía de los datos del sector
-  const energyMetrics = data ? {
-    kwhSaved: (data as any).energySavings?.kwhSaved || (data as any).energy?.kwhSaved || 0,
-    co2Avoided: (data as any).energySavings?.co2Avoided || (data as any).energy?.co2Avoided || 0,
-    costSavings: (data as any).energySavings?.costSavings || (data as any).energy?.costSavings || 0,
-  } : null;
+  const energyMetrics = data
+    ? {
+        kwhSaved: (data as any).energySavings?.kwhSaved || (data as any).energy?.kwhSaved || 0,
+        co2Avoided:
+          (data as any).energySavings?.co2Avoided || (data as any).energy?.co2Avoided || 0,
+        costSavings:
+          (data as any).energySavings?.costSavings || (data as any).energy?.costSavings || 0,
+      }
+    : null;
 
   return { energyMetrics, loading, error, refresh };
 }
@@ -119,11 +123,17 @@ export function useESGMetrics(sector: Sector, entityId?: string) {
     autoRefresh: false,
   });
 
-  const esgMetrics = data ? {
-    score: (data as any).esg?.score || (data as any).esgReporting?.esgScore || 0,
-    carbonFootprint: (data as any).esg?.carbonFootprint || (data as any).esgReporting?.carbonFootprint || 0,
-    complianceStatus: (data as any).esg?.complianceStatus || (data as any).esgReporting?.complianceStatus || 'pending',
-  } : null;
+  const esgMetrics = data
+    ? {
+        score: (data as any).esg?.score || (data as any).esgReporting?.esgScore || 0,
+        carbonFootprint:
+          (data as any).esg?.carbonFootprint || (data as any).esgReporting?.carbonFootprint || 0,
+        complianceStatus:
+          (data as any).esg?.complianceStatus ||
+          (data as any).esgReporting?.complianceStatus ||
+          'pending',
+      }
+    : null;
 
   return { esgMetrics, loading, error, refresh };
 }

@@ -8,7 +8,7 @@ Este documento detalla la arquitectura, contratos, flujo de conversión y observ
 
 El embudo Enterprise permite capturar prospectos corporativos y redes educativas de forma confiable, con reintentos automáticos, fallback local de cero pérdida de leads y activación autoservicio inmediata mediante pasarela de pago.
 
-```mermaid
+````mermaid
 flowchart TD
     A["Landing /enterprise"] --> | Selección de Plan | B["Formulario /contact?type=enterprise&plan=..."]
     B --> | Query Param Validado | C["Autocompletado Automático"]
@@ -126,3 +126,4 @@ En caso de cualquier inconveniente:
 1. Las rutas nuevas (`/api/checkout/intents`, `/api/metrics`) no modifican contratos previos de datos.
 2. Si se requiere desactivar el banner autoservicio de compra, se puede ocultar con un feature flag o comentando el bloque en `src/app/contact/page.tsx`.
 3. Para revertir cambios en Git: `git revert <commit-hash>`.
+````

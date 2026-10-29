@@ -269,11 +269,7 @@ router.post('/family-subscription', requireAuth, async (req: Request, res: Respo
       externalReference: ref,
     });
 
-    const planPricing = getFamilyPlanPrice(
-      FAMILY_PRICING.premium,
-      billingCycle,
-      currency
-    );
+    const planPricing = getFamilyPlanPrice(FAMILY_PRICING.premium, billingCycle, currency);
 
     // Retornar con estructura de checkout_url al top level
     res.status(201).json({

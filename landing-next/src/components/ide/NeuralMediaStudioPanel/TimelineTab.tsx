@@ -74,18 +74,13 @@ export function TimelineTab() {
             language="es"
             maxDuration={30}
           />
-          {voiceCommand && (
-            <span className="text-xs text-slate-400 italic">"{voiceCommand}"</span>
-          )}
+          {voiceCommand && <span className="text-xs text-slate-400 italic">"{voiceCommand}"</span>}
         </div>
       </div>
 
       {/* Timeline */}
       <div className="flex-1 min-h-0">
-        <TimelineMultiTrack
-          onExport={handleExport}
-          onOpenMotionBrush={handleOpenMotionBrush}
-        />
+        <TimelineMultiTrack onExport={handleExport} onOpenMotionBrush={handleOpenMotionBrush} />
       </div>
 
       {/* Motion Brush Modal (portal-like overlay) */}

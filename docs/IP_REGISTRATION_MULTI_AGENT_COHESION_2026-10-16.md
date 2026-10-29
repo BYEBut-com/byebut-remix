@@ -120,7 +120,7 @@
 
 ### Key Data Structures
 
-```rust
+````rust
 pub struct AgentLearningEvent {
     pub agent_id: String,
     pub agent_domain: AgentLearningDomain,
@@ -285,3 +285,4 @@ This document contains proprietary and confidential information of ByeBut Founda
 **Document ID**: IP-MULTI-AGENT-COHESION-2026-10-16
 **Version**: 1.0
 **Classification**: CONFIDENTIAL
+````

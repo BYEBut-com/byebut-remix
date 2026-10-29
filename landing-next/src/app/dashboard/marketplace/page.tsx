@@ -1,14 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  ShoppingBag,
-  Star,
-  Download,
-  Search,
-  Sparkles,
-  AlertTriangle,
-} from 'lucide-react';
+import { ShoppingBag, Star, Download, Search, Sparkles, AlertTriangle } from 'lucide-react';
 import { MetricCard } from '@/components/dashboard/widgets/MetricCard';
 import { StatusIndicator } from '@/components/dashboard/widgets/StatusIndicator';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
@@ -94,7 +87,9 @@ export default function MarketplacePage() {
         if (active) setCarbonListings(listings);
       } catch (error) {
         if (active) {
-          setCarbonListingsError(error instanceof Error ? error.message : 'Error al cargar las ofertas.');
+          setCarbonListingsError(
+            error instanceof Error ? error.message : 'Error al cargar las ofertas.'
+          );
         }
       } finally {
         if (active) setCarbonListingsLoading(false);
@@ -137,7 +132,9 @@ export default function MarketplacePage() {
       setAskingPrice('');
       setClaimedOffset('');
     } catch (error) {
-      setCarbonListingsError(error instanceof Error ? error.message : 'Error al registrar la oferta.');
+      setCarbonListingsError(
+        error instanceof Error ? error.message : 'Error al registrar la oferta.'
+      );
     } finally {
       setCreatingListing(false);
     }
@@ -147,7 +144,8 @@ export default function MarketplacePage() {
     {
       id: '1',
       name: 'Advanced Screen Time Tracker',
-      description: 'Telemetría y análisis detallado de uso de dispositivos familiares y corporativos',
+      description:
+        'Telemetría y análisis detallado de uso de dispositivos familiares y corporativos',
       category: 'apps',
       price: 0,
       rating: 4.8,
@@ -158,7 +156,8 @@ export default function MarketplacePage() {
     {
       id: '2',
       name: 'Educational Content Filter',
-      description: 'Filtro semántico cuántico con soporte para aulas escolares y protección parental',
+      description:
+        'Filtro semántico cuántico con soporte para aulas escolares y protección parental',
       category: 'extensions',
       price: 4.99,
       rating: 4.5,
@@ -180,7 +179,8 @@ export default function MarketplacePage() {
     {
       id: '4',
       name: 'Post-Quantum Crypto Sentinel Plugin',
-      description: 'Plugin para cifrado de envelopes AES-256-GCM y verificación Merkle en endpoints',
+      description:
+        'Plugin para cifrado de envelopes AES-256-GCM y verificación Merkle en endpoints',
       category: 'plugins',
       price: 19.99,
       rating: 4.9,
@@ -191,7 +191,8 @@ export default function MarketplacePage() {
     {
       id: '5',
       name: 'IAEA Climate Tracker Connector',
-      description: 'Conector de datos climáticos y factores de emisión para reportes ESG certificados',
+      description:
+        'Conector de datos climáticos y factores de emisión para reportes ESG certificados',
       category: 'plugins',
       price: 9.99,
       rating: 4.7,
@@ -282,21 +283,27 @@ export default function MarketplacePage() {
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
-          {(['all', 'apps', 'extensions', 'themes', 'plugins', 'carbon_credits'] as const).map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setCategoryFilter(cat)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize transition-all ${
-                categoryFilter === cat
-                  ? cat === 'carbon_credits'
-                    ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/20'
-                    : 'bg-cyan-600 text-white shadow-lg shadow-cyan-500/20'
-                  : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
-              }`}
-            >
-              {cat === 'carbon_credits' ? '🌱 Carbon demo [SIMULATED]' : cat === 'all' ? 'Todos' : cat}
-            </button>
-          ))}
+          {(['all', 'apps', 'extensions', 'themes', 'plugins', 'carbon_credits'] as const).map(
+            (cat) => (
+              <button
+                key={cat}
+                onClick={() => setCategoryFilter(cat)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize transition-all ${
+                  categoryFilter === cat
+                    ? cat === 'carbon_credits'
+                      ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/20'
+                      : 'bg-cyan-600 text-white shadow-lg shadow-cyan-500/20'
+                    : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                {cat === 'carbon_credits'
+                  ? '🌱 Carbon demo [SIMULATED]'
+                  : cat === 'all'
+                    ? 'Todos'
+                    : cat}
+              </button>
+            )
+          )}
         </div>
       </div>
 
@@ -307,11 +314,14 @@ export default function MarketplacePage() {
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 mt-0.5 text-amber-300 shrink-0" />
               <div>
-                <h3 className="text-sm font-bold text-amber-200">[SIMULATED] Libro de ofertas en memoria</h3>
+                <h3 className="text-sm font-bold text-amber-200">
+                  [SIMULATED] Libro de ofertas en memoria
+                </h3>
                 <p className="text-xs text-slate-300 mt-1">
-                  Las cantidades y compensaciones son declaraciones no verificadas y se pierden al reiniciar el servicio.
-                  No hay custodia de créditos, compra, pago, liquidación ni registro L1. No uses estas ofertas como
-                  compensaciones ambientales ni como transacciones financieras.
+                  Las cantidades y compensaciones son declaraciones no verificadas y se pierden al
+                  reiniciar el servicio. No hay custodia de créditos, compra, pago, liquidación ni
+                  registro L1. No uses estas ofertas como compensaciones ambientales ni como
+                  transacciones financieras.
                 </p>
               </div>
             </div>
@@ -319,12 +329,18 @@ export default function MarketplacePage() {
 
           <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-800/40">
             <div>
-              <h3 className="text-sm font-bold text-emerald-300">Registrar una oferta demostrativa</h3>
+              <h3 className="text-sm font-bold text-emerald-300">
+                Registrar una oferta demostrativa
+              </h3>
               <p className="text-xs text-slate-400 mt-1">
-                El servidor asigna la identidad del vendedor autenticado; no se aceptan identificadores de vendedor del navegador.
+                El servidor asigna la identidad del vendedor autenticado; no se aceptan
+                identificadores de vendedor del navegador.
               </p>
             </div>
-            <form onSubmit={handleCreateListing} className="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+            <form
+              onSubmit={handleCreateListing}
+              className="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3"
+            >
               <label className="text-xs text-slate-400">
                 Créditos declarados
                 <input
@@ -337,7 +353,8 @@ export default function MarketplacePage() {
                   className="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white"
                 />
                 <span className="mt-1 block text-[11px] text-slate-500">
-                  Oferta ilustrativa únicamente; el servicio no comprueba propiedad ni certificación.
+                  Oferta ilustrativa únicamente; el servicio no comprueba propiedad ni
+                  certificación.
                 </span>
               </label>
               <label className="text-xs text-slate-400">
@@ -375,11 +392,16 @@ export default function MarketplacePage() {
           </div>
 
           {carbonListingsError && (
-            <p role="alert" className="rounded-xl border border-red-800/50 bg-red-950/30 p-3 text-sm text-red-300">
+            <p
+              role="alert"
+              className="rounded-xl border border-red-800/50 bg-red-950/30 p-3 text-sm text-red-300"
+            >
               {carbonListingsError}
             </p>
           )}
-          {carbonListingsLoading && <p className="text-sm text-slate-400">Cargando ofertas del servicio…</p>}
+          {carbonListingsLoading && (
+            <p className="text-sm text-slate-400">Cargando ofertas del servicio…</p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {carbonListings.map((listing) => (
               <div
@@ -393,7 +415,9 @@ export default function MarketplacePage() {
                     </span>
                   </div>
 
-                  <h3 className="text-base font-bold text-white mb-1.5">{listing.credits_amount} créditos declarados</h3>
+                  <h3 className="text-base font-bold text-white mb-1.5">
+                    {listing.credits_amount} créditos declarados
+                  </h3>
                   <p className="text-xs text-slate-400 leading-relaxed mb-4">
                     Vendedor: <span className="font-mono text-slate-300">{listing.seller_id}</span>
                   </p>
@@ -407,7 +431,9 @@ export default function MarketplacePage() {
                     <span className="text-sm font-bold text-emerald-400">
                       ${listing.price_usd_per_credit} USD / crédito
                     </span>
-                    <span className="text-[11px] text-slate-500 block">Precio solicitado; no es una cotización ejecutable</span>
+                    <span className="text-[11px] text-slate-500 block">
+                      Precio solicitado; no es una cotización ejecutable
+                    </span>
                   </div>
                   <button
                     type="button"
@@ -429,44 +455,44 @@ export default function MarketplacePage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filteredItems.map((item) => (
-          <div
-            key={item.id}
-            className={`p-6 rounded-2xl ${DASHBOARD_TOKENS.surfaces.card} flex flex-col justify-between`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/60">
-                  {item.category}
-                </span>
-                <div className="flex items-center gap-1 text-xs font-semibold text-amber-400">
-                  <Star className="w-3.5 h-3.5 fill-current" />
-                  {item.rating}
-                </div>
-              </div>
-
-              <h3 className="text-base font-bold text-white mb-1.5">{item.name}</h3>
-              <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-4">
-                {item.description}
-              </p>
-            </div>
-
-            <div className="pt-4 border-t border-slate-800/60 flex items-center justify-between">
+          {filteredItems.map((item) => (
+            <div
+              key={item.id}
+              className={`p-6 rounded-2xl ${DASHBOARD_TOKENS.surfaces.card} flex flex-col justify-between`}
+            >
               <div>
-                <span className="text-sm font-bold text-white">
-                  {item.price === 0 ? 'Gratuito' : `$${item.price} USD`}
-                </span>
-                <span className="text-[11px] text-slate-500 block">por {item.author}</span>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/60">
+                    {item.category}
+                  </span>
+                  <div className="flex items-center gap-1 text-xs font-semibold text-amber-400">
+                    <Star className="w-3.5 h-3.5 fill-current" />
+                    {item.rating}
+                  </div>
+                </div>
+
+                <h3 className="text-base font-bold text-white mb-1.5">{item.name}</h3>
+                <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-4">
+                  {item.description}
+                </p>
               </div>
 
-              <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-sm transition-all">
-                <Download className="w-3.5 h-3.5" />
-                Instalar
-              </button>
+              <div className="pt-4 border-t border-slate-800/60 flex items-center justify-between">
+                <div>
+                  <span className="text-sm font-bold text-white">
+                    {item.price === 0 ? 'Gratuito' : `$${item.price} USD`}
+                  </span>
+                  <span className="text-[11px] text-slate-500 block">por {item.author}</span>
+                </div>
+
+                <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-sm transition-all">
+                  <Download className="w-3.5 h-3.5" />
+                  Instalar
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
       )}
     </div>
   );

@@ -15,7 +15,7 @@ ByeBut uses Redis for distributed rate limiting across multiple server instances
 
 ## Step 1: Create Upstash Account
 
-1. Go to [upstash.com]([https://upstash.com](https://upstash.com))
+1. Go to [upstash.com](<[https://upstash.com](https://upstash.com)>)
 2. Sign up with email or GitHub
 3. Create a new organization
 4. Select a region closest to your users
@@ -40,7 +40,7 @@ ByeBut uses Redis for distributed rate limiting across multiple server instances
 
 Leave `REDIS_URL` empty in `.env.local`:
 
-```bash
+````bash
 REDIS_URL=""
 
 ```text
@@ -62,17 +62,18 @@ REDIS_URL="redis://default:your-token@your-host.upstash.io:your-port"
 
    ```bash
    npm run dev:server
-   ```
+````
 
 1. Check server logs for:
 
-   ```   [RateLimit] Initializing Redis connection from REDIS_URL...
+   ```[RateLimit] Initializing Redis connection from REDIS_URL...
    [RateLimit] ✅ Redis connected successfully
    [RateLimit] ✅ RedisStore initialized successfully
    ```
 
 1. If Redis fails to connect, you'll see:
-   ```   [RateLimit] REDIS_URL not configured. Using in-memory store.
+   ```[RateLimit] REDIS_URL not configured. Using in-memory store.
+
    ```
 
 ## How It Works
@@ -83,14 +84,13 @@ REDIS_URL="redis://default:your-token@your-host.upstash.io:your-port"
 - Each server instance maintains its own rate limit state
 - Fine for single-server dev
 
-
 - Uses Upstash Redis for distributed rate limiting
 - All server instances share the same rate limit state
 - Prevents rate limit bypassing by using multiple servers
 
 ### Rate Limit Configurations
 
-```javascript
+````javascript
 // 5 attempts / 15 minutes per IP for authentication
 authRateLimiter: 5 per 15 minutes
 
@@ -194,3 +194,4 @@ If Redis connection fails:
 3. Set `REDIS_URL` in staging environment
 4. Test rate limiting behavior
 5. Monitor Upstash dashboard for metrics
+````

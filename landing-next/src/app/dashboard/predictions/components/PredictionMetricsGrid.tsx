@@ -34,7 +34,11 @@ export default function PredictionMetricsGrid({
         title="Accuracy General"
         value={getFormatValue(metrics?.prediction_accuracy_pct)}
         icon={Target}
-        status={metrics?.prediction_accuracy_pct && metrics.prediction_accuracy_pct > 80 ? 'healthy' : 'warning'}
+        status={
+          metrics?.prediction_accuracy_pct && metrics.prediction_accuracy_pct > 80
+            ? 'healthy'
+            : 'warning'
+        }
         subtitle={hasSufficientData ? 'Predicciones validadas' : 'Muestras insuficientes (<5)'}
         sidecarSource="prediction"
       />
@@ -51,7 +55,9 @@ export default function PredictionMetricsGrid({
         value={getFormatValue(metrics?.time_estimate_accuracy_pct)}
         icon={Clock}
         status="healthy"
-        subtitle={hasSufficientData ? 'Estimación de latencia/plazos' : 'Muestras insuficientes (<5)'}
+        subtitle={
+          hasSufficientData ? 'Estimación de latencia/plazos' : 'Muestras insuficientes (<5)'
+        }
         sidecarSource="prediction"
       />
       <MetricCard

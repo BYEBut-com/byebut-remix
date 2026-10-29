@@ -7,7 +7,8 @@
  */
 
 export type AccountType = 'family' | 'enterprise' | 'school' | 'government' | 'healthcare';
-export type Role = 'owner' | 'admin' | 'manager' | 'parent' | 'teacher' | 'staff' | 'employee' | 'professional';
+export type Role =
+  'owner' | 'admin' | 'manager' | 'parent' | 'teacher' | 'staff' | 'employee' | 'professional';
 
 export type NavIconName =
   | 'LayoutDashboard'

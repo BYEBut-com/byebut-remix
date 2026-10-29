@@ -54,13 +54,7 @@ import { useDashboardState } from '@/hooks/useDashboardState';
 // Types
 // ============================================================================
 
-export type InnovationEngine =
-  | 'diana'
-  | 'spark'
-  | 'omni_test'
-  | 'nexus'
-  | 'chronos'
-  | 'guardian';
+export type InnovationEngine = 'diana' | 'spark' | 'omni_test' | 'nexus' | 'chronos' | 'guardian';
 
 export interface EngineStatus {
   engine: InnovationEngine;
@@ -155,10 +149,22 @@ export function InnovationHubPanel({ compact = false, autoRun = false }: Innovat
   const [engines, setEngines] = useState<Record<InnovationEngine, EngineStatus>>({
     diana: { engine: 'diana', name: 'DIANA', status: 'idle', progress: 0, capabilities: [] },
     spark: { engine: 'spark', name: 'SPARK', status: 'idle', progress: 0, capabilities: [] },
-    omni_test: { engine: 'omni_test', name: 'OMNI-TEST', status: 'idle', progress: 0, capabilities: [] },
+    omni_test: {
+      engine: 'omni_test',
+      name: 'OMNI-TEST',
+      status: 'idle',
+      progress: 0,
+      capabilities: [],
+    },
     nexus: { engine: 'nexus', name: 'NEXUS', status: 'idle', progress: 0, capabilities: [] },
     chronos: { engine: 'chronos', name: 'CHRONOS', status: 'idle', progress: 0, capabilities: [] },
-    guardian: { engine: 'guardian', name: 'GUARDIAN', status: 'idle', progress: 0, capabilities: [] },
+    guardian: {
+      engine: 'guardian',
+      name: 'GUARDIAN',
+      status: 'idle',
+      progress: 0,
+      capabilities: [],
+    },
   });
   const [recommendations, setRecommendations] = useState<InnovationRecommendation[]>([]);
   const [orchestrationChain, setOrchestrationChain] = useState<OrchestrationChain | null>(null);
@@ -166,64 +172,74 @@ export function InnovationHubPanel({ compact = false, autoRun = false }: Innovat
   const [showRecommendations, setShowRecommendations] = useState(true);
 
   // Dashboard state integration
-  const { recordEngineUsage, recordCommand, recordUsageHour, state: dashboardState } =
-    useDashboardState();
+  const {
+    recordEngineUsage,
+    recordCommand,
+    recordUsageHour,
+    state: dashboardState,
+  } = useDashboardState();
 
   // ============================================================================
   // API Integration
   // ============================================================================
 
-  const runEngine = useCallback(async (engine: InnovationEngine) => {
-    setEngines((prev) => ({
-      ...prev,
-      [engine]: { ...prev[engine], status: 'running', progress: 0 },
-    }));
-
-    // Record engine usage in predictor
-    recordEngineUsage(engine);
-    recordUsageHour();
-
-    try {
-      const res = await authenticatedFetch(`/api/v1/predictions/${engine}/analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ auto_execute: true }),
-      });
-
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-      const data = await res.json();
-
+  const runEngine = useCallback(
+    async (engine: InnovationEngine) => {
       setEngines((prev) => ({
         ...prev,
-        [engine]: {
-          ...prev[engine],
-          status: 'success',
-          progress: 100,
-          results: data,
-          last_run: new Date().toISOString(),
-        },
+        [engine]: { ...prev[engine], status: 'running', progress: 0 },
       }));
 
-      // Trigger orchestration chain if successful
-      if (data.orchestration_chain) {
-        handleOrchestration(data.orchestration_chain);
+      // Record engine usage in predictor
+      recordEngineUsage(engine);
+      recordUsageHour();
+
+      try {
+        const res = await authenticatedFetch(`/api/v1/predictions/${engine}/analyze`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ auto_execute: true }),
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+
+        setEngines((prev) => ({
+          ...prev,
+          [engine]: {
+            ...prev[engine],
+            status: 'success',
+            progress: 100,
+            results: data,
+            last_run: new Date().toISOString(),
+          },
+        }));
+
+        // Trigger orchestration chain if successful
+        if (data.orchestration_chain) {
+          handleOrchestration(data.orchestration_chain);
+        }
+      } catch (error) {
+        setEngines((prev) => ({
+          ...prev,
+          [engine]: {
+            ...prev[engine],
+            status: 'error',
+            error: error instanceof Error ? error.message : 'Unknown error',
+          },
+        }));
       }
-    } catch (error) {
-      setEngines((prev) => ({
-        ...prev,
-        [engine]: {
-          ...prev[engine],
-          status: 'error',
-          error: error instanceof Error ? error.message : 'Unknown error',
-        },
-      }));
-    }
-  }, [recordEngineUsage, recordUsageHour]);
+    },
+    [recordEngineUsage, recordUsageHour]
+  );
 
   // Command Palette integration
-  const { isOpen: isCommandPaletteOpen, close: closeCommandPalette, toggle: toggleCommandPalette } =
-    useCommandPalette(runEngine);
+  const {
+    isOpen: isCommandPaletteOpen,
+    close: closeCommandPalette,
+    toggle: toggleCommandPalette,
+  } = useCommandPalette(runEngine);
 
   const fetchEngineStatus = useCallback(async (engine: InnovationEngine) => {
     try {
@@ -268,22 +284,21 @@ export function InnovationHubPanel({ compact = false, autoRun = false }: Innovat
   // Orchestration Logic
   // ============================================================================
 
-  const handleOrchestration = useCallback(async (chain: OrchestrationChain) => {
-    setOrchestrationChain(chain);
-    setIsRunningChain(true);
+  const handleOrchestration = useCallback(
+    async (chain: OrchestrationChain) => {
+      setOrchestrationChain(chain);
+      setIsRunningChain(true);
 
-    for (const engine of chain.chain) {
-      await runEngine(engine);
-      setOrchestrationChain((prev) =>
-        prev ? { ...prev, status: 'running' } : null
-      );
-    }
+      for (const engine of chain.chain) {
+        await runEngine(engine);
+        setOrchestrationChain((prev) => (prev ? { ...prev, status: 'running' } : null));
+      }
 
-    setOrchestrationChain((prev) =>
-      prev ? { ...prev, status: 'completed' } : null
-    );
-    setIsRunningChain(false);
-  }, [runEngine]);
+      setOrchestrationChain((prev) => (prev ? { ...prev, status: 'completed' } : null));
+      setIsRunningChain(false);
+    },
+    [runEngine]
+  );
 
   const fetchRecommendations = useCallback(async () => {
     try {
@@ -391,9 +406,7 @@ export function InnovationHubPanel({ compact = false, autoRun = false }: Innovat
           <Sparkles className="h-6 w-6 text-purple-500" />
           <div>
             <h2 className="text-xl font-bold">Innovation Hub</h2>
-            <p className="text-sm text-muted-foreground">
-              6 motores de innovación orquestados
-            </p>
+            <p className="text-sm text-muted-foreground">6 motores de innovación orquestados</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -481,12 +494,8 @@ export function InnovationHubPanel({ compact = false, autoRun = false }: Innovat
                   <div className="flex items-center gap-2 px-3 py-2 bg-background rounded-lg border">
                     <Icon className={`h-4 w-4 ${config.color}`} />
                     <span className="text-sm font-medium">{config.name}</span>
-                    {status === 'success' && (
-                      <CheckCircle className="h-4 w-4 text-green-500" />
-                    )}
-                    {status === 'error' && (
-                      <XCircle className="h-4 w-4 text-red-500" />
-                    )}
+                    {status === 'success' && <CheckCircle className="h-4 w-4 text-green-500" />}
+                    {status === 'error' && <XCircle className="h-4 w-4 text-red-500" />}
                     {status === 'running' && (
                       <RefreshCw className="h-4 w-4 text-blue-500 animate-spin" />
                     )}
@@ -516,9 +525,7 @@ export function InnovationHubPanel({ compact = false, autoRun = false }: Innovat
                 key={engine}
                 onClick={() => setActiveTab(engine)}
                 className={`flex items-center gap-2 px-4 py-3 border-r transition-colors ${
-                  isActive
-                    ? 'bg-accent border-accent-foreground'
-                    : 'hover:bg-accent/50'
+                  isActive ? 'bg-accent border-accent-foreground' : 'hover:bg-accent/50'
                 }`}
               >
                 <Icon className={`h-4 w-4 ${config.color}`} />
@@ -526,12 +533,8 @@ export function InnovationHubPanel({ compact = false, autoRun = false }: Innovat
                 {status === 'running' && (
                   <RefreshCw className="h-3 w-3 text-blue-500 animate-spin" />
                 )}
-                {status === 'success' && (
-                  <CheckCircle className="h-3 w-3 text-green-500" />
-                )}
-                {status === 'error' && (
-                  <XCircle className="h-3 w-3 text-red-500" />
-                )}
+                {status === 'success' && <CheckCircle className="h-3 w-3 text-green-500" />}
+                {status === 'error' && <XCircle className="h-3 w-3 text-red-500" />}
               </button>
             );
           })}
@@ -544,10 +547,12 @@ export function InnovationHubPanel({ compact = false, autoRun = false }: Innovat
             status={engines[activeTab]}
             onRun={() => runEngine(activeTab)}
             onOrchestrate={() => runOrchestrationChain(activeTab)}
-            onClearResults={() => setEngines((prev: Record<InnovationEngine, EngineStatus>) => ({
-              ...prev,
-              [activeTab]: { ...prev[activeTab], results: undefined },
-            }))}
+            onClearResults={() =>
+              setEngines((prev: Record<InnovationEngine, EngineStatus>) => ({
+                ...prev,
+                [activeTab]: { ...prev[activeTab], results: undefined },
+              }))
+            }
           />
         </div>
       </div>
@@ -593,11 +598,10 @@ function EnginePanel({
             <h3 className="text-lg font-semibold">{config.name}</h3>
             <p className="text-sm text-muted-foreground">{config.description}</p>
             <div className="flex items-center gap-2 mt-2">
-              <kbd className="px-2 py-1 text-xs bg-muted rounded border">
-                {config.shortcut}
-              </kbd>
+              <kbd className="px-2 py-1 text-xs bg-muted rounded border">{config.shortcut}</kbd>
               <span className="text-xs text-muted-foreground">
-                Última ejecución: {status.last_run ? new Date(status.last_run).toLocaleString() : 'Nunca'}
+                Última ejecución:{' '}
+                {status.last_run ? new Date(status.last_run).toLocaleString() : 'Nunca'}
               </span>
             </div>
           </div>
@@ -634,22 +638,14 @@ function EnginePanel({
 
       {/* Status Indicator */}
       <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
-        {status.status === 'idle' && (
-          <Pause className="h-4 w-4 text-muted-foreground" />
-        )}
+        {status.status === 'idle' && <Pause className="h-4 w-4 text-muted-foreground" />}
         {status.status === 'running' && (
           <RefreshCw className="h-4 w-4 text-blue-500 animate-spin" />
         )}
-        {status.status === 'success' && (
-          <CheckCircle className="h-4 w-4 text-green-500" />
-        )}
-        {status.status === 'error' && (
-          <XCircle className="h-4 w-4 text-red-500" />
-        )}
+        {status.status === 'success' && <CheckCircle className="h-4 w-4 text-green-500" />}
+        {status.status === 'error' && <XCircle className="h-4 w-4 text-red-500" />}
         <span className="text-sm font-medium capitalize">{status.status}</span>
-        {status.error && (
-          <span className="text-sm text-red-500 ml-2">{status.error}</span>
-        )}
+        {status.error && <span className="text-sm text-red-500 ml-2">{status.error}</span>}
       </div>
 
       {/* Capabilities */}
@@ -658,10 +654,7 @@ function EnginePanel({
           <h4 className="text-sm font-semibold mb-2">Capacidades</h4>
           <div className="flex flex-wrap gap-2">
             {status.capabilities.map((cap, idx) => (
-              <span
-                key={idx}
-                className="px-2 py-1 text-xs bg-primary/10 text-primary rounded-full"
-              >
+              <span key={idx} className="px-2 py-1 text-xs bg-primary/10 text-primary rounded-full">
                 {cap}
               </span>
             ))}

@@ -54,7 +54,7 @@ Se ha implementado exitosamente la **Fase 1: Quick Wins** del roadmap de innovac
 
 **Comandos**:
 
-```bash
+````bash
 ./scripts/prediction-engines-local.sh omni-test <files>
 ./scripts/prediction-engines-local.sh chronos [target_triple]
 ./scripts/prediction-engines-local.sh guardian <file> [encryption] [audit] [gdpr] [esg]
@@ -388,3 +388,4 @@ La Fase 1 del roadmap de innovaciones del Prediction Engine ha sido implementada
 **Generado con**: Devin - AI Coding Assistant
 **Timestamp**: 2026-10-28T09:30:00Z
 **Estado**: ✅ Implementación Fase 1 completada
+````

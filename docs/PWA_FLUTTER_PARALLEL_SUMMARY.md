@@ -124,6 +124,7 @@ feature/flutter-auth (Team B)
 feature/backend-devices (Team C)
 
 #
+
 1. API_CONTRACT.md aprobado por todos
 2. Tests en verde
 3. No rompe contratos previos

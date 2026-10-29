@@ -13,33 +13,33 @@ name = "rust_sidecar_core"
 path = "src/lib.rs"
 
 [dependencies]
-# Async runtime - from workspace
-tokio.workspace = true
-async-trait.workspace = true
+# Async runtime
+tokio = { version = "1.40", features = ["full"] }
+async-trait = "0.1"
 
 # Web framework
 actix = "0.13"
-actix-web.workspace = true
-actix-cors.workspace = true
+actix-web = "4.9"
+actix-cors = "0.6"
 actix-web-actors = "4.3"
-actix-ws.workspace = true
-futures-util.workspace = true
+actix-ws = "0.3"
+futures-util = "0.3"
 actix-governor = "0.6"
 
-# Database (Postgres) - from workspace
-sqlx.workspace = true
+# Database (Postgres)
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono"] }
 
-# Logging & Tracing - from workspace
-tracing.workspace = true
-tracing-subscriber.workspace = true
+# Logging & Tracing
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 tracing-appender = "0.2"
 
-# Error handling - from workspace
-anyhow.workspace = true
-thiserror.workspace = true
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
 
-# UUID generation - from workspace
-uuid.workspace = true
+# UUID generation
+uuid = { version = "1.6", features = ["v4", "serde"] }
 walkdir = "2.4"
 
 # Random number generation
@@ -54,8 +54,8 @@ dotenv = "0.15"
 # Validation
 validator = { version = "0.16", features = ["derive"] }
 
-# Concurrent data structures - from workspace
-dashmap.workspace = true
+# Concurrent data structures
+dashmap = "5.5"
 
 # Cryptography (for E2E encryption)
 ring = "0.17"
@@ -67,21 +67,21 @@ ed25519-dalek = { version = "2.1", features = ["rand_core"] }
 aes-gcm = "0.10"
 rand_core = "0.6"
 
-# HTTP client for service bridge - from workspace
-reqwest.workspace = true
+# HTTP client for service bridge
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 
-# Serialization - from workspace
-serde.workspace = true
-serde_json.workspace = true
-chrono.workspace = true
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.8"
 
 # JWT validation
 jsonwebtoken = "9"
 zeroize = { version = "1.7", features = ["derive"] }
 
-# LRU cache for bounded memory in CO2 tracker - from workspace
-lru.workspace = true
+# LRU cache for bounded memory in CO2 tracker
+lru = "0.12"
 
 # Hash functions
 md5 = "0.7"
@@ -91,14 +91,8 @@ sysinfo = "0.30"
 hostname = "0.4"
 dirs = "5.0"
 
-# Force compatible hashbrown version for Rust 1.75
+# Force compatible hashbrown version
 hashbrown = "0.15"
-
-# Shared modules (for SPARK, DIANA, GUARDIAN, etc.)
-rust-shared-modules = { path = "../rust-shared-modules" }
-
-# SWARM_HARNESS for agent gatekeeping
-swarm-harness = { path = "crates/swarm-harness" }
 
 [dev-dependencies]
 # Testing

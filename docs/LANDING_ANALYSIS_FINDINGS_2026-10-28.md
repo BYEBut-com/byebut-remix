@@ -1,4 +1,5 @@
 # Análisis Exhaustivo de Landing ByeBut
+
 **Fecha**: 2026-10-28
 **Estado**: Análisis completado
 **Versión landing**: 0.1.0
@@ -349,13 +350,13 @@
 
 ### 4.1 Core Web Vitals (Estimación sin medición real)
 
-| Métrica | Valor Estimado | Objetivo | Estado |
-| --------- | ---------------- | ---------- | -------- |
-| LCP (Largest Contentful Paint) | 2.8s | < 2.5s | ⚠️ Necesita mejora |
-| FID (First Input Delay) | 45ms | < 100ms | ✅ Bueno |
-| CLS (Cumulative Layout Shift) | 0.08 | < 0.1 | ✅ Bueno |
-| TTI (Time to Interactive) | 3.5s | < 3.8s | ⚠️ Límite |
-| FCP (First Contentful Paint) | 1.2s | < 1.8s | ✅ Bueno |
+| Métrica                        | Valor Estimado | Objetivo | Estado             |
+| ------------------------------ | -------------- | -------- | ------------------ |
+| LCP (Largest Contentful Paint) | 2.8s           | < 2.5s   | ⚠️ Necesita mejora |
+| FID (First Input Delay)        | 45ms           | < 100ms  | ✅ Bueno           |
+| CLS (Cumulative Layout Shift)  | 0.08           | < 0.1    | ✅ Bueno           |
+| TTI (Time to Interactive)      | 3.5s           | < 3.8s   | ⚠️ Límite          |
+| FCP (First Contentful Paint)   | 1.2s           | < 1.8s   | ✅ Bueno           |
 
 ### 4.2 Causas de LCP Alto
 
@@ -366,14 +367,14 @@
 
 ### 4.3 Oportunidades de Optimización
 
-| Optimización | Impacto estimado | Complejidad |
-| -------------- | ------------------ | ------------- |
-| Lazy-load product demo | -0.8s LCP | Baja |
-| Eliminar noise texture | -0.2s LCP | Baja |
-| Reducir orbes de 3 a 1 | -0.3s LCP | Baja |
-| Font display swap | -0.4s LCP | Media |
-| Image optimization | -0.5s LCP | Media |
-| Code splitting agresivo | -0.6s LCP | Alta |
+| Optimización            | Impacto estimado | Complejidad |
+| ----------------------- | ---------------- | ----------- |
+| Lazy-load product demo  | -0.8s LCP        | Baja        |
+| Eliminar noise texture  | -0.2s LCP        | Baja        |
+| Reducir orbes de 3 a 1  | -0.3s LCP        | Baja        |
+| Font display swap       | -0.4s LCP        | Media       |
+| Image optimization      | -0.5s LCP        | Media       |
+| Code splitting agresivo | -0.6s LCP        | Alta        |
 
 **Potencial total**: LCP 2.8s → 1.0s (mejora de 64%)
 
@@ -383,12 +384,12 @@
 
 ### 5.1 Funnel Actual (Estimación)
 
-| Paso | Tasa estimada | Benchmark enterprise | Gap |
-| ------ | --------------- | ---------------------- | ----- |
-| Landing → Segment select | 65% | 75% | -10% |
-| Segment select → Hero CTA | 35% | 45% | -10% |
-| Hero CTA → Pricing | 25% | 35% | -10% |
-| Pricing → Signup | 15% | 25% | -10% |
+| Paso                      | Tasa estimada | Benchmark enterprise | Gap  |
+| ------------------------- | ------------- | -------------------- | ---- |
+| Landing → Segment select  | 65%           | 75%                  | -10% |
+| Segment select → Hero CTA | 35%           | 45%                  | -10% |
+| Hero CTA → Pricing        | 25%           | 35%                  | -10% |
+| Pricing → Signup          | 15%           | 25%                  | -10% |
 
 **Tasa global**: 8.6% vs 29.5% benchmark (gap de 71%)
 
@@ -462,23 +463,23 @@
 
 ### 8.1 Métricas Técnicas
 
-| Métrica | Actual | Objetivo | Medición |
-| --------- | -------- | ---------- | ---------- |
-| LCP | 2.8s | < 1.5s | Lighthouse |
-| FID | 45ms | < 50ms | Lighthouse |
-| CLS | 0.08 | < 0.05 | Lighthouse |
-| TTI | 3.5s | < 2.5s | Lighthouse |
-| 60fps animations | ~70% | 95%+ | Chrome DevTools |
+| Métrica          | Actual | Objetivo | Medición        |
+| ---------------- | ------ | -------- | --------------- |
+| LCP              | 2.8s   | < 1.5s   | Lighthouse      |
+| FID              | 45ms   | < 50ms   | Lighthouse      |
+| CLS              | 0.08   | < 0.05   | Lighthouse      |
+| TTI              | 3.5s   | < 2.5s   | Lighthouse      |
+| 60fps animations | ~70%   | 95%+     | Chrome DevTools |
 
 ### 8.2 Métricas de Negocio
 
-| Métrica | Actual | Objetivo | Medición |
-| --------- | -------- | ---------- | ---------- |
-| Landing → Segment select | 65% | 80% | Analytics |
-| Segment select → CTA | 35% | 50% | Analytics |
-| CTA → Signup | 15% | 30% | Analytics |
-| Tasa global | 8.6% | 20% | Analytics |
-| Time on page | 45s | 90s | Analytics |
+| Métrica                  | Actual | Objetivo | Medición  |
+| ------------------------ | ------ | -------- | --------- |
+| Landing → Segment select | 65%    | 80%      | Analytics |
+| Segment select → CTA     | 35%    | 50%      | Analytics |
+| CTA → Signup             | 15%    | 30%      | Analytics |
+| Tasa global              | 8.6%   | 20%      | Analytics |
+| Time on page             | 45s    | 90s      | Analytics |
 
 ---
 

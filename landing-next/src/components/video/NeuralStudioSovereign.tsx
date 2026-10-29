@@ -20,9 +20,7 @@ import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 import { SovereignTimelineAndMotionBrush } from './SovereignTimelineAndMotionBrush';
 
 // Fase 2: Timeline + Motion Brush (lazy para no afectar bundle inicial)
-const TimelineTab = lazy(() =>
-  import('@/components/ide/NeuralMediaStudioPanel/TimelineTab')
-);
+const TimelineTab = lazy(() => import('@/components/ide/NeuralMediaStudioPanel/TimelineTab'));
 
 interface GenerationResult {
   id: string;
@@ -68,7 +66,8 @@ export default function NeuralStudioSovereign() {
     setIsGenerating(true);
     setError(null);
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
-    const endpoint = activeTab === 'image' ? '/api/v1/media/generate-image' : '/api/v1/media/generate-video';
+    const endpoint =
+      activeTab === 'image' ? '/api/v1/media/generate-image' : '/api/v1/media/generate-video';
 
     try {
       const payload =
@@ -242,7 +241,9 @@ export default function NeuralStudioSovereign() {
       {/* ── Studio Canvas & Controls ──────────────────────────── */}
       {activeTab === 'adaptive' ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-5 border border-amber-500/30`}>
+          <div
+            className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-5 border border-amber-500/30`}
+          >
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold text-white flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-400" />
@@ -254,7 +255,9 @@ export default function NeuralStudioSovereign() {
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-300 block mb-2">Prompt Adaptativo</label>
+              <label className="text-xs font-medium text-slate-300 block mb-2">
+                Prompt Adaptativo
+              </label>
               <textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
@@ -282,7 +285,8 @@ export default function NeuralStudioSovereign() {
                 <span>0.8+ (1080p Cine)</span>
               </div>
               <p className="text-[11px] text-slate-500 mt-2">
-                El puntaje lo proporciona esta interfaz; todavía no está conectado al Prediction Engine.
+                El puntaje lo proporciona esta interfaz; todavía no está conectado al Prediction
+                Engine.
               </p>
             </div>
 
@@ -300,7 +304,9 @@ export default function NeuralStudioSovereign() {
             )}
           </div>
 
-          <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-4 border border-slate-800`}>
+          <div
+            className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-4 border border-slate-800`}
+          >
             <span className="text-sm font-bold text-white block">Pipeline y Estado de Render</span>
             {adaptiveJob ? (
               <div className="space-y-3 font-mono text-xs">
@@ -310,7 +316,9 @@ export default function NeuralStudioSovereign() {
                 </div>
                 <div className="p-3 bg-slate-900 rounded-xl">
                   <span className="text-slate-500 block mb-1">RESOLUCIÓN ADAPTADA:</span>
-                  <span className="text-emerald-400 font-bold">{adaptiveJob.adapted_config.resolution}</span>
+                  <span className="text-emerald-400 font-bold">
+                    {adaptiveJob.adapted_config.resolution}
+                  </span>
                 </div>
                 <div className="p-3 bg-slate-900 rounded-xl">
                   <span className="text-slate-500 block mb-1">CALIDAD / FPS:</span>
@@ -361,135 +369,143 @@ export default function NeuralStudioSovereign() {
           </Suspense>
         </div>
       ) : (
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Panel de Controles */}
-        <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-5`}>
-          <div className="flex items-center gap-2 text-white font-bold text-sm">
-            <Sliders className="w-4 h-4 text-cyan-400" />
-            Parámetros del Director
-          </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Panel de Controles */}
+          <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-5`}>
+            <div className="flex items-center gap-2 text-white font-bold text-sm">
+              <Sliders className="w-4 h-4 text-cyan-400" />
+              Parámetros del Director
+            </div>
 
-          <div>
-            <label className="text-xs font-medium text-slate-300 block mb-2">Prompt de Escena</label>
-            <textarea
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              rows={3}
-              className="w-full p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none resize-none"
-              placeholder="Describe el concepto visual..."
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-slate-300 block mb-2">Estilo Determinado</label>
-            <select
-              value={style}
-              onChange={(e) => setStyle(e.target.value)}
-              className="w-full p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none"
-            >
-              <option value="cyberpunk">Cyberpunk (Neón / Dark Violet)</option>
-              <option value="cinematic">Cinematic (Blue Hour / Amber)</option>
-              <option value="cosmic">Cosmic (Nebulosa / Partículas)</option>
-              <option value="nature">Nature (Verde Bosque / ESG)</option>
-              <option value="minimal">Minimal (Monocromo / Geometría SDF)</option>
-            </select>
-          </div>
-
-          {activeTab === 'image' && (
             <div>
-              <label className="text-xs font-medium text-slate-300 block mb-2">Resolución</label>
+              <label className="text-xs font-medium text-slate-300 block mb-2">
+                Prompt de Escena
+              </label>
+              <textarea
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                rows={3}
+                className="w-full p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none resize-none"
+                placeholder="Describe el concepto visual..."
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-slate-300 block mb-2">
+                Estilo Determinado
+              </label>
               <select
-                value={size}
-                onChange={(e) => setSize(e.target.value)}
+                value={style}
+                onChange={(e) => setStyle(e.target.value)}
                 className="w-full p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none"
               >
-                <option value="256x256">256x256 (Ultra Rápido - 12ms)</option>
-                <option value="512x512">512x512 (Estándar - 35ms)</option>
-                <option value="1024x1024">1024x1024 (HD - 120ms)</option>
+                <option value="cyberpunk">Cyberpunk (Neón / Dark Violet)</option>
+                <option value="cinematic">Cinematic (Blue Hour / Amber)</option>
+                <option value="cosmic">Cosmic (Nebulosa / Partículas)</option>
+                <option value="nature">Nature (Verde Bosque / ESG)</option>
+                <option value="minimal">Minimal (Monocromo / Geometría SDF)</option>
               </select>
             </div>
-          )}
 
-          <button
-            onClick={handleGenerate}
-            disabled={isGenerating}
-            className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/30 transition-all disabled:opacity-50"
-          >
-            {isGenerating ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin" />
-                Sintetizando en Rust...
-              </>
-            ) : (
-              <>
-                <Wand2 className="w-4 h-4" />
-                Renderizar Soberano
-              </>
+            {activeTab === 'image' && (
+              <div>
+                <label className="text-xs font-medium text-slate-300 block mb-2">Resolución</label>
+                <select
+                  value={size}
+                  onChange={(e) => setSize(e.target.value)}
+                  className="w-full p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none"
+                >
+                  <option value="256x256">256x256 (Ultra Rápido - 12ms)</option>
+                  <option value="512x512">512x512 (Estándar - 35ms)</option>
+                  <option value="1024x1024">1024x1024 (HD - 120ms)</option>
+                </select>
+              </div>
             )}
-          </button>
 
-          {error && (
-            <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-900/50 text-rose-400 text-xs">
-              {error}
-            </div>
-          )}
-        </div>
-
-        {/* Viewport Principal */}
-        <div className={`lg:col-span-2 p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} flex flex-col justify-between`}>
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-semibold text-slate-300">Viewport de Renderizado</span>
-              {currentResult && (
-                <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                  {currentResult.execution_time_ms} ms
-                </span>
-              )}
-            </div>
-
-            <div className="w-full aspect-square max-h-[460px] bg-slate-950/80 rounded-2xl border border-slate-800/80 flex items-center justify-center overflow-hidden relative">
-              {currentResult?.image_base64 ? (
-                <img
-                  src={currentResult.image_base64}
-                  alt={currentResult.prompt}
-                  className="w-full h-full object-contain"
-                />
-              ) : currentResult?.video_base64 ? (
-                <video
-                  src={currentResult.video_base64}
-                  controls
-                  autoPlay
-                  loop
-                  className="w-full h-full object-contain"
-                />
+            <button
+              onClick={handleGenerate}
+              disabled={isGenerating}
+              className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/30 transition-all disabled:opacity-50"
+            >
+              {isGenerating ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  Sintetizando en Rust...
+                </>
               ) : (
-                <div className="text-center p-8 text-slate-500">
-                  <Play className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                  <p className="text-xs">
-                    El renderizado nativo aparecerá aquí instantáneamente al presionar Renderizar.
-                  </p>
-                </div>
+                <>
+                  <Wand2 className="w-4 h-4" />
+                  Renderizar Soberano
+                </>
               )}
-            </div>
+            </button>
+
+            {error && (
+              <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-900/50 text-rose-400 text-xs">
+                {error}
+              </div>
+            )}
           </div>
 
-          {currentResult && (
-            <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-800/60">
-              <div className="text-xs text-slate-400 truncate max-w-md font-mono">
-                ID: {currentResult.id}
+          {/* Viewport Principal */}
+          <div
+            className={`lg:col-span-2 p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} flex flex-col justify-between`}
+          >
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-xs font-semibold text-slate-300">
+                  Viewport de Renderizado
+                </span>
+                {currentResult && (
+                  <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                    {currentResult.execution_time_ms} ms
+                  </span>
+                )}
               </div>
-              <a
-                href={currentResult.image_base64 || currentResult.video_base64}
-                download={`byebut_sovereign_${currentResult.id}.${activeTab === 'image' ? 'png' : 'mp4'}`}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Descargar
-              </a>
+
+              <div className="w-full aspect-square max-h-[460px] bg-slate-950/80 rounded-2xl border border-slate-800/80 flex items-center justify-center overflow-hidden relative">
+                {currentResult?.image_base64 ? (
+                  <img
+                    src={currentResult.image_base64}
+                    alt={currentResult.prompt}
+                    className="w-full h-full object-contain"
+                  />
+                ) : currentResult?.video_base64 ? (
+                  <video
+                    src={currentResult.video_base64}
+                    controls
+                    autoPlay
+                    loop
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <div className="text-center p-8 text-slate-500">
+                    <Play className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                    <p className="text-xs">
+                      El renderizado nativo aparecerá aquí instantáneamente al presionar Renderizar.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
-          )}
+
+            {currentResult && (
+              <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-800/60">
+                <div className="text-xs text-slate-400 truncate max-w-md font-mono">
+                  ID: {currentResult.id}
+                </div>
+                <a
+                  href={currentResult.image_base64 || currentResult.video_base64}
+                  download={`byebut_sovereign_${currentResult.id}.${activeTab === 'image' ? 'png' : 'mp4'}`}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Descargar
+                </a>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
       )}
 
       {/* ── Timeline Multi-Track & Motion Brush (Fase 2 Soberana) ── */}

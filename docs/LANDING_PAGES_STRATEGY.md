@@ -80,7 +80,7 @@ ByeBut Remix has **two landing page implementations**:
 
 ### landing-next Components (Active)
 
-```src/app/page.tsx (main container)
+````src/app/page.tsx (main container)
 ├── Header - Navigation with mobile menu
 ├── Hero - Hero with DashboardMockup + family SVG
 ├── Problem - Problem statement with 4 pain points
@@ -206,3 +206,4 @@ npm run preview
 Contact: @dev-team
 Date: August 2026
 Approved: Architecture Review Board
+````

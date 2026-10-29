@@ -15,7 +15,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 let currentSubscriptionLookup: {
-  data: { external_reference?: string | null; payment_provider?: string | null; status?: string } | null;
+  data: {
+    external_reference?: string | null;
+    payment_provider?: string | null;
+    status?: string;
+  } | null;
   error: null;
 };
 
@@ -97,11 +101,7 @@ describe('Stripe subscription authorization', () => {
     expect(response.status).toBe(200);
     expect(query.eq).toHaveBeenNthCalledWith(1, 'external_reference', 'BB-STRIPE-example');
     expect(query.eq).toHaveBeenNthCalledWith(2, 'payment_provider', 'stripe');
-    expect(query.eq).toHaveBeenNthCalledWith(
-      3,
-      'user_id',
-      '00000000-0000-4000-8000-000000000001'
-    );
+    expect(query.eq).toHaveBeenNthCalledWith(3, 'user_id', '00000000-0000-4000-8000-000000000001');
   });
 
   it('creates checkout using only the authenticated account identity', async () => {
@@ -198,7 +198,9 @@ describe('Stripe subscription authorization', () => {
   });
 
   it('uses the authenticated email for customer portal sessions', async () => {
-    mocks.createCustomerPortalSession.mockResolvedValue({ url: 'https://billing.stripe.com/example' });
+    mocks.createCustomerPortalSession.mockResolvedValue({
+      url: 'https://billing.stripe.com/example',
+    });
 
     const app = express();
     app.use(express.json());

@@ -79,7 +79,7 @@
 
 Agregadas en `configure_predictions`:
 
-```rust
+````rust
 // Landing Page Prediction Endpoints
 .route("/api/v1/predictions/landing/recommendations", web::post().to(landing_recommendations_handler))
 .route("/api/v1/predictions/landing/personalize", web::post().to(landing_personalize_handler))
@@ -282,3 +282,4 @@ cargo check
 **Tiempo total de implementación**: ~1 hora
 **Líneas de código agregadas**: ~600 líneas
 **Endpoints nuevos**: 6 endpoints
+````

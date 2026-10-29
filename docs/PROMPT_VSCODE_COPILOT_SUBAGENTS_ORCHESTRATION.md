@@ -218,7 +218,7 @@ El `DocumentWriterAgent` existente conserva su whitelist explícita para las tar
 
 ### Compilar Rust Sidecar
 
-```bash
+````bash
 cd rust-sidecar
 cargo check --bin byebut-sidecar
 
@@ -272,3 +272,4 @@ Como orquestador, tu rol es:
 7. **Reportar** resultados y métricas
 
 NO subestimes la velocidad de implementación del desarrollador. Ejecuta eficientemente.
+````

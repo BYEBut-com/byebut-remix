@@ -385,7 +385,7 @@ function SignupContent() {
                     </div>
                     <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
                       <div
-                        className={`h-full ${passwordValidation?.strength ? (                        passwordValidation.strength >= 75 ? 'bg-emerald-500' : passwordValidation.strength >= 50 ? 'bg-amber-500' : 'bg-rose-500') : strength.color} transition-all duration-300`}
+                        className={`h-full ${passwordValidation?.strength ? (passwordValidation.strength >= 75 ? 'bg-emerald-500' : passwordValidation.strength >= 50 ? 'bg-amber-500' : 'bg-rose-500') : strength.color} transition-all duration-300`}
                         style={{ width: `${passwordValidation?.strength || strength.score}%` }}
                       />
                     </div>
@@ -447,11 +447,21 @@ function SignupContent() {
                 />
                 <label htmlFor="agreeToTerms" className="text-xs text-slate-400 leading-tight">
                   Acepto los{' '}
-                  <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-emerald-300 hover:text-teal-300 hover:underline">
+                  <Link
+                    href="/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-300 hover:text-teal-300 hover:underline"
+                  >
                     términos de servicio
                   </Link>{' '}
                   y la{' '}
-                  <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-emerald-300 hover:text-teal-300 hover:underline">
+                  <Link
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-300 hover:text-teal-300 hover:underline"
+                  >
                     política de privacidad (COPPA/GDPR)
                   </Link>
                   . Entiendo que la modalidad local mantiene la telemetría detallada de menores en

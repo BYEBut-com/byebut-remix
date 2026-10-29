@@ -1,4 +1,5 @@
 # Vercel + Render Hybrid Deployment Guide
+
 **ByeBut Ecosystem - Free Tier Deployment**
 
 **Costo**: $0/mes
@@ -9,7 +10,7 @@
 
 ## 📋 Arquitectura
 
-```┌─────────────────────────────────────────────────────────┐
+````┌─────────────────────────────────────────────────────────┐
 │                    ByeBut Ecosystem                      │
 │                                                          │
 │  ┌──────────────────────────────────────────────────┐  │
@@ -104,7 +105,7 @@
    SUPABASE_URL=[https://bcnlkieshcjseyyqnrwx.supabase.co](https://bcnlkieshcjseyyqnrwx.supabase.co)
    SUPABASE_SERVICE_ROLE_KEY=<from .env>
    DEVICE_JWT_SECRET=<generate random 32+ chars>
-   ```
+````
 
 1. Plan: Free
 2. Create Web Service
@@ -117,13 +118,14 @@
 3. Root Directory: /rust-sidecar
 4. Docker Context: /rust-sidecar
 5. Environment Variables:
-   ```   RUST_SIDECAR_PORT=8080
+
+   ```RUST_SIDECAR_PORT=8080
    DATABASE_URL=<PostgreSQL Internal URL>
    ```
 
-1. Plan: Free
-2. Create Web Service
-3. **Copiar Service URL** (ej: [https://byebut-rust-sidecar.onrender.com](https://byebut-rust-sidecar.onrender.com))
+6. Plan: Free
+7. Create Web Service
+8. **Copiar Service URL** (ej: [https://byebut-rust-sidecar.onrender.com](https://byebut-rust-sidecar.onrender.com))
 
 ---
 
@@ -136,7 +138,8 @@
 3. Root Directory: /landing-next
 4. Framework Preset: Next.js
 5. Environment Variables:
-   ```   NODE_ENV=production
+
+   ```NODE_ENV=production
    NEXT_PUBLIC_API_URL=[https://byebut-backend.onrender.com](https://byebut-backend.onrender.com)
    NEXT_PUBLIC_RUST_SIDECAR_URL=[https://byebut-rust-sidecar.onrender.com](https://byebut-rust-sidecar.onrender.com)
    NEXT_PUBLIC_SUPABASE_URL=[https://bcnlkieshcjseyyqnrwx.supabase.co](https://bcnlkieshcjseyyqnrwx.supabase.co)
@@ -144,8 +147,8 @@
    NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
    ```
 
-1. Deploy
-2. **Copiar Deployment URL** (ej: [https://byebut-landing.vercel.app](https://byebut-landing.vercel.app))
+6. Deploy
+7. **Copiar Deployment URL** (ej: [https://byebut-landing.vercel.app](https://byebut-landing.vercel.app))
 
 ---
 
@@ -153,7 +156,7 @@
 
 #### 4.1 Health Checks
 
-```bash
+````bash
 # Test backend
 
 curl [https://byebut-backend.onrender.com/health](https://byebut-backend.onrender.com/health)
@@ -290,3 +293,4 @@ curl [https://byebut-landing.vercel.app](https://byebut-landing.vercel.app)
 **Fecha inicio**: _____
 **Fecha fin**: _____
 **Notas**: _____________________________
+````

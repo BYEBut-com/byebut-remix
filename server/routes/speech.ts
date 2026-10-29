@@ -19,9 +19,7 @@ import {
 } from '../services/rustBridge.js';
 
 const router = Router();
-const rustBridge = new RustSidecarBridge(
-  process.env.RUST_SIDECAR_URL || 'http://localhost:8080'
-);
+const rustBridge = new RustSidecarBridge(process.env.RUST_SIDECAR_URL || 'http://localhost:8080');
 
 // ============================================================================
 // ZOD SCHEMAS

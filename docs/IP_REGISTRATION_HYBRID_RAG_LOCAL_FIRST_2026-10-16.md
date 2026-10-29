@@ -135,7 +135,7 @@
 
 ### Key Data Structures
 
-```rust
+````rust
 pub struct HybridRAG {
     pub local_kb: LocalKnowledgeBase,
     pub cloud_kb: CloudKnowledgeBase,
@@ -298,3 +298,4 @@ This document contains proprietary and confidential information of ByeBut Founda
 **Document ID**: IP-HYBRID-RAG-LOCAL-FIRST-2026-10-16
 **Version**: 1.0
 **Classification**: CONFIDENTIAL
+````

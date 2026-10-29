@@ -389,7 +389,10 @@ export default async function DashboardPage() {
           <p className="text-slate-600">Bienvenido a tu dashboard de bienestar digital</p>
         </div>
         <div className="flex gap-2">
-          <button className="px-4 py-2 text-white rounded-lg text-sm font-medium hover:opacity-90 transition-colors" style={{ backgroundColor: COLORS.primary }}>
+          <button
+            className="px-4 py-2 text-white rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
+            style={{ backgroundColor: COLORS.primary }}
+          >
             Add Widget
           </button>
           <button className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-slate-900 hover:bg-gray-50 transition-colors">

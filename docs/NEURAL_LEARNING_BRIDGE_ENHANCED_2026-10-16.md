@@ -34,7 +34,7 @@ El Neural Learning Bridge ahora está conectado con el Cohesion Layer para apren
    - `confidence`: Confianza de la respuesta
    - `metrics`: latency_ms, modality_score
    - `tags`: ["neural_learning", "bridge"]
-1. Evento se envía a `CohesionBridge.submit_learning_event()`
+4. Evento se envía a `CohesionBridge.submit_learning_event()`
 
 ### CohesionBridge → KnowledgeGraph
 
@@ -91,7 +91,7 @@ El Neural Learning Bridge ahora está conectado con el Cohesion Layer para apren
 
 ## Flujo de Aprendizaje Multi-Agente
 
-```Usuario/Agente
+````Usuario/Agente
     ↓
 NeuralLearningBridge.learn()
     ↓
@@ -276,3 +276,4 @@ El Neural Learning Bridge Enhanced conecta el aprendizaje neural con el Cohesion
 
 **Estado**: ✅ IMPLEMENTADO Y VERIFICADO
 **Próximo paso**: Verificar con cargo check y tests
+````

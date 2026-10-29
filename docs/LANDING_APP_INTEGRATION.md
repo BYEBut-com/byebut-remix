@@ -65,7 +65,7 @@ ByeBut tiene una arquitectura híbrida con dos frontend separados que trabajan j
 
 ### 1. Landing → Auth → Dashboard
 
-```Usuario visita landing-next (port 3002)
+````Usuario visita landing-next (port 3002)
     ↓
 Click en "Empezar gratis"
     ↓
@@ -305,3 +305,4 @@ vercel --prod server/
 ## Actualizado
 
 August 8, 2026
+````

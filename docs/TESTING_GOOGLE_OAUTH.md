@@ -9,11 +9,12 @@ Guía completa para probar el flujo de registro e ingreso con Google.
 1. Proyecto Supabase activo con Google OAuth configurado
 2. Client ID y Client Secret de Google Cloud Console
 3. Variables de entorno configuradas:
-   ```   VITE_SUPABASE_URL
+
+   ```VITE_SUPABASE_URL
    VITE_SUPABASE_PUBLISHABLE_KEY
    ```
 
-1. Servidor de desarrollo corriendo: `npm run dev`
+4. Servidor de desarrollo corriendo: `npm run dev`
 
 ## ✅ Checklist de Pruebas
 
@@ -28,7 +29,7 @@ Guía completa para probar el flujo de registro e ingreso con Google.
 
 #### Paso 1: Abrir Modal de Autenticación
 
-```text
+````text
 1. Abre [http://localhost:3000](http://localhost:3000)
 2. Haz clic en "Iniciar sesión" o "Crear cuenta"
 3. Verifica que apareça el modal de autenticación
@@ -329,3 +330,4 @@ Si encuentras problemas:
 5. Comportamiento esperado vs real
 
 Abre un issue en el repositorio con esta información.
+````

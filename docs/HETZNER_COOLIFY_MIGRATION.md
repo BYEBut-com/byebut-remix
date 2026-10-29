@@ -50,7 +50,7 @@
 
 ### Servicios en un solo VPS
 
-```text
+````text
 ┌─────────────────────────────────────────────────────────┐
 │  Hetzner CPX22 (2 vCPU, 4 GB RAM, 80 GB NVMe)          │
 │                                                          │
@@ -616,3 +616,4 @@ dig api.byebut.com
 ---
 
 **Preguntas o dudas?** Revisa `.harness/steering/railway-integration.md` para comparación con Railway, o abre issue en GitHub.
+````

@@ -12,6 +12,7 @@
 Las **ediciones** son versiones del lenguaje Rust que introducen cambios **semánticamente incompatibles** pero permiten coexistencia en el mismo proyecto. No son versiones de compilador, sino "eras" del lenguaje con garantías estables.
 
 ###
+
 | Edición       | Lanzamiento | Características clave                               | Estado                   |
 | ------------- | ----------- | --------------------------------------------------- | ------------------------ |
 | **Rust 2015** | 2015        | Base original                                       | Legacy, no recomendado   |
@@ -24,6 +25,7 @@ Las **ediciones** son versiones del lenguaje Rust que introducen cambios **semá
 ## 2. ESTADO ACTUAL: RUST 2021 ✅
 
 ###
+
 #### 2.1 **Prelude Ampliado (2021)**
 
 \\\
@@ -269,6 +271,7 @@ cargo build --release # 2-3 min (vs 8-10 min)
 rustup update
 
 #
+
 [build]
 rustflags = ["-C", "link-arg=-fuse-ld=mold"] # Linux only
 \\\

@@ -24,7 +24,7 @@ Implementadas en todos los landings (Familia, Empresas, Escuelas) siguiendo patr
 - **Dónde**: Todos los botones primarios (CTA, "Probar Gratis", etc.)
 - **Código**:
 
-```css
+````css
 @keyframes shimmer {
   0% {
     transform: translateX(-100%);
@@ -398,3 +398,4 @@ Las micro-interacciones en ByeBut **no son decoración**, son **comunicación cl
 - ✨ "¡Lo hiciste!"
 
 Cada animación, cada feedback, está diseñado para **reducir fricción** y **aumentar confianza** en el usuario.
+````

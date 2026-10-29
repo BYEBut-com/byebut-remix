@@ -114,9 +114,9 @@ export default function CommunicationsPolicyPage() {
                 explícito
               </li>
               <li>
-                <strong>Uruguay:</strong> La habilitación de comunicaciones comerciales queda
-                sujeta a verificar la normativa local aplicable; no se afirma cumplimiento hasta
-                completar esa revisión.
+                <strong>Uruguay:</strong> La habilitación de comunicaciones comerciales queda sujeta
+                a verificar la normativa local aplicable; no se afirma cumplimiento hasta completar
+                esa revisión.
               </li>
             </ul>
 

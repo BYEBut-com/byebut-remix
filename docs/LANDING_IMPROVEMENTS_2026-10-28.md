@@ -17,19 +17,19 @@ Se realizó un análisis completo end-to-end de la landing principal de ByeBut y
 
 ### 1.1 Componentes Analizados
 
-| Componente | Archivo | Estado | Observaciones |
-| ----------- | --------- | -------- | --------------- |
-| Landing Page Client | `landing-next/src/app/LandingPageClient.tsx` | ✅ Mejorado | Manejo de estados optimizado |
-| Hero Innovation | `landing-next/src/components/sections/HeroInnovation.tsx` | ✅ Mejorado | Performance + fallbacks |
-| Benefits Premium | `landing-next/src/components/sections/BenefitsPremium.tsx` | ✅ Extendido | Ahora cubre 12 segmentos |
-| Innovation Motors Showcase | `landing-next/src/components/sections/InnovationMotorsShowcase.tsx` | ✅ OK | Ya tenía excelente diseño |
-| Impact Counter | `landing-next/src/components/sections/ImpactCounter.tsx` | ✅ Mejorado | Fallback elegante |
-| Social Proof Real | `landing-next/src/components/sections/SocialProofReal.tsx` | ✅ Mejorado | Métricas dinámicas |
-| Smart Quiz | `landing-next/src/components/sections/SmartQuiz.tsx` | ✅ Mejorado | Integración predictor |
-| Pricing Real | `landing-next/src/components/sections/PricingReal.tsx` | ✅ OK | Ya cubre todos los segmentos |
-| useLandingMetrics | `landing-next/src/hooks/useLandingMetrics.ts` | ✅ OK | Funciona correctamente |
-| useInnovationPredictor | `landing-next/src/hooks/useInnovationPredictor.ts` | ✅ OK | Funciona correctamente |
-| useLandingPredictor | `landing-next/src/hooks/useLandingPredictor.ts` | ✅ Mejorado | Fallbacks inteligentes |
+| Componente                 | Archivo                                                             | Estado       | Observaciones                |
+| -------------------------- | ------------------------------------------------------------------- | ------------ | ---------------------------- |
+| Landing Page Client        | `landing-next/src/app/LandingPageClient.tsx`                        | ✅ Mejorado  | Manejo de estados optimizado |
+| Hero Innovation            | `landing-next/src/components/sections/HeroInnovation.tsx`           | ✅ Mejorado  | Performance + fallbacks      |
+| Benefits Premium           | `landing-next/src/components/sections/BenefitsPremium.tsx`          | ✅ Extendido | Ahora cubre 12 segmentos     |
+| Innovation Motors Showcase | `landing-next/src/components/sections/InnovationMotorsShowcase.tsx` | ✅ OK        | Ya tenía excelente diseño    |
+| Impact Counter             | `landing-next/src/components/sections/ImpactCounter.tsx`            | ✅ Mejorado  | Fallback elegante            |
+| Social Proof Real          | `landing-next/src/components/sections/SocialProofReal.tsx`          | ✅ Mejorado  | Métricas dinámicas           |
+| Smart Quiz                 | `landing-next/src/components/sections/SmartQuiz.tsx`                | ✅ Mejorado  | Integración predictor        |
+| Pricing Real               | `landing-next/src/components/sections/PricingReal.tsx`              | ✅ OK        | Ya cubre todos los segmentos |
+| useLandingMetrics          | `landing-next/src/hooks/useLandingMetrics.ts`                       | ✅ OK        | Funciona correctamente       |
+| useInnovationPredictor     | `landing-next/src/hooks/useInnovationPredictor.ts`                  | ✅ OK        | Funciona correctamente       |
+| useLandingPredictor        | `landing-next/src/hooks/useLandingPredictor.ts`                     | ✅ Mejorado  | Fallbacks inteligentes       |
 
 ### 1.2 Problemas Identificados
 
@@ -260,13 +260,13 @@ Todos los componentes ya cumplen con WCAG AA:
 
 ### 5.1 React Optimizations
 
-| Técnica | Componentes Afectados | Impacto |
-| --------- | ---------------------- | --------- |
-| `useMemo` | HeroInnovation, SocialProofReal | ↓ Re-renders |
-| `useCallback` | HeroInnovation, SmartQuiz, LandingPageClient | ↓ Re-renders |
-| Lazy loading | EsgCalculatorSection | ↓ Initial bundle |
-| Intersection Observer | Todos los componentes | ↓ Paint work |
-| will-change CSS | HeroInnovation, InnovationMotorsShowcase | ↑ FPS |
+| Técnica               | Componentes Afectados                        | Impacto          |
+| --------------------- | -------------------------------------------- | ---------------- |
+| `useMemo`             | HeroInnovation, SocialProofReal              | ↓ Re-renders     |
+| `useCallback`         | HeroInnovation, SmartQuiz, LandingPageClient | ↓ Re-renders     |
+| Lazy loading          | EsgCalculatorSection                         | ↓ Initial bundle |
+| Intersection Observer | Todos los componentes                        | ↓ Paint work     |
+| will-change CSS       | HeroInnovation, InnovationMotorsShowcase     | ↑ FPS            |
 
 ### 5.2 Bundle Size Impact
 
@@ -296,7 +296,7 @@ Todos los componentes ya cumplen con WCAG AA:
 
 Sugerencia: Agregar tests E2E con Playwright:
 
-```typescript
+````typescript
 // landing.spec.ts
 test('landing works without sidecars', async ({ page }) => {
   await page.goto('/');
@@ -420,3 +420,4 @@ No se agregaron nuevas dependencias. Se utilizaron hooks y APIs existentes de Re
 **Documentado por**: ByeBut AI Agent
 **Revisado por**: AGENTS.md compliance
 **Aprobado para producción**: ✅
+````

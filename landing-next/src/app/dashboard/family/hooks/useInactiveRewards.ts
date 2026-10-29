@@ -41,13 +41,10 @@ export function useInactiveRewards(): UseInactiveRewardsReturn {
     try {
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
 
-      const res = await fetch(
-        `${backendUrl}/api/dashboard/inactive-rewards?period=${period}`,
-        {
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-        }
-      );
+      const res = await fetch(`${backendUrl}/api/dashboard/inactive-rewards?period=${period}`, {
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+      });
 
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}: No se pudo obtener los datos de inactive rewards`);

@@ -67,9 +67,7 @@ export function ESGMetricsCard({
         </div>
         <div className="bg-blue-50 rounded-lg p-4">
           <div className="text-sm text-blue-700 mb-1">Carbon Footprint</div>
-          <div className="text-2xl font-bold text-blue-900">
-            {data.carbonFootprint} tons CO₂
-          </div>
+          <div className="text-2xl font-bold text-blue-900">{data.carbonFootprint} tons CO₂</div>
         </div>
         <div className={`rounded-lg p-4 ${complianceColor}`}>
           <div className="text-sm mb-1 opacity-70">Compliance Status</div>

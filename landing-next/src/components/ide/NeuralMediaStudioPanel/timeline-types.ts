@@ -32,7 +32,7 @@ export interface TimelineTrack {
   id: string;
   label: string;
   kind: TrackKind;
-  color: string;        // tailwind bg class, e.g. 'bg-cyan-600'
+  color: string; // tailwind bg class, e.g. 'bg-cyan-600'
   locked: boolean;
   visible: boolean;
   clips: TrackClip[];
@@ -53,7 +53,8 @@ export interface TimelineState {
 
 // ─── Motion Brush types ──────────────────────────────────────────────────────
 
-export type MotionDirection = 'up' | 'down' | 'left' | 'right' | 'zoom-in' | 'zoom-out' | 'rotate-cw' | 'rotate-ccw';
+export type MotionDirection =
+  'up' | 'down' | 'left' | 'right' | 'zoom-in' | 'zoom-out' | 'rotate-cw' | 'rotate-ccw';
 
 export interface MotionRegion {
   /** Unique region id */

@@ -98,8 +98,7 @@ export default function CrossSectorNavigation({
   maxSectors = 4,
 }: CrossSectorNavigationProps) {
   // COHESIÓN: Filtra usando los tipos estándar de lib/segments.ts
-  const otherSectors = ALL_SEGMENTS
-    .filter((segment) => segment !== currentSegment)
+  const otherSectors = ALL_SEGMENTS.filter((segment) => segment !== currentSegment)
     .slice(0, maxSectors)
     .map((segment) => [segment, SECTORS[segment]] as [Segment, SectorInfo]);
 

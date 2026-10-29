@@ -294,14 +294,37 @@ interface ActivityItem {
 }
 
 const GitBranch = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <circle cx="6" cy="3" r="2" /><circle cx="18" cy="19" r="2" /><circle cx="18" cy="5" r="2" />
-    <path d="M8 3h6a2 2 0 0 1 2 2v9" /><path d="M8 3v12a2 2 0 0 0 2 2h8" />
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <circle cx="6" cy="3" r="2" />
+    <circle cx="18" cy="19" r="2" />
+    <circle cx="18" cy="5" r="2" />
+    <path d="M8 3h6a2 2 0 0 1 2 2v9" />
+    <path d="M8 3v12a2 2 0 0 0 2 2h8" />
   </svg>
 );
 
 const SettingsIcon = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
     <circle cx="12" cy="12" r="3" />
     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z" />
   </svg>
@@ -310,40 +333,40 @@ const SettingsIcon = ({ size = 16, className = '' }: { size?: number; className?
 const ACTIVITY_GROUPS: Array<{ items: ActivityItem[] }> = [
   {
     items: [
-      { panel: 'explorer',       label: 'Archivos',          icon: <Folder size={17} /> },
-      { panel: 'search',         label: 'Búsqueda',          icon: <Search size={17} /> },
-      { panel: 'git',            label: 'Control de Fuente', icon: <GitBranch size={17} /> },
+      { panel: 'explorer', label: 'Archivos', icon: <Folder size={17} /> },
+      { panel: 'search', label: 'Búsqueda', icon: <Search size={17} /> },
+      { panel: 'git', label: 'Control de Fuente', icon: <GitBranch size={17} /> },
     ],
   },
   {
     items: [
-      { panel: 'problems',       label: 'Problemas',         icon: <AlertCircle size={17} /> },
-      { panel: 'activity',       label: 'Actividad',         icon: <Activity size={17} /> },
-      { panel: 'testing',        label: 'Testing',           icon: <Shield size={17} /> },
+      { panel: 'problems', label: 'Problemas', icon: <AlertCircle size={17} /> },
+      { panel: 'activity', label: 'Actividad', icon: <Activity size={17} /> },
+      { panel: 'testing', label: 'Testing', icon: <Shield size={17} /> },
     ],
   },
   {
     items: [
-      { panel: 'predictions',    label: 'Predicciones',      icon: <Brain size={17} /> },
-      { panel: 'auto-discovery', label: 'Auto Discovery',    icon: <Sparkles size={17} /> },
-      { panel: 'technical-debt', label: 'Deuda Técnica',     icon: <Zap size={17} /> },
-      { panel: 'chat-build',     label: 'Chat Build',        icon: <FileText size={17} /> },
+      { panel: 'predictions', label: 'Predicciones', icon: <Brain size={17} /> },
+      { panel: 'auto-discovery', label: 'Auto Discovery', icon: <Sparkles size={17} /> },
+      { panel: 'technical-debt', label: 'Deuda Técnica', icon: <Zap size={17} /> },
+      { panel: 'chat-build', label: 'Chat Build', icon: <FileText size={17} /> },
     ],
   },
   {
     items: [
-      { panel: 'workflows',      label: 'Workflows',         icon: <Play size={17} /> },
-      { panel: 'metrics',        label: 'Métricas',          icon: <Activity size={17} /> },
-      { panel: 'voice-commands', label: 'Comandos de voz',   icon: <Sparkles size={17} /> },
-      { panel: 'app-generator',  label: 'App Generator',     icon: <Globe size={17} /> },
+      { panel: 'workflows', label: 'Workflows', icon: <Play size={17} /> },
+      { panel: 'metrics', label: 'Métricas', icon: <Activity size={17} /> },
+      { panel: 'voice-commands', label: 'Comandos de voz', icon: <Sparkles size={17} /> },
+      { panel: 'app-generator', label: 'App Generator', icon: <Globe size={17} /> },
     ],
   },
   {
     items: [
-      { panel: 'biological-systems',     label: 'Biológicos',   icon: <Dna size={17} /> },
-      { panel: 'multiverse',             label: 'Multiverso',   icon: <Globe size={17} /> },
-      { panel: 'knowledge-synthesizer',  label: 'Knowledge',    icon: <Book size={17} /> },
-      { panel: 'energy-lab',             label: 'Energy Lab',   icon: <Heart size={17} /> },
+      { panel: 'biological-systems', label: 'Biológicos', icon: <Dna size={17} /> },
+      { panel: 'multiverse', label: 'Multiverso', icon: <Globe size={17} /> },
+      { panel: 'knowledge-synthesizer', label: 'Knowledge', icon: <Book size={17} /> },
+      { panel: 'energy-lab', label: 'Energy Lab', icon: <Heart size={17} /> },
     ],
   },
 ];
@@ -367,8 +390,14 @@ function PanelGroup({
         className="flex w-full items-center gap-1.5 px-3 py-[5px] text-[10px] font-semibold uppercase tracking-widest text-slate-500 hover:text-slate-300 transition-colors select-none"
       >
         <svg
-          width={8} height={8} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
+          width={8}
+          height={8}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
           className={`shrink-0 transition-transform duration-150 ${open ? 'rotate-90' : ''}`}
         >
           <path d="m9 18 6-6-6-6" />
@@ -408,7 +437,11 @@ function PanelBtn({
       }`}
       style={{ padding: '5px 12px 5px 14px' }}
     >
-      <span className={`shrink-0 ${active ? 'text-blue-400' : 'text-slate-500 group-hover:text-slate-300'}`}>{icon}</span>
+      <span
+        className={`shrink-0 ${active ? 'text-blue-400' : 'text-slate-500 group-hover:text-slate-300'}`}
+      >
+        {icon}
+      </span>
       <span className="truncate leading-none">{label}</span>
     </button>
   );
@@ -482,49 +515,190 @@ export function SemanticSidebar({
   return (
     <nav aria-label="Paneles del IDE" className="py-1.5">
       <PanelGroup title="Explorador" defaultOpen={true}>
-        <PanelBtn panel="explorer"  icon={<Folder size={13} />}    label="Archivos"            active={activePanel === 'explorer'}  onSelect={onPanelSelect} />
-        <PanelBtn panel="search"    icon={<Search size={13} />}    label="Búsqueda"            active={activePanel === 'search'}    onSelect={onPanelSelect} />
-        <PanelBtn panel="git"       icon={<GitBranch size={13} />} label="Control de Fuente"   active={activePanel === 'git'}       onSelect={onPanelSelect} />
+        <PanelBtn
+          panel="explorer"
+          icon={<Folder size={13} />}
+          label="Archivos"
+          active={activePanel === 'explorer'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="search"
+          icon={<Search size={13} />}
+          label="Búsqueda"
+          active={activePanel === 'search'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="git"
+          icon={<GitBranch size={13} />}
+          label="Control de Fuente"
+          active={activePanel === 'git'}
+          onSelect={onPanelSelect}
+        />
       </PanelGroup>
 
       <PanelGroup title="Diagnósticos" defaultOpen={true}>
-        <PanelBtn panel="problems"  icon={<AlertCircle size={13} />} label="Problemas"  active={activePanel === 'problems'}  onSelect={onPanelSelect} />
-        <PanelBtn panel="activity"  icon={<Activity size={13} />}    label="Actividad"  active={activePanel === 'activity'}  onSelect={onPanelSelect} />
-        <PanelBtn panel="testing"   icon={<Shield size={13} />}      label="Testing"    active={activePanel === 'testing'}   onSelect={onPanelSelect} />
+        <PanelBtn
+          panel="problems"
+          icon={<AlertCircle size={13} />}
+          label="Problemas"
+          active={activePanel === 'problems'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="activity"
+          icon={<Activity size={13} />}
+          label="Actividad"
+          active={activePanel === 'activity'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="testing"
+          icon={<Shield size={13} />}
+          label="Testing"
+          active={activePanel === 'testing'}
+          onSelect={onPanelSelect}
+        />
       </PanelGroup>
 
       <PanelGroup title="Inteligencia" defaultOpen={true}>
-        <PanelBtn panel="predictions"    icon={<Brain size={13} />}    label="Predicciones"   active={activePanel === 'predictions'}    onSelect={onPanelSelect} />
-        <PanelBtn panel="auto-discovery" icon={<Sparkles size={13} />} label="Auto Discovery" active={activePanel === 'auto-discovery'} onSelect={onPanelSelect} />
-        <PanelBtn panel="technical-debt" icon={<Zap size={13} />}      label="Deuda Técnica"  active={activePanel === 'technical-debt'} onSelect={onPanelSelect} />
-        <PanelBtn panel="chat-build"     icon={<FileText size={13} />} label="Chat Build"     active={activePanel === 'chat-build'}     onSelect={onPanelSelect} />
+        <PanelBtn
+          panel="predictions"
+          icon={<Brain size={13} />}
+          label="Predicciones"
+          active={activePanel === 'predictions'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="auto-discovery"
+          icon={<Sparkles size={13} />}
+          label="Auto Discovery"
+          active={activePanel === 'auto-discovery'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="technical-debt"
+          icon={<Zap size={13} />}
+          label="Deuda Técnica"
+          active={activePanel === 'technical-debt'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="chat-build"
+          icon={<FileText size={13} />}
+          label="Chat Build"
+          active={activePanel === 'chat-build'}
+          onSelect={onPanelSelect}
+        />
       </PanelGroup>
 
       <PanelGroup title="Generación" defaultOpen={false}>
-        <PanelBtn panel="app-generator"       icon={<FileText size={13} />} label="App Generator"       active={activePanel === 'app-generator'}       onSelect={onPanelSelect} />
-        <PanelBtn panel="full-stack"          icon={<Globe size={13} />}    label="Full Stack"          active={activePanel === 'full-stack'}          onSelect={onPanelSelect} />
-        <PanelBtn panel="local-rust"          icon={<Zap size={13} />}      label="Local Rust"          active={activePanel === 'local-rust'}          onSelect={onPanelSelect} />
-        <PanelBtn panel="tech-radar"          icon={<Globe size={13} />}    label="Tech Radar"          active={activePanel === 'tech-radar'}          onSelect={onPanelSelect} />
-        <PanelBtn panel="continuous-learning" icon={<Brain size={13} />}    label="Aprendizaje"         active={activePanel === 'continuous-learning'} onSelect={onPanelSelect} />
+        <PanelBtn
+          panel="app-generator"
+          icon={<FileText size={13} />}
+          label="App Generator"
+          active={activePanel === 'app-generator'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="full-stack"
+          icon={<Globe size={13} />}
+          label="Full Stack"
+          active={activePanel === 'full-stack'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="local-rust"
+          icon={<Zap size={13} />}
+          label="Local Rust"
+          active={activePanel === 'local-rust'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="tech-radar"
+          icon={<Globe size={13} />}
+          label="Tech Radar"
+          active={activePanel === 'tech-radar'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="continuous-learning"
+          icon={<Brain size={13} />}
+          label="Aprendizaje"
+          active={activePanel === 'continuous-learning'}
+          onSelect={onPanelSelect}
+        />
       </PanelGroup>
 
       <PanelGroup title="Excelencia" defaultOpen={true}>
-        <PanelBtn panel="workflows"     icon={<Play size={13} />}      label="Workflows"       active={activePanel === 'workflows'}     onSelect={onPanelSelect} />
-        <PanelBtn panel="metrics"       icon={<Activity size={13} />}  label="Métricas"        active={activePanel === 'metrics'}       onSelect={onPanelSelect} />
-        <PanelBtn panel="voice-commands" icon={<Sparkles size={13} />} label="Comandos de Voz" active={activePanel === 'voice-commands'} onSelect={onPanelSelect} />
+        <PanelBtn
+          panel="workflows"
+          icon={<Play size={13} />}
+          label="Workflows"
+          active={activePanel === 'workflows'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="metrics"
+          icon={<Activity size={13} />}
+          label="Métricas"
+          active={activePanel === 'metrics'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="voice-commands"
+          icon={<Sparkles size={13} />}
+          label="Comandos de Voz"
+          active={activePanel === 'voice-commands'}
+          onSelect={onPanelSelect}
+        />
       </PanelGroup>
 
       <PanelGroup title="Lab" defaultOpen={false}>
-        <PanelBtn panel="biological-systems"    icon={<Dna size={13} />}      label="Biológicos"   active={activePanel === 'biological-systems'}    onSelect={onPanelSelect} />
-        <PanelBtn panel="multiverse"            icon={<Globe size={13} />}    label="Multiverso"   active={activePanel === 'multiverse'}            onSelect={onPanelSelect} />
-        <PanelBtn panel="quantum-swarm"         icon={<Zap size={13} />}      label="Quantum Swarm" active={activePanel === 'quantum-swarm'}        onSelect={onPanelSelect} />
-        <PanelBtn panel="knowledge-synthesizer" icon={<Book size={13} />}     label="Knowledge"    active={activePanel === 'knowledge-synthesizer'} onSelect={onPanelSelect} />
-        <PanelBtn panel="energy-lab"            icon={<Heart size={13} />}    label="Energy Lab"   active={activePanel === 'energy-lab'}            onSelect={onPanelSelect} />
-        <PanelBtn panel="topology-3d"           icon={<Globe size={13} />}    label="Topología 3D" active={activePanel === 'topology-3d'}           onSelect={onPanelSelect} />
+        <PanelBtn
+          panel="biological-systems"
+          icon={<Dna size={13} />}
+          label="Biológicos"
+          active={activePanel === 'biological-systems'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="multiverse"
+          icon={<Globe size={13} />}
+          label="Multiverso"
+          active={activePanel === 'multiverse'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="quantum-swarm"
+          icon={<Zap size={13} />}
+          label="Quantum Swarm"
+          active={activePanel === 'quantum-swarm'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="knowledge-synthesizer"
+          icon={<Book size={13} />}
+          label="Knowledge"
+          active={activePanel === 'knowledge-synthesizer'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="energy-lab"
+          icon={<Heart size={13} />}
+          label="Energy Lab"
+          active={activePanel === 'energy-lab'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="topology-3d"
+          icon={<Globe size={13} />}
+          label="Topología 3D"
+          active={activePanel === 'topology-3d'}
+          onSelect={onPanelSelect}
+        />
       </PanelGroup>
     </nav>
   );
 }
-
-
-

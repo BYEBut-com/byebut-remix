@@ -50,16 +50,19 @@ describe('analytics routes', () => {
     ['GET', '/events'],
     ['POST', '/event'],
     ['POST', '/identify'],
-  ] as const)('retires external telemetry endpoint %s %s without collecting data', async (method, path) => {
-    const response =
-      method === 'GET'
-        ? await request(app).get(`/api/analytics${path}`)
-        : await request(app).post(`/api/analytics${path}`).send({ distinctId: 'private-id' });
+  ] as const)(
+    'retires external telemetry endpoint %s %s without collecting data',
+    async (method, path) => {
+      const response =
+        method === 'GET'
+          ? await request(app).get(`/api/analytics${path}`)
+          : await request(app).post(`/api/analytics${path}`).send({ distinctId: 'private-id' });
 
-    expect(response.status).toBe(410);
-    expect(response.body.error).toBe('ANALYTICS_DISABLED');
-    expect(supabaseAdmin.from).not.toHaveBeenCalled();
-  });
+      expect(response.status).toBe(410);
+      expect(response.body.error).toBe('ANALYTICS_DISABLED');
+      expect(supabaseAdmin.from).not.toHaveBeenCalled();
+    }
+  );
 
   it('rejects conversion metrics for non-admin users before querying data', async () => {
     const response = await request(app)

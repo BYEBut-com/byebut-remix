@@ -67,7 +67,7 @@
 
 **Journey Actual**:
 
-```Busca "control parental" → Landing genérica → No se siente identificada → Abandona
+````Busca "control parental" → Landing genérica → No se siente identificada → Abandona
 
 ```text
 **Journey Ideal**:
@@ -653,3 +653,4 @@
 - **Personalización masiva**: Contenido adaptado sin perder escala
 
 El sistema está listo para transformarse de "excelente tecnología" a "experiencia de usuario extraordinaria" que convierte visitors en customers rápidamente.
+````

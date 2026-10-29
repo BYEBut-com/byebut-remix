@@ -121,7 +121,7 @@ Aplicar prácticas UX avanzadas de **Escuelas** (modelo exitoso) a **Familia** y
 
 **Estructura por Segmento**:
 
-```FAMILIA
+````FAMILIA
 ├─ Gratis ($0)
 │  ├─ Hasta 2 dispositivos
 │  └─ Tablero básico
@@ -449,3 +449,4 @@ ByeBut Familia, Empresas ahora tienen:
 - ✅ Componentes reutilizables
 
 **Status**: Listo para producción 🚀
+````

@@ -159,7 +159,7 @@ Se ha rediseñado completamente la landing principal de ByeBut con integración 
 
 ## Estructura de Archivos
 
-```landing-next/
+````landing-next/
 ├── src/
 │   ├── app/
 │   │   ├── page.tsx (actualizado)
@@ -209,3 +209,4 @@ Se ha rediseñado completamente la landing principal de ByeBut con integración 
 **Estado**: PRODUCTION READY
 **Riesgos**: Ninguno identificado
 **Testing**: Recomendado en staging antes de producción
+````

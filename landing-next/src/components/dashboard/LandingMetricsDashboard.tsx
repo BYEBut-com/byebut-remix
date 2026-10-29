@@ -58,9 +58,7 @@ export function LandingMetricsDashboard({
             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-emerald-500" />
           )}
           <span className="text-sm text-slate-600">
-            {error
-              ? `Analíticas no disponibles: ${error}`
-              : 'Cargando analíticas verificadas...'}
+            {error ? `Analíticas no disponibles: ${error}` : 'Cargando analíticas verificadas...'}
           </span>
         </div>
       </div>
@@ -87,7 +85,9 @@ export function LandingMetricsDashboard({
 
       {usingFallback && (
         <div className="mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
-          <span className="text-xs text-amber-700 font-medium">⚠️ Modo fallback (predictor offline)</span>
+          <span className="text-xs text-amber-700 font-medium">
+            ⚠️ Modo fallback (predictor offline)
+          </span>
         </div>
       )}
 
@@ -97,7 +97,9 @@ export function LandingMetricsDashboard({
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-slate-50 rounded-lg p-3">
               <div className="text-xs text-slate-500 mb-1">Visitantes Totales</div>
-              <div className="text-xl font-bold text-slate-900">{totalVisitors.toLocaleString()}</div>
+              <div className="text-xl font-bold text-slate-900">
+                {totalVisitors.toLocaleString()}
+              </div>
             </div>
             <div className="bg-slate-50 rounded-lg p-3">
               <div className="text-xs text-slate-500 mb-1">Accuracy Predicciones</div>
@@ -115,7 +117,9 @@ export function LandingMetricsDashboard({
 
           {/* Segment Distribution */}
           <div>
-            <div className="text-xs font-semibold text-slate-500 mb-2">Distribución de Segmentos</div>
+            <div className="text-xs font-semibold text-slate-500 mb-2">
+              Distribución de Segmentos
+            </div>
             <div className="space-y-2">
               {Object.entries(metrics.segment_distribution).map(([segment, count]) => {
                 const percentage = ((count / totalVisitors) * 100).toFixed(1);
@@ -142,14 +146,18 @@ export function LandingMetricsDashboard({
               {Object.entries(metrics.conversion_funnel).map(([stage, percentage]) => {
                 return (
                   <div key={stage} className="flex items-center gap-2">
-                    <div className="flex-1 text-xs text-slate-600 capitalize">{stage.replace(/_/g, ' ')}</div>
+                    <div className="flex-1 text-xs text-slate-600 capitalize">
+                      {stage.replace(/_/g, ' ')}
+                    </div>
                     <div className="w-24 bg-slate-200 rounded-full h-2">
                       <div
                         className="bg-blue-500 h-2 rounded-full"
                         style={{ width: `${percentage}%` }}
                       />
                     </div>
-                    <div className="text-xs text-slate-500 w-12 text-right">{percentage.toFixed(1)}%</div>
+                    <div className="text-xs text-slate-500 w-12 text-right">
+                      {percentage.toFixed(1)}%
+                    </div>
                   </div>
                 );
               })}

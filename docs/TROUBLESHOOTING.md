@@ -6,7 +6,7 @@ Guía de diagnóstico y solución para problemas comunes en ByeBut.
 
 ### Is the system down?
 
-```bash
+````bash
 # Check backend health
 
 curl -v [https://api.byebut.com/health](https://api.byebut.com/health)
@@ -684,3 +684,4 @@ Widgets:
 **Last Updated**: 2026-08-29
 **Escalation**: Page on-call if critical issue
 **Maintained by**: ByeBut Support Team
+````

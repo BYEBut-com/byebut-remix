@@ -13,11 +13,13 @@ SWARM_HARNESS has been successfully integrated into rust-sidecar-core, providing
 ### 1. Crate Structure
 
 The SWARM_HARNESS crate has been copied to:
+
 ```
 rust-sidecar-core/crates/swarm-harness/
 ```
 
 **Files**:
+
 - `Cargo.toml` - Package definition
 - `src/lib.rs` - Main exports and tests
 - `src/adapters.rs` - SwarmAgent, AutonomyLevel, AgentDecisionView
@@ -31,6 +33,7 @@ rust-sidecar-core/crates/swarm-harness/
 ### 2. Workspace Configuration
 
 `rust-sidecar-core/Cargo.toml` updated:
+
 ```toml
 [workspace]
 members = ["crates/swarm-harness"]
@@ -42,6 +45,7 @@ swarm-harness = { path = "crates/swarm-harness" }
 ### 3. Library Exports
 
 `rust-sidecar-core/src/lib.rs` updated:
+
 ```rust
 // SWARM_HARNESS integration
 pub use swarm_harness;
@@ -53,6 +57,7 @@ pub mod swarm_integration;
 **File**: `rust-sidecar-core/src/swarm_integration.rs`
 
 **Features**:
+
 - `SupabaseTraceSink` - Multi-tenant traceability backend
 - Automatic table creation (`swarm_decision_traces`, `swarm_deviations`)
 - Async recording with tokio::spawn (non-blocking)
@@ -60,6 +65,7 @@ pub mod swarm_integration;
 - Indexed queries for tenant, correlation_id, and timestamp
 
 **Tables**:
+
 ```sql
 CREATE TABLE swarm_decision_traces (
     id UUID PRIMARY KEY,
@@ -98,6 +104,7 @@ CREATE TABLE swarm_deviations (
 ### 5. Global Hooks
 
 **Functions**:
+
 - `init_swarm_harness(pool: PgPool)` - Initialize with Supabase pool
 - `get_harness()` - Get global SwarmHarness instance
 - `get_sink()` - Get global SupabaseTraceSink
@@ -186,6 +193,7 @@ The 8 invariants in `bench.rs`:
 ## Verification
 
 Run tests:
+
 ```bash
 cd rust-sidecar-core
 cargo test -p swarm-harness
@@ -194,6 +202,7 @@ cargo test -p swarm-harness
 Expected output: 8/8 tests passing
 
 Run clippy:
+
 ```bash
 cargo clippy -- -D warnings
 ```
@@ -204,23 +213,23 @@ Expected output: 0 warnings
 
 The 6 ByeBut Swarm agents mapped to SWARM_HARNESS:
 
-| SWARM_HARNESS Agent | ByeBut Agent | Allowed Actions |
-| ------------------- | ------------ | ---------------- |
-| Curfew | Curfew Agent | pause, resume, set_curfew, unlock, clear_all |
-| Sentiment | Sentiment Agent | flag_mood, clear_flag |
-| Co2 | CO2 Tracker | record_estimate, emit_badge |
-| Security | Security Sentry | raise_alert, clear_alert |
-| Learning | Learning Engine | adjust_threshold, revert_threshold, weekly_summary |
-| Relay | Blind Relay | accept_envelope, reject_flood, reject_oversize |
+| SWARM_HARNESS Agent | ByeBut Agent    | Allowed Actions                                    |
+| ------------------- | --------------- | -------------------------------------------------- |
+| Curfew              | Curfew Agent    | pause, resume, set_curfew, unlock, clear_all       |
+| Sentiment           | Sentiment Agent | flag_mood, clear_flag                              |
+| Co2                 | CO2 Tracker     | record_estimate, emit_badge                        |
+| Security            | Security Sentry | raise_alert, clear_alert                           |
+| Learning            | Learning Engine | adjust_threshold, revert_threshold, weekly_summary |
+| Relay               | Blind Relay     | accept_envelope, reject_flood, reject_oversize     |
 
 ## Autonomy Levels
 
-| Level | Execute | Propose | Description |
-| ----- | ------- | ------- | ----------- |
-| Off | ❌ | ❌ | Observe only, no side effects |
-| Shadow | ❌ | ✅ | Record only, no execution |
-| Assisted | ❌ | ✅ | Park for human approval |
-| Full | ✅ | ✅ | Full autonomous execution |
+| Level    | Execute | Propose | Description                   |
+| -------- | ------- | ------- | ----------------------------- |
+| Off      | ❌      | ❌      | Observe only, no side effects |
+| Shadow   | ❌      | ✅      | Record only, no execution     |
+| Assisted | ❌      | ✅      | Park for human approval       |
+| Full     | ✅      | ✅      | Full autonomous execution     |
 
 ## Next Steps
 

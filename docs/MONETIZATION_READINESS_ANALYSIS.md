@@ -259,8 +259,8 @@
    - Solución: Conectar WebSocket broadcaster
 
 1. **Autonomous Development Modules Comentados**
-    - Impacto: Features no funcionales
-    - Solución: Completar o remover completamente
+   - Impacto: Features no funcionales
+   - Solución: Completar o remover completamente
 
 ---
 

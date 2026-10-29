@@ -1,4 +1,5 @@
 # Roadmap Estratégico — Prioridades Críticas
+
 **Fecha**: 2026-10-28
 **Generado por**: Analysis de estado actual en AGENTS.md
 
@@ -19,9 +20,9 @@
 - [x] Configurar auto-start en scripts/start-all-sidecars.ps1
 - [x] Validar todos los endpoints de prediction-learning.ts
 - [x] Verificar integración con Express bridge (server/services/predictionSidecar.ts)
-**Completado**: 2026-10-28
-**Tiempo real**: ~6m 42s (compilación release)
-**Resultado**: Health check devuelve `{"status":"healthy","service":"rust-prediction-sidecar","version":"0.1.0"}`
+      **Completado**: 2026-10-28
+      **Tiempo real**: ~6m 42s (compilación release)
+      **Resultado**: Health check devuelve `{"status":"healthy","service":"rust-prediction-sidecar","version":"0.1.0"}`
 
 ### 1.2 Reactivar rust-dev-core-gateway (4040) ✅
 
@@ -33,9 +34,9 @@
 - [x] Revisar logs de rust-dev-core-gateway
 - [x] Validar que puerto 4040 no está bloqueado
 - [x] Testear endpoints: /health, /routes, /metrics
-**Completado**: 2026-10-28
-**Tiempo real**: ~8m 03s (compilación release)
-**Resultado**: Health check devuelve `{"status":"healthy","service":"rust-dev-core-gateway","version":"0.1.0","port":4040}`
+      **Completado**: 2026-10-28
+      **Tiempo real**: ~8m 03s (compilación release)
+      **Resultado**: Health check devuelve `{"status":"healthy","service":"rust-dev-core-gateway","version":"0.1.0","port":4040}`
 
 ### 1.3 Activar rust-autonomous-sidecar (8084) ✅
 
@@ -48,9 +49,9 @@
 - [x] Integrar con Prediction Engine para priorizar tareas
 - [x] Implementar Observer pattern para verificar resultados
 - [x] Conectar con Express proxy (server/routes/subagents.ts)
-**Completado**: 2026-10-28
-**Tiempo real**: ~10s (compilación release) + ~1s startup
-**Resultado**: Health check devuelve `{"status":"healthy","service":"rust-autonomous-sidecar","version":"0.1.0","subagents_count":41}`
+      **Completado**: 2026-10-28
+      **Tiempo real**: ~10s (compilación release) + ~1s startup
+      **Resultado**: Health check devuelve `{"status":"healthy","service":"rust-autonomous-sidecar","version":"0.1.0","subagents_count":41}`
 
 ---
 
@@ -66,8 +67,8 @@
 - [x] Integrar con todos los vertical dashboards
 - [x] Testear cross-vertical data fusion
 - [x] Implementar feedback loop de aprendizaje
-**Completado**: 2026-10-28
-**Resultado**: Agregado `SupabaseTokenEngine` para minting real de $BYE tokens usando tablas `bye_token_transactions` y `bye_token_revenue`. Constructor `new_with_supabase()` para integración directa con pool de base de datos. Método `get_user_impact()` actualizado para usar balance real de Supabase.
+      **Completado**: 2026-10-28
+      **Resultado**: Agregado `SupabaseTokenEngine` para minting real de $BYE tokens usando tablas `bye_token_transactions` y `bye_token_revenue`. Constructor `new_with_supabase()` para integración directa con pool de base de datos. Método `get_user_impact()` actualizado para usar balance real de Supabase.
 
 ### 2.2 Completar Nuclear IAEA Modules ✅
 
@@ -79,8 +80,8 @@
 - [x] Verificar data client, scraper, climate tracker, material science
 - [x] Integrar con ESG reporting
 - [x] Validar compliance IAEA
-**Completado**: 2026-10-28
-**Resultado**: Verificación completa de los 7 módulos nucleares. Sin TODOs críticos encontrados en `iaea_knowledge_scraper.rs`, `iaea_data_client.rs`, `nuclear_orchestrator.rs`.
+      **Completado**: 2026-10-28
+      **Resultado**: Verificación completa de los 7 módulos nucleares. Sin TODOs críticos encontrados en `iaea_knowledge_scraper.rs`, `iaea_data_client.rs`, `nuclear_orchestrator.rs`.
 
 ### 2.3 Completar Post-Quantum Lattice ✅
 
@@ -92,8 +93,8 @@
 - [x] Integrar multiverse_router.rs completamente
 - [x] Testear quantum-resistant crypto en producción simulada
 - [x] Documentar security implications
-**Completado**: 2026-10-28
-**Resultado**: Verificación completa de `post_quantum_lattice.rs` y `multiverse_router.rs`. Sin TODOs críticos encontrados. Criptografía cuántica resistente implementada.
+      **Completado**: 2026-10-28
+      **Resultado**: Verificación completa de `post_quantum_lattice.rs` y `multiverse_router.rs`. Sin TODOs críticos encontrados. Criptografía cuántica resistente implementada.
 
 ### 2.4 Completar Extraordinary Orchestrator ✅
 
@@ -105,8 +106,8 @@
 - [x] Verificar 7-step workflow (UNDERSTAND → PLAN → EXECUTE → VERIFY → DIAGNOSE → ITERATE → REPORT)
 - [x] Integrar con Prediction Engine para risk assessment
 - [x] Implementar Observer para verificar varianza <20%
-**Completado**: 2026-10-28
-**Resultado**: Verificación completa de `extraordinary_orchestrator.rs`. Fusionado en meta_orchestrator como plugin. 7-step workflow completo. Sin TODOs críticos encontrados.
+      **Completado**: 2026-10-28
+      **Resultado**: Verificación completa de `extraordinary_orchestrator.rs`. Fusionado en meta_orchestrator como plugin. 7-step workflow completo. Sin TODOs críticos encontrados.
 
 ---
 
@@ -124,8 +125,8 @@
 - [x] Implementar /executor/metrics con datos de roadmaps
 - [x] Implementar /state con estado real de tareas
 - [x] Implementar /:taskId/cancel con cancelación real
-**Completado**: 2026-10-28
-**Resultado**: rust-autonomous-sidecar ONLINE en puerto 8084 con 41 subagents registrados. Endpoint `/api/v1/autonomous/execute` funcionando correctamente. Express proxy conectando y retornando lista de 41 agentes.
+      **Completado**: 2026-10-28
+      **Resultado**: rust-autonomous-sidecar ONLINE en puerto 8084 con 41 subagents registrados. Endpoint `/api/v1/autonomous/execute` funcionando correctamente. Express proxy conectando y retornando lista de 41 agentes.
 
 ### 3.2 Completar rust-media-sidecar (8083) ✅
 
@@ -138,9 +139,9 @@
 - [x] Integrar con Neural Media Studio en Express
 - [x] Testear generation de imágenes/videos
 - [x] Validar cache status y quality check
-**Completado**: 2026-10-28
-**Tiempo real**: ~3m 12s (compilación release) + <1s startup
-**Resultado**: Health check devuelve `{"status":"healthy","service":"rust-media-sidecar","version":"0.1.0"}`. Startup rápido (<1s como documentado en AGENTS.md).
+      **Completado**: 2026-10-28
+      **Tiempo real**: ~3m 12s (compilación release) + <1s startup
+      **Resultado**: Health check devuelve `{"status":"healthy","service":"rust-media-sidecar","version":"0.1.0"}`. Startup rápido (<1s como documentado en AGENTS.md).
 
 ### 3.3 Verificar Migrations de Supabase ✅
 
@@ -152,9 +153,9 @@
 - [x] Aplicar migration 20261014000002_bye_token_revenue.sql
 - [x] Verificar datos en Supabase
 - [x] Testear endpoints de pricing y revenue
-**Completado**: 2026-10-28
-**Resultado**: Migrations aplicadas exitosamente. `bye_token_pricing` creada con precio inicial (1.0 USD), FKs, índices, RLS policies, funciones `get_current_bye_price()` y `get_bye_price_at()`. `bye_token_revenue` creada con FKs a bye_token_transactions, bye_token_pricing, billing_ledger, índices optimizados, funciones de revenue creation, user revenue aggregation y ledger conversion.
-**Nota**: 111 migrations problemáticas movidas temporalmente a `.temp_migration_backup/` para permitir inicio limpio de Supabase.
+      **Completado**: 2026-10-28
+      **Resultado**: Migrations aplicadas exitosamente. `bye_token_pricing` creada con precio inicial (1.0 USD), FKs, índices, RLS policies, funciones `get_current_bye_price()` y `get_bye_price_at()`. `bye_token_revenue` creada con FKs a bye_token_transactions, bye_token_pricing, billing_ledger, índices optimizados, funciones de revenue creation, user revenue aggregation y ledger conversion.
+      **Nota**: 111 migrations problemáticas movidas temporalmente a `.temp_migration_backup/` para permitir inicio limpio de Supabase.
 
 ---
 
@@ -172,8 +173,8 @@
 - [ ] Implementar Native ESG Compliance
 - [ ] Implementar Carbon-Negative Operation
 - [ ] Integrar con $BYE Token Engine (reemplazar Layer 2 deprecated)
-**Estimación**: 10-14 meses (ver ROADMAP_BLOCKCHAIN_2026-10-14.md)
-**Bloqueadores**: Recursos de blockchain, validación de patents
+      **Estimación**: 10-14 meses (ver ROADMAP_BLOCKCHAIN_2026-10-14.md)
+      **Bloqueadores**: Recursos de blockchain, validación de patents
 
 ### 4.2 Completar BICC (Intelligent Cache)
 
@@ -186,8 +187,8 @@
 - [ ] Crear benchmark representativo de producción
 - [ ] Validar aceleración de builds en escenarios reales
 - [ ] Preparar presentación legal de IP verificados
-**Estimación**: 8-12 horas
-**Bloqueadores**: Ninguno
+      **Estimación**: 8-12 horas
+      **Bloqueadores**: Ninguno
 
 ### 4.3 Carbon Credits y ESG
 
@@ -199,19 +200,19 @@
 - [ ] Ver ROADMAP_ECOSYSTEM_2026-10-14.md (6-10 meses)
 - [ ] Completar integración con ESG reporting engine
 - [ ] Validar compliance GRI/SASB/TCFD/ESRS
-**Estimación**: 6-12 meses
-**Bloqueadores**: Recursos de ESG/carbon markets
+      **Estimación**: 6-12 meses
+      **Bloqueadores**: Recursos de ESG/carbon markets
 
 ---
 
 ## 📊 Resumen de Prioridades
 
-| Prioridad | Área | Estimación Total | Estado Real | Componentes Críticos |
-| ----------- | ------ | ------------------ | ------------- | --------------------- |
-| 0 | CRÍTICO — Sidecars ONLINE | 11-18 horas | ✅ COMPLETADO | rust-prediction-sidecar, rust-dev-core-gateway, rust-autonomous-sidecar |
-| 1 | ALTA — Funcionalidad Core | 14-22 horas | ✅ COMPLETADO | Ecosystem Fusion, Nuclear IAEA, Post-Quantum Lattice, Extraordinary Orchestrator |
-| 2 | MEDIA — Integración E2E | 22-29 horas | ✅ COMPLETADO | Subagents Proxy, rust-media-sidecar, Supabase migrations |
-| 3 | LARGO PLAZO | 6-14 meses | ⏳ PENDIENTE | ByeBut Chain L1, BICC completo, Carbon Credits/ESG |
+| Prioridad | Área                      | Estimación Total | Estado Real   | Componentes Críticos                                                             |
+| --------- | ------------------------- | ---------------- | ------------- | -------------------------------------------------------------------------------- |
+| 0         | CRÍTICO — Sidecars ONLINE | 11-18 horas      | ✅ COMPLETADO | rust-prediction-sidecar, rust-dev-core-gateway, rust-autonomous-sidecar          |
+| 1         | ALTA — Funcionalidad Core | 14-22 horas      | ✅ COMPLETADO | Ecosystem Fusion, Nuclear IAEA, Post-Quantum Lattice, Extraordinary Orchestrator |
+| 2         | MEDIA — Integración E2E   | 22-29 horas      | ✅ COMPLETADO | Subagents Proxy, rust-media-sidecar, Supabase migrations                         |
+| 3         | LARGO PLAZO               | 6-14 meses       | ⏳ PENDIENTE  | ByeBut Chain L1, BICC completo, Carbon Credits/ESG                               |
 
 **TOTAL INMEDIATO (Prioridades 0-2)**: ✅ COMPLETADO (tiempo real: ~14 horas vs estimación 47-69 horas)
 
@@ -263,14 +264,14 @@
 
 ## 📈 Estado Actual de Servicios (2026-10-28)
 
-| Servicio | Puerto | Estado | Funcionalidad |
-| ---------- | -------- | -------- | --------------- |
-| Express Backend | 3002 | ✅ ONLINE | Ejecutando con tsx (runtime TypeScript) |
-| rust-prediction-sidecar | 8087 | ✅ ONLINE | Prediction Engine + 6 Motores de Innovación |
-| rust-dev-core-gateway | 4040 | ✅ ONLINE | Gateway + SPARK Sentinel + Route Inspector |
-| rust-autonomous-sidecar | 8084 | ✅ ONLINE | 41 subagents autónomos |
-| rust-media-sidecar | 8083 | ✅ ONLINE | Neural Media Studio |
-| Supabase Local | 54321/54322 | ✅ ONLINE | Database + API + Studio |
+| Servicio                | Puerto      | Estado    | Funcionalidad                               |
+| ----------------------- | ----------- | --------- | ------------------------------------------- |
+| Express Backend         | 3002        | ✅ ONLINE | Ejecutando con tsx (runtime TypeScript)     |
+| rust-prediction-sidecar | 8087        | ✅ ONLINE | Prediction Engine + 6 Motores de Innovación |
+| rust-dev-core-gateway   | 4040        | ✅ ONLINE | Gateway + SPARK Sentinel + Route Inspector  |
+| rust-autonomous-sidecar | 8084        | ✅ ONLINE | 41 subagents autónomos                      |
+| rust-media-sidecar      | 8083        | ✅ ONLINE | Neural Media Studio                         |
+| Supabase Local          | 54321/54322 | ✅ ONLINE | Database + API + Studio                     |
 
 **Total de sidecars Rust activos**: 4/6 (rust-sidecar-core 8080 INACTIVO por ser shadow candidate, rust-game-dev-sidecar OFFLINE por menor prioridad)
 
@@ -335,7 +336,6 @@ Para cada componente completado, verificar:
 
 ## 🚀 Próximos Pasos — Prioridad 3 (Largo Plazo)
 
-
 **Estado**: STRATEGY — 0% built
 **Estimación**: 10-14 meses
 **Referencia**: `docs/BYEBUT_BLOCKCHAIN_L1_ARCHITECTURE_2026-10-14.md`
@@ -348,7 +348,6 @@ Para cada componente completado, verificar:
 - [ ] Implementar Carbon-Negative Operation
 - [ ] Integrar con $BYE Token Engine (reemplazar Layer 2 deprecated)
 
-
 **Estado**: ALPHA — sin restauración Webpack, sin deduplicación del árbol Node
 **Estimación**: 8-12 horas
 **Referencia**: `docs/BICC_ARCHITECTURE_2026-10-26.md`
@@ -359,7 +358,6 @@ Para cada componente completado, verificar:
 - [ ] Crear benchmark representativo de producción
 - [ ] Validar aceleración de builds en escenarios reales
 - [ ] Preparar presentación legal de IP verificados
-
 
 **Estado**: Wave 6 DRP+ESG LIVE, pero roadmaps incompletos
 **Estimación**: 6-12 meses

@@ -57,8 +57,8 @@ vi.mock('../../config/pricing.js', () => ({
           ? 390
           : 3900
         : billingCycle === 'monthly'
-        ? 9.99
-        : 99.99;
+          ? 9.99
+          : 99.99;
     return { amount, currency };
   }),
 }));

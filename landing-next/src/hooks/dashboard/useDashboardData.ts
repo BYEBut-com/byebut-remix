@@ -98,4 +98,3 @@ export function useDashboardData<T>({
   return { data, loading, error, source, refetch: fetchData };
 }
 export default useDashboardData;
-

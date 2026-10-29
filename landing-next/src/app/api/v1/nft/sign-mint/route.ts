@@ -5,8 +5,13 @@ import { CARBON_NFT_ADDRESS } from '@/lib/web3/contracts';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { to, co2Kg = 25, hoursDisconnected = 60, customName, chainId = POLYGON_AMOY_CHAIN_ID } =
-      body;
+    const {
+      to,
+      co2Kg = 25,
+      hoursDisconnected = 60,
+      customName,
+      chainId = POLYGON_AMOY_CHAIN_ID,
+    } = body;
 
     if (!to || !to.startsWith('0x')) {
       return NextResponse.json(
@@ -66,10 +71,7 @@ export async function POST(request: Request) {
       (error.message === 'NFT_NOTARY_SIGNER_NOT_CONFIGURED' ||
         error.message === 'NFT_NOTARY_PRIVATE_KEY_INVALID')
     ) {
-      return NextResponse.json(
-        { success: false, error: error.message },
-        { status: 503 }
-      );
+      return NextResponse.json({ success: false, error: error.message }, { status: 503 });
     }
 
     return NextResponse.json(

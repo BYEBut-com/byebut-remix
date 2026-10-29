@@ -75,7 +75,7 @@ Voy a pedirle al Agente Rust que analice cómo comunicar esta tecnología avanza
 
 **Instrucción para el Agente Rust**:
 
-```Analizar la landing page de ByeBut y encontrar cambios que capturen su propuesta de valor tecnológica única:
+````Analizar la landing page de ByeBut y encontrar cambios que capturen su propuesta de valor tecnológica única:
 
 TECNOLOGÍA A COMUNICAR:
 
@@ -110,3 +110,4 @@ Encontrar cambios que capturen esta esencia tecnológica única vs genérico con
 - Próximo paso: Pedirle al Agente Rust que encuentre cambios que capturen la esencia tecnológica
 
 **Tienes toda la razón**: Necesito que el Agente Rust encuentre algo que capture la tecnología militar-grade de ByeBut, no marketing genérico.
+````

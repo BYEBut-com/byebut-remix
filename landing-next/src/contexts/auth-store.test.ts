@@ -189,8 +189,8 @@ describe('Auth Store', () => {
           }),
         })
         .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ message: 'Logged out successfully' }),
+          ok: true,
+          json: async () => ({ message: 'Logged out successfully' }),
         });
 
       const { result } = renderHook(() => useAuthStore());

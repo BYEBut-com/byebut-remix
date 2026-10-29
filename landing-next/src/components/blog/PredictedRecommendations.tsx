@@ -53,9 +53,7 @@ export function PredictedRecommendations({ currentPost, allPosts }: PredictedRec
             let score = 0;
 
             if (post.category === currentPost.category) score += 30;
-            const commonTags = post.tags.filter((tag) =>
-              currentPost.tags.includes(tag)
-            );
+            const commonTags = post.tags.filter((tag) => currentPost.tags.includes(tag));
             score += commonTags.length * 15;
             if (post.author.name === currentPost.author.name) score += 20;
 
@@ -104,10 +102,7 @@ export function PredictedRecommendations({ currentPost, allPosts }: PredictedRec
         </div>
         <div className="grid md:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-64 bg-slate-200 dark:bg-slate-800 rounded-2xl"
-            />
+            <div key={i} className="h-64 bg-slate-200 dark:bg-slate-800 rounded-2xl" />
           ))}
         </div>
       </div>
@@ -127,7 +122,11 @@ export function PredictedRecommendations({ currentPost, allPosts }: PredictedRec
         </h3>
         <span className="ml-auto flex items-center gap-1 text-xs font-semibold text-violet-600 dark:text-violet-400 bg-violet-100 dark:bg-violet-950 px-3 py-1 rounded-full">
           <Sparkles className="w-3 h-3" />
-          {source === 'rust-sidecar' ? 'IA Predictor' : source === 'fallback' ? 'IA Fallback' : 'Algoritmo Local'}
+          {source === 'rust-sidecar'
+            ? 'IA Predictor'
+            : source === 'fallback'
+              ? 'IA Fallback'
+              : 'Algoritmo Local'}
         </span>
       </div>
       <div className="grid md:grid-cols-3 gap-6">

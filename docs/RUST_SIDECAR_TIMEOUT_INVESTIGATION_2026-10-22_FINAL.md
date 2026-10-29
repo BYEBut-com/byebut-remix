@@ -69,7 +69,7 @@ El Rust Sidecar escucha en el puerto 8080 pero **no responde a ningún request H
 
 **Descubrimiento crítico**: El log muestra Self-Play Training ejecutándose durante el startup:
 
-```[SelfPlay] Sesión #1 completada: 10 tareas, accuracy 86.8%
+````[SelfPlay] Sesión #1 completada: 10 tareas, accuracy 86.8%
 [LearningEngine] Feedback recorded: execution=self-play-...
 [TimingPredictor] Predicted duration: ~30 segundos
 
@@ -164,3 +164,4 @@ Un servicio simplificado permitiría:
 2. Implementar la solución elegida
 3. Testear Neural Media Studio end-to-end
 4. Performance testing para validar mejoras
+````

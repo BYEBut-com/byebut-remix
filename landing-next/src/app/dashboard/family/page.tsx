@@ -2,17 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import {
-  Heart,
-  Shield,
-  Zap,
-  Leaf,
-  Monitor,
-  RefreshCw,
-  Clock,
-  Sparkles,
-  Award,
-} from 'lucide-react';
+import { Heart, Shield, Zap, Leaf, Monitor, RefreshCw, Clock, Sparkles, Award } from 'lucide-react';
 import { MetricCard } from '@/components/dashboard/widgets/MetricCard';
 import { StatusIndicator } from '@/components/dashboard/widgets/StatusIndicator';
 import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
@@ -31,7 +21,13 @@ interface DrpStatus {
 }
 
 export default function FamilyDashboard() {
-  const { data: drpStatus, loading, error, refetch, source } = useDashboardData<DrpStatus | null>({
+  const {
+    data: drpStatus,
+    loading,
+    error,
+    refetch,
+    source,
+  } = useDashboardData<DrpStatus | null>({
     expressEndpoint: '/api/v1/drp/status',
     sidecarFallbackUrl: 'http://localhost:8080/api/v1/drp/status',
     revalidateIntervalMs: 30000,
@@ -70,11 +66,7 @@ export default function FamilyDashboard() {
         </div>
 
         <div className="flex items-center gap-3">
-          <StatusIndicator
-            name="DRP Core"
-            port={8080}
-            status={isHealthy ? 'online' : 'degraded'}
-          />
+          <StatusIndicator name="DRP Core" port={8080} status={isHealthy ? 'online' : 'degraded'} />
           <button
             onClick={() => refetch()}
             className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"

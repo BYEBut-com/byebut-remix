@@ -88,7 +88,7 @@ Sprint 1 focused on critical security vulnerabilities and infrastructure hardeni
 
 **Configuration:**
 
-```bash
+````bash
 REDIS_URL="redis://default:token@host.upstash.io:port"
 # Leave empty for development (uses memory store)
 
@@ -416,3 +416,4 @@ Sprint 1 successfully addressed 6 critical security issues, reducing overall ris
 **Sprint 1 Lead:** Kiro (AI Agent)
 **Completion Date:** 2026-01-15
 **Next Review:** 2026-01-29 (2 weeks post-deployment)
+````

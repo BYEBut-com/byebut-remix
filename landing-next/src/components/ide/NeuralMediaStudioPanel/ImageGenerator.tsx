@@ -22,7 +22,9 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
             onChange={(e) => onChange({ prompt: e.target.value })}
           />
           <VoiceRecorder
-            onTranscribe={(text) => onChange({ prompt: state.prompt + (state.prompt ? ' ' : '') + text })}
+            onTranscribe={(text) =>
+              onChange({ prompt: state.prompt + (state.prompt ? ' ' : '') + text })
+            }
             disabled={state.isLoading}
             language="es"
             maxDuration={30}

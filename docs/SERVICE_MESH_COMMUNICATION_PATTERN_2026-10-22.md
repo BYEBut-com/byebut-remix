@@ -23,7 +23,7 @@ Los microservicios de Rust deben poder comunicarse entre sí de forma cohesiva. 
 
 Registro centralizado de todos los microservicios disponibles.
 
-```rust
+````rust
 pub struct ServiceRegistry {
     services: HashMap<String, ServiceConfig>,
 }
@@ -379,3 +379,4 @@ async fn test_service_bridge_call() {
 ## Conclusión
 
 El Service Bridge permite que los microservicios de Rust se comuniquen entre sí de forma cohesiva. Cada servicio puede llamar a otros servicios cuando necesita funcionalidad específica, pero siempre con fallbacks y error handling apropiados para mantener resiliencia.
+````

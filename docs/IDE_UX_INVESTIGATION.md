@@ -11,7 +11,7 @@
 
 **Error:**
 
-```The resource [http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xons73._.js](http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xons73._.js) was preloaded using link preload but not used within a few seconds from the window's load event.
+````The resource [http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xons73._.js](http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xons73._.js) was preloaded using link preload but not used within a few seconds from the window's load event.
 
 ```text
 **Análisis:**
@@ -348,3 +348,4 @@
 ---
 
 **Conclusión:** El IDE tiene una base sólida pero hay muchas oportunidades de mejora de UX. Las mejoras más impactantes son: editor más potente (breadcrumbs, split), terminal más flexible (split, tabs), y mejor personalización (settings, themes).
+````

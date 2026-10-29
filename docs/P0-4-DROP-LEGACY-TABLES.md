@@ -16,7 +16,7 @@ This migration safely removes the three deprecated device tables (`devices`, `ch
 
 ### Old Architecture (Pre-August 27)
 
-```devices                 (generic devices)
+````devices (generic devices)
 ├── child_devices       (child-specific devices)
 └── smart_tv_devices    (TV-specific devices)
 
@@ -297,3 +297,4 @@ Migration is ready for staging deployment. The migration:
 
 **Last Updated**: 2026-08-27 15:00 UTC
 **Next Review**: 2026-08-28 (before staging deployment)
+````

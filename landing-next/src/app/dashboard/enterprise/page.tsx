@@ -42,7 +42,12 @@ interface EnterpriseMetrics {
 }
 
 export default function EnterpriseDashboard() {
-  const { data: remoteData, loading, error, refetch } = useDashboardData<EnterpriseMetrics | null>({
+  const {
+    data: remoteData,
+    loading,
+    error,
+    refetch,
+  } = useDashboardData<EnterpriseMetrics | null>({
     expressEndpoint: '/api/v1/analysis/sed',
     sidecarFallbackUrl: 'http://localhost:8080/api/v1/drp/status',
     revalidateIntervalMs: 60000,

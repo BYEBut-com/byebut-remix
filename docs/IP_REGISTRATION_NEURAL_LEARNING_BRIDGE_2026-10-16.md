@@ -110,7 +110,7 @@
 
 ### Key Data Structures
 
-```rust
+````rust
 pub struct NeuralLearningBridge {
     pub http_client: SharedAgentHttpClient,
     pub ws_client: Option<WebSocketClient>,
@@ -267,3 +267,4 @@ This document contains proprietary and confidential information of ByeBut Founda
 **Document ID**: IP-NEURAL-LEARNING-BRIDGE-2026-10-16
 **Version**: 1.0
 **Classification**: CONFIDENTIAL
+````

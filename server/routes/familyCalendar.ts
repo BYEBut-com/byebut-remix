@@ -82,7 +82,8 @@ router.put(
       .select()
       .maybeSingle();
     if (error) return res.status(400).json({ error: 'UPDATE_FAILED', message: error.message });
-    if (!event) return res.status(404).json({ error: 'UPDATE_FAILED', message: 'Resource not found' });
+    if (!event)
+      return res.status(404).json({ error: 'UPDATE_FAILED', message: 'Resource not found' });
     res.status(200).json({ message: 'Calendar event updated successfully', event });
   })
 );
@@ -100,7 +101,8 @@ router.delete(
       .select('id')
       .maybeSingle();
     if (error) return res.status(400).json({ error: 'DELETE_FAILED', message: error.message });
-    if (!event) return res.status(404).json({ error: 'DELETE_FAILED', message: 'Resource not found' });
+    if (!event)
+      return res.status(404).json({ error: 'DELETE_FAILED', message: 'Resource not found' });
     res.status(200).json({ message: 'Calendar event deleted successfully' });
   })
 );

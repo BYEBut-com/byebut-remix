@@ -20,7 +20,9 @@ export function VideoGenerator({ state, onChange, onGenerate }: VideoGeneratorPr
             onChange={(e) => onChange({ prompt: e.target.value })}
           />
           <VoiceRecorder
-            onTranscribe={(text) => onChange({ prompt: state.prompt + (state.prompt ? ' ' : '') + text })}
+            onTranscribe={(text) =>
+              onChange({ prompt: state.prompt + (state.prompt ? ' ' : '') + text })
+            }
             disabled={state.isLoading}
             language="es"
             maxDuration={30}

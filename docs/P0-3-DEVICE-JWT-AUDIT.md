@@ -27,7 +27,7 @@ The device JWT authentication system is **secure and properly configured**. All 
 
 **File**: `server/middleware/deviceAuth.ts`
 
-```typescript
+````typescript
 const DEVICE_JWT_SECRET = process.env['DEVICE_JWT_SECRET'] || process.env['JWT_SECRET'];
 if (!DEVICE_JWT_SECRET) {
   throw new Error('DEVICE_JWT_SECRET environment variable is required');
@@ -222,3 +222,4 @@ The system is **ready for staging deployment** and will be **fully production-re
 
 **Audit Completed**: 2026-08-27 14:30 UTC
 **Next Task**: P0-4 Drop Legacy Tables
+````

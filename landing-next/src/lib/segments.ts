@@ -25,15 +25,18 @@ export const ALL_SEGMENTS = [
   'esg',
 ] as const;
 
-export type Segment = typeof ALL_SEGMENTS[number];
+export type Segment = (typeof ALL_SEGMENTS)[number];
 
-export const SEGMENT_METADATA: Record<Segment, {
-  label: string;
-  description: string;
-  color: string;
-  gradient: string;
-  icon: string;
-}> = {
+export const SEGMENT_METADATA: Record<
+  Segment,
+  {
+    label: string;
+    description: string;
+    color: string;
+    gradient: string;
+    icon: string;
+  }
+> = {
   families: {
     label: 'Familias',
     description: 'Bienestar digital y hábitos saludables en el hogar.',

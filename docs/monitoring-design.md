@@ -40,7 +40,7 @@ El proyecto ya tiene algunos componentes de monitoring básicos:
 - Agregar check de device agents conectados
 - Agregar check de migraciones pendientes
 
-```typescript
+````typescript
 // server/routes/monitoring.ts (ya existe)
 // Mejorar el endpoint existente
 
@@ -283,3 +283,4 @@ Para MVP, usar logs y métricas existentes. Futuro:
 - Alerting externo (usar logs existentes)
 - Distributed tracing (complejo para MVP)
 - APM tools (complejo para MVP)
+````

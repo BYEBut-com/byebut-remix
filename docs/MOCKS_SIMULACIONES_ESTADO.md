@@ -22,7 +22,7 @@ Este documento cataloga todos los componentes del sistema que actualmente utiliz
 
 **Banner actualizado:**
 
-```typescript
+````typescript
 {!dismissedDevBanner && (
   <div className="bg-amber-50 border-2 border-amber-200 rounded-3xl p-6 flex items-start gap-4">
     <div className="p-2 bg-amber-100 rounded-xl text-amber-600 shrink-0">
@@ -215,3 +215,4 @@ Este documento cataloga todos los componentes del sistema que actualmente utiliz
 
 **Última actualización:** 2026-07-28
 **Estado del documento:** ✅ Completado - Todos los mocks principales han sido eliminados
+````

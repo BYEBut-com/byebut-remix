@@ -8,7 +8,7 @@
 La configuración ejecutable está en [vercel.json](../vercel.json). El deploy
 oficial se ejecuta desde la raíz:
 
-```powershell
+````powershell
 npm run deploy:vercel
 
 ```text
@@ -127,7 +127,7 @@ export async function GET() {
    ```bash
    curl [https://byebut-staging.vercel.app](https://byebut-staging.vercel.app)
    curl [https://byebut-staging.vercel.app/api/health](https://byebut-staging.vercel.app/api/health)
-   ```
+````
 
 ### 9. Configurar Preview Deployments
 
@@ -147,7 +147,7 @@ En Vercel Dashboard → Analytics:
 
 ## Script para Configuración Automática (CLI)
 
-```bash
+````bash
 # Instalar Vercel CLI
 
 npm i -g vercel
@@ -271,3 +271,4 @@ ALLOWED_ORIGINS=[https://byebut-staging.vercel.app](https://byebut-staging.verce
 🔧 **En Progreso:** 4. Configuración de Vercel para frontend staging
 
 📋 **Próximo:** 5. Configuración de Supabase proyecto staging 6. Configuración de GitHub Actions para deployment staging
+````

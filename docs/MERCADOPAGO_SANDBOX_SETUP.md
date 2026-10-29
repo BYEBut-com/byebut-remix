@@ -2,7 +2,6 @@
 
 ## Alcance
 
-
 Mercado Pago es el único proveedor externo del flujo de cobro que se contempla para
 el MVP uruguayo. El checkout y la confirmación del pago requieren conexión con
 Mercado Pago; el funcionamiento principal de ByeBut debe permanecer en código y
@@ -10,13 +9,11 @@ servicios propios/locales. No se requiere Stripe, dLocal, PostHog, Gemini ni un
 túnel de terceros para el desarrollo local.
 
 La integración de suscripciones de Mercado Pago está disponible para Uruguay:
-[documentación oficial de Suscripciones]([https://www.mercadopago.com.uy/developers/es/docs/subscriptions/overview](https://www.mercadopago.com.uy/developers/es/docs/subscriptions/overview)).
+[documentación oficial de Suscripciones](<[https://www.mercadopago.com.uy/developers/es/docs/subscriptions/overview](https://www.mercadopago.com.uy/developers/es/docs/subscriptions/overview)>).
 La moneda, liquidación, requisitos de cuenta y costos aplicables deben confirmarse
 en la cuenta uruguaya de ByeBut antes de publicar precios o activar cobros reales.
 
 ## Estado comprobado en el repositorio
-
-
 
 - El backend ya tiene el SDK `mercadopago`, creación de suscripciones y manejo de
   webhooks en `server/services/mercadoPago/` y `server/routes/payments.ts`.
@@ -41,10 +38,9 @@ las uses para desarrollo ni las envíes a herramientas externas.
 
 ## 1. Mantener el modo seguro por defecto
 
-
 El arranque local usa `BYEBUT_MERCADOPAGO_MODE=simulation`. Para ejecutarlo:
 
-```powershell
+````powershell
 npm run local:start:win
 ```text
 En este modo el arranque reemplaza las credenciales Mercado Pago heredadas por
@@ -77,15 +73,14 @@ Solo si ya tienes credenciales **de prueba** creadas en la cuenta uruguaya:
 
    ```powershell
    npm run test:mercadopago
-   ```
+````
 
-   Estas pruebas verifican la lógica con mocks; no equivalen a un cobro real.
+Estas pruebas verifican la lógica con mocks; no equivalen a un cobro real.
 
 No uses credenciales `APP_USR-` en la ejecución local. No copies credenciales de
 `.env.local` a `.env` ni las compartas con terceros.
 
 ## 3. Webhooks sin túneles de terceros
-
 
 El webhook recibe notificaciones en `/api/payments/webhook`, verifica la firma y
 procesa los cambios de suscripción. Mercado Pago no puede llamar a `localhost`
@@ -100,9 +95,7 @@ se activa con un evento verificado y persistido correctamente.
 
 ## 4. Habilitación de producción: lista de salida
 
-
 Antes de poner cobros en producción:
-
 
 - Confirmar que la cuenta de vendedor y el producto de suscripción están
   habilitados para Uruguay.

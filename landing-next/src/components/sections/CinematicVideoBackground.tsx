@@ -13,22 +13,26 @@ interface CinematicVideoBackgroundProps {
 const TEMPLATE_MAP: Record<string, { id: string; gradient: string; accentColor: string }> = {
   families: {
     id: 'nature',
-    gradient: 'radial-gradient(ellipse at 50% 20%, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.05) 50%, rgba(10, 15, 29, 0.95) 100%)',
+    gradient:
+      'radial-gradient(ellipse at 50% 20%, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.05) 50%, rgba(10, 15, 29, 0.95) 100%)',
     accentColor: '#10B981',
   },
   enterprise: {
     id: 'cinematic',
-    gradient: 'radial-gradient(ellipse at 50% 20%, rgba(139, 92, 246, 0.18) 0%, rgba(99, 102, 241, 0.06) 50%, rgba(11, 15, 25, 0.95) 100%)',
+    gradient:
+      'radial-gradient(ellipse at 50% 20%, rgba(139, 92, 246, 0.18) 0%, rgba(99, 102, 241, 0.06) 50%, rgba(11, 15, 25, 0.95) 100%)',
     accentColor: '#8B5CF6',
   },
   schools: {
     id: 'cyberpunk',
-    gradient: 'radial-gradient(ellipse at 50% 20%, rgba(59, 130, 246, 0.18) 0%, rgba(14, 165, 233, 0.06) 50%, rgba(10, 15, 29, 0.95) 100%)',
+    gradient:
+      'radial-gradient(ellipse at 50% 20%, rgba(59, 130, 246, 0.18) 0%, rgba(14, 165, 233, 0.06) 50%, rgba(10, 15, 29, 0.95) 100%)',
     accentColor: '#3B82F6',
   },
   web3: {
     id: 'cosmic',
-    gradient: 'radial-gradient(ellipse at 50% 20%, rgba(236, 72, 153, 0.18) 0%, rgba(168, 85, 247, 0.08) 50%, rgba(7, 10, 19, 0.95) 100%)',
+    gradient:
+      'radial-gradient(ellipse at 50% 20%, rgba(236, 72, 153, 0.18) 0%, rgba(168, 85, 247, 0.08) 50%, rgba(7, 10, 19, 0.95) 100%)',
     accentColor: '#EC4899',
   },
 };
@@ -91,7 +95,8 @@ export function CinematicVideoBackground({
           <div
             className="absolute inset-0 opacity-[0.03] mix-blend-overlay pointer-events-none"
             style={{
-              backgroundImage: 'repeating-linear-gradient(0deg, #fff, #fff 1px, transparent 1px, transparent 2px)',
+              backgroundImage:
+                'repeating-linear-gradient(0deg, #fff, #fff 1px, transparent 1px, transparent 2px)',
               backgroundSize: '100% 2px',
             }}
           />
@@ -100,4 +105,3 @@ export function CinematicVideoBackground({
     </div>
   );
 }
-

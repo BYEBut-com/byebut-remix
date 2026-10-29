@@ -353,11 +353,7 @@ function ConceptHarmonySpark({
 // ─────────────────────────────────────────────────────────────────────────────
 function Wordmark({ px, theme }: { px: number; theme: string }) {
   const color =
-    theme === 'white' || theme === 'dark'
-      ? '#ffffff'
-      : theme === 'mono'
-        ? '#000000'
-        : '#ffffff';
+    theme === 'white' || theme === 'dark' ? '#ffffff' : theme === 'mono' ? '#000000' : '#ffffff';
 
   return (
     <span
@@ -597,7 +593,14 @@ function ConceptHandAtom({ px, theme, idSuffix }: { px: number; theme: string; i
       aria-label="ByeBut Sovereign Hand & Atom"
     >
       <defs>
-        <linearGradient id={`ha-grad-${idSuffix}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`ha-grad-${idSuffix}`}
+          x1="0"
+          y1="0"
+          x2="100"
+          y2="100"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor={strokeColor} />
           <stop offset="60%" stopColor={accentColor} />
           <stop offset="100%" stopColor="#c084fc" />
@@ -614,7 +617,12 @@ function ConceptHandAtom({ px, theme, idSuffix }: { px: number; theme: string; i
       </defs>
 
       {/* Symmetrical Quantum Atom in Upper Center */}
-      <g filter={!isMono ? `url(#ha-glow-${idSuffix})` : undefined} stroke={`url(#ha-grad-${idSuffix})`} strokeWidth="2.2" strokeLinecap="round">
+      <g
+        filter={!isMono ? `url(#ha-glow-${idSuffix})` : undefined}
+        stroke={`url(#ha-grad-${idSuffix})`}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      >
         {/* Core */}
         <circle cx="50" cy="36" r="4.5" fill={isMono ? (isLight ? '#000' : '#fff') : '#38bdf8'} />
         <circle cx="50" cy="36" r="1.5" fill="#ffffff" />
@@ -633,7 +641,13 @@ function ConceptHandAtom({ px, theme, idSuffix }: { px: number; theme: string; i
       </g>
 
       {/* Open Human Hand Contour gently cupping below */}
-      <g stroke={`url(#ha-grad-${idSuffix})`} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none">
+      <g
+        stroke={`url(#ha-grad-${idSuffix})`}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      >
         {/* Palm base curve */}
         <path d="M 22 72 C 34 65, 44 64, 58 65 C 70 66, 78 61, 84 53" />
         {/* Fingertips and wrist balance */}

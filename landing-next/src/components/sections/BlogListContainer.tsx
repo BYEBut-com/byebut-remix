@@ -101,25 +101,28 @@ export function BlogListContainer({ posts }: BlogListContainerProps) {
   };
 
   // Keyboard navigation for search
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setHighlightedIndex((prev) => (prev < filteredPosts.length - 1 ? prev + 1 : prev));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0));
-    } else if (e.key === 'Enter' && highlightedIndex >= 0) {
-      e.preventDefault();
-      const selectedPost = filteredPosts[highlightedIndex];
-      if (selectedPost) {
-        window.location.href = `/blog/${selectedPost.slug}`;
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setHighlightedIndex((prev) => (prev < filteredPosts.length - 1 ? prev + 1 : prev));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0));
+      } else if (e.key === 'Enter' && highlightedIndex >= 0) {
+        e.preventDefault();
+        const selectedPost = filteredPosts[highlightedIndex];
+        if (selectedPost) {
+          window.location.href = `/blog/${selectedPost.slug}`;
+        }
+      } else if (e.key === 'Escape') {
+        setSearchQuery('');
+        setHighlightedIndex(-1);
+        setIsSearchFocused(false);
       }
-    } else if (e.key === 'Escape') {
-      setSearchQuery('');
-      setHighlightedIndex(-1);
-      setIsSearchFocused(false);
-    }
-  }, [filteredPosts, highlightedIndex]);
+    },
+    [filteredPosts, highlightedIndex]
+  );
 
   // Clear search
   const clearSearch = () => {
@@ -258,15 +261,21 @@ export function BlogListContainer({ posts }: BlogListContainerProps) {
       {searchQuery && isSearchFocused && (
         <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-4 px-2">
           <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded text-xxs font-mono">↑↓</kbd>
+            <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded text-xxs font-mono">
+              ↑↓
+            </kbd>
             Navegar
           </span>
           <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded text-xxs font-mono">Enter</kbd>
+            <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded text-xxs font-mono">
+              Enter
+            </kbd>
             Seleccionar
           </span>
           <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded text-xxs font-mono">Esc</kbd>
+            <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded text-xxs font-mono">
+              Esc
+            </kbd>
             Cerrar
           </span>
           <span className="ml-auto">

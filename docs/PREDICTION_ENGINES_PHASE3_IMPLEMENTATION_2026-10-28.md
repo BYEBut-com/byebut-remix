@@ -53,7 +53,7 @@ Implementar reporte continuo:
 
 ## 🏗️ Arquitectura de DIANA Auto-Remediación
 
-```text
+````text
 ┌─────────────────────────────────────────────────────────────┐
 │                    GitHub Actions CI/CD                       │
 │                                                                 │
@@ -169,3 +169,4 @@ La Fase 3 de auto-remediación continua ha sido completada exitosamente. DIANA e
 **Generado con**: Devin - AI Coding Assistant
 **Timestamp**: 2026-10-28T15:30:00Z
 **Estado**: ✅ Fase 3 completada (100%)
+````

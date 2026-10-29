@@ -81,7 +81,11 @@ export function useBehaviorTracking(options: BehaviorTrackingOptions = {}) {
       // Trigger personalize at scroll threshold (once)
       if (scrollDepth >= scrollThreshold && !hasTriggeredScrollPersonalizeRef.current) {
         hasTriggeredScrollPersonalizeRef.current = true;
-        onBehaviorChange?.({ ...metrics, scroll_depth: scrollDepth, current_section: currentSection });
+        onBehaviorChange?.({
+          ...metrics,
+          scroll_depth: scrollDepth,
+          current_section: currentSection,
+        });
       }
     };
 

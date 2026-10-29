@@ -57,7 +57,7 @@ Estas simplificaciones se deshabilitaron para lograr el MVP rápido en Fase 1. *
 
 #### 1.1 co2_tracker::TickTask
 
-```rust
+````rust
 // Archivo: src/modules/co2_tracker.rs (líneas 2378-2449)
 // Bloque completo comentado: impl TickTask for Co2Tracker
 
@@ -699,3 +699,4 @@ Para dudas sobre este roadmap, consultar:
 **Última actualización**: 2026-10-22
 **Estado**: Fase 1 MVP completada, Fase 2 roadmap definido
 **Próxima acción**: Implementar TickScheduler (Fase 2.1)
+````

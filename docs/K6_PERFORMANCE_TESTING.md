@@ -17,7 +17,7 @@ ByeBut uses k6 for performance testing, load testing, and stress testing. This e
 
 **Run**:
 
-```bash
+````bash
 npm run test:load
 # Or with custom URL
 
@@ -196,3 +196,4 @@ npm install --save-dev k6
 - `k6/stress-test.js` - Stress test script
 - `k6/spike-test.js` - Spike test script
 - `k6/soak-test.js` - Soak test script
+````

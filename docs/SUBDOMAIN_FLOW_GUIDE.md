@@ -4,7 +4,7 @@
 
 El sistema de subdominios de ByeBut está diseñado como una arquitectura distribuida donde **Rust Sidecar** actúa como el cerebro de routing inteligente, mientras Next.js maneja la presentación y Vercel provee la infraestructura global.
 
-```Usuario → Vercel Edge → Next.js Middleware → Rust Sidecar (Tenant Router) → Landing Específica
+````Usuario → Vercel Edge → Next.js Middleware → Rust Sidecar (Tenant Router) → Landing Específica
 
 ```text
 ## Flujo Detallado de Solicitud
@@ -330,3 +330,4 @@ El sistema multi-tenant de ByeBut está diseñado para escalar de manera extraor
 - **Carbon Footprint/ESG** destacado como producto enterprise
 
 Todo conectado mediante un flujo que prioriza: **Bienestar Digital → Carbon Footprint → ESG Enterprise**, con el poder de Rust Sidecar como corazón del sistema.
+````

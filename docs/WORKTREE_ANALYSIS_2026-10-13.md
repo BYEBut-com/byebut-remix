@@ -44,7 +44,7 @@ Ejemplo en `landing-next/src/app/dashboard/esg/components/Co2TrendChart.tsx`:
 
 ### Commits Relevantes
 
-```9b1279b4 fix(tests): serialize WS env-var tests with OnceLock mutex
+````9b1279b4 fix(tests): serialize WS env-var tests with OnceLock mutex
 d8fdcf20 fix(rust-sidecar): metrics Prometheus export, WS config from env
 58622bfb feat(rust): implement approval strategy, real debt score
 0630fe47 fix: implement CO2 tracker memory leak fixes with LRU cache
@@ -166,3 +166,4 @@ b890c7e5 feat(landing-next): enhance dashboard and auth
 **Fecha de Análisis**: 2026-10-13
 **Analista**: Devin AI Agent
 **Estado**: Pendiente aprobación manual
+````

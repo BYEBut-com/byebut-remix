@@ -72,7 +72,7 @@ Creé un framework completo de profiling ejecutable inmediatamente.
 
 ### 3.2 Archivos Entregados
 
-```rust-sidecar/
+````rust-sidecar/
 ├── PROFILING_STRATEGY.md           [Guía técnica detallada]
 ├── PROFILING_QUICKSTART.md         [Guía rápida de ejecución]
 ├── scripts/
@@ -272,3 +272,4 @@ En lugar de refactorizar closures teóricamente, ahora tienes un framework para:
 
 _Session Date: 2026-10-01_
 _Kiro Agent_
+````

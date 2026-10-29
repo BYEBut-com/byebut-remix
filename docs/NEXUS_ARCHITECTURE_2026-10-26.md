@@ -16,7 +16,7 @@ ByeBut orquesta más de 42 subagentes autónomos (Curfew, CO2, Security, Relay, 
 
 ## 2. Componentes del Motor (`rust-shared-modules/src/nexus/`)
 
-```┌────────────────────────────────────────────────────────┐
+````┌────────────────────────────────────────────────────────┐
 │                   NEXUS Core Engine                    │
 ├────────────────────────────────────────────────────────┤
 │  ┌─────────────────┐  ┌─────────────────────────────┐  │
@@ -85,3 +85,4 @@ ByeBut orquesta más de 42 subagentes autónomos (Curfew, CO2, Security, Relay, 
 2. **Claim 2 (Dynamic Wait-For Graph Priority-Aware Deadlock Abort)**: Detección y ruptura en tiempo real de interbloqueos cíclicos en redes de agentes autónomos preservando transacciones de alta prioridad.
 3. **Claim 3 (CRDT Shared Convergence for Micro-Sidecar Swarms)**: Estructura de datos libre de conflictos para el cómputo distribuido de métricas y contadores de balance en agentes autónomos.
 4. **Claim 4 (Predictive Multi-Threshold Heartbeat Failover)**: Protocolo de degradación preventiva y migración automática de cargas ante retardo de señales de vida.
+````

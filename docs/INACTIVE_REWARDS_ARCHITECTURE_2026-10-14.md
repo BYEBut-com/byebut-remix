@@ -24,7 +24,7 @@
 
 ### Cálculo Base
 
-```30 segundos inactividad = 0.00005 $BYE
+````30 segundos inactividad = 0.00005 $BYE
 1 minuto inactividad = 0.00010 $BYE
 10 minutos inactividad = 0.00100 $BYE
 1 hora inactividad = 0.00600 $BYE
@@ -388,3 +388,4 @@ Daily progress: 45% ████████████░░░░░░░
 **AUDITADO**: 2026-10-14
 **IMPLEMENTADO**: Python tracker + Backend endpoint
 **ESTADO**: READY FOR FRONTEND INTEGRATION
+````

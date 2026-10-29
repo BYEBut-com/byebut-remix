@@ -83,7 +83,7 @@ The migration includes comprehensive functionality beyond the basic requirements
 
 ### Database Schema
 
-```sql
+````sql
 CREATE TABLE deletion_requests (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -125,7 +125,7 @@ The migration includes a cron job scheduling section using `cron.schedule()` to 
        '0 2 * * *',
        $$SELECT process_pending_deletions()$$
    );
-   ```
+````
 
 **Alternative**: Use application-level cron (Node.js cron package) to call the function via scheduled task.
 
@@ -133,7 +133,7 @@ The migration includes a cron job scheduling section using `cron.schedule()` to 
 
 All verification tests passed:
 
-```✅ Table created: deletion_requests
+````✅ Table created: deletion_requests
 ✅ Required fields: All 7 fields present
 ✅ Foreign keys: 2 constraints (user_id, cancelled_by)
 ✅ Status values: All required + extended values
@@ -205,3 +205,4 @@ This implementation satisfies:
 **Task Status**: ✅ COMPLETE
 **Verified**: 2026-09-01
 **Applied to**: Supabase hosted database (bcnlkieshcjseyyqnrwx)
+````

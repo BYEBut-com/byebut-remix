@@ -574,23 +574,23 @@ ISO 27001 es el estándar internacional para sistemas de gestión de seguridad d
 
 ### Documentación Oficial
 
-- [ISO 27001 Standard]([https://www.iso.org/standard/27001](https://www.iso.org/standard/27001))
-- [ISO 27001 Controls]([https://www.iso.org/standard/27001](https://www.iso.org/standard/27001))
-- [ISO 27001 Implementation Guide]([https://www.iso.org/standard/27001](https://www.iso.org/standard/27001))
+- [ISO 27001 Standard](<[https://www.iso.org/standard/27001](https://www.iso.org/standard/27001)>)
+- [ISO 27001 Controls](<[https://www.iso.org/standard/27001](https://www.iso.org/standard/27001)>)
+- [ISO 27001 Implementation Guide](<[https://www.iso.org/standard/27001](https://www.iso.org/standard/27001)>)
 
 ### Certificadores
 
-- [SGS]([https://www.sgs.com/](https://www.sgs.com/))
-- [BSI]([https://www.bsigroup.com/](https://www.bsigroup.com/))
-- [DNV]([https://www.dnv.com/](https://www.dnv.com/))
-- [Intertek]([https://www.intertek.com/](https://www.intertek.com/))
+- [SGS](<[https://www.sgs.com/](https://www.sgs.com/)>)
+- [BSI](<[https://www.bsigroup.com/](https://www.bsigroup.com/)>)
+- [DNV](<[https://www.dnv.com/](https://www.dnv.com/)>)
+- [Intertek](<[https://www.intertek.com/](https://www.intertek.com/)>)
 
 ### Consultoría
 
-- [Deloitte]([https://www2.deloitte.com/](https://www2.deloitte.com/))
-- [PwC]([https://www.pwc.com/](https://www.pwc.com/))
-- [KPMG]([https://home.kpmg/](https://home.kpmg/))
-- [EY]([https://www.ey.com/](https://www.ey.com/))
+- [Deloitte](<[https://www2.deloitte.com/](https://www2.deloitte.com/)>)
+- [PwC](<[https://www.pwc.com/](https://www.pwc.com/)>)
+- [KPMG](<[https://home.kpmg/](https://home.kpmg/)>)
+- [EY](<[https://www.ey.com/](https://www.ey.com/)>)
 
 ---
 

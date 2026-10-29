@@ -196,13 +196,15 @@ export function useLandingPredictor() {
       },
     };
 
-    return segmentHeroes[segment ?? ''] ?? {
-      headline: 'Bienestar digital para cada espacio.',
-      subheadline: 'Explora las soluciones disponibles y elige la que corresponde a tu contexto.',
-      cta_text: 'Explorar soluciones',
-      cta_action: '/#segmentos',
-      visual_theme: 'emerald',
-    };
+    return (
+      segmentHeroes[segment ?? ''] ?? {
+        headline: 'Bienestar digital para cada espacio.',
+        subheadline: 'Explora las soluciones disponibles y elige la que corresponde a tu contexto.',
+        cta_text: 'Explorar soluciones',
+        cta_action: '/#segmentos',
+        visual_theme: 'emerald',
+      }
+    );
   };
 
   /**
@@ -283,9 +285,7 @@ export function useLandingPredictor() {
       if (!res.ok) {
         const details = await res.json().catch(() => null);
         const message =
-          details && typeof details.message === 'string'
-            ? details.message
-            : `HTTP ${res.status}`;
+          details && typeof details.message === 'string' ? details.message : `HTTP ${res.status}`;
         throw new Error(message);
       }
 
@@ -304,15 +304,18 @@ export function useLandingPredictor() {
   /**
    * Convenience method: fetch recommendations for a segment
    */
-  const fetchForSegment = useCallback(async (segment: Segment | null) => {
-    await fetchRecommendations({
-      segment: segment || undefined,
-      page_context: {
-        current_page: 'landing',
-        timestamp: new Date().toISOString(),
-      },
-    });
-  }, [fetchRecommendations]);
+  const fetchForSegment = useCallback(
+    async (segment: Segment | null) => {
+      await fetchRecommendations({
+        segment: segment || undefined,
+        page_context: {
+          current_page: 'landing',
+          timestamp: new Date().toISOString(),
+        },
+      });
+    },
+    [fetchRecommendations]
+  );
 
   /**
    * Send feedback to predictor for learning

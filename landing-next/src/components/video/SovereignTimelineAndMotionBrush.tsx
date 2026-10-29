@@ -43,7 +43,13 @@ export function SovereignTimelineAndMotionBrush() {
   ]);
 
   const [audioClips, setAudioClips] = useState<TrackClip[]>([
-    { id: 'a1', name: 'ADSR Sine Harmonics (44.1kHz)', start: 0, duration: 11, color: 'bg-emerald-600' },
+    {
+      id: 'a1',
+      name: 'ADSR Sine Harmonics (44.1kHz)',
+      start: 0,
+      duration: 11,
+      color: 'bg-emerald-600',
+    },
   ]);
 
   const [fxClips, setFxClips] = useState<TrackClip[]>([
@@ -148,13 +154,16 @@ export function SovereignTimelineAndMotionBrush() {
           </div>
 
           <p className="text-xs text-slate-400">
-            Dibuja sobre el canvas para guiar los vectores de velocidad <code>(vx, vy)</code> de las partículas del renderizador BSRE.
+            Dibuja sobre el canvas para guiar los vectores de velocidad <code>(vx, vy)</code> de las
+            partículas del renderizador BSRE.
           </p>
 
           <div className="p-3 bg-slate-950/80 rounded-xl border border-slate-800/80 space-y-2 text-xs">
             <div className="flex justify-between text-slate-300">
               <span>Vectores guiados:</span>
-              <span className="font-mono text-cyan-400 font-bold">{motionVectors.length} puntos</span>
+              <span className="font-mono text-cyan-400 font-bold">
+                {motionVectors.length} puntos
+              </span>
             </div>
             <div className="flex justify-between text-slate-300">
               <span>Efecto en pipeline:</span>
@@ -291,4 +300,3 @@ export function SovereignTimelineAndMotionBrush() {
   );
 }
 export default SovereignTimelineAndMotionBrush;
-

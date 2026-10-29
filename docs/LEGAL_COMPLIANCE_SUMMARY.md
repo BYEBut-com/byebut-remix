@@ -172,7 +172,7 @@
 
 ## 📁 Estructura de Archivos Legales
 
-```landing-next/src/app/
+````landing-next/src/app/
 ├── privacy/page.tsx           ✅ Actualizado
 ├── terms/page.tsx             ✅ Actualizado
 ├── cookies/page.tsx           ✅ Nuevo
@@ -187,3 +187,4 @@ landing-next/src/components/sections/
 ---
 
 **Conclusión:** La documentación visible describe el comportamiento técnico actual sin prometer zero-knowledge, residencia geográfica ni inaccesibilidad del backend en modalidades remotas. La revisión jurídica profesional y la validación contractual de proveedores siguen siendo necesarias antes de producción o licitación.
+````

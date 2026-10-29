@@ -8,7 +8,7 @@ El Self-Healing Loop es el componente que diferencia a ByeBut de cualquier otra 
 
 ## 🔄 El Loop de Auto-Reparación
 
-```┌─────────────────────────────────────────────────────────────┐
+````┌─────────────────────────────────────────────────────────────┐
 │                    SELF-HEALING LOOP                          │
 │                                                               │
 │  1. 📊 Health Monitor Detecta Failure                     │
@@ -271,3 +271,4 @@ pub struct AutomationConfig {
 3. Configurar alertas en producción
 4. Optimizar thresholds basado en datos reales
 5. Crear dashboard para visualizar healing statistics
+````

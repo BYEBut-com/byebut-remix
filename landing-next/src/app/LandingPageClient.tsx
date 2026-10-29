@@ -19,16 +19,25 @@ import { useLandingPredictor } from '@/hooks/useLandingPredictor';
 import { useBehaviorTracking } from '@/hooks/useBehaviorTracking';
 import { useNeuroHeatmap } from '@/hooks/useNeuroHeatmap';
 import { SEGMENT_METADATA, type Segment } from '@/lib/segments';
-import { OrganizationSchema, ProductSchema, FAQSchema, BreadcrumbSchema } from '@/components/seo/StructuredData';
+import {
+  OrganizationSchema,
+  ProductSchema,
+  FAQSchema,
+  BreadcrumbSchema,
+} from '@/components/seo/StructuredData';
 import { LandingMetricsDashboard } from '@/components/dashboard/LandingMetricsDashboard';
 
 const CinematicVideoBackground = dynamic(
-  () => import('@/components/sections/CinematicVideoBackground').then((mod) => mod.CinematicVideoBackground),
+  () =>
+    import('@/components/sections/CinematicVideoBackground').then(
+      (mod) => mod.CinematicVideoBackground
+    ),
   { ssr: false }
 );
 
 const CinematicGamingPortal = dynamic(
-  () => import('@/components/sections/CinematicGamingPortal').then((mod) => mod.CinematicGamingPortal),
+  () =>
+    import('@/components/sections/CinematicGamingPortal').then((mod) => mod.CinematicGamingPortal),
   { ssr: false }
 );
 
@@ -128,7 +137,10 @@ function SegmentSelector({
   };
 
   return (
-    <section id="segmentos" className="relative py-16 sm:py-24 bg-gradient-to-b from-[#050811] via-[#090d18] to-slate-900 border-t border-b border-white/5 overflow-hidden">
+    <section
+      id="segmentos"
+      className="relative py-16 sm:py-24 bg-gradient-to-b from-[#050811] via-[#090d18] to-slate-900 border-t border-b border-white/5 overflow-hidden"
+    >
       {/* Luz ambiental sutil de fondo */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] bg-emerald-500/10 blur-[140px] pointer-events-none rounded-full" />
 
@@ -251,34 +263,40 @@ export default function LandingPageClient() {
   });
 
   // Memoized segment selection handler
-  const handleSegmentSelect = useCallback((segment: LandingSegment) => {
-    setSelectedSegment(segment);
-    // Reset behavior tracking when segment changes
-    resetTracking();
-    // Scroll to top smoothly
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [resetTracking]);
+  const handleSegmentSelect = useCallback(
+    (segment: LandingSegment) => {
+      setSelectedSegment(segment);
+      // Reset behavior tracking when segment changes
+      resetTracking();
+      // Scroll to top smoothly
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [resetTracking]
+  );
 
   // Behavior-based personalization handler
-  const handleBehaviorPersonalize = useCallback(async (metrics: any) => {
-    console.log('[LandingPage] Behavior change detected:', metrics);
+  const handleBehaviorPersonalize = useCallback(
+    async (metrics: any) => {
+      console.log('[LandingPage] Behavior change detected:', metrics);
 
-    // Call personalize endpoint with behavior metrics
-    if (personalize) {
-      const personalizationResult = await personalize({
-        segment: selectedSegment || undefined,
-        current_section: metrics.current_section,
-        scroll_depth: metrics.scroll_depth,
-        time_on_page: metrics.time_on_page,
-      });
+      // Call personalize endpoint with behavior metrics
+      if (personalize) {
+        const personalizationResult = await personalize({
+          segment: selectedSegment || undefined,
+          current_section: metrics.current_section,
+          scroll_depth: metrics.scroll_depth,
+          time_on_page: metrics.time_on_page,
+        });
 
-      if (personalizationResult) {
-        console.log('[LandingPage] Personalization applied:', personalizationResult);
-        // Apply personalization results dynamically
-        // For example: show suggested content, adjust hero, etc.
+        if (personalizationResult) {
+          console.log('[LandingPage] Personalization applied:', personalizationResult);
+          // Apply personalization results dynamically
+          // For example: show suggested content, adjust hero, etc.
+        }
       }
-    }
-  }, [selectedSegment, personalize]);
+    },
+    [selectedSegment, personalize]
+  );
 
   // Query the landing predictor with the active audience instead of a generic code-analysis context.
   useEffect(() => {

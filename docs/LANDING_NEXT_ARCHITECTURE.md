@@ -42,7 +42,7 @@ La landing-next está optimizada para deploy en Vercel:
 
 **Configuración en `next.config.ts`:**
 
-```typescript
+````typescript
 const nextConfig: NextConfig = {
   output: 'export', // Genera archivos estáticos HTML/CSS/JS
   assetPrefix: '', // Prefijo de assets para CDN
@@ -291,3 +291,4 @@ Si se decide unificar con el app principal:
 ## Actualizado
 
 August 8, 2026
+````

@@ -67,7 +67,8 @@ export async function POST(request: Request) {
         {
           success: false,
           error: 'REFERRAL_REGISTRATION_UNAVAILABLE',
-          message: 'El registro con referidos está deshabilitado hasta que su almacenamiento esté disponible.',
+          message:
+            'El registro con referidos está deshabilitado hasta que su almacenamiento esté disponible.',
         },
         { status: 503 }
       );

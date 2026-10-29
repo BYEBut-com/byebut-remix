@@ -53,7 +53,7 @@
 
 **Generador de secrets:**
 
-```bash
+````bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ```text
@@ -324,3 +324,4 @@ vercel --prod
 - ✅ Aplicación funcional 24/7 sin tu PC
 
 **Estado actual:** ✅ **TODO PREPARADO PARA TU DEPLOY EN RAILWAY**
+````

@@ -111,7 +111,7 @@
 
 ### Key Data Structures
 
-```rust
+````rust
 pub struct EcosystemFusionEngine {
     pub co2_tracker: Arc<CO2Tracker>,
     pub esg_engine: Arc<ESGReportingEngine>,
@@ -268,3 +268,4 @@ This document contains proprietary and confidential information of ByeBut Founda
 **Document ID**: IP-ECOSYSTEM-FUSION-2026-10-16
 **Version**: 1.0
 **Classification**: CONFIDENTIAL
+````

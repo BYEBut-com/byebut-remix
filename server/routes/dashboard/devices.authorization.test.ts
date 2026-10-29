@@ -10,7 +10,9 @@ vi.mock('../../services/supabaseClient.js', () => ({
   verifySupabaseToken: vi.fn(),
 }));
 vi.mock('../../lib/device-jwt', () => ({
-  verifyDeviceJWTMiddleware: vi.fn(() => (_req: Request, _res: unknown, next: () => void) => next()),
+  verifyDeviceJWTMiddleware: vi.fn(
+    () => (_req: Request, _res: unknown, next: () => void) => next()
+  ),
 }));
 vi.mock('../../lib/redis', () => ({ cacheSet: vi.fn() }));
 vi.mock('../../services/logger', () => ({
@@ -58,9 +60,9 @@ describe('dashboard device authorization', () => {
       .mockReturnValueOnce(deviceLookup as never)
       .mockReturnValueOnce(membershipLookup as never);
 
-    const response = await request(
-      createApp('550e8400-e29b-41d4-a716-446655440030')
-    ).get('/device-private');
+    const response = await request(createApp('550e8400-e29b-41d4-a716-446655440030')).get(
+      '/device-private'
+    );
 
     expect(response.status).toBe(403);
     expect(devicesDb.from).toHaveBeenCalledTimes(2);
@@ -83,9 +85,9 @@ describe('dashboard device authorization', () => {
       .mockReturnValueOnce(deviceLookup as never)
       .mockReturnValueOnce(deviceDetails as never);
 
-    const response = await request(
-      createApp('550e8400-e29b-41d4-a716-446655440030')
-    ).get('/device-owned');
+    const response = await request(createApp('550e8400-e29b-41d4-a716-446655440030')).get(
+      '/device-owned'
+    );
 
     expect(response.status).toBe(200);
     expect(devicesDb.from).toHaveBeenCalledTimes(2);

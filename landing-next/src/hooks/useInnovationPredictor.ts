@@ -71,32 +71,35 @@ export function useInnovationPredictor() {
   /**
    * Obtener recomendaciones del predictor Rust
    */
-  const fetchRecommendations = useCallback(async (context?: PredictionContext) => {
-    setIsLoading(true);
-    setError(null);
+  const fetchRecommendations = useCallback(
+    async (context?: PredictionContext) => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const res = await anonFetch('/api/v1/predictions/recommendations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          context: context || {},
-          domain: 'innovation_hub',
-          user_patterns: userPatterns,
-        }),
-      });
+      try {
+        const res = await anonFetch('/api/v1/predictions/recommendations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            context: context || {},
+            domain: 'innovation_hub',
+            user_patterns: userPatterns,
+          }),
+        });
 
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-      const data = await res.json();
-      setRecommendations(data.recommendations || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch recommendations');
-      console.error('[InnovationPredictor] Error:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userPatterns]);
+        const data = await res.json();
+        setRecommendations(data.recommendations || []);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to fetch recommendations');
+        console.error('[InnovationPredictor] Error:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [userPatterns]
+  );
 
   /**
    * Enviar feedback al predictor (aprendizaje continuo)

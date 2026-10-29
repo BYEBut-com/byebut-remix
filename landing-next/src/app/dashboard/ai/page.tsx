@@ -25,7 +25,9 @@ interface Step {
 }
 
 export default function AIOrchestratorDashboard() {
-  const [prompt, setPrompt] = useState('Analizar telemetría de dispositivos y predecir ahorro mensual');
+  const [prompt, setPrompt] = useState(
+    'Analizar telemetría de dispositivos y predecir ahorro mensual'
+  );
   const [isExecuting, setIsExecuting] = useState(false);
   const [responseLog, setResponseLog] = useState<string | null>(null);
 
@@ -35,7 +37,11 @@ export default function AIOrchestratorDashboard() {
     { name: '3. EXECUTE: Dispatch a Rust Prediction Engine', status: 'completed', duration_ms: 22 },
     { name: '4. VERIFY: Auditoría Guardian de Seguridad', status: 'completed', duration_ms: 12 },
     { name: '5. DIAGNOSE: Chequeo de Varianza BICC', status: 'completed', duration_ms: 5 },
-    { name: '6. ITERATE: Calibración de Pesos de Aprendizaje', status: 'completed', duration_ms: 18 },
+    {
+      name: '6. ITERATE: Calibración de Pesos de Aprendizaje',
+      status: 'completed',
+      duration_ms: 18,
+    },
     { name: '7. REPORT: Entrega de Telemetría Soberana', status: 'completed', duration_ms: 6 },
   ];
 
@@ -66,7 +72,9 @@ export default function AIOrchestratorDashboard() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-bold tracking-tight text-white">Sovereign AI Orchestrator</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-white">
+              Sovereign AI Orchestrator
+            </h1>
             <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-cyan-800/40">
               7-Step Autonomous Workflow
             </span>
@@ -152,7 +160,9 @@ export default function AIOrchestratorDashboard() {
           </button>
         </div>
 
-        <div className={`lg:col-span-2 p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-4`}>
+        <div
+          className={`lg:col-span-2 p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-4`}
+        >
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-white">Pipeline de Ejecución en 7 Pasos</h2>
             <span className="text-xs text-slate-400 font-mono">SLA P99 &lt; 100ms</span>

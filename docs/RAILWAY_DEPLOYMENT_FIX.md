@@ -9,7 +9,7 @@
 
 Los logs muestran:
 
-```Path: /salud
+````Path: /salud
 El intento #1 falló y el servicio no está disponible
 
 ```text
@@ -396,3 +396,4 @@ Railway desplegará automáticamente y el health check debería pasar.
 
 **Última actualización:** 19 Agosto 2026
 **Estado:** SOLUCIÓN PENDIENTE DE APLICAR
+````

@@ -42,11 +42,7 @@ interface InnovationFeedbackLoopProps {
   onClose?: () => void;
 }
 
-export function InnovationFeedbackLoop({
-  engine,
-  results,
-  onClose,
-}: InnovationFeedbackLoopProps) {
+export function InnovationFeedbackLoop({ engine, results, onClose }: InnovationFeedbackLoopProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [wasHelpful, setWasHelpful] = useState<boolean | null>(null);
   const [rating, setRating] = useState(0);
@@ -87,16 +83,7 @@ export function InnovationFeedbackLoop({
     } finally {
       setIsSubmitting(false);
     }
-  }, [
-    engine,
-    wasHelpful,
-    actualImpact,
-    results,
-    rating,
-    comment,
-    sendFeedback,
-    onClose,
-  ]);
+  }, [engine, wasHelpful, actualImpact, results, rating, comment, sendFeedback, onClose]);
 
   if (!isOpen) return null;
 
@@ -145,9 +132,7 @@ export function InnovationFeedbackLoop({
         <button
           onClick={() => setWasHelpful(false)}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors ${
-            wasHelpful === false
-              ? 'bg-red-500/20 border-red-500 text-red-500'
-              : 'hover:bg-accent'
+            wasHelpful === false ? 'bg-red-500/20 border-red-500 text-red-500' : 'hover:bg-accent'
           }`}
         >
           <ThumbsDown className="h-4 w-4" />
@@ -168,9 +153,7 @@ export function InnovationFeedbackLoop({
                   star <= rating ? 'text-yellow-500' : 'text-muted-foreground'
                 }`}
               >
-                <Star
-                  className={`h-5 w-5 ${star <= rating ? 'fill-current' : ''}`}
-                />
+                <Star className={`h-5 w-5 ${star <= rating ? 'fill-current' : ''}`} />
               </button>
             ))}
           </div>
@@ -180,9 +163,7 @@ export function InnovationFeedbackLoop({
       {/* Actual Impact */}
       {wasHelpful === true && (
         <div>
-          <label className="text-sm font-medium mb-2 block">
-            Impacto real observado (0-100)
-          </label>
+          <label className="text-sm font-medium mb-2 block">Impacto real observado (0-100)</label>
           <input
             type="number"
             min="0"
@@ -198,9 +179,7 @@ export function InnovationFeedbackLoop({
       {/* Comment */}
       {wasHelpful === false && (
         <div>
-          <label className="text-sm font-medium mb-2 block">
-            ¿Qué podría mejorar? (opcional)
-          </label>
+          <label className="text-sm font-medium mb-2 block">¿Qué podría mejorar? (opcional)</label>
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
@@ -283,9 +262,7 @@ export function InnovationMetricsDashboard() {
             <span className="text-sm font-medium">Total de Muestras</span>
           </div>
           <p className="text-2xl font-bold">{domainMetrics.samples}</p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Feedback loops completados
-          </p>
+          <p className="text-xs text-muted-foreground mt-1">Feedback loops completados</p>
         </div>
       </div>
     </div>

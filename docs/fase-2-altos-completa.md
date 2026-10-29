@@ -184,7 +184,7 @@
 
 ### Nuevas Variables Requeridas
 
-```bash
+````bash
 # Loki Log Aggregation
 
 LOKI_URL=[http://localhost:3100/loki/api/v1/push](http://localhost:3100/loki/api/v1/push)
@@ -286,3 +286,4 @@ Fase 2: Altos ha sido completada exitosamente. Todas las características de seg
 6. **MFA completo** con TOTP, SMS 2FA y recovery codes
 
 El proyecto está ahora listo para producción con robustez y monitoring enterprise-grade.
+````

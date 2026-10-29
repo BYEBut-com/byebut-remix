@@ -19,7 +19,7 @@ Genera recomendaciones personalizadas para la landing page basadas en el segment
 
 **Request Body**:
 
-```json
+````json
 {
   "user_id": "string (optional)",
   "segment": "string (optional) - 'family' | 'enterprise' | 'school' | 'general'",
@@ -480,3 +480,4 @@ CMD ["rust-prediction-sidecar"]
 
 **Última actualización**: 2026-10-28
 **Versión del documento**: 1.0.0
+````

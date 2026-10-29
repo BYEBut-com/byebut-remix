@@ -161,7 +161,7 @@
 
 ### VISTA ARQUITECTÓNICA DESEADA
 
-```┌─────────────────────────────────────────────────────────────────┐
+````┌─────────────────────────────────────────────────────────────────┐
 │                    IDE DASHBOARD (/ide)                         │
 ├─────────────────────────────────────────────────────────────────┤
 │  ┌──────────────────┐  ┌──────────────────────────────────┐   │
@@ -209,10 +209,10 @@
 1. **Nuevo endpoint en Rust Sidecar**:
 
    ```   POST /api/v1/agent/chat-build
-   ```
+````
 
-   - Combina chat + generación en un solo request
-   - Retorna `generated_files` + `preview_url` + `next_steps`
+- Combina chat + generación en un solo request
+- Retorna `generated_files` + `preview_url` + `next_steps`
 
 1. **Nuevo componente en IDE**:
    - `ChatBuildModePanel` (reemplaza/duplica `AppGeneratorPanel`)
@@ -396,7 +396,7 @@
 
 **ByeBut (deseado)**:
 
-```[Chat del agente]
+````[Chat del agente]
 Usuario: Crea una app de fitness con dashboard de entrenamiento
 
 🤖 Agente: Entendido. Voy a crear una app Next.js con:
@@ -472,3 +472,4 @@ Usuario: Sí, agrega authentication y database
 7. Agregar publish hub básico
 
 ¿Querés que empiece con la implementación de FASE 1 (Chat-Build Integration)?
+````

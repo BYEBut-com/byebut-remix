@@ -184,10 +184,7 @@ router.get('/', async (req: AuthenticatedRequest, res: Response) => {
     }
 
     // 4. Calculate totals
-    const totalByeEarned = (transactions || []).reduce(
-      (sum, tx) => sum + Number(tx.amount_bye),
-      0
-    );
+    const totalByeEarned = (transactions || []).reduce((sum, tx) => sum + Number(tx.amount_bye), 0);
     const totalInactiveSeconds = calculateInactiveSeconds(totalByeEarned);
     const totalInactiveHours = totalInactiveSeconds / 3600;
     const estimatedDiscountUsd = await getEstimatedDiscountUsd(totalByeEarned);

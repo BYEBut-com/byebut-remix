@@ -40,14 +40,14 @@ This roadmap outlines ByeBut's technical milestones and financial projections th
 
 ### Financial Targets
 
-| Metric | Q4 2026 | Q1 2027 |
-| -------- | --------- | --------- |
-| ARR | $0 | $100K |
-| Active Users | 0 | 5,000 |
-| Enterprise Customers | 0 | 5 |
-| ESG Certifications | 0 | 10 |
-| Generated Apps | 0 | 5 |
-| Burn Rate | $250K/mo | $300K/mo |
+| Metric               | Q4 2026  | Q1 2027  |
+| -------------------- | -------- | -------- |
+| ARR                  | $0       | $100K    |
+| Active Users         | 0        | 5,000    |
+| Enterprise Customers | 0        | 5        |
+| ESG Certifications   | 0        | 10       |
+| Generated Apps       | 0        | 5        |
+| Burn Rate            | $250K/mo | $300K/mo |
 
 ### Key Deliverables
 
@@ -59,7 +59,6 @@ This roadmap outlines ByeBut's technical milestones and financial projections th
 ---
 
 ## 📅 Phase 2: Growth (Q2 2027 - Q3 2027)
-
 
 #### Q2 2027
 
@@ -83,17 +82,15 @@ This roadmap outlines ByeBut's technical milestones and financial projections th
 - 🎯 Custom domain support
 - 🎯 Advanced reporting (PDF, Excel export)
 
-
-| Metric | Q2 2027 | Q3 2027 |
-| -------- | --------- | --------- |
-| ARR | $500K | $2M |
-| Active Users | 25,000 | 50,000 |
-| Enterprise Customers | 20 | 35 |
-| ESG Certifications | 50 | 75 |
-| Generated Apps | 20 | 35 |
-| Burn Rate | $400K/mo | $500K/mo |
-| Revenue Burn Ratio | 1.25x | 4x |
-
+| Metric               | Q2 2027  | Q3 2027  |
+| -------------------- | -------- | -------- |
+| ARR                  | $500K    | $2M      |
+| Active Users         | 25,000   | 50,000   |
+| Enterprise Customers | 20       | 35       |
+| ESG Certifications   | 50       | 75       |
+| Generated Apps       | 20       | 35       |
+| Burn Rate            | $400K/mo | $500K/mo |
+| Revenue Burn Ratio   | 1.25x    | 4x       |
 
 1. **Market Launch**: All 12 verticals live and marketed
 2. **API Platform**: Public API with developer portal
@@ -103,7 +100,6 @@ This roadmap outlines ByeBut's technical milestones and financial projections th
 ---
 
 ## 📅 Phase 3: Scale (Q4 2027 - Q2 2028)
-
 
 #### Q4 2027
 
@@ -138,17 +134,15 @@ This roadmap outlines ByeBut's technical milestones and financial projections th
 - 🎯 Education partnerships (10 school districts)
 - 🎯 ESG platform (standalone product)
 
-
-| Metric | Q4 2027 | Q1 2028 | Q2 2028 |
-| -------- | --------- | --------- | --------- |
-| ARR | $10M | $15M | $25M |
-| Active Users | 100K | 150K | 250K |
-| Enterprise Customers | 50 | 75 | 100 |
-| ESG Certifications | 100 | 150 | 200 |
-| Generated Apps | 50 | 75 | 100 |
-| Burn Rate | $750K/mo | $1M/mo | $1.5M/mo |
-| Revenue Burn Ratio | 13.3x | 15x | 16.7x |
-
+| Metric               | Q4 2027  | Q1 2028 | Q2 2028  |
+| -------------------- | -------- | ------- | -------- |
+| ARR                  | $10M     | $15M    | $25M     |
+| Active Users         | 100K     | 150K    | 250K     |
+| Enterprise Customers | 50       | 75      | 100      |
+| ESG Certifications   | 100      | 150     | 200      |
+| Generated Apps       | 50       | 75      | 100      |
+| Burn Rate            | $750K/mo | $1M/mo  | $1.5M/mo |
+| Revenue Burn Ratio   | 13.3x    | 15x     | 16.7x    |
 
 1. **Series B**: $15-20M raised for global expansion
 2. **IPO Prep**: Financials audited, SOX compliance ready
@@ -158,7 +152,6 @@ This roadmap outlines ByeBut's technical milestones and financial projections th
 ---
 
 ## 📅 Phase 4: Domination (Q3 2028 - Q4 2029)
-
 
 #### Q3 2028
 
@@ -204,17 +197,15 @@ This roadmap outlines ByeBut's technical milestones and financial projections th
 - 🎯 ByeBut Foundation (non-profit digital wellbeing)
 - 🎯 University partnerships (10+ research programs)
 
-
-| Metric | Q3 2028 | Q4 2028 | Q1 2029 | Q4 2029 |
-| -------- | --------- | --------- | --------- | --------- |
-| ARR | $50M | $75M | $100M | $150M |
-| Active Users | 500K | 1M | 2M | 5M |
-| Enterprise Customers | 200 | 300 | 500 | 1,000 |
-| ESG Certifications | 500 | 750 | 1,000 | 2,000 |
-| Generated Apps | 200 | 300 | 500 | 1,000 |
-| Burn Rate | $2M/mo | $2.5M/mo | $3M/mo | $4M/mo |
-| Revenue Burn Ratio | 25x | 30x | 33x | 37.5x |
-
+| Metric               | Q3 2028 | Q4 2028  | Q1 2029 | Q4 2029 |
+| -------------------- | ------- | -------- | ------- | ------- |
+| ARR                  | $50M    | $75M     | $100M   | $150M   |
+| Active Users         | 500K    | 1M       | 2M      | 5M      |
+| Enterprise Customers | 200     | 300      | 500     | 1,000   |
+| ESG Certifications   | 500     | 750      | 1,000   | 2,000   |
+| Generated Apps       | 200     | 300      | 500     | 1,000   |
+| Burn Rate            | $2M/mo  | $2.5M/mo | $3M/mo  | $4M/mo  |
+| Revenue Burn Ratio   | 25x     | 30x      | 33x     | 37.5x   |
 
 1. **IPO**: Successful public listing
 2. **Market Leadership**: #1 in 6+ verticals
@@ -291,34 +282,34 @@ This roadmap outlines ByeBut's technical milestones and financial projections th
 
 ### Technical KPIs
 
-| KPI | Q4 2026 | Q4 2027 | Q4 2028 | Q4 2029 |
-| ----- | --------- | --------- | --------- | --------- |
-| Test Coverage | 80% | 85% | 90% | 95% |
-| Uptime SLA | 99.9% | 99.95% | 99.99% | 99.99% |
-| DRP Recovery Time | <15min | <10min | <5min | <2min |
-| API Response Time | <100ms | <50ms | <25ms | <10ms |
-| Security Incidents | 0 | 0 | 0 | 0 |
+| KPI                | Q4 2026 | Q4 2027 | Q4 2028 | Q4 2029 |
+| ------------------ | ------- | ------- | ------- | ------- |
+| Test Coverage      | 80%     | 85%     | 90%     | 95%     |
+| Uptime SLA         | 99.9%   | 99.95%  | 99.99%  | 99.99%  |
+| DRP Recovery Time  | <15min  | <10min  | <5min   | <2min   |
+| API Response Time  | <100ms  | <50ms   | <25ms   | <10ms   |
+| Security Incidents | 0       | 0       | 0       | 0       |
 
 ### Business KPIs
 
-| KPI | Q4 2026 | Q4 2027 | Q4 2028 | Q4 2029 |
-| ----- | --------- | --------- | --------- | --------- |
-| ARR | $0 | $10M | $75M | $150M |
-| Active Users | 0 | 100K | 1M | 5M |
-| Enterprise Customers | 0 | 50 | 300 | 1,000 |
-| ESG Certifications | 0 | 100 | 750 | 2,000 |
-| Generated Apps | 0 | 50 | 300 | 1,000 |
-| NPS (Net Promoter Score) | - | 50 | 60 | 70 |
+| KPI                      | Q4 2026 | Q4 2027 | Q4 2028 | Q4 2029 |
+| ------------------------ | ------- | ------- | ------- | ------- |
+| ARR                      | $0      | $10M    | $75M    | $150M   |
+| Active Users             | 0       | 100K    | 1M      | 5M      |
+| Enterprise Customers     | 0       | 50      | 300     | 1,000   |
+| ESG Certifications       | 0       | 100     | 750     | 2,000   |
+| Generated Apps           | 0       | 50      | 300     | 1,000   |
+| NPS (Net Promoter Score) | -       | 50      | 60      | 70      |
 
 ### Financial KPIs
 
-| KPI | Q4 2026 | Q4 2027 | Q4 2028 | Q4 2029 |
-| ----- | --------- | --------- | --------- | --------- |
-| Gross Margin | 85% | 87% | 89% | 91% |
-| Net Margin | - | 20% | 30% | 40% |
-| CAC | $150 | $200 | $250 | $300 |
-| LTV | $3,600 | $4,800 | $6,000 | $7,200 |
-| LTV/CAC Ratio | 24x | 24x | 24x | 24x |
+| KPI           | Q4 2026 | Q4 2027 | Q4 2028 | Q4 2029 |
+| ------------- | ------- | ------- | ------- | ------- |
+| Gross Margin  | 85%     | 87%     | 89%     | 91%     |
+| Net Margin    | -       | 20%     | 30%     | 40%     |
+| CAC           | $150    | $200    | $250    | $300    |
+| LTV           | $3,600  | $4,800  | $6,000  | $7,200  |
+| LTV/CAC Ratio | 24x     | 24x     | 24x     | 24x     |
 
 ---
 
@@ -355,27 +346,27 @@ This roadmap outlines ByeBut's technical milestones and financial projections th
 
 ### Market Risks
 
-| Risk | Probability | Impact | Mitigation |
-| ------ | ------------- | -------- | ------------ |
-| Competition from giants | High | High | Multi-vertical niche, faster innovation |
-| Market adoption slower | Medium | High | Freemium model, pilot programs |
-| Regulatory changes | Medium | Medium | Built-in compliance, legal team |
+| Risk                    | Probability | Impact | Mitigation                              |
+| ----------------------- | ----------- | ------ | --------------------------------------- |
+| Competition from giants | High        | High   | Multi-vertical niche, faster innovation |
+| Market adoption slower  | Medium      | High   | Freemium model, pilot programs          |
+| Regulatory changes      | Medium      | Medium | Built-in compliance, legal team         |
 
 ### Technical Risks
 
-| Risk | Probability | Impact | Mitigation |
-| ------ | ------------- | -------- | ------------ |
-| Scalability issues | Low | High | Load testing, horizontal scaling |
-| Security breach | Low | High | Zero-Knowledge, audits, bug bounties |
-| Talent shortage | Medium | Medium | Training, remote hiring, Rust evangelism |
+| Risk               | Probability | Impact | Mitigation                               |
+| ------------------ | ----------- | ------ | ---------------------------------------- |
+| Scalability issues | Low         | High   | Load testing, horizontal scaling         |
+| Security breach    | Low         | High   | Zero-Knowledge, audits, bug bounties     |
+| Talent shortage    | Medium      | Medium | Training, remote hiring, Rust evangelism |
 
 ### Financial Risks
 
-| Risk | Probability | Impact | Mitigation |
-| ------ | ------------- | -------- | ------------ |
-| Longer sales cycles | Medium | Medium | Self-service onboarding, pilots |
-| Infrastructure costs | Low | Low | Multi-cloud, cost optimization |
-| Funding gap | Low | High | Bridge financing, grants, partnerships |
+| Risk                 | Probability | Impact | Mitigation                             |
+| -------------------- | ----------- | ------ | -------------------------------------- |
+| Longer sales cycles  | Medium      | Medium | Self-service onboarding, pilots        |
+| Infrastructure costs | Low         | Low    | Multi-cloud, cost optimization         |
+| Funding gap          | Low         | High   | Bridge financing, grants, partnerships |
 
 ---
 
@@ -392,20 +383,20 @@ GitHub: [https://github.com/byebut/byebut-remix](https://github.com/byebut/byebu
 
 ### A. Technical Architecture Diagram
 
-*(To be added in production)*
+_(To be added in production)_
 
 ### B. Financial Model Spreadsheet
 
-*(To be added in production)*
+_(To be added in production)_
 
 ### C. Market Research Data
 
-*(To be added in production)*
+_(To be added in production)_
 
 ### D. Competitive Analysis
 
-*(To be added in production)*
+_(To be added in production)_
 
 ---
 
-*This roadmap is updated quarterly to reflect market conditions, technical progress, and strategic priorities.*
+_This roadmap is updated quarterly to reflect market conditions, technical progress, and strategic priorities._

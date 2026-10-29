@@ -55,7 +55,7 @@ Proceso por el cual un padre/tutor legal autoriza explícitamente la recopilaci�
 
 **Requisito:** `birthDate` es OBLIGATORIO durante el registro
 
-```typescript
+````typescript
 // Validación en /api/auth/register
 {
   email: string,
@@ -403,3 +403,4 @@ GET /api/minor-protection/admin/compliance-status
 **Aprobado por:** Staff Engineer + Legal Team
 **Implementado por:** Engineering Team
 **Estado:** Activo - Producción
+````

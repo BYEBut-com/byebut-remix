@@ -17,7 +17,7 @@ Guía técnica completa sobre cómo se integran los tres componentes principales
 
 ### Componentes Principales
 
-```┌─────────────────────────────────────────────────────────────┐
+````┌─────────────────────────────────────────────────────────────┐
 │                   ByeBut Platform                           │
 ├─────────────────────────────────────────────────────────────┤
 │                                                               │
@@ -872,3 +872,4 @@ HEARTBEAT_INTERVAL=30
 
 **Last Updated**: 2026-08-29
 **Maintained by**: ByeBut Dev Team
+````

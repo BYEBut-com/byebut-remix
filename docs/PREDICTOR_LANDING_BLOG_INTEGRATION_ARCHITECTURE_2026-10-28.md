@@ -11,30 +11,30 @@
 
 ### 1.1 Endpoints Core del Predictor (rust-prediction-sidecar:8087)
 
-| Endpoint | Método | Propósito | Uso en Landing/Blog |
-| ---------- | -------- | ----------- | --------------------- |
-| `/api/v1/predictions` | GET | Obtener todas las predicciones | Trending topics |
-| `/api/v1/predictions/recommendations` | POST | Recomendaciones personalizadas | Hero personalization, blog recommendations |
-| `/api/v1/predictions/feedback` | POST | Feedback loop (aprendizaje) | User interaction tracking |
-| `/api/v1/predictions/metrics/domain/{domain}` | GET | Métricas por dominio | Performance monitoring |
-| `/api/v1/predictions/analyze` | POST | Análisis de código/contexto | Content optimization |
-| `/api/v1/predictions/suggest-modules` | POST | Sugerencias de módulos | Feature recommendations |
-| `/api/v1/predictions/assess-risk` | POST | Evaluación de riesgo | Compliance checks |
-| `/api/v1/predictions/state/save` | POST | Guardar estado del usuario | Persistencia de preferencias |
-| `/api/v1/predictions/state/load` | GET | Cargar estado del usuario | Restaurar preferencias |
-| `/api/v1/predictions/state/sync` | POST | Sincronizar estado bidireccional | Multi-device sync |
+| Endpoint                                      | Método | Propósito                        | Uso en Landing/Blog                        |
+| --------------------------------------------- | ------ | -------------------------------- | ------------------------------------------ |
+| `/api/v1/predictions`                         | GET    | Obtener todas las predicciones   | Trending topics                            |
+| `/api/v1/predictions/recommendations`         | POST   | Recomendaciones personalizadas   | Hero personalization, blog recommendations |
+| `/api/v1/predictions/feedback`                | POST   | Feedback loop (aprendizaje)      | User interaction tracking                  |
+| `/api/v1/predictions/metrics/domain/{domain}` | GET    | Métricas por dominio             | Performance monitoring                     |
+| `/api/v1/predictions/analyze`                 | POST   | Análisis de código/contexto      | Content optimization                       |
+| `/api/v1/predictions/suggest-modules`         | POST   | Sugerencias de módulos           | Feature recommendations                    |
+| `/api/v1/predictions/assess-risk`             | POST   | Evaluación de riesgo             | Compliance checks                          |
+| `/api/v1/predictions/state/save`              | POST   | Guardar estado del usuario       | Persistencia de preferencias               |
+| `/api/v1/predictions/state/load`              | GET    | Cargar estado del usuario        | Restaurar preferencias                     |
+| `/api/v1/predictions/state/sync`              | POST   | Sincronizar estado bidireccional | Multi-device sync                          |
 
 ### 1.2 Endpoints de Motores de Innovación (7 Engines)
 
-| Engine | Endpoint | Uso en Landing/Blog |
-| -------- | ---------- | --------------------- |
-| DIANA (Security) | `/api/v1/predictions/diana/analyze` | Security content recommendations |
-| SPARK (Performance) | `/api/v1/predictions/spark/analyze` | Performance optimization tips |
-| OMNI-TEST (Testing) | `/api/v1/predictions/omni_test/analyze` | Quality assurance content |
-| NEXUS (Routing) | `/api/v1/predictions/nexus/analyze` | Content routing suggestions |
-| CHRONOS (Build) | `/api/v1/predictions/chronos/analyze` | Developer content timing |
-| GUARDIAN (Compliance) | `/api/v1/predictions/guardian/analyze` | Compliance blog posts |
-| Code Analysis | `/api/v1/predictions/code_analysis/analyze` | Technical content relevance |
+| Engine                | Endpoint                                    | Uso en Landing/Blog              |
+| --------------------- | ------------------------------------------- | -------------------------------- |
+| DIANA (Security)      | `/api/v1/predictions/diana/analyze`         | Security content recommendations |
+| SPARK (Performance)   | `/api/v1/predictions/spark/analyze`         | Performance optimization tips    |
+| OMNI-TEST (Testing)   | `/api/v1/predictions/omni_test/analyze`     | Quality assurance content        |
+| NEXUS (Routing)       | `/api/v1/predictions/nexus/analyze`         | Content routing suggestions      |
+| CHRONOS (Build)       | `/api/v1/predictions/chronos/analyze`       | Developer content timing         |
+| GUARDIAN (Compliance) | `/api/v1/predictions/guardian/analyze`      | Compliance blog posts            |
+| Code Analysis         | `/api/v1/predictions/code_analysis/analyze` | Technical content relevance      |
 
 ---
 
@@ -42,7 +42,7 @@
 
 ### 2.1 Estrategia: Client-Side con Server-Side Fallback
 
-```┌─────────────────────────────────────────────────────────────┐
+````┌─────────────────────────────────────────────────────────────┐
 │                    Next.js Frontend (landing-next)          │
 ├─────────────────────────────────────────────────────────────┤
 │                                                              │
@@ -514,3 +514,4 @@ Esta arquitectura permite integrar el predictor Rust en la landing y blog de man
 - **Observability**: Métricas y alerts
 
 La integración es incremental, no bloqueante, y mantiene backward compatibility con el contenido estático existente.
+````

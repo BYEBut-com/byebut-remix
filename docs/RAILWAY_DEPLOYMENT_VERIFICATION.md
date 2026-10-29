@@ -14,6 +14,7 @@
 
 - **Estado**: Configurado correctamente
 - **Contenido**:
+
   ```toml
   [phases.build]
   cmds = ["npm install"]
@@ -43,6 +44,7 @@
 
 - **Estado**: Simplificado y correcto
 - **Contenido clave**:
+
   ```dockerfile
   COPY package*.json package-lock.json ./
   RUN npm install

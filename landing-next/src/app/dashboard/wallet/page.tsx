@@ -92,13 +92,17 @@ export default function WalletDashboardPage() {
       </div>
 
       {/* ── Address Banner ────────────────────────────────────── */}
-      <div className={`p-4 rounded-2xl ${DASHBOARD_TOKENS.surfaces.card} flex flex-col sm:flex-row items-center justify-between gap-3`}>
+      <div
+        className={`p-4 rounded-2xl ${DASHBOARD_TOKENS.surfaces.card} flex flex-col sm:flex-row items-center justify-between gap-3`}
+      >
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-400">
             <Wallet className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] text-slate-400 block font-medium">Dirección de Billetera Soberana</span>
+            <span className="text-[11px] text-slate-400 block font-medium">
+              Dirección de Billetera Soberana
+            </span>
             <span className="text-xs font-mono text-slate-200">{walletAddress}</span>
           </div>
         </div>
@@ -174,7 +178,9 @@ export default function WalletDashboardPage() {
           </div>
 
           <div>
-            <label className="text-xs text-slate-300 block mb-1.5 font-medium">Dirección Destino</label>
+            <label className="text-xs text-slate-300 block mb-1.5 font-medium">
+              Dirección Destino
+            </label>
             <input
               type="text"
               placeholder="0x..."
@@ -216,8 +222,8 @@ export default function WalletDashboardPage() {
                       tx.type === 'reward'
                         ? 'bg-emerald-500/10 text-emerald-400'
                         : tx.type === 'stake'
-                        ? 'bg-cyan-500/10 text-cyan-400'
-                        : 'bg-slate-800 text-slate-300'
+                          ? 'bg-cyan-500/10 text-cyan-400'
+                          : 'bg-slate-800 text-slate-300'
                     }`}
                   >
                     {tx.type === 'reward' ? (
@@ -233,8 +239,8 @@ export default function WalletDashboardPage() {
                       {tx.type === 'reward'
                         ? 'Recompensa por Inactividad'
                         : tx.type === 'stake'
-                        ? 'Staking de Impacto'
-                        : 'Transferencia'}
+                          ? 'Staking de Impacto'
+                          : 'Transferencia'}
                     </span>
                     <span className="text-[10px] text-slate-500 block">{tx.timestamp}</span>
                   </div>

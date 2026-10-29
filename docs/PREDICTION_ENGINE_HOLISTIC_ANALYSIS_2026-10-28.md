@@ -191,11 +191,11 @@
 
 ## 📊 Resumen de Gaps por Severidad
 
-| Gap                   | Severidad   | Impacto  | Effort | ROI  |
-| ---------------------- | ------------ | ---------- | -------- | ------ |
-| Crash risk (unwrap()) | 🔴 Crítico | Alto     | Bajo   | 7.60 |
-| Compliance 0%        | 🔴 Crítico | Alto     | Alto   | N/A  |
-| Telemetría baseline  | 🟡 Medio   | Medio    | Bajo   | N/A  |
+| Gap                   | Severidad  | Impacto | Effort | ROI  |
+| --------------------- | ---------- | ------- | ------ | ---- |
+| Crash risk (unwrap()) | 🔴 Crítico | Alto    | Bajo   | 7.60 |
+| Compliance 0%         | 🔴 Crítico | Alto    | Alto   | N/A  |
+| Telemetría baseline   | 🟡 Medio   | Medio   | Bajo   | N/A  |
 
 ---
 

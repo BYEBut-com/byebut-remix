@@ -102,11 +102,7 @@ export const enterpriseConfig = {
         description: '50-200 empleados',
         price: '$2,500',
         period: '/mes',
-        features: [
-          'Usuarios ilimitados',
-          'Todas las funcionalidades',
-          'Soporte dedicado',
-        ],
+        features: ['Usuarios ilimitados', 'Todas las funcionalidades', 'Soporte dedicado'],
         ctaText: 'Comenzar',
         ctaLink: '/contact?type=enterprise&plan=startup',
       },

@@ -21,7 +21,7 @@ Este POC (Proof of Concept) demuestra que la arquitectura LocalFirst de ByeBut *
 
 ## Arquitectura Implementada
 
-```┌─────────────────┐         E2E Encryption         ┌─────────────────┐
+````┌─────────────────┐ E2E Encryption         ┌─────────────────┐
 │  Dispositivo A  │ ←─────────────────────────────→ │  Dispositivo B  │
 │  (hijo/a)       │                                 │  (padre/madre)  │
 └────────┬────────┘                                 └────────┬────────┘
@@ -285,7 +285,7 @@ En producción, usar:
    cd rust-sidecar
    cargo build --release
    cargo run --release
-   ```
+````
 
 1. **Desplegar PostgreSQL**
    - Docker local o Supabase
@@ -343,7 +343,7 @@ En producción, usar:
 
 ### Tests unitarios (Rust)
 
-```bash
+````bash
 cd rust-sidecar
 cargo test
 
@@ -360,7 +360,7 @@ cargo test
 
    ```bash
    cargo run --release
-   ```
+````
 
 1. **Crear sesión via curl**
 
@@ -445,7 +445,7 @@ cargo test
 
 **Opción 1: Fly.io** (recomendado para Rust)
 
-```bash
+````bash
 fly launch
 fly deploy
 
@@ -525,3 +525,4 @@ CMD ["byebut-sidecar"]
 
 **Última actualización:** 2026-07-22
 **Próxima revisión:** Después de implementar E2E encryption (Fase 2)
+````

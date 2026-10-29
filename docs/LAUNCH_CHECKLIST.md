@@ -57,7 +57,6 @@
 
 ## Phase 2 — Dashboard (Fin Semana 3)
 
-
 - [ ] GET /dashboard/summary → devuelve { children_count, devices_online, alerts_pending }
 - [ ] GET /devices → lista todos los devices del user
 - [ ] GET /devices/:id → detalles de 1 device
@@ -69,7 +68,6 @@
 - [ ] Filtering: status=online | offline | all
 - [ ] Tests: 5+ unit tests en routes
 
-
 - [ ] Dashboard page carga
 - [ ] GET /dashboard/summary funciona
 - [ ] Muestra: children_count, devices_online, alerts_pending
@@ -78,7 +76,6 @@
 - [ ] Responsive: funciona en 320px (mobile)
 - [ ] Lighthouse > 90
 - [ ] Accessibility: WCAG AA (h1, labels, alt text)
-
 
 - [ ] Dashboard screen carga
 - [ ] GET /dashboard/summary funciona
@@ -89,7 +86,6 @@
 - [ ] Offline mode: caché local de devices
 - [ ] Error handling: muestra error message si backend down
 
-
 - [ ] PWA y Flutter muestran MISMOS datos
 - [ ] Backend order: creado device → ambos clientes lo ven
 - [ ] Backend delete device → ambos clientes actualiza
@@ -98,7 +94,6 @@
 ---
 
 ## Phase 3 — Alerts + Real-time (Fin Semana 4)
-
 
 - [ ] GET /dashboard/alerts → lista alertas
 - [ ] POST /dashboard/alerts/:id/acknowledge → marca como read
@@ -110,7 +105,6 @@
 - [ ] Tests: reconnection logic
 - [ ] Load: 100 concurrent WS connections OK
 
-
 - [ ] Alerts page carga
 - [ ] GET /dashboard/alerts lista alertas
 - [ ] Alerta: tipo, severity, mensaje, timestamp
@@ -119,14 +113,12 @@
 - [ ] Reconnection automática si WS drops
 - [ ] Badge muestra count (rojo si > 0)
 
-
 - [ ] Alerts screen funciona
 - [ ] GET /dashboard/alerts lista alertas
 - [ ] WS connection: escucha alertas nuevas
 - [ ] Push notification: alert trigger → notificación local
 - [ ] Click notification → abre Alert detail
 - [ ] Badge en ícono (iOS) + numero (Android)
-
 
 - [ ] Device agent envía alert vía API
 - [ ] Backend registra en DB
@@ -166,7 +158,6 @@
 
 ## Phase 5 — Deployment Prep (Fin Semana 5)
 
-
 - [ ] Railway env vars completadas
 - [ ] DATABASE_URL, JWT_SECRET, DEVICE_JWT_SECRET = configurados
 - [ ] Health check endpoint: GET /health → { status: ok }
@@ -176,7 +167,6 @@
 - [ ] SSL: https:// en Railway
 - [ ] Test: curl [https://api.byebut.com/health](https://api.byebut.com/health)
 
-
 - [ ] Vercel project creado
 - [ ] GitHub conectado (auto-deploy en push main)
 - [ ] .env vars: NEXT_PUBLIC_API_URL, Supabase keys
@@ -184,7 +174,6 @@
 - [ ] PWA manifest.json: configurado
 - [ ] Service worker: offline mode funciona
 - [ ] Test: [https://byebut-pwa.vercel.app](https://byebut-pwa.vercel.app) accesible
-
 
 - [ ] Play Store account creado
 - [ ] App Store account creado (si iOS)

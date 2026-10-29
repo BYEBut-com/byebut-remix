@@ -31,7 +31,7 @@ Para evitar cualquier inconsistencia o confusión entre las interfaces del siste
 
 **✅ CORRECTO (USAR ESTE):**
 
-```typescript
+````typescript
 const rustApiUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || '[http://localhost:8080';](http://localhost:8080';)
 
 ```text
@@ -313,7 +313,7 @@ Para que el IDE funcione correctamente, estos servicios deben estar corriendo:
    ```bash
    cd landing-next
    npm run dev
-   ```
+````
 
 1. **Express Backend** - Puerto 3002
 

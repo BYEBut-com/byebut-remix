@@ -46,7 +46,9 @@ export function CrossSectorNav({
                 <span className="text-sm font-medium text-gray-700">
                   {currentSector ? SECTOR_LABELS[currentSector] : 'Sectores'}
                 </span>
-                <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown
+                  className={`w-4 h-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                />
               </button>
 
               {isOpen && (

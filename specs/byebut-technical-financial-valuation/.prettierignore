@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+build/
+reports/
+.git/
+.env*
+*.log
+package-lock.json
+yarn.lock

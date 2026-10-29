@@ -8,7 +8,7 @@ Este documento establece la especificación técnica y de seguridad para el proc
 
 ## 1. Contrato del Flujo de Vinculación (End-to-End Loop)
 
-```[ Agente Nativo (PC/Dispositivo del Menor) ]        [ Servidor Backend Express ]         [ Panel Familiar (Padre Web UI) ]
+````[ Agente Nativo (PC/Dispositivo del Menor) ]        [ Servidor Backend Express ]         [ Panel Familiar (Padre Web UI) ]
                      |                                           |                                      |
                      |  1. POST /api/child-devices/register      |                                      |
                      | ----------------------------------------> |                                      |
@@ -56,7 +56,7 @@ Para prevenir ataques de fuerza bruta y asegurar que la clave de 6 caracteres (~
   if (Date.now() - new Date(device.registered_at).getTime() > PAIRING_TTL_MS) {
     // Retorna HTTP 400 EXPIRED_PAIRING_CODE
   }
-  ```
+````
 
 - Si el código expira, el backend lo rechaza y la app del dispositivo debe generar un nuevo registro.
 

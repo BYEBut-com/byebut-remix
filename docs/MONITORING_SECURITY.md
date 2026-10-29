@@ -15,7 +15,7 @@ ByeBut provides monitoring endpoints for health checks and metrics collection. T
 
 **Public Information Returned:**
 
-```json
+````json
 {
   "status": "healthy | degraded",
   "timestamp": "2026-01-15T10:30:45.123Z",
@@ -465,3 +465,4 @@ grep "UNAUTHORIZED" /var/log/byebut/backend.log
 - [ ] Monitor for unauthorized admin endpoint access
 - [ ] Document token management procedures
 - [ ] Plan quarterly token rotation
+````

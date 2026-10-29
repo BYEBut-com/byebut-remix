@@ -256,7 +256,7 @@ Sistema extraordinario que permite al código Rust aprender del agente (Devin, K
 
 **Schema**:
 
-```sql
+````sql
 CREATE TABLE learning_insights (
     id TEXT PRIMARY KEY,
     domain TEXT NOT NULL,
@@ -740,3 +740,4 @@ async fn main() {
 ---
 
 **Status**: ✅ EXTRAORDINARIO - COMPLETO Y FUNCIONAL
+````

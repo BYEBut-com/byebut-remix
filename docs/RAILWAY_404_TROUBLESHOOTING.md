@@ -8,7 +8,7 @@
 
 ## 🔍 Síntomas
 
-```bash
+````bash
 curl [https://byebut-remix-production.up.railway.app/](https://byebut-remix-production.up.railway.app/)
 # → 404 Not Found
 
@@ -182,13 +182,13 @@ Asegúrate de que `package.json` tenga:
 2. Buscar "Start Command"
 3. Debe estar vacío (usa package.json) o:
    ```   node server/index.js
-   ```
+````
 
 ### Solución 4: Agregar Health Check Simple
 
 Si el servidor arranca pero health check falla, agrega este endpoint básico:
 
-```typescript
+````typescript
 // server/index.ts
 app.get('/ping', (req, res) => {
   res.send('pong');
@@ -420,7 +420,7 @@ railway logs --tail
 
    ```bash
    railway rollback
-   ```
+````
 
 1. **Crear nuevo servicio en Railway:**
    - Fresh start con configuración limpia

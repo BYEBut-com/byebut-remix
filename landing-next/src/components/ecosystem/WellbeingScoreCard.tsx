@@ -26,7 +26,8 @@ export default function WellbeingScoreCard({
   }
 
   const isPositive = change >= 0;
-  const scoreColor = score >= 80 ? 'text-emerald-600' : score >= 60 ? 'text-amber-600' : 'text-red-600';
+  const scoreColor =
+    score >= 80 ? 'text-emerald-600' : score >= 60 ? 'text-amber-600' : 'text-red-600';
   const scoreBg = score >= 80 ? 'bg-emerald-100' : score >= 60 ? 'bg-amber-100' : 'bg-red-100';
 
   return (

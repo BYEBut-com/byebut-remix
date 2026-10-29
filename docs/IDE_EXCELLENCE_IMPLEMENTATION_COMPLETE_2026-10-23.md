@@ -78,7 +78,7 @@
 
 **Archivo**: `landing-next/src/components/ide/IDEDashboard.tsx`
 
-```typescript
+````typescript
 // Predictive UX Hooks
 
 - useCodeAnalysisAgent (líneas 1019-1040)
@@ -449,7 +449,7 @@ El puerto 8084 está escuchando pero no responde a `/health`. Esto puede afectar
    ```bash
    cd server && npm run dev:server
    cd landing-next && npm run dev
-   ```
+````
 
 1. **Abrir IDE**: `[http://localhost:3000/ide`](http://localhost:3000/ide`)
 

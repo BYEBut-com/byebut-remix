@@ -249,7 +249,11 @@ export function InnovationMotorsShowcase({ segment }: InnovationMotorsShowcasePr
         </div>
 
         {/* Engines Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12" role="list" aria-label="Motores de innovación disponibles">
+        <div
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12"
+          role="list"
+          aria-label="Motores de innovación disponibles"
+        >
           {INNOVATION_ENGINES.map((engine, idx) => {
             const Icon = engine.icon;
             const isVisible = visibleItems.has(idx);
@@ -270,9 +274,14 @@ export function InnovationMotorsShowcase({ segment }: InnovationMotorsShowcasePr
                 `}
                 style={{
                   transitionDelay: getStaggerDelay(idx, 100),
-                  borderColor: isHovered || isSelected ? `${engine.color}60` : 'rgba(255, 255, 255, 0.1)',
-                  backgroundColor: isHovered || isSelected ? `${engine.color}08` : 'rgba(11, 15, 25, 0.6)',
-                  boxShadow: isHovered || isSelected ? getGlowShadow(engine.color, 'medium') : PREMIUM_SHADOWS.base,
+                  borderColor:
+                    isHovered || isSelected ? `${engine.color}60` : 'rgba(255, 255, 255, 0.1)',
+                  backgroundColor:
+                    isHovered || isSelected ? `${engine.color}08` : 'rgba(11, 15, 25, 0.6)',
+                  boxShadow:
+                    isHovered || isSelected
+                      ? getGlowShadow(engine.color, 'medium')
+                      : PREMIUM_SHADOWS.base,
                 }}
                 onMouseEnter={() => setHoveredEngine(idx)}
                 onMouseLeave={() => setHoveredEngine(null)}
@@ -300,7 +309,10 @@ export function InnovationMotorsShowcase({ segment }: InnovationMotorsShowcasePr
                       <Icon className="h-6 w-6" style={{ color: engine.color }} />
                     </div>
                     {isSelected && (
-                      <div className="px-2 py-1 rounded-full text-[10px] font-semibold text-white" style={{ backgroundColor: engine.color }}>
+                      <div
+                        className="px-2 py-1 rounded-full text-[10px] font-semibold text-white"
+                        style={{ backgroundColor: engine.color }}
+                      >
                         Activo
                       </div>
                     )}
@@ -309,7 +321,9 @@ export function InnovationMotorsShowcase({ segment }: InnovationMotorsShowcasePr
                   {/* Name & Description */}
                   <h3
                     className="text-xl font-bold text-white mb-2 leading-snug"
-                    style={{ fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" }}
+                    style={{
+                      fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+                    }}
                   >
                     {engine.name}
                   </h3>
@@ -336,7 +350,10 @@ export function InnovationMotorsShowcase({ segment }: InnovationMotorsShowcasePr
                   </div>
 
                   {/* Stats */}
-                  <div className="pt-4 border-t flex items-baseline gap-2" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }}>
+                  <div
+                    className="pt-4 border-t flex items-baseline gap-2"
+                    style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }}
+                  >
                     <span
                       className="text-2xl font-bold tabular-nums transition-all duration-300 group-hover:scale-110"
                       style={{ color: engine.color }}
@@ -350,15 +367,24 @@ export function InnovationMotorsShowcase({ segment }: InnovationMotorsShowcasePr
                   {engine.connections.length > 0 && (
                     <div className="mt-4 flex items-center gap-2 text-xs text-white/40">
                       <LinkIcon className="h-3 w-3" />
-                      <span>Conectado con: {engine.connections.map(c => c.toUpperCase()).join(', ')}</span>
+                      <span>
+                        Conectado con: {engine.connections.map((c) => c.toUpperCase()).join(', ')}
+                      </span>
                     </div>
                   )}
 
                   {/* Feedback UI - Shows when selected */}
                   {isSelected && !feedbackSent.has(idx) && (
-                    <div className="mt-4 pt-4 border-t flex items-center gap-3" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }}>
+                    <div
+                      className="mt-4 pt-4 border-t flex items-center gap-3"
+                      style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }}
+                    >
                       <span className="text-xs text-white/50">¿Esta info te ayudó?</span>
-                      <div className="flex items-center gap-2" role="group" aria-label="Feedback sobre información">
+                      <div
+                        className="flex items-center gap-2"
+                        role="group"
+                        aria-label="Feedback sobre información"
+                      >
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -397,9 +423,14 @@ export function InnovationMotorsShowcase({ segment }: InnovationMotorsShowcasePr
 
                   {/* Feedback received indicator */}
                   {isSelected && feedbackSent.has(idx) && (
-                    <div className="mt-4 pt-4 border-t flex items-center gap-2 text-xs" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }}>
+                    <div
+                      className="mt-4 pt-4 border-t flex items-center gap-2 text-xs"
+                      style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }}
+                    >
                       <CheckCircle className="h-3 w-3" style={{ color: engine.color }} />
-                      <span style={{ color: 'rgba(255, 255, 255, 0.6)' }}>Gracias por tu feedback</span>
+                      <span style={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                        Gracias por tu feedback
+                      </span>
                     </div>
                   )}
                 </div>

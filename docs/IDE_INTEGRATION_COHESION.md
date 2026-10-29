@@ -18,7 +18,7 @@ El IDE (`/ide`) es una herramienta **INTERNA para desarrollo del sistema**, NO p
 
 ### Antes (Desconectado - ❌)
 
-```Next.js (3000) → Express Backend (3002) → Rust Sidecar (8080)
+````Next.js (3000) → Express Backend (3002) → Rust Sidecar (8080)
      ↓              ↓ [JWT Required]              ↓
    IDE            /api/agent/* (401)         Endpoints
 
@@ -160,10 +160,10 @@ CORS_ALLOWED_ORIGINS=[http://localhost:3000,http://127.0.0.1:3000](http://localh
 
    ```typescript
    fetch('[http://localhost:8080/health'](http://localhost:8080/health'));
-   ```
+````
 
-   - Rust Sidecar responde: `{ status: "healthy", version: "0.1.0" }`
-   - IDE muestra: "Rust :8080 LIVE"
+- Rust Sidecar responde: `{ status: "healthy", version: "0.1.0" }`
+- IDE muestra: "Rust :8080 LIVE"
 
 1. **Capacidades**
 
@@ -190,6 +190,7 @@ CORS_ALLOWED_ORIGINS=[http://localhost:3000,http://127.0.0.1:3000](http://localh
    - IDE muestra resultados
 
 1. **Loops de Aprendizaje**
+
    ```typescript
    fetch('[http://localhost:8080/api/v1/swarm/metrics'](http://localhost:8080/api/v1/swarm/metrics'));
    ```

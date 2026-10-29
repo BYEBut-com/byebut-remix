@@ -28,7 +28,7 @@
 
 ### 1.1 Crear .env para Staging
 
-```bash
+````bash
 # Copiar template
 
 cp .env.staging.example .env.staging
@@ -402,3 +402,4 @@ Equipo ByeBut
 - Análisis post-mortem
 - Revisar arquitectura si needed
 - Pivot o discontinuar
+````

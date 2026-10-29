@@ -8,7 +8,7 @@
 
 ## 📊 Monitoring Architecture
 
-```┌─────────────────────────────────────────────────────┐
+````┌─────────────────────────────────────────────────────┐
 │          Prometheus (Metrics Collection)             │
 │  - scrape interval: 15s                              │
 │  - retention: 15 days                                │
@@ -359,7 +359,7 @@ Panels:
 
    ```promql
    rate(heartbeat_success_total[5m])
-   ```
+````
 
 1. **Heartbeat Latency** (heatmap)
 
@@ -446,7 +446,7 @@ Panels:
 
 In AlertManager config:
 
-```yaml
+````yaml
 route:
   group_by: ['alertname', 'cluster']
   group_wait: 10s
@@ -550,3 +550,4 @@ curl [http://localhost:8080/health](http://localhost:8080/health)
 - [Grafana Dashboard Guide]([https://grafana.com/docs/grafana/latest/dashboards/](https://grafana.com/docs/grafana/latest/dashboards/))
 - [AlertManager]([https://prometheus.io/docs/alerting/latest/overview/](https://prometheus.io/docs/alerting/latest/overview/))
 - [PromQL Query Guide]([https://prometheus.io/docs/prometheus/latest/querying/basics/](https://prometheus.io/docs/prometheus/latest/querying/basics/))
+````

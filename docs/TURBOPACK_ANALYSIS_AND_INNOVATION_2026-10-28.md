@@ -56,7 +56,7 @@ Turbopack es un bundler JavaScript/TypeScript escrito en Rust, diseñado por Ver
 
 **NO - y ya está deshabilitado**:
 
-```json
+````json
 // landing-next/package.json line 7
 "dev": "npx cross-env NEXT_PRIVATE_DISABLE_TURBOPACK=1 next dev --hostname 127.0.0.1"
 
@@ -1058,3 +1058,4 @@ byebut lint
 **Revisión**: Pending Human Review
 **Aprobación**: Pending
 **IP Status**: Trade Secret - Patent Pending
+````

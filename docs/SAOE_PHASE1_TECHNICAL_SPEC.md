@@ -23,7 +23,7 @@
 
 **Request Body**:
 
-```json
+````json
 {
   "app_id": "iot-industrial-anomaly-detector",
   "segment": "iot-industrial",
@@ -1077,3 +1077,4 @@ npm run bench:saoe-dashboard
 ---
 
 **Next**: See `SEGMENT_AWARE_ORCHESTRATION_ENGINE.md` for full roadmap and Phase 1 timeline.
+````

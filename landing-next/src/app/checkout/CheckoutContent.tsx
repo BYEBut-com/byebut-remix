@@ -23,11 +23,12 @@ export default function CheckoutContent() {
   const reason = searchParams.get('reason');
 
   // SSOT: Use FAMILY_PRICING_MULTI for pricing
-  const planConfig = planId === 'family-enterprise'
-    ? FAMILY_PRICING_MULTI.enterpriseFamily
-    : planId === 'family-starter'
-      ? FAMILY_PRICING_MULTI.starter
-      : FAMILY_PRICING_MULTI.premium;
+  const planConfig =
+    planId === 'family-enterprise'
+      ? FAMILY_PRICING_MULTI.enterpriseFamily
+      : planId === 'family-starter'
+        ? FAMILY_PRICING_MULTI.starter
+        : FAMILY_PRICING_MULTI.premium;
 
   const basePrice = billingCycle === 'annual' ? planConfig.annualUSD : planConfig.monthlyUSD;
   const isUYU = currency.toUpperCase() === 'UYU';
@@ -186,7 +187,9 @@ export default function CheckoutContent() {
               <div className="flex justify-between items-center py-3">
                 <span className="text-gray-600">Total</span>
                 <span className="text-2xl font-bold text-gray-900">
-                  {currency === 'UYU' ? `$ ${pricing.toLocaleString('es-UY')}` : `$${pricing.toFixed(2)}`}
+                  {currency === 'UYU'
+                    ? `$ ${pricing.toLocaleString('es-UY')}`
+                    : `$${pricing.toFixed(2)}`}
                   <span className="text-sm font-normal text-gray-500 ml-1.5">{currency}</span>
                 </span>
               </div>
@@ -234,7 +237,9 @@ export default function CheckoutContent() {
                       </div>
                       <div>
                         <p className="font-medium text-gray-900">Mercado Pago (Uruguay)</p>
-                        <p className="text-sm text-gray-500">Tarjeta de crédito, débito, dinero en cuenta (UYU)</p>
+                        <p className="text-sm text-gray-500">
+                          Tarjeta de crédito, débito, dinero en cuenta (UYU)
+                        </p>
                       </div>
                     </div>
                     <input

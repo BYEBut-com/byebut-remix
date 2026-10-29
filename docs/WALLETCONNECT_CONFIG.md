@@ -17,7 +17,7 @@
 
 ### Variables de Entorno Configuradas
 
-```env
+````env
 # ✅ Agregado a .env (Local)
 
 NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
@@ -297,7 +297,7 @@ landing-next/src/components/web3/__tests__/
    - Verificar firma de transacción
    - Validar monto y destinatario
    - Confirmar en blockchain
-   ```
+````
 
 1. **Rate limiting**
    ```typescript
@@ -324,7 +324,7 @@ landing-next/src/components/web3/__tests__/
 
 ### Custom Events (Opcional)
 
-```typescript
+````typescript
 // Agregar en código para tracking
 import { analytics } from '@/lib/analytics';
 
@@ -381,3 +381,4 @@ Error: [describir error específico]
 **Última actualización:** 25 de Agosto, 2026
 **Mantenedor:** ByeBut FullStack Team
 **Estado:** ✅ Configurado y listo para deploy
+````

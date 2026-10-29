@@ -28,7 +28,7 @@ Esta configuración permite que los 8 productos del ecosistema ByeBut funcionen 
 
 ### 3. DNS Records Configurados
 
-```CNAME    *.byebut.com    →    cname.vercel-dns.com
+````CNAME *.byebut.com    →    cname.vercel-dns.com
 CNAME    byebut.com      →    cname.vercel-dns.com
 
 ```text
@@ -191,3 +191,4 @@ Esta configuración multi-tenant es posible gracias al poder de Rust Sidecar:
 - Tenant Router: `rust-sidecar/src/modules/tenant_router.rs`
 - Design Constants: `landing-next/src/lib/design-constants.ts`
 - Vercel Config: `landing-next/vercel.json`
+````

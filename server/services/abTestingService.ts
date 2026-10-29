@@ -369,7 +369,6 @@ export async function trackExperimentEvent(
         .from('experiment_assignments')
         .update({ converted_at: new Date().toISOString() })
         .eq('id', assignment.id);
-
     }
   } catch (error) {
     console.error('[ABTesting] Error tracking experiment event:', error);

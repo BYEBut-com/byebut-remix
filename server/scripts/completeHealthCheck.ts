@@ -37,11 +37,7 @@ function logResult(result: HealthCheckResult) {
 async function checkEnvironmentVariables(): Promise<HealthCheckResult> {
   const requiredVars = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'JWT_SECRET'];
 
-  const optionalVars = [
-    'SENDGRID_API_KEY',
-    'GOOGLE_CLIENT_ID',
-    'MERCADO_PAGO_ACCESS_TOKEN',
-  ];
+  const optionalVars = ['SENDGRID_API_KEY', 'GOOGLE_CLIENT_ID', 'MERCADO_PAGO_ACCESS_TOKEN'];
 
   const missingRequired = requiredVars.filter((v) => !process.env[v]);
   const missingOptional = optionalVars.filter((v) => !process.env[v]);

@@ -210,17 +210,14 @@ Se ha completado la orquestación y mejora de todos los sectores de ByeBut, inte
 
 ## Archivos Modificados
 
-
 - `landing-next/src/app/government/page.tsx` — Metadata agregada
 - `landing-next/src/app/healthcare/page.tsx` — Metadata agregada
-
 
 - `landing-next/src/app/dashboard/family/page.tsx` — CrossSectorNavigation + SectorInnovationHub
 - `landing-next/src/app/dashboard/enterprise/page.tsx` — SectorInnovationHub
 - `landing-next/src/app/dashboard/school/page.tsx` — CrossSectorNavigation + SectorInnovationHub
 - `landing-next/src/app/dashboard/government/page.tsx` — CrossSectorNavigation + SectorInnovationHub
 - `landing-next/src/app/dashboard/healthcare/page.tsx` — CrossSectorNavigation + SectorInnovationHub
-
 
 - `landing-next/src/components/sectors/SectorInnovationHub.tsx` — 3 nuevos motores agregados
 

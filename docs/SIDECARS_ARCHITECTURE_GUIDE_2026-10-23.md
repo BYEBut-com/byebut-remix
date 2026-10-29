@@ -29,7 +29,7 @@ La tabla describe los puertos del supervisor local. El perfil `rust-sidecar-core
 
 ### Opción 1: Usar Docker Compose (Recomendado para producción)
 
-```bash
+````bash
 # Levantar todos los servicios
 
 docker-compose up -d
@@ -307,7 +307,7 @@ Para probar el IDE ahora mismo:
    # Terminal 2: Next.js Frontend
    cd landing-next
    npm run dev
-   ```
+````
 
 1. **No levantar sidecars Rust aún** si no los necesitas para la funcionalidad específica que estás probando.
 

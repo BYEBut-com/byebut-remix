@@ -73,7 +73,9 @@ export default function HealthcareProfessionalsPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Departamento</span>
-                  <span className="text-sm font-medium text-gray-900">{professional.department}</span>
+                  <span className="text-sm font-medium text-gray-900">
+                    {professional.department}
+                  </span>
                 </div>
 
                 <div className="flex items-center justify-between">
@@ -90,9 +92,7 @@ export default function HealthcareProfessionalsPage() {
                   <span className="text-sm text-gray-600">Riesgo Burnout</span>
                   <span
                     className={`text-sm font-medium ${
-                      professional.burnoutRisk === 'high'
-                        ? 'text-red-600'
-                        : 'text-green-600'
+                      professional.burnoutRisk === 'high' ? 'text-red-600' : 'text-green-600'
                     }`}
                   >
                     {professional.burnoutRisk === 'high' ? (

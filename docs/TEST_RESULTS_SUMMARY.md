@@ -286,7 +286,7 @@ Con las mejoras recomendadas en configuración de mocks, actualización de libre
 
 ### Comando para Ejecutar Tests Exitoso
 
-```bash
+````bash
 npm run test -- --run --exclude src/hooks/useSwarmDecisions.test.ts --exclude src/lib/crypto --exclude src/lib/api.test.ts --exclude src/lib/analytics.test.ts --exclude src/lib/supabase.test.ts --exclude src/__tests__/landings --exclude src/components/EnforcementLevelIndicator.test.tsx
 
 ```text
@@ -358,3 +358,4 @@ import { validateBody, validateParams, schemas } from '../middleware/validation.
 - ✅ Health Check: Todos los servicios reportan "healthy"
 
 **Recommended Startup Command**: `npm run dev:all` (después de los fixes aplicados)
+````

@@ -62,7 +62,7 @@ This document establishes guidelines for keeping React and other critical depend
 
 ## Testing After Updates
 
-```bash
+````bash
 # Install dependencies
 
 npm install
@@ -153,3 +153,4 @@ August 2026
 ## Next Review
 
 September 2026
+````

@@ -10,7 +10,7 @@
 
 ### Estructura Creada
 
-```rust-autonomous-sidecar/
+````rust-autonomous-sidecar/
 ├── Cargo.toml
 ├── .env
 ├── src/
@@ -400,3 +400,4 @@ cargo build --release
 **Estado**: ✅ Fase 1 MVP completada - rust-autonomous-sidecar (8084) arranca y responde
 **Última actualización**: 2026-10-22
 **Próxima acción**: Decidir si implementar rust-prediction-sidecar (8085) o Fase 2 de rust-autonomous-sidecar (integrar subagentes reales)
+````

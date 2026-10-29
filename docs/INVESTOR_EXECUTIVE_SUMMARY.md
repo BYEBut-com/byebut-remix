@@ -84,7 +84,7 @@ ByeBut is a **multi-vertical ecosystem platform** that combines digital wellbein
 
 ### Core Architecture
 
-```┌─────────────────────────────────────────────────────────────┐
+````┌─────────────────────────────────────────────────────────────┐
 │                    Next.js 16 Frontend                       │
 │              (12 Vertical Dashboards + IDE)                  │
 └──────────────────────┬──────────────────────────────────────┘
@@ -458,3 +458,4 @@ GitHub: [https://github.com/byebut/byebut-remix](https://github.com/byebut/byebu
 ---
 
 _This document is confidential and intended solely for the use of the individual or entity to whom it is addressed. If you are not the intended recipient, please notify the sender immediately and delete this document from your system._
+````

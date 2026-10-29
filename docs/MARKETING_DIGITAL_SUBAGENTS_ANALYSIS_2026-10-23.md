@@ -369,7 +369,7 @@
 
 ### 5.1 Integración con Sidecars
 
-```NeuralCampaignOrchestratorAgent
+````NeuralCampaignOrchestratorAgent
 ├── rust-sidecar-core (Prediction Engine)
 │   ├── BusinessPredictor
 │   ├── PerformancePredictor
@@ -451,3 +451,4 @@ omnichannel_journeys
 **Documento generado por**: Devin AI Agent
 **Fecha**: 2026-10-23
 **Estado**: DRAFT - Pendiente aprobación del usuario
+````

@@ -28,7 +28,19 @@ export interface BlogPost {
   featured?: boolean;
   tags: string[];
   keyTakeaways: string[];
-  segment?: 'families' | 'enterprise' | 'schools' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office' | 'video-studio' | 'tech-startups' | 'web3' | 'esg';
+  segment?:
+    | 'families'
+    | 'enterprise'
+    | 'schools'
+    | 'government'
+    | 'healthcare'
+    | 'casino'
+    | 'retail'
+    | 'office'
+    | 'video-studio'
+    | 'tech-startups'
+    | 'web3'
+    | 'esg';
   content: {
     introduction: string;
     sections: {

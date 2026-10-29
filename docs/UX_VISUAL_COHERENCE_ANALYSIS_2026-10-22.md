@@ -32,7 +32,7 @@
 
 ### 1.2 Estados de Colapso Superpuestos
 
-```typescript
+````typescript
 // Estados actuales en IDEDashboard.tsx
 const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 const [sidebarMaximized, setSidebarMaximized] = useState(false);
@@ -224,3 +224,4 @@ const DEBUG_FLOW = [
 
 **Estado**: ⏳ Pendiente aprobación de implementación
 **Confianza de predicción**: 85% (basado en análisis de 42 agentes registrados y patrones de uso observados)
+````

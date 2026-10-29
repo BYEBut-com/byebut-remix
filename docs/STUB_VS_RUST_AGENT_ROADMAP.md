@@ -91,11 +91,12 @@ estado correcto, el ack no produce efecto visible (idempotencia end-to-end).
 - **Plan de Acción (P1):**
   1. Adquisición de Certificado de Firma de Código (Standard / EV Code Signing Certificate).
   2. Integración de `signtool.exe` en el script de build para Windows (`.exe` y `.msi`):
+
      ```cmd
      signtool sign /f ByeButCert.pfx /p <PASSWORD> /tr [http://timestamp.digicert.com](http://timestamp.digicert.com) /td sha256 public\downloads\ByeBut_Setup_v1.0.0.exe
      ```
 
-  1. Firma y notarización en macOS con `codesign` y `xcrun notarytool` para paquetes `.dmg`.
+  3. Firma y notarización en macOS con `codesign` y `xcrun notarytool` para paquetes `.dmg`.
 
 ---
 
@@ -126,7 +127,7 @@ estado correcto, el ack no produce efecto visible (idempotencia end-to-end).
   interactuar con las APIs del SO.
 
 - **Camino Crítico:**
-  ```  [ Dashboard / Swarm ]
+  ```[ Dashboard / Swarm ]
           |  (Decisión: LOCK_DEVICE / CURFEW_ACTIVE)
           v
   [ Servidor Express / Supabase ]  ← VIVO: encola comando, verifica firma, rate-limit

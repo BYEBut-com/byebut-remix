@@ -5,8 +5,6 @@
 
 ## Decisiones de alcance
 
-
-
 1. **País inicial: Uruguay.** Los requisitos de cuenta, cobro, moneda, impuestos,
    soporte y comunicación se verifican para Uruguay. No usar Argentina como
    mercado alternativo en este plan.
@@ -31,8 +29,6 @@
    suscripción como activa.
 
 ## Qué encontramos antes de priorizar
-
-
 
 - Hay implementación existente del SDK, suscripciones, webhooks y tests de
   Mercado Pago; no es necesario reescribirla desde cero.
@@ -115,35 +111,33 @@
 
 ## Fase inmediata — Mercado Pago de prueba, sin exponer claves
 
-
 **Objetivo:** habilitar de forma explícita una prueba contra el sandbox uruguayo,
 sin permitir accidentalmente tokens de producción en desarrollo.
-
 
 1. Mantener `BYEBUT_MERCADOPAGO_MODE=simulation` como valor local por defecto.
 2. Solo para sandbox, configurar en el `.env` raíz credenciales de prueba con
    prefijo `TEST-`, incluyendo clave pública y secreto webhook.
 
-1. Iniciar PostgreSQL local con Docker Compose y una `POSTGRES_PASSWORD`
+3. Iniciar PostgreSQL local con Docker Compose y una `POSTGRES_PASSWORD`
    URL-safe. Luego ejecutar `npm run local:start:win`; el supervisor aborta si
    `/ready` no confirma PostgreSQL. Supabase Auth local sigue pendiente, por lo
    que este paso todavía no valida signup/onboarding.
 
-1. Verificar la creación de checkout, estado pendiente, notificación verificada,
+4. Verificar la creación de checkout, estado pendiente, notificación verificada,
    idempotencia, activación/cancelación y conciliación con pruebas locales.
 
-1. Usar los tests actuales para validar lógica; no presentarlos como cobro real.
+5. Usar los tests actuales para validar lógica; no presentarlos como cobro real.
    Para una llamada webhook real, esperar a que el backend propio tenga una URL
    HTTPS alcanzable. No agregar túneles SaaS.
 
-1. Confirmar habilitación de cuenta uruguaya, moneda aceptada/liquidada y costos
+6. Confirmar habilitación de cuenta uruguaya, moneda aceptada/liquidada y costos
    desde la cuenta antes de escribir precios públicos o cambiar a producción.
 
-1. Diseñar el derecho de uso como licencia verificable por el código propio,
+7. Diseñar el derecho de uso como licencia verificable por el código propio,
    con operación local y una política explícita de renovación/gracia sin conexión;
    no agregar telemetría ni validación SaaS permanente.
 
-1. Reemplazar defaults regionales implícitos en los endpoints de checkout por la
+8. Reemplazar defaults regionales implícitos en los endpoints de checkout por la
    moneda y el precio aprobados para Uruguay, manteniendo explícita la moneda
    nativa en órdenes, suscripciones, webhooks y ledger. Agregar pruebas que
    fallen si se vuelve a crear un checkout familiar con moneda incorrecta.
@@ -151,8 +145,6 @@ sin permitir accidentalmente tokens de producción en desarrollo.
 Detalle operativo: [MERCADOPAGO_SANDBOX_SETUP.md](./MERCADOPAGO_SANDBOX_SETUP.md).
 
 ## Semana 1 — Base local verificable
-
-
 
 - Arrancar frontend, backend y sidecar con `npm run local:start:win`; anotar
   qué servicios efectivamente pasan health check.
@@ -177,8 +169,6 @@ Detalle operativo: [MERCADOPAGO_SANDBOX_SETUP.md](./MERCADOPAGO_SANDBOX_SETUP.md
 
 ## Semana 2 — Primer ciclo familiar y cobro
 
-
-
 - Onboarding familiar de 3 pasos: cuenta adulta, perfil familiar/dispositivo y
   reglas iniciales; permitir salir y continuar después.
 
@@ -197,8 +187,6 @@ Detalle operativo: [MERCADOPAGO_SANDBOX_SETUP.md](./MERCADOPAGO_SANDBOX_SETUP.md
 
 ## Semana 3 — Demo comprobable
 
-
-
 - Validar device-agent en un dispositivo real con consentimiento y controles
   visibles; registrar únicamente métricas locales necesarias para la demo.
 
@@ -213,8 +201,6 @@ Detalle operativo: [MERCADOPAGO_SANDBOX_SETUP.md](./MERCADOPAGO_SANDBOX_SETUP.md
   backup requerido ni trabajo pendiente de otra persona.
 
 ## Semana 4 — Material para ANII y primeras familias
-
-
 
 - Preparar un 1-pager para **ANII** con métricas medidas, fecha, dispositivo,
   muestra y limitaciones; no inventar resultados ni presentar proyecciones como
@@ -256,8 +242,6 @@ Detalle operativo: [MERCADOPAGO_SANDBOX_SETUP.md](./MERCADOPAGO_SANDBOX_SETUP.md
 
 ## Criterios de salida antes de cobrar a una familia
 
-
-
 - Signup → onboarding → dispositivo registrado → regla de horario activo →
   reporte generado; verificar cada paso con una familia/dispositivo de prueba.
 
@@ -274,8 +258,6 @@ Detalle operativo: [MERCADOPAGO_SANDBOX_SETUP.md](./MERCADOPAGO_SANDBOX_SETUP.md
   uruguaya de Mercado Pago y a la oferta real de ByeBut.
 
 ## Fuera de alcance de esta etapa
-
-
 
 - Stripe, dLocal, PIX, PostHog, Gemini u otra plataforma como requisito de
   lanzamiento.

@@ -22,7 +22,7 @@ Objetivo: Implementar mejoras inmediatas en el flujo de instalación y vinculaci
 
 **Proceso de Build:**
 
-```bash
+````bash
 cd device-agent/installer
 build_exe_installer.bat
 
@@ -170,7 +170,7 @@ qrcode>=7.4.0
    npm install html5-qrcode
    # o
    npm install jsqr
-   ```
+````
 
 1. **Firma Digital del .exe**:
 
@@ -190,6 +190,7 @@ qrcode>=7.4.0
    - Testear diferentes condiciones de luz
 
 ###
+
 1. **Zero-Touch Enrollment** (detectar red automáticamente)
 2. **Mobile Push Notifications** (alertas en tiempo real)
 3. **Geofencing Enrollment** (vinculación por ubicación)
@@ -198,12 +199,14 @@ qrcode>=7.4.0
 ## 🎯 Impacto Esperado
 
 ###
+
 - **Reducción de tiempo de instalación**: ~5 minutos → ~1 minuto
 - **Reducción de errores de vinculación**: ~15% → ~2%
 - **Satisfacción del usuario**: Mejora significativa en feedback
 - **Soporte**: Menos tickets relacionados con instalación
 
 ###
+
 - Mayor facilidad para padres menos técnicos
 - Experiencia más profesional
 - Competitividad mejorada vs alternativas
@@ -211,6 +214,7 @@ qrcode>=7.4.0
 ## 📞 Soporte y Troubleshooting
 
 ###
+
 **Instalador .exe no funciona:**
 
 - Verificar permisos de administrador

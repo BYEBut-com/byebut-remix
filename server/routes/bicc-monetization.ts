@@ -62,7 +62,7 @@ export const BICC_TIERS = {
 } as const;
 
 export const BICC_USAGE_RATES = {
-  storage_per_gb_month_usd: 0.10,
+  storage_per_gb_month_usd: 0.1,
   transfer_per_gb_usd: 0.05,
   prefetch_prediction_per_gb_usd: 0.02,
 } as const;
@@ -86,9 +86,9 @@ tenantLedger.set('tenant_demo', {
   tenant_id: 'tenant_demo',
   tier_id: 'tier_1',
   cached_bytes_stored: 24 * 1024 * 1024 * 1024, // 24 GB
-  transferred_bytes: 85 * 1024 * 1024 * 1024,   // 85 GB
+  transferred_bytes: 85 * 1024 * 1024 * 1024, // 85 GB
   prefetch_requests: 1240,
-  build_time_saved_minutes: 420.5,              // ~7 hrs build time saved
+  build_time_saved_minutes: 420.5, // ~7 hrs build time saved
   api_calls_count: 3410,
   registered_at: new Date(Date.now() - 14 * 86400000).toISOString(),
 });
@@ -123,7 +123,9 @@ router.post('/calculator', (req: Request, res: Response) => {
   const compressed_cache_gb = Number((estimated_raw_cache_gb * 0.123).toFixed(2)); // 87.7% reduction
   const storage_savings_gb = Number((estimated_raw_cache_gb - compressed_cache_gb).toFixed(2));
   const new_build_duration_min = Number((avg_build_duration_min / 27.5).toFixed(2));
-  const minutes_saved_per_build = Number((avg_build_duration_min - new_build_duration_min).toFixed(2));
+  const minutes_saved_per_build = Number(
+    (avg_build_duration_min - new_build_duration_min).toFixed(2)
+  );
   const monthly_minutes_saved = Number((minutes_saved_per_build * builds_per_day * 22).toFixed(1));
 
   // Recommend tier
@@ -169,7 +171,9 @@ router.post('/calculator', (req: Request, res: Response) => {
  * Returns current tenant storage consumption, transfer, and invoice preview
  */
 router.get('/usage/:tenantId', (req: Request, res: Response) => {
-  const tenantId = Array.isArray(req.params.tenantId) ? req.params.tenantId[0] : req.params.tenantId;
+  const tenantId = Array.isArray(req.params.tenantId)
+    ? req.params.tenantId[0]
+    : req.params.tenantId;
   const tenant = tenantLedger.get(tenantId);
 
   if (!tenant) {
@@ -226,7 +230,8 @@ router.post('/provision', (req: Request, res: Response) => {
     return res.status(400).json({ success: false, error: 'tenant_id is required' });
   }
 
-  const validTier = (tier_id && tier_id in BICC_TIERS) ? (tier_id as keyof typeof BICC_TIERS) : 'tier_1';
+  const validTier =
+    tier_id && tier_id in BICC_TIERS ? (tier_id as keyof typeof BICC_TIERS) : 'tier_1';
 
   const newRecord: TenantUsageRecord = {
     tenant_id,

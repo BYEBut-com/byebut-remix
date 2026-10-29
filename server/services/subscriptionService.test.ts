@@ -377,8 +377,8 @@ describe('SubscriptionService', () => {
       /**
        * Property 2 (from design §8.2):
        *   checkDeviceLimit(userId, planType='free')
-      *   - when currentCount >= 1 (maxDevices for free), returns allowed=false
-      *   - when currentCount < 1, returns allowed=true
+       *   - when currentCount >= 1 (maxDevices for free), returns allowed=false
+       *   - when currentCount < 1, returns allowed=true
        *
        * This test demonstrates the property through representative examples.
        *

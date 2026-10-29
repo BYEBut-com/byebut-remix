@@ -132,7 +132,7 @@
 
 ### Key Data Structures
 
-```rust
+````rust
 pub struct LatticeKeyPair {
     pub private_key: LatticePrivateKey,
     pub public_key: LatticePublicKey,
@@ -292,3 +292,4 @@ This document contains proprietary and confidential information of ByeBut Founda
 **Document ID**: IP-POST-QUANTUM-LATTICE-2026-10-16
 **Version**: 1.0
 **Classification**: CONFIDENTIAL
+````

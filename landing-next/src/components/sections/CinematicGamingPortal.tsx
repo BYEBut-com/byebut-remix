@@ -27,7 +27,8 @@ const PORTAL_REGISTRY: Record<string, PortalConfig> = {
     id: 'families',
     badge: 'EXPERIENCIA FAMILIAR DE ÉLITE',
     headline: 'MOMENTOS INOLVIDABLES. HOGARES PLENOS.',
-    tagline: 'Disfrutá la tranquilidad de un hogar en armonía. Hábitos saludables que nacen por inspiración propia, con noches de descanso profundo y tiempo libre de calidad.',
+    tagline:
+      'Disfrutá la tranquilidad de un hogar en armonía. Hábitos saludables que nacen por inspiración propia, con noches de descanso profundo y tiempo libre de calidad.',
     themeColor: 'from-emerald-500/20 via-teal-900/30 to-transparent',
     glowColor: 'rgba(16, 185, 129, 0.4)',
     accentHex: '#10B981',
@@ -42,7 +43,8 @@ const PORTAL_REGISTRY: Record<string, PortalConfig> = {
     id: 'enterprise',
     badge: 'ESTÁNDAR CORPORATIVO PREMIUM',
     headline: 'RENDIMIENTO SUPERIOR. FOCO IMPARABLE.',
-    tagline: 'Impulsá el crecimiento de tu organización con equipos motivados y enfocados. Más metas alcanzadas con máxima energía, claridad mental y excelencia operacional.',
+    tagline:
+      'Impulsá el crecimiento de tu organización con equipos motivados y enfocados. Más metas alcanzadas con máxima energía, claridad mental y excelencia operacional.',
     themeColor: 'from-purple-500/20 via-indigo-950/30 to-transparent',
     glowColor: 'rgba(168, 85, 247, 0.45)',
     accentHex: '#A855F7',
@@ -57,7 +59,8 @@ const PORTAL_REGISTRY: Record<string, PortalConfig> = {
     id: 'schools',
     badge: 'EXCELENCIA ACADÉMICA DEL FUTURO',
     headline: 'INSPIRACIÓN CONSTANTE. APRENDIZAJE TOTAL.',
-    tagline: 'Despertá la pasión por aprender en cada estudiante. Aulas dinámicas donde la curiosidad natural y la colaboración son protagonistas todos los días.',
+    tagline:
+      'Despertá la pasión por aprender en cada estudiante. Aulas dinámicas donde la curiosidad natural y la colaboración son protagonistas todos los días.',
     themeColor: 'from-blue-500/20 via-cyan-950/30 to-transparent',
     glowColor: 'rgba(59, 130, 246, 0.45)',
     accentHex: '#3B82F6',
@@ -72,7 +75,8 @@ const PORTAL_REGISTRY: Record<string, PortalConfig> = {
     id: 'web3',
     badge: 'IMPACTO POSITIVO GLOBAL',
     headline: 'TU BIENESTAR DEJA HUELLA REAL.',
-    tagline: 'Cada hora de presencia consciente genera un impacto ecológico positivo comprobado. Crecimiento personal y contribución real al planeta en una sola experiencia.',
+    tagline:
+      'Cada hora de presencia consciente genera un impacto ecológico positivo comprobado. Crecimiento personal y contribución real al planeta en una sola experiencia.',
     themeColor: 'from-pink-500/20 via-fuchsia-950/30 to-transparent',
     glowColor: 'rgba(236, 72, 153, 0.45)',
     accentHex: '#EC4899',
@@ -85,7 +89,10 @@ const PORTAL_REGISTRY: Record<string, PortalConfig> = {
   },
 };
 
-export function CinematicGamingPortal({ segment = 'families', onExplore }: CinematicGamingPortalProps) {
+export function CinematicGamingPortal({
+  segment = 'families',
+  onExplore,
+}: CinematicGamingPortalProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const activeKey = (segment as string) || 'families';
@@ -176,8 +183,13 @@ export function CinematicGamingPortal({ segment = 'families', onExplore }: Cinem
 
             <div className="absolute top-4 sm:top-6 inset-x-4 sm:inset-x-8 flex items-center justify-between text-[11px] sm:text-xs font-mono text-white/70 z-20 pointer-events-none">
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 border border-white/10 backdrop-blur-md">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: config.accentHex }} />
-                <span className="font-semibold tracking-widest uppercase text-white">{config.badge}</span>
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: config.accentHex }}
+                />
+                <span className="font-semibold tracking-widest uppercase text-white">
+                  {config.badge}
+                </span>
               </div>
               <div className="hidden sm:flex items-center gap-2 text-white/60 font-medium">
                 <span>EXPERIENCIA EXCLUSIVA</span>
@@ -209,8 +221,12 @@ export function CinematicGamingPortal({ segment = 'families', onExplore }: Cinem
                 <div className="grid grid-cols-3 gap-3 pt-3 border-t border-white/10">
                   {config.specs.map((spec, i) => (
                     <div key={i} className="space-y-0.5">
-                      <div className="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">{spec.label}</div>
-                      <div className="text-xs sm:text-sm font-bold text-white tracking-wide">{spec.value}</div>
+                      <div className="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">
+                        {spec.label}
+                      </div>
+                      <div className="text-xs sm:text-sm font-bold text-white tracking-wide">
+                        {spec.value}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -218,7 +234,13 @@ export function CinematicGamingPortal({ segment = 'families', onExplore }: Cinem
                 <div className="pt-3 flex items-center gap-4">
                   <VolumetricCTAButton
                     href="/signup"
-                    variant={config.id === 'enterprise' ? 'purple' : config.id === 'web3' ? 'cyan' : 'emerald'}
+                    variant={
+                      config.id === 'enterprise'
+                        ? 'purple'
+                        : config.id === 'web3'
+                          ? 'cyan'
+                          : 'emerald'
+                    }
                     pulse={true}
                     className="!px-6 !py-3 text-sm tracking-wide uppercase font-bold"
                   >

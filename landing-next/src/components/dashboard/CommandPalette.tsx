@@ -57,9 +57,7 @@ export interface Command {
 // Command Registry
 // ============================================================================
 
-export function useCommandRegistry(
-  onRunEngine?: (engine: InnovationEngine) => void
-) {
+export function useCommandRegistry(onRunEngine?: (engine: InnovationEngine) => void) {
   const router = useRouter();
   const pathname = usePathname();
 
@@ -311,10 +309,7 @@ export function CommandPalette({ isOpen, onClose, onRunEngine }: CommandPaletteP
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[20vh]">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
 
       {/* Palette */}
       <div className="relative w-full max-w-2xl bg-background border shadow-2xl rounded-xl overflow-hidden">

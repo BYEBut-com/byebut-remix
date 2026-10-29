@@ -82,10 +82,10 @@ export function MetricCard({
                   ? 'text-emerald-400'
                   : 'text-rose-400'
                 : change.value < 0
-                ? change.isPositiveGood !== false
-                  ? 'text-rose-400'
-                  : 'text-emerald-400'
-                : 'text-slate-400'
+                  ? change.isPositiveGood !== false
+                    ? 'text-rose-400'
+                    : 'text-emerald-400'
+                  : 'text-slate-400'
             }`}
           >
             {change.value > 0 ? (
@@ -96,7 +96,8 @@ export function MetricCard({
               <Minus className="w-3.5 h-3.5" />
             )}
             <span>
-              {change.value > 0 ? `+${change.value}%` : `${change.value}%`} {change.period && `vs ${change.period}`}
+              {change.value > 0 ? `+${change.value}%` : `${change.value}%`}{' '}
+              {change.period && `vs ${change.period}`}
             </span>
           </div>
         ) : (
@@ -107,4 +108,3 @@ export function MetricCard({
   );
 }
 export default MetricCard;
-

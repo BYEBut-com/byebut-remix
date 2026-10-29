@@ -79,11 +79,16 @@ export default function TechnicalDebtDashboard() {
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
-      case 'critical': return 'text-red-600 bg-red-100';
-      case 'high': return 'text-orange-600 bg-orange-100';
-      case 'medium': return 'text-yellow-600 bg-yellow-100';
-      case 'low': return 'text-green-600 bg-green-100';
-      default: return 'text-gray-600 bg-gray-100';
+      case 'critical':
+        return 'text-red-600 bg-red-100';
+      case 'high':
+        return 'text-orange-600 bg-orange-100';
+      case 'medium':
+        return 'text-yellow-600 bg-yellow-100';
+      case 'low':
+        return 'text-green-600 bg-green-100';
+      default:
+        return 'text-gray-600 bg-gray-100';
     }
   };
 
@@ -127,12 +132,16 @@ export default function TechnicalDebtDashboard() {
 
         <div className="bg-white p-6 rounded-lg shadow border-l-4 border-green-500">
           <div className="text-sm text-gray-600">Remediation ROI</div>
-          <div className="text-3xl font-bold text-green-600">{metrics.estimated_remediation_roi.toFixed(2)}</div>
+          <div className="text-3xl font-bold text-green-600">
+            {metrics.estimated_remediation_roi.toFixed(2)}
+          </div>
         </div>
 
         <div className="bg-white p-6 rounded-lg shadow border-l-4 border-purple-500">
           <div className="text-sm text-gray-600">Est. Hours</div>
-          <div className="text-3xl font-bold text-purple-600">{metrics.estimated_hours.toFixed(1)}</div>
+          <div className="text-3xl font-bold text-purple-600">
+            {metrics.estimated_hours.toFixed(1)}
+          </div>
         </div>
       </div>
 
@@ -145,24 +154,42 @@ export default function TechnicalDebtDashboard() {
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">File</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Severity</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ROI</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Auto-Applicable</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  File
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  Severity
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  Category
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  ROI
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  Auto-Applicable
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
               {debtItems.map((item, index) => (
                 <tr key={index}>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.file_path}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {item.file_path}
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getSeverityColor(item.severity)}`}>
+                    <span
+                      className={`px-2 py-1 rounded-full text-xs font-medium ${getSeverityColor(item.severity)}`}
+                    >
                       {item.severity}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.category}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">{item.roi.toFixed(2)}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {item.category}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">
+                    {item.roi.toFixed(2)}
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {item.auto_applicable ? (
                       <span className="text-green-600">✓ Yes</span>

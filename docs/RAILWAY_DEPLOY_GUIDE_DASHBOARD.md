@@ -84,7 +84,7 @@ Ir a "Settings" → "Variables" y agregar las siguientes:
 
 **Supabase Configuration:**
 
-```SUPABASE_URL=[https://bcnlkieshcjseyyqnrwx.supabase.co](https://bcnlkieshcjseyyqnrwx.supabase.co)
+````SUPABASE_URL=[https://bcnlkieshcjseyyqnrwx.supabase.co](https://bcnlkieshcjseyyqnrwx.supabase.co)
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
 SUPABASE_SECRET_KEY=sb_secret_JkRuglcip9nxbR78SiOfDw_rkX2BNWH
 SUPABASE_JWKS_URL=[https://bcnlkieshcjseyyqnrwx.supabase.co/auth/v1/.well-known/jwks.json](https://bcnlkieshcjseyyqnrwx.supabase.co/auth/v1/.well-known/jwks.json)
@@ -380,3 +380,4 @@ vercel --prod
 - ✅ URL frontend: `[https://www.byebut.com`](https://www.byebut.com`)
 
 **Estado:** Backend migrado de local → nube Railway ✅
+````

@@ -79,7 +79,7 @@ El Planning Agent genera automáticamente 10 pasos para esta característica:
 
 #### 1.5 Plan Generation (Output Estructurado)
 
-```json
+````json
 {
   "plan_id": "uuid",
   "goal": "implementar email + wallet con identificación única",
@@ -327,7 +327,7 @@ cargo check
    curl -X POST [http://localhost:3002/api/v1/autonomous-rust/agents/planning/generate-plan](http://localhost:3002/api/v1/autonomous-rust/agents/planning/generate-plan) \
      -H "Content-Type: application/json" \
      -d '{"goal": "implementar email + wallet con identificación única"}'
-   ```
+````
 
 1. Probar endpoint de Strategic Query:
    ```bash

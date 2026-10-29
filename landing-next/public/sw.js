@@ -32,24 +32,29 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   console.log('[SW] Activating Service Worker');
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName.startsWith('bioheal-') && cacheName !== CACHE_NAME) {
-            console.log('[SW] Deleting old cache:', cacheName);
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    }).then(() => caches.open(CACHE_NAME))
+    caches
+      .keys()
+      .then((cacheNames) => {
+        return Promise.all(
+          cacheNames.map((cacheName) => {
+            if (cacheName.startsWith('bioheal-') && cacheName !== CACHE_NAME) {
+              console.log('[SW] Deleting old cache:', cacheName);
+              return caches.delete(cacheName);
+            }
+          })
+        );
+      })
+      .then(() => caches.open(CACHE_NAME))
       .then((cache) =>
-        cache.keys().then((requests) =>
-          Promise.all(
-            requests
-              .filter((request) => new URL(request.url).pathname.startsWith('/api/'))
-              .map((request) => cache.delete(request))
+        cache
+          .keys()
+          .then((requests) =>
+            Promise.all(
+              requests
+                .filter((request) => new URL(request.url).pathname.startsWith('/api/'))
+                .map((request) => cache.delete(request))
+            )
           )
-        )
       )
       .then(() => self.clients.claim())
   );

@@ -155,58 +155,59 @@ export function AutonomousAgentPanel() {
   }, [audioState.isRecording, audioState.transcript]);
 
   // Send message
-  const sendMessage = useCallback(async (text: string) => {
-    if (!text.trim() || isLoading) return;
+  const sendMessage = useCallback(
+    async (text: string) => {
+      if (!text.trim() || isLoading) return;
 
-    const userMsg: Message = {
-      id: crypto.randomUUID(),
-      role: 'user',
-      content: text.trim(),
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-    setInput('');
-    setIsLoading(true);
-
-    try {
-      // Route task to appropriate agent
-      const context: TaskContext = {
-        task_type: 'general', // Will be auto-detected
-        context: 'IDE chat context',
-        user_instruction: text.trim(),
-      };
-
-      const routing = routeTask(context);
-      const agentInfo = getAgentInfo(routing.primary_agent);
-
-      // Execute task via agent
-      const result = await executeTask(routing, context);
-
-      const agentMsg: Message = {
+      const userMsg: Message = {
         id: crypto.randomUUID(),
-        role: 'agent',
-        content: result.success
-          ? result.response
-          : `Error ejecutando tarea: ${result.response}`,
-        timestamp: new Date(),
-        agent: result.agent,
-        metadata: result.metadata,
-      };
-
-      setMessages((prev) => [...prev, agentMsg]);
-    } catch (err) {
-      const errorMsg: Message = {
-        id: crypto.randomUUID(),
-        role: 'agent',
-        content: `Error: ${err instanceof Error ? err.message : 'Error desconocido'}`,
+        role: 'user',
+        content: text.trim(),
         timestamp: new Date(),
       };
-      setMessages((prev) => [...prev, errorMsg]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [isLoading]);
+
+      setMessages((prev) => [...prev, userMsg]);
+      setInput('');
+      setIsLoading(true);
+
+      try {
+        // Route task to appropriate agent
+        const context: TaskContext = {
+          task_type: 'general', // Will be auto-detected
+          context: 'IDE chat context',
+          user_instruction: text.trim(),
+        };
+
+        const routing = routeTask(context);
+        const agentInfo = getAgentInfo(routing.primary_agent);
+
+        // Execute task via agent
+        const result = await executeTask(routing, context);
+
+        const agentMsg: Message = {
+          id: crypto.randomUUID(),
+          role: 'agent',
+          content: result.success ? result.response : `Error ejecutando tarea: ${result.response}`,
+          timestamp: new Date(),
+          agent: result.agent,
+          metadata: result.metadata,
+        };
+
+        setMessages((prev) => [...prev, agentMsg]);
+      } catch (err) {
+        const errorMsg: Message = {
+          id: crypto.randomUUID(),
+          role: 'agent',
+          content: `Error: ${err instanceof Error ? err.message : 'Error desconocido'}`,
+          timestamp: new Date(),
+        };
+        setMessages((prev) => [...prev, errorMsg]);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [isLoading]
+  );
 
   // Handle input keydown
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -366,7 +367,14 @@ export function AutonomousAgentPanel() {
               className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-all"
               title="Más opciones"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
@@ -466,7 +474,8 @@ export function AutonomousAgentPanel() {
 
         {/* Footer */}
         <p className="text-[10px] text-slate-600 text-center mt-2">
-          byebut-excellence • Orquestación inteligente a DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS, GUARDIAN
+          byebut-excellence • Orquestación inteligente a DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS,
+          GUARDIAN
         </p>
       </div>
     </div>

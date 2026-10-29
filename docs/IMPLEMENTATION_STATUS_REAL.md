@@ -306,7 +306,7 @@
 
 ### Health
 
-```Frontend:     ✅ 99.9% uptime (Vercel SLA)
+````Frontend: ✅ 99.9% uptime (Vercel SLA)
 Backend:      ✅ Funcional sin errores TS
 Database:     ✅ 99.9% uptime (Supabase, optimizado)
 Sidecar:      ✅ Running estable
@@ -669,3 +669,4 @@ ON table_name (column1, column2);
 ---
 
 **Conclusión:** El sistema actual es funcional y robusto. Este plan permite mejoras arquitectónicas graduales con safety nets completos, eliminando el riesgo de romper la funcionalidad existente mientras se reducen las deudas técnicas identificadas.
+````

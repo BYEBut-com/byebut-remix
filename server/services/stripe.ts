@@ -476,7 +476,7 @@ async function recordStripeInvoice(
     ? Math.max(...subscriptionLines.map((line) => line.period.end))
     : null;
   const customerId =
-    typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id ?? invoice.id;
+    typeof invoice.customer === 'string' ? invoice.customer : (invoice.customer?.id ?? invoice.id);
   const eventTime = new Date(eventCreated * 1000).toISOString();
 
   await recordBillingLedgerEntry({
@@ -499,7 +499,10 @@ async function recordStripeInvoice(
     created_at: eventTime,
   });
 
-  return { handled: true, action: status === 'paid' ? 'payment_succeeded_recorded' : 'payment_failed_recorded' };
+  return {
+    handled: true,
+    action: status === 'paid' ? 'payment_succeeded_recorded' : 'payment_failed_recorded',
+  };
 }
 
 function parseStripeBillingCycle(

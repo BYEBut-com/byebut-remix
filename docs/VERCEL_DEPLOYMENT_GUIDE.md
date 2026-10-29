@@ -9,7 +9,7 @@
 
 Ejecutar desde la raíz del repositorio, nunca desde una subcarpeta:
 
-```powershell
+````powershell
 npm run deploy:vercel
 
 ```text
@@ -482,3 +482,4 @@ para documentación completa.
 ---
 
 ## 🔄 Rollback Plan
+````

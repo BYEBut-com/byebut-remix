@@ -91,9 +91,7 @@ export function InactiveRewardsPanel() {
               <div className="text-2xl font-bold text-yellow-900">
                 ${data.estimated_discount_usd.toFixed(2)}
               </div>
-              <div className="text-xs text-yellow-600 mt-1">
-                Crédito para próxima factura
-              </div>
+              <div className="text-xs text-yellow-600 mt-1">Crédito para próxima factura</div>
             </div>
           </div>
 
@@ -135,8 +133,8 @@ export function InactiveRewardsPanel() {
           {data.transaction_count === 0 && (
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-center">
               <p className="text-sm text-gray-600">
-                Aún no hay rewards registrados en este período. ¡Deja el dispositivo descansando para
-                empezar a ganar!
+                Aún no hay rewards registrados en este período. ¡Deja el dispositivo descansando
+                para empezar a ganar!
               </p>
             </div>
           )}

@@ -20,7 +20,7 @@ export const PREDICTION_PLANS = {
     name: 'Prediction Starter',
     monthly_price_usd: 500,
     included_predictions: 1000,
-    overage_per_prediction_usd: 0.10,
+    overage_per_prediction_usd: 0.1,
     domains: ['general', 'performance', 'security'],
     accuracy_guarantee_pct: 75.0,
     retrain_frequency_days: 30,
@@ -31,7 +31,14 @@ export const PREDICTION_PLANS = {
     monthly_price_usd: 2000,
     included_predictions: 10000,
     overage_per_prediction_usd: 0.05,
-    domains: ['general', 'performance', 'security', 'identity_wallet', 'blockchain', 'esg_sustainability'],
+    domains: [
+      'general',
+      'performance',
+      'security',
+      'identity_wallet',
+      'blockchain',
+      'esg_sustainability',
+    ],
     accuracy_guarantee_pct: 80.0,
     retrain_frequency_days: 14,
   },
@@ -81,7 +88,7 @@ router.get('/plans', (_req: Request, res: Response) => {
     retraining: 'Automated continuous learning without downtime',
     plans: PREDICTION_PLANS,
     per_prediction_rates: {
-      standard: 0.10,
+      standard: 0.1,
       enterprise_bulk_10k: 0.05,
       custom_bulk_100k: 0.02,
     },
@@ -93,7 +100,8 @@ router.get('/plans', (_req: Request, res: Response) => {
  * Dispatches a metered prediction query to the live rust-prediction-sidecar
  */
 router.post('/query', async (req: Request, res: Response) => {
-  const tenant_id = (req.headers['x-tenant-id'] as string) || (req.body?.tenant_id as string) || 'tenant_demo';
+  const tenant_id =
+    (req.headers['x-tenant-id'] as string) || (req.body?.tenant_id as string) || 'tenant_demo';
   const query = req.body?.query;
   const domain = req.body?.domain || 'general';
 
@@ -164,7 +172,9 @@ router.post('/query', async (req: Request, res: Response) => {
  * Current subscription billing preview and accuracy compliance
  */
 router.get('/billing/:tenantId', (req: Request, res: Response) => {
-  const tenantId = Array.isArray(req.params.tenantId) ? req.params.tenantId[0] : req.params.tenantId;
+  const tenantId = Array.isArray(req.params.tenantId)
+    ? req.params.tenantId[0]
+    : req.params.tenantId;
   const record = predictionTenants.get(tenantId);
 
   if (!record) {
@@ -191,7 +201,10 @@ router.get('/billing/:tenantId', (req: Request, res: Response) => {
       included_remaining: Math.max(0, plan.included_predictions - record.predictions_used),
       overage_predictions: overage_count,
       tokens_evaluated: record.tokens_evaluated,
-      success_rate_pct: record.predictions_used > 0 ? (record.successful_inferences / record.predictions_used) * 100 : 100,
+      success_rate_pct:
+        record.predictions_used > 0
+          ? (record.successful_inferences / record.predictions_used) * 100
+          : 100,
     },
     invoice_preview_usd: {
       base_fee: plan.monthly_price_usd,

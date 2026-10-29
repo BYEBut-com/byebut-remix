@@ -8,17 +8,17 @@ interface GifGeneratorProps {
 }
 
 interface GifGenerationState {
-  isRecording: boolean,
-  isProcessing: boolean,
-  duration: number,
-  fps: number,
-  width: number,
-  height: number,
-  quality: 'low' | 'medium' | 'high',
-  effect: string,
-  frames: string[],
-  result: string | null,
-  error: string | null,
+  isRecording: boolean;
+  isProcessing: boolean;
+  duration: number;
+  fps: number;
+  width: number;
+  height: number;
+  quality: 'low' | 'medium' | 'high';
+  effect: string;
+  frames: string[];
+  result: string | null;
+  error: string | null;
 }
 
 export function GifGenerator({ onGifGenerated, className = '' }: GifGeneratorProps) {
@@ -183,9 +183,7 @@ export function GifGenerator({ onGifGenerated, className = '' }: GifGeneratorPro
   return (
     <div className={`space-y-6 ${className}`}>
       <div className="rounded-lg bg-slate-900 p-6">
-        <h3 className="text-lg font-semibold text-slate-100 mb-4">
-          GIF Explicativo
-        </h3>
+        <h3 className="text-lg font-semibold text-slate-100 mb-4">GIF Explicativo</h3>
 
         {/* Settings */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 mb-6">
@@ -198,7 +196,9 @@ export function GifGenerator({ onGifGenerated, className = '' }: GifGeneratorPro
               min="1"
               max="30"
               value={state.duration}
-              onChange={(e) => setState((prev) => ({ ...prev, duration: parseInt(e.target.value) || 5 }))}
+              onChange={(e) =>
+                setState((prev) => ({ ...prev, duration: parseInt(e.target.value) || 5 }))
+              }
               className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-slate-100"
               disabled={state.isRecording}
             />
@@ -224,7 +224,12 @@ export function GifGenerator({ onGifGenerated, className = '' }: GifGeneratorPro
             <label className="block text-sm font-medium text-slate-300 mb-1">Calidad</label>
             <select
               value={state.quality}
-              onChange={(e) => setState((prev) => ({ ...prev, quality: e.target.value as 'low' | 'medium' | 'high' }))}
+              onChange={(e) =>
+                setState((prev) => ({
+                  ...prev,
+                  quality: e.target.value as 'low' | 'medium' | 'high',
+                }))
+              }
               className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-slate-100"
               disabled={state.isRecording}
             >
@@ -258,11 +263,7 @@ export function GifGenerator({ onGifGenerated, className = '' }: GifGeneratorPro
             disabled={state.isProcessing}
             className={`
               flex-1 rounded-lg px-6 py-3 font-medium text-white transition-colors
-              ${
-                state.isRecording
-                  ? 'bg-red-600 hover:bg-red-700'
-                  : 'bg-blue-600 hover:bg-blue-700'
-              }
+              ${state.isRecording ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'}
               ${state.isProcessing ? 'opacity-50 cursor-not-allowed' : ''}
             `}
           >
@@ -280,7 +281,8 @@ export function GifGenerator({ onGifGenerated, className = '' }: GifGeneratorPro
             <span className="text-sm font-mono text-red-400">
               {Math.floor(state.duration / 60)
                 .toString()
-                .padStart(2, '0')}:{(state.duration % 60).toString().padStart(2, '0')}
+                .padStart(2, '0')}
+              :{(state.duration % 60).toString().padStart(2, '0')}
             </span>
           )}
         </div>

@@ -13,7 +13,7 @@
 
 **Evidencia de código** (`rust-autonomous-sidecar/src/subagents/mod.rs`):
 
-```rust
+````rust
 // NOTE: MVP - Subagents files copied but not yet integrated due to dependencies
 // from rust-sidecar monolith. Will be integrated in Phase 2.
 
@@ -818,3 +818,4 @@
 **Documento generado por**: Devin AI Agent + Prediction Engine
 **Fecha**: 2026-10-23
 **Estado**: DRAFT - Pendiente aprobación del creador
+````

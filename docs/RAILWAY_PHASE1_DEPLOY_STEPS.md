@@ -48,7 +48,7 @@ El código de Fase 1 ya está implementado localmente:
 
 ### **Opción A: Deploy Automático (Git push)**
 
-```bash
+````bash
 # 1. Commit los cambios de Fase 1
 
 git add server/services/redisCheck.ts server/index.ts scripts/smoke-test-*.sh docs/RAILWAY_GUIDE.md
@@ -257,3 +257,4 @@ curl -sS [https://byebut-remix-production.up.railway.app/api/health/redis](https
 ---
 
 **Cuando tengas los 3 JSON post-redeploy, podemos cerrar Fase 1 o diagnosticar el error exacto de Redis.**
+````

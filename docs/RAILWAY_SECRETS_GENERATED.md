@@ -10,7 +10,7 @@
 
 ### **Backend Service (Node.js):**
 
-```JWT_SECRET=02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66
+````JWT_SECRET=02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66
 SESSION_SECRET=ca74136ae59744779f92f6c31b02a4fabf2c87ef64629f3069da2da241536a1b
 ENCRYPTION_KEY=f8a2c3d4e5f6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2
 SWARM_ENCRYPTION_KEY=a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c2
@@ -136,3 +136,4 @@ Si tienes problemas con los secretos:
 - **Railway Support:** [https://help.railway.app](https://help.railway.app)
 - **Documentación:** [https://docs.railway.app](https://docs.railway.app)
 - **Estado:** Ready para configuración manual en Railway dashboard
+````

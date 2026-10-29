@@ -32,7 +32,7 @@ ByeBut uses SonarQube for Static Application Security Testing (SAST) to automati
 
 #### Docker Setup
 
-```bash
+````bash
 docker run -d \
   --name sonarqube \
   -p 9000:9000 \
@@ -266,3 +266,4 @@ Security-sensitive code that needs review:
 - `sonar-project.properties` - SonarQube configuration
 - `.github/workflows/sonarqube.yml` - GitHub Actions workflow
 - `docker-compose.sonarqube.yml` - Docker Compose setup (create if needed)
+````

@@ -27,7 +27,8 @@
 
 1. **TaskRouter**: Intelligent routing engine that uses a weighted scoring algorithm:
 
-   ```   Score = (capability_match * 0.4) + (performance_score * 0.3) + (availability * 0.2) + (load_factor * 0.1)
+   ```Score = (capability_match * 0.4) + (performance_score * 0.3) + (availability * 0.2) + (load_factor * 0.1)
+
    ```
 
    Returns primary agent and backup agents with confidence scores.

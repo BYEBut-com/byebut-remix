@@ -9,7 +9,7 @@
 
 El siguiente ejemplo muestra cómo un módulo Rust en el Sidecar consulta al Neural Learning Bridge para saber cómo continuar ejecutando un roadmap de ByeBut Chain L1:
 
-```rust
+````rust
 use std::sync::Arc;
 use std::collections::HashMap;
 use byebut_sidecar::agent_interface::agent_http_client::AgentHttpClient;
@@ -232,3 +232,4 @@ curl [http://localhost:3002/api/v1/agent/stats](http://localhost:3002/api/v1/age
 }
 
 ```text
+````

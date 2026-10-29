@@ -27,18 +27,9 @@ import {
   calculateESGROI,
   type ESGCertification,
 } from './esgCertificationService.js';
-import {
-  calculateAnalyticsBillTotal,
-  type AnalyticsBillResult,
-} from './dataAnalyticsService.js';
-import {
-  calculateCostByHours,
-  type ConsultingProject,
-} from './consultingService.js';
-import {
-  type RevenueStream,
-  consolidateRevenueByStream,
-} from './multiModelRevenueService.js';
+import { calculateAnalyticsBillTotal, type AnalyticsBillResult } from './dataAnalyticsService.js';
+import { calculateCostByHours, type ConsultingProject } from './consultingService.js';
+import { type RevenueStream, consolidateRevenueByStream } from './multiModelRevenueService.js';
 import {
   PERFORMANCE_PRICING,
   ESG_PRICING,
@@ -51,7 +42,16 @@ import {
 // Schema & Types
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export const PlanTypeSchema = z.enum(['free', 'family', 'enterprise', 'school', 'performance', 'esg', 'data_analytics', 'consulting']);
+export const PlanTypeSchema = z.enum([
+  'free',
+  'family',
+  'enterprise',
+  'school',
+  'performance',
+  'esg',
+  'data_analytics',
+  'consulting',
+]);
 export type PlanType = z.infer<typeof PlanTypeSchema>;
 
 export const PersistedPlanTypeSchema = z.enum([
@@ -562,7 +562,8 @@ export async function calculateUnifiedBill(
         period_end: periodEnd,
         base_amount_usd: certification.data.certification_fee_usd,
         performance_amount_usd: certification.data.revenue_share_usd,
-        total_amount_usd: certification.data.certification_fee_usd + certification.data.revenue_share_usd,
+        total_amount_usd:
+          certification.data.certification_fee_usd + certification.data.revenue_share_usd,
         client_savings_usd: certification.data.annual_savings_usd,
         roi_pct: roi,
         calculated_at: new Date().toISOString(),
@@ -584,7 +585,10 @@ export async function calculateUnifiedBill(
         throw new Error('Data subscription not found');
       }
 
-      const overageCalls = Math.max(0, dataBill.data.api_calls_used - dataBill.data.api_calls_included);
+      const overageCalls = Math.max(
+        0,
+        dataBill.data.api_calls_used - dataBill.data.api_calls_included
+      );
       const overageFee = overageCalls * dataBill.data.overage_per_call_usd;
       const totalBill = dataBill.data.monthly_fee_usd + overageFee;
 
@@ -1013,9 +1017,7 @@ export async function hookConsultingProjectCreated(
 /**
  * Obtiene suscripción unificada por ID
  */
-export async function getUnifiedSubscription(
-  subscriptionId: string
-): Promise<UnifiedSubscription> {
+export async function getUnifiedSubscription(subscriptionId: string): Promise<UnifiedSubscription> {
   const { data, error } = await supabaseAdmin
     .from('subscriptions')
     .select('*')

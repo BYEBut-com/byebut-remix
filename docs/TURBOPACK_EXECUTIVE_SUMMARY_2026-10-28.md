@@ -35,7 +35,7 @@
 
 ✅ **Ya deshabilitado**:
 
-```json
+````json
 "dev": "npx cross-env NEXT_PRIVATE_DISABLE_TURBOPACK=1 next dev"
 
 ```text
@@ -257,3 +257,4 @@ Incluye:
 
 **Autor**: BYEBUT AI Agent
 **IP Status**: Trade Secret - Patent Pending
+````

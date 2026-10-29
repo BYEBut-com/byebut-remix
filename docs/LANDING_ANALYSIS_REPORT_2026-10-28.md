@@ -88,7 +88,7 @@
 
 **Metadata actual**:
 
-```typescript
+````typescript
 // No hay metadata en page.tsx, hereda de layout
 
 ```text
@@ -563,3 +563,4 @@ interface LandingMetrics {
 **Fecha de análisis**: 2026-10-28
 **Analista**: AI Agent (Devin)
 **Estado**: ANÁLISIS COMPLETADO - PENDIENTE IMPLEMENTACIÓN
+````

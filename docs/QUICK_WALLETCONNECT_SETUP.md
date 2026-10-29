@@ -2,7 +2,7 @@
 
 ## ✅ Configuración Completada (Local)
 
-```env
+````env
 # Ya configurado en .env
 
 NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
@@ -117,3 +117,4 @@ Cuando todo esté configurado, usuarios podrán:
 **Estado:** ⏳ Pendiente de deploy
 
 **Próximo paso:** Agregar variable en Vercel y hacer deploy 🚀
+````

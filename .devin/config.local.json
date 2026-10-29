@@ -16,7 +16,8 @@
       "Exec(npm install)",
       "Exec(git add)",
       "Exec(git commit)",
-      "Exec(node)"
+      "Exec(node)",
+      "Exec(cargo build)"
     ]
   }
 }

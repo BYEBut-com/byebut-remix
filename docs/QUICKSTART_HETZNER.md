@@ -59,7 +59,7 @@ Hetzner + Coolify resuelve TODOS:
 
 ### Paso 3: Instalar Coolify (10 min)
 
-```bash
+````bash
 # SSH al servidor
 
 ssh root@<SERVER_IP>
@@ -162,3 +162,4 @@ curl -fsSL [https://cdn.coollabs.io/coolify/install.sh](https://cdn.coollabs.io/
 ---
 
 **¿Preguntas?** Revisa `docs/HETZNER_COOLIFY_MIGRATION.md` o abre issue en GitHub.
+````

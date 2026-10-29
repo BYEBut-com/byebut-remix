@@ -61,7 +61,6 @@
 - **Enterprise**: ₹150/employee/month (~$1.8/employee/month) - 100-999 employees
 - **Features**: AI wellness companion, HRIS integration, predictive burnout analytics
 
-
 - **Starter**: $8.00/month/seat (10-50 seats)
 - **Growth**: $6.50/month/seat (51-250 seats)
 - **Scale**: $5.00/month/seat (251-1000 seats)
@@ -103,7 +102,6 @@
 - **Multi**: €5,000/year (~$5,500/year)
 - **Enterprise**: €7,500/year (~$8,250/year)
 - **Features**: Scope 1-3 measurement, unlimited users, no per-seat fees
-
 
 - **Enterprise**: Incluido en plan corporativo ($5-$8/seat)
 - **Features**: Carbon footprint tracking, CO₂ savings, ESG reporting, energy savings

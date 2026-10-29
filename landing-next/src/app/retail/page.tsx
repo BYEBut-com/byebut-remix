@@ -15,8 +15,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: 'ByeBut Retail | Bienestar Digital Retail',
-    description:
-      'Bienestar digital retail que reduce turnover y mejora productividad.',
+    description: 'Bienestar digital retail que reduce turnover y mejora productividad.',
     url: 'https://byebut.com/retail',
     type: 'website',
     images: [

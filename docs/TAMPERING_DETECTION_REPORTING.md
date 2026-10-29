@@ -11,7 +11,7 @@ ByeBut implements a comprehensive tampering detection system that:
 
 ## Architecture
 
-```┌─────────────────────────────────────────────────┐
+````┌─────────────────────────────────────────────────┐
 │ Device Agent (Windows/Mac/Linux)                │
 │ ┌───────────────────────────────────────────┐   │
 │ │ Anti-Tampering Watchdog (Thread)         │   │
@@ -495,3 +495,4 @@ Expected output:
 - [ ] Third-party SIEM integration (Splunk, ELK)
 - [ ] Hardware-based attestation (TPM)
 - [ ] Code signing and integrity verification
+````

@@ -15,8 +15,8 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 // ---------------------------------------------------------------------------
 
 export interface HeatmapPoint {
-  x: number;        // 0..1 normalizado
-  y: number;        // 0..1 normalizado
+  x: number; // 0..1 normalizado
+  y: number; // 0..1 normalizado
   intensity: number; // 0..1
   type: 'hover' | 'click' | 'rage_click' | 'dead_zone';
   section: string;
@@ -25,12 +25,12 @@ export interface HeatmapPoint {
 
 export interface NeuroInsights {
   heatmap: HeatmapPoint[];
-  attention_score: number;         // 0..1 global
-  frustration_signals: string[];   // e.g. ['rage_click_on_pricing', 'dead_zone_hero']
-  conversion_readiness: number;    // 0..1, probabilidad de conversión
+  attention_score: number; // 0..1 global
+  frustration_signals: string[]; // e.g. ['rage_click_on_pricing', 'dead_zone_hero']
+  conversion_readiness: number; // 0..1, probabilidad de conversión
   recommended_next_section: string;
   engagement_velocity: 'accelerating' | 'stable' | 'decelerating';
-  optimal_cta_timing: boolean;     // true cuando está listo para el CTA
+  optimal_cta_timing: boolean; // true cuando está listo para el CTA
 }
 
 // ---------------------------------------------------------------------------
@@ -81,9 +81,7 @@ function gridCell(nx: number, ny: number): { col: number; row: number } {
 }
 
 function isRageClick(recent: ClickRecord[], x: number, y: number, now: number): boolean {
-  const windowClicks = recent.filter(
-    (c) => now - c.timestamp < RAGE_CLICK_WINDOW_MS
-  );
+  const windowClicks = recent.filter((c) => now - c.timestamp < RAGE_CLICK_WINDOW_MS);
   const nearby = windowClicks.filter((c) => {
     const dx = (c.x - x) * window.innerWidth;
     const dy = (c.y - y) * window.innerHeight;
@@ -173,7 +171,11 @@ export function useNeuroHeatmap(currentSection: string = 'hero'): {
     // --- Attention score from grid ---
     const flatGrid = hoverGridRef.current.flat();
     const maxCell = Math.max(...flatGrid, 1);
-    const attentionScore = clamp(flatGrid.reduce((sum, v) => sum + v, 0) / (maxCell * GRID_SIZE * GRID_SIZE), 0, 1);
+    const attentionScore = clamp(
+      flatGrid.reduce((sum, v) => sum + v, 0) / (maxCell * GRID_SIZE * GRID_SIZE),
+      0,
+      1
+    );
 
     // --- Scroll depth ---
     const scrollDepth = scrollDepthRef.current;
@@ -197,16 +199,12 @@ export function useNeuroHeatmap(currentSection: string = 'hero'): {
 
     // --- Section engagement (based on current section position in sequence) ---
     const sectionIdx = SECTION_SEQUENCE.indexOf(currentSection);
-    const sectionEngagement = sectionIdx >= 0
-      ? clamp(sectionIdx / (SECTION_SEQUENCE.length - 1), 0, 1)
-      : 0.3;
+    const sectionEngagement =
+      sectionIdx >= 0 ? clamp(sectionIdx / (SECTION_SEQUENCE.length - 1), 0, 1) : 0.3;
 
     // --- Conversion readiness: weighted formula ---
     const conversionReadiness = clamp(
-      scrollDepth * 0.3 +
-      timeNorm * 0.25 +
-      clickCountNorm * 0.2 +
-      sectionEngagement * 0.25,
+      scrollDepth * 0.3 + timeNorm * 0.25 + clickCountNorm * 0.2 + sectionEngagement * 0.25,
       0,
       1
     );
@@ -256,9 +254,7 @@ export function useNeuroHeatmap(currentSection: string = 'hero'): {
     }
 
     // --- Optimal CTA timing ---
-    const hasRecentRageClick = recentRageClicks.some(
-      (p) => now - p.timestamp < 5000
-    );
+    const hasRecentRageClick = recentRageClicks.some((p) => now - p.timestamp < 5000);
     const optimalCtaTiming = conversionReadiness > 0.65 && !hasRecentRageClick;
 
     // --- Build heatmap points ---

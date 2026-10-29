@@ -23,7 +23,7 @@
 
 ## 1. INSTALACIÓN
 
-```bash
+````bash
 # Install testing dependencies
 
 npm install --save-dev vitest @vitest/ui
@@ -495,3 +495,4 @@ Testing comprehensivo asegura:
 - ✅ Sin regresiones en PRs
 
 **Meta**: >80% coverage en componentes críticos (forms, landings, CTAs)
+````

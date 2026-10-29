@@ -68,7 +68,7 @@ Los siguientes archivos están autorizados para escritura:
 
 ## 📝 Ejemplo de Uso desde VS Code + Copilot
 
-```rust
+````rust
 // Crear tarea de escritura
 let task = Task::new(
     "Actualizar prompt de orquestación",
@@ -100,3 +100,4 @@ El prompt para VS Code + Copilot ya está en:
 ---
 
 **Estado Final**: ✅ LISTO PARA DELEGACIÓN
+````

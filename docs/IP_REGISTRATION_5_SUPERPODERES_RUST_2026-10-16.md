@@ -156,7 +156,7 @@
 
 ### Key Data Structures
 
-```rust
+````rust
 pub struct IntelligenceEngine {
     pub nlp_model: LocalNLPModel,
     pub safety_classifier: SafetyClassifier,
@@ -328,3 +328,4 @@ This document contains proprietary and confidential information of ByeBut Founda
 **Document ID**: IP-5-SUPERPODERES-RUST-2026-10-16
 **Version**: 1.0
 **Classification**: CONFIDENTIAL
+````

@@ -32,7 +32,7 @@
 
 **Comando de validación:**
 
-```bash
+````bash
 cd device-agent
 python -m pytest tests/test_state_gap_detector.py -v
 
@@ -263,3 +263,4 @@ powershell -ExecutionPolicy Bypass -File scripts\monitor-5-layer-architecture.ps
 El sistema ahora sigue la arquitectura de 5 capas con 85% de cumplimiento. El flujo integrado está operativo: cerebro detecta gaps → almacén guarda contexto → evaluador mide efectividad → mutador aplica cambios validados → scraping alimenta en paralelo.
 
 **Próximo objetivo:** Llegar al 95% de cumplimiento (Fase 1 del próximo mes)
+````

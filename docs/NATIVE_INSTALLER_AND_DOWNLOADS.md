@@ -8,7 +8,7 @@ Este documento especifica el funcionamiento del sistema de distribución, descar
 
 ## 1. Arquitectura del Sistema de Descargas
 
-```                                  +---------------------------------------+
+````+---------------------------------------+
                                   |    Navegador Web (User-Agent)         |
                                   +---------------------------------------+
                                                      |
@@ -97,3 +97,4 @@ node node_modules/typescript/bin/tsc --noEmit
 
 ```text
 Resultado: **0 errores de compilación**.
+````

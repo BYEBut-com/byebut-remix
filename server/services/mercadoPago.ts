@@ -964,7 +964,7 @@ export async function createFamilySubscription(params: {
   const frequency = params.billingCycle === 'annual' ? 12 : 1;
   const planReason =
     selectedCurrency === 'UYU'
-      ? (premium.mpPlanReasonUYU || 'Suscripción ByeBut Premium Familiar (Uruguay)')
+      ? premium.mpPlanReasonUYU || 'Suscripción ByeBut Premium Familiar (Uruguay)'
       : premium.mpPlanReason;
 
   if (FORCE_SIMULATION) {
@@ -1066,7 +1066,7 @@ export async function createFamilySubscriptionWithCardToken(params: {
   const frequency = params.billingCycle === 'annual' ? 12 : 1;
   const planReason =
     selectedCurrency === 'UYU'
-      ? (premium.mpPlanReasonUYU || 'Suscripción ByeBut Premium Familiar (Uruguay)')
+      ? premium.mpPlanReasonUYU || 'Suscripción ByeBut Premium Familiar (Uruguay)'
       : premium.mpPlanReason;
 
   if (FORCE_SIMULATION) {

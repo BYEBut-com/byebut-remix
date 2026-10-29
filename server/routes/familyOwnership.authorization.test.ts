@@ -38,7 +38,9 @@ function makeMutationQuery(table: string) {
   const filters: Array<[string, string]> = [];
   const executeMutation = async () => {
     const row = rows[table];
-    const matchesOwnerAndId = Boolean(row && filters.every(([column, value]) => row[column] === value));
+    const matchesOwnerAndId = Boolean(
+      row && filters.every(([column, value]) => row[column] === value)
+    );
 
     if (!matchesOwnerAndId || !row) return { data: null, error: null };
     if (operation === 'update') {

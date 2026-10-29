@@ -54,11 +54,13 @@ export default function CarbonEnterpriseDashboard() {
   const [selectedPeriod, setSelectedPeriod] = useState('month');
 
   // Consulta unificada con fallback resiliente Express -> Rust Sidecar
-  const { data, loading, error, refetch, source } = useDashboardData<CarbonDashboardPayload | null>({
-    expressEndpoint: `/api/v1/carbon/organization/default?period=${selectedPeriod}`,
-    sidecarFallbackUrl: `http://localhost:8080/api/v1/esg/demo`,
-    revalidateIntervalMs: 60000,
-  });
+  const { data, loading, error, refetch, source } = useDashboardData<CarbonDashboardPayload | null>(
+    {
+      expressEndpoint: `/api/v1/carbon/organization/default?period=${selectedPeriod}`,
+      sidecarFallbackUrl: `http://localhost:8080/api/v1/esg/demo`,
+      revalidateIntervalMs: 60000,
+    }
+  );
 
   // Datos normalizados con fallbacks seguros
   const metrics: CarbonMetrics = data?.metrics || {

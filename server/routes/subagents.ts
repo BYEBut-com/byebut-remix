@@ -345,15 +345,16 @@ router.post('/supervisor/start', (req, res) => {
   }
 
   const intervalSeconds: number = Number(req.body?.interval_seconds ?? 300);
-  const scriptPath = path.resolve(
-    process.cwd(),
-    'scripts/setup/continuous-agent-supervisor.ps1'
-  );
+  const scriptPath = path.resolve(process.cwd(), 'scripts/setup/continuous-agent-supervisor.ps1');
 
-  supervisorProcess = spawn('pwsh', ['-File', scriptPath, '-IntervalSeconds', String(intervalSeconds)], {
-    detached: false,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  supervisorProcess = spawn(
+    'pwsh',
+    ['-File', scriptPath, '-IntervalSeconds', String(intervalSeconds)],
+    {
+      detached: false,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }
+  );
 
   supervisorStartedAt = new Date().toISOString();
 
@@ -381,7 +382,9 @@ router.post('/supervisor/stop', (_req, res) => {
     return res.status(404).json({ success: false, error: 'No supervisor is running' });
   }
   supervisorProcess.kill('SIGTERM');
-  return res.status(200).json({ success: true, message: 'Supervisor stopped', pid: supervisorProcess.pid });
+  return res
+    .status(200)
+    .json({ success: true, message: 'Supervisor stopped', pid: supervisorProcess.pid });
 });
 
 /**
@@ -394,9 +397,10 @@ router.get('/supervisor/status', (_req, res) => {
     running,
     pid: running ? supervisorProcess!.pid : null,
     started_at: supervisorStartedAt,
-    uptime_seconds: running && supervisorStartedAt
-      ? Math.round((Date.now() - new Date(supervisorStartedAt).getTime()) / 1000)
-      : null,
+    uptime_seconds:
+      running && supervisorStartedAt
+        ? Math.round((Date.now() - new Date(supervisorStartedAt).getTime()) / 1000)
+        : null,
   });
 });
 

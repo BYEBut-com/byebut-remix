@@ -41,7 +41,7 @@
 
 ### 2.1 Capas de Inteligencia
 
-```┌─────────────────────────────────────────────────────────────┐
+````┌─────────────────────────────────────────────────────────────┐
 │  CAPA 4: Predictive Orchestration (Meta Learning)          │
 │  - Workflow prediction                                      │
 │  - Task sequencing                                          │
@@ -129,28 +129,28 @@ const suggestions = await executeSubagent('CreativityAgent', {
    ```   CodeGenerationAgent → AutoFormatAgent → TestExecutionAgent
    → CompilerFixAgent → DependencyFixAgent → AutoRepairAgent
    → MigrationValidatorAgent → Commit
-   ```
+````
 
 1. **Debug de Errores de Producción**
 
-   ```   ErrorPatternAgent → CodeAnalysisAgent → AutoRepairAgent
+   ```ErrorPatternAgent → CodeAnalysisAgent → AutoRepairAgent
    → TestExecutionAgent → RollbackManager → Validación
    ```
 
 1. **Refactoring Seguro**
 
-   ```   CodeAnalysisAgent → PredictionsAgent → CreativityAgent
+   ```CodeAnalysisAgent → PredictionsAgent → CreativityAgent
    → AutoFormatAgent → TestExecutionAgent → InsightsAgent
    ```
 
 1. **Optimización de Performance**
 
-   ```   CodeAnalysisAgent → PerformanceTestAgent → InsightsAgent
+   ```CodeAnalysisAgent → PerformanceTestAgent → InsightsAgent
    → CreativityAgent → TestExecutionAgent → Deploy
    ```
 
 1. **Limpieza de Deuda Técnica**
-   ```   DebtTrackerAgent → AutoDiscoveryAgent → WarningCleanerAgent
+   ```DebtTrackerAgent → AutoDiscoveryAgent → WarningCleanerAgent
    → AutoFormatAgent → TestExecutionAgent → Documentación
    ```
 
@@ -173,7 +173,7 @@ const suggestions = await executeSubagent('CreativityAgent', {
 
 **Estado Coherente:**
 
-```typescript
+````typescript
 enum SidebarMode {
   expanded, // Todos los grupos visibles, panels dentro colapsables
   compact, // Solo categorías visibles, click para expandir
@@ -414,3 +414,4 @@ D. **Todos en paralelo** - implementación agresiva con feature flags
 **Estado**: ⏳ Esperando decisión de prioridad
 **Confianza de visión**: 95% (basado en 42 subagentes, meta learning, y análisis de tu flujo de trabajo)
 **Riesgo**: Bajo - arquitectura modular permite iteración rápida
+````

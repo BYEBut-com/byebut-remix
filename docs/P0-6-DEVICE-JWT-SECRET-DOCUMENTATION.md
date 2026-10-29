@@ -22,7 +22,7 @@ Documented and configured `DEVICE_JWT_SECRET` for device authentication. This se
 
 ### Where It's Used
 
-```typescript
+````typescript
 // server/middleware/deviceAuth.ts
 const DEVICE_JWT_SECRET = process.env['DEVICE_JWT_SECRET'] || process.env['JWT_SECRET'];
 if (!DEVICE_JWT_SECRET) {
@@ -209,7 +209,7 @@ $ [ "$DEVICE_JWT_SECRET" = "$JWT_SECRET" ] && echo "SAME!" || echo "DIFFERENT!"
    ```bash
    echo $DEVICE_JWT_SECRET | wc -c
    # Must show >= 64
-   ```
+````
 
 1. **Restart server**
 
@@ -266,7 +266,7 @@ $ [ "$DEVICE_JWT_SECRET" = "$JWT_SECRET" ] && echo "SAME!" || echo "DIFFERENT!"
 
 **Fix**:
 
-```bash
+````bash
 # 1. Check .env file
 
 cat .env | grep DEVICE_JWT_SECRET
@@ -370,3 +370,4 @@ npm run dev:server
 **Last Updated**: 2026-08-27 15:45 UTC
 **Demo Date**: 2026-08-31 (4 days)
 **Next Phase**: Staging Validation & Testing
+````

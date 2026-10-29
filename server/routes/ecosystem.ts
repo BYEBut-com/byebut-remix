@@ -29,17 +29,21 @@ import Queue from 'bull';
 // Redis connection for Bull queue (fallback to in-memory if Redis not available)
 let ecosystemQueue: Queue.Queue | null = null;
 try {
-  ecosystemQueue = new Queue('ecosystem-fusion', process.env.REDIS_URL || 'redis://localhost:6379', {
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: {
-        type: 'exponential',
-        delay: 2000,
+  ecosystemQueue = new Queue(
+    'ecosystem-fusion',
+    process.env.REDIS_URL || 'redis://localhost:6379',
+    {
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: {
+          type: 'exponential',
+          delay: 2000,
+        },
+        removeOnComplete: 100,
+        removeOnFail: 50,
       },
-      removeOnComplete: 100,
-      removeOnFail: 50,
-    },
-  });
+    }
+  );
   logger.info('[Ecosystem] Bull queue initialized with Redis');
 } catch (error) {
   logger.warn('[Ecosystem] Redis not available, queue disabled (fallback to direct processing)');

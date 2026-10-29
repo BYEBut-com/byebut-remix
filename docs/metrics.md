@@ -6,7 +6,8 @@
 
 The metric is available as JSON from `GET /api/metrics`:
 
-```json
+````json
 { "LLM_FAILURE_COUNT": 0 }
 
 ```text
+````

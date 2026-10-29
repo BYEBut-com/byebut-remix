@@ -34,7 +34,7 @@ El Interactive Training Bot es un sistema de **mentoría interactiva** donde:
 
 ### API REST
 
-```POST   /api/v1/training/start-session  - Iniciar sesión (Devin configura)
+````POST /api/v1/training/start-session  - Iniciar sesión (Devin configura)
 GET    /api/v1/training/question       - Bot pregunta a Devin
 POST   /api/v1/training/response      - Devin responde, bot aprende
 POST   /api/v1/training/generate-code - Generar código desde conocimiento
@@ -348,3 +348,4 @@ async function trainBot() {
 ---
 
 **FIN DE GUÍA**
+````

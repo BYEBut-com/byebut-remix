@@ -56,7 +56,9 @@ vi.mock('@supabase/supabase-js', () => ({
     auth: {
       getSession: vi.fn(() => Promise.resolve({ data: { session: null }, error: null })),
       getUser: vi.fn(() => Promise.resolve({ data: { user: null }, error: null })),
-      setSession: vi.fn(() => Promise.resolve({ data: { session: null, user: null }, error: null })),
+      setSession: vi.fn(() =>
+        Promise.resolve({ data: { session: null, user: null }, error: null })
+      ),
       signIn: vi.fn(() => Promise.resolve({ data: {}, error: null })),
       signOut: vi.fn(() => Promise.resolve({ error: null })),
     },

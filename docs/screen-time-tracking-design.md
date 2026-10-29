@@ -29,7 +29,7 @@
 
 ### Heartbeat con Screen Time
 
-```POST /api/child-devices/{device_id}/heartbeat
+````POST /api/child-devices/{device_id}/heartbeat
 Headers: {
   Authorization: Bearer {device_token}
 }
@@ -231,3 +231,4 @@ def get_active_window(self):
 4. Actualizar heartbeat para incluir screen time
 5. Actualizar FamilyDashboard para mostrar datos reales
 6. Testing E2E de screen time tracking
+````

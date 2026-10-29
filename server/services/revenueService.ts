@@ -177,7 +177,9 @@ export function calculateMRRFromBillingLedger(ledgerEntries: BillingLedgerEntry[
     }
 
     if (validatedEntry.amount_usd == null || !validatedEntry.billing_cycle) {
-      throw new Error('calculateMRRFromBillingLedger: verified USD amount and billing cycle required');
+      throw new Error(
+        'calculateMRRFromBillingLedger: verified USD amount and billing cycle required'
+      );
     }
 
     const months = BILLING_CYCLE_MONTHS[validatedEntry.billing_cycle];
@@ -336,27 +338,25 @@ export async function recordBillingLedgerEntry(
 
   const eventTime = validatedEntry.created_at ?? new Date().toISOString();
 
-  const { error } = await supabaseAdmin
-    .from('billing_ledger')
-    .upsert(
-      {
-        provider: validatedEntry.provider,
-        customer_id: validatedEntry.customer_id,
-        provider_reference_id: validatedEntry.provider_reference_id,
-        subscription_id: validatedEntry.subscription_id ?? null,
-        amount_usd: amountUsd,
-        currency: 'USD',
-        billing_cycle: billingCycle,
-        status: validatedEntry.status,
-        is_recurring: validatedEntry.is_recurring,
-        is_refunded: validatedEntry.is_refunded,
-        period_start: validatedEntry.period_start ?? null,
-        period_end: validatedEntry.period_end ?? null,
-        approved_at: validatedEntry.approved_at ?? validatedEntry.created_at ?? null,
-        created_at: eventTime,
-      },
-      { onConflict: 'provider,provider_reference_id' }
-    );
+  const { error } = await supabaseAdmin.from('billing_ledger').upsert(
+    {
+      provider: validatedEntry.provider,
+      customer_id: validatedEntry.customer_id,
+      provider_reference_id: validatedEntry.provider_reference_id,
+      subscription_id: validatedEntry.subscription_id ?? null,
+      amount_usd: amountUsd,
+      currency: 'USD',
+      billing_cycle: billingCycle,
+      status: validatedEntry.status,
+      is_recurring: validatedEntry.is_recurring,
+      is_refunded: validatedEntry.is_refunded,
+      period_start: validatedEntry.period_start ?? null,
+      period_end: validatedEntry.period_end ?? null,
+      approved_at: validatedEntry.approved_at ?? validatedEntry.created_at ?? null,
+      created_at: eventTime,
+    },
+    { onConflict: 'provider,provider_reference_id' }
+  );
 
   if (error) {
     logger.error('[RevenueService] Failed to record billing ledger entry', {

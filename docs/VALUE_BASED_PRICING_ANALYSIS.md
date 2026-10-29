@@ -223,13 +223,11 @@
 
 ## 3. Pricing Final - Value-Based
 
-
 | Plan    | Pricing   | Competitor     | Diferencial    | Justificación    |
 | ------- | --------- | -------------- | -------------- | ---------------- |
 | Basic   | $6.99/mes | Qustodio $4.58 | +$2.41 premium | Carbon/ESG único |
 | Premium | $9.99/mes | Bark $8.25     | +$1.74 premium | 20 devices + ESG |
 | Trial   | 7 días    | 3-30 días      | Standard       | No regalar       |
-
 
 | Tier    | Pricing        | Competidor  | Diferencial   | Justificación       |
 | ------- | -------------- | ----------- | ------------- | ------------------- |
@@ -237,7 +235,6 @@
 | Growth  | $8/seat/month  | MindFi $30  | -$22 undercut | Bundling value      |
 | Scale   | $6/seat/month  | Suman $1.8  | +$4.2 premium | Global vs India     |
 | Trial   | 30 días        | -           | Standard      | No regalar          |
-
 
 | Plan          | Pricing                             | Competidor       | Diferencial       | Justificación        |
 | ------------- | ----------------------------------- | ---------------- | ----------------- | -------------------- |
