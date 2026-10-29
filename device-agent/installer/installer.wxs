@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" 
+           Name="ByeBut Family Agent" 
+           Language="1033" 
+           Version="1.0.0.0" 
+           Manufacturer="ByeBut" 
+           UpgradeCode="YOUR-GUID-HERE">
+    
+    <Package InstallerVersion="200" 
+             Compressed="yes" 
+             InstallScope="perMachine" 
+             Platform="x64" />
+    
+    <Media Id="1" Cabinet="ByeBut.cab" EmbedCab="yes" />
+    
+    <MajorUpgrade DowngradeErrorMessage="A newer version of ByeBut Family Agent is already installed." />
+    
+    <!-- Installation Directory Structure -->
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="ByeBut">
+        </Directory>
+      </Directory>
+      
+      <!-- Start Menu Shortcuts -->
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ProgramMenuDir" Name="ByeBut">
+          <Component Id="ProgramMenuShortcuts" Guid="YOUR-GUID-HERE">
+            <Shortcut Id="StartMenuShortcut"
+                      Name="ByeBut Family Agent"
+                      Description="ByeBut Family Control Agent"
+                      Target="[INSTALLDIR]ByeButAgent.exe"
+                      WorkingDirectory="INSTALLDIR" />
+            <Shortcut Id="UninstallShortcut"
+                      Name="Uninstall ByeBut Agent"
+                      Description="Uninstall ByeBut Family Agent"
+                      Target="[SystemFolder]msiexec.exe"
+                      Arguments="/x [ProductCode]" />
+            <RemoveFolder Id="ProgramMenuDir" On="uninstall" />
+            <RegistryValue Root="HKCU" 
+                         Key="Software\ByeBut" 
+                         Name="installed" 
+                         Type="integer" 
+                         Value="1" 
+                         KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+      
+      <!-- Desktop Shortcut -->
+      <Directory Id="DesktopFolder" Name="Desktop">
+        <Component Id="DesktopShortcut" Guid="YOUR-GUID-HERE">
+          <Shortcut Id="DesktopShortcut"
+                    Name="ByeBut Family Agent"
+                    Description="ByeBut Family Control Agent"
+                    Target="[INSTALLDIR]ByeButAgent.exe"
+                    WorkingDirectory="INSTALLDIR" />
+          <RegistryValue Root="HKCU" 
+                       Key="Software\ByeBut" 
+                       Name="desktop_shortcut" 
+                       Type="integer" 
+                       Value="1" 
+                       KeyPath="yes" />
+        </Component>
+      </Directory>
+    </Directory>
+    
+    <!-- Agent Files (standalone executable) -->
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="AgentFiles" Guid="YOUR-GUID-HERE">
+        <File Id="ByeButAgent_exe" Source="ByeButAgent.exe" />
+        <File Id="readme_md" Source="README.md" />
+        
+        <RegistryValue Root="HKLM" 
+                     Key="Software\ByeBut" 
+                     Name="installed" 
+                     Type="integer" 
+                     Value="1" 
+                     KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+    
+    <!-- Windows Service Installation -->
+    <Component Id="ServiceInstall" Guid="YOUR-GUID-HERE">
+      <File Id="ServiceExecutable" Source="ByeButAgent.exe" />
+      
+      <ServiceInstall Id="AgentService"
+                      Type="ownProcess"
+                      Vital="yes"
+                      Name="ByeButAgent"
+                      DisplayName="ByeBut Family Agent"
+                      Description="Monitors device usage and enforces parental controls"
+                      Start="auto"
+                      Account="LocalSystem"
+                      ErrorControl="ignore"
+                      Interactive="no">
+        <ServiceConfig DelayedAutoStart="yes" 
+                       ServiceType="ownProcess" 
+                       ErrorControl="ignore" />
+      </ServiceInstall>
+      
+      <ServiceControl Id="StartService" 
+                      Start="install" 
+                      Stop="uninstall" 
+                      Remove="uninstall" 
+                      Name="ByeButAgent" 
+                      Wait="yes" />
+    </Component>
+    
+    <!-- Features -->
+    <Feature Id="Complete" Level="1">
+      <ComponentRef Id="AgentFiles" />
+      <ComponentRef Id="ProgramMenuShortcuts" />
+      <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="ServiceInstall" />
+    </Feature>
+    
+    <!-- UI Configuration -->
+    <UI>
+      <UIRef Id="WixUI_InstallDir" />
+      <DialogRef Id="BrowseDlg" />
+      <DialogRef Id="DiskCostDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      
+      <!-- Custom Welcome Dialog -->
+      <Dialog Id="WelcomeDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="&amp;Next">
+          <Publish Event="NewDialog" Value="InstallDirDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="Cancel">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="welcome_bitmap" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Disabled="yes" Text="&amp;Back" />
+        <Control Id="Description" Type="Text" X="135" Y="70" Width="220" Height="40" Transparent="yes" NoPrefix="yes">
+          <Text>The Installer will guide you through the steps required to install [ProductName] on your computer.</Text>
+        </Control>
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="60" Transparent="yes" NoPrefix="yes">
+          <Text>{\WixUI_Font_Title}Welcome to the [ProductName] Setup Wizard</Text>
+        </Control>
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="0" Width="370" Height="0" />
+      </Dialog>
+    </UI>
+    
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    
+    <!-- Launch Application After Install -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch ByeBut Family Agent" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    
+    <CustomAction Id="LaunchApplication" 
+                  Directory="INSTALLDIR" 
+                  ExeCommand="ByeButAgent.exe" 
+                  Return="check" />
+    
+    <UIRef Id="WixUI_ExitDialog" />
+    <Publish Dialog="ExitDialog" 
+             Control="Finish" 
+             Event="DoAction" 
+             Value="LaunchApplication"
+             Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    
+    <!-- Upgrade Logic -->
+    <InstallExecuteSequence>
+      <Custom Action="WixSilentExec_CA" After="InstallFinalize" />
+    </InstallExecuteSequence>
+    
+  </Product>
+</Wix>

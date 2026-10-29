@@ -1,0 +1,614 @@
+//! Planning Agent - Generación Automática de Planes Estratégicos
+//!
+//! Este agente analiza metas de alto nivel y genera planes estructurados
+//! que pueden ser ejecutados por otros subagentes.
+//!
+//! Capacidades:
+//! - Goal Analysis (NLP + contextual)
+//! - Task Decomposition (breakdown en subtareas)
+//! - Agent Assignment (routing a subagentes específicos)
+//! - Plan Generation (output estructurado JSON)
+//! - Cross-Orchestrator Coordination
+//! - Integration con Prediction Engine (risk/cost/confidence assessment)
+
+use async_trait::async_trait;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+use super::{Subagent, SubagentResult, Task};
+
+/// Request de planificación estratégica
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanningRequest {
+    pub goal: String,
+    pub domain: Option<String>,
+    pub context: Option<HashMap<String, serde_json::Value>>,
+    pub constraints: Option<PlanningConstraints>,
+}
+
+/// Restricciones de planificación
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlanningConstraints {
+    pub max_parallel_tasks: Option<usize>,
+    pub risk_tolerance: Option<f64>, // 0.0 - 1.0
+    pub time_budget_hours: Option<f64>,
+    pub cost_budget_usd: Option<f64>,
+    pub require_prediction_check: Option<bool>,
+}
+
+/// Paso de plan generado
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlannedStep {
+    pub step_id: String,
+    pub step_number: usize,
+    pub title: String,
+    pub description: String,
+    pub assigned_agent: String,
+    pub estimated_duration_hours: f64,
+    pub estimated_cost_usd: f64,
+    pub dependencies: Vec<String>, // step_ids que deben completarse primero
+    pub priority: String, // "critical", "high", "medium", "low"
+    pub acceptance_criteria: Vec<String>,
+}
+
+/// Plan estructurado generado
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GeneratedPlan {
+    pub plan_id: String,
+    pub goal: String,
+    pub domain: String,
+    pub generated_at: DateTime<Utc>,
+    pub total_steps: usize,
+    pub total_estimated_duration_hours: f64,
+    pub total_estimated_cost_usd: f64,
+    pub overall_risk_score: f64, // 0.0 - 1.0
+    pub confidence_score: f64, // 0.0 - 1.0
+    pub steps: Vec<PlannedStep>,
+    pub parallelization_opportunities: Vec<Vec<String>>, // Grupos de steps que pueden ejecutarse en paralelo
+    pub recommendations: Vec<String>,
+}
+
+/// Planning Agent
+pub struct PlanningAgent {
+    agent_registry: Vec<String>,
+    prediction_sidecar_url: String,
+}
+
+impl PlanningAgent {
+    pub fn new() -> Self {
+        Self {
+            agent_registry: vec![
+                "DebtTrackerAgent".to_string(),
+                "AutoRepairAgent".to_string(),
+                "TestExecutionAgent".to_string(),
+                "DependencyFixAgent".to_string(),
+                "SecurityAgent".to_string(),
+                "PredictionsAgent".to_string(),
+                "CodeGenerationAgent".to_string(),
+                "CodeAnalysisAgent".to_string(),
+                "DocumentWriterAgent".to_string(),
+                "DataVizAgent".to_string(),
+            ],
+            prediction_sidecar_url: std::env::var("RUST_PREDICTION_SIDECAR_URL")
+                .unwrap_or_else(|_| "http://localhost:8087".to_string()),
+        }
+    }
+
+    /// Consultar al predictor para obtener risk/cost/confidence assessment
+    async fn consult_predictor(&self, goal: &str, domain: &str) -> Option<(f64, f64, f64)> {
+        let client = reqwest::Client::new();
+        let url = format!("{}/api/v1/predictions/strategic-query", self.prediction_sidecar_url);
+
+        let body = serde_json::json!({
+            "query": goal,
+            "domain": domain,
+            "analysis_depth": "standard"
+        });
+
+        match client.post(&url).json(&body).send().await {
+            Ok(response) => {
+                if response.status().is_success() {
+                    if let Ok(data) = response.json::<serde_json::Value>().await {
+                        let confidence = data["confidence"].as_f64().unwrap_or(0.8);
+                        let risk_score = data["risk_assessment"]["overall_risk"].as_f64().unwrap_or(0.5);
+                        let impact_score = data["impact_assessment"]["overall_score"].as_f64().unwrap_or(65.0) / 100.0;
+                        return Some((confidence, risk_score, impact_score));
+                    }
+                }
+                None
+            }
+            Err(_) => None, // Predictor unavailable, use fallback
+        }
+    }
+
+    /// Analizar el goal y determinar el dominio
+    fn analyze_domain(&self, goal: &str) -> String {
+        let lower = goal.to_ascii_lowercase();
+
+        if lower.contains("email") || lower.contains("correo") || lower.contains("wallet") || lower.contains("billetera") || lower.contains("identity") || lower.contains("identidad") {
+            "identity_wallet".to_string()
+        } else if lower.contains("blockchain") || lower.contains("crypto") || lower.contains("token") || lower.contains("byebut chain") {
+            "blockchain".to_string()
+        } else if lower.contains("esg") || lower.contains("carbon") || lower.contains("co2") || lower.contains("impact") {
+            "esg_sustainability".to_string()
+        } else if lower.contains("media") || lower.contains("video") || lower.contains("image") || lower.contains("generación") {
+            "media_generation".to_string()
+        } else if lower.contains("security") || lower.contains("audit") || lower.contains("vulnerability") {
+            "security".to_string()
+        } else if lower.contains("performance") || lower.contains("optimization") || lower.contains("cache") {
+            "performance".to_string()
+        } else if lower.contains("test") || lower.contains("testing") || lower.contains("validation") {
+            "testing".to_string()
+        } else if lower.contains("debt") || lower.contains("technical debt") || lower.contains("refactor") {
+            "technical_debt".to_string()
+        } else {
+            "general".to_string()
+        }
+    }
+
+    /// Descomponer el goal en pasos
+    fn decompose_goal(&self, goal: &str, domain: &str) -> Vec<PlannedStep> {
+        let _lower = goal.to_ascii_lowercase();
+        let mut steps = Vec::new();
+        let mut step_counter = 1;
+
+        // Domain-specific decomposition
+        match domain {
+            "identity_wallet" => {
+                // Email + Wallet + Identity Integration
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Analyze Requirements & Market Research".to_string(),
+                    description: "Research existing solutions (Coinbase, Para, Openfort, ZK Email, Reown) and identify ByeBut differentiation opportunities".to_string(),
+                    assigned_agent: "PredictionsAgent".to_string(),
+                    estimated_duration_hours: 4.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec![],
+                    priority: "high".to_string(),
+                    acceptance_criteria: vec![
+                        "Market analysis document completed".to_string(),
+                        "Competitive matrix created".to_string(),
+                        "ByeBut differentiation strategy defined".to_string(),
+                    ],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Design Email Infrastructure".to_string(),
+                    description: "Design email service architecture (IMAP/SMTP integration, storage in Supabase, encryption with Post-Quantum Lattice)".to_string(),
+                    assigned_agent: "CodeAnalysisAgent".to_string(),
+                    estimated_duration_hours: 8.0,
+                    estimated_cost_usd: 50.0,
+                    dependencies: vec!["step_1".to_string()],
+                    priority: "critical".to_string(),
+                    acceptance_criteria: vec![
+                        "Architecture diagram created".to_string(),
+                        "Storage schema designed".to_string(),
+                        "Encryption strategy defined".to_string(),
+                    ],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Implement Email Service Backend".to_string(),
+                    description: "Implement email service in Express backend with Supabase integration and Post-Quantum encryption".to_string(),
+                    assigned_agent: "CodeGenerationAgent".to_string(),
+                    estimated_duration_hours: 16.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_2".to_string()],
+                    priority: "critical".to_string(),
+                    acceptance_criteria: vec![
+                        "Email API endpoints implemented".to_string(),
+                        "Supabase Storage integration working".to_string(),
+                        "Post-Quantum encryption applied".to_string(),
+                        "Unit tests passing".to_string(),
+                    ],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Design Deterministic Wallet System".to_string(),
+                    description: "Design wallet deterministics architecture (similar to Openfort but open source, integrated with ByeBut Chain L1)".to_string(),
+                    assigned_agent: "CodeAnalysisAgent".to_string(),
+                    estimated_duration_hours: 8.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_1".to_string()],
+                    priority: "critical".to_string(),
+                    acceptance_criteria: vec![
+                        "Wallet deterministics spec created".to_string(),
+                        "ByeBut Chain L1 integration points defined".to_string(),
+                        "Key management strategy designed".to_string(),
+                    ],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Implement Wallet Backend".to_string(),
+                    description: "Implement deterministic wallet service with $BYE token integration and ByeBut Chain L1 smart contract integration".to_string(),
+                    assigned_agent: "CodeGenerationAgent".to_string(),
+                    estimated_duration_hours: 24.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_4".to_string()],
+                    priority: "critical".to_string(),
+                    acceptance_criteria: vec![
+                        "Wallet API endpoints implemented".to_string(),
+                        "$BYE token integration working".to_string(),
+                        "ByeBut Chain L1 integration working".to_string(),
+                        "Unit tests passing".to_string(),
+                    ],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Implement Identity Layer".to_string(),
+                    description: "Implement identity layer (email + wallet + digital identity + Proof-of-Impact) with biomimetic device-agent integration".to_string(),
+                    assigned_agent: "CodeGenerationAgent".to_string(),
+                    estimated_duration_hours: 20.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_3".to_string(), "step_5".to_string()],
+                    priority: "critical".to_string(),
+                    acceptance_criteria: vec![
+                        "Identity API endpoints implemented".to_string(),
+                        "Device-agent integration working".to_string(),
+                        "Proof-of-Impact integration working".to_string(),
+                        "Unit tests passing".to_string(),
+                    ],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Security Audit & Post-Quantum Encryption".to_string(),
+                    description: "Comprehensive security audit with GUARDIAN engine and apply Post-Quantum Lattice encryption".to_string(),
+                    assigned_agent: "SecurityAgent".to_string(),
+                    estimated_duration_hours: 12.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_6".to_string()],
+                    priority: "critical".to_string(),
+                    acceptance_criteria: vec![
+                        "Security audit completed".to_string(),
+                        "Vulnerabilities fixed".to_string(),
+                        "Post-Quantum encryption verified".to_string(),
+                        "Security tests passing".to_string(),
+                    ],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Test Implementation & Validation".to_string(),
+                    description: "Comprehensive testing with OMNI-TEST engine (unit, integration, E2E)".to_string(),
+                    assigned_agent: "TestExecutionAgent".to_string(),
+                    estimated_duration_hours: 16.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_7".to_string()],
+                    priority: "high".to_string(),
+                    acceptance_criteria: vec![
+                        "Unit tests > 80% coverage".to_string(),
+                        "Integration tests passing".to_string(),
+                        "E2E tests passing".to_string(),
+                        "Performance tests passing".to_string(),
+                    ],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Frontend Implementation".to_string(),
+                    description: "Implement frontend UI for email, wallet, and identity management".to_string(),
+                    assigned_agent: "CodeGenerationAgent".to_string(),
+                    estimated_duration_hours: 24.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_3".to_string(), "step_5".to_string(), "step_6".to_string()],
+                    priority: "high".to_string(),
+                    acceptance_criteria: vec![
+                        "Email UI implemented".to_string(),
+                        "Wallet UI implemented".to_string(),
+                        "Identity UI implemented".to_string(),
+                        "UI tests passing".to_string(),
+                    ],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Documentation & Deployment".to_string(),
+                    description: "Create comprehensive documentation and deploy to staging".to_string(),
+                    assigned_agent: "DocumentWriterAgent".to_string(),
+                    estimated_duration_hours: 8.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_8".to_string(), "step_9".to_string()],
+                    priority: "medium".to_string(),
+                    acceptance_criteria: vec![
+                        "API documentation completed".to_string(),
+                        "User guide completed".to_string(),
+                        "Deployment to staging successful".to_string(),
+                    ],
+                });
+            }
+            "blockchain" => {
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Analyze Blockchain Requirements".to_string(),
+                    description: "Analyze blockchain requirements and design architecture".to_string(),
+                    assigned_agent: "PredictionsAgent".to_string(),
+                    estimated_duration_hours: 8.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec![],
+                    priority: "high".to_string(),
+                    acceptance_criteria: vec!["Requirements analysis completed".to_string()],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Implement Blockchain Core".to_string(),
+                    description: "Implement blockchain core consensus and state management".to_string(),
+                    assigned_agent: "CodeGenerationAgent".to_string(),
+                    estimated_duration_hours: 40.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_1".to_string()],
+                    priority: "critical".to_string(),
+                    acceptance_criteria: vec!["Blockchain core implemented".to_string()],
+                });
+            }
+            _ => {
+                // Generic decomposition
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Analyze Requirements".to_string(),
+                    description: "Analyze requirements and create specification".to_string(),
+                    assigned_agent: "PredictionsAgent".to_string(),
+                    estimated_duration_hours: 4.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec![],
+                    priority: "high".to_string(),
+                    acceptance_criteria: vec!["Requirements analysis completed".to_string()],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Design Solution".to_string(),
+                    description: "Design solution architecture".to_string(),
+                    assigned_agent: "CodeAnalysisAgent".to_string(),
+                    estimated_duration_hours: 8.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_1".to_string()],
+                    priority: "high".to_string(),
+                    acceptance_criteria: vec!["Architecture designed".to_string()],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Implement Solution".to_string(),
+                    description: "Implement the solution".to_string(),
+                    assigned_agent: "CodeGenerationAgent".to_string(),
+                    estimated_duration_hours: 16.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_2".to_string()],
+                    priority: "critical".to_string(),
+                    acceptance_criteria: vec!["Solution implemented".to_string()],
+                });
+                step_counter += 1;
+
+                steps.push(PlannedStep {
+                    step_id: format!("step_{}", step_counter),
+                    step_number: step_counter,
+                    title: "Test & Validate".to_string(),
+                    description: "Test and validate the implementation".to_string(),
+                    assigned_agent: "TestExecutionAgent".to_string(),
+                    estimated_duration_hours: 8.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: vec!["step_3".to_string()],
+                    priority: "high".to_string(),
+                    acceptance_criteria: vec!["Tests passing".to_string()],
+                });
+            }
+        }
+
+        steps
+    }
+
+    /// Identificar oportunidades de paralelización
+    fn identify_parallelization(&self, steps: &[PlannedStep]) -> Vec<Vec<String>> {
+        let mut parallel_groups = Vec::new();
+
+        // Simple heuristic: steps that share no dependencies can run in parallel
+        for i in 0..steps.len() {
+            let mut group = vec![steps[i].step_id.clone()];
+            for j in (i + 1)..steps.len() {
+                if steps[i].dependencies.is_empty() && steps[j].dependencies.is_empty() {
+                    group.push(steps[j].step_id.clone());
+                }
+            }
+            if group.len() > 1 {
+                parallel_groups.push(group);
+            }
+        }
+
+        parallel_groups
+    }
+
+    /// Calcular risk score del plan
+    fn calculate_risk_score(&self, steps: &[PlannedStep]) -> f64 {
+        let critical_count = steps.iter().filter(|s| s.priority == "critical").count();
+        let total = steps.len();
+        if total == 0 {
+            return 0.0;
+        }
+        (critical_count as f64) / (total as f64)
+    }
+
+    /// Calcular confidence score del plan
+    fn calculate_confidence_score(&self, domain: &str) -> f64 {
+        match domain {
+            "identity_wallet" => 0.87,
+            "blockchain" => 0.75,
+            "esg_sustainability" => 0.82,
+            "media_generation" => 0.90,
+            "security" => 0.85,
+            _ => 0.80,
+        }
+    }
+
+    /// Generar recomendaciones
+    fn generate_recommendations(&self, goal: &str, domain: &str, steps: &[PlannedStep]) -> Vec<String> {
+        let mut recommendations = Vec::new();
+
+        recommendations.push(format!(
+            "Goal '{}' in domain '{}' decomposed into {} steps",
+            goal,
+            domain,
+            steps.len()
+        ));
+
+        if domain == "identity_wallet" {
+            recommendations.push("Consider using Post-Quantum Lattice for all encryption".to_string());
+            recommendations.push("Integrate with existing Ecosystem Fusion for $BYE rewards".to_string());
+            recommendations.push("Leverage ByeBut Chain L1 for Proof-of-Impact on-chain identity".to_string());
+            recommendations.push("Use Supabase Auth as base for email authentication".to_string());
+        }
+
+        if steps.iter().any(|s| s.priority == "critical") {
+            recommendations.push("Critical steps require human approval before execution".to_string());
+        }
+
+        recommendations.push("Execute prediction engine check before starting implementation".to_string());
+        recommendations.push("Enable Observer to track predictions vs actual results".to_string());
+
+        recommendations
+    }
+
+    /// Generar plan completo
+    pub async fn generate_plan(&self, request: &PlanningRequest) -> GeneratedPlan {
+        let domain = request.domain.clone().unwrap_or_else(|| self.analyze_domain(&request.goal));
+        let steps = self.decompose_goal(&request.goal, &domain);
+        let parallelization = self.identify_parallelization(&steps);
+        let total_duration: f64 = steps.iter().map(|s| s.estimated_duration_hours).sum();
+        let total_cost: f64 = steps.iter().map(|s| s.estimated_cost_usd).sum();
+
+        // Consultar predictor para obtener risk/cost/confidence assessment
+        let (confidence_score, risk_score, _impact_score) = match self.consult_predictor(&request.goal, &domain).await {
+            Some((conf, risk, impact)) => {
+                tracing::info!("[PlanningAgent] Used predictor assessment: conf={:.2}, risk={:.2}, impact={:.2}", conf, risk, impact);
+                (conf, risk, impact)
+            }
+            None => {
+                tracing::warn!("[PlanningAgent] Predictor unavailable, using fallback assessment");
+                (self.calculate_confidence_score(&domain), self.calculate_risk_score(&steps), 0.65)
+            }
+        };
+
+        let recommendations = self.generate_recommendations(&request.goal, &domain, &steps);
+
+        GeneratedPlan {
+            plan_id: uuid::Uuid::new_v4().to_string(),
+            goal: request.goal.clone(),
+            domain,
+            generated_at: Utc::now(),
+            total_steps: steps.len(),
+            total_estimated_duration_hours: total_duration,
+            total_estimated_cost_usd: total_cost,
+            overall_risk_score: risk_score,
+            confidence_score,
+            steps,
+            parallelization_opportunities: parallelization,
+            recommendations,
+        }
+    }
+}
+
+impl Default for PlanningAgent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[async_trait]
+impl Subagent for PlanningAgent {
+    async fn execute(&self, task: &Task) -> SubagentResult {
+        let start = std::time::Instant::now();
+
+        // Parse task parameters
+        let goal = task.parameters.get("goal")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Unknown goal")
+            .to_string();
+
+        let domain = task.parameters.get("domain")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string());
+
+        let context = task.parameters.get("context")
+            .and_then(|v| v.as_object())
+            .map(|obj| {
+                obj.iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect()
+            });
+
+        let request = PlanningRequest {
+            goal,
+            domain,
+            context,
+            constraints: None,
+        };
+
+        let plan = self.generate_plan(&request).await;
+        let execution_time_ms = start.elapsed().as_millis() as u64;
+
+        SubagentResult::success(
+            task.task_id.clone(),
+            "PlanningAgent".to_string(),
+            serde_json::to_value(plan).unwrap_or(serde_json::Value::Null),
+            execution_time_ms,
+        )
+    }
+
+    fn name(&self) -> String {
+        "PlanningAgent".to_string()
+    }
+
+    fn capabilities(&self) -> Vec<String> {
+        vec![
+            "strategic_planning".to_string(),
+            "goal_decomposition".to_string(),
+            "task_breakdown".to_string(),
+            "agent_assignment".to_string(),
+            "plan_generation".to_string(),
+            "risk_assessment".to_string(),
+            "parallelization_detection".to_string(),
+        ]
+    }
+
+    fn priority(&self) -> u32 {
+        95 // High priority - strategic planning is critical
+    }
+
+    fn clone_box(&self) -> Box<dyn Subagent> {
+        Box::new(Self::new())
+    }
+}

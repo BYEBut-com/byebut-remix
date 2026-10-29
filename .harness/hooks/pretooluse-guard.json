@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "PreToolUse Guard — Block unsafe writes",
+      "trigger": "PreToolUse",
+      "description": "Bloquea writes a .env* y producto sin contract activo. Exit 2 = block. Este es el único hook que frena ejecución.",
+      "matcher": "(fs_write|str_replace|fs_append|delete_file)",
+      "action": {
+        "type": "command",
+        "command": "python .harness/harness/sensors/pretooluse_guard.py",
+        "timeout": 5
+      },
+      "enabled": false
+    }
+  ]
+}

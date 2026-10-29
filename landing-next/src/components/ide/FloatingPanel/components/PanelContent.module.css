@@ -1,0 +1,4 @@
+/**
+ * @file PanelContent.module.css
+ * @description Estilos para el contenedor de contenido del panel
+ */\n\n.content {\n  flex: 1;\n  overflow-y: auto;\n  overflow-x: hidden;\n  background-color: var(--color-panel-bg, #ffffff);\n  padding: 16px;\n  height: 100%;\n}\n\n/* Scrollbar styling */\n.content::-webkit-scrollbar {\n  width: 8px;\n}\n\n.content::-webkit-scrollbar-track {\n  background-color: var(--color-scrollbar-track, #f0f0f0);\n}\n\n.content::-webkit-scrollbar-thumb {\n  background-color: var(--color-scrollbar-thumb, #cccccc);\n  border-radius: 4px;\n}\n\n.content::-webkit-scrollbar-thumb:hover {\n  background-color: var(--color-scrollbar-thumb-hover, #999999);\n}\n

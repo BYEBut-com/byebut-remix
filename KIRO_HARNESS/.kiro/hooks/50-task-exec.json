@@ -1,0 +1,25 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "pre-task-ledger",
+      "description": "Antes de un spec task: registra inicio en ledger",
+      "trigger": "PreTaskExec",
+      "enabled": false,
+      "action": {
+        "type": "command",
+        "command": "python .kiro/harness/sensors/task_exec.py --phase pre"
+      }
+    },
+    {
+      "name": "post-task-ledger",
+      "description": "Despues de un spec task: registra fin + pide decision si faltaba",
+      "trigger": "PostTaskExec",
+      "enabled": false,
+      "action": {
+        "type": "command",
+        "command": "python .kiro/harness/sensors/task_exec.py --phase post"
+      }
+    }
+  ]
+}

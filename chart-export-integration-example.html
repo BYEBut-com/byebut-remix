@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ejemplo de Integración - Chart Export Module</title>
+    
+    <!-- Dependencias (Chart.js ya incluido en tu dashboard) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="chart-export-module.js"></script>
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f8fafc;
+        }
+
+        .integration-guide {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            color: #2563eb;
+            margin-bottom: 1rem;
+        }
+
+        .step {
+            background: #f1f5f9;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            border-left: 4px solid #2563eb;
+        }
+
+        .step h3 {
+            margin-top: 0;
+            color: #1e293b;
+        }
+
+        code {
+            background: #1e293b;
+            color: #10b981;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        pre {
+            background: #1e293b;
+            color: #f1f5f9;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+        }
+
+        .btn {
+            background: #2563eb;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: #1e40af;
+            transform: translateY(-2px);
+        }
+
+        .demo-chart {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin: 1rem 0;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .highlight {
+            background: #fef3c7;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="integration-guide">
+        <h1>🚀 Guía de Integración Rápida</h1>
+        <p>Sigue estos pasos para integrar el módulo de exportación en tu dashboard existente de ByeBut.</p>
+
+        <div class="step">
+            <h3>📦 Paso 1: Incluir el Script</h3>
+            <p>Agrega esta línea al <code>&lt;head&gt;</code> de tu archivo HTML del dashboard:</p>
+            <pre>&lt;script src="chart-export-module.js"&gt;&lt;/script&gt;</pre>
+            <p><strong>Nota:</strong> Asegúrate de que Chart.js esté cargado ANTES del módulo de exportación.</p>
+        </div>
+
+        <div class="step">
+            <h3>🎯 Paso 2: Agregar Botón de Exportación</h3>
+            <p>Añade este botón en tu header o donde prefieras:</p>
+            <pre>&lt;button onclick="window.chartExporter.showExportModal()"&gt;
+    📊 Exportar Gráficos
+&lt;/button&gt;</pre>
+        </div>
+
+        <div class="step">
+            <h3>📈 Paso 3: Opcional - Registrar Metadata</h3>
+            <p>Para agregar información adicional a tus gráficos, registra metadata después de crear cada Chart.js:</p>
+            <pre>// Después de crear tu gráfico
+const myChart = new Chart(ctx, config);
+
+// Registrar con metadata
+window.chartExporter.registerChart('myChartId', myChart, {
+    title: 'Título Descriptivo',
+    description: 'Descripción del gráfico',
+    category: 'financial' // o 'technical', 'marketing', etc.
+});</pre>
+        </div>
+
+        <div class="step">
+            <h3>✅ ¡Listo!</h3>
+            <p>El módulo automáticamente:</p>
+            <ul>
+                <li>Descubre todos los gráficos Chart.js en tu página</li>
+                <li>Carga las librerías necesarias (html2canvas, jsPDF, PptxGenJS)</li>
+                <li>Proporciona una interfaz completa de exportación</li>
+            </ul>
+        </div>
+
+        <div class="step" style="background: #dcfce7; border-left-color: #10b981;">
+            <h3>💡 Tip Pro</h3>
+            <p>Puedes agregar botones de exportación individual en cada gráfico:</p>
+            <pre>&lt;button onclick="window.chartExporter.showExportModal('<span class="highlight">myChartId</span>')"&gt;
+    Exportar este gráfico
+&lt;/button&gt;</pre>
+        </div>
+    </div>
+
+    <!-- Demo de Integración -->
+    <div class="integration-guide">
+        <h1>🎨 Demo en Vivo</h1>
+        <p>Este es un ejemplo funcional de cómo se integra el módulo:</p>
+
+        <div style="text-align: center; margin: 2rem 0;">
+            <button class="btn" onclick="window.chartExporter.showExportModal()">
+                📊 Abrir Panel de Exportación
+            </button>
+            <button class="btn" onclick="window.chartExporter.showExportModal('demoChart')">
+                📈 Exportar Gráfico Demo
+            </button>
+            <button class="btn" onclick="quickExportPNG()">
+                🖼️ Exportar PNG Rápido
+            </button>
+        </div>
+
+        <div class="demo-chart">
+            <div class="chart-header">
+                <h3 class="chart-title">📊 Gráfico de Ejemplo</h3>
+                <button class="btn" style="font-size: 0.9rem; padding: 0.5rem 1rem;" 
+                        onclick="window.chartExporter.showExportModal('demoChart')">
+                    Exportar
+                </button>
+            </div>
+            <canvas id="demoChart" style="max-height: 300px;"></canvas>
+        </div>
+    </div>
+
+    <!-- Código de ejemplo para copiar -->
+    <div class="integration-guide">
+        <h1>📋 Código Completo para Tu Dashboard</h1>
+        <p>Copia y pega este código en tu <code>dashboard-valoracion-byebut.html</code>:</p>
+
+        <h3>1. En el &lt;head&gt;, después de Chart.js:</h3>
+        <pre>&lt;!-- Módulo de Exportación --&gt;
+&lt;script src="chart-export-module.js"&gt;&lt;/script&gt;</pre>
+
+        <h3>2. En el header, agregar botón de exportación:</h3>
+        <pre>&lt;div class="header-actions"&gt;
+    &lt;button class="btn-icon" onclick="toggleDarkMode()" title="Cambiar tema"&gt;
+        🌓
+    &lt;/button&gt;
+    <span class="highlight">&lt;!-- NUEVO: Botón de exportación --&gt;
+    &lt;button class="btn-primary" onclick="window.chartExporter.showExportModal()"&gt;
+        📊 Exportar Dashboard
+    &lt;/button&gt;</span>
+&lt;/div&gt;</pre>
+
+        <h3>3. Opcionalmente, en cada gráfico agregar botón individual:</h3>
+        <pre>&lt;div class="chart-card"&gt;
+    &lt;div class="chart-header"&gt;
+        &lt;h3 class="chart-title"&gt;📊 Distribución SLOC por Lenguaje&lt;/h3&gt;
+        <span class="highlight">&lt;button class="chart-export" onclick="window.chartExporter.showExportModal('slocChart')"&gt;
+            Exportar PNG
+        &lt;/button&gt;</span>
+    &lt;/div&gt;
+    &lt;div class="chart-container"&gt;
+        &lt;canvas id="slocChart"&gt;&lt;/canvas&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</pre>
+
+        <h3>4. En tu JavaScript, después de crear cada gráfico:</h3>
+        <pre>// Crear gráfico normalmente
+const slocChart = new Chart(ctx, {
+    type: 'pie',
+    data: { /* tus datos */ }
+});
+
+<span class="highlight">// Registrar con metadata (OPCIONAL pero recomendado)
+window.chartExporter.registerChart('slocChart', slocChart, {
+    title: 'Distribución SLOC por Lenguaje',
+    description: 'Source Lines of Code distribuidas por tecnología',
+    category: 'technical'
+});</span></pre>
+    </div>
+
+    <!-- Script del demo -->
+    <script>
+        // Crear gráfico de demostración
+        const ctx = document.getElementById('demoChart').getContext('2d');
+        const demoChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['TypeScript', 'JavaScript', 'Rust', 'Python', 'SQL'],
+                datasets: [{
+                    label: 'Lines of Code',
+                    data: [18450, 8230, 7890, 6450, 4812],
+                    backgroundColor: [
+                        '#2563eb',
+                        '#10b981',
+                        '#f59e0b',
+                        '#ef4444',
+                        '#8b5cf6'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    title: {
+                        display: true,
+                        text: 'Distribución de Código por Lenguaje'
+                    }
+                }
+            }
+        });
+
+        // Registrar el gráfico con metadata
+        window.chartExporter.registerChart('demoChart', demoChart, {
+            title: 'Distribución de Código por Lenguaje',
+            description: 'Source Lines of Code (SLOC) por tecnología en ByeBut',
+            category: 'technical'
+        });
+
+        // Función de exportación rápida
+        async function quickExportPNG() {
+            const chartData = window.chartExporter.charts.get('demoChart');
+            const options = {
+                resolution: 2,
+                width: 1920,
+                height: 1080,
+                background: 'white',
+                palette: 'default',
+                includeLegend: true,
+                includeTitle: true,
+                includeWatermark: true,
+                includeLogo: false
+            };
+            
+            try {
+                window.chartExporter.showLoading('Exportando PNG...');
+                await window.chartExporter.exportToPNG(chartData, options);
+                window.chartExporter.hideLoading();
+                window.chartExporter.showSuccess('✓ Gráfico exportado como PNG');
+            } catch (error) {
+                console.error('Error:', error);
+                window.chartExporter.hideLoading();
+                alert('Error al exportar: ' + error.message);
+            }
+        }
+
+        // Log de confirmación
+        console.log('✓ Módulo de exportación cargado correctamente');
+        console.log('✓ Gráfico demo registrado');
+        console.log('💡 Ejecuta: window.chartExporter.showExportModal()');
+    </script>
+</body>
+</html>

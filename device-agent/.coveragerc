@@ -1,0 +1,46 @@
+[run]
+# Coverage configuration for pytest-cov
+source = .
+omit = 
+    */tests/*
+    */test_*.py
+    */__pycache__/*
+    */installer/*
+    */src/*
+    *.spec
+    setup.py
+    conftest.py
+    # Smoke test scripts (not core agent)
+    register_and_heartbeat.py
+    sign_release.py
+    verify_signature.py
+    validate_release.sh
+    generate_ed25519_keys.py
+    qr_generator.py
+
+[report]
+# Reporting options
+precision = 2
+show_missing = True
+skip_covered = False
+
+exclude_lines =
+    # Have to re-enable the standard pragma
+    pragma: no cover
+    
+    # Don't complain about missing debug-only code
+    def __repr__
+    
+    # Don't complain if tests don't hit defensive assertion code
+    raise AssertionError
+    raise NotImplementedError
+    
+    # Don't complain if non-runnable code isn't run
+    if __name__ == .__main__.:
+    if TYPE_CHECKING:
+    
+    # Don't complain about abstract methods
+    @abstractmethod
+
+[html]
+directory = htmlcov

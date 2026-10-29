@@ -1,0 +1,17 @@
+# Exception Logs
+
+Formato para nuevas excepciones temporales:
+
+## YYYY-MM-DD-descripción
+
+**Regla excepcionada**: [sección AGENTS.md + línea]
+**Justificación**: [200 chars mínimo]
+**Deadline**: [máximo 7 días]
+**Criterios de éxito**: [lista]
+**Plan de rollback**: [detallado]
+**Estado**: [ACTIVA | RESUELTA | EXPIRADA]
+**Resultado**: [si resuelta o expirada]
+
+---
+
+_Última actualización: 2026-10-19_

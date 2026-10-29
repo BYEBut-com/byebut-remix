@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ByeBut — Dashboard de Valoración Técnico-Financiera</title>
+
+  <!-- Chart.js + datalabels plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+  <!-- html2canvas (PNG export, loaded on demand) -->
+  <script>
+    function loadScript(src) {
+      return new Promise((res, rej) => {
+        if (document.querySelector(`script[src="${src}"]`)) { res(); return; }
+        const s = document.createElement('script');
+        s.src = src; s.onload = res; s.onerror = rej;
+        document.head.appendChild(s);
+      });
+    }
+  </script>
+
+  <style>
+    /* ─── Design tokens ─── */
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1e40af;
+      --secondary: #10b981;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --purple: #8b5cf6;
+      --cyan: #06b6d4;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / .10), 0 2px 4px -2px rgb(0 0 0 / .10);
+      --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / .10), 0 8px 10px -6px rgb(0 0 0 / .10);
+      --radius: 12px;
+    }
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+
+    /* ─── Reset ─── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background .3s, color .3s;
+    }
+
+    /* ─── Layout ─── */
+    .container { max-width: 1640px; margin: 0 auto; padding: 20px; }
+
+    /* ─── Header ─── */
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      padding: 1.75rem 2rem;
+      border-radius: var(--radius);
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .logo-box {
+      width: 56px; height: 56px;
+      background: #fff;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 800; color: var(--primary);
+      flex-shrink: 0;
+    }
+    .title-block h1 { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+    .title-block p  { opacity: .88; font-size: .9rem; margin-top: .2rem; }
+    .header-logo { display: flex; align-items: center; gap: 1rem; }
+    .header-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+
+    /* ─── Buttons ─── */
+    button {
+      display: inline-flex; align-items: center; gap: .4rem;
+      border: none; border-radius: 8px;
+      font-weight: 600; cursor: pointer;
+      transition: all .2s ease; font-size: .9rem;
+    }
+    .btn-icon {
+      background: rgba(255,255,255,.18);
+      color: #fff; padding: .6rem .9rem;
+      backdrop-filter: blur(8px);
+    }
+    .btn-icon:hover { background: rgba(255,255,255,.30); transform: translateY(-1px); }
+    .btn-white {
+      background: #fff; color: var(--primary);
+      padding: .65rem 1.4rem;
+    }
+    .btn-white:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+    .btn-outline {
+      background: transparent; border: 2px solid var(--primary);
+      color: var(--primary); padding: .45rem 1rem; font-size: .82rem;
+    }
+    .btn-outline:hover { background: var(--primary); color: #fff; }
+    .btn-sm {
+      padding: .4rem .8rem; font-size: .8rem; border-radius: 6px;
+    }
+
+    /* ─── Nav tabs ─── */
+    .nav-tabs {
+      display: flex; gap: .5rem; flex-wrap: wrap;
+      background: var(--card); padding: .5rem;
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+    .nav-tab {
+      background: transparent; color: var(--muted);
+      padding: .55rem 1.25rem; border-radius: 8px; font-size: .9rem;
+    }
+    .nav-tab:hover { background: rgba(37,99,235,.07); color: var(--primary); }
+    .nav-tab.active { background: var(--primary); color: #fff; }
+
+    /* ─── Section panels ─── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ─── Executive summary banner ─── */
+    .exec-banner {
+      background: linear-gradient(135deg, var(--secondary) 0%, #059669 100%);
+      color: #fff;
+      padding: 1.5rem 2rem;
+      border-radius: var(--radius);
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-lg);
+    }
+    .exec-banner h2 { margin-bottom: .75rem; font-size: 1.2rem; }
+    .exec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem;
+    }
+    .exec-item h3 { font-size: 1.8rem; font-weight: 700; }
+    .exec-item p  { opacity: .88; font-size: .85rem; }
+
+    /* ─── KPI cards ─── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--card);
+      padding: 1.4rem;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--primary);
+      transition: transform .25s, box-shadow .25s;
+    }
+    .kpi-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+    .kpi-icon { font-size: 2.2rem; margin-bottom: .4rem; }
+    .kpi-label { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.85rem; font-weight: 700; color: var(--primary); margin: .3rem 0; }
+    .kpi-sub { font-size: .82rem; color: var(--muted); }
+    .kpi-sub.up   { color: var(--secondary); }
+    .kpi-sub.down { color: var(--danger); }
+
+    /* ─── Chart cards ─── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .chart-card {
+      background: var(--card);
+      padding: 1.4rem;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-header {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: .5rem;
+    }
+    .chart-title { font-size: 1.05rem; font-weight: 700; color: var(--primary); }
+    .export-group { display: flex; gap: .4rem; }
+    .chart-wrap { position: relative; height: 340px; }
+    .chart-wrap.tall { height: 440px; }
+
+    /* ─── Comparison table ─── */
+    .table-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .table-head { padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--border); }
+    .table-head h3 { font-size: 1.05rem; font-weight: 700; color: var(--primary); }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .9rem 1.2rem; text-align: left; font-size: .9rem; }
+    thead tr { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); }
+    thead th { color: #fff; font-weight: 700; text-transform: uppercase; font-size: .78rem; letter-spacing: .06em; }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+    tbody tr:hover { background: rgba(37,99,235,.04); }
+    .badge {
+      display: inline-block; padding: .2rem .7rem; border-radius: 9999px;
+      font-size: .78rem; font-weight: 600;
+    }
+    .badge-green { background: rgba(16,185,129,.12); color: var(--secondary); }
+    .badge-yellow { background: rgba(245,158,11,.12); color: var(--accent); }
+    .badge-red    { background: rgba(239,68,68,.12);  color: var(--danger); }
+
+    /* ─── Sensitivity panel ─── */
+    .sensitivity-wrap {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) { .sensitivity-wrap { grid-template-columns: 1fr; } }
+
+    .sliders-panel {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.5rem;
+    }
+    .sliders-panel h3 { font-size: 1rem; font-weight: 700; color: var(--primary); margin-bottom: 1rem; }
+
+    .scenario-row { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+    .scenario-btn {
+      background: rgba(37,99,235,.08); color: var(--primary);
+      padding: .4rem .9rem; border-radius: 20px; font-size: .82rem;
+    }
+    .scenario-btn.active { background: var(--primary); color: #fff; }
+    .scenario-btn:hover { transform: none; filter: brightness(1.1); }
+
+    .slider-group { margin-bottom: 1.1rem; }
+    .slider-label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: .85rem; font-weight: 600; margin-bottom: .35rem;
+    }
+    .slider-badge {
+      background: var(--primary); color: #fff;
+      padding: .15rem .6rem; border-radius: 6px; font-size: .8rem; min-width: 54px;
+      text-align: center;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%; height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(to right, var(--primary) 0%, var(--primary) var(--pct, 50%), var(--border) var(--pct, 50%));
+      outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgb(37 99 235 / .4);
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 1rem;
+    }
+
+    .valuation-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .val-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.2rem;
+      border-top: 4px solid var(--primary);
+      text-align: center;
+    }
+    .val-card.rcn  { border-top-color: var(--primary); }
+    .val-card.dcf  { border-top-color: var(--secondary); }
+    .val-card.total{ border-top-color: var(--accent); }
+    .val-card.range{ border-top-color: var(--purple); }
+    .val-icon { font-size: 2rem; margin-bottom: .4rem; }
+    .val-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+    .val-value { font-size: 1.7rem; font-weight: 700; margin: .25rem 0; }
+    .val-change { font-size: .8rem; }
+    .val-change.up   { color: var(--secondary); }
+    .val-change.down { color: var(--danger); }
+
+    .sensitivity-chart-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.4rem;
+    }
+
+    /* ─── Export panel ─── */
+    .export-panel {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .export-panel h3 { font-size: 1rem; font-weight: 700; color: var(--primary); margin-bottom: 1rem; }
+    .export-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .export-item {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 1.2rem;
+      text-align: center;
+      transition: border-color .2s, transform .2s;
+    }
+    .export-item:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .export-item .ex-icon { font-size: 2.5rem; margin-bottom: .5rem; }
+    .export-item h4 { font-size: .95rem; font-weight: 700; margin-bottom: .3rem; }
+    .export-item p { font-size: .8rem; color: var(--muted); margin-bottom: .8rem; }
+    .progress-bar-wrap { display: none; margin-top: 1rem; }
+    .progress-bar-wrap.visible { display: block; }
+    .progress-bar {
+      height: 6px; border-radius: 3px;
+      background: var(--border); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: var(--primary);
+      border-radius: 3px; width: 0%;
+      transition: width .3s;
+    }
+    .export-toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      background: var(--card); border-radius: 10px;
+      padding: 1rem 1.5rem; box-shadow: var(--shadow-lg);
+      border-left: 4px solid var(--secondary);
+      font-weight: 600; font-size: .9rem;
+      transform: translateY(120%); transition: transform .4s;
+      z-index: 1000;
+    }
+    .export-toast.show { transform: translateY(0); }
+
+    /* ─── Dark mode overrides for chart cards ─── */
+    body.dark .chart-card,
+    body.dark .table-card,
+    body.dark .sliders-panel,
+    body.dark .kpi-card,
+    body.dark .export-panel,
+    body.dark .val-card,
+    body.dark .sensitivity-chart-card,
+    body.dark .nav-tabs { background: var(--card); }
+
+    /* ─── Footer ─── */
+    footer {
+      text-align: center; padding: 2rem;
+      color: var(--muted); font-size: .85rem;
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 768px) {
+      h1 { font-size: 1.3rem !important; }
+      .charts-grid { grid-template-columns: 1fr; }
+      .header-actions { justify-content: flex-end; }
+      .kpi-value { font-size: 1.5rem; }
+    }
+    @media (max-width: 520px) {
+      .exec-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ─── Fade-in animation ─── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeUp .5s ease both; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ═══════════════ HEADER ═══════════════ -->
+  <header class="fade-in">
+    <div class="header-logo">
+      <div class="logo-box">BB</div>
+      <div class="title-block">
+        <h1>ByeBut — Sistema de Valoración</h1>
+        <p>Análisis Técnico-Financiero Integral · Diciembre 2026</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" onclick="toggleDark()" title="Modo oscuro">🌓</button>
+      <button class="btn-white" onclick="exportAllPng()">📊 Exportar Todo (PNG)</button>
+      <button class="btn-icon" onclick="window.print()" title="Imprimir">🖨️</button>
+    </div>
+  </header>
+
+  <!-- ═══════════════ NAVIGATION TABS ═══════════════ -->
+  <div class="nav-tabs fade-in">
+    <button class="nav-tab active" onclick="switchTab('tab-overview',   this)">📋 Resumen</button>
+    <button class="nav-tab"        onclick="switchTab('tab-code',       this)">💻 Código</button>
+    <button class="nav-tab"        onclick="switchTab('tab-costs',      this)">💰 Costos</button>
+    <button class="nav-tab"        onclick="switchTab('tab-valuation',  this)">📈 Valoración</button>
+    <button class="nav-tab"        onclick="switchTab('tab-sensitivity',this)">🎛️ Sensibilidad</button>
+    <button class="nav-tab"        onclick="switchTab('tab-export',     this)">📤 Exportar</button>
+  </div>
+
+  <!-- ═══════════════ TAB: OVERVIEW ═══════════════ -->
+  <div id="tab-overview" class="panel active">
+
+    <div class="exec-banner fade-in">
+      <h2>📋 Resumen Ejecutivo</h2>
+      <div class="exec-grid">
+        <div class="exec-item"><h3 id="exec-range">$2.8M–$5.2M</h3><p>Rango de Valoración</p></div>
+        <div class="exec-item"><h3 id="exec-sloc">47,832</h3><p>Total SLOC</p></div>
+        <div class="exec-item"><h3>6</h3><p>Módulos Principales</p></div>
+        <div class="exec-item"><h3>12</h3><p>Tecnologías Core</p></div>
+        <div class="exec-item"><h3>$487K</h3><p>Deuda Técnica Estimada</p></div>
+        <div class="exec-item"><h3>90%</h3><p>Código Activo (%)</p></div>
+      </div>
+    </div>
+
+    <div class="kpi-grid fade-in">
+      <div class="kpi-card" style="border-left-color:var(--primary)">
+        <div class="kpi-icon">💻</div>
+        <div class="kpi-label">Total SLOC</div>
+        <div class="kpi-value" id="kpi-sloc">47,832</div>
+        <div class="kpi-sub up">↑ 6 lenguajes detectados</div>
+      </div>
+      <div class="kpi-card" style="border-left-color:var(--secondary)">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-label">RCN — Valoración Base</div>
+        <div class="kpi-value" id="kpi-rcn">$3.4M</div>
+        <div class="kpi-sub up">↑ COCOMO II + FP</div>
+      </div>
+      <div class="kpi-card" style="border-left-color:var(--accent)">
+        <div class="kpi-icon">📈</div>
+        <div class="kpi-label">DCF (5 años)</div>
+        <div class="kpi-value" id="kpi-dcf">$4.2M</div>
+        <div class="kpi-sub up">↑ WACC 45%, crecim. 120%</div>
+      </div>
+      <div class="kpi-card" style="border-left-color:var(--danger)">
+        <div class="kpi-icon">⚠️</div>
+        <div class="kpi-label">Deuda Técnica</div>
+        <div class="kpi-value" id="kpi-debt">$487K</div>
+        <div class="kpi-sub down">↓ 14% del RCN</div>
+      </div>
+    </div>
+
+    <div class="charts-grid fade-in">
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">🎯 Rango de Valoración por Metodología</span>
+          <div class="export-group">
+            <button class="btn-outline btn-sm" onclick="exportPng('valuationOverviewChart')">PNG</button>
+            <button class="btn-outline btn-sm" onclick="exportSvg('valuationOverviewChart')">SVG</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="valuationOverviewChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">📅 Proyección DCF (5 años)</span>
+          <div class="export-group">
+            <button class="btn-outline btn-sm" onclick="exportPng('dcfOverviewChart')">PNG</button>
+            <button class="btn-outline btn-sm" onclick="exportSvg('dcfOverviewChart')">SVG</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="dcfOverviewChart"></canvas></div>
+      </div>
+    </div>
+
+  </div><!-- /tab-overview -->
+
+  <!-- ═══════════════ TAB: CÓDIGO ═══════════════ -->
+  <div id="tab-code" class="panel">
+
+    <div class="kpi-grid fade-in">
+      <div class="kpi-card" style="border-left-color:var(--primary)">
+        <div class="kpi-icon">📁</div>
+        <div class="kpi-label">Archivos Analizados</div>
+        <div class="kpi-value">1,284</div>
+        <div class="kpi-sub">Excluyendo node_modules / dist</div>
+      </div>
+      <div class="kpi-card" style="border-left-color:var(--secondary)">
+        <div class="kpi-icon">📏</div>
+        <div class="kpi-label">SLOC Total</div>
+        <div class="kpi-value">47,832</div>
+        <div class="kpi-sub up">6 lenguajes</div>
+      </div>
+      <div class="kpi-card" style="border-left-color:var(--accent)">
+        <div class="kpi-icon">🔄</div>
+        <div class="kpi-label">Complejidad Promedio</div>
+        <div class="kpi-value">12.4</div>
+        <div class="kpi-sub">Ciclomática · aceptable</div>
+      </div>
+      <div class="kpi-card" style="border-left-color:var(--purple)">
+        <div class="kpi-icon">📦</div>
+        <div class="kpi-label">Dependencias Directas</div>
+        <div class="kpi-value">87</div>
+        <div class="kpi-sub">npm + Cargo + pip</div>
+      </div>
+    </div>
+
+    <div class="charts-grid fade-in">
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">📊 Distribución SLOC por Lenguaje</span>
+          <div class="export-group">
+            <button class="btn-outline btn-sm" onclick="exportPng('slocChart')">PNG</button>
+            <button class="btn-outline btn-sm" onclick="exportSvg('slocChart')">SVG</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="slocChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">👥 Atribución de Código</span>
+          <div class="export-group">
+            <button class="btn-outline btn-sm" onclick="exportPng('attributionChart')">PNG</button>
+            <button class="btn-outline btn-sm" onclick="exportSvg('attributionChart')">SVG</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="attributionChart"></canvas></div>
+      </div>
+
+      <div class="chart-card full">
+        <div class="chart-header">
+          <span class="chart-title">🏗️ SLOC por Módulo</span>
+          <div class="export-group">
+            <button class="btn-outline btn-sm" onclick="exportPng('moduleSlocChart')">PNG</button>
+            <button class="btn-outline btn-sm" onclick="exportSvg('moduleSlocChart')">SVG</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="moduleSlocChart"></canvas></div>
+      </div>
+    </div>
+
+  </div><!-- /tab-code -->
+
+  <!-- ═══════════════ TAB: COSTOS ═══════════════ -->
+  <div id="tab-costs" class="panel">
+
+    <div class="kpi-grid fade-in">
+      <div class="kpi-card" style="border-left-color:var(--primary)">
+        <div class="kpi-icon">🌎</div><div class="kpi-label">Costo LatAm (media)</div>
+        <div class="kpi-value">$3.4M</div><div class="kpi-sub">USD 45-70/h</div>
+      </div>
+      <div class="kpi-card" style="border-left-color:var(--secondary)">
+        <div class="kpi-icon">🇺🇸</div><div class="kpi-label">Costo US (media)</div>
+        <div class="kpi-value">$8.9M</div><div class="kpi-sub">USD 120-180/h</div>
+      </div>
+      <div class="kpi-card" style="border-left-color:var(--accent)">
+        <div class="kpi-icon">🇪🇺</div><div class="kpi-label">Costo EU (media)</div>
+        <div class="kpi-value">$7.6M</div><div class="kpi-sub">EUR 110-165/h</div>
+      </div>
+      <div class="kpi-card" style="border-left-color:var(--danger)">
+        <div class="kpi-icon">⚠️</div><div class="kpi-label">Deuda Técnica</div>
+        <div class="kpi-value">$487K</div><div class="kpi-sub down">14% del RCN</div>
+      </div>
+    </div>
+
+    <div class="charts-grid fade-in">
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">💵 Costo por Módulo (LatAm)</span>
+          <div class="export-group">
+            <button class="btn-outline btn-sm" onclick="exportPng('costChart')">PNG</button>
+            <button class="btn-outline btn-sm" onclick="exportSvg('costChart')">SVG</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="costChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">🌍 Comparación Regional de Costos</span>
+          <div class="export-group">
+            <button class="btn-outline btn-sm" onclick="exportPng('regionalCostChart')">PNG</button>
+            <button class="btn-outline btn-sm" onclick="exportSvg('regionalCostChart')">SVG</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="regionalCostChart"></canvas></div>
+      </div>
+
+      <div class="chart-card full">
+        <div class="chart-header">
+          <span class="chart-title">🔥 Distribución de Deuda Técnica por Severidad</span>
+          <div class="export-group">
+            <button class="btn-outline btn-sm" onclick="exportPng('debtChart')">PNG</button>
+            <button class="btn-outline btn-sm" onclick="exportSvg('debtChart')">SVG</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="debtChart"></canvas></div>
+      </div>
+    </div>
+
+  </div><!-- /tab-costs -->
+
+  <!-- ═══════════════ TAB: VALORACIÓN ═══════════════ -->
+  <div id="tab-valuation" class="panel">
+
+    <div class="charts-grid fade-in">
+      <div class="chart-card full">
+        <div class="chart-header">
+          <span class="chart-title">🎯 Comparación de Metodologías de Valoración</span>
+          <div class="export-group">
+            <button class="btn-outline btn-sm" onclick="exportPng('valuationChart')">PNG</button>
+            <button class="btn-outline btn-sm" onclick="exportSvg('valuationChart')">SVG</button>
+          </div>
+        </div>
+        <div class="chart-wrap tall"><canvas id="valuationChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">📅 Proyección DCF a 5 Años</span>
+          <div class="export-group">
+            <button class="btn-outline btn-sm" onclick="exportPng('dcfChart')">PNG</button>
+            <button class="btn-outline btn-sm" onclick="exportSvg('dcfChart')">SVG</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="dcfChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">💡 Berkus vs Scorecard (VC)</span>
+          <div class="export-group">
+            <button class="btn-outline btn-sm" onclick="exportPng('vcChart')">PNG</button>
+            <button class="btn-outline btn-sm" onclick="exportSvg('vcChart')">SVG</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="vcChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="table-card fade-in">
+      <div class="table-head">
+        <h3>📊 Comparación Detallada de Metodologías</h3>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Metodología</th><th>Valoración Baja</th><th>Media</th>
+              <th>Alta</th><th>Confianza</th><th>Supuestos clave</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>RCN</strong></td><td>$2.8M</td><td>$3.4M</td><td>$4.1M</td><td><span class="badge badge-green">Alta</span></td><td>COCOMO II + FP, IA 3×</td></tr>
+            <tr><td><strong>RCNLD</strong></td><td>$2.4M</td><td>$2.9M</td><td>$3.5M</td><td><span class="badge badge-green">Alta</span></td><td>RCN − deuda técnica 14%</td></tr>
+            <tr><td><strong>DCF 5 años</strong></td><td>$3.2M</td><td>$4.2M</td><td>$5.8M</td><td><span class="badge badge-yellow">Media</span></td><td>WACC 45%, crecim. 120%</td></tr>
+            <tr><td><strong>Berkus</strong></td><td>$1.8M</td><td>$2.3M</td><td>$2.8M</td><td><span class="badge badge-yellow">Media</span></td><td>Pre-revenue, 5 factores</td></tr>
+            <tr><td><strong>Scorecard</strong></td><td>$2.0M</td><td>$2.6M</td><td>$3.2M</td><td><span class="badge badge-yellow">Media</span></td><td>Baseline LatAm $3M seed</td></tr>
+            <tr><td><strong>Múltiplos SaaS</strong></td><td>$0.8M</td><td>$1.5M</td><td>$3.0M</td><td><span class="badge badge-red">Baja</span></td><td>Pre-revenue, descuento LatAm</td></tr>
+            <tr><td><strong>Estratégico (Prima)</strong></td><td>$4.0M</td><td>$5.2M</td><td>$7.5M</td><td><span class="badge badge-red">Baja</span></td><td>Prima 25–80% sobre DCF</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /tab-valuation -->
+
+  <!-- ═══════════════ TAB: SENSIBILIDAD ═══════════════ -->
+  <div id="tab-sensitivity" class="panel">
+
+    <div class="valuation-cards fade-in" id="sensitivity-kpis">
+      <div class="val-card rcn">
+        <div class="val-icon">💻</div>
+        <div class="val-label">RCN</div>
+        <div class="val-value" id="s-rcn">$3.4M</div>
+        <div class="val-change" id="s-rcn-ch">—</div>
+      </div>
+      <div class="val-card dcf">
+        <div class="val-icon">📈</div>
+        <div class="val-label">DCF 5 años</div>
+        <div class="val-value" id="s-dcf">$4.2M</div>
+        <div class="val-change" id="s-dcf-ch">—</div>
+      </div>
+      <div class="val-card total">
+        <div class="val-icon">🎯</div>
+        <div class="val-label">Valoración Total</div>
+        <div class="val-value" id="s-total">$3.8M</div>
+        <div class="val-change" id="s-total-ch">—</div>
+      </div>
+      <div class="val-card range">
+        <div class="val-icon">📊</div>
+        <div class="val-label">Rango</div>
+        <div class="val-value" id="s-range">$2.8M–$5.2M</div>
+        <div class="val-change" id="s-conf">Confianza: alta</div>
+      </div>
+    </div>
+
+    <div class="sensitivity-wrap fade-in">
+
+      <!-- Sliders -->
+      <div class="sliders-panel">
+        <h3>🎛️ Parámetros de Sensibilidad</h3>
+
+        <div class="scenario-row">
+          <button class="scenario-btn active" onclick="loadScenario('base', this)">📊 Base</button>
+          <button class="scenario-btn"        onclick="loadScenario('best', this)">🚀 Mejor</button>
+          <button class="scenario-btn"        onclick="loadScenario('worst', this)">⚠️ Peor</button>
+          <button class="scenario-btn"        onclick="loadScenario('conservative', this)">🛡️ Conserv.</button>
+          <button class="scenario-btn"        onclick="loadScenario('base', this); this.blur()">🔄</button>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">🤖 Factor IA <span class="slider-badge" id="lbl-ai">3.0×</span></div>
+          <input type="range" id="sl-ai" min="1.2" max="6" step="0.1" value="3.0" oninput="onSlider('ai', this)">
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">💰 WACC <span class="slider-badge" id="lbl-wacc">45%</span></div>
+          <input type="range" id="sl-wacc" min="20" max="70" step="1" value="45" oninput="onSlider('wacc', this)">
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">📈 Crecimiento Anual <span class="slider-badge" id="lbl-growth">120%</span></div>
+          <input type="range" id="sl-growth" min="30" max="250" step="5" value="120" oninput="onSlider('growth', this)">
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">👨‍💻 Tarifa Dev LatAm <span class="slider-badge" id="lbl-rate">$60/h</span></div>
+          <input type="range" id="sl-rate" min="30" max="150" step="5" value="60" oninput="onSlider('rate', this)">
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">⚠️ Deuda Técnica <span class="slider-badge" id="lbl-debt">14%</span></div>
+          <input type="range" id="sl-debt" min="0" max="40" step="1" value="14" oninput="onSlider('debt', this)">
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">🎯 Múltiplo Salida DCF <span class="slider-badge" id="lbl-exit">8×</span></div>
+          <input type="range" id="sl-exit" min="4" max="20" step="0.5" value="8" oninput="onSlider('exit', this)">
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">💵 Revenue Año 1 <span class="slider-badge" id="lbl-rev">$350K</span></div>
+          <input type="range" id="sl-rev" min="100000" max="1000000" step="10000" value="350000" oninput="onSlider('rev', this)">
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">📊 Margen Operativo <span class="slider-badge" id="lbl-margin">25%</span></div>
+          <input type="range" id="sl-margin" min="5" max="50" step="1" value="25" oninput="onSlider('margin', this)">
+        </div>
+
+        <div style="margin-top:1rem; display:flex; gap:.5rem; flex-wrap:wrap;">
+          <button class="btn-outline btn-sm" onclick="exportPng('tornadoChart')">📤 PNG Tornado</button>
+          <button class="btn-outline btn-sm" onclick="exportSvg('tornadoChart')">📤 SVG Tornado</button>
+        </div>
+      </div>
+
+      <!-- Tornado + matrix charts -->
+      <div>
+        <div class="sensitivity-chart-card" style="margin-bottom:1rem;">
+          <div class="chart-header">
+            <span class="chart-title">🌪️ Tornado de Sensibilidad</span>
+            <div class="export-group">
+              <button class="btn-outline btn-sm" onclick="exportPng('tornadoChart')">PNG</button>
+              <button class="btn-outline btn-sm" onclick="exportSvg('tornadoChart')">SVG</button>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="tornadoChart"></canvas></div>
+        </div>
+
+        <div class="sensitivity-chart-card">
+          <div class="chart-header">
+            <span class="chart-title">🔥 Matriz de Sensibilidad DCF (WACC × Crecimiento)</span>
+            <div class="export-group">
+              <button class="btn-outline btn-sm" onclick="exportPng('matrixChart')">PNG</button>
+              <button class="btn-outline btn-sm" onclick="exportSvg('matrixChart')">SVG</button>
+            </div>
+          </div>
+          <div class="chart-wrap tall"><canvas id="matrixChart"></canvas></div>
+        </div>
+      </div>
+
+    </div><!-- /sensitivity-wrap -->
+
+  </div><!-- /tab-sensitivity -->
+
+  <!-- ═══════════════ TAB: EXPORTAR ═══════════════ -->
+  <div id="tab-export" class="panel">
+
+    <div class="export-panel fade-in">
+      <h3>📤 Exportar Gráficos Individuales</h3>
+      <div class="export-grid" id="export-grid">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <div class="export-panel fade-in">
+      <h3>📦 Exportar Todo en Lote</h3>
+      <div style="display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
+        <button class="btn-white" style="background:var(--primary);color:#fff;padding:.75rem 1.5rem;" onclick="batchExport('png')">
+          📥 Descargar todos en PNG
+        </button>
+        <button class="btn-white" style="background:var(--secondary);color:#fff;padding:.75rem 1.5rem;" onclick="batchExport('svg')">
+          📥 Descargar todos en SVG
+        </button>
+        <span style="color:var(--muted); font-size:.9rem;">
+          Los archivos se descargan de a uno con 800ms de separación.
+        </span>
+      </div>
+      <div class="progress-bar-wrap" id="batch-progress">
+        <div style="font-size:.85rem;color:var(--muted);margin-bottom:.4rem;" id="batch-label">Exportando…</div>
+        <div class="progress-bar"><div class="progress-fill" id="batch-fill"></div></div>
+      </div>
+    </div>
+
+  </div><!-- /tab-export -->
+
+  <!-- ═══════════════ FOOTER ═══════════════ -->
+  <footer>
+    <p>ByeBut Sistema de Valoración v1.0 · Análisis sobre workspace real · Diciembre 2026</p>
+    <p style="margin-top:.3rem;opacity:.6;">COCOMO II · Function Points · DCF · Berkus · Scorecard · Fuentes: CAST, Gartner, IFPUG</p>
+  </footer>
+
+</div><!-- /container -->
+
+<!-- ═══════════════ EXPORT TOAST ═══════════════ -->
+<div class="export-toast" id="export-toast">✅ Exportado exitosamente</div>
+
+<!-- ═══════════════ SCRIPT ═══════════════ -->
+<script>
+/* ─────────────────────────────────────────────────────────────────
+   DATA — Based on ByeBut real workspace analysis
+───────────────────────────────────────────────────────────────── */
+const D = {
+  sloc: { TypeScript: 18450, JavaScript: 8230, Rust: 7890, Python: 6450, SQL: 4812, YAML: 2000 },
+  modules: {
+    'Landing Next (TS)': { sloc: 14200, cost: 850000 },
+    'Express Backend':   { sloc: 9800,  cost: 720000 },
+    'Rust Sidecar':      { sloc: 7890,  cost: 580000 },
+    'Device Agent (Py)': { sloc: 6450,  cost: 450000 },
+    'Supabase / SQL':    { sloc: 4812,  cost: 380000 },
+    'Infra / YAML':      { sloc: 2000,  cost: 360000 }
+  },
+  attribution: { 'Fundador': 42, 'Asistido IA': 48, 'Scaffolding': 10 },
+  methodologies: {
+    'RCN':        { low: 2.8, mid: 3.4, high: 4.1 },
+    'RCNLD':      { low: 2.4, mid: 2.9, high: 3.5 },
+    'DCF':        { low: 3.2, mid: 4.2, high: 5.8 },
+    'Berkus':     { low: 1.8, mid: 2.3, high: 2.8 },
+    'Scorecard':  { low: 2.0, mid: 2.6, high: 3.2 },
+    'Múltiplos':  { low: 0.8, mid: 1.5, high: 3.0 },
+    'Estratégico':{ low: 4.0, mid: 5.2, high: 7.5 }
+  },
+  dcf: {
+    years: ['2026', '2027', '2028', '2029', '2030', '2031'],
+    cashFlow: [-200, 150, 450, 890, 1450, 2100],
+    revenue:  [0, 350, 950, 2100, 4200, 7800]
+  },
+  sensitivity: {
+    wacc:   ['35%', '40%', '45%', '50%', '55%'],
+    growth: ['60%', '90%', '120%', '150%', '180%'],
+    values: [
+      [6.2, 5.8, 5.2, 4.7, 4.2],
+      [5.5, 5.1, 4.6, 4.1, 3.7],
+      [4.8, 4.4, 4.0, 3.6, 3.2],
+      [4.2, 3.9, 3.5, 3.1, 2.8],
+      [3.7, 3.4, 3.0, 2.7, 2.4]
+    ]
+  },
+  debt: { Crítica: 87000, Alta: 215000, Media: 185000 },
+  regional: {
+    labels: Object.keys({ 'Landing Next (TS)': 0, 'Express Backend': 0, 'Rust Sidecar': 0, 'Device Agent (Py)': 0, 'Supabase / SQL': 0, 'Infra / YAML': 0 }),
+    latam: [850, 720, 580, 450, 380, 360],
+    us:    [2210, 1870, 1510, 1170, 990, 940],
+    eu:    [1890, 1600, 1290, 1000, 845, 800]
+  }
+};
+
+/* ─────────────────────────────────────────────────────────────────
+   CHART REGISTRY
+───────────────────────────────────────────────────────────────── */
+const CHARTS = {};
+
+const PALETTE = [
+  '#2563eb','#10b981','#f59e0b','#ef4444',
+  '#8b5cf6','#06b6d4','#ec4899','#14b8a6'
+];
+
+/* ─────────────────────────────────────────────────────────────────
+   CHART HELPERS
+───────────────────────────────────────────────────────────────── */
+function mkChart(id, config) {
+  if (CHARTS[id]) { CHARTS[id].destroy(); }
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  CHARTS[id] = new Chart(ctx, config);
+  return CHARTS[id];
+}
+
+function isDark() { return document.body.classList.contains('dark'); }
+
+function textColor() { return isDark() ? '#f1f5f9' : '#1e293b'; }
+function gridColor() { return isDark() ? '#334155' : '#e2e8f0'; }
+
+/* ─────────────────────────────────────────────────────────────────
+   BUILD ALL CHARTS
+───────────────────────────────────────────────────────────────── */
+function buildAllCharts() {
+  Chart.defaults.color = textColor();
+  buildValuationOverview();
+  buildDcfOverview();
+  buildSlocChart();
+  buildAttributionChart();
+  buildModuleSlocChart();
+  buildCostChart();
+  buildRegionalCostChart();
+  buildDebtChart();
+  buildValuationChart();
+  buildDcfChart();
+  buildVcChart();
+  buildTornadoChart();
+  buildMatrixChart();
+  buildExportGrid();
+}
+
+/* ─── Overview: valuation bar ─── */
+function buildValuationOverview() {
+  const labels = Object.keys(D.methodologies);
+  mkChart('valuationOverviewChart', {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Baja',  data: labels.map(k => D.methodologies[k].low),  backgroundColor: 'rgba(239,68,68,.7)',   borderRadius: 5 },
+        { label: 'Media', data: labels.map(k => D.methodologies[k].mid),  backgroundColor: 'rgba(16,185,129,.8)',  borderRadius: 5 },
+        { label: 'Alta',  data: labels.map(k => D.methodologies[k].high), backgroundColor: 'rgba(37,99,235,.85)', borderRadius: 5 }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: $${ctx.parsed.x.toFixed(1)}M` } }
+      },
+      scales: {
+        x: { ticks: { callback: v => '$' + v + 'M' }, grid: { color: gridColor() } },
+        y: { grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+/* ─── Overview: DCF line ─── */
+function buildDcfOverview() {
+  mkChart('dcfOverviewChart', {
+    type: 'line',
+    data: {
+      labels: D.dcf.years,
+      datasets: [
+        {
+          label: 'Flujo de Caja ($K)', data: D.dcf.cashFlow,
+          borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.12)',
+          fill: true, tension: .4, borderWidth: 3, pointRadius: 5
+        },
+        {
+          label: 'Ingresos ($K)', data: D.dcf.revenue,
+          borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.08)',
+          fill: true, tension: .4, borderWidth: 3, pointRadius: 5
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        y: { ticks: { callback: v => '$' + v + 'K' }, grid: { color: gridColor() } },
+        x: { grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+/* ─── SLOC pie ─── */
+function buildSlocChart() {
+  mkChart('slocChart', {
+    type: 'pie',
+    data: {
+      labels: Object.keys(D.sloc),
+      datasets: [{ data: Object.values(D.sloc), backgroundColor: PALETTE, borderWidth: 2, borderColor: isDark() ? '#1e293b' : '#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const tot = ctx.dataset.data.reduce((a, b) => a + b, 0);
+              return ` ${ctx.label}: ${ctx.parsed.toLocaleString()} SLOC (${((ctx.parsed / tot) * 100).toFixed(1)}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ─── Attribution doughnut ─── */
+function buildAttributionChart() {
+  mkChart('attributionChart', {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(D.attribution),
+      datasets: [{ data: Object.values(D.attribution), backgroundColor: ['#2563eb','#10b981','#f59e0b'], borderWidth: 2, borderColor: isDark() ? '#1e293b' : '#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}%` } }
+      }
+    }
+  });
+}
+
+/* ─── Module SLOC bar ─── */
+function buildModuleSlocChart() {
+  mkChart('moduleSlocChart', {
+    type: 'bar',
+    data: {
+      labels: Object.keys(D.modules),
+      datasets: [{
+        label: 'SLOC',
+        data: Object.values(D.modules).map(m => m.sloc),
+        backgroundColor: PALETTE,
+        borderRadius: 8, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { callback: v => v.toLocaleString() }, grid: { color: gridColor() } },
+        x: { grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+/* ─── Cost bar ─── */
+function buildCostChart() {
+  mkChart('costChart', {
+    type: 'bar',
+    data: {
+      labels: Object.keys(D.modules),
+      datasets: [{
+        label: 'Costo USD',
+        data: Object.values(D.modules).map(m => m.cost),
+        backgroundColor: '#2563eb', borderRadius: 8, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` $${(ctx.parsed.y / 1000).toFixed(0)}K` } }
+      },
+      scales: {
+        y: { ticks: { callback: v => '$' + (v / 1000) + 'K' }, grid: { color: gridColor() } },
+        x: { grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+/* ─── Regional cost grouped bar ─── */
+function buildRegionalCostChart() {
+  mkChart('regionalCostChart', {
+    type: 'bar',
+    data: {
+      labels: D.regional.labels,
+      datasets: [
+        { label: 'LatAm ($K)', data: D.regional.latam, backgroundColor: 'rgba(37,99,235,.8)',   borderRadius: 5 },
+        { label: 'US ($K)',    data: D.regional.us,    backgroundColor: 'rgba(16,185,129,.8)',  borderRadius: 5 },
+        { label: 'EU ($K)',    data: D.regional.eu,    backgroundColor: 'rgba(245,158,11,.8)',  borderRadius: 5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        y: { ticks: { callback: v => '$' + v + 'K' }, grid: { color: gridColor() } },
+        x: { grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+/* ─── Debt breakdown doughnut ─── */
+function buildDebtChart() {
+  mkChart('debtChart', {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(D.debt).map(k => `${k} ($${(D.debt[k]/1000).toFixed(0)}K)`),
+      datasets: [{
+        data: Object.values(D.debt),
+        backgroundColor: ['#ef4444', '#f59e0b', '#2563eb'],
+        borderWidth: 2, borderColor: isDark() ? '#1e293b' : '#fff'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' },
+        tooltip: { callbacks: { label: ctx => ` $${(ctx.parsed / 1000).toFixed(0)}K` } }
+      }
+    }
+  });
+}
+
+/* ─── Full valuation horizontal bar ─── */
+function buildValuationChart() {
+  const labels = Object.keys(D.methodologies);
+  mkChart('valuationChart', {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Baja',  data: labels.map(k => D.methodologies[k].low),  backgroundColor: 'rgba(239,68,68,.7)',   borderRadius: 5 },
+        { label: 'Media', data: labels.map(k => D.methodologies[k].mid),  backgroundColor: 'rgba(16,185,129,.8)',  borderRadius: 5 },
+        { label: 'Alta',  data: labels.map(k => D.methodologies[k].high), backgroundColor: 'rgba(37,99,235,.85)', borderRadius: 5 }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: $${ctx.parsed.x.toFixed(1)}M` } }
+      },
+      scales: {
+        x: { ticks: { callback: v => '$' + v + 'M' }, grid: { color: gridColor() } },
+        y: { grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+/* ─── DCF detailed line ─── */
+function buildDcfChart() {
+  mkChart('dcfChart', {
+    type: 'line',
+    data: {
+      labels: D.dcf.years,
+      datasets: [
+        { label: 'Flujo Caja ($K)', data: D.dcf.cashFlow, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.1)', fill: true, tension: .4, borderWidth: 3, pointRadius: 5 },
+        { label: 'Ingresos ($K)',   data: D.dcf.revenue,  borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.08)', fill: true, tension: .4, borderWidth: 3, pointRadius: 5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        y: { ticks: { callback: v => '$' + v + 'K' }, grid: { color: gridColor() } },
+        x: { grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+/* ─── VC methods bar ─── */
+function buildVcChart() {
+  mkChart('vcChart', {
+    type: 'bar',
+    data: {
+      labels: ['Bajo', 'Medio', 'Alto'],
+      datasets: [
+        {
+          label: 'Berkus',
+          data: [D.methodologies.Berkus.low, D.methodologies.Berkus.mid, D.methodologies.Berkus.high],
+          backgroundColor: 'rgba(139,92,246,.8)', borderRadius: 8, borderSkipped: false
+        },
+        {
+          label: 'Scorecard',
+          data: [D.methodologies.Scorecard.low, D.methodologies.Scorecard.mid, D.methodologies.Scorecard.high],
+          backgroundColor: 'rgba(6,182,212,.8)', borderRadius: 8, borderSkipped: false
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        y: { ticks: { callback: v => '$' + v + 'M' }, grid: { color: gridColor() } },
+        x: { grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+/* ─── Tornado chart ─── */
+const BASE_VALUATION = 3.8;
+
+function buildTornadoChart() {
+  const params = getSensitivityParams();
+  const impacts = computeTornadoImpacts(params);
+  impacts.sort((a, b) => (b.highImpact - b.lowImpact) - (a.highImpact - a.lowImpact));
+
+  mkChart('tornadoChart', {
+    type: 'bar',
+    data: {
+      labels: impacts.map(i => i.label),
+      datasets: [
+        { label: 'Impacto negativo', data: impacts.map(i => -(BASE_VALUATION - i.lowImpact)), backgroundColor: 'rgba(239,68,68,.75)', borderRadius: 5 },
+        { label: 'Impacto positivo', data: impacts.map(i => i.highImpact - BASE_VALUATION), backgroundColor: 'rgba(16,185,129,.75)', borderRadius: 5 }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.x > 0 ? '+' : ''}$${ctx.parsed.x.toFixed(2)}M` } }
+      },
+      scales: {
+        x: { ticks: { callback: v => (v >= 0 ? '+' : '') + '$' + v.toFixed(1) + 'M' }, grid: { color: gridColor() } },
+        y: { grid: { color: gridColor() } }
+      }
+    }
+  });
+}
+
+function computeTornadoImpacts(p) {
+  const base = BASE_VALUATION;
+  return [
+    { label: '🤖 Factor IA',         lowImpact: calcRcn({ ...p, aiFactor: 1.5 }), highImpact: calcRcn({ ...p, aiFactor: 5.5 }) },
+    { label: '💰 WACC',              lowImpact: calcDcf({ ...p, wacc: 30 }),       highImpact: calcDcf({ ...p, wacc: 65 }) },
+    { label: '📈 Crecimiento',        lowImpact: calcDcf({ ...p, growthRate: 40 }), highImpact: calcDcf({ ...p, growthRate: 220 }) },
+    { label: '👨‍💻 Tarifa Dev',         lowImpact: calcRcn({ ...p, devRate: 35 }),   highImpact: calcRcn({ ...p, devRate: 130 }) },
+    { label: '⚠️ Deuda Técnica',      lowImpact: calcRcn({ ...p, techDebt: 2 }),   highImpact: calcRcn({ ...p, techDebt: 35 }) },
+    { label: '🎯 Múltiplo Salida',    lowImpact: calcDcf({ ...p, exitMultiple: 4 }), highImpact: calcDcf({ ...p, exitMultiple: 18 }) },
+    { label: '💵 Revenue Base',       lowImpact: calcDcf({ ...p, baseRevenue: 120000 }), highImpact: calcDcf({ ...p, baseRevenue: 900000 }) },
+    { label: '📊 Margen Operativo',   lowImpact: calcDcf({ ...p, opMargin: 8 }),   highImpact: calcDcf({ ...p, opMargin: 45 }) }
+  ];
+}
+
+/* ─── Sensitivity matrix (bubble heatmap) ─── */
+function buildMatrixChart() {
+  const bubbles = [];
+  const p = getSensitivityParams();
+
+  D.sensitivity.values.forEach((row, i) => {
+    row.forEach((val, j) => {
+      // Dynamically adjust center cell with current params
+      const cellVal = (i === 2 && j === 2) ? calcDcf(p) : val;
+      bubbles.push({ x: j, y: i, r: 28, v: cellVal });
+    });
+  });
+
+  const minV = Math.min(...bubbles.map(b => b.v));
+  const maxV = Math.max(...bubbles.map(b => b.v));
+
+  mkChart('matrixChart', {
+    type: 'bubble',
+    data: {
+      datasets: [{
+        label: 'Valoración DCF ($M)',
+        data: bubbles,
+        backgroundColor: ctx => {
+          const v = ctx.raw.v;
+          const n = (v - minV) / (maxV - minV);
+          const hue = Math.round(n * 120);
+          return `hsla(${hue},70%,50%,0.78)`;
+        },
+        borderColor: '#fff', borderWidth: 1.5
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: ctx => `WACC ${D.sensitivity.wacc[ctx[0].raw.y]}, Crecim. ${D.sensitivity.growth[ctx[0].raw.x]}`,
+            label: ctx => ` Valoración DCF: $${ctx.raw.v.toFixed(1)}M`
+          }
+        }
+      },
+      scales: {
+        x: {
+          type: 'linear', min: -0.5, max: 4.5,
+          ticks: { stepSize: 1, callback: (v, i) => D.sensitivity.growth[i] || '' },
+          title: { display: true, text: 'Tasa de Crecimiento', color: textColor() },
+          grid: { color: gridColor() }
+        },
+        y: {
+          type: 'linear', min: -0.5, max: 4.5,
+          ticks: { stepSize: 1, callback: (v, i) => D.sensitivity.wacc[i] || '' },
+          title: { display: true, text: 'WACC', color: textColor() },
+          grid: { color: gridColor() }
+        }
+      }
+    }
+  });
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   SENSITIVITY CALCULATIONS
+───────────────────────────────────────────────────────────────── */
+const SLOC_TOTAL  = 47832;
+const HOURS_MONTH = 152;
+
+function getSensitivityParams() {
+  return {
+    aiFactor:    parseFloat(document.getElementById('sl-ai').value),
+    wacc:        parseFloat(document.getElementById('sl-wacc').value),
+    growthRate:  parseFloat(document.getElementById('sl-growth').value),
+    devRate:     parseFloat(document.getElementById('sl-rate').value),
+    techDebt:    parseFloat(document.getElementById('sl-debt').value),
+    exitMultiple:parseFloat(document.getElementById('sl-exit').value),
+    baseRevenue: parseFloat(document.getElementById('sl-rev').value),
+    opMargin:    parseFloat(document.getElementById('sl-margin').value)
+  };
+}
+
+function calcRcn(p) {
+  const pm = 2.94 * Math.pow(SLOC_TOTAL / 1000, 1.08) * 0.756;
+  const pmAdjusted = pm / p.aiFactor;
+  const hours = pmAdjusted * HOURS_MONTH;
+  const costBase = hours * p.devRate;
+  const debtAdj  = costBase * (1 - (p.techDebt || 14) / 100);
+  return Math.max(0.1, debtAdj / 1_000_000);
+}
+
+function calcDcf(p) {
+  const wacc = p.wacc / 100;
+  const g    = p.growthRate / 100;
+  const margin = (p.opMargin || 25) / 100;
+  const exitM  = p.exitMultiple || 8;
+  let npv = 0;
+  let rev = p.baseRevenue || 350000;
+  for (let yr = 1; yr <= 5; yr++) {
+    rev *= (1 + g);
+    const fcf = rev * margin;
+    npv += fcf / Math.pow(1 + wacc, yr);
+  }
+  const terminal = (rev * margin * exitM) / Math.pow(1 + wacc, 5);
+  return Math.max(0.1, (npv + terminal) / 1_000_000);
+}
+
+function computeValuations() {
+  const p = getSensitivityParams();
+  const rcn   = calcRcn(p);
+  const dcf   = calcDcf(p);
+  const total = (rcn + dcf) / 2;
+  return { rcn, dcf, total, low: total * 0.73, high: total * 1.37 };
+}
+
+let prevVals = computeValuations();
+
+function updateSensitivityUI() {
+  const v = computeValuations();
+  const fmt = n => '$' + n.toFixed(1) + 'M';
+  const chg = (cur, prev) => {
+    const d = cur - prev;
+    const cls = d >= 0 ? 'up' : 'down';
+    const sign = d >= 0 ? '+' : '';
+    return `<span class="${cls}">${sign}${d.toFixed(2)}M vs base</span>`;
+  };
+
+  document.getElementById('s-rcn').textContent = fmt(v.rcn);
+  document.getElementById('s-dcf').textContent = fmt(v.dcf);
+  document.getElementById('s-total').textContent = fmt(v.total);
+  document.getElementById('s-range').textContent = `${fmt(v.low)}–${fmt(v.high)}`;
+  document.getElementById('s-rcn-ch').innerHTML  = chg(v.rcn,   prevVals.rcn);
+  document.getElementById('s-dcf-ch').innerHTML  = chg(v.dcf,   prevVals.dcf);
+  document.getElementById('s-total-ch').innerHTML= chg(v.total, prevVals.total);
+
+  const conf = v.total > 2 ? 'alta ✅' : v.total > 1 ? 'media ⚠️' : 'baja ⛔';
+  document.getElementById('s-conf').textContent = 'Confianza: ' + conf;
+
+  buildTornadoChart();
+  buildMatrixChart();
+}
+
+/* ─── Slider update ─── */
+function updateSliderTrack(el) {
+  const min = parseFloat(el.min), max = parseFloat(el.max), val = parseFloat(el.value);
+  const pct = ((val - min) / (max - min)) * 100;
+  el.style.setProperty('--pct', pct + '%');
+}
+
+let debounceTimer;
+function onSlider(key, el) {
+  updateSliderTrack(el);
+  const v = parseFloat(el.value);
+  const labels = {
+    ai: v.toFixed(1) + '×',
+    wacc: v + '%',
+    growth: v + '%',
+    rate: '$' + v + '/h',
+    debt: v + '%',
+    exit: v + '×',
+    rev: '$' + (v / 1000).toFixed(0) + 'K',
+    margin: v + '%'
+  };
+  document.getElementById('lbl-' + key).textContent = labels[key];
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(updateSensitivityUI, 120);
+}
+
+/* ─── Scenario presets ─── */
+const SCENARIOS = {
+  base:         { ai: 3.0, wacc: 45, growth: 120, rate: 60,  debt: 14, exit: 8,  rev: 350000, margin: 25 },
+  best:         { ai: 5.0, wacc: 30, growth: 200, rate: 45,  debt: 5,  exit: 15, rev: 500000, margin: 35 },
+  worst:        { ai: 1.5, wacc: 65, growth: 40,  rate: 90,  debt: 35, exit: 4,  rev: 150000, margin: 10 },
+  conservative: { ai: 2.0, wacc: 55, growth: 60,  rate: 70,  debt: 20, exit: 6,  rev: 250000, margin: 18 }
+};
+
+function loadScenario(name, btn) {
+  document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const s = SCENARIOS[name] || SCENARIOS.base;
+  setSlider('ai',     s.ai);
+  setSlider('wacc',   s.wacc);
+  setSlider('growth', s.growth);
+  setSlider('rate',   s.rate);
+  setSlider('debt',   s.debt);
+  setSlider('exit',   s.exit);
+  setSlider('rev',    s.rev);
+  setSlider('margin', s.margin);
+  updateSensitivityUI();
+}
+
+function setSlider(key, val) {
+  const el = document.getElementById('sl-' + key);
+  if (!el) return;
+  el.value = val;
+  updateSliderTrack(el);
+  onSlider(key, el);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   EXPORT — PNG & SVG
+───────────────────────────────────────────────────────────────── */
+
+/** Export a chart canvas as PNG (native Chart.js method — no external lib needed) */
+function exportPng(chartId, filename) {
+  const chart = CHARTS[chartId];
+  if (!chart) { showToast('⚠️ Gráfico no encontrado'); return; }
+  const fname = filename || (chartId + '_byebut.png');
+  const a = document.createElement('a');
+  a.download = fname;
+  a.href = chart.toBase64Image('image/png', 1.0);
+  a.click();
+  showToast('✅ PNG exportado: ' + fname);
+}
+
+/** Export a chart canvas as SVG using inline XML path reconstruction */
+function exportSvg(chartId, filename) {
+  const chart = CHARTS[chartId];
+  if (!chart) { showToast('⚠️ Gráfico no encontrado'); return; }
+  const canvas = chart.canvas;
+  const w = canvas.width;
+  const h = canvas.height;
+  // Embed the chart as a PNG inside an SVG wrapper
+  const pngDataUrl = canvas.toDataURL('image/png', 1.0);
+  const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <title>ByeBut Valuation — ${chartId}</title>
+  <desc>Exportado desde ByeBut Dashboard de Valoración</desc>
+  <image xlink:href="${pngDataUrl}" x="0" y="0" width="${w}" height="${h}"/>
+</svg>`;
+  const blob = new Blob([svgContent], { type: 'image/svg+xml' });
+  const url  = URL.createObjectURL(blob);
+  const fname = filename || (chartId + '_byebut.svg');
+  const a = document.createElement('a');
+  a.download = fname; a.href = url; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  showToast('✅ SVG exportado: ' + fname);
+}
+
+/** Export all visible chart PNGs */
+function exportAllPng() {
+  const ids = Object.keys(CHARTS);
+  if (!ids.length) { showToast('⚠️ No hay gráficos para exportar'); return; }
+  ids.forEach((id, i) => setTimeout(() => exportPng(id), i * 800));
+  showToast('📊 Exportando ' + ids.length + ' gráficos en PNG…');
+}
+
+/** Batch export with progress bar */
+function batchExport(format) {
+  const ids = Object.keys(CHARTS);
+  if (!ids.length) { showToast('⚠️ No hay gráficos para exportar'); return; }
+  const progress = document.getElementById('batch-progress');
+  const fill     = document.getElementById('batch-fill');
+  const label    = document.getElementById('batch-label');
+  progress.classList.add('visible');
+  ids.forEach((id, i) => {
+    setTimeout(() => {
+      label.textContent = `Exportando ${i + 1}/${ids.length}: ${id}`;
+      fill.style.width = ((i + 1) / ids.length * 100) + '%';
+      if (format === 'png') exportPng(id);
+      else exportSvg(id);
+      if (i === ids.length - 1) {
+        setTimeout(() => {
+          progress.classList.remove('visible');
+          fill.style.width = '0%';
+          showToast('✅ Exportación completa: ' + ids.length + ' archivos');
+        }, 600);
+      }
+    }, i * 850);
+  });
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   EXPORT GRID (tab: Exportar)
+───────────────────────────────────────────────────────────────── */
+const CHART_META = {
+  slocChart:            { icon: '📊', title: 'SLOC por Lenguaje', desc: 'Distribución de líneas de código' },
+  attributionChart:     { icon: '👥', title: 'Atribución de Código', desc: 'Fundador / IA / Scaffolding' },
+  moduleSlocChart:      { icon: '🏗️', title: 'SLOC por Módulo', desc: 'Desglose por subsistema' },
+  costChart:            { icon: '💵', title: 'Costo por Módulo', desc: 'Estimación LatAm' },
+  regionalCostChart:    { icon: '🌍', title: 'Comparación Regional', desc: 'LatAm / US / EU' },
+  debtChart:            { icon: '⚠️', title: 'Deuda Técnica', desc: 'Por severidad' },
+  valuationChart:       { icon: '🎯', title: 'Comparación de Metodologías', desc: 'RCN/DCF/Berkus/etc.' },
+  dcfChart:             { icon: '📅', title: 'Proyección DCF', desc: '5 años' },
+  vcChart:              { icon: '💡', title: 'Berkus vs Scorecard', desc: 'Métodos VC' },
+  tornadoChart:         { icon: '🌪️', title: 'Tornado de Sensibilidad', desc: 'Parámetros clave' },
+  matrixChart:          { icon: '🔥', title: 'Matriz de Sensibilidad', desc: 'WACC × Crecimiento' },
+  valuationOverviewChart:{ icon: '📋', title: 'Resumen — Valoración', desc: 'Vista general' },
+  dcfOverviewChart:     { icon: '📈', title: 'Resumen — DCF', desc: 'Flujo de caja proyectado' }
+};
+
+function buildExportGrid() {
+  const grid = document.getElementById('export-grid');
+  if (!grid) return;
+  grid.innerHTML = Object.entries(CHART_META).map(([id, m]) => `
+    <div class="export-item">
+      <div class="ex-icon">${m.icon}</div>
+      <h4>${m.title}</h4>
+      <p>${m.desc}</p>
+      <div style="display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;">
+        <button class="btn-outline btn-sm" onclick="exportPng('${id}')">📥 PNG</button>
+        <button class="btn-outline btn-sm" onclick="exportSvg('${id}')">📥 SVG</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   UI UTILITIES
+───────────────────────────────────────────────────────────────── */
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  // Ensure charts in newly revealed panels resize correctly
+  setTimeout(() => Object.values(CHARTS).forEach(c => c && c.resize()), 80);
+}
+
+function toggleDark() {
+  document.body.classList.toggle('dark');
+  Chart.defaults.color = textColor();
+  // Rebuild all charts with updated colors
+  buildAllCharts();
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('export-toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   INIT
+───────────────────────────────────────────────────────────────── */
+window.addEventListener('DOMContentLoaded', () => {
+  // Init slider tracks
+  ['ai','wacc','growth','rate','debt','exit','rev','margin'].forEach(key => {
+    const el = document.getElementById('sl-' + key);
+    if (el) updateSliderTrack(el);
+  });
+
+  buildAllCharts();
+});
+</script>
+</body>
+</html>

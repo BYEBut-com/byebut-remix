@@ -1,0 +1,123 @@
+{
+  "task": "generate_predictions_panel_integration",
+  "priority": "critical",
+  "status": "ready_for_rust",
+  "date": "2026-09-27",
+  "target_files": [
+    {
+      "name": "rust-sidecar-api.ts",
+      "path": "landing-next/src/lib/rust-sidecar-api.ts",
+      "type": "typescript",
+      "lines": "250-300",
+      "description": "Client API para conectar con 7 motores Rust en localhost:8080",
+      "functions": [
+        "scanCodebase()",
+        "getVulnerabilities(limit)",
+        "getOpportunities(limit)",
+        "generatePredictions(source, limit?)",
+        "getPredictionsByPriority(limit)",
+        "getInsights(context, insightType?)",
+        "analyzeFrontend(path, type)",
+        "getAgentStatus()",
+        "getAgentCapabilities()"
+      ],
+      "dependencies": ["types.ts", "node-fetch or native fetch"]
+    },
+    {
+      "name": "PredictionsPanel.tsx",
+      "path": "landing-next/src/components/ide/PredictionsPanel.tsx",
+      "type": "tsx",
+      "lines": "600-700",
+      "description": "Componente React con 7 tabs para motores de predicción",
+      "tabs": [
+        "code_analysis",
+        "predictions",
+        "insights",
+        "workflow",
+        "creativity",
+        "technology",
+        "market"
+      ],
+      "requirements": [
+        "useState, useReducer hooks",
+        "Tailwind CSS styles (bg-slate-900, text-white)",
+        "Loading spinners, error alerts",
+        "Cards with badges",
+        "useCallback for API calls"
+      ]
+    },
+    {
+      "name": "IDEDashboard.tsx",
+      "path": "landing-next/src/components/ide/IDEDashboard.tsx",
+      "type": "modifications",
+      "lines": "20-30",
+      "description": "Integración del panel de predicciones en sidebar",
+      "changes": [
+        "Add 'predictions' to activePanel enum",
+        "Import PredictionsPanel component",
+        "Add sidebar button with Sparkles icon",
+        "Render PredictionsPanel when activePanel === 'predictions'"
+      ]
+    }
+  ],
+  "api_endpoints_rust": [
+    {
+      "method": "POST",
+      "endpoint": "/api/imperial-intelligence/scan",
+      "response": "CodeScanResult"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/imperial-intelligence/vulnerabilities?limit=N",
+      "response": "Vulnerability[]"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/imperial-intelligence/opportunities?limit=N",
+      "response": "OptimizationOpportunity[]"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/api/imperial-intelligence/predictions/generate",
+      "response": "OptimizationPrediction[]"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/imperial-intelligence/predictions/priority?limit=N",
+      "response": "OptimizationPrediction[]"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/api/imperial-intelligence/frontend/analyze",
+      "response": "FrontendAnalysisResponse"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/api/agent/insights",
+      "response": "ComprehensiveInsight[]"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/agent/status",
+      "response": "AgentStatusResponse"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/agent/capabilities",
+      "response": "AgentCapabilities"
+    }
+  ],
+  "validation": {
+    "type_check": "cd landing-next && npm run type-check",
+    "lint": "cd landing-next && npm run lint",
+    "rust_health": "curl http://localhost:8080/api/agent/status"
+  },
+  "notes": [
+    "types.ts ya existe en landing-next/src/components/ide/types.ts",
+    "IDEDashboard.tsx ya existe y tiene icono Sparkles disponible",
+    "Tailwind estilos: usar bg-slate-900, text-white, hover:bg-slate-800",
+    "Error messages explícitos: 'Rust Sidecar unavailable at localhost:8080'",
+    "Timeout: 30s, retry: 1x",
+    "Base URL configurable via NEXT_PUBLIC_RUST_SIDECAR_URL env var"
+  ]
+}

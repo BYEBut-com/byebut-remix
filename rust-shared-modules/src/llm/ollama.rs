@@ -1,0 +1,443 @@
+//! Ollama Client - CPU-only LLM
+//!
+//! Cliente que usa Ollama para ejecutar Mistral 7B Q4_K_M en CPU
+//! sin requerir GPU. Ollama ya está instalado y configurado.
+
+use reqwest::Client;
+use serde::{Deserialize, Serialize};
+use std::time::Duration;
+
+pub const MAX_GENERATION_TOKENS: usize = 4_096;
+const DEFAULT_GENERATION_TOKENS: usize = 512;
+const MAX_GENERATION_RESPONSE_BYTES: usize = 64 * 1_024;
+
+/// Configuración del cliente Ollama
+#[derive(Debug, Clone)]
+pub struct OllamaConfig {
+    /// URL del servidor Ollama (default: localhost:11434)
+    pub base_url: String,
+    /// Modelo a usar (default: mistral:7b-instruct-q4_K_M)
+    pub model: String,
+    /// Timeout para requests (default: 120 segundos)
+    pub timeout: Duration,
+}
+
+impl Default for OllamaConfig {
+    fn default() -> Self {
+        Self {
+            base_url: "http://localhost:11434".to_string(),
+            model: "mistral:7b-instruct-q4_K_M".to_string(),
+            timeout: Duration::from_secs(120),
+        }
+    }
+}
+
+/// Cliente Ollama
+#[derive(Clone)]
+pub struct OllamaClient {
+    config: OllamaConfig,
+    http_client: Client,
+}
+
+impl OllamaClient {
+    /// Crear nuevo cliente Ollama
+    pub fn new(config: OllamaConfig) -> Self {
+        let http_client = Client::builder()
+            .timeout(config.timeout)
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap_or_default();
+
+        Self {
+            config,
+            http_client,
+        }
+    }
+
+    /// Crear cliente con configuración default
+    pub fn default() -> Self {
+        Self::new(OllamaConfig::default())
+    }
+
+    /// Verificar que Ollama esté corriendo
+    pub async fn health_check(&self) -> Result<bool, String> {
+        let url = format!("{}/api/tags", self.config.base_url);
+        let response = self
+            .http_client
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| format!("Error conectando a Ollama: {}", e))?;
+
+        Ok(response.status().is_success())
+    }
+
+    /// Verificar que el modelo esté descargado
+    pub async fn check_model(&self) -> Result<bool, String> {
+        let url = format!("{}/api/tags", self.config.base_url);
+        let response = self
+            .http_client
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| format!("Error conectando a Ollama: {}", e))?;
+
+        let models: ModelsResponse = response
+            .json()
+            .await
+            .map_err(|e| format!("Error parseando respuesta: {}", e))?;
+
+        let model_exists = models.models.iter().any(|m| m.name == self.config.model);
+
+        Ok(model_exists)
+    }
+
+    /// Generar texto
+    pub async fn generate(&self, prompt: &str) -> Result<String, String> {
+        println!("🤖 Generando texto con Ollama...");
+        println!("   Modelo: {}", self.config.model);
+
+        let response = self
+            .generate_response(prompt, DEFAULT_GENERATION_TOKENS)
+            .await?;
+        println!("✅ Generación completada");
+        Ok(response.response)
+    }
+
+    /// Generar texto con un límite explícito de tokens y de tamaño de respuesta.
+    pub async fn generate_with_max_tokens(
+        &self,
+        prompt: &str,
+        max_tokens: usize,
+    ) -> Result<String, String> {
+        if !(1..=MAX_GENERATION_TOKENS).contains(&max_tokens) {
+            return Err(format!(
+                "max_tokens debe estar entre 1 y {MAX_GENERATION_TOKENS}"
+            ));
+        }
+
+        let response = self.generate_response(prompt, max_tokens).await?;
+        if !response.done
+            || response.done_reason.as_deref() == Some("length")
+            || response.done_reason.as_deref() == Some("max_tokens")
+        {
+            return Err("Ollama devolvió una respuesta truncada o incompleta".to_string());
+        }
+        Ok(response.response)
+    }
+
+    async fn generate_response(
+        &self,
+        prompt: &str,
+        max_tokens: usize,
+    ) -> Result<GenerateResponse, String> {
+        let url = format!("{}/api/generate", self.config.base_url);
+
+        let request = GenerateRequest {
+            model: self.config.model.clone(),
+            prompt: prompt.to_string(),
+            stream: false,
+            options: GenerationOptions {
+                temperature: Some(0.7),
+                top_p: Some(0.9),
+                top_k: Some(40),
+                num_predict: Some(max_tokens),
+            },
+        };
+
+        let response = self
+            .http_client
+            .post(&url)
+            .json(&request)
+            .send()
+            .await
+            .map_err(|e| format!("Error enviando request: {}", e))?;
+
+        if !response.status().is_success() {
+            return Err(format!("Error de Ollama: {}", response.status()));
+        }
+
+        let mut response = response;
+        let mut response_body = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|error| format!("Error leyendo respuesta de Ollama: {error}"))?
+        {
+            if response_body.len().saturating_add(chunk.len()) > MAX_GENERATION_RESPONSE_BYTES {
+                return Err(format!(
+                    "La respuesta de Ollama supera el límite de {MAX_GENERATION_RESPONSE_BYTES} bytes"
+                ));
+            }
+            response_body.extend_from_slice(&chunk);
+        }
+
+        serde_json::from_slice(&response_body)
+            .map_err(|error| format!("Error parseando respuesta de Ollama: {error}"))
+    }
+
+    /// Generar texto con streaming (para reducir latencia percibida)
+    pub async fn generate_stream<F>(&self, prompt: &str, mut callback: F) -> Result<String, String>
+    where
+        F: FnMut(String),
+    {
+        let url = format!("{}/api/generate", self.config.base_url);
+
+        let request = GenerateRequest {
+            model: self.config.model.clone(),
+            prompt: prompt.to_string(),
+            stream: true,
+            options: GenerationOptions {
+                temperature: Some(0.7),
+                top_p: Some(0.9),
+                top_k: Some(40),
+                num_predict: Some(512),
+            },
+        };
+
+        println!("🤖 Generando texto con streaming (CPU-optimized)...");
+
+        let mut full_response = String::new();
+        let mut token_count = 0;
+        let start_time = std::time::Instant::now();
+
+        let response = self
+            .http_client
+            .post(&url)
+            .json(&request)
+            .send()
+            .await
+            .map_err(|e| format!("Error enviando request: {}", e))?;
+
+        if !response.status().is_success() {
+            return Err(format!("Error de Ollama: {}", response.status()));
+        }
+
+        // Stream response line by line
+        let body = response.text().await.map_err(|e| format!("Error reading response: {}", e))?;
+
+        // Ollama envía JSON por línea
+        for line in body.lines() {
+            if line.is_empty() {
+                continue;
+            }
+
+            if let Ok(stream_response) = serde_json::from_str::<StreamResponse>(line) {
+                if let Some(done) = stream_response.done {
+                    if done {
+                        break;
+                    }
+                }
+                if let Some(text) = stream_response.response {
+                    token_count += text.split_whitespace().count();
+                    callback(text.clone());
+                    full_response.push_str(&text);
+                }
+            }
+        }
+
+        let elapsed = start_time.elapsed();
+        let tokens_per_second = if elapsed.as_secs() > 0 {
+            token_count as f64 / elapsed.as_secs() as f64
+        } else {
+            0.0
+        };
+
+        println!("✅ Generación con streaming completada");
+        println!("   Tokens generados: {}", token_count);
+        println!("   Tiempo total: {:?}", elapsed);
+        println!("   Velocidad: {:.2} tokens/segundo", tokens_per_second);
+
+        Ok(full_response)
+    }
+
+    /// Obtener información del modelo
+    pub async fn model_info(&self) -> Result<ModelInfo, String> {
+        let url = format!("{}/api/tags", self.config.base_url);
+        let response = self
+            .http_client
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| format!("Error conectando a Ollama: {}", e))?;
+
+        let models: ModelsResponse = response
+            .json()
+            .await
+            .map_err(|e| format!("Error parseando respuesta: {}", e))?;
+
+        let model_info = models
+            .models
+            .iter()
+            .find(|m| m.name == self.config.model)
+            .map(|m| ModelInfo {
+                name: m.name.clone(),
+                size: m.size,
+                modified: m.modified.clone(),
+            });
+
+        match model_info {
+            Some(info) => Ok(info),
+            None => Err(format!("Modelo {} no encontrado", self.config.model)),
+        }
+    }
+
+    /// Generar múltiples prompts en batch (CPU-optimized)
+    pub async fn generate_batch(&self, prompts: Vec<String>) -> Result<Vec<String>, String> {
+        println!(
+            "🤖 Generando {} prompts en batch (CPU-optimized)...",
+            prompts.len()
+        );
+
+        let start_time = std::time::Instant::now();
+
+        // Usar futures para procesar prompts en paralelo
+        let client = self.clone();
+        let futures: Vec<_> = prompts
+            .into_iter()
+            .map(move |prompt| {
+                let client = client.clone();
+                async move { client.generate(&prompt).await }
+            })
+            .collect();
+
+        let results = futures::future::join_all(futures)
+            .await
+            .into_iter()
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| format!("Error en batch: {}", e))?;
+
+        let elapsed = start_time.elapsed();
+        let avg_time_per_prompt = elapsed.as_secs_f64() / results.len() as f64;
+
+        println!("✅ Batch completado");
+        println!("   Tiempo total: {:?}", elapsed);
+        println!(
+            "   Promedio por prompt: {:.2} segundos",
+            avg_time_per_prompt
+        );
+
+        Ok(results)
+    }
+
+    /// Generar con context window optimizado (para presentaciones largas)
+    pub async fn generate_with_context(
+        &self,
+        prompt: &str,
+        context: Vec<String>,
+    ) -> Result<String, String> {
+        let url = format!("{}/api/generate", self.config.base_url);
+
+        // Concatenar contexto con el prompt
+        let full_prompt = if context.is_empty() {
+            prompt.to_string()
+        } else {
+            format!("Context:\n{}\n\nPrompt:\n{}", context.join("\n"), prompt)
+        };
+
+        let request = GenerateRequest {
+            model: self.config.model.clone(),
+            prompt: full_prompt,
+            stream: false,
+            options: GenerationOptions {
+                temperature: Some(0.7),
+                top_p: Some(0.9),
+                top_k: Some(40),
+                num_predict: Some(512),
+            },
+        };
+
+        println!(
+            "🤖 Generando con contexto ({} tokens de contexto)...",
+            context.len()
+        );
+
+        let response = self
+            .http_client
+            .post(&url)
+            .json(&request)
+            .send()
+            .await
+            .map_err(|e| format!("Error enviando request: {}", e))?;
+
+        if !response.status().is_success() {
+            return Err(format!("Error de Ollama: {}", response.status()));
+        }
+
+        let generate_response: GenerateResponse = response
+            .json()
+            .await
+            .map_err(|e| format!("Error parseando respuesta: {}", e))?;
+
+        println!("✅ Generación con contexto completada");
+        Ok(generate_response.response)
+    }
+}
+
+/// Request para generar texto
+#[derive(Debug, Serialize)]
+struct GenerateRequest {
+    model: String,
+    prompt: String,
+    stream: bool,
+    options: GenerationOptions,
+}
+
+/// Opciones de generación
+#[derive(Debug, Serialize)]
+struct GenerationOptions {
+    temperature: Option<f64>,
+    top_p: Option<f64>,
+    top_k: Option<usize>,
+    num_predict: Option<usize>,
+}
+
+/// Response de generación (sin streaming)
+#[derive(Debug, Deserialize)]
+struct GenerateResponse {
+    response: String,
+    done: bool,
+    #[serde(default)]
+    done_reason: Option<String>,
+}
+
+/// Response de streaming
+#[derive(Debug, Deserialize)]
+struct StreamResponse {
+    response: Option<String>,
+    done: Option<bool>,
+}
+
+/// Response de lista de modelos
+#[derive(Debug, Deserialize)]
+struct ModelsResponse {
+    models: Vec<ModelInfo>,
+}
+
+/// Información del modelo
+#[derive(Debug, Deserialize, Clone)]
+pub struct ModelInfo {
+    pub name: String,
+    pub size: u64,
+    pub modified: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_ollama_client_creation() {
+        let client = OllamaClient::default();
+        assert_eq!(client.config.model, "mistral:7b-instruct-q4_K_M");
+    }
+
+    #[tokio::test]
+    async fn test_health_check() {
+        let client = OllamaClient::default();
+        let health = client.health_check().await;
+        // Puede fallar si Ollama no está corriendo
+        println!("Health check: {:?}", health);
+    }
+}

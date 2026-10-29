@@ -1,0 +1,38 @@
+name: Database Migrations
+
+on:
+  push:
+    paths:
+      - 'supabase/migrations/**'
+    branches: [main]
+
+jobs:
+  migrate:
+    name: Push Migrations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+
+      - name: Link Supabase project
+        run: supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_ID }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Push migrations
+        run: supabase db push
+
+      - name: Verify migrations
+        run: supabase db pull --schema public
+
+      - name: Notify Slack
+        if: always()
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          webhook-url: ${{ secrets.SLACK_WEBHOOK }}
+          payload: |
+            {
+              "text": "🗄️ Database migrations pushed"
+            }

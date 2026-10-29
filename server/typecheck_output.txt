@@ -1,0 +1,40 @@
+
+> byebut-remix@0.0.0 type-check
+> tsc --noEmit
+
+server/routes/childDevices.ts(413,20): error TS2352: Conversion of type '{ device_id: string; user_id: string; device_uuid: string; }' to type 'DeviceTokenPayload' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type '{ device_id: string; user_id: string; device_uuid: string; }' is missing the following properties from type 'DeviceTokenPayload': parent_user_id, platform, iat, exp
+server/routes/co2.ts(53,7): error TS2322: Type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server" | "tv"' is not assignable to type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server"'.
+  Type '"tv"' is not assignable to type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server"'.
+server/routes/co2.ts(113,9): error TS2322: Type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server" | "tv"' is not assignable to type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server"'.
+  Type '"tv"' is not assignable to type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server"'.
+server/services/encryptionService.ts(14,15): error TS2724: '"crypto"' has no exported member named 'Cipher'. Did you mean 'Cipheriv'?
+server/services/encryptionService.ts(14,23): error TS2724: '"crypto"' has no exported member named 'Decipher'. Did you mean 'Decipheriv'?
+server/services/encryptionService.ts(15,10): error TS2459: Module '"../middleware/errorHandler.js"' declares 'logger' locally, but it is not exported.
+server/services/parentalConsent.ts(351,103): error TS2339: Property 'parent_phone' does not exist on type 'ConsentRequest'.
+server/services/rustBridge.test.ts(250,7): error TS2578: Unused '@ts-expect-error' directive.
+server/services/storageService.ts(13,10): error TS2459: Module '"../middleware/errorHandler.js"' declares 'logger' locally, but it is not exported.
+server/services/storageService.ts(20,38): error TS2307: Cannot find module 'ioredis' or its corresponding type declarations.
+src/components/AggregatorDeAtribuci├│n.test.ts(7,20): error TS2307: Cannot find module 'fast-check' or its corresponding type declarations.
+src/components/AggregatorDeAtribuci├│n.test.ts(36,5): error TS2353: Object literal may only specify known properties, and 'atribuci├│n' does not exist in type 'InfoDelArchivo'.
+src/components/AggregatorDeAtribuci├│n.ts(82,20): error TS2339: Property 'atribuci├│n' does not exist on type 'InfoDelArchivo'.
+src/components/AggregatorDeAtribuci├│n.ts(87,21): error TS2339: Property 'atribuci├│n' does not exist on type 'InfoDelArchivo'.
+src/components/AggregatorDeAtribuci├│n.ts(150,32): error TS2339: Property 'atribuci├│n' does not exist on type 'InfoDelArchivo'.
+src/components/AnalizadorDeCodebase.ts(1,21): error TS2307: Cannot find module 'fs-extra' or its corresponding type declarations.
+src/components/CalculadorSensibilidadDCF.ts(108,17): error TS2323: Cannot redeclare exported variable 'generarRangosPredeterminados'.
+src/components/CalculadorSensibilidadDCF.ts(379,3): error TS2323: Cannot redeclare exported variable 'generarRangosPredeterminados'.
+src/components/CalculadorSensibilidadDCF.ts(379,3): error TS2484: Export declaration conflicts with exported declaration of 'generarRangosPredeterminados'.
+src/components/DetectorDeDeudaT├®cnica.ts(7,21): error TS2307: Cannot find module 'fs-extra' or its corresponding type declarations.
+src/components/GeneradorDeVisualizaciones.ts(361,15): error TS2484: Export declaration conflicts with exported declaration of 'DatosParaVisualizar'.
+src/components/GeneradorDeVisualizaciones.ts(361,36): error TS2484: Export declaration conflicts with exported declaration of 'Visualizaci├│n'.
+src/components/ScannerDeWorkspace.ts(1,21): error TS2307: Cannot find module 'fs-extra' or its corresponding type declarations.
+src/components/ScannerDeWorkspace.ts(138,3): error TS2739: Type '{ archivos: InfoDelArchivo[]; resumen: { totalArchivos: number; totalTama├▒o: number; archivoPorLenguaje: Record<Lenguaje, number>; exclusionesAplicadas: string[]; }; }' is missing the following properties from type 'InventarioDeArchivos': totalArchivos, totalSLOC, totalTama├▒o
+tests/e2e/device-agent.test.ts(170,31): error TS2339: Property 'issuer' does not exist on type 'string | JwtPayload'.
+  Property 'issuer' does not exist on type 'string'.
+tests/e2e/harness.ts(189,9): error TS2353: Object literal may only specify known properties, and 'registration_code' does not exist in type 'DeviceRegistrationPayload'.
+tests/e2e/vitest.config.ts(42,7): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Object literal may only specify known properties, and 'all' does not exist in type 'CoverageOptions'.
+tests/e2e/vitest.config.ts(58,5): error TS1117: An object literal cannot have multiple properties with the same name.
+tests/security/webhookIdempotency.test.ts(164,21): error TS2339: Property 'idempotent' does not exist on type 'never'.
+tests/security/webhookIdempotency.test.ts(293,21): error TS2339: Property 'error' does not exist on type '{ handled: true; action: string; } & { idempotent: boolean; }'.

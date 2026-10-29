@@ -1,0 +1,226 @@
+name: Test & Build
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  CI: true
+
+jobs:
+  # Job 1: Type Check & Lint
+  lint-and-type:
+    name: Lint & Type Check
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        workspace: [landing-next, server]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: ${{ matrix.workspace }}/package-lock.json
+
+      - name: Install dependencies (${{ matrix.workspace }})
+        run: cd ${{ matrix.workspace }} && npm ci
+
+      - name: Type check (${{ matrix.workspace }})
+        run: |
+          set -o pipefail
+          cd ${{ matrix.workspace }}
+          npm run type-check 2>&1 | tee type-check.log
+
+      - name: Lint (${{ matrix.workspace }})
+        run: cd ${{ matrix.workspace }} && npm run lint
+
+      - name: Upload type-check logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: type-check-logs-${{ matrix.workspace }}
+          path: ${{ matrix.workspace }}/type-check.log
+
+  # Job 2: Build Verification
+  build-verification:
+    name: Build Verification
+    runs-on: ubuntu-latest
+    needs: lint-and-type
+    strategy:
+      matrix:
+        workspace: [landing-next, server]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: ${{ matrix.workspace }}/package-lock.json
+
+      - name: Install dependencies (${{ matrix.workspace }})
+        run: cd ${{ matrix.workspace }} && npm ci
+
+      - name: Build (${{ matrix.workspace }})
+        run: cd ${{ matrix.workspace }} && npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: build-${{ matrix.workspace }}
+          path: ${{ matrix.workspace == 'landing-next' && 'landing-next/.next' || 'server/dist' }}
+          if-no-files-found: error
+
+  # Job 3: E2E Tests
+  e2e-tests:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    needs: build-verification
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            landing-next/package-lock.json
+            server/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          cd landing-next && npm ci
+          cd ../server && npm ci
+
+      - name: Install Playwright
+        run: cd landing-next && npx playwright install --with-deps
+
+      - name: Run E2E tests
+        run: cd landing-next && npm run test:e2e
+        env:
+          PLAYWRIGHT_TEST_BASE_URL: http://localhost:3000
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: landing-next/test-results/
+
+  # Job 4: Deploy to Vercel (Next.js)
+  deploy-vercel:
+    name: Deploy to Vercel
+    runs-on: ubuntu-latest
+    needs: [lint-and-type, build-verification]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Vercel
+        uses: vercel/action@master
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_LANDING }}
+          working-directory: ./landing-next
+          production: true
+
+  # Job 5: Deploy to Railway (Express)
+  deploy-railway:
+    name: Deploy to Railway
+    runs-on: ubuntu-latest
+    needs: [lint-and-type, build-verification]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Railway
+        run: |
+          npm install -g @railway/cli
+          railway link --token ${{ secrets.RAILWAY_TOKEN }}
+          railway up
+        env:
+          RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
+          RAILWAY_ENVIRONMENT_NAME: production
+
+  # Job 6: Smoke Tests (Production)
+  smoke-tests:
+    name: Smoke Tests (Production)
+    runs-on: ubuntu-latest
+    needs: [deploy-vercel, deploy-railway]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wait for deployments
+        run: sleep 30
+
+      - name: Health check - Video API
+        run: |
+          curl -f https://api.byebut.com/api/v1/video/health || exit 1
+
+      - name: Health check - Frontend
+        run: |
+          curl -f https://byebut.com/dashboard || exit 1
+
+      - name: Smoke test - GET /video
+        run: |
+          curl -X GET https://api.byebut.com/api/v1/video \
+            -H "Authorization: Bearer test-token" \
+            -w "\nStatus: %{http_code}\n" || true
+
+  # Job 7: Notify Slack
+  notify-slack:
+    name: Notify Slack
+    runs-on: ubuntu-latest
+    needs: [lint-and-type, build-verification]
+    if: always()
+    steps:
+      - name: Notify Slack - Success
+        if: success()
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          webhook-url: ${{ secrets.SLACK_WEBHOOK }}
+          payload: |
+            {
+              "text": "✅ Build successful for ${{ github.ref }}",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "✅ *Build Successful*\nBranch: ${{ github.ref }}\nCommit: ${{ github.sha }}"
+                  }
+                }
+              ]
+            }
+
+      - name: Notify Slack - Failure
+        if: failure()
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          webhook-url: ${{ secrets.SLACK_WEBHOOK }}
+          payload: |
+            {
+              "text": "❌ Build failed for ${{ github.ref }}",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "❌ *Build Failed*\nBranch: ${{ github.ref }}\nCommit: ${{ github.sha }}\n<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Details>"
+                  }
+                }
+              ]
+            }

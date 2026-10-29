@@ -1,0 +1,386 @@
+import { Express, Router } from 'express';
+import {
+  authRateLimiter,
+  organizationRateLimiter,
+  userRateLimiter,
+  webhookRateLimiter,
+} from '../middleware/rateLimiter.js';
+import { extractJWT, authenticateUser } from '../middleware/auth.js';
+
+import authRoutes from './auth.js';
+import signupRoutes from './signup.js';
+import kycRoutes from './kyc.js';
+import relayRoutes from './relay.js';
+import co2Routes from './co2.js';
+import carbonRoutes from './carbon.js';
+import carbonLogRoutes from './carbon-log.js';
+import agentRoutes from './agent.js';
+import agentLearningRoutes from './agent_learning.js';
+import organizationRoutes from './organizations.js';
+// import deviceRoutes from './devices.js'; // UNUSED - use devicesUnifiedRoutes instead
+import devicesUnifiedRoutes from './devices-unified.js';
+import challengeRoutes from './challenges.js';
+import sponsoredChallengesRoutes from './sponsoredChallenges.js';
+import habitRoutes from './habits.js';
+import rewardRoutes from './rewards.js';
+import messageRoutes from './messages.js';
+import questRoutes from './quests.js';
+import medalRoutes from './medals.js';
+import stateRoutes from './state.js';
+import paymentRoutes from './payments.js';
+import dlocalRoutes from './dlocal.js';
+import swarmRoutes from './swarm.js';
+import curfewRoutes from './curfew.js';
+import consentRoutes from './consent.js';
+import meRoutes from './me.js';
+import leaderboardRoutes from './leaderboard.js';
+import webhookRoutes from './webhooks.js';
+import monitoringRoutes from './monitoring.js';
+import complianceMetricsRoutes from './complianceMetrics.js';
+import notificationsRoutes from './notifications.js';
+import childDevicesRoutes from './childDevices.js';
+import performanceRoutes from './performance.js';
+import schedulesRoutes from './schedules.js';
+import oauthRoutes from './oauth.js';
+import validationRoutes from './validation.js';
+import reportsRoutes from './reports.js';
+import ssoRoutes from './sso.js';
+import enterpriseSSORoutes from './enterpriseSSO.js';
+import notificationRoutes from './notifications.js';
+import carbonCreditsRoutes from './carbonCredits.js';
+import downloadRoutes from './downloads.js';
+import tamperingRoutes from './tampering.js';
+import schoolsRoutes from './schools.js';
+import stripeRoutes from './stripe.js';
+import whiteLabelRoutes from './whiteLabel.js';
+import analyticsRoutes from './analytics.js';
+import dashboardAnalyticsRoutes from './dashboardAnalytics.js';
+import enterpriseMetricsRoutes from './enterpriseMetrics.js';
+import verificationRoutes from './verification.js';
+import dataOperationsRoutes from './dataOperations.js';
+import dpaManagementRoutes from './dpaManagement.js';
+import deviceUpdatesRoutes from './deviceUpdates.js';
+import gamificationEventsRoutes from './gamificationEvents.js';
+import contentRoutes from './content.js';
+import communityRoutes from './community.js';
+import childProfilesRoutes from './childProfiles.js';
+import deviceRulesRoutes from './deviceRules.js';
+import dashboardChallengesRoutes from './dashboard/challenges.js';
+import carbonOffsetRoutes from './dashboard/carbon-offset.js';
+import permissionRequestsRoutes from './permissionRequests.js';
+import specialModesRoutes from './specialModes.js';
+import familyCalendarRoutes from './familyCalendar.js';
+import familyAgreementsRoutes from './familyAgreements.js';
+import storageRoutes from './storage.js';
+import qualityMetricsRoutes from './qualityMetrics.js';
+import deviceEnrollmentRoutes from './deviceEnrollment.js';
+import publicApiRoutes from './publicApi.js';
+import adminSubscriptionsRoutes from './admin/subscriptions.js';
+import userProfileRoutes from './userProfile.js';
+import upsellRoutes from './upsell.js';
+import adminRetentionRoutes from './admin/retention.js';
+import abTestingRoutes from './abTesting.js';
+import adminAbTestingRoutes from './admin/abTesting.js';
+import metaverseRoutes from './metaverse.js';
+import ageVerificationRoutes from './ageVerification.js';
+import minorDataProtectionRoutes from './minorDataProtection.js';
+import mobileBridgeRoutes from './mobileBridge.js';
+import nftMarketplaceRoutes from './nftMarketplace.js';
+import { enterpriseNFTRouter } from './enterpriseNFT.js';
+import marketplaceBrowseRouter from './dashboard/marketplace.js';
+import smartTvRoutes from './smartTv.js';
+import geoRoutingRoutes from './geoRouting.js';
+import aiMLRoutes from './aiML.js';
+import screenTimeRoutes from './screenTime.js';
+import settingsRoutes from './settings.js';
+import broadcastRouter from './broadcast.js';
+import subscriptionsRoutes from './subscriptions.js';
+import tokensRoutes from './tokens.js';
+import layer2WalletRoutes from './layer2Wallet.js';
+import dataConsentRoutes from './dataConsent.js';
+import b2bMarketplaceRoutes from './b2bMarketplace.js';
+import insuranceRoutes from './insurance.js';
+import landingIntelligenceRoutes from './landingIntelligence.js';
+import ecosystemRoutes from './ecosystem.js';
+import esgRoutes from './esg.js';
+import drpRoutes from './drp.js';
+import adminRevenueRoutes from './admin/revenue.js';
+import landingRoutes from './landing.js';
+import webauthnRoutes from './webauthn.js';
+import verifiableCredentialsRoutes from './verifiable_credentials.js';
+import predictionRoutes from './predictions.js';
+import predictionLearningRoutes from './prediction-learning.js';
+import predictionRustRoutes from './predictions-rust.js';
+import autonomousRustRoutes from './autonomous-rust.js';
+import auditRoutes from './audit.js';
+import learningRoutes from './learning.js';
+import generatorRoutes from './generator.js';
+import { previewRouter } from './preview.js';
+import { appSecretsRouter } from './appSecrets.js';
+import { autonomousRouter } from './autonomous.js';
+import analysisSedRoutes from './analysis_sed.js';
+import { sustainabilityRouter } from './sustainability.js';
+import videoRoutes from './video.js';
+import imageGenerationRoutes from './image-generation.js';
+import bybotbotRoutes from './bybotbot.js';
+import automationRoutes from './automation.js';
+import biologicalHealingRoutes from './biological_healing.js';
+import quantumSwarmRoutes from './quantum_swarm.js';
+import knowledgeSynthesizerRoutes from './knowledge_synthesizer.js';
+import energyDiscoveryRoutes from './energy_discovery.js';
+import neuralMediaRoutes from './neural_media.js';
+import aiOrchestratorRoutes from './ai_orchestrator.js';
+import subagentsRoutes from './subagents.js';
+import zkpRoutes from './zkp.js';
+import marketplaceCarbonRoutes from './marketplace_carbon.js';
+import adaptiveVideoRoutes from './adaptive_video.js';
+// Multi-Model Billing Routes
+import performanceBillingRoutes from './performanceBilling.js';
+import esgCertificationRoutes from './esgCertification.js';
+import dataAnalyticsRoutes from './dataAnalytics.js';
+import biccMonetizationRoutes from './bicc-monetization.js';
+import predictionSaasRoutes from './prediction-saas.js';
+import voiceRoutes from './voice.js';
+import dashboardRoutes from './dashboard.js';
+import consultingRoutes from './consulting.js';
+import metricsRoutes from './metrics.js';
+import blockchainRoutes from './blockchain.js';
+import speechRoutes from './speech.js';
+import gifRoutes from './gif_explanations.js';
+
+export function loadRoutes(app: Express) {
+  const apiV1Router = Router();
+
+  // 1. Core & Auth
+  apiV1Router.use('/auth', authRateLimiter, authRoutes);
+  apiV1Router.use('/auth/webauthn', webauthnRoutes);
+  apiV1Router.use('/auth/signup', authRateLimiter, signupRoutes);
+  apiV1Router.use('/kyc', extractJWT(), authenticateUser(), kycRoutes);
+  apiV1Router.use('/organizations', organizationRateLimiter, organizationRoutes);
+  apiV1Router.use('/enterprise-sso', enterpriseSSORoutes);
+  apiV1Router.use('/me', userRateLimiter, meRoutes);
+  apiV1Router.use('/user', userProfileRoutes);
+  apiV1Router.use('/sso', ssoRoutes);
+  apiV1Router.use('/oauth', oauthRoutes);
+  apiV1Router.use('/consent', consentRoutes);
+  apiV1Router.use('/permission-requests', permissionRequestsRoutes);
+  apiV1Router.use('/age-verification', userRateLimiter, ageVerificationRoutes);
+  apiV1Router.use('/minor-protection', userRateLimiter, minorDataProtectionRoutes);
+
+  // 2. Devices & Agent
+  apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);
+  // Device endpoints have rate limiting to prevent abuse
+  // - /register: 20 req/min per user (device registration)
+  // - /heartbeat: 60 req/min per device (heartbeat polling)
+  // - /list: 60 req/min per user (list devices)
+  apiV1Router.use('/devices', userRateLimiter, devicesUnifiedRoutes);
+  apiV1Router.use('/smart-tv', smartTvRoutes);
+  // NOTE: /child-devices is mounted directly on app (line ~212) for legacy agent v0 compatibility
+  // Do NOT mount here to avoid route duplication
+  apiV1Router.use('/device-updates', deviceUpdatesRoutes);
+  apiV1Router.use('/device-rules', deviceRulesRoutes);
+  apiV1Router.use('/schedules', schedulesRoutes);
+  apiV1Router.use('/special-modes', specialModesRoutes);
+  apiV1Router.use('/curfew', curfewRoutes);
+  apiV1Router.use('/agent', agentRoutes);
+  apiV1Router.use('/agent', tamperingRoutes);
+  apiV1Router.use('/agent', agentLearningRoutes);
+
+  // 3. Sidecar & Swarm
+  apiV1Router.use('/relay', relayRoutes);
+  apiV1Router.use('/swarm', swarmRoutes);
+  apiV1Router.use('/drp', drpRoutes);
+
+  // 4. Payments & Monetization
+  apiV1Router.use('/payments', paymentRoutes);
+  apiV1Router.use('/dlocal', dlocalRoutes);
+  apiV1Router.use('/stripe', stripeRoutes);
+  apiV1Router.use('/subscriptions', subscriptionsRoutes);
+  apiV1Router.use('/upsell', upsellRoutes);
+  apiV1Router.use('/admin/subscriptions', adminSubscriptionsRoutes);
+  apiV1Router.use('/admin/retention', adminRetentionRoutes);
+  // Multi-Model Billing Routes
+  apiV1Router.use('/performance-billing', performanceBillingRoutes);
+  apiV1Router.use('/esg-certifications', esgCertificationRoutes);
+  apiV1Router.use('/data-analytics', dataAnalyticsRoutes);
+  apiV1Router.use('/consulting', consultingRoutes);
+
+  // 5. Analytics, Admin & Monitoring
+  apiV1Router.use('/analytics', analyticsRoutes);
+  apiV1Router.use('/dashboard', dashboardRoutes);
+  apiV1Router.use('/dashboard-analytics', dashboardAnalyticsRoutes);
+  apiV1Router.use('/enterprise-metrics', enterpriseMetricsRoutes);
+  apiV1Router.use('/performance', performanceRoutes);
+  apiV1Router.use('/monitoring', monitoringRoutes);
+  apiV1Router.use('/compliance', complianceMetricsRoutes);
+  apiV1Router.use('/notifications', notificationsRoutes);
+  apiV1Router.use('/reports', reportsRoutes);
+  apiV1Router.use('/quality-metrics', qualityMetricsRoutes);
+  apiV1Router.use('/ab-testing', abTestingRoutes);
+  apiV1Router.use('/admin/ab-testing', adminAbTestingRoutes);
+  apiV1Router.use('/analysis', analysisSedRoutes);
+  // Metrics API (race conditions, request metrics)
+  apiV1Router.use('/metrics', metricsRoutes);
+  // Landing Intelligence (Universo 1: Conversión en Tiempo Real)
+  apiV1Router.use('/landing/intelligence', landingIntelligenceRoutes);
+
+  // 6. Environment & ESG
+  apiV1Router.use('/co2', co2Routes);
+  apiV1Router.use('/esg', esgRoutes);
+  apiV1Router.use('/energy', energyDiscoveryRoutes);
+  // Neural Media Studio (Media Generation API)
+  apiV1Router.use('/media', neuralMediaRoutes);
+  // Adaptive Video Generation (Innovation #3)
+  apiV1Router.use('/media/adaptive', adaptiveVideoRoutes);
+  // AI Orchestrator Core (Conversational Chat, Intent Routing & Workflows)
+  apiV1Router.use('/ai', aiOrchestratorRoutes);
+  // Rust Subagents API (for IDE Predictive UX and Learning Loops)
+  apiV1Router.use('/subagents', subagentsRoutes);
+  // Schnorr proof-of-knowledge verifier; it does not authorize dispatch.
+  apiV1Router.use('/zkp', zkpRoutes);
+  // Unverified, in-memory carbon listing demonstration; settlement is disabled.
+  apiV1Router.use('/carbon-marketplace', marketplaceCarbonRoutes);
+  // Ecosystem Fusion (Wellbeing + Energy + Carbon + $BYE)
+  apiV1Router.use('/ecosystem', ecosystemRoutes);
+  // Sustainability Excellence Routes (Advanced ESG, Gamification, Marketplace, Tokenization)
+  apiV1Router.use('/sustainability', extractJWT(), authenticateUser(), sustainabilityRouter);
+  // carbon-log (new unified dashboard endpoint) must be registered before legacy carbonRoutes
+  apiV1Router.use('/carbon', carbonLogRoutes);
+  apiV1Router.use('/carbon', carbonRoutes);
+  // carbon offset marketplace (task 3.7) — POST /api/carbon/offset/purchase
+  apiV1Router.use('/carbon/offset', carbonOffsetRoutes);
+  apiV1Router.use('/carbon-credits', carbonCreditsRoutes);
+  apiV1Router.use('/vc', verifiableCredentialsRoutes);
+  apiV1Router.use('/nft', nftMarketplaceRoutes);
+  apiV1Router.use('/enterprise/nft', enterpriseNFTRouter);
+  apiV1Router.use('/mobile-bridge', mobileBridgeRoutes);
+
+  // Marketplace browse (unified platform dashboard — spec task 3.9)
+  // Requires user auth via extractJWT + authenticateUser (applied inside the router)
+  apiV1Router.use('/marketplace', extractJWT(), authenticateUser(), marketplaceBrowseRouter);
+
+  // 7. Gamification & Simulator
+  apiV1Router.use('/gamification', gamificationEventsRoutes);
+  apiV1Router.use('/simulator/challenges', challengeRoutes);
+  apiV1Router.use('/challenges', dashboardChallengesRoutes);
+  apiV1Router.use('/sponsored-challenges', sponsoredChallengesRoutes);
+  apiV1Router.use('/simulator/habits', habitRoutes);
+  apiV1Router.use('/simulator/rewards', rewardRoutes);
+  apiV1Router.use('/simulator/messages', messageRoutes);
+  apiV1Router.use('/simulator/quests', questRoutes);
+  apiV1Router.use('/simulator/medals', medalRoutes);
+  apiV1Router.use('/simulator', stateRoutes);
+  apiV1Router.use('/leaderboard', leaderboardRoutes);
+
+  // 8. Misc / Integrations
+  // Temporarily disabled auth for testing
+  apiV1Router.use('/generator', /* extractJWT(), authenticateUser(), */ generatorRoutes);
+  apiV1Router.use('/generator', /* extractJWT(), authenticateUser(), */ previewRouter);
+  apiV1Router.use('/generator', /* extractJWT(), authenticateUser(), */ appSecretsRouter);
+  apiV1Router.use('/autonomous', extractJWT(), authenticateUser(), autonomousRouter);
+  apiV1Router.use('/bybotbot', extractJWT(), authenticateUser(), bybotbotRoutes);
+  // Automation Metrics API (2026-10-06)
+  apiV1Router.use('/automation', automationRoutes);
+  // Biological Self-Healing System API (2026-10-13)
+  apiV1Router.use('/biological', biologicalHealingRoutes);
+  // Quantum Swarm Copilot API (2026-10-13)
+  apiV1Router.use('/quantum', quantumSwarmRoutes);
+  // Knowledge Synthesizer (Hybrid RAG + IAEA nuclear knowledge)
+  apiV1Router.use('/knowledge', knowledgeSynthesizerRoutes);
+  apiV1Router.use('/video/image', imageGenerationRoutes); // No auth global: tiene propio verifyAuth con dev bypass
+  // videoRoutes maneja su propio verifyAuth (con dev-bypass en /generate).
+  // NO montar /video/generate separado — causa doble-prefix /video/generate/generate.
+  apiV1Router.use('/video', videoRoutes);
+  apiV1Router.use('/geo-routing', geoRoutingRoutes);
+  apiV1Router.use('/ai-ml', aiMLRoutes);
+  apiV1Router.use('/screen-time', screenTimeRoutes);
+  apiV1Router.use('/settings', settingsRoutes);
+  apiV1Router.use('/schools', schoolsRoutes);
+  apiV1Router.use('/downloads', downloadRoutes);
+  apiV1Router.use('/white-label', whiteLabelRoutes);
+  apiV1Router.use('/public/v1', publicApiRoutes);
+  apiV1Router.use('/validation', validationRoutes);
+  apiV1Router.use('/verification', verificationRoutes);
+  apiV1Router.use('/data', dataOperationsRoutes);
+  apiV1Router.use('/dpa', dpaManagementRoutes);
+  apiV1Router.use('/content', contentRoutes);
+  apiV1Router.use('/community', communityRoutes);
+  apiV1Router.use('/child-profiles', childProfilesRoutes);
+  apiV1Router.use('/family-calendar', familyCalendarRoutes);
+  apiV1Router.use('/family-agreements', familyAgreementsRoutes);
+  apiV1Router.use('/storage', storageRoutes);
+  apiV1Router.use('/metaverse', metaverseRoutes);
+  apiV1Router.use('/webhooks', webhookRoutes);
+  apiV1Router.use('/notifications', notificationRoutes);
+
+  // Prediction Engine - Proxy to rust-prediction-sidecar — PRIMERO (rutas públicas: /landing/*, /health, /recommendations, /metrics)
+  apiV1Router.use('/predictions', predictionRustRoutes);
+  // Prediction Markets & Blockchain Audit & Auto-Learning (tasks 7-9) — requieren auth
+  apiV1Router.use('/predictions', predictionRoutes);
+  // Prediction Learning with Domain Support (2026-10-15) — requieren auth
+  apiV1Router.use('/predictions', predictionLearningRoutes);
+  // Autonomous Sidecar - Proxy to rust-autonomous-sidecar (2026-10-28)
+  apiV1Router.use('/autonomous-rust', autonomousRustRoutes);
+  apiV1Router.use('/audit', auditRoutes);
+  apiV1Router.use('/learning', learningRoutes);
+
+  // ByeBut Chain L1 Native Blockchain & $BYE Token
+  apiV1Router.use('/blockchain', blockchainRoutes);
+
+  // Voice Orchestrator Gateway (Voice UI + Decision Gate + SSE Events)
+  apiV1Router.use('/voice', voiceRoutes);
+  // Speech-to-Text (Whisper local, zero-egress)
+  apiV1Router.use('/speech', speechRoutes);
+  // GIF Generator (GIF explicativos)
+  apiV1Router.use('/gif', gifRoutes);
+
+  // Monetization routes
+  apiV1Router.use('/bicc', biccMonetizationRoutes);
+  apiV1Router.use('/predictions-saas', predictionSaasRoutes);
+  apiV1Router.use('/tokens', tokensRoutes);
+  apiV1Router.use('/layer2', layer2WalletRoutes);
+  apiV1Router.use('/data-consent', dataConsentRoutes);
+  apiV1Router.use('/insurance', insuranceRoutes);
+  apiV1Router.use('/admin/revenue', adminRevenueRoutes);
+
+  // Public API routes (with API key auth)
+  apiV1Router.use('/public', publicApiRoutes);
+  apiV1Router.use('/public/data-packages', b2bMarketplaceRoutes);
+
+  // Landing page public routes (no auth required)
+  apiV1Router.use('/landing', landingRoutes);
+
+  // Internal broadcast endpoint (no /api/v1 prefix — internal only)
+  // POST /broadcast  →  forward WebSocket event to Rust sidecar
+  // Protected by x-internal-broadcast-secret header
+  app.use('/broadcast', broadcastRouter);
+
+  // Legacy device agent API (v0 compatibility)
+  // Mounted at /api/child-devices (without /v1 prefix)
+  // Used by device-agent/main.py (Python agent)
+  // MUST be mounted BEFORE /api/v1 to avoid conflict with /api/v1/child-devices
+  app.use('/api/child-devices', childDevicesRoutes);
+
+  // Direct mount for agent API (chat, audio, monetization)
+  app.use('/api/agent', agentRoutes);
+
+  // Mount API v1
+  app.use('/api/v1', apiV1Router);
+
+  // API v2 routes (beta features - opt-in)
+  const apiV2Router = Router();
+  app.use('/api/v2', apiV2Router);
+
+  // Deprecation Middleware for Legacy Routes
+  app.use('/api', (req, res, next) => {
+    if (!req.path.startsWith('/v1') && !req.path.startsWith('/v2')) {
+      res.setHeader('X-API-Deprecation', 'true');
+      res.setHeader('X-API-Deprecation-Date', '2026-12-31');
+      res.setHeader('X-API-Migrate-To', '/api/v1' + req.path);
+    }
+    next();
+  });
+
+  // Mount Legacy Routes (Alias of v1)
+  app.use('/api', apiV1Router);
+}

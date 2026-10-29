@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Rust: Generate Predictions Panel Integration (Auto)",
+      "trigger": "SessionStart",
+      "action": {
+        "type": "command",
+        "command": "powershell -Command \"Write-Host '[HOOK] Rust Sidecar: Generar 3 archivos para Predictions Panel';\n$task = Get-Content '.harness/trace/PREDICTION_ENGINE_INTEGRATION_TASK.md' -Raw;\nWrite-Host $task | Select-String 'VALIDACIÓN' -A 20;\nWrite-Host '[INSTRUCTION] Lee .harness/trace/PREDICTION_ENGINE_INTEGRATION_TASK.md y ejecuta generación completa';\""
+      },
+      "enabled": false
+    }
+  ]
+}

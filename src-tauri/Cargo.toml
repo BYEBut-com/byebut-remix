@@ -1,0 +1,39 @@
+[package]
+name = "byebut-autonomous-agent"
+version = "0.1.0"
+description = "ByeBut Autonomous Agent Desktop App"
+authors = ["ByeBut"]
+license = "Proprietary"
+repository = ""
+edition = "2021"
+rust-version = "1.70"
+
+[workspace]
+
+[lib]
+name = "app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.4" }
+
+[dependencies]
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+log = "0.4"
+tauri = { version = "2.12.5" }
+tauri-plugin-log = "2"
+
+# Audio capture
+cpal = "0.15"
+rodio = "0.19"
+
+# Screen capture (Windows-specific for now)
+[target.'cfg(windows)'.dependencies]
+windows-capture = "2.0.0-alpha.7"
+
+# Async runtime - unified version with workspace
+tokio = { version = "1.42", features = ["full"] }
+
+# HTTP client for sidecar communication - unified version with workspace
+reqwest = { version = "0.12", features = ["json", "rustls-tls"] }

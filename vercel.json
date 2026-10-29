@@ -1,0 +1,16 @@
+{
+  "installCommand": "cd landing-next && npm ci",
+  "buildCommand": "cd landing-next && npm run build",
+  "outputDirectory": "landing-next/.next",
+  "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": {
+      "main": true
+    }
+  },
+  "github": {
+    "silent": true,
+    "autoJobCancelation": true
+  },
+  "regions": ["iad1"]
+}

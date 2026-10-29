@@ -1,0 +1,52 @@
+{
+  "name": "@byebut/sdk",
+  "version": "1.0.0",
+  "description": "ByeBut White-Label SDK for B2B Partners",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "widget"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "build:widget": "webpack --mode production --config widget/webpack.config.js",
+    "dev": "tsc --watch",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "byebut",
+    "parental-controls",
+    "digital-wellness",
+    "white-label",
+    "b2b"
+  ],
+  "author": "ByeBut",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/byebut/byebut-sdk"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0",
+    "webpack": "^5.88.0",
+    "webpack-cli": "^5.1.0",
+    "ts-loader": "^9.5.0"
+  },
+  "peerDependencies": {
+    "react": ">=16.8.0",
+    "react-dom": ">=16.8.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  }
+}

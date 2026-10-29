@@ -1,0 +1,15 @@
+# Next.js
+.next/
+out/
+node_modules/
+
+# Misc
+.DS_Store
+*.pem
+.env*.local
+
+# Vercel
+.vercel
+
+.vercel
+.env*

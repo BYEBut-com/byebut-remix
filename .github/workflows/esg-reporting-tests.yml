@@ -1,0 +1,153 @@
+name: ESG Reporting Engine Tests & Coverage
+
+on:
+  push:
+    branches: [ main, staging ]
+    paths:
+      - 'rust-sidecar/src/modules/esg_reporting_engine.rs'
+      - 'rust-sidecar/tests/esg_reporting_*.rs'
+      - 'tests/test_esg_reporting_*.py'
+      - '.github/workflows/esg-reporting-tests.yml'
+  pull_request:
+    branches: [ main, staging ]
+    paths:
+      - 'rust-sidecar/src/modules/esg_reporting_engine.rs'
+      - 'rust-sidecar/tests/esg_reporting_*.rs'
+      - 'tests/test_esg_reporting_*.py'
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  test-unit-integration:
+    name: Unit & Integration Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-sidecar
+
+      - name: Run unit tests for ESG module
+        run: |
+          cd rust-sidecar
+          cargo test --lib esg_reporting_engine \
+            --message-format=short \
+            -- --nocapture --test-threads 1
+        timeout-minutes: 10
+
+      - name: Run integration tests
+        run: |
+          cd rust-sidecar
+          cargo test --test esg_reporting_integration_tests \
+            --message-format=short \
+            -- --nocapture
+        timeout-minutes: 10
+
+      - name: Report test results
+        if: always()
+        run: |
+          echo "✓ Unit & Integration tests completed"
+
+  coverage:
+    name: Coverage Report & Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-sidecar
+
+      - name: Install tarpaulin
+        run: cargo install cargo-tarpaulin --locked
+
+      - name: Generate coverage report
+        run: |
+          cd rust-sidecar
+          bash scripts/coverage.sh
+        timeout-minutes: 15
+
+      - name: Validate coverage threshold (≥80%)
+        run: |
+          cd rust-sidecar
+          coverage_pct=$(grep -o 'Coverage: [0-9.]*%' target/coverage/esg/index.html | grep -o '[0-9.]*' | head -1)
+          echo "Coverage: ${coverage_pct}%"
+          if (( $(echo "$coverage_pct < 80" | bc -l) )); then
+            echo "ERROR: Coverage ${coverage_pct}% is below 80% threshold"
+            exit 1
+          fi
+          echo "✓ Coverage ${coverage_pct}% meets threshold"
+
+      - name: Upload coverage report to artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: rust-sidecar/target/coverage/esg/
+
+  e2e-tests:
+    name: End-to-End Tests (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Estos tests requieren que Express + Rust Sidecar estén corriendo
+    # Por ahora, skip en CI/CD; ejecutar manualmente en development
+    if: false  # Disabled for now - requires live servers
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install Python dependencies
+        run: |
+          pip install pytest httpx
+
+      - name: Assume servers are running locally
+        run: |
+          echo "E2E tests require Express (3002) + Rust Sidecar (8080) running"
+          echo "Run manually: pytest tests/test_esg_reporting_e2e.py -v"
+
+      - name: Run E2E tests
+        run: |
+          cd /workspace
+          pytest tests/test_esg_reporting_e2e.py -v --tb=short
+        timeout-minutes: 10
+
+  final-check:
+    name: Final Status Check
+    runs-on: ubuntu-latest
+    needs: [test-unit-integration, coverage]
+    if: always()
+
+    steps:
+      - name: Verify all jobs passed
+        run: |
+          if [[ "${{ needs.test-unit-integration.result }}" != "success" || \
+                "${{ needs.coverage.result }}" != "success" ]]; then
+            echo "❌ A required ESG test or coverage job did not succeed"
+            exit 1
+          else
+            echo "✓ Required ESG unit/integration tests and coverage passed"
+            echo "ℹ E2E tests remain disabled; no ESG performance benchmark is configured"
+          fi

@@ -1,0 +1,6 @@
+{
+  "name": "ByeBut - Bienestar Digital Familiar",
+  "description": "Plataforma de bienestar digital familiar y gamificación positiva diseñada para familias en América Latina.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

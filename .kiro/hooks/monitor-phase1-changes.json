@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Monitor FASE 1 - Image Editor + Multi-Reference",
+      "trigger": "PostFileSave",
+      "description": "Monitorear cambios en image_editor.rs y multi_reference.rs, ejecutar cargo check automáticamente",
+      "matcher": "rust-sidecar/src/modules/media_generation/(image_editor|multi_reference)\\.rs$",
+      "action": {
+        "type": "command",
+        "command": "powershell -NoProfile -Command \"Write-Host '✅ CAMBIO DETECTADO EN FASE 1: ' (Get-Item $env:FILE_PATH).Name; cd rust-sidecar; cargo check --lib 2>&1 | Select-String -Pattern 'error|warning' | Select-Object -First 5\"",
+        "timeout": 30
+      }
+    }
+  ]
+}

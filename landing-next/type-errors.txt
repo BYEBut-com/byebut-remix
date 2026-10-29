@@ -1,0 +1,153 @@
+src/app/casino/page.tsx(7,11): error TS2322: Type '{ segment: Segment; hero: { title: string; subtitle: string; ctaText: string; ctaLink: string; gradient: string; }; problem: { title: string; subtitle: string; points: { title: string; description: string; }[]; }; ... 5 more ...; ctaFinal: { ...; }; }' is not assignable to type 'VerticalLandingProps'.
+  The types of 'pricing.tiers' are incompatible between these types.
+    Type '({ name: string; description: string; price: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; } | { name: string; description: string; price: string; popular: boolean; features: string[]; ctaText: string; ctaLink: string; })[]' is not assignable to type 'PricingTier[]'.
+      Type '{ name: string; description: string; price: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; } | { name: string; description: string; price: string; popular: boolean; features: string[]; ctaText: string; ctaLink: string; }' is not assignable to type 'PricingTier'.
+        Type '{ name: string; description: string; price: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; }' is not assignable to type 'PricingTier'.
+          Types of property 'price' are incompatible.
+            Type 'string' is not assignable to type 'number'.
+src/app/government/page.tsx(7,11): error TS2322: Type '{ segment: Segment; hero: { title: string; subtitle: string; ctaText: string; ctaLink: string; gradient: "from-blue-900 via-slate-900 to-gray-900"; }; problem: { title: string; subtitle: string; points: { ...; }[]; }; ... 5 more ...; ctaFinal: { ...; }; }' is not assignable to type 'VerticalLandingProps'.
+  The types of 'pricing.tiers' are incompatible between these types.
+    Type '({ name: string; description: string; price: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; } | { name: string; description: string; price: string; popular: boolean; features: string[]; ctaText: string; ctaLink: string; })[]' is not assignable to type 'PricingTier[]'.
+      Type '{ name: string; description: string; price: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; } | { name: string; description: string; price: string; popular: boolean; features: string[]; ctaText: string; ctaLink: string; }' is not assignable to type 'PricingTier'.
+        Type '{ name: string; description: string; price: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; }' is not assignable to type 'PricingTier'.
+          Types of property 'price' are incompatible.
+            Type 'string' is not assignable to type 'number'.
+src/app/healthcare/page.tsx(7,11): error TS2322: Type '{ segment: Segment; hero: { title: string; subtitle: string; ctaText: string; ctaLink: string; gradient: string; }; problem: { title: string; subtitle: string; points: { title: string; description: string; }[]; }; ... 5 more ...; ctaFinal: { ...; }; }' is not assignable to type 'VerticalLandingProps'.
+  The types of 'pricing.tiers' are incompatible between these types.
+    Type '({ name: string; description: string; price: string; period: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; } | { name: string; description: string; price: string; ... 4 more ...; ctaLink: string; } | { ...; })[]' is not assignable to type 'PricingTier[]'.
+      Type '{ name: string; description: string; price: string; period: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; } | { name: string; description: string; price: string; ... 4 more ...; ctaLink: string; } | { ...; }' is not assignable to type 'PricingTier'.
+        Type '{ name: string; description: string; price: string; period: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; }' is not assignable to type 'PricingTier'.
+          Types of property 'price' are incompatible.
+            Type 'string' is not assignable to type 'number'.
+src/app/office/page.tsx(7,11): error TS2322: Type '{ segment: Segment; hero: { title: string; subtitle: string; ctaText: string; ctaLink: string; gradient: string; }; problem: { title: string; subtitle: string; points: { title: string; description: string; }[]; }; ... 5 more ...; ctaFinal: { ...; }; }' is not assignable to type 'VerticalLandingProps'.
+  The types of 'pricing.tiers' are incompatible between these types.
+    Type '({ name: string; description: string; price: string; period: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; } | { name: string; description: string; price: string; ... 4 more ...; ctaLink: string; } | { ...; })[]' is not assignable to type 'PricingTier[]'.
+      Type '{ name: string; description: string; price: string; period: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; } | { name: string; description: string; price: string; ... 4 more ...; ctaLink: string; } | { ...; }' is not assignable to type 'PricingTier'.
+        Type '{ name: string; description: string; price: string; period: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; }' is not assignable to type 'PricingTier'.
+          Types of property 'price' are incompatible.
+            Type 'string' is not assignable to type 'number'.
+src/app/onboarding/office/page.tsx(171,113): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+src/app/onboarding/office/page.tsx(171,206): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+src/app/onboarding/office/page.tsx(171,356): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+src/app/onboarding/office/page.tsx(199,101): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ staffProductivity: boolean; burnoutDetection: boolean; energyTracking: boolean; esgReporting: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ staffProductivity: boolean; burnoutDetection: boolean; energyTracking: boolean; esgReporting: boolean; }'.
+src/app/onboarding/office/page.tsx(199,188): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ staffProductivity: boolean; burnoutDetection: boolean; energyTracking: boolean; esgReporting: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ staffProductivity: boolean; burnoutDetection: boolean; energyTracking: boolean; esgReporting: boolean; }'.
+src/app/onboarding/office/page.tsx(199,332): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ staffProductivity: boolean; burnoutDetection: boolean; energyTracking: boolean; esgReporting: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ staffProductivity: boolean; burnoutDetection: boolean; energyTracking: boolean; esgReporting: boolean; }'.
+src/app/onboarding/retail/page.tsx(170,113): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+src/app/onboarding/retail/page.tsx(170,206): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+src/app/onboarding/retail/page.tsx(170,356): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ deviceEnrollment: boolean; meterIntegration: boolean; baselineCalibration: boolean; }'.
+src/app/onboarding/retail/page.tsx(198,101): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ staffProductivity: boolean; energyTracking: boolean; esgReporting: boolean; customerExperience: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ staffProductivity: boolean; energyTracking: boolean; esgReporting: boolean; customerExperience: boolean; }'.
+src/app/onboarding/retail/page.tsx(198,188): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ staffProductivity: boolean; energyTracking: boolean; esgReporting: boolean; customerExperience: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ staffProductivity: boolean; energyTracking: boolean; esgReporting: boolean; customerExperience: boolean; }'.
+src/app/onboarding/retail/page.tsx(198,332): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ staffProductivity: boolean; energyTracking: boolean; esgReporting: boolean; customerExperience: boolean; }'.
+  No index signature with a parameter of type 'string' was found on type '{ staffProductivity: boolean; energyTracking: boolean; esgReporting: boolean; customerExperience: boolean; }'.
+src/app/onboarding/school/page.tsx(121,26): error TS2322: Type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }' is not assignable to type 'SchoolOnboardingData'.
+  Types of property 'features' are incompatible.
+    Type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }' has no properties in common with type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+src/app/onboarding/school/page.tsx(121,48): error TS2322: Type 'Dispatch<SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>>' is not assignable to type '(data: SchoolOnboardingData) => void'.
+  Types of parameters 'value' and 'data' are incompatible.
+    Type 'SchoolOnboardingData' is not assignable to type 'SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>'.
+      Type 'SchoolOnboardingData' is not assignable to type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }'.
+        Types of property 'features' are incompatible.
+          Type '{ esg?: boolean | undefined; energy?: boolean | undefined; } | undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+            Type 'undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+src/app/onboarding/school/page.tsx(124,30): error TS2322: Type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }' is not assignable to type 'SchoolOnboardingData'.
+  Types of property 'features' are incompatible.
+    Type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }' has no properties in common with type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+src/app/onboarding/school/page.tsx(124,52): error TS2322: Type 'Dispatch<SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>>' is not assignable to type '(data: SchoolOnboardingData) => void'.
+  Types of parameters 'value' and 'data' are incompatible.
+    Type 'SchoolOnboardingData' is not assignable to type 'SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>'.
+      Type 'SchoolOnboardingData' is not assignable to type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }'.
+        Types of property 'features' are incompatible.
+          Type '{ esg?: boolean | undefined; energy?: boolean | undefined; } | undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+            Type 'undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+src/app/onboarding/school/page.tsx(127,27): error TS2322: Type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }' is not assignable to type 'SchoolOnboardingData'.
+  Types of property 'features' are incompatible.
+    Type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }' has no properties in common with type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+src/app/onboarding/school/page.tsx(127,49): error TS2322: Type 'Dispatch<SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>>' is not assignable to type '(data: SchoolOnboardingData) => void'.
+  Types of parameters 'value' and 'data' are incompatible.
+    Type 'SchoolOnboardingData' is not assignable to type 'SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>'.
+      Type 'SchoolOnboardingData' is not assignable to type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }'.
+        Types of property 'features' are incompatible.
+          Type '{ esg?: boolean | undefined; energy?: boolean | undefined; } | undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+            Type 'undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+src/app/onboarding/school/page.tsx(130,24): error TS2322: Type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }' is not assignable to type 'SchoolOnboardingData'.
+  Types of property 'features' are incompatible.
+    Type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }' has no properties in common with type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+src/app/onboarding/school/page.tsx(130,46): error TS2322: Type 'Dispatch<SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>>' is not assignable to type '(data: SchoolOnboardingData) => void'.
+  Types of parameters 'value' and 'data' are incompatible.
+    Type 'SchoolOnboardingData' is not assignable to type 'SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>'.
+      Type 'SchoolOnboardingData' is not assignable to type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }'.
+        Types of property 'features' are incompatible.
+          Type '{ esg?: boolean | undefined; energy?: boolean | undefined; } | undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+            Type 'undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+src/app/onboarding/school/page.tsx(133,31): error TS2322: Type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }' is not assignable to type 'SchoolOnboardingData'.
+  Types of property 'features' are incompatible.
+    Type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }' has no properties in common with type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+src/app/onboarding/school/page.tsx(133,53): error TS2322: Type 'Dispatch<SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>>' is not assignable to type '(data: SchoolOnboardingData) => void'.
+  Types of parameters 'value' and 'data' are incompatible.
+    Type 'SchoolOnboardingData' is not assignable to type 'SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>'.
+      Type 'SchoolOnboardingData' is not assignable to type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }'.
+        Types of property 'features' are incompatible.
+          Type '{ esg?: boolean | undefined; energy?: boolean | undefined; } | undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+            Type 'undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+src/app/onboarding/school/page.tsx(136,27): error TS2322: Type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }' is not assignable to type 'SchoolOnboardingData'.
+  Types of property 'features' are incompatible.
+    Type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }' has no properties in common with type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+src/app/onboarding/school/page.tsx(136,49): error TS2322: Type 'Dispatch<SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>>' is not assignable to type '(data: SchoolOnboardingData) => void'.
+  Types of parameters 'value' and 'data' are incompatible.
+    Type 'SchoolOnboardingData' is not assignable to type 'SetStateAction<{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }>'.
+      Type 'SchoolOnboardingData' is not assignable to type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }'.
+        Types of property 'features' are incompatible.
+          Type '{ esg?: boolean | undefined; energy?: boolean | undefined; } | undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+            Type 'undefined' is not assignable to type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }'.
+src/app/onboarding/school/page.tsx(139,27): error TS2322: Type '{ priority: string; institution: { name: string; students: number; grades: string; }; teachers: { adminEmail: string; teacherCount: number; }; rules: { screenTimeClass: number; allowedAppsBreaks: string; contentFilter: string; }; parentPortal: { ...; }; features: { ...; }; }' is not assignable to type 'SchoolOnboardingData'.
+  Types of property 'features' are incompatible.
+    Type '{ energyTracking: boolean; esgReporting: boolean; studentWellbeing: boolean; }' has no properties in common with type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+src/app/onboarding/school/page.tsx(494,95): error TS18048: 'data.features' is possibly 'undefined'.
+src/app/onboarding/school/page.tsx(494,95): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+  No index signature with a parameter of type 'string' was found on type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+src/app/onboarding/school/page.tsx(496,17): error TS18048: 'data.features' is possibly 'undefined'.
+src/app/onboarding/school/page.tsx(496,17): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+  No index signature with a parameter of type 'string' was found on type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+src/app/onboarding/school/page.tsx(500,17): error TS18048: 'data.features' is possibly 'undefined'.
+src/app/onboarding/school/page.tsx(500,17): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+  No index signature with a parameter of type 'string' was found on type '{ esg?: boolean | undefined; energy?: boolean | undefined; }'.
+src/app/page.tsx(28,8): error TS2395: Individual declarations in merged declaration 'dynamic' must be all exported or all local.
+src/app/page.tsx(28,8): error TS2440: Import declaration conflicts with local declaration of 'dynamic'.
+src/app/page.tsx(39,30): error TS2349: This expression is not callable.
+  Type 'String' has no call signatures.
+src/app/page.tsx(39,30): error TS2448: Block-scoped variable 'dynamic' used before its declaration.
+src/app/page.tsx(39,30): error TS2454: Variable 'dynamic' is used before being assigned.
+src/app/page.tsx(142,14): error TS2395: Individual declarations in merged declaration 'dynamic' must be all exported or all local.
+src/app/retail/page.tsx(7,11): error TS2322: Type '{ segment: Segment; hero: { title: string; subtitle: string; ctaText: string; ctaLink: string; gradient: string; }; problem: { title: string; subtitle: string; points: { title: string; description: string; }[]; }; ... 5 more ...; ctaFinal: { ...; }; }' is not assignable to type 'VerticalLandingProps'.
+  The types of 'pricing.tiers' are incompatible between these types.
+    Type '({ name: string; description: string; price: string; period: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; } | { name: string; description: string; price: string; ... 4 more ...; ctaLink: string; } | { ...; })[]' is not assignable to type 'PricingTier[]'.
+      Type '{ name: string; description: string; price: string; period: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; } | { name: string; description: string; price: string; ... 4 more ...; ctaLink: string; } | { ...; }' is not assignable to type 'PricingTier'.
+        Type '{ name: string; description: string; price: string; period: string; features: string[]; ctaText: string; ctaLink: string; popular?: undefined; }' is not assignable to type 'PricingTier'.
+          Types of property 'price' are incompatible.
+            Type 'string' is not assignable to type 'number'.
+src/components/admin/PaymentsModule.tsx(313,61): error TS2322: Type '{ status: "approved" | "rejected" | "pending" | "in_process" | "refunded"; className: string; }' is not assignable to type 'IntrinsicAttributes & StatusIconProps'.
+  Property 'className' does not exist on type 'IntrinsicAttributes & StatusIconProps'.
+src/components/agent/ByeButAgentConsole.tsx(1662,13): error TS2322: Type '(finding: CodeFinding) => Promise<void>' is not assignable to type '(finding: InspectionFinding) => void'.
+  Types of parameters 'finding' and 'finding' are incompatible.
+    Type 'InspectionFinding' is not assignable to type 'CodeFinding'.
+      Types of property 'suggested_fix' are incompatible.
+        Type 'string | null' is not assignable to type 'string'.
+          Type 'null' is not assignable to type 'string'.
+src/components/agent/ByeButAgentConsole.tsx(1663,13): error TS2322: Type '(findings: CodeFinding[]) => Promise<void>' is not assignable to type '(findings: InspectionFinding[]) => void'.
+  Types of parameters 'findings' and 'findings' are incompatible.
+    Type 'InspectionFinding[]' is not assignable to type 'CodeFinding[]'.
+      Type 'InspectionFinding' is not assignable to type 'CodeFinding'.
+        Types of property 'suggested_fix' are incompatible.
+          Type 'string | null' is not assignable to type 'string'.
+            Type 'null' is not assignable to type 'string'.

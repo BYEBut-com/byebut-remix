@@ -1,0 +1,13 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# Run documentation generator before commit
+echo "🔄 Generating documentation from code..."
+npm run generate:docs
+
+# Add generated docs to commit
+git add docs/api/ROUTES.md
+git add docs/api/SERVICES.md
+git add docs/architecture/OVERVIEW.md
+
+echo "✅ Documentation updated and staged"

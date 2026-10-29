@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Session Start Context Injection",
+      "trigger": "SessionStart",
+      "description": "Inyecta HARNESS CONTEXT al inicio de cada sesión: contract activo, últimas decisions, deviations. Sin esto hay amnesia entre chats.",
+      "action": {
+        "type": "command",
+        "command": "python .harness/harness/sensors/session_context.py",
+        "timeout": 10
+      },
+      "enabled": false
+    }
+  ]
+}

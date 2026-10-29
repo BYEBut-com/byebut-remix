@@ -1,0 +1,467 @@
+'use client';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useAuthStore } from '@/contexts/auth-store';
+import { CreditCard, Check, AlertCircle, ArrowRight, FileText, Calendar, X } from 'lucide-react';
+import { Button } from '@/components/ui';
+import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+import InvoiceGenerator from '@/components/payment/InvoiceGenerator';
+
+import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/lib/pricing';
+
+interface SubscriptionStatus {
+  plan: string;
+  deviceCount: number;
+  trialStatus?: {
+    isActive: boolean;
+    daysRemaining?: number;
+  };
+  subscriptionId: string;
+}
+
+export default function BillingContent() {
+  const { isAuthenticated, session } = useAuthStore();
+  const searchParams = useSearchParams();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
+  const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus | null>(null);
+
+  const autoCheckout = searchParams?.get('autoCheckout') === 'true';
+
+  // Fetch subscription status from backend
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchSubscriptionStatus();
+    }
+  }, [isAuthenticated]);
+
+  const fetchSubscriptionStatus = async () => {
+    setSubscriptionLoading(true);
+    try {
+      const apiUrl =
+        process.env.NODE_ENV === 'production'
+          ? `${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1/subscriptions/status`
+          : 'http://localhost:3002/api/v1/subscriptions/status';
+
+      const response = await fetch(apiUrl, {
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setSubscriptionStatus(data);
+      }
+    } catch (error) {
+      console.error('Error fetching subscription status:', error);
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  };
+
+  const handleUpgrade = async (billingCycle: 'annual' | 'monthly' = 'annual') => {
+    setLoading(true);
+    try {
+      // Get authentication token from Supabase session if present (otherwise uses httpOnly cookie)
+      const accessToken = session?.access_token;
+
+      // Call checkout API route
+      const response = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          planId: 'family-premium',
+          billingCycle,
+          currency: 'USD',
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        // Handle error responses
+        if (response.status === 401) {
+          toast({
+            title: 'Sesión expirada',
+            description: 'Por favor ingresá nuevamente',
+            variant: 'destructive',
+          });
+        } else if (response.status >= 500) {
+          toast({
+            title: 'Error de conexión',
+            description: 'Intentá en unos minutos',
+            variant: 'destructive',
+          });
+        } else {
+          toast({
+            title: 'Error al procesar pago',
+            description: data.error || 'Contactá soporte',
+            variant: 'destructive',
+          });
+        }
+        setLoading(false);
+        return;
+      }
+
+      // Redirect to Mercado Pago hosted checkout
+      if (data.checkout_url) {
+        window.location.href = data.checkout_url;
+      } else {
+        throw new Error('No se recibió URL de checkout de Mercado Pago');
+      }
+    } catch (error) {
+      console.error('Checkout error:', error);
+      toast({
+        title: 'Error de conexión',
+        description: 'Verificá tu conexión a internet',
+        variant: 'destructive',
+      });
+      setLoading(false);
+    }
+  };
+
+  const handleChangePlan = async (newBillingCycle: 'annual' | 'monthly') => {
+    if (!subscriptionStatus?.subscriptionId) {
+      toast({
+        title: 'Error',
+        description: 'No se encontró suscripción activa',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const accessToken = session?.access_token;
+
+      const response = await fetch('/api/payments/change-family-plan', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          subscriptionId: subscriptionStatus.subscriptionId,
+          newBillingCycle,
+          enableProrating: true,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        toast({
+          title: 'Error al cambiar plan',
+          description: data.message || 'Contactá soporte',
+          variant: 'destructive',
+        });
+        setLoading(false);
+        return;
+      }
+
+      toast({
+        title: 'Plan actualizado',
+        description: `Tu plan ha sido cambiado a ${newBillingCycle === 'annual' ? 'anual' : 'mensual'}`,
+      });
+
+      // Reload subscription status
+      await fetchSubscriptionStatus();
+    } catch (error) {
+      console.error('Change plan error:', error);
+      toast({
+        title: 'Error de conexión',
+        description: 'Verificá tu conexión a internet',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCancelSubscription = async () => {
+    if (!subscriptionStatus?.subscriptionId) {
+      toast({
+        title: 'Error',
+        description: 'No se encontró suscripción activa',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const confirmed = window.confirm(
+      '¿Estás seguro de que quieres cancelar tu suscripción? Perderás acceso a las funciones Premium al final del ciclo actual.'
+    );
+
+    if (!confirmed) return;
+
+    setLoading(true);
+    try {
+      const accessToken = session?.access_token;
+
+      const response = await fetch('/api/payments/cancel-subscription', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          subscriptionId: subscriptionStatus.subscriptionId,
+          reason: 'Cliente solicitó cancelación',
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        toast({
+          title: 'Error al cancelar suscripción',
+          description: data.message || 'Contactá soporte',
+          variant: 'destructive',
+        });
+        setLoading(false);
+        return;
+      }
+
+      toast({
+        title: 'Suscripción cancelada',
+        description: 'Tu suscripción se cancelará al final del ciclo actual',
+      });
+
+      // Reload subscription status
+      await fetchSubscriptionStatus();
+    } catch (error) {
+      console.error('Cancel subscription error:', error);
+      toast({
+        title: 'Error de conexión',
+        description: 'Verificá tu conexión a internet',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (autoCheckout && isAuthenticated) {
+      handleUpgrade('annual');
+    }
+  }, [autoCheckout, isAuthenticated]);
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
+          <p className="text-slate-600 mb-4">Debes iniciar sesión para acceder a la suscripción</p>
+          <Link href="/auth" className="text-emerald-600 hover:underline">
+            Ir a autenticación
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const plans = [
+    {
+      id: 'free',
+      name: 'Plan Free',
+      price: '$0',
+      period: 'para siempre',
+      features: [
+        `${FREE_LIMITS.maxDevices} dispositivo protegido`,
+        `${FREE_LIMITS.historyDays} días de historial`,
+        `${FREE_LIMITS.maxSchedules} horario o curfew activo`,
+        'Reportes semanales automáticos',
+        'Filtrado básico de contenidos',
+      ],
+      current: subscriptionStatus?.plan === 'free' || !subscriptionStatus,
+      popular: false,
+      cta: 'Plan actual',
+    },
+    {
+      id: 'annual',
+      name: 'Premium Anual',
+      price: `$${FAMILY_PRICING.premium.annualMonthlyEquivUSD}`,
+      period: '/mes',
+      billingDesc: `$${FAMILY_PRICING.premium.annualUSD}/año · Ahorrás ${FAMILY_PRICING.premium.annualSavingsPct}%`,
+      features: [
+        'Dispositivos ilimitados',
+        'Historial de actividad completo',
+        'Reglas y horarios ilimitados',
+        'Reportes diarios detallados',
+        '7 días de prueba gratis con Mercado Pago',
+        'Filtrado inteligente en tiempo real',
+        'Soporte prioritario',
+      ],
+      current: subscriptionStatus?.plan === 'premium-annual',
+      popular: true,
+      badge: 'RECOMENDADO · MEJOR VALOR',
+      cta: 'Probar 7 días gratis con Mercado Pago',
+    },
+    {
+      id: 'monthly',
+      name: 'Premium Mensual',
+      price: `$${FAMILY_PRICING.premium.monthlyUSD}`,
+      period: '/mes',
+      billingDesc: 'Sin compromiso anual, cancelá cuando quieras',
+      features: [
+        'Dispositivos ilimitados',
+        'Historial completo',
+        'Horarios y reglas sin límite',
+        'Reportes diarios automáticos',
+        '7 días de prueba gratis',
+        'Cancelación en 1 clic',
+      ],
+      current: subscriptionStatus?.plan === 'premium-monthly',
+      popular: false,
+      cta: 'Elegir plan mensual',
+    },
+  ];
+
+  const currentPlan = plans.find((p) => p.current);
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-8">
+      <div className="max-w-6xl mx-auto px-4">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-slate-900 mb-2">Suscripción</h1>
+          <p className="text-slate-600">Elige el plan que mejor se adapte a tu familia</p>
+        </div>
+
+        {/* Current Plan Alert */}
+        {!subscriptionLoading && subscriptionStatus && (
+          <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-8 flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-blue-600" />
+            <div>
+              <p className="font-medium text-blue-900">
+                Plan actual: {currentPlan?.name || 'Free'}
+                {subscriptionStatus.trialStatus?.isActive &&
+                  ` · Trial (${subscriptionStatus.trialStatus.daysRemaining} días restantes)`}
+              </p>
+              <p className="text-sm text-blue-700">
+                {subscriptionStatus.deviceCount} dispositivo
+                {subscriptionStatus.deviceCount !== 1 ? 's' : ''} registrado
+                {subscriptionStatus.deviceCount !== 1 ? 's' : ''}
+                {currentPlan?.id === 'free' && ' · Actualiza para desbloquear todas las funciones.'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Plans Grid */}
+        <div className="grid md:grid-cols-3 gap-6 mb-8">
+          {plans.map((plan) => (
+            <div
+              key={plan.name}
+              className={`bg-white rounded-xl shadow-sm p-6 border-2 ${
+                plan.popular ? 'border-blue-500 relative' : 'border-slate-200'
+              }`}
+            >
+              {plan.popular && (
+                <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                  <span className="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full">
+                    MÁS POPULAR
+                  </span>
+                </div>
+              )}
+
+              <h3 className="text-xl font-bold text-slate-900 mb-2">{plan.name}</h3>
+              <div className="mb-6">
+                <span className="text-3xl font-bold text-slate-900">{plan.price}</span>
+                <span className="text-slate-500">{plan.period}</span>
+              </div>
+
+              <ul className="space-y-3 mb-6">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2">
+                    <Check className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                    <span className="text-sm text-slate-600">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {plan.current ? (
+                <Button variant="outline" className="w-full" disabled>
+                  Plan actual
+                </Button>
+              ) : subscriptionStatus?.plan !== 'free' &&
+                (plan.id === 'annual' || plan.id === 'monthly') ? (
+                <Button
+                  className="w-full"
+                  variant="default"
+                  onClick={() => handleChangePlan(plan.id === 'annual' ? 'annual' : 'monthly')}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    'Cambiando plan...'
+                  ) : (
+                    <>
+                      Cambiar a {plan.id === 'annual' ? 'Anual' : 'Mensual'}
+                      <ArrowRight className="w-4 h-4 ml-2" />
+                    </>
+                  )}
+                </Button>
+              ) : (
+                <Button
+                  className="w-full"
+                  variant={plan.popular ? 'glow' : 'default'}
+                  onClick={() => handleUpgrade(plan.id === 'annual' ? 'annual' : 'monthly')}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    'Conectando con Mercado Pago...'
+                  ) : (
+                    <>
+                      {plan.cta}
+                      <ArrowRight className="w-4 h-4 ml-2" />
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Payment Methods */}
+        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+          <h2 className="text-xl font-semibold text-slate-900 mb-4">Métodos de pago</h2>
+          <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center">
+            <CreditCard className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+            <p className="text-slate-600 mb-4">No tienes métodos de pago configurados</p>
+            <Button variant="outline">Agregar tarjeta</Button>
+          </div>
+        </div>
+
+        {/* Cancel Subscription */}
+        {subscriptionStatus?.plan !== 'free' && (
+          <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border border-red-200">
+            <h2 className="text-xl font-semibold text-slate-900 mb-4">Cancelar suscripción</h2>
+            <p className="text-slate-600 mb-4">
+              Tu suscripción se cancelará al final del ciclo actual. Podrás seguir usando las
+              funciones Premium hasta esa fecha.
+            </p>
+            <Button variant="destructive" onClick={handleCancelSubscription} disabled={loading}>
+              {loading ? 'Procesando...' : 'Cancelar suscripción'}
+            </Button>
+          </div>
+        )}
+
+        {/* Billing History */}
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <h2 className="text-xl font-semibold text-slate-900 mb-4">Historial de facturación</h2>
+          <InvoiceGenerator userId={session?.user?.id} />
+        </div>
+      </div>
+    </div>
+  );
+}

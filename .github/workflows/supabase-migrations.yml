@@ -1,0 +1,46 @@
+name: Supabase Migrations
+
+on:
+  push:
+    paths:
+      - 'migrations/**'
+      - 'server/scripts/executeMigrationsDirectly.ts'
+  workflow_dispatch:
+
+env:
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+jobs:
+  run-migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Execute Migrations
+        run: node --import tsx server/scripts/executeMigrationsDirectly.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Verify Migrations
+        run: node --import tsx server/scripts/verifyMigrations.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Notify Success
+        if: success()
+        run: echo "✅ Migrations executed successfully"
+
+      - name: Notify Failure
+        if: failure()
+        run: echo "❌ Migrations failed - check logs"

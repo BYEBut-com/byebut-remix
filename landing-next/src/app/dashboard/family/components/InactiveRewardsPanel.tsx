@@ -1,0 +1,147 @@
+'use client';
+
+import { useInactiveRewards } from '../hooks/useInactiveRewards';
+import { Clock, DollarSign, TrendingUp, RefreshCw } from 'lucide-react';
+
+export function InactiveRewardsPanel() {
+  const { data, loading, error, refetch, period, setPeriod } = useInactiveRewards();
+
+  const formatTime = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    }
+    return `${minutes}m`;
+  };
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6 mb-6">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg font-semibold text-gray-900 flex items-center">
+          <DollarSign className="w-5 h-5 mr-2 text-green-600" />
+          Inactive Rewards
+        </h2>
+        <div className="flex items-center gap-2">
+          <select
+            value={period}
+            onChange={(e) => setPeriod(e.target.value as 'daily' | 'weekly' | 'monthly')}
+            className="text-sm border border-gray-300 rounded-md px-2 py-1"
+          >
+            <option value="daily">Hoy</option>
+            <option value="weekly">Esta semana</option>
+            <option value="monthly">Este mes</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={loading}
+            className="text-gray-500 hover:text-gray-700 disabled:opacity-50"
+            title="Actualizar"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {error ? (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <p className="text-sm text-red-700">Error: {error}</p>
+        </div>
+      ) : loading ? (
+        <div className="text-center py-8">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+          <p className="mt-2 text-sm text-gray-600">Cargando datos de rewards...</p>
+        </div>
+      ) : data ? (
+        <div className="space-y-4">
+          {/* Main Metrics */}
+          <div className="grid md:grid-cols-3 gap-4">
+            <div className="bg-green-50 rounded-lg p-4">
+              <div className="text-sm text-green-700 mb-1 flex items-center">
+                <DollarSign className="w-4 h-4 mr-1" />
+                $BYE Ganados
+              </div>
+              <div className="text-2xl font-bold text-green-900">
+                {data.total_bye_earned.toFixed(6)}
+              </div>
+              <div className="text-xs text-green-600 mt-1">
+                {data.transaction_count} transacciones
+              </div>
+            </div>
+
+            <div className="bg-blue-50 rounded-lg p-4">
+              <div className="text-sm text-blue-700 mb-1 flex items-center">
+                <Clock className="w-4 h-4 mr-1" />
+                Tiempo Inactivo
+              </div>
+              <div className="text-2xl font-bold text-blue-900">
+                {formatTime(data.total_inactive_seconds)}
+              </div>
+              <div className="text-xs text-blue-600 mt-1">
+                {data.total_inactive_hours.toFixed(2)} horas totales
+              </div>
+            </div>
+
+            <div className="bg-yellow-50 rounded-lg p-4">
+              <div className="text-sm text-yellow-700 mb-1 flex items-center">
+                <TrendingUp className="w-4 h-4 mr-1" />
+                Descuento Estimado
+              </div>
+              <div className="text-2xl font-bold text-yellow-900">
+                ${data.estimated_discount_usd.toFixed(2)}
+              </div>
+              <div className="text-xs text-yellow-600 mt-1">
+                Crédito para próxima factura
+              </div>
+            </div>
+          </div>
+
+          {/* Info Message */}
+          <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
+            <p className="text-sm text-indigo-800">
+              <strong>¿Cómo funciona?</strong> Cada 30 segundos de inactividad de pantalla genera
+              0.00001 $BYE. Estos créditos se aplican como descuento en tu próxima factura.
+            </p>
+          </div>
+
+          {/* Recent Transactions */}
+          {data.recent_transactions.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-gray-700 mb-2">Transacciones Recientes</h3>
+              <div className="bg-gray-50 rounded-lg p-3 space-y-2 max-h-48 overflow-y-auto">
+                {data.recent_transactions.map((tx) => (
+                  <div
+                    key={tx.id}
+                    className="flex items-center justify-between text-sm bg-white p-2 rounded border border-gray-200"
+                  >
+                    <div className="text-gray-600">
+                      {new Date(tx.created_at).toLocaleString('es-ES', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </div>
+                    <div className="font-medium text-green-700">
+                      +{tx.amount_bye.toFixed(6)} $BYE
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {data.transaction_count === 0 && (
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-center">
+              <p className="text-sm text-gray-600">
+                Aún no hay rewards registrados en este período. ¡Deja el dispositivo descansando para
+                empezar a ganar!
+              </p>
+            </div>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}

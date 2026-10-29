@@ -1,0 +1,597 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Check, ChevronRight, ChevronLeft } from 'lucide-react';
+
+type Step = 'welcome' | 'devices' | 'rules' | 'features' | 'complete';
+
+export default function FamilyOnboardingWizard() {
+  const router = useRouter();
+  const [currentStep, setCurrentStep] = useState<Step>('welcome');
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [onboardingData, setOnboardingData] = useState({
+    priority: 'screen-time',
+    devices: [] as string[],
+    rules: {
+      curfewTime: '21:00',
+      screenTimeLimit: 2,
+      contentFilter: 'basic',
+    },
+    features: {
+      energyTracking: true,
+      carbonFootprint: true,
+      weeklyReports: true,
+    },
+  });
+
+  const steps: Step[] = ['welcome', 'devices', 'rules', 'features', 'complete'];
+  const currentStepIndex = steps.indexOf(currentStep);
+
+  const validateStep = (step: Step): boolean => {
+    setError(null);
+
+    switch (step) {
+      case 'welcome':
+        if (!onboardingData.priority) {
+          setError('Por favor selecciona una prioridad principal');
+          return false;
+        }
+        return true;
+      case 'devices':
+        if (onboardingData.devices.length === 0) {
+          setError('Por favor agrega al menos un dispositivo');
+          return false;
+        }
+        return true;
+      case 'rules':
+        if (!onboardingData.rules.curfewTime) {
+          setError('Por favor configura el horario de curfew');
+          return false;
+        }
+        if (onboardingData.rules.screenTimeLimit < 1 || onboardingData.rules.screenTimeLimit > 12) {
+          setError('El límite de tiempo debe estar entre 1 y 12 horas');
+          return false;
+        }
+        return true;
+      case 'features':
+        return true;
+      default:
+        return true;
+    }
+  };
+
+  const handleNext = () => {
+    if (!validateStep(currentStep)) return;
+
+    if (currentStepIndex < steps.length - 1) {
+      setCurrentStep(steps[currentStepIndex + 1]);
+    }
+  };
+
+  const handleBack = () => {
+    setError(null);
+    if (currentStepIndex > 0) {
+      setCurrentStep(steps[currentStepIndex - 1]);
+    }
+  };
+
+  const handleComplete = async () => {
+    setError(null);
+    setIsLoading(true);
+
+    try {
+      // Save onboarding data and trigger trial activation
+      await new Promise((resolve) => setTimeout(resolve, 1000)); // API call
+      router.push('/dashboard/family');
+    } catch (err) {
+      setError('Hubo un error al guardar la configuración. Por favor intenta nuevamente.');
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-12 px-4">
+      <div className="max-w-4xl mx-auto">
+        {/* Progress Steps */}
+        <div className="mb-8">
+          <div
+            className="flex items-center justify-between"
+            role="navigation"
+            aria-label="Progreso del onboarding"
+          >
+            {steps.map((step, index) => (
+              <div key={step} className="flex items-center">
+                <div
+                  className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                    index <= currentStepIndex
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-gray-200 text-gray-600'
+                  }`}
+                  aria-current={index === currentStepIndex ? 'step' : undefined}
+                >
+                  {index < currentStepIndex ? (
+                    <Check className="w-5 h-5" aria-hidden="true" />
+                  ) : (
+                    <span className="text-sm font-semibold">{index + 1}</span>
+                  )}
+                </div>
+                {index < steps.length - 1 && (
+                  <div
+                    className={`w-16 h-1 mx-2 ${
+                      index < currentStepIndex ? 'bg-indigo-600' : 'bg-gray-200'
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Error Banner */}
+        {error && (
+          <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4" role="alert">
+            <div className="flex items-start">
+              <svg
+                className="w-6 h-6 text-red-600 mr-3 mt-0.5 flex-shrink-0"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              <div className="text-sm text-red-800">
+                <span className="font-semibold">Error:</span> {error}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Step Content */}
+        <div className="bg-white rounded-2xl shadow-lg p-8">
+          {currentStep === 'welcome' && (
+            <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
+          )}
+          {currentStep === 'devices' && (
+            <DevicesStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'rules' && (
+            <RulesStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'features' && (
+            <FeaturesStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'complete' && (
+            <CompleteStep data={onboardingData} onComplete={handleComplete} isLoading={isLoading} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNext: () => void }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Protege a tu familia digitalmente</h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Configura ByeBut para controlar el tiempo de pantalla, filtrar contenido y ahorrar energía.
+      </p>
+
+      <div className="mb-8">
+        <label className="block text-sm font-medium text-gray-700 mb-4">
+          ¿Cuál es tu prioridad principal?
+        </label>
+        <div className="grid grid-cols-2 gap-4">
+          {[
+            { value: 'screen-time', label: 'Tiempo de pantalla', desc: 'Controlar horas de uso' },
+            { value: 'content', label: 'Contenido', desc: 'Filtrar apps y sitios' },
+            { value: 'schedule', label: 'Horarios', desc: 'Curfew inteligente' },
+            { value: 'energy', label: 'Ahorro energético', desc: '30-40% reduction' },
+          ].map((option) => (
+            <button
+              key={option.value}
+              onClick={() => setData({ ...data, priority: option.value })}
+              className={`p-4 rounded-lg border-2 text-left transition-colors ${
+                data.priority === option.value
+                  ? 'border-indigo-600 bg-indigo-50'
+                  : 'border-gray-200 hover:border-gray-300'
+              }`}
+            >
+              <div className="font-semibold text-gray-900">{option.label}</div>
+              <div className="text-sm text-gray-600">{option.desc}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <button
+        onClick={onNext}
+        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+      >
+        Continuar
+      </button>
+    </div>
+  );
+}
+
+function DevicesStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const [newDevice, setNewDevice] = useState('');
+
+  const addDevice = () => {
+    if (newDevice.trim()) {
+      setData({ ...data, devices: [...data.devices, newDevice.trim()] });
+      setNewDevice('');
+    }
+  };
+
+  const removeDevice = (index: number) => {
+    setData({ ...data, devices: data.devices.filter((_: string, i: number) => i !== index) });
+  };
+
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Registra tus dispositivos</h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Agrega las TVs, laptops y phones que quieres controlar.
+      </p>
+
+      <div className="mb-6">
+        <div className="flex gap-2 mb-4">
+          <input
+            type="text"
+            value={newDevice}
+            onChange={(e) => setNewDevice(e.target.value)}
+            placeholder="Ej: TV Sala, Laptop Juan, Phone Sofia"
+            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          />
+          <button
+            onClick={addDevice}
+            className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"
+          >
+            Agregar
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {data.devices.map((device: string, index: number) => (
+            <div
+              key={index}
+              className="flex items-center justify-between bg-gray-50 p-3 rounded-lg"
+            >
+              <span className="text-gray-900">{device}</span>
+              <button
+                onClick={() => removeDevice(index)}
+                className="text-red-600 hover:text-red-700"
+              >
+                Eliminar
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex gap-4">
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+        >
+          Continuar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RulesStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura las reglas</h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Define horarios, límites de tiempo y filtrado de contenido.
+      </p>
+
+      <div className="space-y-6">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Curfew (hora de apagado)
+          </label>
+          <input
+            type="time"
+            value={data.rules.curfewTime}
+            onChange={(e) =>
+              setData({ ...data, rules: { ...data.rules, curfewTime: e.target.value } })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Límite de tiempo de pantalla (horas/día)
+          </label>
+          <input
+            type="number"
+            value={data.rules.screenTimeLimit}
+            onChange={(e) =>
+              setData({
+                ...data,
+                rules: { ...data.rules, screenTimeLimit: parseInt(e.target.value) },
+              })
+            }
+            min="1"
+            max="12"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Nivel de filtrado de contenido
+          </label>
+          <select
+            value={data.rules.contentFilter}
+            onChange={(e) =>
+              setData({ ...data, rules: { ...data.rules, contentFilter: e.target.value } })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          >
+            <option value="basic">Básico (bloqueo por categoría)</option>
+            <option value="advanced">Avanzado (bloqueo por sitio/app específico)</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+        >
+          Continuar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function FeaturesStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita features adicionales</h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Activa tracking de energía, huella de carbono y reportes.
+      </p>
+
+      <div className="space-y-4">
+        {[
+          { key: 'energyTracking', label: 'Energy Tracking', desc: 'Ahorra 30-40% en energía' },
+          {
+            key: 'carbonFootprint',
+            label: 'Carbon Footprint',
+            desc: 'Certificado de carbon neutrality',
+          },
+          {
+            key: 'weeklyReports',
+            label: 'Weekly Reports',
+            desc: 'Reportes semanales de wellbeing',
+          },
+        ].map((feature) => (
+          <div
+            key={feature.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
+            <div>
+              <div className="font-semibold text-gray-900">{feature.label}</div>
+              <div className="text-sm text-gray-600">{feature.desc}</div>
+            </div>
+            <button
+              onClick={() =>
+                setData({
+                  ...data,
+                  features: { ...data.features, [feature.key]: !data.features[feature.key] },
+                })
+              }
+              className={`w-12 h-6 rounded-full transition-colors ${
+                data.features[feature.key] ? 'bg-indigo-600' : 'bg-gray-300'
+              }`}
+            >
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                  data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+        >
+          Continuar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CompleteStep({
+  data,
+  onComplete,
+  isLoading,
+}: {
+  data: any;
+  onComplete: () => void;
+  isLoading: boolean;
+}) {
+  return (
+    <div>
+      <div className="text-center mb-8">
+        <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Check className="w-10 h-10 text-green-600" />
+        </div>
+        <h1 className="text-3xl font-bold text-gray-900 mb-4">¡Configuración Completada!</h1>
+        <p className="text-lg text-gray-600">
+          Tu familia está protegida. Ya puedes comenzar a usar ByeBut.
+        </p>
+      </div>
+
+      <div className="bg-gray-50 rounded-lg p-6 mb-8">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Resumen de Configuración</h2>
+        <div className="space-y-2 text-sm">
+          <div className="flex justify-between">
+            <span className="text-gray-600">Prioridad:</span>
+            <span className="text-gray-900 font-medium">{data.priority}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Dispositivos:</span>
+            <span className="text-gray-900 font-medium">{data.devices.length}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Curfew:</span>
+            <span className="text-gray-900 font-medium">{data.rules.curfewTime}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Límite de tiempo:</span>
+            <span className="text-gray-900 font-medium">{data.rules.screenTimeLimit}h/día</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Filtrado:</span>
+            <span className="text-gray-900 font-medium">{data.rules.contentFilter}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-8">
+        <div className="flex items-start">
+          <svg
+            className="w-6 h-6 text-green-600 mr-3 mt-0.5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+          <div className="text-sm text-green-800">
+            <strong>Trial activado:</strong> Tienes 7 días gratis de ByeBut Premium. Después de 7
+            días, tu suscripción se convertirá automáticamente a Basic ($6.99/mes).
+          </div>
+        </div>
+      </div>
+
+      <button
+        onClick={onComplete}
+        disabled={isLoading}
+        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        aria-busy={isLoading}
+      >
+        {isLoading ? (
+          <>
+            <svg
+              className="animate-spin h-5 w-5 text-white"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+              ></circle>
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              ></path>
+            </svg>
+            Guardando configuración...
+          </>
+        ) : (
+          'Ir al Dashboard Familiar'
+        )}
+      </button>
+    </div>
+  );
+}

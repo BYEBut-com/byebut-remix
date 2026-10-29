@@ -1,0 +1,663 @@
+{
+  "pbtResults": {
+    "4.2 Property test P25: MRR es suma exacta de suscripciones activas": {
+      "status": "passed",
+      "lastRunTimestamp": 1788364728790
+    },
+    "4.3 Property test P26: alerta MRR se dispara solo cuando caída > 10%": {
+      "status": "passed",
+      "lastRunTimestamp": 1788364731809
+    },
+    "12.2 Property test P6: reward $BYE positivo para toda acción elegible": {
+      "status": "passed",
+      "lastRunTimestamp": 1788365077936
+    }
+  },
+  "executionHistory": {
+    "1.1 Migración `subscription_events` con RLS por `user_id`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349984953
+      },
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349995474
+      }
+    ],
+    "1.2 Migración `revenue_events` con índices y sin RLS de usuario (solo admin)": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985032
+      },
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349996090
+      }
+    ],
+    "2.1 Implementar funciones puras de prorrateo y verificación de límite de dispositivos": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985086
+      },
+      {
+        "executionId": "e5f35baa-067c-4ff6-a551-80f1f2c4f388",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788363728752
+      },
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788363736997
+      },
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788368327551
+      }
+    ],
+    "2.4 Implementar `recordSubscriptionEvent` y lógica de upsell trigger": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985185
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788369469074
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370384595
+      }
+    ],
+    "3.1 Implementar router Express para endpoints de suscripción": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985263
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391066
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370465061
+      }
+    ],
+    "3.2 Implementar `POST /api/v1/subscriptions/change-seats` para planes enterprise/school": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985319
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391153
+      }
+    ],
+    "4.1 Implementar funciones puras de MRR y alerta de caída": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985389
+      },
+      {
+        "executionId": "e5f35baa-067c-4ff6-a551-80f1f2c4f388",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788363729222
+      },
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788363737621
+      }
+    ],
+    "4.5 Implementar endpoint `GET /api/v1/admin/revenue/metrics`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985486
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391285
+      }
+    ],
+    "5. Checkpoint Fase 1 — Suscripciones e ingresos base": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985551
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391362
+      }
+    ],
+    "6.1 Implementar lógica de SSO y validación de plan para enterprise/school": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985617
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391435
+      }
+    ],
+    "7.1 Middleware `requireApiKey` que valida header `X-API-Key`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985687
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391507
+      }
+    ],
+    "8.1 Implementar `createApiKeyRateLimiter(redisClient?)` con ventana de 3600s y límite de 1000 req": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985771
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391634
+      }
+    ],
+    "9.1 Implementar router `server/routes/publicApi.ts` con aislamiento por organización": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985854
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391703
+      }
+    ],
+    "10. Checkpoint Fase 2 — API pública y white-label enterprise": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985934
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391775
+      }
+    ],
+    "11.1 Migración `bye_token_transactions` con RLS por `user_id`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349985987
+      },
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349996664
+      }
+    ],
+    "11.2 Migración `staking_positions` con constraint de período mínimo": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986049
+      },
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349996966
+      },
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788350114902
+      }
+    ],
+    "12.1 Implementar funciones puras de reward y staking": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986129
+      },
+      {
+        "executionId": "e5f35baa-067c-4ff6-a551-80f1f2c4f388",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788363729618
+      },
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788363737934
+      },
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788368326716
+      }
+    ],
+    "12.4 Implementar `recordBYETransaction` con validación Zod": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986202
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391849
+      }
+    ],
+    "13.1 Implementar endpoints de balance y staking": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986264
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391918
+      }
+    ],
+    "14. Checkpoint Fase 3 — Token $BYE y staking": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986320
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370391992
+      }
+    ],
+    "15.1 Migración `data_consent_records` con UNIQUE en user_id y RLS": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986384
+      },
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349997200
+      }
+    ],
+    "15.2 Migraciones `data_contracts` y `data_access_audit` con RLS por org": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986447
+      },
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788350118602
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788369115877
+      }
+    ],
+    "16.1 Implementar `recordDataConsent`, `revokeDataConsent`, e `isDeviceEligibleForDataOptIn`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986502
+      },
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788363738800
+      }
+    ],
+    "16.4 Implementar `calculateDataRewardDistribution` y `assertAnonymized`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986568
+      },
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788363739142
+      },
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788368328444
+      }
+    ],
+    "17.1 Implementar `validateB2BAccess`, `recordDataAccess`, y `calculatePackagePrice`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986683
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788369469250
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370384897
+      }
+    ],
+    "18.1 Implementar endpoints de opt-in/opt-out de datos": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986736
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392070
+      }
+    ],
+    "18.2 Implementar endpoint B2B de acceso a Data Package": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986796
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392127
+      }
+    ],
+    "19. Checkpoint Fase 4 — Data economy y marketplace B2B": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986903
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392195
+      }
+    ],
+    "20.1 Migración `nft_achievements` con RLS por `user_id`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349986955
+      },
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788350119006
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788369116237
+      }
+    ],
+    "20.2 Migración `carbon_savings_log` y `carbon_emission_factors`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987018
+      },
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788350119404
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788369116623
+      }
+    ],
+    "21.1 Implementar `generateVerificationHash`, `recordVerifiedCarbonSavings`, y `getCarbonNFTEligibility`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987071
+      },
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788368053198
+      },
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788368328939
+      }
+    ],
+    "21.3 Implementar endpoint de reporte de carbono y retiro de Carbon NFT": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987129
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392260
+      }
+    ],
+    "22.1 Extender `POST /api/v1/nft/mint` para validar límite free (3 NFTs) y modo off-chain": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987188
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392401
+      }
+    ],
+    "22.2 Implementar `GET /api/v1/nft/my-achievements`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987281
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392475
+      }
+    ],
+    "23. Checkpoint Fase 5 — NFT y carbon": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987352
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392541
+      }
+    ],
+    "24.1 Migración con constraint `SUM(weights) ≈ 1.0`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987405
+      },
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788350119804
+      }
+    ],
+    "25.1 Implementar `calculateWellnessScore` y `validateInsuranceAccess`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987472
+      },
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788368053767
+      }
+    ],
+    "25.3 Implementar endpoint `POST /api/v1/insurance/wellness-score`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987571
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392618
+      }
+    ],
+    "26.1 Implementar función `runMonthlyBYELiquidation` en `revenueService.ts`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987622
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392687
+      }
+    ],
+    "26.2 Implementar `GET /api/v1/admin/revenue/liquidation-report?month=YYYY-MM`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987684
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392762
+      }
+    ],
+    "27. Checkpoint Fase 6 — Seguros y liquidación": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987741
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392827
+      }
+    ],
+    "28.1 Agregar variables de blockchain, revenue y insurance a `.env.example`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987839
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788369377017
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788369464954
+      }
+    ],
+    "29.1 Montar todos los nuevos routers bajo `/api/v1/`": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987925
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392894
+      }
+    ],
+    "30. Checkpoint final — integración y typecheck": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788349987987
+      },
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370392979
+      }
+    ],
+    "11. Crear migraciones SQL para tablas de token y staking": [
+      {
+        "executionId": "f933f357-af15-423a-af90-f1e8ec040ea5",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788350115015
+      }
+    ],
+    "16. Implementar `server/services/dataEconomyService.ts`": [
+      {
+        "executionId": "c8b9723f-9eee-4df1-9cb8-4c98b6521939",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788368328555
+      }
+    ],
+    "28. Actualizar `.env.example` con todas las variables nuevas de monetización": [
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788369465033
+      }
+    ],
+    "2. Implementar `server/services/subscriptionService.ts`": [
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370384718
+      }
+    ],
+    "17. Implementar `server/services/b2bDataMarketplaceService.ts`": [
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370385006
+      }
+    ],
+    "3. Crear `server/routes/subscriptions.ts` y montar en `server/index.ts`": [
+      {
+        "executionId": "9089a2e7-f9d5-43f2-87f7-e5e7990d0b51",
+        "chatSessionId": "sess_a9a5a97a-22ba-4c8c-8727-5684d9898aee",
+        "timestamp": 1788370461641
+      }
+    ]
+  }
+}

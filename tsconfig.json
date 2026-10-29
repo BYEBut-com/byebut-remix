@@ -1,0 +1,54 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "ignoreDeprecations": "5.0",
+    "paths": {
+      "@/*": ["./landing-next/src/*"],
+      "@server/*": ["./server/*"],
+      "@sdk/*": ["./sdk/*"],
+      "@landing/*": ["./landing-next/*"],
+      "@device/*": ["./device-agent/*"],
+      "@rust/*": ["./rust-sidecar/*"],
+      "@byebut/pricing": ["./packages/pricing/src/index.ts"]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": [
+    "server/**/*.d.ts",
+    "server/**/*.ts",
+    "sdk/**/*.d.ts",
+    "sdk/**/*.ts",
+    "api/**/*.d.ts",
+    "api/**/*.ts",
+    "tests/**/*.d.ts",
+    "tests/**/*.ts"
+  ],
+  "exclude": [
+    "landing-next",
+    "device-agent",
+    "rust-sidecar",
+    "node_modules",
+    "dist",
+    "build",
+    ".next",
+    "docs/archive/**",
+    "playwright-report",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/__tests__/**"
+  ]
+}

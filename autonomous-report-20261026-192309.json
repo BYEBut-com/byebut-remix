@@ -1,0 +1,1787 @@
+﻿{
+  "pipeline_id": "5dcebf15-0979-435c-aebe-979cbe6d067c",
+  "pipeline_name": "code_quality_loop",
+  "results": [
+    {
+      "task_id": "debt_scan_5c92a799-3bf3-4d5a-a930-fe096087ea3e",
+      "agent_name": "DebtTrackerAgent",
+      "success": true,
+      "result": {
+        "diana_report": {
+          "auto_patches": [
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-c691ddc7bae34a5c",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/modules/nexus_integration.rs",
+              "line_number": 21,
+              "original_content": "        let engine = self.engine.lock().unwrap();",
+              "patch_id": "patch-debt-c691ddc7bae34a5c",
+              "patched_content": "        let engine = self.engine.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:eef1e0560b5c934795e066d8ab7b7436854ae688fd674cc932e7d523e1555c21",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/modules/nexus_integration.rs\n+++ b/rust-autonomous-sidecar/src/modules/nexus_integration.rs\n@@ -21,1 +21,1 @@\n-         let engine = self.engine.lock().unwrap();\n+         let engine = self.engine.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-8ecbc48d9786a929",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/modules/nexus_integration.rs",
+              "line_number": 26,
+              "original_content": "        let mut engine = self.engine.lock().unwrap();",
+              "patch_id": "patch-debt-8ecbc48d9786a929",
+              "patched_content": "        let mut engine = self.engine.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:03f61fe173f303f82fb745fa4893c227020921d44cb76f8f5fda70542806063e",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/modules/nexus_integration.rs\n+++ b/rust-autonomous-sidecar/src/modules/nexus_integration.rs\n@@ -26,1 +26,1 @@\n-         let mut engine = self.engine.lock().unwrap();\n+         let mut engine = self.engine.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-53adbd498a90c44d",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/modules/spark_integration.rs",
+              "line_number": 27,
+              "original_content": "        let engine = self.engine.lock().unwrap();",
+              "patch_id": "patch-debt-53adbd498a90c44d",
+              "patched_content": "        let engine = self.engine.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:eef1e0560b5c934795e066d8ab7b7436854ae688fd674cc932e7d523e1555c21",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/modules/spark_integration.rs\n+++ b/rust-autonomous-sidecar/src/modules/spark_integration.rs\n@@ -27,1 +27,1 @@\n-         let engine = self.engine.lock().unwrap();\n+         let engine = self.engine.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-cf438f0e1b144f62",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/modules/spark_integration.rs",
+              "line_number": 32,
+              "original_content": "        let engine = self.engine.lock().unwrap();",
+              "patch_id": "patch-debt-cf438f0e1b144f62",
+              "patched_content": "        let engine = self.engine.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:eef1e0560b5c934795e066d8ab7b7436854ae688fd674cc932e7d523e1555c21",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/modules/spark_integration.rs\n+++ b/rust-autonomous-sidecar/src/modules/spark_integration.rs\n@@ -32,1 +32,1 @@\n-         let engine = self.engine.lock().unwrap();\n+         let engine = self.engine.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-b3623e02b5e6f8de",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/modules/spark_integration.rs",
+              "line_number": 37,
+              "original_content": "        let engine = self.engine.lock().unwrap();",
+              "patch_id": "patch-debt-b3623e02b5e6f8de",
+              "patched_content": "        let engine = self.engine.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:eef1e0560b5c934795e066d8ab7b7436854ae688fd674cc932e7d523e1555c21",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/modules/spark_integration.rs\n+++ b/rust-autonomous-sidecar/src/modules/spark_integration.rs\n@@ -37,1 +37,1 @@\n-         let engine = self.engine.lock().unwrap();\n+         let engine = self.engine.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-e931833d044de131",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/agent_registry.rs",
+              "line_number": 364,
+              "original_content": "        assert_eq!(code_gen.unwrap().category, AgentCategory::Generator);",
+              "patch_id": "patch-debt-e931833d044de131",
+              "patched_content": "        assert_eq!(code_gen.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").category, AgentCategory::Generator);",
+              "rollback_hash": "sha256:a1984cdb9f711ac4bb3e8395298fa80fdb5db2de74905693761cf99c21f36639",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/agent_registry.rs\n+++ b/rust-autonomous-sidecar/src/subagents/agent_registry.rs\n@@ -364,1 +364,1 @@\n-         assert_eq!(code_gen.unwrap().category, AgentCategory::Generator);\n+         assert_eq!(code_gen.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").category, AgentCategory::Generator);"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-6fbe9254473ecd67",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/agent_registry.rs",
+              "line_number": 368,
+              "original_content": "        assert_eq!(security_pred.unwrap().category, AgentCategory::Prediction);",
+              "patch_id": "patch-debt-6fbe9254473ecd67",
+              "patched_content": "        assert_eq!(security_pred.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").category, AgentCategory::Prediction);",
+              "rollback_hash": "sha256:f78255a56b92df421df4b8a1e2e6ec93a383663100312641ec85b9fccc6166f1",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/agent_registry.rs\n+++ b/rust-autonomous-sidecar/src/subagents/agent_registry.rs\n@@ -368,1 +368,1 @@\n-         assert_eq!(security_pred.unwrap().category, AgentCategory::Prediction);\n+         assert_eq!(security_pred.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").category, AgentCategory::Prediction);"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-0aaad05374d8dea0",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/autodiscovery.rs",
+              "line_number": 322,
+              "original_content": "    let todo_pattern = Regex::new(r\"TODO|FIXME|HACK|XXX\").unwrap();",
+              "patch_id": "patch-debt-0aaad05374d8dea0",
+              "patched_content": "    let todo_pattern = Regex::new(r\"TODO|FIXME|HACK|XXX\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:045134d27b54eb0256d872e150fee374773014ef16e3160cb44e050ba082a360",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/autodiscovery.rs\n+++ b/rust-autonomous-sidecar/src/subagents/autodiscovery.rs\n@@ -322,1 +322,1 @@\n-     let todo_pattern = Regex::new(r\"TODO|FIXME|HACK|XXX\").unwrap();\n+     let todo_pattern = Regex::new(r\"TODO|FIXME|HACK|XXX\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-6f6bb82765b4466e",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/autodiscovery.rs",
+              "line_number": 355,
+              "original_content": "    let line_count_regex = Regex::new(r\"\\n\").unwrap();",
+              "patch_id": "patch-debt-6f6bb82765b4466e",
+              "patched_content": "    let line_count_regex = Regex::new(r\"\\n\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:904fd3697b33049f76e48be649ecb118cb6a3e0fd8a8d144b6fd325b42a858b2",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/autodiscovery.rs\n+++ b/rust-autonomous-sidecar/src/subagents/autodiscovery.rs\n@@ -355,1 +355,1 @@\n-     let line_count_regex = Regex::new(r\"\\n\").unwrap();\n+     let line_count_regex = Regex::new(r\"\\n\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-cfbcf3928df5b562",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs",
+              "line_number": 174,
+              "original_content": "            .unwrap()",
+              "patch_id": "patch-debt-cfbcf3928df5b562",
+              "patched_content": "            .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")",
+              "rollback_hash": "sha256:7ddacb1be99980eaa484dcc4637c0b4a1fa592fee8f94011c8cc118e933dfdae",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs\n@@ -174,1 +174,1 @@\n-             .unwrap()\n+             .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-e644f5488f91a549",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs",
+              "line_number": 182,
+              "original_content": "        fs::create_dir_all(\u0026nested).unwrap();",
+              "patch_id": "patch-debt-e644f5488f91a549",
+              "patched_content": "        fs::create_dir_all(\u0026nested).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:c4101dde13a93888d743dd13889c56ed765cdbda96ebda4b8bda0567435d460d",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs\n@@ -182,1 +182,1 @@\n-         fs::create_dir_all(\u0026nested).unwrap();\n+         fs::create_dir_all(\u0026nested).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-eb72b6d768ad72aa",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs",
+              "line_number": 183,
+              "original_content": "        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();",
+              "patch_id": "patch-debt-eb72b6d768ad72aa",
+              "patched_content": "        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:93645fc91c46e22dc142e431a3cd247e87a30409a6e6137c90a5e146daf4942a",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs\n@@ -183,1 +183,1 @@\n-         fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();\n+         fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-dc0b575f689c6e1e",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs",
+              "line_number": 198,
+              "original_content": "        fs::remove_dir_all(root).unwrap();",
+              "patch_id": "patch-debt-dc0b575f689c6e1e",
+              "patched_content": "        fs::remove_dir_all(root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:f24f7310409749fce6d78246462a06ac4b9fcfd9975003946061f9ca77117bf9",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs\n@@ -198,1 +198,1 @@\n-         fs::remove_dir_all(root).unwrap();\n+         fs::remove_dir_all(root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-8e4c803023c140a2",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/compiler_fix_agent.rs",
+              "line_number": 242,
+              "original_content": "        assert_eq!(parsed.unwrap().error_type, RustErrorType::UseAfterMove);",
+              "patch_id": "patch-debt-8e4c803023c140a2",
+              "patched_content": "        assert_eq!(parsed.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").error_type, RustErrorType::UseAfterMove);",
+              "rollback_hash": "sha256:228dd67ca43948b7ab4caffb0acde32b42c32607e637b50390ef62308bea4f92",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/compiler_fix_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/compiler_fix_agent.rs\n@@ -242,1 +242,1 @@\n-         assert_eq!(parsed.unwrap().error_type, RustErrorType::UseAfterMove);\n+         assert_eq!(parsed.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").error_type, RustErrorType::UseAfterMove);"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-bce68e08212de750",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/concurrency.rs",
+              "line_number": 29,
+              "original_content": "        self.semaphore.acquire().await.unwrap()",
+              "patch_id": "patch-debt-bce68e08212de750",
+              "patched_content": "        self.semaphore.acquire().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")",
+              "rollback_hash": "sha256:e42e388ff24a605d5e8a52806b4aeef3944a7a020733ae200faf2d4cbc24ac4e",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/concurrency.rs\n+++ b/rust-autonomous-sidecar/src/subagents/concurrency.rs\n@@ -29,1 +29,1 @@\n-         self.semaphore.acquire().await.unwrap()\n+         self.semaphore.acquire().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-cc0b43e7d6d0c141",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 487,
+              "original_content": "        fs::create_dir_all(root.join(\"docs\")).unwrap();",
+              "patch_id": "patch-debt-cc0b43e7d6d0c141",
+              "patched_content": "        fs::create_dir_all(root.join(\"docs\")).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:20198ad591b07c34fb5427c68442b63c975d0629e908ee9588aa774efa6523ec",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -487,1 +487,1 @@\n-         fs::create_dir_all(root.join(\"docs\")).unwrap();\n+         fs::create_dir_all(root.join(\"docs\")).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-bb63164c143e712f",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 494,
+              "original_content": "        let serialized = serde_json::to_string(\u0026mode).unwrap();",
+              "patch_id": "patch-debt-bb63164c143e712f",
+              "patched_content": "        let serialized = serde_json::to_string(\u0026mode).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:7e4fffac929182cf89305ed5ab6dac8e6057a0ab66059d326a8678ae426b9a1a",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -494,1 +494,1 @@\n-         let serialized = serde_json::to_string(\u0026mode).unwrap();\n+         let serialized = serde_json::to_string(\u0026mode).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-7fbf0e382a36cd19",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 507,
+              "original_content": "        let serialized = serde_json::to_string(\u0026task).unwrap();",
+              "patch_id": "patch-debt-7fbf0e382a36cd19",
+              "patched_content": "        let serialized = serde_json::to_string(\u0026task).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:488064d22f422ac4624c67a5791943f2e1074eb7825c4f0db3124cf9d87a8c32",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -507,1 +507,1 @@\n-         let serialized = serde_json::to_string(\u0026task).unwrap();\n+         let serialized = serde_json::to_string(\u0026task).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-560c894b7f4feb03",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 515,
+              "original_content": "        fs::write(\u0026target, \"old\").unwrap();",
+              "patch_id": "patch-debt-560c894b7f4feb03",
+              "patched_content": "        fs::write(\u0026target, \"old\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:d6a229cf6f51984d8616e85e50c7c13c36482b01303b5ec6d57fd872b4f092a8",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -515,1 +515,1 @@\n-         fs::write(\u0026target, \"old\").unwrap();\n+         fs::write(\u0026target, \"old\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-235150a73d3d3c2d",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 516,
+              "original_content": "        let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/allowed.md\".to_string()]).unwrap();",
+              "patch_id": "patch-debt-235150a73d3d3c2d",
+              "patched_content": "        let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/allowed.md\".to_string()]).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:c97c0d21f52fe374c7cf0d03ee829619a0141439a903b6a7864cfbee33d1142c",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -516,1 +516,1 @@\n-         let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/allowed.md\".to_string()]).unwrap();\n+         let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/allowed.md\".to_string()]).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-5a80562b86a7a6e5",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 529,
+              "original_content": "        assert_eq!(fs::read_to_string(\u0026target).unwrap(), \"new\");",
+              "patch_id": "patch-debt-5a80562b86a7a6e5",
+              "patched_content": "        assert_eq!(fs::read_to_string(\u0026target).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"), \"new\");",
+              "rollback_hash": "sha256:76be536f5c9459f3e20135493b77167c3530b90cfde91807b8f4b281ea5e857a",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -529,1 +529,1 @@\n-         assert_eq!(fs::read_to_string(\u0026target).unwrap(), \"new\");\n+         assert_eq!(fs::read_to_string(\u0026target).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"), \"new\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-47b439fe5012e0b0",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 531,
+              "original_content": "        let outside = root.parent().unwrap().join(format!(",
+              "patch_id": "patch-debt-47b439fe5012e0b0",
+              "patched_content": "        let outside = root.parent().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").join(format!(",
+              "rollback_hash": "sha256:062f0257574db9220dde5507b402d60930a72c318f5ef41ae24e75c7cfc12e80",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -531,1 +531,1 @@\n-         let outside = root.parent().unwrap().join(format!(\n+         let outside = root.parent().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").join(format!("
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-5dcaef064263ede8",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 533,
+              "original_content": "            root.file_name().unwrap().to_string_lossy()",
+              "patch_id": "patch-debt-5dcaef064263ede8",
+              "patched_content": "            root.file_name().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").to_string_lossy()",
+              "rollback_hash": "sha256:1bd10da37d0698cb6e41ff46bf8d2c9eb6a9f0a60deadb8063d39aed6c7dce55",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -533,1 +533,1 @@\n-             root.file_name().unwrap().to_string_lossy()\n+             root.file_name().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").to_string_lossy()"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-b11e185bf8c59b2b",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 538,
+              "original_content": "                file_path: format!(\"../{}\", outside.file_name().unwrap().to_string_lossy()),",
+              "patch_id": "patch-debt-b11e185bf8c59b2b",
+              "patched_content": "                file_path: format!(\"../{}\", outside.file_name().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").to_string_lossy()),",
+              "rollback_hash": "sha256:486852f5d9f50df14d818490ce079ae786b30814d417b8bf0e450d6afebf73f1",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -538,1 +538,1 @@\n-                 file_path: format!(\"../{}\", outside.file_name().unwrap().to_string_lossy()),\n+                 file_path: format!(\"../{}\", outside.file_name().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").to_string_lossy()),"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-0b1beb880c73b82c",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 547,
+              "original_content": "        fs::remove_dir_all(\u0026root).unwrap();",
+              "patch_id": "patch-debt-0b1beb880c73b82c",
+              "patched_content": "        fs::remove_dir_all(\u0026root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:096f53e73c61573d52cc6caacbfb60e5103ee15c964641ddd6da2c5946dc0ae9",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -547,1 +547,1 @@\n-         fs::remove_dir_all(\u0026root).unwrap();\n+         fs::remove_dir_all(\u0026root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-9afde91221ad3592",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 554,
+              "original_content": "        fs::write(\u0026target, \"keep\").unwrap();",
+              "patch_id": "patch-debt-9afde91221ad3592",
+              "patched_content": "        fs::write(\u0026target, \"keep\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:ba4de5ea7c1f8678861d3e915ec2cd35166f1ca862de3e25dcb04632500d6c7f",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -554,1 +554,1 @@\n-         fs::write(\u0026target, \"keep\").unwrap();\n+         fs::write(\u0026target, \"keep\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-362d49e71c6fe849",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 555,
+              "original_content": "        let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/existing.md\".to_string()]).unwrap();",
+              "patch_id": "patch-debt-362d49e71c6fe849",
+              "patched_content": "        let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/existing.md\".to_string()]).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:8e7c02be8cf33c646be4524c955ed8ed74cca3284e63c498eca07460af9cfe75",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -555,1 +555,1 @@\n-         let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/existing.md\".to_string()]).unwrap();\n+         let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/existing.md\".to_string()]).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-ab6f9e64441e076c",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 568,
+              "original_content": "        assert_eq!(fs::read_to_string(\u0026target).unwrap(), \"keep\");",
+              "patch_id": "patch-debt-ab6f9e64441e076c",
+              "patched_content": "        assert_eq!(fs::read_to_string(\u0026target).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"), \"keep\");",
+              "rollback_hash": "sha256:8df7ca7042272ec96378f4f97fdf240f3d4cbd5a79970dfbeefa74da6e1b8424",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -568,1 +568,1 @@\n-         assert_eq!(fs::read_to_string(\u0026target).unwrap(), \"keep\");\n+         assert_eq!(fs::read_to_string(\u0026target).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"), \"keep\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-99197697e7704145",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+              "line_number": 569,
+              "original_content": "        fs::remove_dir_all(\u0026root).unwrap();",
+              "patch_id": "patch-debt-99197697e7704145",
+              "patched_content": "        fs::remove_dir_all(\u0026root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:096f53e73c61573d52cc6caacbfb60e5103ee15c964641ddd6da2c5946dc0ae9",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n+++ b/rust-autonomous-sidecar/src/subagents/document_writer_agent.rs\n@@ -569,1 +569,1 @@\n-         fs::remove_dir_all(\u0026root).unwrap();\n+         fs::remove_dir_all(\u0026root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-dc466079cd0b0f79",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/predictions.rs",
+              "line_number": 92,
+              "original_content": "    let function_regex = Regex::new(r\"fn\\s+\\w+\").unwrap();",
+              "patch_id": "patch-debt-dc466079cd0b0f79",
+              "patched_content": "    let function_regex = Regex::new(r\"fn\\s+\\w+\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:a408e38c890225e32639b96befa7a998b55186a921a94810dc9c7d8bccdf0b0d",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/predictions.rs\n+++ b/rust-autonomous-sidecar/src/subagents/predictions.rs\n@@ -92,1 +92,1 @@\n-     let function_regex = Regex::new(r\"fn\\s+\\w+\").unwrap();\n+     let function_regex = Regex::new(r\"fn\\s+\\w+\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-5916c16c2425c838",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/predictions.rs",
+              "line_number": 93,
+              "original_content": "    let long_line_regex = Regex::new(r\".{100,}\").unwrap();",
+              "patch_id": "patch-debt-5916c16c2425c838",
+              "patched_content": "    let long_line_regex = Regex::new(r\".{100,}\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:ed2455f6463fd64a8fbe474fee4c4016ec585ab5f4220600c5f3000a902946c7",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/predictions.rs\n+++ b/rust-autonomous-sidecar/src/subagents/predictions.rs\n@@ -93,1 +93,1 @@\n-     let long_line_regex = Regex::new(r\".{100,}\").unwrap();\n+     let long_line_regex = Regex::new(r\".{100,}\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-08dc98f49072c089",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/predictions.rs",
+              "line_number": 94,
+              "original_content": "    let nesting_regex = Regex::new(r\"\\s{12,}\").unwrap(); // 12+ spaces = deep nesting",
+              "patch_id": "patch-debt-08dc98f49072c089",
+              "patched_content": "    let nesting_regex = Regex::new(r\"\\s{12,}\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"); // 12+ spaces = deep nesting",
+              "rollback_hash": "sha256:0364c5c367f1e21dc516c30b7bd3d002cc86c4dffb21f511f41a834b3f515200",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/predictions.rs\n+++ b/rust-autonomous-sidecar/src/subagents/predictions.rs\n@@ -94,1 +94,1 @@\n-     let nesting_regex = Regex::new(r\"\\s{12,}\").unwrap(); // 12+ spaces = deep nesting\n+     let nesting_regex = Regex::new(r\"\\s{12,}\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"); // 12+ spaces = deep nesting"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-507042fbd18fa42a",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+              "line_number": 85,
+              "original_content": "        fs::create_dir_all(\u0026nested).unwrap();",
+              "patch_id": "patch-debt-507042fbd18fa42a",
+              "patched_content": "        fs::create_dir_all(\u0026nested).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:c4101dde13a93888d743dd13889c56ed765cdbda96ebda4b8bda0567435d460d",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n+++ b/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n@@ -85,1 +85,1 @@\n-         fs::create_dir_all(\u0026nested).unwrap();\n+         fs::create_dir_all(\u0026nested).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-3b4d0411236ea517",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+              "line_number": 86,
+              "original_content": "        fs::create_dir_all(\u0026generated).unwrap();",
+              "patch_id": "patch-debt-3b4d0411236ea517",
+              "patched_content": "        fs::create_dir_all(\u0026generated).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:c382477ff484a6f013ad228794eaebb4bc166a1955bc4eb9374d32aee93ddb09",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n+++ b/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n@@ -86,1 +86,1 @@\n-         fs::create_dir_all(\u0026generated).unwrap();\n+         fs::create_dir_all(\u0026generated).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-dbbc952ea49213b0",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+              "line_number": 87,
+              "original_content": "        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();",
+              "patch_id": "patch-debt-dbbc952ea49213b0",
+              "patched_content": "        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:93645fc91c46e22dc142e431a3cd247e87a30409a6e6137c90a5e146daf4942a",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n+++ b/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n@@ -87,1 +87,1 @@\n-         fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();\n+         fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-0b38795bd58e4a76",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+              "line_number": 88,
+              "original_content": "        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();",
+              "patch_id": "patch-debt-0b38795bd58e4a76",
+              "patched_content": "        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:ddf90de3d17b1248cf56f8184132da106c07c21df058fa0a288326a81d2a797b",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n+++ b/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n@@ -88,1 +88,1 @@\n-         fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();\n+         fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-08d18617ccdee801",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+              "line_number": 89,
+              "original_content": "        fs::write(generated.join(\"generated.rs\"), \"fn generated() {}\\n\").unwrap();",
+              "patch_id": "patch-debt-08d18617ccdee801",
+              "patched_content": "        fs::write(generated.join(\"generated.rs\"), \"fn generated() {}\\n\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:2b2c35c18d9e5b6356ad8d0f5cb6e64a05fa6f19e18d668d16aabb2678307b9f",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n+++ b/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n@@ -89,1 +89,1 @@\n-         fs::write(generated.join(\"generated.rs\"), \"fn generated() {}\\n\").unwrap();\n+         fs::write(generated.join(\"generated.rs\"), \"fn generated() {}\\n\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-c77df26f39f563a5",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+              "line_number": 91,
+              "original_content": "        let files = load_target_files(root.to_str().unwrap()).unwrap();",
+              "patch_id": "patch-debt-c77df26f39f563a5",
+              "patched_content": "        let files = load_target_files(root.to_str().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:ac08a0aad17dac97b755a19030c851fdc2d5c1bad914d062702f682809f5fd5f",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n+++ b/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n@@ -91,1 +91,1 @@\n-         let files = load_target_files(root.to_str().unwrap()).unwrap();\n+         let files = load_target_files(root.to_str().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-a99dc17e88091796",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+              "line_number": 95,
+              "original_content": "        fs::remove_dir_all(root).unwrap();",
+              "patch_id": "patch-debt-a99dc17e88091796",
+              "patched_content": "        fs::remove_dir_all(root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:f24f7310409749fce6d78246462a06ac4b9fcfd9975003946061f9ca77117bf9",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n+++ b/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n@@ -95,1 +95,1 @@\n-         fs::remove_dir_all(root).unwrap();\n+         fs::remove_dir_all(root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-1dfaa213edd20a61",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+              "line_number": 102,
+              "original_content": "        fs::create_dir_all(\u0026root).unwrap();",
+              "patch_id": "patch-debt-1dfaa213edd20a61",
+              "patched_content": "        fs::create_dir_all(\u0026root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:6303ae14f2b295f65cfe58204c50e1fdb30f29c61a6cdaab8c922cc2a51ee983",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n+++ b/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n@@ -102,1 +102,1 @@\n-         fs::create_dir_all(\u0026root).unwrap();\n+         fs::create_dir_all(\u0026root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-ad9777e0edc2472b",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+              "line_number": 103,
+              "original_content": "        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();",
+              "patch_id": "patch-debt-ad9777e0edc2472b",
+              "patched_content": "        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:ddf90de3d17b1248cf56f8184132da106c07c21df058fa0a288326a81d2a797b",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n+++ b/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n@@ -103,1 +103,1 @@\n-         fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();\n+         fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-3e98f4fc9372c5ae",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+              "line_number": 105,
+              "original_content": "        let result = load_target_files(root.to_str().unwrap());",
+              "patch_id": "patch-debt-3e98f4fc9372c5ae",
+              "patched_content": "        let result = load_target_files(root.to_str().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"));",
+              "rollback_hash": "sha256:e4d97203769baedf6620521f5a62ef3342dd9e693b5e063442f805c6b0089951",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n+++ b/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n@@ -105,1 +105,1 @@\n-         let result = load_target_files(root.to_str().unwrap());\n+         let result = load_target_files(root.to_str().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"));"
+            },
+            {
+              "can_auto_apply": true,
+              "debt_id": "debt-2675920d67d9244b",
+              "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+              "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+              "line_number": 108,
+              "original_content": "        fs::remove_dir_all(root).unwrap();",
+              "patch_id": "patch-debt-2675920d67d9244b",
+              "patched_content": "        fs::remove_dir_all(root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+              "rollback_hash": "sha256:f24f7310409749fce6d78246462a06ac4b9fcfd9975003946061f9ca77117bf9",
+              "strategy": "automated_patch",
+              "unified_diff": "--- a/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n+++ b/rust-autonomous-sidecar/src/subagents/source_snapshot.rs\n@@ -108,1 +108,1 @@\n-         fs::remove_dir_all(root).unwrap();\n+         fs::remove_dir_all(root).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+            }
+          ],
+          "available_auto_patches": 43,
+          "engine_version": "1.0.0-diana-alpha",
+          "summary": {
+            "architecture_count": 0,
+            "business_hours_at_risk": 172.0,
+            "crash_risk_count": 43,
+            "critical_count": 0,
+            "debt_by_module": {
+              "General Codebase": 43
+            },
+            "high_count": 43,
+            "low_count": 0,
+            "maintainability_count": 0,
+            "medium_count": 0,
+            "overall_debt_score": 24.840000000000018,
+            "performance_count": 0,
+            "security_count": 0,
+            "total_items": 43,
+            "total_remediation_hours": 10.75
+          },
+          "timestamp": "2026-10-26T22:23:09.198144600Z",
+          "top_priorities": [
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/modules/nexus_integration.rs",
+                  "id": "debt-c691ddc7bae34a5c",
+                  "language": "rust",
+                  "line_content": "        let engine = self.engine.lock().unwrap();",
+                  "line_number": 21,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "\n    pub fn route_task(\u0026self, task_id: \u0026str, required_capability: \u0026str) -\u003e Option\u003cTaskRoutingDecision\u003e {\n        let engine = self.engine.lock().unwrap();\n        engine.route_task(task_id, required_capability)\n    }"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 1,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/modules/nexus_integration.rs",
+                  "id": "debt-8ecbc48d9786a929",
+                  "language": "rust",
+                  "line_content": "        let mut engine = self.engine.lock().unwrap();",
+                  "line_number": 26,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "\n    pub fn audit_mesh(\u0026self, current_time_ms: u64) -\u003e NexusMeshReport {\n        let mut engine = self.engine.lock().unwrap();\n        engine.audit_mesh(current_time_ms)\n    }"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 2,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/modules/spark_integration.rs",
+                  "id": "debt-53adbd498a90c44d",
+                  "language": "rust",
+                  "line_content": "        let engine = self.engine.lock().unwrap();",
+                  "line_number": 27,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        total_limit_bytes: u64,\n    ) -\u003e (LeakAssessment, OomPrediction) {\n        let engine = self.engine.lock().unwrap();\n        engine.evaluate_system(current_used_bytes, total_limit_bytes)\n    }"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 3,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/modules/spark_integration.rs",
+                  "id": "debt-cf438f0e1b144f62",
+                  "language": "rust",
+                  "line_content": "        let engine = self.engine.lock().unwrap();",
+                  "line_number": 32,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "\n    pub fn optimize_code(\u0026self, file_path: \u0026str, content: \u0026str) -\u003e Vec\u003cOptimizationFinding\u003e {\n        let engine = self.engine.lock().unwrap();\n        engine.optimize_code(file_path, content)\n    }"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 4,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/modules/spark_integration.rs",
+                  "id": "debt-b3623e02b5e6f8de",
+                  "language": "rust",
+                  "line_content": "        let engine = self.engine.lock().unwrap();",
+                  "line_number": 37,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "\n    pub fn circuit_status(\u0026self) -\u003e CircuitBreakerStatus {\n        let engine = self.engine.lock().unwrap();\n        engine.circuit_status()\n    }"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 5,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/agent_registry.rs",
+                  "id": "debt-e931833d044de131",
+                  "language": "rust",
+                  "line_content": "        assert_eq!(code_gen.unwrap().category, AgentCategory::Generator);",
+                  "line_number": 364,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let code_gen = registry.get_agent(\"CodeGenerator\").await;\n        assert!(code_gen.is_some());\n        assert_eq!(code_gen.unwrap().category, AgentCategory::Generator);\n\n        let security_pred = registry.get_agent(\"SecurityPredictor\").await;"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 6,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/agent_registry.rs",
+                  "id": "debt-6fbe9254473ecd67",
+                  "language": "rust",
+                  "line_content": "        assert_eq!(security_pred.unwrap().category, AgentCategory::Prediction);",
+                  "line_number": 368,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let security_pred = registry.get_agent(\"SecurityPredictor\").await;\n        assert!(security_pred.is_some());\n        assert_eq!(security_pred.unwrap().category, AgentCategory::Prediction);\n    }\n"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 7,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 5,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/autodiscovery.rs",
+                  "id": "debt-0aaad05374d8dea0",
+                  "language": "rust",
+                  "line_content": "    let todo_pattern = Regex::new(r\"TODO|FIXME|HACK|XXX\").unwrap();",
+                  "line_number": 322,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "\n    // Check for TODO/FIXME comments\n    let todo_pattern = Regex::new(r\"TODO|FIXME|HACK|XXX\").unwrap();\n\n    for entry in WalkDir::new(target_path)"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 8,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 5,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/autodiscovery.rs",
+                  "id": "debt-6f6bb82765b4466e",
+                  "language": "rust",
+                  "line_content": "    let line_count_regex = Regex::new(r\"\\n\").unwrap();",
+                  "line_number": 355,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "\n    // Check for long functions (\u003e100 lines)\n    let line_count_regex = Regex::new(r\"\\n\").unwrap();\n    for entry in WalkDir::new(target_path)\n        .max_depth(3)"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 9,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 13,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs",
+                  "id": "debt-cfbcf3928df5b562",
+                  "language": "rust",
+                  "line_content": "            .unwrap()",
+                  "line_number": 174,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        assert!(result\n            .error\n            .unwrap()\n            .contains(\"target_path is not a directory\"));\n    }"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 10,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs",
+                  "id": "debt-e644f5488f91a549",
+                  "language": "rust",
+                  "line_content": "        fs::create_dir_all(\u0026nested).unwrap();",
+                  "line_number": 182,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let root = std::env::temp_dir().join(format!(\"byebut-cicd-{}\", uuid::Uuid::new_v4()));\n        let nested = root.join(\"nested\");\n        fs::create_dir_all(\u0026nested).unwrap();\n        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();\n        let task = Task::new("
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 11,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs",
+                  "id": "debt-eb72b6d768ad72aa",
+                  "language": "rust",
+                  "line_content": "        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();",
+                  "line_number": 183,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let nested = root.join(\"nested\");\n        fs::create_dir_all(\u0026nested).unwrap();\n        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();\n        let task = Task::new(\n            \"CI/CD Prediction\","
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 12,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/cicd_prediction_agent.rs",
+                  "id": "debt-dc0b575f689c6e1e",
+                  "language": "rust",
+                  "line_content": "        fs::remove_dir_all(root).unwrap();",
+                  "line_number": 198,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        assert_eq!(result.result[\"threshold_applied\"], false);\n        assert_eq!(result.result[\"source_files_scanned\"], 1);\n        fs::remove_dir_all(root).unwrap();\n    }\n}"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 13,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/compiler_fix_agent.rs",
+                  "id": "debt-8e4c803023c140a2",
+                  "language": "rust",
+                  "line_content": "        assert_eq!(parsed.unwrap().error_type, RustErrorType::UseAfterMove);",
+                  "line_number": 242,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "\n        assert!(parsed.is_some());\n        assert_eq!(parsed.unwrap().error_type, RustErrorType::UseAfterMove);\n    }\n}"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 14,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/concurrency.rs",
+                  "id": "debt-bce68e08212de750",
+                  "language": "rust",
+                  "line_content": "        self.semaphore.acquire().await.unwrap()",
+                  "line_number": 29,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "    /// Acquire a permit; the returned guard releases the permit when dropped.\n    pub async fn acquire(\u0026self) -\u003e SemaphorePermit\u003c\u0027_\u003e {\n        self.semaphore.acquire().await.unwrap()\n    }\n}"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 15,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-cc0b43e7d6d0c141",
+                  "language": "rust",
+                  "line_content": "        fs::create_dir_all(root.join(\"docs\")).unwrap();",
+                  "line_number": 487,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "    fn create_test_root() -\u003e PathBuf {\n        let root = std::env::temp_dir().join(format!(\"document-writer-{}\", uuid::Uuid::new_v4()));\n        fs::create_dir_all(root.join(\"docs\")).unwrap();\n        root\n    }"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 16,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-bb63164c143e712f",
+                  "language": "rust",
+                  "line_content": "        let serialized = serde_json::to_string(\u0026mode).unwrap();",
+                  "line_number": 494,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "    fn test_write_mode_serialize() {\n        let mode = WriteMode::Create;\n        let serialized = serde_json::to_string(\u0026mode).unwrap();\n        assert_eq!(serialized, r#\"\"Create\"\"#);\n    }"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 17,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-7fbf0e382a36cd19",
+                  "language": "rust",
+                  "line_content": "        let serialized = serde_json::to_string(\u0026task).unwrap();",
+                  "line_number": 507,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "            description: \"Test document\".to_string(),\n        };\n        let serialized = serde_json::to_string(\u0026task).unwrap();\n        assert!(serialized.contains(\"test-123\"));\n    }"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 18,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-560c894b7f4feb03",
+                  "language": "rust",
+                  "line_content": "        fs::write(\u0026target, \"old\").unwrap();",
+                  "line_number": 515,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let root = create_test_root();\n        let target = root.join(\"docs\").join(\"allowed.md\");\n        fs::write(\u0026target, \"old\").unwrap();\n        let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/allowed.md\".to_string()]).unwrap();\n"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 19,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-235150a73d3d3c2d",
+                  "language": "rust",
+                  "line_content": "        let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/allowed.md\".to_string()]).unwrap();",
+                  "line_number": 516,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let target = root.join(\"docs\").join(\"allowed.md\");\n        fs::write(\u0026target, \"old\").unwrap();\n        let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/allowed.md\".to_string()]).unwrap();\n\n        let result = agent"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 20,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-5a80562b86a7a6e5",
+                  "language": "rust",
+                  "line_content": "        assert_eq!(fs::read_to_string(\u0026target).unwrap(), \"new\");",
+                  "line_number": 529,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "\n        assert_eq!(result.status, WriteStatus::Success);\n        assert_eq!(fs::read_to_string(\u0026target).unwrap(), \"new\");\n\n        let outside = root.parent().unwrap().join(format!("
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 21,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-47b439fe5012e0b0",
+                  "language": "rust",
+                  "line_content": "        let outside = root.parent().unwrap().join(format!(",
+                  "line_number": 531,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        assert_eq!(fs::read_to_string(\u0026target).unwrap(), \"new\");\n\n        let outside = root.parent().unwrap().join(format!(\n            \"{}-outside.md\",\n            root.file_name().unwrap().to_string_lossy()"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 22,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 13,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-5dcaef064263ede8",
+                  "language": "rust",
+                  "line_content": "            root.file_name().unwrap().to_string_lossy()",
+                  "line_number": 533,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let outside = root.parent().unwrap().join(format!(\n            \"{}-outside.md\",\n            root.file_name().unwrap().to_string_lossy()\n        ));\n        let rejected = agent"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 23,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 17,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-b11e185bf8c59b2b",
+                  "language": "rust",
+                  "line_content": "                file_path: format!(\"../{}\", outside.file_name().unwrap().to_string_lossy()),",
+                  "line_number": 538,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "            .write_document(DocumentWriteTask {\n                task_id: \"write-outside\".to_string(),\n                file_path: format!(\"../{}\", outside.file_name().unwrap().to_string_lossy()),\n                content: \"must not be written\".to_string(),\n                mode: WriteMode::Create,"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 24,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-0b1beb880c73b82c",
+                  "language": "rust",
+                  "line_content": "        fs::remove_dir_all(\u0026root).unwrap();",
+                  "line_number": 547,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        assert_eq!(rejected.status, WriteStatus::FileNotAllowed);\n        assert!(!outside.exists());\n        fs::remove_dir_all(\u0026root).unwrap();\n    }\n"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 25,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-9afde91221ad3592",
+                  "language": "rust",
+                  "line_content": "        fs::write(\u0026target, \"keep\").unwrap();",
+                  "line_number": 554,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let root = create_test_root();\n        let target = root.join(\"docs\").join(\"existing.md\");\n        fs::write(\u0026target, \"keep\").unwrap();\n        let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/existing.md\".to_string()]).unwrap();\n"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 26,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-362d49e71c6fe849",
+                  "language": "rust",
+                  "line_content": "        let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/existing.md\".to_string()]).unwrap();",
+                  "line_number": 555,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let target = root.join(\"docs\").join(\"existing.md\");\n        fs::write(\u0026target, \"keep\").unwrap();\n        let agent = DocumentWriterAgent::new(\u0026root, vec![\"docs/existing.md\".to_string()]).unwrap();\n\n        let result = agent"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 27,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-ab6f9e64441e076c",
+                  "language": "rust",
+                  "line_content": "        assert_eq!(fs::read_to_string(\u0026target).unwrap(), \"keep\");",
+                  "line_number": 568,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "\n        assert_eq!(result.status, WriteStatus::FileAlreadyExists);\n        assert_eq!(fs::read_to_string(\u0026target).unwrap(), \"keep\");\n        fs::remove_dir_all(\u0026root).unwrap();\n    }"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 28,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+                  "id": "debt-99197697e7704145",
+                  "language": "rust",
+                  "line_content": "        fs::remove_dir_all(\u0026root).unwrap();",
+                  "line_number": 569,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        assert_eq!(result.status, WriteStatus::FileAlreadyExists);\n        assert_eq!(fs::read_to_string(\u0026target).unwrap(), \"keep\");\n        fs::remove_dir_all(\u0026root).unwrap();\n    }\n}"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 29,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 5,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/predictions.rs",
+                  "id": "debt-dc466079cd0b0f79",
+                  "language": "rust",
+                  "line_content": "    let function_regex = Regex::new(r\"fn\\s+\\w+\").unwrap();",
+                  "line_number": 92,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "\n    // Regex patterns para anÃ¡lisis\n    let function_regex = Regex::new(r\"fn\\s+\\w+\").unwrap();\n    let long_line_regex = Regex::new(r\".{100,}\").unwrap();\n    let nesting_regex = Regex::new(r\"\\s{12,}\").unwrap(); // 12+ spaces = deep nesting"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 30,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 5,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/predictions.rs",
+                  "id": "debt-5916c16c2425c838",
+                  "language": "rust",
+                  "line_content": "    let long_line_regex = Regex::new(r\".{100,}\").unwrap();",
+                  "line_number": 93,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "    // Regex patterns para anÃ¡lisis\n    let function_regex = Regex::new(r\"fn\\s+\\w+\").unwrap();\n    let long_line_regex = Regex::new(r\".{100,}\").unwrap();\n    let nesting_regex = Regex::new(r\"\\s{12,}\").unwrap(); // 12+ spaces = deep nesting\n"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 31,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 5,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/predictions.rs",
+                  "id": "debt-08dc98f49072c089",
+                  "language": "rust",
+                  "line_content": "    let nesting_regex = Regex::new(r\"\\s{12,}\").unwrap(); // 12+ spaces = deep nesting",
+                  "line_number": 94,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "    let function_regex = Regex::new(r\"fn\\s+\\w+\").unwrap();\n    let long_line_regex = Regex::new(r\".{100,}\").unwrap();\n    let nesting_regex = Regex::new(r\"\\s{12,}\").unwrap(); // 12+ spaces = deep nesting\n\n    // Recorrer directorio"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 32,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+                  "id": "debt-507042fbd18fa42a",
+                  "language": "rust",
+                  "line_content": "        fs::create_dir_all(\u0026nested).unwrap();",
+                  "line_number": 85,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let nested = root.join(\"nested\");\n        let generated = root.join(\"target\");\n        fs::create_dir_all(\u0026nested).unwrap();\n        fs::create_dir_all(\u0026generated).unwrap();\n        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 33,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+                  "id": "debt-3b4d0411236ea517",
+                  "language": "rust",
+                  "line_content": "        fs::create_dir_all(\u0026generated).unwrap();",
+                  "line_number": 86,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let generated = root.join(\"target\");\n        fs::create_dir_all(\u0026nested).unwrap();\n        fs::create_dir_all(\u0026generated).unwrap();\n        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();\n        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 34,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+                  "id": "debt-dbbc952ea49213b0",
+                  "language": "rust",
+                  "line_content": "        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();",
+                  "line_number": 87,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        fs::create_dir_all(\u0026nested).unwrap();\n        fs::create_dir_all(\u0026generated).unwrap();\n        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();\n        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();\n        fs::write(generated.join(\"generated.rs\"), \"fn generated() {}\\n\").unwrap();"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 35,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+                  "id": "debt-0b38795bd58e4a76",
+                  "language": "rust",
+                  "line_content": "        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();",
+                  "line_number": 88,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        fs::create_dir_all(\u0026generated).unwrap();\n        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();\n        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();\n        fs::write(generated.join(\"generated.rs\"), \"fn generated() {}\\n\").unwrap();\n"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 36,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+                  "id": "debt-08d18617ccdee801",
+                  "language": "rust",
+                  "line_content": "        fs::write(generated.join(\"generated.rs\"), \"fn generated() {}\\n\").unwrap();",
+                  "line_number": 89,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        fs::write(nested.join(\"module.rs\"), \"fn example() {}\\n\").unwrap();\n        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();\n        fs::write(generated.join(\"generated.rs\"), \"fn generated() {}\\n\").unwrap();\n\n        let files = load_target_files(root.to_str().unwrap()).unwrap();"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 37,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+                  "id": "debt-c77df26f39f563a5",
+                  "language": "rust",
+                  "line_content": "        let files = load_target_files(root.to_str().unwrap()).unwrap();",
+                  "line_number": 91,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        fs::write(generated.join(\"generated.rs\"), \"fn generated() {}\\n\").unwrap();\n\n        let files = load_target_files(root.to_str().unwrap()).unwrap();\n\n        assert_eq!(files.len(), 1);"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 38,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+                  "id": "debt-a99dc17e88091796",
+                  "language": "rust",
+                  "line_content": "        fs::remove_dir_all(root).unwrap();",
+                  "line_number": 95,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        assert_eq!(files.len(), 1);\n        assert!(files.contains_key(\"nested/module.rs\"));\n        fs::remove_dir_all(root).unwrap();\n    }\n"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 39,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+                  "id": "debt-1dfaa213edd20a61",
+                  "language": "rust",
+                  "line_content": "        fs::create_dir_all(\u0026root).unwrap();",
+                  "line_number": 102,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        let root =\n            std::env::temp_dir().join(format!(\"byebut-snapshot-empty-{}\", uuid::Uuid::new_v4()));\n        fs::create_dir_all(\u0026root).unwrap();\n        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();\n"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 40,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+                  "id": "debt-ad9777e0edc2472b",
+                  "language": "rust",
+                  "line_content": "        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();",
+                  "line_number": 103,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "            std::env::temp_dir().join(format!(\"byebut-snapshot-empty-{}\", uuid::Uuid::new_v4()));\n        fs::create_dir_all(\u0026root).unwrap();\n        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();\n\n        let result = load_target_files(root.to_str().unwrap());"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 41,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+                  "id": "debt-3e98f4fc9372c5ae",
+                  "language": "rust",
+                  "line_content": "        let result = load_target_files(root.to_str().unwrap());",
+                  "line_number": 105,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "        fs::write(root.join(\"image.png\"), [0_u8, 1, 2]).unwrap();\n\n        let result = load_target_files(root.to_str().unwrap());\n\n        assert!(result.unwrap_err().contains(\"No supported source files\"));"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 42,
+              "roi_ratio": 9.936000000000002
+            },
+            {
+              "business_value_score": 24.840000000000003,
+              "classified": {
+                "category": "crash_risk",
+                "confidence": 0.92,
+                "is_critical_path": true,
+                "item": {
+                  "column": 9,
+                  "debt_type": "unwrap_panic",
+                  "file_path": "rust-autonomous-sidecar/src/subagents/source_snapshot.rs",
+                  "id": "debt-2675920d67d9244b",
+                  "language": "rust",
+                  "line_content": "        fs::remove_dir_all(root).unwrap();",
+                  "line_number": 108,
+                  "message": "Direct unwrap() can trigger runtime panic in production",
+                  "snippet": "\n        assert!(result.unwrap_err().contains(\"No supported source files\"));\n        fs::remove_dir_all(root).unwrap();\n    }\n}"
+                },
+                "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+                "severity": "HIGH"
+              },
+              "domain_name": "General Codebase",
+              "effort_hours": 0.25,
+              "priority_rank": 43,
+              "roi_ratio": 9.936000000000002
+            }
+          ],
+          "total_scanned_items": 43
+        },
+        "target_path": "rust-autonomous-sidecar\\src",
+        "tracked_at": "2026-10-26T22:23:09.198406400+00:00",
+        "tracking_type": "technical_debt_with_diana"
+      },
+      "execution_time_ms": 25,
+      "error": null
+    },
+    {
+      "task_id": "security_scan_4dd23876-5773-45bc-befb-551f60d718f7",
+      "agent_name": "SecurityAgent",
+      "success": true,
+      "result": {
+        "audited_at": "2026-10-26T22:23:09.201577300+00:00",
+        "report": {
+          "active_anomalies": [],
+          "available_security_patches": [],
+          "compliance": {
+            "checks": [
+              {
+                "evidence": "AES-256-GCM envelope active in rust-sidecar",
+                "framework": "Soc2",
+                "passed": true,
+                "rule_id": "SOC2-CC6.1",
+                "title": "Logical Access Security \u0026 Encryption at Rest (AES-256-GCM)"
+              },
+              {
+                "evidence": "Audit ledger and Security Sentry active",
+                "framework": "Soc2",
+                "passed": true,
+                "rule_id": "SOC2-CC7.2",
+                "title": "Security Event \u0026 Immutable Audit Logging"
+              },
+              {
+                "evidence": "Data purge routine implemented in Supabase API",
+                "framework": "Gdpr",
+                "passed": true,
+                "rule_id": "GDPR-Art17",
+                "title": "Right to Erasure / Automated Data Sanitization"
+              },
+              {
+                "evidence": "Merkle batch root published on ByeBut Chain L1",
+                "framework": "EsgMerkle",
+                "passed": true,
+                "rule_id": "ESG-MERKLE-01",
+                "title": "Immutable Carbon Offset Merkle Tree Verification"
+              }
+            ],
+            "is_production_certified": true,
+            "overall_compliance_pct": 100.0,
+            "passed_rules": 4,
+            "total_rules": 4
+          },
+          "engine_version": "1.0.0-alpha",
+          "is_system_secure": true,
+          "security_scan": {
+            "critical_count": 0,
+            "high_count": 0,
+            "low_count": 0,
+            "medium_count": 0,
+            "total_vulnerabilities": 0,
+            "vulnerabilities": []
+          },
+          "timestamp": "2026-10-26T08:36:00Z"
+        },
+        "security_type": "guardian_sentinel_audit",
+        "target_file": "rust-autonomous-sidecar\\src/lib.rs"
+      },
+      "execution_time_ms": 3,
+      "error": null
+    },
+    {
+      "task_id": "perf_opt_742ad202-0022-4e26-8434-855c1f3dce6b",
+      "agent_name": "AutoRepairAgent",
+      "success": true,
+      "result": {
+        "auto_applied_fixes": 0,
+        "circuit_breaker_status": {
+          "can_execute": true,
+          "failure_count": 0,
+          "last_state_change": "2026-10-26T22:23:09.173338400Z",
+          "service_name": "rust-autonomous-sidecar",
+          "state": "CLOSED",
+          "success_count": 0,
+          "threshold": 5
+        },
+        "leak_assessment": {
+          "growth_rate_mb_per_min": 0.0,
+          "is_leaking": false,
+          "leak_confidence": 0.0,
+          "projected_oom_seconds": null,
+          "recommendation": "Collecting telemetry baseline",
+          "sample_count": 0
+        },
+        "oom_prediction": {
+          "available_memory_mb": 492.0,
+          "details": "Memory utilization normal at 3.9% (20.0MB / 512.0MB).",
+          "estimated_seconds_to_oom": null,
+          "memory_utilization_pct": 3.90625,
+          "recommended_action": "normal_operation",
+          "risk_level": "SAFE",
+          "used_memory_mb": 20.0
+        },
+        "optimization_findings": [],
+        "repair_type": "auto_repair_with_spark",
+        "target_path": "rust-autonomous-sidecar\\src",
+        "timestamp": "2026-10-26T22:23:09.201629+00:00"
+      },
+      "execution_time_ms": 0,
+      "error": null
+    }
+  ],
+  "total_tasks": 3,
+  "successful": 3,
+  "failed": 0,
+  "executed_at": "2026-10-26T22:23:09.208998300+00:00"
+}

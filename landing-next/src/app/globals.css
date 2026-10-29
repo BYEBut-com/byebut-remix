@@ -1,0 +1,476 @@
+@import "../styles/design-system.css";
+@import "tailwindcss";
+
+/**
+ * Global CSS - ByeBut Landing
+ * Simplified and consolidated with Design System v2
+ * Single source of truth: @/lib/design-system-v2.ts
+ *
+ * Design System CSS Variables are now imported from @/styles/design-system.css
+ * See: src/config/design-tokens.ts for TypeScript constants
+ */
+
+/* ============================================================================
+   BASE STYLES
+   ============================================================================ */
+
+@layer base {
+  :root {
+    /* Typography fallback stacks */
+    --font-plus-jakarta-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+    /* shadcn/ui CSS Variables (backward compatibility) */
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 142.1 76.2% 36.3%;
+    --primary-foreground: 355.7 100% 97.3%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 142.1 76.2% 36.3%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 142.1 70.6% 45.3%;
+    --primary-foreground: 144.9 80.4% 10%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 142.1 70.6% 45.3%;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-inter);
+    background-color: #ffffff;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-plus-jakarta-sans);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    background: rgba(5, 150, 105, 0.2);
+    color: inherit;
+  }
+
+  a:focus-visible, button:focus-visible, input:focus-visible, 
+  select:focus-visible, textarea:focus-visible {
+    outline: 3px solid rgba(5, 150, 105, 0.5);
+    outline-offset: 2px;
+  }
+}
+
+/* ============================================================================
+   COMPONENT STYLES
+   ============================================================================ */
+
+@layer components {
+  .public-page {
+    min-height: 100vh;
+  }
+
+  .public-section {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .premium-link {
+    transition: color 150ms ease-out, transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .premium-link:hover {
+    transform: translateY(-1px);
+  }
+
+  .premium-control {
+    transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), 
+                box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1), 
+                background-color 150ms ease-out;
+  }
+
+  .premium-control:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(16, 37, 31, 0.12);
+  }
+
+  .premium-control:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  .card-premium {
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .card-premium:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12), 0 0 40px rgba(5, 150, 105, 0.08);
+  }
+
+  /* Enhanced microinteractions for better UX */
+  .btn-micro-interaction {
+    transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 150ms ease-out;
+  }
+
+  .btn-micro-interaction:hover {
+    transform: translateY(-2px);
+  }
+
+  .btn-micro-interaction:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  .input-micro-interaction {
+    transition: border-color 150ms ease-out,
+                box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .input-micro-interaction:focus {
+    transform: translateY(-1px);
+  }
+}
+
+/* ============================================================================
+   KEYFRAME ANIMATIONS (Design System v2)
+   ============================================================================ */
+
+@layer utilities {
+  /* Fade In animations */
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fadeInDown {
+    from {
+      opacity: 0;
+      transform: translateY(-40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fadeInLeft {
+    from {
+      opacity: 0;
+      transform: translateX(-40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes fadeInRight {
+    from {
+      opacity: 0;
+      transform: translateX(40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  /* Scale In */
+  @keyframes scaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  /* Glow Pulse */
+  @keyframes glowPulse {
+    0%, 100% {
+      box-shadow: 0 0 20px rgba(5, 150, 105, 0.3), 0 0 60px rgba(5, 150, 105, 0.1);
+    }
+    50% {
+      box-shadow: 0 0 40px rgba(5, 150, 105, 0.5), 0 0 80px rgba(5, 150, 105, 0.2);
+    }
+  }
+
+  /* Slide In Up */
+  @keyframes slideInUp {
+    from {
+      opacity: 0;
+      transform: translateY(60px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Utility animation classes - 60fps optimized */
+  .animate-fadeInUp {
+    animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+  }
+
+  .animate-fadeInDown {
+    animation: fadeInDown 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+  }
+
+  .animate-fadeInLeft {
+    animation: fadeInLeft 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+  }
+
+  .animate-fadeInRight {
+    animation: fadeInRight 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+  }
+
+  .animate-scaleIn {
+    animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+  }
+
+  .animate-glowPulse {
+    animation: glowPulse 2s ease-in-out infinite;
+    will-change: box-shadow;
+  }
+
+  .animate-slideInUp {
+    animation: slideInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+  }
+
+  /* Innovation Hub specific animations */
+  @keyframes engineGlow {
+    0%, 100% {
+      box-shadow: 0 0 20px rgba(5, 150, 105, 0.2);
+    }
+    50% {
+      box-shadow: 0 0 40px rgba(5, 150, 105, 0.4);
+    }
+  }
+
+  .animate-engineGlow {
+    animation: engineGlow 3s ease-in-out infinite;
+    will-change: box-shadow;
+  }
+
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.8);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1.5);
+      opacity: 0;
+    }
+  }
+
+  .animate-pulse-ring {
+    animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  /* Scroll reveal states */
+  .scroll-reveal {
+    opacity: 0;
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .scroll-reveal.reveal-up {
+    transform: translateY(50px);
+  }
+
+  .scroll-reveal.reveal-left {
+    transform: translateX(-60px);
+  }
+
+  .scroll-reveal.reveal-right {
+    transform: translateX(60px);
+  }
+
+  .scroll-reveal.revealed {
+    opacity: 1;
+    transform: translateY(0) translateX(0);
+  }
+}
+
+/* ============================================================================
+   ACCESSIBILITY
+   ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-fadeInUp,
+  .animate-fadeInDown,
+  .animate-fadeInLeft,
+  .animate-fadeInRight,
+  .animate-scaleIn,
+  .animate-glowPulse,
+  .animate-slideInUp,
+  .card-premium:hover,
+  .premium-link:hover,
+  .premium-control:hover {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   IDE INLINE HINTS STYLES
+   ============================================================================ */
+
+.inline-hint {
+  opacity: 0.7;
+  transition: opacity 0.2s ease, box-shadow 0.2s ease;
+}
+
+.inline-hint:hover {
+  opacity: 1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.inline-hint.expanded {
+  opacity: 1;
+  max-width: 400px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.inline-hint-parameter {
+  border-left: 2px solid #60a5fa;
+}
+
+.inline-hint-type {
+  border-left: 2px solid #a78bfa;
+}
+
+.inline-hint-variable {
+  border-left: 2px solid #4ade80;
+}
+
+.inline-hint-function {
+  border-left: 2px solid #facc15;
+}
+
+.inline-hint-default {
+  border-left: 2px solid #94a3b8;
+}
+
+/* ============================================================================
+   IDE COMMAND SUGGESTIONS STYLES
+   ============================================================================ */
+
+.command-suggestions-panel {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  border-radius: 8px;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+}
+
+.suggestion-item {
+  transition: background-color 0.15s ease;
+}
+
+.suggestion-item:hover {
+  background-color: rgba(51, 65, 85, 0.5);
+}
+
+/* ============================================================================
+   IDE PANEL ORDER CONTROLS STYLES
+   ============================================================================ */
+
+.panel-order-controls {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  border-radius: 8px;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+}
+
+/* ============================================================================
+   IDE HOVER PREVIEW STYLES
+   ============================================================================ */
+
+.hover-preview-panel {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  border-radius: 8px;
+  padding: 12px;
+  backdrop-filter: blur(8px);
+  max-width: 400px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.hover-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.3);
+}
+
+.hover-preview-content {
+  font-size: 12px;
+  line-height: 1.5;
+}

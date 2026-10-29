@@ -1,0 +1,33 @@
+# Dockerfile for Backend Service (Node.js)
+# Updated to Node.js 22 (Supabase requires Node.js 22+)
+
+FROM node:22-alpine
+
+WORKDIR /app
+
+# The backend owns its runtime lockfile; its local pricing dependency is linked
+# from packages/pricing and built with the backend's TypeScript compiler.
+COPY server/package*.json ./server/
+COPY packages/pricing/package.json packages/pricing/tsconfig.json ./packages/pricing/
+COPY packages/pricing/src/ ./packages/pricing/src/
+COPY packages/pricing/runtime.test.mjs ./packages/pricing/
+
+RUN apk add --no-cache --virtual .build-deps python3 make g++ \
+  && npm ci --prefix server \
+  && apk del .build-deps
+RUN ln -s server/node_modules node_modules \
+  && ./server/node_modules/.bin/tsc -p packages/pricing/tsconfig.json \
+  && node --test packages/pricing/runtime.test.mjs
+
+# Copy source code
+COPY . .
+
+# Expose port
+EXPOSE 3002
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:3002/ready', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
+
+# Start server with tsx for TypeScript execution
+CMD ["node", "--import", "tsx", "server/index.ts"]

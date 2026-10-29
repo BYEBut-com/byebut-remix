@@ -1,0 +1,133 @@
+name: Rollback Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Reason for rollback'
+        required: true
+        type: string
+      service:
+        description: 'Service to rollback'
+        required: true
+        type: choice
+        options:
+          - frontend
+          - backend
+          - both
+      sha:
+        description: 'Git SHA to rollback to (leave empty for previous commit)'
+        required: false
+        type: string
+
+jobs:
+  rollback-frontend:
+    if: github.event.inputs.service == 'frontend' || github.event.inputs.service == 'both'
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Get previous commit SHA
+        id: get-sha
+        if: github.event.inputs.sha == ''
+        run: |
+          PREV_SHA=$(git rev-parse HEAD~1)
+          echo "sha=$PREV_SHA" >> $GITHUB_OUTPUT
+          echo "Rolling back to previous commit: $PREV_SHA"
+      
+      - name: Use specified SHA
+        id: use-sha
+        if: github.event.inputs.sha != ''
+        run: |
+          echo "sha=${{ github.event.inputs.sha }}" >> $GITHUB_OUTPUT
+          echo "Rolling back to specified commit: ${{ github.event.inputs.sha }}"
+      
+      - name: Checkout rollback commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.get-sha.outputs.sha || steps.use-sha.outputs.sha }}
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build frontend
+        run: cd landing-next && npm run build
+      
+      - name: Deploy to Vercel
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          vercel-args: '--prod'
+      
+      - name: Notify rollback
+        run: |
+          echo "Frontend rolled back to ${{ steps.get-sha.outputs.sha || steps.use-sha.outputs.sha }}"
+          echo "Reason: ${{ github.event.inputs.reason }}"
+
+  rollback-backend:
+    if: github.event.inputs.service == 'backend' || github.event.inputs.service == 'both'
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Get previous commit SHA
+        id: get-sha
+        if: github.event.inputs.sha == ''
+        run: |
+          PREV_SHA=$(git rev-parse HEAD~1)
+          echo "sha=$PREV_SHA" >> $GITHUB_OUTPUT
+          echo "Rolling back to previous commit: $PREV_SHA"
+      
+      - name: Use specified SHA
+        id: use-sha
+        if: github.event.inputs.sha != ''
+        run: |
+          echo "sha=${{ github.event.inputs.sha }}" >> $GITHUB_OUTPUT
+          echo "Rolling back to specified commit: ${{ github.event.inputs.sha }}"
+      
+      - name: Checkout rollback commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.get-sha.outputs.sha || steps.use-sha.outputs.sha }}
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Deploy to Railway
+        run: |
+          npm install -g @railway/cli
+          railway login --token ${{ secrets.RAILWAY_TOKEN }}
+          railway up --service backend
+      
+      - name: Run health check
+        run: |
+          echo "Waiting for backend to be healthy..."
+          sleep 30
+          curl -f https://byebut-remix-production.up.railway.app/api/health || exit 1
+      
+      - name: Notify rollback
+        run: |
+          echo "Backend rolled back to ${{ steps.get-sha.outputs.sha || steps.use-sha.outputs.sha }}"
+          echo "Reason: ${{ github.event.inputs.reason }}"

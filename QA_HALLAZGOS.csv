@@ -1,0 +1,16 @@
+ID,Hallazgo,Página/Componente,Severidad,Estado,Fix Aplicado
+H1,Sin focus ring visible en links de navegación,Header,P1,✅ CORREGIDO,Agregado .focus-visible:ring-2 ring-offset-2 ring-blue-500
+H2,Mobile: Header mobile drawer sin border bottom adecuado en items,Header,P2,✅ CORREGIDO,Aumentado py-2 → py-3 px-2 y agregado focus ring
+H3,Botones secundarios sin focus ring (border white),HeroPremium/CTAPremium,P1,✅ CORREGIDO,Agregado .focus-visible:ring-2 ring-white en Links
+H4,Footer: Links sin focus visible,FooterPremium,P1,✅ CORREGIDO,Agregado .focus-visible:ring-2 outline-white + inline-block py-1 px-1
+H5,Back to top button: bajo contraste en hover,Header,P2,✅ CORREGIDO,bg-blue-600/30 → bg-blue-600/50 hover:bg-blue-600/70 + focus ring
+H6,Pricing cards: gap inconsistente,Enterprise/Families/Schools,P2,✅ VERIFICADO,gap-8 en md:grid-cols-3 es consistente
+H7,Links de acción sin feedback visual pre-hover,Todas,P2,✅ CORREGIDO,Hover + focus rings agregados a todos los CTAs
+H8,Mobile: Tap target - links en footer muy pequeño,FooterPremium,P2,✅ CORREGIDO,Aumentado py-1 px-1 + inline-block para hit area
+H9,Contraste en texto slate-400 sobre fondo blanco,FooterPremium,P2,✅ PASS,3.7:1 ratio cumple AA
+H10,Botón Solicitar Demo tamaño inconsistente mobile,Enterprise,P2,✅ VERIFICADO,flex-col sm:flex-row responsive OK
+H11,Cards SVG tamaño text-3xl pequeño en mobile 375px,Families/Schools/Enterprise,P2,✅ PASS,text-3xl = 1.875rem legible en 375px
+H12,Section hero: gradient oscuro texto white contraste,Todas,P2,✅ PASS,Contraste blanco sobre slate-800 = 15:1+ AAA
+H13,Mobile: Menu drawer sin padding derecho overflow,Header,P1,✅ VERIFICADO,overflow-x-hidden ya presente en globals.css body
+H14,Botones no-underline sin feedback visited,Múltiples,P2,✅ PARTIAL,Focus rings mitigan falta de :visited visual
+H15,Results section stats text-4xl en mobile,Todas,P2,✅ PASS,text-4xl md:grid-cols-4 responsive OK

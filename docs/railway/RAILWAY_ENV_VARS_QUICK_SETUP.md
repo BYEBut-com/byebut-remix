@@ -1,0 +1,149 @@
+# 🔧 Railway Environment Variables Quick Setup
+
+**CRITICAL:** Railway deployment is failing because environment variables are not being injected. Configure them manually in Railway dashboard.
+
+---
+
+## 🚨 **IMMEDIATE ACTION REQUIRED**
+
+### **STEP 1: Go to Railway Service Settings**
+
+1. Go to your Railway project
+2. Click on the backend service
+3. Go to "Settings" → "Variables"
+
+### **STEP 2: Add All Environment Variables**
+
+**Copy and paste these variables one by one:**
+
+**Core Configuration:**
+
+```
+PORT=3002
+NODE_ENV=production
+FRONTEND_URL=https://www.byebut.com
+VITE_API_URL=https://byebut-remix-production.up.railway.app
+VITE_LANDING_URL=https://byebut.com
+```
+
+**Supabase (CRITICAL - REQUIRED):**
+
+```
+SUPABASE_URL=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_PUBLISHABLE_KEY=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_SECRET_KEY=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_JWKS_URL=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_SERVICE_ROLE_KEY=<SET_IN_RAILWAY_SECRETS_CRITICAL>
+SUPABASE_ANON_KEY=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_PROJECT_REF=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_DB_PASSWORD=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_DB_HOST=<SET_IN_RAILWAY_SECRETS>
+DATABASE_URL=<SET_IN_RAILWAY_SECRETS_POSTGRESQL_URL>
+```
+
+**Security:**
+
+```
+JWT_SECRET=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
+SESSION_SECRET=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
+ENCRYPTION_KEY=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
+SWARM_ENCRYPTION_KEY=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
+```
+
+**Rust Sidecar Communication:**
+
+```
+RUST_SIDECAR_URL=http://rust-sidecar:8080
+SWARM_DATA_DIR=/var/lib/byebut/swarm
+```
+
+**Mercado Pago:**
+
+```
+MERCADOPAGO_PUBLIC_KEY=<SET_IN_RAILWAY_SECRETS_PRODUCTION>
+MERCADOPAGO_ACCESS_TOKEN=<SET_IN_RAILWAY_SECRETS_PRODUCTION>
+VITE_MERCADOPAGO_PUBLIC_KEY=<SET_IN_RAILWAY_SECRETS_PRODUCTION>
+MERCADOPAGO_TEST_USER=<SET_IN_RAILWAY_SECRETS>
+MERCADOPAGO_TEST_USER_PASSWORD=<SET_IN_RAILWAY_SECRETS>
+MERCADOPAGO_APP_ID=<SET_IN_RAILWAY_SECRETS>
+MERCADOPAGO_USER_ID=<SET_IN_RAILWAY_SECRETS>
+```
+
+**Cloudflare R2:**
+
+```
+R2_ACCOUNT_ID=<SET_IN_RAILWAY_SECRETS>
+R2_ACCESS_KEY_ID=<SET_IN_RAILWAY_SECRETS>
+R2_SECRET_ACCESS_KEY=<SET_IN_RAILWAY_SECRETS>
+R2_BUCKET=<SET_IN_RAILWAY_SECRETS>
+R2_ENDPOINT=<SET_IN_RAILWAY_SECRETS>
+R2_PUBLIC_BASE_URL=<SET_IN_RAILWAY_SECRETS>
+CLOUDFLARE_API_TOKEN=<SET_IN_RAILWAY_SECRETS>
+```
+
+**SendGrid:**
+
+```
+SENDGRID_FROM_EMAIL=noreply@byebut.com
+SENDGRID_FROM_NAME=ByeBut
+```
+
+**Twilio:**
+
+```
+TWILIO_ACCOUNT_SID=<SET_IN_RAILWAY_SECRETS>
+TWILIO_AUTH_TOKEN=<SET_IN_RAILWAY_SECRETS>
+TWILIO_API_KEY=<SET_IN_RAILWAY_SECRETS>
+TWILIO_FROM_NUMBER=<SET_IN_RAILWAY_SECRETS>
+TWILIO_TEST_PHONE_NUMBER=<SET_IN_RAILWAY_SECRETS>
+```
+
+**CORS:**
+
+```
+ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
+```
+
+### **STEP 3: Redeploy Service**
+
+1. After adding all variables, click "Redeploy"
+2. Wait for deployment to complete
+3. Check logs to verify no Supabase errors
+
+---
+
+## 🎯 **QUICK TEST**
+
+After redeploy, test the health check:
+
+```bash
+curl https://[YOUR_RAILWAY_URL]/health
+```
+
+Should return:
+
+```json
+{
+  "status": "healthy",
+  "services": {
+    "database": { "status": "healthy" }
+  }
+}
+```
+
+---
+
+## ⚠️ **MOST CRITICAL VARIABLES**
+
+If you're in a hurry, at minimum configure these:
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY`
+- `DATABASE_URL`
+- `JWT_SECRET`
+
+These are required for the service to start.
+
+---
+
+**🔧 Configure these variables NOW in Railway dashboard to fix the deployment.**

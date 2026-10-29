@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "noDOM": true,
+    "paths": {
+      "@server/*": ["./server/*"],
+      "@sdk/*": ["./sdk/*"]
+    }
+  },
+  "include": ["server", "sdk"],
+  "exclude": ["server/**/*.test.ts", "sdk/**/*.test.ts"]
+}

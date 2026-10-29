@@ -1,0 +1,320 @@
+//! Timing Predictor - Statistical Execution Duration Forecasting
+//!
+//! Predicts execution duration based on historical step timings
+//! Uses simple statistical model: mean ± σ with confidence intervals
+//! No external ML dependencies (lightweight, deterministic)
+//!
+//! Applied by ByeBut Autonomous Agent - 2026-09-28 Week 5
+
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StepTimingStats {
+    pub step_name: String,
+    pub count: usize,
+    pub mean_ms: u64,
+    pub stddev_ms: u64,
+    pub min_ms: u64,
+    pub max_ms: u64,
+    pub last_updated: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExecutionPrediction {
+    pub predicted_duration_ms: u64,
+    pub confidence_percent: f64, // 0-100, based on sample size
+    pub lower_bound_ms: u64,     // 95% CI lower bound
+    pub upper_bound_ms: u64,     // 95% CI upper bound
+    pub step_predictions: Vec<StepPrediction>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StepPrediction {
+    pub step_name: String,
+    pub predicted_ms: u64,
+    pub confidence_percent: f64,
+}
+
+// ============================================================================
+// TIMING PREDICTOR
+// ============================================================================
+
+pub struct TimingPredictor {
+    step_stats: Arc<tokio::sync::Mutex<HashMap<String, StepTimingStats>>>,
+    sample_count: Arc<AtomicUsize>,
+    min_samples_for_prediction: usize,
+}
+
+impl TimingPredictor {
+    pub fn new() -> Self {
+        TimingPredictor {
+            step_stats: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
+            sample_count: Arc::new(AtomicUsize::new(0)),
+            min_samples_for_prediction: 3, // Need at least 3 samples to predict
+        }
+    }
+
+    /// Update statistics with new execution step timing
+    pub async fn record_step_timing(&self, step_name: String, duration_ms: u64) {
+        let mut stats = self.step_stats.lock().await;
+
+        stats
+            .entry(step_name.clone())
+            .and_modify(|s| {
+                // Exponential moving average (EMA) for decay
+                let alpha = 0.3; // Recent data weight: 30%
+                let new_count = s.count + 1;
+                let old_mean = s.mean_ms as f64;
+                let new_mean = (1.0 - alpha) * old_mean + alpha * duration_ms as f64;
+
+                // Update variance incrementally
+                let old_variance = (s.stddev_ms as f64).powi(2);
+                let new_variance =
+                    (1.0 - alpha) * old_variance + alpha * (duration_ms as f64 - new_mean).powi(2);
+
+                s.mean_ms = new_mean as u64;
+                s.stddev_ms = (new_variance.sqrt()) as u64;
+                s.min_ms = s.min_ms.min(duration_ms);
+                s.max_ms = s.max_ms.max(duration_ms);
+                s.count = new_count;
+                s.last_updated = crate::modules::performance_metrics::now_ms();
+            })
+            .or_insert_with(|| StepTimingStats {
+                step_name: step_name.clone(),
+                count: 1,
+                mean_ms: duration_ms,
+                stddev_ms: 0,
+                min_ms: duration_ms,
+                max_ms: duration_ms,
+                last_updated: crate::modules::performance_metrics::now_ms(),
+            });
+
+        self.sample_count.fetch_add(1, Ordering::Relaxed);
+        tracing::debug!(
+            "[TimingPredictor] Recorded {}: {}ms (total samples: {})",
+            step_name,
+            duration_ms,
+            self.sample_count.load(Ordering::Relaxed)
+        );
+    }
+
+    /// Predict execution time for all 7 steps
+    pub async fn predict_execution_duration(&self) -> Option<ExecutionPrediction> {
+        let stats = self.step_stats.lock().await;
+        let sample_count = self.sample_count.load(Ordering::Relaxed);
+
+        if sample_count < self.min_samples_for_prediction {
+            tracing::info!(
+                "[TimingPredictor] Not enough samples ({}/{}), skipping prediction",
+                sample_count,
+                self.min_samples_for_prediction
+            );
+            return None;
+        }
+
+        let mut total_predicted_ms = 0u64;
+        let mut step_predictions = Vec::new();
+        let mut total_variance = 0.0;
+
+        // Predict each step
+        for (_step_name, stat) in stats.iter() {
+            let predicted_ms = stat.mean_ms;
+            let confidence = self.calculate_confidence(stat.count);
+
+            total_predicted_ms += predicted_ms;
+            total_variance += (stat.stddev_ms as f64).powi(2);
+
+            step_predictions.push(StepPrediction {
+                step_name: stat.step_name.clone(),
+                predicted_ms,
+                confidence_percent: confidence,
+            });
+        }
+
+        // Calculate 95% confidence interval (±1.96σ)
+        let total_stddev = total_variance.sqrt() as u64;
+        let margin_of_error = (1.96 * total_stddev as f64) as u64;
+
+        let lower_bound = total_predicted_ms.saturating_sub(margin_of_error);
+        let upper_bound = total_predicted_ms.saturating_add(margin_of_error);
+
+        let avg_confidence = if !step_predictions.is_empty() {
+            step_predictions
+                .iter()
+                .map(|p| p.confidence_percent)
+                .sum::<f64>()
+                / step_predictions.len() as f64
+        } else {
+            0.0
+        };
+
+        tracing::info!(
+            "[TimingPredictor] Predicted duration: {}±{}ms (confidence: {:.1}%)",
+            total_predicted_ms,
+            margin_of_error,
+            avg_confidence
+        );
+
+        Some(ExecutionPrediction {
+            predicted_duration_ms: total_predicted_ms,
+            confidence_percent: avg_confidence.min(100.0),
+            lower_bound_ms: lower_bound,
+            upper_bound_ms: upper_bound,
+            step_predictions,
+        })
+    }
+
+    /// Predict single step duration
+    pub async fn predict_step_duration(&self, step_name: &str) -> Option<StepPrediction> {
+        let stats = self.step_stats.lock().await;
+
+        stats.get(step_name).map(|stat| StepPrediction {
+            step_name: step_name.to_string(),
+            predicted_ms: stat.mean_ms,
+            confidence_percent: self.calculate_confidence(stat.count),
+        })
+    }
+
+    /// Calculate confidence based on sample size
+    fn calculate_confidence(&self, sample_count: usize) -> f64 {
+        // Confidence increases with samples: 3→50%, 10→80%, 30→95%, 100→99%
+        const CONFIDENCE_POINTS: [(usize, f64); 5] =
+            [(0, 20.0), (3, 50.0), (10, 80.0), (30, 95.0), (100, 99.0)];
+
+        if sample_count == 0 {
+            return 0.0;
+        }
+
+        for pair in CONFIDENCE_POINTS.windows(2) {
+            let [(lower_samples, lower_confidence), (upper_samples, upper_confidence)] =
+                [pair[0], pair[1]];
+            if sample_count <= upper_samples {
+                let progress =
+                    (sample_count - lower_samples) as f64 / (upper_samples - lower_samples) as f64;
+                return (lower_confidence + progress * (upper_confidence - lower_confidence))
+                    .clamp(20.0, 99.0);
+            }
+        }
+
+        99.0
+    }
+
+    /// Get all recorded step statistics
+    pub async fn get_all_stats(&self) -> Vec<StepTimingStats> {
+        let stats = self.step_stats.lock().await;
+        stats.values().cloned().collect()
+    }
+
+    /// Get statistics for specific step
+    pub async fn get_step_stats(&self, step_name: &str) -> Option<StepTimingStats> {
+        let stats = self.step_stats.lock().await;
+        stats.get(step_name).cloned()
+    }
+
+    /// Clear all statistics (for testing/reset)
+    pub async fn clear(&self) {
+        let mut stats = self.step_stats.lock().await;
+        stats.clear();
+        self.sample_count.store(0, Ordering::Relaxed);
+        tracing::info!("[TimingPredictor] Cleared all statistics");
+    }
+
+    /// Get total samples recorded
+    pub fn get_sample_count(&self) -> usize {
+        self.sample_count.load(Ordering::Relaxed)
+    }
+}
+
+impl Default for TimingPredictor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_record_step_timing() {
+        let predictor = TimingPredictor::new();
+
+        predictor
+            .record_step_timing("Understand".to_string(), 150)
+            .await;
+        predictor
+            .record_step_timing("Understand".to_string(), 160)
+            .await;
+        predictor
+            .record_step_timing("Understand".to_string(), 155)
+            .await;
+
+        let stats = predictor.get_step_stats("Understand").await;
+        assert!(stats.is_some());
+        let s = stats.unwrap();
+        assert_eq!(s.count, 3);
+        assert!(s.mean_ms > 0);
+    }
+
+    #[tokio::test]
+    async fn test_predict_execution_duration() {
+        let predictor = TimingPredictor::new();
+
+        // Record data for all 7 steps
+        for step in &[
+            "Understand",
+            "Plan",
+            "Execute",
+            "Verify",
+            "Diagnose",
+            "Iterate",
+            "Report",
+        ] {
+            for duration in &[100, 110, 105] {
+                predictor
+                    .record_step_timing(step.to_string(), *duration)
+                    .await;
+            }
+        }
+
+        let prediction = predictor.predict_execution_duration().await;
+        assert!(prediction.is_some());
+        let p = prediction.unwrap();
+        assert!(p.predicted_duration_ms > 0);
+        assert!(p.confidence_percent >= 50.0);
+        assert_eq!(p.step_predictions.len(), 7);
+    }
+
+    #[tokio::test]
+    async fn test_confidence_scaling() {
+        let predictor = TimingPredictor::new();
+
+        // Low sample count
+        predictor.record_step_timing("Step1".to_string(), 100).await;
+        predictor.record_step_timing("Step1".to_string(), 105).await;
+        let low_conf = predictor.calculate_confidence(2);
+        assert!(low_conf < 80.0);
+
+        // High sample count
+        let high_conf = predictor.calculate_confidence(100);
+        assert!(high_conf > 90.0);
+    }
+
+    #[tokio::test]
+    async fn test_clear() {
+        let predictor = TimingPredictor::new();
+        predictor.record_step_timing("Test".to_string(), 100).await;
+        assert_eq!(predictor.get_sample_count(), 1);
+
+        predictor.clear().await;
+        assert_eq!(predictor.get_sample_count(), 0);
+        assert!(predictor.get_step_stats("Test").await.is_none());
+    }
+}

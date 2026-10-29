@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "UserPromptSubmit Contract Reminder",
+      "trigger": "UserPromptSubmit",
+      "description": "Reminder cada vez que el usuario manda mensaje: sin contract no hay writes de producto. Tipo agent = inyecta texto al contexto.",
+      "action": {
+        "type": "agent",
+        "prompt": "HARNESS CHECK: Si esta tarea va a tocar código de producto, sigue el contract workflow de AGENTS.md. El contract activo del repo está en .harness/trace/contracts/ACTIVE.md cuando existe."
+      },
+      "enabled": false
+    }
+  ]
+}

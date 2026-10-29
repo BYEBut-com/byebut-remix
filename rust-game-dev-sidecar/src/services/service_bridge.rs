@@ -1,0 +1,138 @@
+//! Service Bridge - Client for communication with other sidecars
+//!
+//! This module provides HTTP client to communicate with:
+//! - rust-media-sidecar:8083 (Sovereign Render)
+//! - rust-sidecar-core:8080 (main orchestrator)
+
+use reqwest::Client;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::{Arc, RwLock};
+use thiserror::Error;
+
+#[derive(Error, Debug)]
+pub enum ServiceBridgeError {
+    #[error("Service not found: {0}")]
+    ServiceNotFound(String),
+
+    #[error("Request failed: {0}")]
+    RequestFailed(String),
+
+    #[error("Service error: {0}")]
+    ServiceError(u16, String),
+
+    #[error("Parse error: {0}")]
+    ParseError(String),
+}
+
+pub type ServiceBridgeResult<T> = Result<T, ServiceBridgeError>;
+
+#[derive(Debug, Clone)]
+pub struct ServiceRegistry {
+    services: HashMap<String, String>, // service_name -> base_url
+}
+
+impl ServiceRegistry {
+    pub fn new() -> Self {
+        let mut services = HashMap::new();
+        
+        // Register known services
+        services.insert("rust-media-sidecar".to_string(), "http://127.0.0.1:8083".to_string());
+        services.insert("rust-sidecar-core".to_string(), "http://127.0.0.1:8080".to_string());
+        
+        Self { services }
+    }
+
+    pub fn register_service(&mut self, name: String, url: String) {
+        self.services.insert(name, url);
+    }
+
+    pub fn get_service_url(&self, name: &str) -> Option<&String> {
+        self.services.get(name)
+    }
+}
+
+impl Default for ServiceRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Service Bridge - Cliente para comunicación inter-servicios
+pub struct ServiceBridge {
+    registry: Arc<RwLock<ServiceRegistry>>,
+    client: Client,
+}
+
+impl ServiceBridge {
+    pub fn new() -> Self {
+        Self {
+            registry: Arc::new(RwLock::new(ServiceRegistry::new())),
+            client: Client::new(),
+        }
+    }
+
+    /// Llamar a un endpoint de otro servicio
+    pub async fn call_service<T: Serialize, R: for<'de> Deserialize<'de>>(
+        &self,
+        service_name: &str,
+        endpoint: &str,
+        payload: Option<&T>,
+    ) -> ServiceBridgeResult<R> {
+        let registry = self.registry.read().unwrap();
+        let service_url = registry
+            .get_service_url(service_name)
+            .ok_or_else(|| ServiceBridgeError::ServiceNotFound(service_name.to_string()))?;
+        let url = format!("{}{}", service_url.trim_end_matches('/'), endpoint);
+
+        let response = if let Some(payload) = payload {
+            self.client
+                .post(&url)
+                .json(payload)
+                .send()
+                .await
+                .map_err(|error| ServiceBridgeError::RequestFailed(error.to_string()))?
+        } else {
+            self.client
+                .get(&url)
+                .send()
+                .await
+                .map_err(|error| ServiceBridgeError::RequestFailed(error.to_string()))?
+        };
+
+        let status = response.status();
+        let body = response
+            .bytes()
+            .await
+            .map_err(|error| ServiceBridgeError::RequestFailed(error.to_string()))?;
+
+        if !status.is_success() {
+            return Err(ServiceBridgeError::ServiceError(
+                status.as_u16(),
+                String::from_utf8_lossy(&body).into_owned(),
+            ));
+        }
+
+        serde_json::from_slice(&body)
+            .map_err(|error| ServiceBridgeError::ParseError(error.to_string()))
+    }
+
+    /// Obtener el health check de un servicio
+    pub async fn health_check(&self, service_name: &str) -> ServiceBridgeResult<HealthStatus> {
+        self.call_service::<(), HealthStatus>(service_name, "/health", None)
+            .await
+    }
+}
+
+impl Default for ServiceBridge {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct HealthStatus {
+    pub status: String,
+    pub service: String,
+    pub version: String,
+}

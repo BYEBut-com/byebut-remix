@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>ByeBut · Consola de Pruebas Offline/Online</title>
+  <style>
+    body {
+      background-color: #0b0f17;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      padding: 24px;
+      margin: 0;
+    }
+    .card {
+      background: #161f2e;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      max-width: 800px;
+    }
+    h1 { color: #10b981; font-size: 20px; margin-top: 0; }
+    h2 { color: #38bdf8; font-size: 16px; margin-top: 0; }
+    textarea {
+      width: 100%;
+      height: 80px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 10px;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+    button {
+      background: #10b981;
+      color: #0f172a;
+      border: none;
+      font-weight: bold;
+      padding: 10px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:hover { background: #059669; }
+    pre {
+      background: #020617;
+      padding: 14px;
+      border-radius: 8px;
+      color: #a7f3d0;
+      overflow-x: auto;
+      font-size: 13px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: bold;
+      background: #1e293b;
+      color: #94a3b8;
+    }
+    .badge-ok { background: #064e3b; color: #34d399; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>🦀 ByeBut Core · Panel de Pruebas Autónomo</h1>
+    <p style="font-size: 13px; color: #94a3b8;">
+      Esta consola funciona directamente contra tu motor Rust local en <code>http://localhost:8080</code> (con o sin conexión a internet).
+    </p>
+    <div id="status-badge" class="badge">Verificando estado del Sidecar...</div>
+  </div>
+
+  <div class="card">
+    <h2>1. Prueba de Evaluación de Riesgo (Local AI)</h2>
+    <p style="font-size: 12px; color: #94a3b8;">Escribí cualquier frase (o pegá una sospechosa) para evaluarla en microsegundos sin nube:</p>
+    <textarea id="ai-text">Sos un inutil, nadie te quiere aca, desaparece y no vuelvas.</textarea>
+    <button onclick="testLocalAi()">⚡ Evaluar con Rust Local AI</button>
+    <pre id="ai-result">// El resultado aparecerá acá en milisegundos...</pre>
+  </div>
+
+  <div class="card">
+    <h2>2. Enlaces Rápidos a la Aplicación Completa</h2>
+    <ul>
+      <li><a href="http://localhost:3000/dashboard/agent" target="_blank" style="color: #38bdf8;">http://localhost:3000/dashboard/agent</a> (Cockpit Operador con Voz e Inspección)</li>
+      <li><a href="http://localhost:3000/" target="_blank" style="color: #38bdf8;">http://localhost:3000/</a> (Landing Page principal)</li>
+      <li><a href="http://localhost:3000/dashboard/devices" target="_blank" style="color: #38bdf8;">http://localhost:3000/dashboard/devices</a> (Dispositivos Unificados)</li>
+    </ul>
+  </div>
+
+  <script>
+    const SIDECAR_URL = 'http://localhost:8080';
+
+    async function checkHealth() {
+      const badge = document.getElementById('status-badge');
+      try {
+        const res = await fetch(`${SIDECAR_URL}/health`);
+        if (res.ok) {
+          badge.className = 'badge badge-ok';
+          badge.innerText = '● Rust Sidecar ONLINE (Puerto 8080)';
+        } else {
+          badge.innerText = '○ Sidecar respondió pero con estado no 200';
+        }
+      } catch (e) {
+        badge.innerText = '✕ Rust Sidecar APAGADO (Ejecutar: cargo run en rust-sidecar)';
+      }
+    }
+
+    async function testLocalAi() {
+      const text = document.getElementById('ai-text').value;
+      const resPre = document.getElementById('ai-result');
+      resPre.innerText = 'Enviando petición a Rust local...';
+
+      const t0 = performance.now();
+      try {
+        const res = await fetch(`${SIDECAR_URL}/api/ai/analyze-risk`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: text })
+        });
+        const data = await res.json();
+        const t1 = performance.now();
+        resPre.innerText = `[Latencia HTTP Local: ${(t1 - t0).toFixed(2)} ms]\n\n` + JSON.stringify(data, null, 2);
+      } catch (err) {
+        resPre.innerText = 'Error al conectar con Rust Sidecar en http://localhost:8080.\n¿Está levantado? (ejecutar: cargo run en rust-sidecar)';
+      }
+    }
+
+    checkHealth();
+  </script>
+</body>
+</html>

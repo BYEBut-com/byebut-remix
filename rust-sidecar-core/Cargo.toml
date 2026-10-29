@@ -1,0 +1,125 @@
+[package]
+name = "rust-sidecar-core"
+version = "0.1.0"
+edition = "2021"
+authors = ["ByeBut LATAM Team"]
+description = "Rust sidecar core service - 5 superpowers + DRP + ESG + essential modules"
+license = "MIT"
+repository = "https://github.com/byebut-latam/rust-sidecar"
+default-run = "rust-sidecar-core"
+
+[lib]
+name = "rust_sidecar_core"
+path = "src/lib.rs"
+
+[dependencies]
+# Async runtime - from workspace
+tokio.workspace = true
+async-trait.workspace = true
+
+# Web framework
+actix = "0.13"
+actix-web.workspace = true
+actix-cors.workspace = true
+actix-web-actors = "4.3"
+actix-ws.workspace = true
+futures-util.workspace = true
+actix-governor = "0.6"
+
+# Database (Postgres) - from workspace
+sqlx.workspace = true
+
+# Logging & Tracing - from workspace
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tracing-appender = "0.2"
+
+# Error handling - from workspace
+anyhow.workspace = true
+thiserror.workspace = true
+
+# UUID generation - from workspace
+uuid.workspace = true
+walkdir = "2.4"
+
+# Random number generation
+rand = "0.9"
+
+# Regex for pattern matching
+regex = "1.10"
+
+# Environment variables
+dotenv = "0.15"
+
+# Validation
+validator = { version = "0.16", features = ["derive"] }
+
+# Concurrent data structures - from workspace
+dashmap.workspace = true
+
+# Cryptography (for E2E encryption)
+ring = "0.17"
+base64 = "0.21"
+hex = "0.4"
+hmac = "0.12"
+sha2 = "0.10"
+ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+aes-gcm = "0.10"
+rand_core = "0.6"
+
+# HTTP client for service bridge - from workspace
+reqwest.workspace = true
+
+# Serialization - from workspace
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+chrono-tz = "0.8"
+
+# JWT validation
+jsonwebtoken = "9"
+zeroize = { version = "1.7", features = ["derive"] }
+
+# LRU cache for bounded memory in CO2 tracker - from workspace
+lru.workspace = true
+
+# Hash functions
+md5 = "0.7"
+
+# System info
+sysinfo = "0.30"
+hostname = "0.4"
+dirs = "5.0"
+
+# Force compatible hashbrown version for Rust 1.75
+hashbrown = "0.15"
+
+# Shared modules (for SPARK, DIANA, GUARDIAN, etc.)
+rust-shared-modules = { path = "../rust-shared-modules" }
+
+# SWARM_HARNESS for agent gatekeeping
+swarm-harness = { path = "crates/swarm-harness" }
+
+[dev-dependencies]
+# Testing
+criterion = { version = "0.5", features = ["html_reports"] }
+proptest = "1.4"
+mockito = "1.2"
+tokio-test = "0.4"
+tempfile = "3"
+
+[[bin]]
+name = "rust-sidecar-core"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[profile.dev]
+opt-level = 0
+incremental = true
+codegen-units = 256

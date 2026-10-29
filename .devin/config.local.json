@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Exec(npm run)",
+      "Exec(powershell)",
+      "Exec(curl)",
+      "Exec(Get-ChildItem)",
+      "Exec(taskkill)",
+      "Exec(ping)",
+      "Exec(findstr)",
+      "Exec(New-Item)",
+      "Exec(cargo check)",
+      "Exec(del)",
+      "Exec(ls)",
+      "Exec(Select-Object)",
+      "Exec(npm install)",
+      "Exec(git add)",
+      "Exec(git commit)",
+      "Exec(node)"
+    ]
+  }
+}

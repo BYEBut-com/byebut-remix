@@ -1,0 +1,378 @@
+/**
+ * Dashboard Configuration Routes
+ *
+ * Endpoints for dashboard config, widgets, and stats.
+ *
+ * Task: 2.9 Implement dashboard config endpoint
+ * Task: 2.11 Implement dashboard stats endpoint
+ */
+
+import { Router } from 'express';
+import { logger } from '../../services/logger';
+import { supabaseAdmin } from '../../lib/supabase-server';
+import { cacheGet, cacheSet, cacheDelete } from '../../lib/redis';
+import type { AuthenticatedRequest } from '../../middleware/auth';
+
+const router = Router();
+
+router.use(async (req, res, next) => {
+  const accountIdInput = req.method === 'PUT' ? req.body?.account_id : req.query.account_id;
+
+  if (accountIdInput === undefined || accountIdInput === null || accountIdInput === '') {
+    next();
+    return;
+  }
+  if (typeof accountIdInput !== 'string') {
+    res.status(400).json({ error: 'Bad Request', message: 'account_id must be a string' });
+    return;
+  }
+  const accountId = accountIdInput;
+
+  const userId = (req as AuthenticatedRequest).user?.id;
+  if (!userId) {
+    res.status(401).json({ error: 'Unauthorized', message: 'User not authenticated' });
+    return;
+  }
+
+  try {
+    const { data: membership, error } = await supabaseAdmin
+      .from('account_members')
+      .select('account_id')
+      .eq('account_id', accountId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle();
+
+    if (error) {
+      logger.error('Dashboard account access check failed:', error);
+      res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to verify account access',
+      });
+      return;
+    }
+
+    if (!membership) {
+      logger.warn(`User ${userId} does not have access to account ${accountId}`);
+      res.status(403).json({
+        error: 'Forbidden',
+        message: 'You do not have access to this account',
+      });
+      return;
+    }
+
+    (req as AuthenticatedRequest).accountId = accountId;
+    next();
+  } catch (error) {
+    logger.error('Dashboard account access check failed:', error);
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to verify account access',
+    });
+  }
+});
+
+// ============================================
+// GET DASHBOARD CONFIG
+// ============================================
+
+/**
+ * GET /api/dashboard/config?account_id=:id
+ *
+ * Returns:
+ * - account info (id, account_type, subscription_tier)
+ * - active members list
+ * - widget layout (default layout from DB, or empty)
+ * - features enabled for the subscription tier
+ *
+ * Cache: Redis key byebut:dashboard:config:{accountId}, TTL 15 min (900 s)
+ */
+router.get('/', async (req, res) => {
+  try {
+    const accountId = req.query.account_id as string;
+
+    if (!accountId) {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'account_id query param is required',
+      });
+    }
+
+    logger.debug(`Getting dashboard config for account=${accountId}`);
+
+    // 1. Check Redis cache
+    const cacheKey = `byebut:dashboard:config:${accountId}`;
+    const cached = await cacheGet(cacheKey).catch(() => null);
+    if (cached) return res.status(200).json(JSON.parse(cached as string));
+
+    // 2. Query account
+    const { data: account, error: accountError } = await supabaseAdmin
+      .from('accounts')
+      .select('id, account_type, subscription_tier, created_at')
+      .eq('id', accountId)
+      .single();
+
+    if (accountError || !account) {
+      logger.warn(`Account not found: ${accountId} — ${accountError?.message ?? 'no data'}`);
+      return res.status(404).json({ error: 'Not Found', message: 'Account not found' });
+    }
+
+    // 3. Query active members
+    const { data: members } = await supabaseAdmin
+      .from('account_members')
+      .select('id, user_id, member_role, status')
+      .eq('account_id', accountId)
+      .eq('status', 'active');
+
+    // 4. Query default widget layout
+    const { data: widgetLayout } = await supabaseAdmin
+      .from('widget_layouts')
+      .select('widgets, layout_name')
+      .eq('account_id', accountId)
+      .eq('is_default', true)
+      .maybeSingle();
+
+    // 5. Features per subscription tier
+    const TIER_FEATURES: Record<string, string[]> = {
+      free: ['basic_monitoring', 'qr_onboarding'],
+      basic: ['basic_monitoring', 'qr_onboarding', 'pin_onboarding', 'carbon_tracking'],
+      premium: [
+        'basic_monitoring',
+        'qr_onboarding',
+        'pin_onboarding',
+        'carbon_tracking',
+        'nft_marketplace',
+        'challenges',
+        'analytics',
+      ],
+      enterprise: [
+        'basic_monitoring',
+        'qr_onboarding',
+        'pin_onboarding',
+        'carbon_tracking',
+        'nft_marketplace',
+        'challenges',
+        'analytics',
+        'custom_widgets',
+        'api_access',
+      ],
+    };
+
+    // 6. Build response
+    const config = {
+      account: {
+        id: account.id,
+        account_type: account.account_type,
+        subscription_tier: account.subscription_tier,
+      },
+      members: members ?? [],
+      widgets: widgetLayout?.widgets ?? [],
+      features: TIER_FEATURES[account.subscription_tier as string] ?? TIER_FEATURES.free,
+    };
+
+    // 7. Cache for 15 minutes
+    await cacheSet(cacheKey, JSON.stringify(config), 900).catch(() => {});
+
+    return res.status(200).json(config);
+  } catch (error) {
+    logger.error('Dashboard config fetch failed:', error);
+    return res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to get dashboard config',
+    });
+  }
+});
+
+// ============================================
+// UPDATE WIDGET LAYOUT
+// ============================================
+
+/**
+ * PUT /api/dashboard/config/widgets
+ *
+ * Save widget layout for account.
+ *
+ * Body:
+ * - account_id: UUID
+ * - layout: array of widget configs
+ *
+ * Returns: Updated layout
+ */
+router.put('/widgets', async (req, res) => {
+  try {
+    const { account_id, layout } = req.body;
+
+    if (!account_id || !layout) {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'account_id and layout are required',
+      });
+    }
+
+    logger.debug(`Saving widget layout for account=${account_id}`);
+
+    const userId = (req as any).user?.id;
+
+    // Validate layout is an array
+    if (!Array.isArray(layout)) {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'layout must be an array',
+      });
+    }
+
+    // Upsert widget_layouts (is_default=true for the user's default layout)
+    const { data, error } = await supabaseAdmin
+      .from('widget_layouts')
+      .upsert(
+        {
+          account_id: account_id,
+          created_by_user_id: userId,
+          widgets: layout,
+          layout_name: 'default',
+          is_default: true,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'account_id,layout_name' }
+      )
+      .select()
+      .single();
+
+    if (error) {
+      logger.error('Widget layout upsert failed:', error);
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to save widget layout',
+      });
+    }
+
+    // Invalidate config cache so next GET /config returns fresh layout
+    await cacheDelete(`byebut:dashboard:config:${account_id}`).catch(() => {});
+
+    return res.status(200).json({
+      layout: data.widgets,
+      message: 'Widget layout saved',
+    });
+  } catch (error) {
+    logger.error('Widget layout save failed:', error);
+    return res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to save widget layout',
+    });
+  }
+});
+
+// ============================================
+// GET DASHBOARD STATS
+// ============================================
+
+/**
+ * GET /api/dashboard/stats?account_id=:id
+ *
+ * Returns aggregated statistics:
+ * - device counts (total, online, offline)
+ * - screen time (placeholder until telemetry is wired up)
+ * - carbon savings (weekly and monthly from carbon_stats)
+ * - eco points balance (latest transaction balance)
+ *
+ * Cache: Redis key byebut:dashboard:stats:{accountId}, TTL 5 min (300 s)
+ */
+router.get('/stats', async (req, res) => {
+  try {
+    const accountId = req.query.account_id as string;
+
+    if (!accountId) {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'account_id query param is required',
+      });
+    }
+
+    logger.debug(`Getting dashboard stats for account=${accountId}`);
+
+    // 1. Check Redis cache
+    const cacheKey = `byebut:dashboard:stats:${accountId}`;
+    const cached = await cacheGet(cacheKey).catch(() => null);
+    if (cached) return res.status(200).json(JSON.parse(cached as string));
+
+    // 2. Device counts
+    const { data: devices } = await supabaseAdmin
+      .from('devices_unified')
+      .select('status')
+      .eq('account_id', accountId);
+
+    const total = devices?.length ?? 0;
+    const online = devices?.filter((d: { status: string }) => d.status === 'online').length ?? 0;
+
+    // 3. Carbon stats — latest weekly aggregate
+    const { data: carbonWeek, error: carbonWeekError } = await supabaseAdmin
+      .from('carbon_stats')
+      .select('total_co2_saved_kg')
+      .eq('account_id', accountId)
+      .eq('period_type', 'weekly')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (carbonWeekError) {
+      logger.error('Failed to query weekly carbon stats:', carbonWeekError);
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to retrieve carbon statistics',
+      });
+    }
+
+    // 4. Carbon stats — latest monthly aggregate
+    const { data: carbonMonth, error: carbonMonthError } = await supabaseAdmin
+      .from('carbon_stats')
+      .select('total_co2_saved_kg')
+      .eq('account_id', accountId)
+      .eq('period_type', 'monthly')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (carbonMonthError) {
+      logger.error('Failed to query monthly carbon stats:', carbonMonthError);
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to retrieve carbon statistics',
+      });
+    }
+
+    // 5. Eco points — latest balance
+    const { data: ecoPointsRow } = await supabaseAdmin
+      .from('eco_points_transactions')
+      .select('balance_after')
+      .eq('account_id', accountId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    // 6. Build response
+    const stats = {
+      devices: { total, online, offline: total - online },
+      // Will be populated when device telemetry is fully implemented
+      screenTime: { todayMinutes: 0, weeklyAverageMinutes: 0 },
+      carbon: {
+        weekKg: (carbonWeek as { total_co2_saved_kg: number } | null)?.total_co2_saved_kg ?? 0,
+        monthKg: (carbonMonth as { total_co2_saved_kg: number } | null)?.total_co2_saved_kg ?? 0,
+      },
+      ecoPoints: {
+        balance: (ecoPointsRow as { balance_after: number } | null)?.balance_after ?? 0,
+        rank: null,
+      },
+    };
+
+    // 7. Cache for 5 minutes
+    await cacheSet(cacheKey, JSON.stringify(stats), 300).catch(() => {});
+
+    return res.status(200).json(stats);
+  } catch (error) {
+    logger.error('Dashboard stats fetch failed:', error);
+    return res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to get dashboard stats',
+    });
+  }
+});
+
+export default router;

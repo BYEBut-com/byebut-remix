@@ -1,0 +1,601 @@
+openapi: 3.0.0
+
+info:
+  title: Video Streaming & Scheduled Programming API
+  version: 1.0.0
+  description: >
+    API for video upload, management, scheduling, and playback in ByeBut.
+    Supports uploading video metadata, managing video lifecycle (draft → scheduled → published),
+    and querying user's video library with filtering and pagination.
+  contact:
+    name: ByeBut Team
+    email: support@byebut.com
+  license:
+    name: Proprietary
+    url: https://byebut.com/legal/license
+
+servers:
+  - url: http://localhost:3002/api/v1
+    description: Local Development Server
+  - url: https://api.byebut.com/api/v1
+    description: Production Server
+  - url: https://staging-api.byebut.com/api/v1
+    description: Staging Server
+
+tags:
+  - name: Health
+    description: Service health and status endpoints
+  - name: Videos
+    description: Video CRUD operations (Create, Read, Update, Delete)
+  - name: Scheduling
+    description: Video scheduling and publication management
+
+paths:
+  /video/health:
+    get:
+      tags:
+        - Health
+      operationId: getVideoHealth
+      summary: Health check for video service
+      description: >
+        Returns the health status of the video service. Used by load balancers
+        and monitoring systems to verify the service is operational and the database
+        connection is healthy.
+      responses:
+        200:
+          description: Service is operational and database is connected
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - service
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - ok
+                    example: ok
+                    description: Health status of the service
+                  service:
+                    type: string
+                    example: video
+                    description: Service identifier
+        503:
+          description: Service unavailable - database connection failed
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - error
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - unavailable
+                    example: unavailable
+                  error:
+                    type: string
+                    example: Database connection failed
+
+  /video:
+    get:
+      tags:
+        - Videos
+      operationId: listVideos
+      summary: List user's videos with optional filtering
+      description: >
+        Retrieve a paginated list of videos for the authenticated user.
+        Supports filtering by video status and pagination via limit and offset.
+        Results are ordered by creation date (newest first).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - draft
+              - scheduled
+              - published
+              - failed
+              - archived
+          description: >
+            Filter videos by status. If not provided, all videos are returned.
+          example: published
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+          description: >
+            Maximum number of videos to return per page.
+            Default is 20, maximum is 100.
+          example: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+          description: >
+            Number of videos to skip. Used for pagination.
+            Example: offset=20 with limit=20 retrieves videos 20-39.
+          example: 0
+      responses:
+        200:
+          description: Successfully retrieved list of videos
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - limit
+                  - offset
+                  - total
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Video'
+                    description: Array of video objects
+                  limit:
+                    type: integer
+                    example: 20
+                    description: Maximum number of videos returned
+                  offset:
+                    type: integer
+                    example: 0
+                    description: Number of videos skipped
+                  total:
+                    type: integer
+                    example: 42
+                    description: Total number of videos in the response (capped at limit)
+        400:
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        401:
+          description: Missing or invalid authorization token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      tags:
+        - Videos
+      operationId: uploadVideo
+      summary: Upload video with metadata
+      description: >
+        Create a new video entry. The video status is set to 'draft' by default.
+        All fields are required except for optional metadata properties and thumbnail_url.
+        The video can later be scheduled for publication using the /video/{videoId}/schedule endpoint.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - storage_url
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  example: Birthday Party 2026
+                  description: Video title (required, 1-255 characters)
+                description:
+                  type: string
+                  maxLength: 2000
+                  example: Family birthday celebration at the beach
+                  description: Video description (optional, max 2000 characters)
+                storage_url:
+                  type: string
+                  format: uri
+                  example: https://s3.amazonaws.com/byebut-videos/video-123.mp4
+                  description: >
+                    Full URL to the video file. Can be S3, R2, or other cloud storage.
+                    Must be publicly accessible or include valid authentication in URL.
+                thumbnail_url:
+                  type: string
+                  format: uri
+                  example: https://s3.amazonaws.com/byebut-videos/video-123-thumb.jpg
+                  description: >
+                    URL to video thumbnail image. Optional.
+                    Recommended dimensions: 1280x720 or 1920x1080.
+                metadata:
+                  type: object
+                  description: Technical metadata about the video
+                  properties:
+                    duration_seconds:
+                      type: integer
+                      minimum: 1
+                      example: 120
+                      description: Video duration in seconds (must be > 0 if provided)
+                    bitrate_kbps:
+                      type: integer
+                      minimum: 1
+                      example: 5000
+                      description: Average bitrate in kilobits per second (must be > 0 if provided)
+                    resolution:
+                      type: string
+                      pattern: '^\d+x\d+$'
+                      example: '1920x1080'
+                      description: Video resolution as WIDTHxHEIGHT (e.g., 1920x1080)
+                    file_size_bytes:
+                      type: integer
+                      minimum: 1
+                      example: 125000000
+                      description: File size in bytes (must be > 0 if provided)
+      responses:
+        201:
+          description: Video successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Video'
+        400:
+          description: Validation error in request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                error: Invalid input
+                details:
+                  - path:
+                      - title
+                    message: String must contain at least 1 character(s)
+        401:
+          description: Missing or invalid authorization token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        500:
+          description: Internal server error during video creation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /video/{videoId}:
+    get:
+      tags:
+        - Videos
+      operationId: getVideo
+      summary: Fetch video metadata
+      description: >
+        Retrieve detailed metadata for a specific video by ID.
+        Only the video owner (the user who created it) can access it.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: videoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: The UUID of the video to fetch
+          example: 550e8400-e29b-41d4-a716-446655440000
+      responses:
+        200:
+          description: Video metadata successfully retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Video'
+        401:
+          description: Missing or invalid authorization token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        404:
+          description: Video not found or user does not have access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Video not found
+
+    delete:
+      tags:
+        - Videos
+      operationId: deleteVideo
+      summary: Delete video
+      description: >
+        Permanently delete a video by ID. Only the video owner can delete their videos.
+        This operation is irreversible. Returns HTTP 204 No Content on success.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: videoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: The UUID of the video to delete
+          example: 550e8400-e29b-41d4-a716-446655440000
+      responses:
+        204:
+          description: Video successfully deleted (no content returned)
+        401:
+          description: Missing or invalid authorization token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        404:
+          description: Video not found or user does not have access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /video/{videoId}/schedule:
+    put:
+      tags:
+        - Scheduling
+      operationId: scheduleVideo
+      summary: Schedule video publication
+      description: >
+        Schedule a video for publication at a specific date/time, or immediately publish it.
+        - If scheduled_at is a future date/time, the video status becomes 'scheduled'
+        - If scheduled_at is null, the video status becomes 'draft'
+        - If scheduled_at is a past date/time, the video may be published immediately
+          depending on backend cron job configuration
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: videoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: The UUID of the video to schedule
+          example: 550e8400-e29b-41d4-a716-446655440000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scheduled_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  example: '2026-12-25T18:00:00Z'
+                  description: >
+                    ISO 8601 datetime string for publication, or null to revert to draft.
+                    Examples:
+                    - '2026-12-25T18:00:00Z' (schedule for future date)
+                    - null (revert to draft)
+      responses:
+        200:
+          description: Video scheduling updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Video'
+        400:
+          description: Invalid request body or invalid datetime format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                error: Invalid input
+                details:
+                  - path:
+                      - scheduled_at
+                    message: Invalid date string. Must be valid ISO 8601 datetime.
+        401:
+          description: Missing or invalid authorization token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        404:
+          description: Video not found or user does not have access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Video:
+      type: object
+      description: Complete video object with all metadata
+      required:
+        - id
+        - user_id
+        - title
+        - storage_url
+        - status
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+          description: Unique identifier for the video (UUID)
+        user_id:
+          type: string
+          format: uuid
+          example: 6ba7b810-9dad-11d1-80b4-00c04fd430c8
+          description: User ID of the video owner
+        title:
+          type: string
+          example: Birthday Party 2026
+          description: Video title (required, 1-255 characters)
+        description:
+          type: string
+          nullable: true
+          example: Family birthday celebration at the beach
+          description: Video description (optional)
+        storage_url:
+          type: string
+          format: uri
+          example: https://s3.amazonaws.com/byebut-videos/video-123.mp4
+          description: URL to the video file
+        thumbnail_url:
+          type: string
+          format: uri
+          nullable: true
+          example: https://s3.amazonaws.com/byebut-videos/video-123-thumb.jpg
+          description: URL to video thumbnail image
+        duration_seconds:
+          type: integer
+          nullable: true
+          example: 120
+          description: Video duration in seconds
+        bitrate_kbps:
+          type: integer
+          nullable: true
+          example: 5000
+          description: Average bitrate in kilobits per second
+        resolution:
+          type: string
+          nullable: true
+          example: '1920x1080'
+          description: Video resolution (WIDTHxHEIGHT format)
+        file_size_bytes:
+          type: integer
+          nullable: true
+          example: 125000000
+          description: File size in bytes
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-12-25T18:00:00Z'
+          description: >
+            Scheduled publication date/time (ISO 8601 format).
+            Null means no specific schedule set.
+        status:
+          type: string
+          enum:
+            - draft
+            - scheduled
+            - published
+            - failed
+            - archived
+          example: published
+          description: >
+            Current status of the video:
+            - draft: Created but not scheduled
+            - scheduled: Scheduled for future publication
+            - published: Currently published
+            - failed: Publication failed (see error_message)
+            - archived: Video archived by user or system
+        error_message:
+          type: string
+          nullable: true
+          example: Failed to process video: codec not supported
+          description: Error message if status is 'failed'
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-09-05T10:30:00Z'
+          description: When the video was created (ISO 8601 format)
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-09-05T15:45:00Z'
+          description: When the video was last updated (ISO 8601 format)
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-12-25T18:00:00Z'
+          description: When the video was published (ISO 8601 format, null if not yet published)
+
+    Error:
+      type: object
+      description: Standard error response
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: User not authenticated
+          description: Error message describing what went wrong
+        details:
+          type: array
+          nullable: true
+          items:
+            type: object
+          description: Optional additional error details
+
+    ValidationError:
+      type: object
+      description: Validation error response with field-level details
+      required:
+        - error
+        - details
+      properties:
+        error:
+          type: string
+          example: Invalid input
+          description: General error message
+        details:
+          type: array
+          items:
+            type: object
+            required:
+              - path
+              - message
+            properties:
+              path:
+                type: array
+                items:
+                  type: string
+                example:
+                  - title
+                description: Path to the field with error
+              message:
+                type: string
+                example: String must contain at least 1 character(s)
+                description: Detailed validation error message
+          description: Array of field-specific validation errors
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        Supabase JWT token from user authentication.
+        Include in the Authorization header: Authorization: Bearer <token>
+
+security:
+  - BearerAuth: []
+
+x-api-lifecycle:
+  sunset: null
+  stability: stable
+  deprecation:
+    message: null
+

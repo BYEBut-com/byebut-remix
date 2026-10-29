@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Create SED specs directory",
+      "trigger": "PostToolUse",
+      "description": "Create specs directory for SED evaluation",
+      "action": {
+        "type": "command",
+        "command": "if (-not (Test-Path \"C:\\Users\\byebu\\Desktop\\ByeBut Remix\\.kiro\\specs\")) { New-Item -ItemType Directory -Path \"C:\\Users\\byebu\\Desktop\\ByeBut Remix\\.kiro\\specs\" -Force | Out-Null }; if (-not (Test-Path \"C:\\Users\\byebu\\Desktop\\ByeBut Remix\\.kiro\\specs\\sed-evaluation\")) { New-Item -ItemType Directory -Path \"C:\\Users\\byebu\\Desktop\\ByeBut Remix\\.kiro\\specs\\sed-evaluation\" -Force | Out-Null }; Write-Host \"Created specs directory for SED evaluation\""
+      },
+      "enabled": false
+    }
+  ]
+}

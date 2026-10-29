@@ -1,0 +1,23 @@
+[package]
+name = "rust-prediction-sidecar"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+actix-web.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+reqwest.workspace = true
+thiserror = "2.0"
+sqlx.workspace = true
+dotenv = "0.15"
+rust-shared-modules = { path = "../rust-shared-modules" }
+prediction_hub = { path = "prediction_hub" }
+
+[workspace]
+members = ["prediction_hub"]

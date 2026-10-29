@@ -1,0 +1,163 @@
+/**
+ * Autonomous Sidecar Routes - Proxy to rust-autonomous-sidecar
+ *
+ * This file proxies requests to the Rust autonomous sidecar (port 8084)
+ * for agent execution and task management.
+ */
+
+import { Router, Request, Response } from 'express';
+import logger from '../services/logger.js';
+
+const router = Router();
+
+const RUST_AUTONOMOUS_SIDECAR_URL = process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084';
+
+/**
+ * Helper: Proxy request to Rust sidecar
+ */
+async function proxyToSidecar(path: string, req: Request, res: Response, method: string = 'GET') {
+  try {
+    const url = `${RUST_AUTONOMOUS_SIDECAR_URL}${path}`;
+    const options: RequestInit = {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(req.headers.authorization && { Authorization: req.headers.authorization }),
+      },
+    };
+
+    if (method !== 'GET' && req.body) {
+      options.body = JSON.stringify(req.body);
+    }
+
+    const response = await fetch(url, options);
+    const data = await response.json();
+
+    res.status(response.status).json(data);
+  } catch (error) {
+    logger.error('Failed to proxy to rust-autonomous-sidecar', { error, path });
+    res.status(502).json({ error: 'Autonomous sidecar unavailable' });
+  }
+}
+
+// ============ HEALTH ============
+
+/**
+ * GET /api/v1/autonomous-rust/health
+ * Health check for autonomous sidecar
+ */
+router.get('/health', async (req: Request, res: Response) => {
+  await proxyToSidecar('/health', req, res);
+});
+
+/**
+ * GET /api/v1/autonomous-rust/list
+ * List all registered agents
+ */
+router.get('/list', async (req: Request, res: Response) => {
+  await proxyToSidecar('/list', req, res);
+});
+
+// ============ AGENT EXECUTION ============
+
+/**
+ * POST /api/v1/autonomous-rust/execute
+ * Execute a task with a specific agent
+ */
+router.post('/execute', async (req: Request, res: Response) => {
+  await proxyToSidecar('/execute', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/autonomous-rust/task
+ * Submit a task for autonomous execution
+ */
+router.post('/task', async (req: Request, res: Response) => {
+  await proxyToSidecar('/task', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/autonomous-rust/route
+ * Route a task to the appropriate agent
+ */
+router.post('/route', async (req: Request, res: Response) => {
+  await proxyToSidecar('/route', req, res, 'POST');
+});
+
+// ============ AGENT-SPECIFIC ENDPOINTS ============
+
+/**
+ * POST /api/v1/autonomous-rust/agents/debt-tracker/analyze
+ * DebtTrackerAgent: Analyze technical debt
+ */
+router.post('/agents/debt-tracker/analyze', async (req: Request, res: Response) => {
+  await proxyToSidecar('/agents/debt-tracker/analyze', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/autonomous-rust/agents/security/audit
+ * SecurityAgent: Audit security
+ */
+router.post('/agents/security/audit', async (req: Request, res: Response) => {
+  await proxyToSidecar('/agents/security/audit', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/autonomous-rust/agents/test/execute
+ * TestExecutionAgent: Execute tests
+ */
+router.post('/agents/test/execute', async (req: Request, res: Response) => {
+  await proxyToSidecar('/agents/test/execute', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/autonomous-rust/agents/auto-repair/fix
+ * AutoRepairAgent: Auto-repair issues
+ */
+router.post('/agents/auto-repair/fix', async (req: Request, res: Response) => {
+  await proxyToSidecar('/agents/auto-repair/fix', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/autonomous-rust/agents/planning/generate-plan
+ * PlanningAgent: Generate strategic plan from high-level goal
+ */
+router.post('/agents/planning/generate-plan', async (req: Request, res: Response) => {
+  await proxyToSidecar('/agents/planning/generate-plan', req, res, 'POST');
+});
+
+// ============ EXECUTOR ============
+
+/**
+ * POST /api/v1/autonomous-rust/executor/run-all-roadmaps
+ * Execute all roadmaps autonomously
+ */
+router.post('/executor/run-all-roadmaps', async (req: Request, res: Response) => {
+  await proxyToSidecar('/executor/run-all-roadmaps', req, res, 'POST');
+});
+
+/**
+ * GET /api/v1/autonomous-rust/executor/metrics
+ * Get executor metrics
+ */
+router.get('/executor/metrics', async (req: Request, res: Response) => {
+  await proxyToSidecar('/executor/metrics', req, res);
+});
+
+/**
+ * POST /api/v1/autonomous-rust/executor/:taskId/cancel
+ * Cancel a running task
+ */
+router.post('/executor/:taskId/cancel', async (req: Request, res: Response) => {
+  await proxyToSidecar(`/executor/${req.params.taskId}/cancel`, req, res, 'POST');
+});
+
+/**
+ * GET /api/v1/autonomous-rust/state
+ * Get autonomous system state
+ */
+router.get('/state', async (req: Request, res: Response) => {
+  await proxyToSidecar('/state', req, res);
+});
+
+export default router;

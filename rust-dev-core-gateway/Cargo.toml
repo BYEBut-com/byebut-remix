@@ -1,0 +1,88 @@
+[package]
+name = "rust-dev-core-gateway"
+version = "0.1.0"
+edition = "2021"
+authors = ["ByeBut LATAM Team"]
+description = "Dev-Core Gateway — Intelligent development environment orchestrator and local reverse proxy"
+license = "MIT"
+default-run = "rust-dev-core-gateway"
+
+[lib]
+name = "rust_dev_core_gateway"
+path = "src/lib.rs"
+
+[dependencies]
+# Shared modules — all 6 innovation engines
+rust-shared-modules = { path = "../rust-shared-modules" }
+
+# Async runtime - from workspace
+tokio.workspace = true
+async-trait.workspace = true
+
+# Web framework (actix for consistency with other sidecars)
+actix-web.workspace = true
+actix-cors.workspace = true
+actix-ws.workspace = true
+futures-util.workspace = true
+
+# HTTP client for reverse proxy + service bridge - from workspace
+reqwest.workspace = true
+hyper = { version = "1.5", features = ["full"] }
+hyper-util = { version = "0.1", features = ["full"] }
+http-body-util = "0.1"
+
+# File system watcher
+notify = "7.0"
+
+# Process monitoring
+sysinfo = "0.30"
+
+# Serialization - from workspace
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+
+# Logging & Tracing
+log = "0.4"
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+# Error handling - from workspace
+anyhow.workspace = true
+thiserror.workspace = true
+
+# UUID generation - from workspace
+uuid.workspace = true
+
+# Environment variables
+dotenv = "0.15"
+
+# Concurrent data structures - from workspace
+dashmap.workspace = true
+
+# Regex for route parsing
+regex = "1.10"
+
+# Directory walking for route discovery
+walkdir = "2.4"
+glob = "0.3"
+
+[dev-dependencies]
+tokio-test = "0.4"
+tempfile = "3"
+
+[[bin]]
+name = "rust-dev-core-gateway"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[profile.dev]
+opt-level = 0
+incremental = true
+codegen-units = 256

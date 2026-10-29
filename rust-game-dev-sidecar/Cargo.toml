@@ -1,0 +1,66 @@
+[package]
+name = "rust-game-dev-sidecar"
+version = "0.1.0"
+edition = "2021"
+authors = ["ByeBut LATAM Team"]
+license = "MIT"
+description = "Game Development SDK Sidecar - Unity, Unreal, Godot integration with Sovereign Render"
+
+[workspace]
+members = ["crates/byebut-game-dev-sdk"]
+
+[dependencies]
+# Actix Web for HTTP server
+actix-web.workspace = true
+actix-cors.workspace = true
+actix-rt = "2.9"
+
+# Serialization - from workspace
+serde.workspace = true
+serde_json.workspace = true
+
+# Async runtime - from workspace
+tokio.workspace = true
+
+# Logging - from workspace
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+# Error handling - from workspace
+thiserror.workspace = true
+anyhow.workspace = true
+
+# UUID - from workspace
+uuid.workspace = true
+
+# Time - from workspace
+chrono.workspace = true
+
+# HTTP client for Service Bridge - from workspace
+reqwest.workspace = true
+
+# Database (optional, for asset metadata) - from workspace
+sqlx.workspace = true
+
+# Environment variables
+dotenvy = "0.15"
+
+# Image processing
+image = { version = "0.24", features = ["png", "jpeg", "webp"] }
+
+# FFI
+libc = "0.2"
+
+# Game Dev SDK crate
+byebut-game-dev-sdk = { path = "crates/byebut-game-dev-sdk" }
+
+[dev-dependencies]
+tokio-test = "0.4"
+
+[features]
+default = []
+database = ["sqlx"]
+
+[[bin]]
+name = "rust-game-dev-sidecar"
+path = "src/main.rs"

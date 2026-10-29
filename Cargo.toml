@@ -1,0 +1,56 @@
+[workspace]
+members = [
+    "rust-shared-modules",
+]
+
+resolver = "2"
+
+[workspace.dependencies]
+# Async runtime - UNIFIED to 1.42
+tokio = { version = "1.42", features = ["full"] }
+tokio-test = "0.4"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Time & UUID
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.0", features = ["v4", "serde"] }
+
+# Async traits
+async-trait = "0.1"
+
+# Concurrent data structures - UNIFIED to 5.5 and 0.12
+dashmap = "5.5"
+lru = "0.12"
+parking_lot = "0.12"
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Utilities
+regex = "1"
+walkdir = "2"
+futures = "0.3"
+urlencoding = "2"
+fs2 = "0.4"
+tempfile = "3"
+memmap2 = "0.9"
+sysinfo = "0.30"
+
+# BICC (ByeBut Intelligent Compression Cache)
+zstd = "0.13"
+zstd-safe = "7.2"
+bincode = "1.3"
+sha2 = "0.10"
+blake3 = "1.5"
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+
+# Testing
+mockito = "1.2"

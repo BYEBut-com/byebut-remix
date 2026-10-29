@@ -1,0 +1,271 @@
+import createNextIntlPlugin from 'next-intl/plugin';
+import { BiccWebpackArtifactPlugin } from './src/lib/cache/bicc-webpack-artifact-plugin.mjs';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+/**
+ * Next.js config — ESM native (.mjs).
+ *
+ * Why .mjs instead of .ts?
+ *   package.json declares "type": "module".  Next.js compiles .ts configs to
+ *   CommonJS (next.config.compiled.js) which uses `exports`, causing a
+ *   ReferenceError in an ESM package.  A .mjs file is loaded directly as ESM,
+ *   skipping the SWC compilation step entirely.
+ *
+ * Why pathToFileURL for cacheHandler?
+ *   Next.js resolves cacheHandler relative to distDir (.next/dev/).  Providing
+ *   a file:// URL prevents that join and points directly to the source file.
+ */
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || '.next',
+
+  // BICC cache handler — only when BICC_CACHE_URL is configured
+  ...(process.env.BICC_CACHE_URL
+    ? {
+        cacheHandler: pathToFileURL(
+          resolve(process.cwd(), 'src/lib/cache/bicc-cache-handler.mjs')
+        ).href,
+        cacheMaxMemorySize: 0,
+      }
+    : {}),
+
+  typescript: {
+    ignoreBuildErrors: false,
+  },
+
+  // Server-side mode para full image optimization
+  // output: "export" comentado para habilitar next/image con optimización
+
+  // Prefijo de assets para CDN (opcional, dejar vacío para Vercel)
+  assetPrefix: '',
+
+  // Turbopack deshabilitado por incompatibilidad con RainbowKit CSS
+  // turbopack: {
+  //   root: process.cwd(),
+  // },
+
+  // Allow dev origins for browser preview
+  allowedDevOrigins: ['127.0.0.1'],
+
+  // Deshabilitar service worker temporalmente para debugging
+  // reactStrictMode: true,
+
+  // Imágenes: optimización automática de Next.js
+  images: {
+    // Configurar dominios permitidos para imágenes externas
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**',
+      },
+    ],
+    // Formatos de imagen optimizados
+    formats: ['image/avif', 'image/webp'],
+    // Tamaños de dispositivo por defecto
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+    // Tamaños de imagen por defecto
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    // Cache en memoria
+    minimumCacheTTL: 60,
+    // Deshabilitar placeholder blur para mejor performance
+    unoptimized: false,
+  },
+
+  // Trailing slash para compatibilidad
+  trailingSlash: false,
+
+  // Optimizaciones de Lighthouse
+  compress: true,
+
+  // Optimización de producción (swcMinify is now default in Next.js)
+
+  // Optimización de bundle
+  productionBrowserSourceMaps: false,
+
+  // Headers para cache de assets estáticos y security
+  async headers() {
+    const isDev = process.env.NODE_ENV === 'development';
+
+    // Security headers adicionales (CSP manejado por middleware.ts)
+    const securityHeaders = [
+      {
+        key: 'X-DNS-Prefetch-Control',
+        value: 'on',
+      },
+      {
+        key: 'X-Frame-Options',
+        value: 'SAMEORIGIN',
+      },
+      {
+        key: 'X-Content-Type-Options',
+        value: 'nosniff',
+      },
+      {
+        key: 'Referrer-Policy',
+        value: 'strict-origin-when-cross-origin',
+      },
+      {
+        key: 'Permissions-Policy',
+        value: 'camera=(self), microphone=(self), geolocation=(self)',
+      },
+    ];
+
+    // HSTS solo en producción
+    const prodHeaders = [
+      ...securityHeaders,
+      {
+        key: 'Strict-Transport-Security',
+        value: 'max-age=63072000; includeSubDomains; preload',
+      },
+    ];
+
+    return [
+      {
+        source: '/:all*(svg|jpg|jpeg|png|gif|webp|ico)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: isDev ? 'no-cache' : 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/:path*',
+        headers: isDev ? securityHeaders : prodHeaders,
+      },
+    ];
+  },
+
+  // Experimental features
+  experimental: {
+    optimizePackageImports: ['lucide-react'],
+  },
+
+  // Server external packages (moved from experimental)
+  serverExternalPackages: ['@supabase/supabase-js'],
+
+  // Proxies hacia el motor Rust Sidecar
+  async rewrites() {
+    const configuredBackendUrl =
+      process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL;
+    const backendUrl = configuredBackendUrl?.match(/^https?:\/\//i)
+      ? configuredBackendUrl.replace(/\/$/, '')
+      : process.env.NODE_ENV === 'production'
+        ? 'https://byebut-remix-production.up.railway.app'
+        : 'http://localhost:3002';
+    const rustSidecarUrl = (
+      process.env.RUST_SIDECAR_URL ||
+      process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ||
+      'http://127.0.0.1:8080'
+    ).replace(/\/$/, '');
+
+    return [
+      // Carbon & ESG endpoints (Express backend)
+      {
+        source: '/api/v1/carbon/:path*',
+        destination: `${backendUrl}/api/v1/carbon/:path*`,
+      },
+      {
+        source: '/api/v1/esg/:path*',
+        destination: `${backendUrl}/api/v1/esg/:path*`,
+      },
+      {
+        source: '/api/agent/control-plane',
+        destination: `${backendUrl}/api/agent/control-plane`,
+      },
+      {
+        source: '/api/agent/:path*',
+        destination: `${backendUrl}/api/agent/:path*`,
+      },
+      {
+        source: '/api/v1/auth/webauthn/:path*',
+        destination: `${backendUrl}/api/v1/auth/webauthn/:path*`,
+      },
+      {
+        source: '/api/v1/drp/:path*',
+        destination: `${backendUrl}/api/v1/drp/:path*`,
+      },
+      {
+        source: '/api/v1/subagents/:path*',
+        destination: `${backendUrl}/api/v1/subagents/:path*`,
+      },
+      {
+        source: '/api/v1/:path*',
+        destination: `${rustSidecarUrl}/api/v1/:path*`,
+      },
+      {
+        source: '/api/speech/:path*',
+        destination: `${rustSidecarUrl}/api/speech/:path*`,
+      },
+      {
+        source: '/api/media/:path*',
+        destination: `${rustSidecarUrl}/api/v1/media/:path*`,
+      },
+      {
+        source: '/api/analyze/:path*',
+        destination: `${rustSidecarUrl}/api/v1/analyze/:path*`,
+      },
+      {
+        source: '/api/screen/:path*',
+        destination: `${rustSidecarUrl}/api/v1/screen/:path*`,
+      },
+      {
+        source: '/health',
+        destination: `${rustSidecarUrl}/health`,
+      },
+    ];
+  },
+
+  // Webpack optimizations
+  webpack: (config, { isServer }) => {
+    if (process.env.BICC_WEBPACK_CACHE_ENABLED === 'true') {
+      const baseUrl = process.env.BICC_CACHE_URL;
+      if (!baseUrl) {
+        throw new Error(
+          'BICC_CACHE_URL is required when BICC Webpack artifact storage is enabled'
+        );
+      }
+      config.plugins.push(
+        new BiccWebpackArtifactPlugin({
+          baseUrl,
+          token: process.env.BICC_CACHE_TOKEN,
+          compilerName: isServer ? 'server' : 'client',
+        })
+      );
+    }
+
+    // Fallback para dependencias opcionales de @coinbase/cdp-sdk
+    if (!isServer) {
+      config.resolve = {
+        ...config.resolve,
+        fallback: {
+          ...config.resolve?.fallback,
+        },
+      };
+
+      // Optimizar bundle splitting
+      config.optimization = {
+        ...config.optimization,
+        splitChunks: {
+          chunks: 'all',
+          cacheGroups: {
+            default: false,
+            vendors: false,
+            commons: {
+              name: 'commons',
+              chunks: 'all',
+              minChunks: 2,
+            },
+          },
+        },
+      };
+    }
+    return config;
+  },
+};
+
+export default withNextIntl(nextConfig);

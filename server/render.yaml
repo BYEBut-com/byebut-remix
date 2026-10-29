@@ -1,0 +1,44 @@
+# Render.yaml - Express Backend Configuration
+# ByeBut Ecosystem - Free Tier Deployment
+
+services:
+  # Express Backend
+  - type: web
+    name: byebut-backend
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3002
+      - key: DATABASE_URL
+        fromDatabase:
+          name: byebut-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: byebut-redis
+          property: connectionString
+      - key: SUPABASE_URL
+        value: https://bcnlkieshcjseyyqnrwx.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: DEVICE_JWT_SECRET
+        sync: false
+        generate: true
+
+databases:
+  # PostgreSQL (Free tier - 90 days)
+  - name: byebut-postgres
+    databaseName: byebut
+    user: byebut_user
+    plan: free
+
+  # Redis (Free tier - 90 days)
+  - name: byebut-redis
+    plan: free
+    maxmemoryPolicy: allkeys-lru

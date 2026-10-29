@@ -1,0 +1,214 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Local Database
+  db:
+    image: postgres:15-alpine
+    container_name: byebut-postgres
+    environment:
+      POSTGRES_DB: byebut_staging
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Local-first migrations (executed automatically on first startup)
+      - ./local/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d byebut_staging']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - byebut-network
+
+  # Redis Local Cache
+  redis:
+    image: redis:7-alpine
+    container_name: byebut-redis
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      - --appendonly
+      - 'yes'
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli --raw ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - byebut-network
+
+  # Rust Media Sidecar (generation endpoints explicitly return 501 until implemented)
+  rust-media-sidecar:
+    build:
+      context: ./rust-media-sidecar
+      dockerfile: Dockerfile
+    container_name: byebut-rust-media-sidecar
+    environment:
+      RUST_MEDIA_SIDECAR_HOST: 0.0.0.0
+      RUST_MEDIA_SIDECAR_PORT: 8083
+    ports:
+      - '127.0.0.1:8083:8083'
+    networks:
+      - byebut-network
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', '--silent', 'http://localhost:8083/ready']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Rust Sidecar
+  rust-sidecar:
+    build:
+      context: ./rust-sidecar
+      dockerfile: Dockerfile
+    container_name: byebut-rust-sidecar
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      DATABASE_URL: 'postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/byebut_staging'
+      JWT_SECRET: ${JWT_SECRET}
+      SESSION_SECRET: ${SESSION_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      RUST_LOG: info
+      ENABLE_WEBSOCKET: true
+      ENABLE_METRICS: true
+      ENABLE_TRACING: true
+      ENABLE_FRAUD_DETECTION: true
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - byebut-network
+    restart: unless-stopped
+
+  # Candidate Core, isolated from the active 8080 listener and enabled only on request.
+  rust-sidecar-core-shadow:
+    profiles:
+      - rust-split-shadow
+    container_name: byebut-rust-sidecar-core-shadow
+    build:
+      context: ./rust-sidecar-core
+      dockerfile: Dockerfile
+    environment:
+      HOST: 0.0.0.0
+      RUST_SIDECAR_CORE_PORT: 8090
+      DATABASE_URL: 'postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/byebut_staging'
+      JWT_SECRET: ${JWT_SECRET}
+      RUST_MEDIA_SIDECAR_URL: http://rust-media-sidecar:8083
+      RUST_LOG: info
+    ports:
+      - '127.0.0.1:8090:8090'
+    networks:
+      - byebut-network
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', '--silent', 'http://localhost:8090/ready']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Go Backend - High-Performance Telemetry Ingestion Microservice
+  go-backend:
+    build:
+      context: ./go-backend
+      dockerfile: Dockerfile
+    container_name: byebut-go-backend
+    environment:
+      PORT: 8081
+      DATABASE_URL: 'postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/byebut_staging'
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      ENABLE_METRICS: true
+      ENABLE_TRACING: true
+      LOG_LEVEL: info
+    ports:
+      - '127.0.0.1:8081:8081'
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - byebut-network
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:8081/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Node.js Backend - Main API Server
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: byebut-backend
+    environment:
+      PORT: 3002
+      NODE_ENV: production
+      DATABASE_URL: 'postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/byebut_staging'
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      SESSION_SECRET: ${SESSION_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      RUST_SIDECAR_URL: http://rust-sidecar:8080
+      RUST_MEDIA_SIDECAR_URL: http://rust-media-sidecar:8083
+      GO_BACKEND_URL: http://go-backend:8081
+      FRONTEND_URL: http://localhost:3000
+    ports:
+      - '127.0.0.1:3002:3002'
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rust-sidecar:
+        condition: service_started
+      rust-media-sidecar:
+        condition: service_healthy
+      go-backend:
+        condition: service_healthy
+    networks:
+      - byebut-network
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:3002/ready']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  byebut-network:
+    driver: bridge

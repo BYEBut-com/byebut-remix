@@ -1,0 +1,248 @@
+/**
+ * Prediction Engine Routes - Proxy to rust-prediction-sidecar
+ *
+ * This file proxies requests to the Rust prediction sidecar (port 8087)
+ * for innovation hub and landing page predictions.
+ */
+
+import { Router, Request, Response } from 'express';
+import axios from 'axios';
+import logger from '../services/logger.js';
+
+const router = Router();
+
+const RUST_PREDICTION_SIDECAR_URL = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
+
+/**
+ * Helper: Proxy request to Rust sidecar using axios for reliable IPv4 local loopback
+ */
+async function proxyToSidecar(path: string, req: Request, res: Response, method: string = 'GET') {
+  try {
+    const url = `${RUST_PREDICTION_SIDECAR_URL}${path}`;
+    const response = await axios({
+      method: method as any,
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(req.headers.authorization && { Authorization: req.headers.authorization }),
+      },
+      data: method !== 'GET' ? req.body : undefined,
+      timeout: 10000,
+    });
+
+    res.status(response.status).json(response.data);
+  } catch (error: any) {
+    if (error.response) {
+      res.status(error.response.status).json(error.response.data);
+    } else {
+      logger.error('Failed to proxy to rust-prediction-sidecar', { error: error.message, path });
+      res.status(502).json({ error: 'Prediction sidecar unavailable' });
+    }
+  }
+}
+
+// ============ HEALTH ============
+
+/**
+ * GET /api/v1/predictions/health
+ * Health check for prediction sidecar
+ */
+router.get('/health', async (req: Request, res: Response) => {
+  await proxyToSidecar('/health', req, res);
+});
+
+// ============ INNOVATION HUB ============
+
+/**
+ * POST /api/v1/predictions/recommendations
+ * Get innovation engine recommendations
+ */
+router.post('/recommendations', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/recommendations', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/predictions/feedback
+ * Send feedback to prediction engine
+ */
+router.post('/feedback', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/feedback', req, res, 'POST');
+});
+
+/**
+ * GET /api/v1/predictions/metrics
+ * Get all prediction metrics
+ */
+router.get('/metrics', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/metrics', req, res);
+});
+
+/**
+ * GET /api/v1/predictions/metrics/domain/:domain
+ * Get metrics for a specific domain
+ */
+router.get('/metrics/domain/:domain', async (req: Request, res: Response) => {
+  await proxyToSidecar(`/api/v1/predictions/metrics/domain/${req.params.domain}`, req, res);
+});
+
+/**
+ * POST /api/v1/predictions/tune
+ * Auto-tune prediction thresholds
+ */
+router.post('/tune', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/tune', req, res, 'POST');
+});
+
+/**
+ * GET /api/v1/predictions/thresholds
+ * Get current prediction thresholds
+ */
+router.get('/thresholds', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/thresholds', req, res);
+});
+
+// ============ LANDING PAGE ============
+
+/**
+ * POST /api/v1/predictions/landing/recommendations
+ * Get landing page recommendations
+ */
+router.post('/landing/recommendations', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/landing/recommendations', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/predictions/landing/personalize
+ * Personalize landing content based on user behavior
+ */
+router.post('/landing/personalize', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/landing/personalize', req, res, 'POST');
+});
+
+/**
+ * GET /api/v1/predictions/landing/metrics
+ * Get landing page metrics
+ */
+router.get('/landing/metrics', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/landing/metrics', req, res);
+});
+
+// ============ INNOVATION ENGINES ============
+
+/**
+ * POST /api/v1/predictions/diana/scan
+ * DIANA: Debt scan
+ */
+router.post('/diana/scan', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/diana/scan', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/predictions/diana/remediate
+ * DIANA: Debt remediation
+ */
+router.post('/diana/remediate', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/diana/remediate', req, res, 'POST');
+});
+
+/**
+ * GET /api/v1/predictions/diana/metrics
+ * DIANA: Metrics
+ */
+router.get('/diana/metrics', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/diana/metrics', req, res);
+});
+
+/**
+ * POST /api/v1/predictions/spark/analyze
+ * SPARK: Performance analysis
+ */
+router.post('/spark/analyze', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/spark/analyze', req, res, 'POST');
+});
+
+/**
+ * GET /api/v1/predictions/spark/health
+ * SPARK: Health check
+ */
+router.get('/spark/health', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/spark/health', req, res);
+});
+
+/**
+ * POST /api/v1/predictions/omni-test/evaluate
+ * OMNI-TEST: Test evaluation
+ */
+router.post('/omni-test/evaluate', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/omni-test/evaluate', req, res, 'POST');
+});
+
+/**
+ * GET /api/v1/predictions/omni-test/flaky
+ * OMNI-TEST: Flaky test detection
+ */
+router.get('/omni-test/flaky', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/omni-test/flaky', req, res);
+});
+
+/**
+ * POST /api/v1/predictions/nexus/route
+ * NEXUS: Route optimization
+ */
+router.post('/nexus/route', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/nexus/route', req, res, 'POST');
+});
+
+/**
+ * GET /api/v1/predictions/nexus/mesh
+ * NEXUS: Mesh topology
+ */
+router.get('/nexus/mesh', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/nexus/mesh', req, res);
+});
+
+/**
+ * POST /api/v1/predictions/chronos/orchestrate
+ * CHRONOS: Conflict orchestration
+ */
+router.post('/chronos/orchestrate', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/chronos/orchestrate', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/predictions/chronos/conflicts
+ * CHRONOS: Conflict detection
+ */
+router.post('/chronos/conflicts', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/chronos/conflicts', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/predictions/guardian/audit
+ * GUARDIAN: Security audit
+ */
+router.post('/guardian/audit', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/guardian/audit', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/predictions/guardian/remediate
+ * GUARDIAN: Security remediation
+ */
+router.post('/guardian/remediate', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/guardian/remediate', req, res, 'POST');
+});
+
+// ============ STRATEGIC QUERIES (AD-HOC) ============
+
+/**
+ * POST /api/v1/predictions/strategic-query
+ * Strategic ad-hoc query for high-level strategy analysis
+ * This endpoint provides extraordinary efficiency and maximum excellence
+ * for strategic decision-making
+ */
+router.post('/strategic-query', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/strategic-query', req, res, 'POST');
+});
+
+export default router;

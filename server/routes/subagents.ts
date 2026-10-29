@@ -1,0 +1,403 @@
+/**
+ * Subagents Proxy Route
+ *
+ * Proxies requests to Rust subagents API through Express server.
+ * This allows the frontend to call subagents without exposing the Rust sidecar directly.
+ */
+
+import * as express from 'express';
+import axios, { AxiosError } from 'axios';
+
+const router = express.Router();
+
+const normalizeSidecarUrl = (value?: string): string | undefined => {
+  if (!value || !value.trim()) return undefined;
+  return value.trim().replace(/\/$/, '');
+};
+
+const SUBAGENT_SIDECAR_URLS = Array.from(
+  new Set(
+    [
+      normalizeSidecarUrl(process.env.RUST_AUTONOMOUS_SIDECAR_URL),
+      'http://127.0.0.1:8084',
+      'http://localhost:8084',
+    ].filter((value): value is string => Boolean(value))
+  )
+);
+
+const getSubagentClient = () =>
+  axios.create({
+    timeout: 30000,
+  });
+
+async function proxySubagentRequest<T = any>(
+  method: 'get' | 'post',
+  path: string,
+  body?: unknown
+): Promise<{ status: number; data: T }> {
+  const client = getSubagentClient();
+  let lastError: unknown = null;
+
+  for (const baseUrl of SUBAGENT_SIDECAR_URLS) {
+    try {
+      const response = await client.request<T>({
+        method,
+        url: `${baseUrl}${path}`,
+        data: body,
+      });
+      return {
+        status: response.status,
+        data: response.data,
+      };
+    } catch (error) {
+      lastError = error;
+      const axiosError = error as AxiosError<T>;
+      if (axiosError.response) {
+        return {
+          status: axiosError.response.status,
+          data: axiosError.response.data,
+        };
+      }
+    }
+  }
+
+  throw lastError ?? new Error('Failed to reach any configured subagent sidecar');
+}
+
+function respondSidecarUnavailable(res: express.Response, operation: string, error: unknown): void {
+  console.error(`Subagent ${operation} error:`, error);
+  res.status(502).json({
+    success: false,
+    error:
+      error instanceof Error
+        ? error.message
+        : `Failed to ${operation} because the subagent sidecar is unavailable.`,
+    error_code: 'SUBAGENT_SIDECAR_UNAVAILABLE',
+  });
+}
+
+function respondNotImplemented(res: express.Response, message: string, errorCode: string): void {
+  res.status(501).json({
+    success: false,
+    error: message,
+    error_code: errorCode,
+  });
+}
+
+/**
+ * POST /api/v1/subagents/execute
+ * Proxy to Rust subagent execution endpoint
+ */
+router.post('/execute', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'execute', error);
+  }
+});
+
+// ---------- Innovation Engine Proxy Endpoints (Option A) ----------
+// These endpoints forward directly to the autonomous sidecar's execute endpoint.
+// They enable quick integration of the 5 engines without IDE involvement.
+
+/**
+ * POST /api/v1/subagents/spark/analyze
+ * Proxy to Rust sidecar for Spark engine analysis.
+ */
+router.post('/spark/analyze', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'spark analyze', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/omni-test/analyze
+ * Proxy to Rust sidecar for Omni‑Test engine analysis.
+ */
+router.post('/omni-test/analyze', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'omni‑test analyze', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/nexus/route
+ * Proxy to Rust sidecar for Nexus routing engine.
+ */
+router.post('/nexus/route', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'nexus route', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/chronos/optimize
+ * Proxy to Rust sidecar for Chronos optimization engine.
+ */
+router.post('/chronos/optimize', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'chronos optimize', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/guardian/audit
+ * Proxy to Rust sidecar for Guardian security audit engine.
+ */
+router.post('/guardian/audit', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'guardian audit', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/task
+ * Legacy task-submission alias; the Rust execution endpoint currently returns 501.
+ */
+router.post('/task', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'submit task', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/pipeline
+ * Proxy to Rust autonomous pipeline execution endpoint (code_quality_loop, auto_repair_loop, cicd_loop)
+ */
+router.post('/pipeline', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/autonomous/pipeline', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'execute pipeline', error);
+  }
+});
+
+/**
+ * GET /api/v1/subagents/learning/metrics
+ * Proxy to Rust autonomous sidecar active learning metrics
+ */
+router.get('/learning/metrics', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('get', '/api/v1/autonomous/learning/metrics');
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'get learning metrics', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/suggest
+ * Proxy to Rust autonomous agent suggestion endpoint based on task_type performance
+ */
+router.post('/suggest', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/autonomous/suggest', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'suggest agent', error);
+  }
+});
+
+/**
+ * GET /api/v1/subagents/metrics
+ * Execution metrics are unavailable until the Rust sidecar implements them.
+ */
+router.get('/metrics', (_req, res) => {
+  respondNotImplemented(
+    res,
+    'Subagent execution metrics are not implemented by the Rust sidecar.',
+    'SUBAGENT_METRICS_NOT_IMPLEMENTED'
+  );
+});
+
+/**
+ * GET /api/v1/subagents/list
+ * Proxy to Rust subagent list endpoint
+ */
+router.get('/list', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('get', '/api/v1/autonomous/agents');
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'list agents', error);
+  }
+});
+
+/**
+ * GET /api/v1/subagents/health
+ * Proxy to Rust subagent health endpoint
+ */
+router.get('/health', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('get', '/health');
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'get health', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/route
+ * Legacy routing alias; the Rust execution endpoint currently returns 501.
+ */
+router.post('/route', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'route task', error);
+  }
+});
+
+/**
+ * POST /api/v1/subagents/executor/run-all-roadmaps
+ * Legacy executor alias; the Rust execution endpoint currently returns 501.
+ */
+router.post('/executor/run-all-roadmaps', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'run roadmaps', error);
+  }
+});
+
+/**
+ * GET /api/v1/subagents/executor/metrics
+ * Executor metrics are unavailable until the Rust sidecar implements them.
+ */
+router.get('/executor/metrics', (_req, res) => {
+  respondNotImplemented(
+    res,
+    'Executor metrics are not implemented by the Rust sidecar.',
+    'SUBAGENT_EXECUTOR_METRICS_NOT_IMPLEMENTED'
+  );
+});
+
+/**
+ * POST /api/v1/subagents/:taskId/cancel
+ * Cancellation is unavailable because task execution is not implemented.
+ */
+router.post('/:taskId/cancel', (req, res) => {
+  res.status(501).json({
+    success: false,
+    task_id: req.params.taskId,
+    error: 'Autonomous task cancellation is not implemented.',
+    error_code: 'AUTONOMOUS_CANCELLATION_NOT_IMPLEMENTED',
+  });
+});
+
+/**
+ * GET /api/v1/subagents/state
+ * Task state is unavailable until task execution is implemented.
+ */
+router.get('/state', (_req, res) => {
+  respondNotImplemented(
+    res,
+    'Autonomous task state is not implemented by the Rust sidecar.',
+    'AUTONOMOUS_STATE_NOT_IMPLEMENTED'
+  );
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// FRENTE A: Continuous Agent Supervisor controls
+// ────────────────────────────────────────────────────────────────────────────
+
+import { spawn, ChildProcess } from 'child_process';
+import * as path from 'path';
+
+let supervisorProcess: ChildProcess | null = null;
+let supervisorStartedAt: string | null = null;
+
+/**
+ * POST /api/v1/subagents/supervisor/start
+ * Starts the continuous agent supervisor PowerShell daemon.
+ * Body (optional): { interval_seconds?: number }
+ */
+router.post('/supervisor/start', (req, res) => {
+  if (supervisorProcess && !supervisorProcess.killed) {
+    return res.status(409).json({
+      success: false,
+      error: 'Supervisor already running',
+      pid: supervisorProcess.pid,
+      started_at: supervisorStartedAt,
+    });
+  }
+
+  const intervalSeconds: number = Number(req.body?.interval_seconds ?? 300);
+  const scriptPath = path.resolve(
+    process.cwd(),
+    'scripts/setup/continuous-agent-supervisor.ps1'
+  );
+
+  supervisorProcess = spawn('pwsh', ['-File', scriptPath, '-IntervalSeconds', String(intervalSeconds)], {
+    detached: false,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  supervisorStartedAt = new Date().toISOString();
+
+  supervisorProcess.on('exit', (code) => {
+    console.log(`[Supervisor] Process exited with code ${code}`);
+    supervisorProcess = null;
+    supervisorStartedAt = null;
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: 'Continuous agent supervisor started',
+    pid: supervisorProcess.pid,
+    started_at: supervisorStartedAt,
+    interval_seconds: intervalSeconds,
+  });
+});
+
+/**
+ * POST /api/v1/subagents/supervisor/stop
+ * Stops the running supervisor daemon.
+ */
+router.post('/supervisor/stop', (_req, res) => {
+  if (!supervisorProcess || supervisorProcess.killed) {
+    return res.status(404).json({ success: false, error: 'No supervisor is running' });
+  }
+  supervisorProcess.kill('SIGTERM');
+  return res.status(200).json({ success: true, message: 'Supervisor stopped', pid: supervisorProcess.pid });
+});
+
+/**
+ * GET /api/v1/subagents/supervisor/status
+ * Returns supervisor running state and uptime.
+ */
+router.get('/supervisor/status', (_req, res) => {
+  const running = !!supervisorProcess && !supervisorProcess.killed;
+  res.status(200).json({
+    running,
+    pid: running ? supervisorProcess!.pid : null,
+    started_at: supervisorStartedAt,
+    uptime_seconds: running && supervisorStartedAt
+      ? Math.round((Date.now() - new Date(supervisorStartedAt).getTime()) / 1000)
+      : null,
+  });
+});
+
+export default router;

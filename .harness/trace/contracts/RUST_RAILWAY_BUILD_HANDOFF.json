@@ -1,0 +1,65 @@
+{
+  "goal": "Diagnosticar y corregir la causa raiz del build fallido de rust-sidecar en Railway, siguiendo el flujo operativo ByeBut y reportando evidencia verificable.",
+  "template": "bugfix",
+  "acceptance_criteria": [
+    "Confirmar el builder efectivo y su configuracion de root directory, build command y toolchain desde la configuracion y logs reales de Railway.",
+    "Explicar por que Railway resuelve uuid 1.27.0 aunque rust-sidecar/Cargo.lock versionado localmente fija uuid 1.26.1.",
+    "El repo fija Rust 1.89.0 con rust-sidecar/rust-toolchain.toml; verificar el build remoto solo despues de que ese archivo llegue al source conectado de Railway.",
+    "Validacion local completada: cargo metadata --no-deps --locked y cargo check --locked --bin byebut-sidecar pasaron bajo Rust 1.89.0.",
+    "Verificar el build remoto con evidencia de la version de rustc y el resultado final; no declarar exito por una variable configurada solamente.",
+    "Entregar un reporte breve con archivos tocados, comandos ejecutados, resultado y cualquier paso remoto pendiente."
+  ],
+  "context": {
+    "repo": "ByeBut Remix",
+    "branch": "main",
+    "entrypoint": "rust-sidecar/Cargo.toml",
+    "operational_manual": "AGENTS.md",
+    "required_workflow": [
+      "Leer AGENTS.md y seguir RAM-0, RAM-1, RAM-2, RAM-3 y RAM-9 para el bugfix.",
+      "Mantener el cambio acotado; el agente Rust es owner de los cambios de codigo Rust.",
+      "Inspeccionar el source y el builder efectivos antes de editar; no inferirlos solo por el nombre de un archivo de configuracion.",
+      "En esta maquina Windows, serializar comandos Cargo mediante %USERPROFILE%\\.cargo\\bin\\cargo-serial.ps1; nunca ejecutar builds Cargo concurrentes.",
+      "Validar y reportar solo lo realmente ejecutado. No hacer commit, push, migraciones ni cambios de infraestructura sin autorizacion explicita."
+    ],
+    "railway": {
+      "project_id": "de077c0f-c023-46d8-85c0-53dc5d2e9eed",
+      "environment": "production",
+      "service": "rust-sidecar",
+      "service_id": "c040db14-4783-4541-85d4-80d388633ce7",
+      "root_directory": "rust-sidecar",
+      "deployment_state": "FAILED; stopped",
+      "observed_config": "Railway reported configFile /railway.toml and conflicting builder metadata: Nixpacks in fileServiceManifest, Dockerfile in serviceManifest. Resolve which builder actually runs before changing files or variables.",
+      "last_build_error": "rustc 1.88.0 is not supported by uuid 1.27.0; uuid 1.27.0 requires rustc 1.89.0. Build command failed with exit code 101.",
+      "attempts_already_made": [
+        "Added RUST_VERSION=1.89.0, redeployed from source, and observed the same rustc 1.88.0 error; removed this ineffective variable afterward.",
+        "Added NIXPACKS_RUST_VERSION=1.89.0 and redeployed from source; the latest build still reported rustc 1.88.0. This ineffective temporary variable was removed; do not rely on it.",
+        "A local staged Railway upload reached rust-sidecar/Dockerfile, selected Rust 1.89.0, and used uuid 1.26.1 from Cargo.lock. The first build lacked c++; build-essential was added to the Docker builder.",
+        "The authorized final build installed build-essential, compiled esaxx-rs and nix 0.29, and completed the release build. Runtime then crashed at src/main.rs:152 because DATABASE_URL references tenant/user postgres.bcnlkieshcjseyyqnrwx, which Supabase reports as not found."
+      ]
+    },
+    "repo_evidence": {
+      "cargo_toml_uuid_requirement": "uuid = { version = \"1.6\", features = [\"v4\", \"serde\"] }; this semver range can resolve newer 1.x releases when the lockfile is absent or ignored.",
+      "local_lockfile": "rust-sidecar/Cargo.lock is tracked by Git and currently pins uuid 1.26.1.",
+      "toolchain_pin": "rust-sidecar/rust-toolchain.toml selects channel 1.89.0; local Rustup recognizes this override.",
+      "local_validation": "cargo metadata --no-deps --locked and cargo check --locked --bin byebut-sidecar passed locally under Rust 1.89.0.",
+      "dockerfiles": "The active rust-sidecar/Dockerfile uses rust:1.82-slim but rust-toolchain.toml successfully selected Rust 1.89.0. build-essential was added to its builder apt install list because esaxx-rs needs c++. Root Dockerfile.rust-sidecar still uses rust:1.88-alpine and is not the active config observed in the local upload.",
+      "remote_build_result": "The latest authorized Railway build completed successfully with Rust 1.89, uuid 1.26.1, build-essential, and nix 0.29. Deployment ID fcd33a72-8ae0-4041-b05f-a2e5d2bf2cbf is CRASHED at runtime, not BUILD FAILED.",
+      "unix_dependency_fix": "Cargo.toml declares nix = 0.29 with process and signal features under target cfg(unix); Cargo.lock includes nix and cfg_aliases. Local Windows cargo check and remote Linux release build both passed.",
+      "runtime_database_blocker": "Rust service DATABASE_URL uses pooler host aws-0-sa-east-1.pooler.supabase.com with username postgres.bcnlkieshcjseyyqnrwx; Postgres responds ENOTFOUND tenant/user. Rust SUPABASE_URL also points to bcnlkieshcjseyyqnrwx.supabase.co. The only active Supabase project is ByeBut-v2 ref bcnlkieshcjseyyqnrwx; backend SUPABASE_URL points there, but backend DATABASE_URL also points to the old bcnlkieshcjseyyqnrwx project. No SUPABASE_DB_PASSWORD variable is present on rust-sidecar. Do not invent or reuse a DB password; runtime recovery needs the valid connection string/password for bcnlkieshcjseyyqnrwx or an approved architecture change.",
+      "build_log_signal": "The reported build says Cargo locked 462 packages and selected uuid 1.27.0; verify the deployed source revision and build context include rust-sidecar/Cargo.lock."
+    },
+    "related_runtime_state": {
+      "backend": "Railway backend service was SUCCESS/online.",
+      "railway_postgres": "SLEEPING. Do not wake it as part of this build fix; backend DATABASE_URL points to Supabase, not this Railway Postgres service.",
+      "redis": "Railway Redis was online. Backend REDIS_URL points to Upstash with rediss:// and REDIS_TLS=true. Do not stop Railway Redis until confirming whether rust-sidecar consumes its own REDIS_URL.",
+      "database_project_mismatch": "Backend SUPABASE_URL identifies project bcnlkieshcjseyyqnrwx, while DATABASE_URL host identified project ref bcnlkieshcjseyyqnrwx. Flag and ask for confirmation; do not change credentials or database targets.",
+      "health": "The Express backend was online; earlier local /api/health returned 503 because local test Postgres/Redis were unavailable. This is separate from the Railway Rust compile failure."
+    },
+    "security_and_scope": [
+      "Do not read, log, include, or transmit Railway API tokens or secret variable values. OAuth CLI access was already established; the token file is unnecessary.",
+      "Do not include credentials in prompts, task context, logs, or generated files.",
+      "Do not wake Railway Postgres, stop Redis, change Supabase/Redis variables, run migrations, or repeatedly trigger builds as guesses.",
+      "Inspect the current deployment state before any remote action; make at most one targeted build after the effective toolchain/build context is verified."
+    ]
+  }
+}

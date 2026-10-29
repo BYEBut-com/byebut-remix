@@ -1,0 +1,171 @@
+/**
+ * Speech-to-Text API Routes
+ *
+ * Express proxy to Rust Sidecar speech endpoints
+ *
+ * Endpoints:
+ * - POST /api/v1/speech/transcribe - Transcribe audio to text using Whisper
+ * - POST /api/v1/speech/synthesize - Generate speech from text (TTS)
+ */
+
+import { Router, Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import {
+  CircuitBreakerOpenError,
+  RustSidecarBridge,
+  SidecarDegradedError,
+  SidecarTimeoutError,
+  SidecarUnavailableError,
+} from '../services/rustBridge.js';
+
+const router = Router();
+const rustBridge = new RustSidecarBridge(
+  process.env.RUST_SIDECAR_URL || 'http://localhost:8080'
+);
+
+// ============================================================================
+// ZOD SCHEMAS
+// ============================================================================
+
+const TranscribeSchema = z.object({
+  samples: z.array(z.number()).min(1),
+  sample_rate: z.number().min(8000).max(48000),
+  channels: z.number().min(1).max(2),
+});
+
+const SynthesizeSchema = z.object({
+  text: z.string().min(1).max(1000),
+  config: z
+    .object({
+      voice_profile: z
+        .object({
+          gender: z.enum(['male', 'female', 'neutral']),
+          accent: z.enum(['neutral', 'american', 'british', 'spanish']),
+        })
+        .optional(),
+      speed: z.number().min(0.5).max(2.0).optional(),
+      pitch: z.number().min(0.5).max(2.0).optional(),
+    })
+    .optional(),
+});
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export interface TranscribeRequest {
+  samples: number[];
+  sample_rate: number;
+  channels: number;
+}
+
+export interface TranscribeResponse {
+  text: string;
+  success: boolean;
+  error?: string;
+}
+
+export interface SynthesizeRequest {
+  text: string;
+  config?: {
+    voice_profile?: {
+      gender: 'male' | 'female' | 'neutral';
+      accent: 'neutral' | 'american' | 'british' | 'spanish';
+    };
+    speed?: number;
+    pitch?: number;
+  };
+}
+
+export interface SynthesizeResponse {
+  audio_base64: string;
+  content_type: string;
+  contract: string;
+}
+
+// ============================================================================
+// HELPER FUNCTIONS
+// ============================================================================
+
+const handleError = (res: Response, error: unknown, endpoint: string): Response => {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error(`[${endpoint}] Error:`, message);
+
+  if (error instanceof z.ZodError) {
+    return res.status(400).json({
+      error: 'Invalid speech request',
+      issues: error.issues,
+    });
+  }
+
+  if (
+    error instanceof SidecarUnavailableError ||
+    error instanceof SidecarTimeoutError ||
+    error instanceof CircuitBreakerOpenError
+  ) {
+    return res.status(503).json({
+      error: 'Speech sidecar unavailable',
+      message,
+    });
+  }
+
+  if (error instanceof SidecarDegradedError) {
+    const degradedStatus = /^Rust sidecar degraded: (\d{3})$/.exec(message);
+    const status = degradedStatus?.[1] === '501' ? 501 : 502;
+    return res.status(status).json({
+      error: status === 501 ? 'Speech operation not implemented' : 'Speech sidecar degraded',
+      message,
+      ...(degradedStatus ? { upstream_status: Number(degradedStatus[1]) } : {}),
+    });
+  }
+
+  const upstreamStatus = /^Rust sidecar error: (\d{3})$/.exec(message);
+  if (upstreamStatus) {
+    const status = Number(upstreamStatus[1]);
+    return res.status(status === 501 ? 501 : status === 404 ? 502 : status).json({
+      error: status === 501 ? 'Speech operation not implemented' : 'Speech sidecar request failed',
+      upstream_status: status,
+    });
+  }
+
+  if (message.includes('Whisper') || message.includes('model')) {
+    return res.status(503).json({
+      error: 'Whisper model not available',
+      message: 'Ensure Whisper model is downloaded and loaded',
+    });
+  }
+
+  return res.status(500).json({ error: 'Internal server error' });
+};
+
+// ============================================================================
+// ROUTES
+// ============================================================================
+
+// POST /api/v1/speech/transcribe
+router.post('/transcribe', async (req: Request, res: Response) => {
+  try {
+    const body = TranscribeSchema.parse(req.body);
+
+    const data = await rustBridge.proxyRequest('POST', '/api/v1/speech/transcribe', body, 30000);
+
+    res.json(data);
+  } catch (error: any) {
+    handleError(res, error, 'transcribe');
+  }
+});
+
+// POST /api/v1/speech/synthesize
+router.post('/synthesize', async (req: Request, res: Response) => {
+  try {
+    const body = SynthesizeSchema.parse(req.body);
+
+    const data = await rustBridge.proxyRequest('POST', '/api/v1/speech/synthesize', body, 10000);
+
+    res.json(data);
+  } catch (error: any) {
+    handleError(res, error, 'synthesize');
+  }
+});
+
+export default router;

@@ -1,0 +1,503 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Check } from 'lucide-react';
+
+type Step =
+  'welcome' | 'hospital' | 'patientEnvironment' | 'staffWellbeing' | 'features' | 'complete';
+
+export default function HealthcareOnboardingWizard() {
+  const router = useRouter();
+  const [currentStep, setCurrentStep] = useState<Step>('welcome');
+  const [onboardingData, setOnboardingData] = useState({
+    priority: 'patient-wellbeing',
+    hospital: {
+      name: '',
+      beds: 100,
+      staff: 200,
+      departments: ['Emergency', 'ICU', 'Surgery'],
+    },
+    patientEnvironment: {
+      deviceControl: true,
+      ecoDimming: true,
+      digitalHygiene: true,
+    },
+    staffWellbeing: {
+      devicePolicies: true,
+      burnoutDetection: true,
+      wellnessProgram: true,
+    },
+    features: {
+      patientWellbeingTracking: true,
+      staffBurnoutDetection: true,
+      esgReporting: true,
+      energyTracking: true,
+    },
+  });
+
+  const steps: Step[] = [
+    'welcome',
+    'hospital',
+    'patientEnvironment',
+    'staffWellbeing',
+    'features',
+    'complete',
+  ];
+  const currentStepIndex = steps.indexOf(currentStep);
+
+  const handleNext = () => {
+    if (currentStepIndex < steps.length - 1) {
+      setCurrentStep(steps[currentStepIndex + 1]);
+    }
+  };
+
+  const handleBack = () => {
+    if (currentStepIndex > 0) {
+      setCurrentStep(steps[currentStepIndex - 1]);
+    }
+  };
+
+  const handleComplete = () => {
+    router.push('/dashboard/healthcare');
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-pink-50 to-red-100 py-12 px-4">
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-8">
+          <div className="flex items-center justify-between">
+            {steps.map((step, index) => (
+              <div key={step} className="flex items-center">
+                <div
+                  className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                    index <= currentStepIndex
+                      ? 'bg-pink-600 text-white'
+                      : 'bg-gray-200 text-gray-600'
+                  }`}
+                >
+                  {index < currentStepIndex ? (
+                    <Check className="w-5 h-5" />
+                  ) : (
+                    <span className="text-sm font-semibold">{index + 1}</span>
+                  )}
+                </div>
+                {index < steps.length - 1 && (
+                  <div
+                    className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-pink-600' : 'bg-gray-200'}`}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-lg p-8">
+          {currentStep === 'welcome' && (
+            <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
+          )}
+          {currentStep === 'hospital' && (
+            <HospitalStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'patientEnvironment' && (
+            <PatientEnvironmentStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'staffWellbeing' && (
+            <StaffWellbeingStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'features' && (
+            <FeaturesStep
+              data={onboardingData}
+              setData={setOnboardingData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 'complete' && (
+            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNext: () => void }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">
+        Mejora el Wellbeing de Pacientes y Staff Médico
+      </h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Configura ByeBut Healthcare para mejorar atención al paciente y reducir burnout de staff.
+      </p>
+
+      <div className="mb-8">
+        <label className="block text-sm font-medium text-gray-700 mb-4">
+          ¿Cuál es tu prioridad principal?
+        </label>
+        <div className="grid grid-cols-2 gap-4">
+          {[
+            {
+              value: 'patient-wellbeing',
+              label: 'Patient Wellbeing',
+              desc: 'Mejora recovery rates',
+            },
+            { value: 'staff-burnout', label: 'Staff Burnout', desc: '20-30% reduction' },
+            { value: 'esg', label: 'ESG Compliance', desc: 'Automatización' },
+            { value: 'energy', label: 'Energy Savings', desc: '30-40% reduction' },
+          ].map((option) => (
+            <button
+              key={option.value}
+              onClick={() => setData({ ...data, priority: option.value })}
+              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-pink-600 bg-pink-50' : 'border-gray-200 hover:border-gray-300'}`}
+            >
+              <div className="font-semibold text-gray-900">{option.label}</div>
+              <div className="text-sm text-gray-600">{option.desc}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <button
+        onClick={onNext}
+        className="w-full bg-pink-600 text-white py-3 rounded-lg font-semibold hover:bg-pink-700"
+      >
+        Continuar
+      </button>
+    </div>
+  );
+}
+
+function HospitalStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura tu Hospital</h1>
+      <p className="text-lg text-gray-600 mb-8">Ingresa los datos básicos de tu hospital.</p>
+
+      <div className="space-y-6">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Nombre del hospital
+          </label>
+          <input
+            type="text"
+            value={data.hospital.name}
+            onChange={(e) =>
+              setData({ ...data, hospital: { ...data.hospital, name: e.target.value } })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Cantidad de camas</label>
+          <input
+            type="number"
+            value={data.hospital.beds}
+            onChange={(e) =>
+              setData({ ...data, hospital: { ...data.hospital, beds: parseInt(e.target.value) } })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Cantidad de staff</label>
+          <input
+            type="number"
+            value={data.hospital.staff}
+            onChange={(e) =>
+              setData({ ...data, hospital: { ...data.hospital, staff: parseInt(e.target.value) } })
+            }
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500"
+          />
+        </div>
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-pink-600 text-white py-3 rounded-lg font-semibold hover:bg-pink-700"
+        >
+          Continuar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PatientEnvironmentStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Patient Environment</h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Configura control de dispositivos en habitaciones.
+      </p>
+
+      <div className="space-y-4">
+        {[
+          { key: 'deviceControl', label: 'Device Control en Habitaciones' },
+          { key: 'ecoDimming', label: 'Eco-Dimming Schedule' },
+          { key: 'digitalHygiene', label: 'Digital Hygiene Policies' },
+        ].map((feature) => (
+          <div
+            key={feature.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
+            <div className="font-semibold text-gray-900">{feature.label}</div>
+            <button
+              onClick={() =>
+                setData({
+                  ...data,
+                  patientEnvironment: {
+                    ...data.patientEnvironment,
+                    [feature.key]: !data.patientEnvironment[feature.key],
+                  },
+                })
+              }
+              className={`w-12 h-6 rounded-full transition-colors ${data.patientEnvironment[feature.key] ? 'bg-pink-600' : 'bg-gray-300'}`}
+            >
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.patientEnvironment[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
+              />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-pink-600 text-white py-3 rounded-lg font-semibold hover:bg-pink-700"
+        >
+          Continuar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function StaffWellbeingStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Staff Wellbeing</h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Configura políticas de dispositivos para staff médico.
+      </p>
+
+      <div className="space-y-4">
+        {[
+          { key: 'devicePolicies', label: 'Staff Device Policies' },
+          { key: 'burnoutDetection', label: 'Burnout Detection' },
+          { key: 'wellnessProgram', label: 'Wellness Program Integration' },
+        ].map((feature) => (
+          <div
+            key={feature.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
+            <div className="font-semibold text-gray-900">{feature.label}</div>
+            <button
+              onClick={() =>
+                setData({
+                  ...data,
+                  staffWellbeing: {
+                    ...data.staffWellbeing,
+                    [feature.key]: !data.staffWellbeing[feature.key],
+                  },
+                })
+              }
+              className={`w-12 h-6 rounded-full transition-colors ${data.staffWellbeing[feature.key] ? 'bg-pink-600' : 'bg-gray-300'}`}
+            >
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.staffWellbeing[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
+              />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-pink-600 text-white py-3 rounded-lg font-semibold hover:bg-pink-700"
+        >
+          Continuar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function FeaturesStep({
+  data,
+  setData,
+  onNext,
+  onBack,
+}: {
+  data: any;
+  setData: any;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita Features</h1>
+      <p className="text-lg text-gray-600 mb-8">Activa tracking y reporting.</p>
+
+      <div className="space-y-4">
+        {[
+          { key: 'patientWellbeingTracking', label: 'Patient Wellbeing Tracking' },
+          { key: 'staffBurnoutDetection', label: 'Staff Burnout Detection' },
+          { key: 'esgReporting', label: 'ESG Reporting' },
+          { key: 'energyTracking', label: 'Energy Tracking' },
+        ].map((feature) => (
+          <div
+            key={feature.key}
+            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+          >
+            <div className="font-semibold text-gray-900">{feature.label}</div>
+            <button
+              onClick={() =>
+                setData({
+                  ...data,
+                  features: { ...data.features, [feature.key]: !data.features[feature.key] },
+                })
+              }
+              className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key] ? 'bg-pink-600' : 'bg-gray-300'}`}
+            >
+              <div
+                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
+              />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-pink-600 text-white py-3 rounded-lg font-semibold hover:bg-pink-700"
+        >
+          Continuar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void }) {
+  return (
+    <div>
+      <div className="text-center mb-8">
+        <div className="w-20 h-20 bg-pink-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Check className="w-10 h-10 text-pink-600" />
+        </div>
+        <h1 className="text-3xl font-bold text-gray-900 mb-4">
+          ¡Configuración Healthcare Completada!
+        </h1>
+        <p className="text-lg text-gray-600">
+          Tu hospital está listo para mejorar wellbeing de pacientes y staff.
+        </p>
+      </div>
+
+      <div className="bg-gray-50 rounded-lg p-6 mb-8">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Resumen</h2>
+        <div className="space-y-2 text-sm">
+          <div className="flex justify-between">
+            <span className="text-gray-600">Hospital:</span>
+            <span className="text-gray-900 font-medium">{data.hospital.name}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Camas:</span>
+            <span className="text-gray-900 font-medium">{data.hospital.beds}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Staff:</span>
+            <span className="text-gray-900 font-medium">{data.hospital.staff}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-pink-50 border border-pink-200 rounded-lg p-4 mb-8">
+        <div className="text-sm text-pink-800">
+          <strong>Pilot activado:</strong> 90 días gratis.
+        </div>
+      </div>
+
+      <button
+        onClick={onComplete}
+        className="w-full bg-pink-600 text-white py-3 rounded-lg font-semibold hover:bg-pink-700"
+      >
+        Ir al Dashboard Healthcare
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "publicFiles": [
+    ".env.example",
+    ".env.example.staging",
+    "landing-next/.env.local.example",
+    "server/.env.example",
+    "rust-sidecar/.env.example"
+  ],
+  "runtimeFiles": [
+    ".env",
+    ".env.local",
+    ".env.test",
+    ".env.staging",
+    ".env.railway",
+    ".env.railway.production"
+  ],
+  "variables": {
+    "NODE_ENV": { "scope": "all", "required": true, "example": "development" },
+    "PORT": { "scope": "backend", "required": true, "example": "3002" },
+    "FRONTEND_URL": { "scope": "backend", "required": true, "example": "http://localhost:3000" },
+    "BACKEND_URL": { "scope": "backend", "required": false, "example": "http://localhost:3002" },
+    "NEXT_PUBLIC_API_URL": {
+      "scope": "frontend",
+      "required": true,
+      "example": "http://localhost:3002"
+    },
+    "SUPABASE_URL": {
+      "scope": "backend",
+      "required": true,
+      "example": "https://your-project.supabase.co"
+    },
+    "SUPABASE_ANON_KEY": {
+      "scope": "backend",
+      "required": true,
+      "secret": false,
+      "example": "<set-in-secret-store>"
+    },
+    "SUPABASE_PUBLISHABLE_KEY": {
+      "scope": "backend",
+      "required": false,
+      "secret": false,
+      "example": "<set-in-secret-store>"
+    },
+    "SUPABASE_SERVICE_ROLE_KEY": {
+      "scope": "backend",
+      "required": true,
+      "secret": true,
+      "example": "<set-in-secret-store>"
+    },
+    "SUPABASE_SECRET_KEY": {
+      "scope": "backend",
+      "required": false,
+      "secret": true,
+      "example": "<set-in-secret-store>"
+    },
+    "SUPABASE_PROJECT_REF": { "scope": "backend", "required": true, "example": "your-project-ref" },
+    "SUPABASE_JWKS_URL": {
+      "scope": "backend",
+      "required": false,
+      "example": "https://your-project.supabase.co/auth/v1/.well-known/jwks.json"
+    },
+    "DATABASE_URL": {
+      "scope": "backend",
+      "required": true,
+      "secret": true,
+      "example": "postgresql://user:password@host:5432/database?sslmode=require"
+    },
+    "JWT_SECRET": {
+      "scope": "backend",
+      "required": true,
+      "secret": true,
+      "minLength": 32,
+      "example": "<generate-32-plus-random-bytes>"
+    },
+    "DEVICE_JWT_SECRET": {
+      "scope": "backend",
+      "required": true,
+      "secret": true,
+      "minLength": 32,
+      "example": "<generate-32-plus-random-bytes>"
+    },
+    "SESSION_SECRET": {
+      "scope": "backend",
+      "required": true,
+      "secret": true,
+      "minLength": 32,
+      "example": "<generate-32-plus-random-bytes>"
+    },
+    "ENCRYPTION_KEY": {
+      "scope": "backend",
+      "required": true,
+      "secret": true,
+      "minLength": 32,
+      "example": "<generate-32-plus-random-bytes>"
+    },
+    "RUST_SIDECAR_URL": {
+      "scope": "backend",
+      "required": true,
+      "example": "http://localhost:8080"
+    },
+    "REDIS_URL": {
+      "scope": "backend",
+      "required": false,
+      "secret": true,
+      "example": "redis://localhost:6379"
+    },
+    "ALLOWED_ORIGINS": { "scope": "backend", "required": true, "example": "http://localhost:3000" },
+    "NEXT_PUBLIC_SUPABASE_URL": {
+      "scope": "frontend",
+      "required": true,
+      "example": "https://your-project.supabase.co"
+    },
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": {
+      "scope": "frontend",
+      "required": true,
+      "secret": false,
+      "example": "<set-in-vercel>"
+    },
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": {
+      "scope": "frontend",
+      "required": false,
+      "secret": false,
+      "example": "<set-in-vercel>"
+    }
+  }
+}

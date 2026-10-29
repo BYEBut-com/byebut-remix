@@ -1,0 +1,52 @@
+'use client';
+
+import { useEffect } from 'react';
+import { useAuthStore } from './auth-store';
+import { supabase } from '@/lib/supabase-client';
+
+/**
+ * InitAuthProvider
+ *
+ * Hidrata el estado en memoria desde la sesión validada por Supabase.
+ */
+export function InitAuthProvider({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    let active = true;
+
+    const initializeSession = async () => {
+      const state = useAuthStore.getState();
+      state.setLoading(true);
+
+      try {
+        window.localStorage.removeItem('byebut-auth');
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+
+        let session = data.session;
+        if (session) {
+          const { data: userData, error: userError } = await supabase.auth.getUser();
+          if (userError) throw userError;
+          if (!userData.user) {
+            session = null;
+          } else {
+            session = { ...session, user: userData.user };
+          }
+        }
+
+        if (active) state.setSession(session);
+      } catch (error) {
+        console.error('[Auth] Session initialization failed:', error);
+        if (active) state.setSession(null);
+      } finally {
+        if (active) state.setLoading(false);
+      }
+    };
+
+    void initializeSession();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return <>{children}</>;
+}

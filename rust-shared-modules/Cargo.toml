@@ -1,0 +1,67 @@
+[package]
+name = "rust-shared-modules"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "bicc-bench"
+path = "src/bin/bicc-bench.rs"
+
+[[bin]]
+name = "bicc-cache-server"
+path = "src/bin/bicc-cache-server.rs"
+
+[[bin]]
+name = "bicc-production-bench"
+path = "src/bin/bicc-production-bench.rs"
+
+[[bin]]
+name = "diana-remediate"
+path = "src/bin/diana-remediate.rs"
+
+[dependencies]
+# Workspace dependencies
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+regex.workspace = true
+walkdir.workspace = true
+async-trait.workspace = true
+urlencoding.workspace = true
+futures.workspace = true
+anyhow.workspace = true
+
+# Direct dependencies (not in workspace)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+axum = "0.7"
+
+# BICC (ByeBut Intelligent Compression Cache) dependencies
+zstd = "0.13"
+zstd-safe = "7.2"
+bincode.workspace = true
+sha2.workspace = true
+blake3.workspace = true
+xxhash-rust.workspace = true
+dashmap.workspace = true
+lru.workspace = true
+parking_lot.workspace = true
+fs2.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+memmap2.workspace = true
+rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+sysinfo.workspace = true
+ndarray = { version = "0.15", optional = true }
+linfa-linear = { version = "0.7", optional = true }
+
+[features]
+default = ["sqlite", "ml"]
+sqlite = ["rusqlite"]
+ml = ["ndarray", "linfa-linear"]
+
+[dev-dependencies]
+tokio-test.workspace = true

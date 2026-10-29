@@ -1,0 +1,33 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "noImplicitAny": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+    "noPropertyAccessFromIndexSignature": false
+  },
+  "include": [
+    "server/**/*.d.ts",
+    "server/**/*.ts",
+    "api/**/*.d.ts",
+    "api/**/*.ts",
+    "sdk/**/*.d.ts",
+    "sdk/**/*.ts",
+    "tests/**/*.d.ts",
+    "tests/**/*.ts"
+  ],
+  "exclude": [
+    "landing-next",
+    "device-agent",
+    "e2e",
+    "playwright-report",
+    "rust-sidecar",
+    "dist",
+    "node_modules",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/__tests__/**"
+  ]
+}

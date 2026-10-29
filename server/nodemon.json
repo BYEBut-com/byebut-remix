@@ -1,0 +1,9 @@
+{
+  "watch": ["src", "config", "routes", "middleware", "services", "utils"],
+  "ext": "ts,js,json",
+  "ignore": ["node_modules", "dist", "coverage", "*.test.ts", "*.spec.ts"],
+  "exec": "tsx index.ts",
+  "env": {
+    "NODE_ENV": "development"
+  }
+}

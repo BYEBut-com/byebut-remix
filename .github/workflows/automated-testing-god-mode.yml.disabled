@@ -1,0 +1,317 @@
+name: Automated Testing - GOD MODE
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    # Run tests daily at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      test_type:
+        description: 'Type of tests to run'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - unit
+          - integration
+          - e2e
+          - performance
+          - security
+
+env:
+  TEST_TIMEOUT: 300000
+  RETRY_COUNT: 3
+
+jobs:
+  # Unit Tests - Frontend
+  unit-tests-frontend:
+    name: Unit Tests - Frontend
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline
+
+      - name: Run unit tests with coverage
+        run: npm run test:coverage
+
+      - name: Upload coverage reports
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage/coverage-final.json
+          flags: frontend-unit
+          name: frontend-unit-coverage
+
+  # Unit Tests - Backend
+  unit-tests-backend:
+    name: Unit Tests - Backend
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline
+
+      - name: Run backend unit tests
+        run: npm run test:new-services
+
+      - name: Upload backend coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage/coverage-final.json
+          flags: backend-unit
+          name: backend-unit-coverage
+
+  # Unit Tests - Rust Sidecar
+  unit-tests-rust:
+    name: Unit Tests - Rust Sidecar
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/registry
+          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('rust-sidecar/Cargo.lock') }}
+
+      - name: Run Rust unit tests
+        run: |
+          cd rust-sidecar
+          cargo test --lib --bins
+
+  # Integration Tests
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: [unit-tests-frontend, unit-tests-backend, unit-tests-rust]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline
+
+      - name: Build Rust sidecar
+        run: |
+          cd rust-sidecar
+          cargo build --release
+
+      - name: Run integration tests
+        run: npm run test:mercadopago
+        env:
+          NODE_ENV: test
+
+      - name: Upload integration test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-results
+          path: test-results/
+          retention-days: 7
+
+  # E2E Tests with GOD MODE
+  e2e-tests-god-mode:
+    name: E2E Tests - GOD MODE
+    runs-on: ubuntu-latest
+    needs: [integration-tests]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline
+
+      - name: Install Playwright browsers
+        run: npm run test:e2e:install
+
+      - name: Build application
+        run: npm run build
+
+      - name: Run E2E tests with GOD MODE
+        run: npm run test:e2e
+        env:
+          E2E_TEST_EMAIL: byebut@hotmail.com
+          E2E_TEST_PASSWORD: TestPassword123!
+
+      - name: Upload E2E results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-god-mode
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  # Performance Tests
+  performance-tests:
+    name: Performance Tests
+    runs-on: ubuntu-latest
+    needs: [integration-tests]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline
+
+      - name: Build application
+        run: npm run build
+
+      - name: Run Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v10
+        with:
+          uploadArtifacts: true
+          temporaryPublicStorage: true
+
+  # Security Tests
+  security-tests:
+    name: Security Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline
+
+      - name: Run dependency audit
+        run: npm audit --audit-level=high
+
+  # Test Summary and Reporting
+  test-summary:
+    name: Test Summary and Reporting
+    runs-on: ubuntu-latest
+    needs: [unit-tests-frontend, unit-tests-backend, unit-tests-rust, integration-tests, e2e-tests-god-mode, performance-tests, security-tests]
+    if: always()
+    
+    steps:
+      - name: Download all test artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ./test-artifacts
+
+      - name: Generate test summary
+        run: |
+          cat > test-summary.md <<EOF
+          # 🔥 GOD MODE Test Summary
+          
+          ## Test Execution Report
+          - **Date**: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          - **Commit**: ${{ github.sha }}
+          - **Branch**: ${{ github.ref_name }}
+          
+          ## Test Results
+          
+          ### Unit Tests
+          - Frontend: ${{ needs.unit-tests-frontend.result }}
+          - Backend: ${{ needs.unit-tests-backend.result }}
+          - Rust Sidecar: ${{ needs.unit-tests-rust.result }}
+          
+          ### Integration Tests
+          - Integration: ${{ needs.integration-tests.result }}
+          
+          ### E2E Tests
+          - E2E GOD MODE: ${{ needs.e2e-tests-god-mode.result }}
+          
+          ### Specialized Tests
+          - Performance: ${{ needs.performance-tests.result }}
+          - Security: ${{ needs.security-tests.result }}
+          
+          ## Overall Status
+          EOF
+          
+          if [ "${{ needs.unit-tests-frontend.result }}" == "success" ] && \
+             [ "${{ needs.unit-tests-backend.result }}" == "success" ] && \
+             [ "${{ needs.unit-tests-rust.result }}" == "success" ] && \
+             [ "${{ needs.integration-tests.result }}" == "success" ] && \
+             [ "${{ needs.e2e-tests-god-mode.result }}" == "success" ]; then
+            echo "✅ **ALL TESTS PASSED**" >> test-summary.md
+          else
+            echo "❌ **SOME TESTS FAILED**" >> test-summary.md
+          fi
+
+      - name: Publish test summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-summary
+          path: test-summary.md
+
+      - name: Comment test summary on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const summary = fs.readFileSync('test-summary.md', 'utf8');
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: summary
+            })

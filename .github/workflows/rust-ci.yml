@@ -1,0 +1,62 @@
+name: Rust Sidecar CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'rust-sidecar/**'
+      - '.github/workflows/rust-ci.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'rust-sidecar/**'
+      - '.github/workflows/rust-ci.yml'
+
+concurrency:
+  group: rust-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  rust-verification:
+    name: Rust Quality & Test Suite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./rust-sidecar
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+
+      - name: Cache cargo registry and build target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust-sidecar/target
+          key: ${{ runner.os }}-rust-cargo-${{ hashFiles('rust-sidecar/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-rust-cargo-
+
+      - name: Check sidecar binary compilation
+        run: cargo check --bin byebut-sidecar
+
+      - name: Run code formatting check
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy static analysis
+        run: cargo clippy --bin byebut-sidecar -- -D warnings
+
+      - name: Run unit & integration tests
+        run: cargo test --lib --tests

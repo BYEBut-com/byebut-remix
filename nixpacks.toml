@@ -1,0 +1,15 @@
+[phases.build]
+cmds = ["npm install --production=false", "npm ci --prefix server --include=dev"]
+
+[phases.start]
+cmd = "node --import tsx server/index.ts"
+
+[variables]
+NODE_ENV = "production"
+PORT = "3002"
+NPM_CONFIG_PRODUCTION = "false"
+NPM_CONFIG_CI = "true"
+
+[build.env]
+NODE_VERSION = "22"
+NIXPACKS_BUILD_PACKAGES = "python3 make g++"

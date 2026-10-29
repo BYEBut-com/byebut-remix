@@ -1,0 +1,267 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write bug condition exploration test - Subscriptions fail with NotImplemented error": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512364
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921575848
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512745
+      },
+      {
+        "executionId": "9a1ac382-b7ee-4e06-abaf-c28ce9dc779d",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790922385676
+      }
+    ],
+    "3. Setup GraphQL subscription event emitter and registry": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513037
+      }
+    ],
+    "4. Create subscription context types and interfaces": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513426
+      }
+    ],
+    "5. Implement `publishSubscriptionEvent` helper with latency instrumentation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513660
+      }
+    ],
+    "6. Create GraphQL WebSocket protocol handler": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513975
+      }
+    ],
+    "7. Implement WebSocket upgrade detection in GraphQL handler": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514293
+      }
+    ],
+    "8. Setup GraphQL WebSocket route and server initialization": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514589
+      }
+    ],
+    "9. Implement `deviceStatusChange` subscription resolver": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514843
+      }
+    ],
+    "10. Implement `screenTimeUpdate` subscription resolver": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515172
+      }
+    ],
+    "11. Implement `realTimeMetricsUpdated` subscription resolver (replace stub)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515382
+      }
+    ],
+    "12. Add event publishing to `invalidateOrganizationCache` mutation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515701
+      }
+    ],
+    "13. Add event publishing to device status change flows": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515971
+      }
+    ],
+    "14. Add event publishing to screen time tracking flows": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516318
+      }
+    ],
+    "15. Implement latency tracking middleware for subscriptions": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516564
+      }
+    ],
+    "16. Add subscription metrics to monitoring/logging": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516766
+      }
+    ],
+    "17. Verify bug condition exploration test now passes": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517040
+      }
+    ],
+    "18. Verify preservation tests still pass (no regressions)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517285
+      }
+    ],
+    "19. Write unit tests for subscription event emitter and registry": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517592
+      }
+    ],
+    "20. Write unit tests for subscription resolvers (async generators)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517930
+      }
+    ],
+    "21. Write integration tests for WebSocket subscription lifecycle": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921518411
+      }
+    ],
+    "22. Write latency benchmarks and property-based latency tests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921518760
+      }
+    ],
+    "23. Write E2E test for complete subscription workflow": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519117
+      }
+    ],
+    "24. Write E2E test for multiple concurrent subscriptions": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519496
+      }
+    ],
+    "25. Write E2E test for cross-platform device status subscription": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519787
+      }
+    ],
+    "26. Add subscription tests to CI/CD pipeline": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520121
+      }
+    ],
+    "27. Add latency monitoring to CI/CD and production": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520423
+      }
+    ],
+    "28. Add GraphQL subscription documentation to API docs": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520734
+      }
+    ],
+    "29. Checkpoint - Verify all tests pass and latency budgets met": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921521038
+      }
+    ],
+    "All unit tests pass (coverage ≥80%)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921521419
+      }
+    ],
+    "All integration tests pass (coverage ≥80%)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921521878
+      }
+    ],
+    "All E2E tests pass (< 3 seconds each)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522183
+      }
+    ],
+    "Latency p95 < 500ms for all scenarios": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522450
+      }
+    ],
+    "No performance regressions in Query/Mutation tests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522665
+      }
+    ],
+    "No cross-org data leakage in any test": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522888
+      }
+    ],
+    "WebSocket connections cleanup properly (no open handles after test)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523236
+      }
+    ]
+  }
+}

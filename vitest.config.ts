@@ -1,0 +1,84 @@
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: ['./server/vitest.setup.ts'],
+    css: true,
+    // Unit tests only: service logic, middleware, route handlers with mocks.
+    // Tests that require a running backend (localhost:3002/4000) live in
+    // vitest.config.integration.ts and run via `npm run test:integration`.
+    include: [
+      'server/services/**/*.test.ts',
+      'server/middleware/**/*.test.ts',
+      'server/routes/**/*.test.ts',
+      'server/scripts/**/*.test.ts',
+      'server/utils/**/*.test.ts',
+      'server/tests/unit/**/*.test.ts',
+      'landing-next/src/**/*.test.ts',
+      'landing-next/src/**/*.test.tsx',
+    ],
+    exclude: [
+      'node_modules/**',
+      'dist/**',
+      '.idea/**',
+      '.git/**',
+      '.cache/**',
+      'rust-sidecar/**',
+      'e2e/**',
+      '.next/**',
+      'out/**',
+      'device-agent/**',
+      '**/*.config.ts',
+      // Require backend at localhost:3002/4000 — use test:integration
+      'server/tests/integration.test.ts',
+      'server/tests/devices-http.test.ts',
+      // Requires a running Rust sidecar; keep it out of the mocked unit suite.
+      'server/services/rustBridge.test.ts',
+      'tests/e2e/**',
+      'tests/integration/**',
+    ],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json', 'html'],
+      reportsDirectory: './coverage',
+      include: [
+        'landing-next/src/hooks/**/*.{ts,tsx}',
+        'landing-next/src/lib/**/*.{ts,tsx}',
+        'landing-next/src/components/**/*.{ts,tsx}',
+        'landing-next/src/contexts/**/*.{ts,tsx}',
+        'server/services/**/*.ts',
+        'server/middleware/**/*.ts',
+        'server/routes/**/*.ts',
+      ],
+      exclude: [
+        'node_modules',
+        '**/*.d.ts',
+        '**/*.config.*',
+        '**/*.test.ts',
+        '**/*.test.tsx',
+        '**/*.spec.ts',
+        '**/*.spec.tsx',
+        'rust-sidecar/**',
+        'e2e/**',
+        'device-agent/**',
+      ],
+      // Umbral mínimo: 60% en rutas críticas (Mejora continua)
+      thresholds: {
+        lines: 60,
+        functions: 55,
+        branches: 50,
+        statements: 60,
+      },
+    },
+  },
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './landing-next/src'),
+    },
+  },
+});

@@ -1,0 +1,450 @@
+[
+  {
+    "agent_name": "TestExecutionAgent",
+    "task_type": "test",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T06:22:23.220813600+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DebtTrackerAgent",
+    "task_type": "code_quality_loop",
+    "success": true,
+    "execution_time_ms": 35,
+    "timestamp": "2026-10-28T10:33:32.508957800+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "SecurityAgent",
+    "task_type": "code_quality_loop",
+    "success": true,
+    "execution_time_ms": 7,
+    "timestamp": "2026-10-28T10:33:32.510560800+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "AutoRepairAgent",
+    "task_type": "code_quality_loop",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T10:33:32.511174600+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "AutoRepairAgent",
+    "task_type": "Fix compilation errors in rust-sidecar ecosystem_fusion_engine.rs",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T11:31:40.665338400+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DebtTrackerAgent",
+    "task_type": "debt_scan",
+    "success": true,
+    "execution_time_ms": 103,
+    "timestamp": "2026-10-28T13:04:45.672828200+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "AutoRepairAgent",
+    "task_type": "auto_repair",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T13:04:49.368570700+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "SecurityAgent",
+    "task_type": "security_audit",
+    "success": true,
+    "execution_time_ms": 21,
+    "timestamp": "2026-10-28T13:04:49.761952800+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "TestExecutionAgent",
+    "task_type": "test_verification",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T13:04:50.091612200+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DebtTrackerAgent",
+    "task_type": "debt_scan",
+    "success": true,
+    "execution_time_ms": 16,
+    "timestamp": "2026-10-28T13:59:50.165330100+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "SecurityAgent",
+    "task_type": "security_audit",
+    "success": true,
+    "execution_time_ms": 4,
+    "timestamp": "2026-10-28T13:59:51.926072900+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "TestExecutionAgent",
+    "task_type": "test_verification",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T13:59:53.799885+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "AutoRepairAgent",
+    "task_type": "auto_repair",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T13:59:55.653154300+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DebtTrackerAgent",
+    "task_type": "debt_scan",
+    "success": true,
+    "execution_time_ms": 16,
+    "timestamp": "2026-10-28T14:00:10.663337200+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DebtTrackerAgent",
+    "task_type": "debt_scan",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T14:00:23.264506600+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DebtTrackerAgent",
+    "task_type": "debt_scan",
+    "success": true,
+    "execution_time_ms": 3497,
+    "timestamp": "2026-10-28T14:00:32.019596500+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "SecurityAgent",
+    "task_type": "security_audit",
+    "success": true,
+    "execution_time_ms": 4,
+    "timestamp": "2026-10-28T14:00:34.905690400+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "TestExecutionAgent",
+    "task_type": "test_verification",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T14:00:38.290352200+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "AutoRepairAgent",
+    "task_type": "auto_repair",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T14:00:41.707456400+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DebtTrackerAgent",
+    "task_type": "scan_debt",
+    "success": true,
+    "execution_time_ms": 1026,
+    "timestamp": "2026-10-28T17:21:03.094081200+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DebtTrackerAgent",
+    "task_type": "scan_debt",
+    "success": true,
+    "execution_time_ms": 876,
+    "timestamp": "2026-10-28T17:46:23.703543+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "SecurityAgent",
+    "task_type": "security_audit",
+    "success": true,
+    "execution_time_ms": 12,
+    "timestamp": "2026-10-28T17:46:31.697308400+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "AutoRepairAgent",
+    "task_type": "repair_cycle",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T17:46:39.401548300+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DependencyFixAgent",
+    "task_type": "check_dependencies",
+    "success": true,
+    "execution_time_ms": 1,
+    "timestamp": "2026-10-28T17:46:45.790125900+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "TestExecutionAgent",
+    "task_type": "run_suite",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T17:46:52.689656300+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "AutoRepairAgent",
+    "task_type": "auto_repair_loop",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T17:47:27.448502900+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DependencyFixAgent",
+    "task_type": "auto_repair_loop",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T17:47:27.449267200+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "TestExecutionAgent",
+    "task_type": "auto_repair_loop",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T17:47:27.449843300+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DebtTrackerAgent",
+    "task_type": "code_quality_loop",
+    "success": true,
+    "execution_time_ms": 24,
+    "timestamp": "2026-10-28T17:47:36.644813800+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "SecurityAgent",
+    "task_type": "code_quality_loop",
+    "success": true,
+    "execution_time_ms": 5,
+    "timestamp": "2026-10-28T17:47:36.645649300+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "AutoRepairAgent",
+    "task_type": "code_quality_loop",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T17:47:36.646167800+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "SecurityAgent",
+    "task_type": "cicd_loop",
+    "success": true,
+    "execution_time_ms": 3,
+    "timestamp": "2026-10-28T17:47:44.276753100+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "TestExecutionAgent",
+    "task_type": "cicd_loop",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T17:47:44.277443300+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "DependencyFixAgent",
+    "task_type": "cicd_loop",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T17:47:44.277965600+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketAgent",
+    "task_type": "monetization_analysis",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:15:23.750038400+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketAgent",
+    "task_type": "monetization_analysis",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:15:29.208256300+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "PredictionsAgent",
+    "task_type": "monetization_prediction",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:15:31.999509700+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "WorkflowAgent",
+    "task_type": "synthesize_monetization_report",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:15:34.943065400+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "WorkflowAgent",
+    "task_type": "synthesize_monetization_report",
+    "success": true,
+    "execution_time_ms": 2,
+    "timestamp": "2026-10-28T19:19:58.308293400+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketAgent",
+    "task_type": "competitive_analysis",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:23:07.385422700+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketAgent",
+    "task_type": "competitive_analysis",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:23:13.740085100+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketAgent",
+    "task_type": "competitive_analysis",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:25:15.950607700+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "WorkflowAgent",
+    "task_type": "marketing_report_synthesis",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:25:20.566294700+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketingResearchAgent",
+    "task_type": "focus_group",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:28:04.152041700+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketingResearchAgent",
+    "task_type": "market_survey",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:28:04.315637700+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketingResearchAgent",
+    "task_type": "focus_group",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:28:45.156859500+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketingResearchAgent",
+    "task_type": "market_survey",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:28:47.035006300+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketingResearchAgent",
+    "task_type": "market_gap_analysis",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:37:05.183966800+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketingResearchAgent",
+    "task_type": "market_gap_analysis",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:37:53.479060300+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketingResearchAgent",
+    "task_type": "industry_platform_analysis",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:43:45.016845700+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketingResearchAgent",
+    "task_type": "real_time_market_intelligence",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:50:33.987748900+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketingResearchAgent",
+    "task_type": "industry_platform_analysis",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T19:51:00.683558100+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "WorkflowAgent",
+    "task_type": "voice_ui_architecture",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T20:04:40.959074200+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "MarketingResearchAgent",
+    "task_type": "voice_ui_architecture",
+    "success": true,
+    "execution_time_ms": 0,
+    "timestamp": "2026-10-28T20:05:49.806851800+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "PlanningAgent",
+    "task_type": "plan_roadmap",
+    "success": true,
+    "execution_time_ms": 320,
+    "timestamp": "2026-10-28T20:25:40.964681800+00:00",
+    "error": null
+  },
+  {
+    "agent_name": "WorkflowAgent",
+    "task_type": "Actualizar PricingReal.tsx: importar desde @byebut/pricing, usar Starter 9, Premium 5, Enterprise 5, corregir descuento anual a 17%",
+    "success": true,
+    "execution_time_ms": 1,
+    "timestamp": "2026-10-29T05:23:40.971856900+00:00",
+    "error": null
+  }
+]

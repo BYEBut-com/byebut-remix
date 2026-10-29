@@ -1,0 +1,16 @@
+[package]
+name = "swarm-harness"
+version = "0.1.0"
+edition = "2021"
+license = "Proprietary"
+description = "Runtime harness for ByeBut Swarm agents"
+publish = false
+
+[dependencies]
+curve25519-dalek = "4.1"
+serde = { version = "1.0", features = ["derive"] }
+sha2 = "0.10"
+hex = "0.4"
+
+[dev-dependencies]
+serde_json = "1.0"

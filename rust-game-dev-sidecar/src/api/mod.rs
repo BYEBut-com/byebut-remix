@@ -1,0 +1,32 @@
+//! API module - HTTP endpoints for Game Dev SDK
+
+pub mod unity;
+pub mod unreal;
+pub mod godot;
+pub mod assets;
+
+use actix_web::web;
+
+pub fn configure_routes(cfg: &mut web::ServiceConfig) {
+    cfg
+        // Unity-specific endpoints
+        .service(
+            web::scope("/api/v1/unity")
+                .configure(unity::configure_unity_routes)
+        )
+        // Unreal-specific endpoints
+        .service(
+            web::scope("/api/v1/unreal")
+                .configure(unreal::configure_unreal_routes)
+        )
+        // Godot-specific endpoints
+        .service(
+            web::scope("/api/v1/godot")
+                .configure(godot::configure_godot_routes)
+        )
+        // General asset endpoints
+        .service(
+            web::scope("/api/v1/assets")
+                .configure(assets::configure_assets_routes)
+        );
+}

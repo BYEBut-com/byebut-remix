@@ -1,0 +1,13 @@
+{
+  "backend_url": "https://api.byebut.com",
+  "device_name": "Family Device",
+  "platform": "windows",
+  "storage_mode": "cloud",
+  "heartbeat_interval": 60,
+  "log_level": "INFO",
+  "auto_update_enabled": true,
+  "update_check_interval": 3600,
+  "tray_icon_enabled": true,
+  "local_ui_enabled": true,
+  "local_ui_port": 5000
+}

@@ -1,0 +1,69 @@
+// BYEBUT PROPRIETARY - TRADE SECRET
+// Dev-Core Gateway - Entry Point Binary
+
+use actix_cors::Cors;
+use actix_web::{web, App, HttpServer};
+use std::sync::Arc;
+
+use rust_dev_core_gateway::{
+    config::GatewayConfig,
+    init_logging,
+    proxy::{proxy_handler, ProxyState},
+    sentinel::MemorySentinel,
+    dispatcher::TaskDispatcher,
+    health_monitor::{HealthMonitor, HealthMonitorConfig},
+    api::{configure_api, health::{health_handler, live_handler, ready_handler}},
+};
+
+#[actix_web::main]
+async fn main() -> std::io::Result<()> {
+    init_logging();
+    log::info!("Starting Dev-Core Gateway (ByeBut Central Traffic Customs)...");
+
+    let config = GatewayConfig::from_env();
+    let port = config.port;
+    let bind_addr = format!("0.0.0.0:{}", port);
+
+    // Initialize Memory Sentinel (SPARK engine)
+    let sentinel = MemorySentinel::new(config.clone());
+    sentinel.spawn_monitoring_task();
+    log::info!("Memory Sentinel (SPARK) active and monitoring processes");
+
+    // Initialize Task Dispatcher (NEXUS + CHRONOS engines)
+    let task_dispatcher = Arc::new(TaskDispatcher::new());
+    log::info!("Task Dispatcher (NEXUS + CHRONOS) initialized with mesh of agents");
+
+    // Initialize Health Monitor for NEXUS mesh
+    let health_monitor_config = HealthMonitorConfig::default();
+    let health_monitor = HealthMonitor::new(task_dispatcher.clone(), health_monitor_config);
+    health_monitor.spawn_monitoring_task();
+    log::info!("Health Monitor started for NEXUS mesh agents");
+
+    let proxy_state = Arc::new(ProxyState::new(config));
+
+    log::info!("Dev-Core Gateway binding to {}", bind_addr);
+
+    HttpServer::new(move || {
+        let cors = Cors::default()
+            .allow_any_origin()
+            .allow_any_method()
+            .allow_any_header()
+            .max_age(3600);
+
+        App::new()
+            .wrap(cors)
+            .app_data(web::Data::new(proxy_state.clone()))
+            .app_data(web::Data::new(task_dispatcher.clone()))
+            // Health checks
+            .route("/health", web::get().to(health_handler))
+            .route("/ready", web::get().to(ready_handler))
+            .route("/live", web::get().to(live_handler))
+            // Gateway internal API
+            .configure(configure_api)
+            // Catch-all Reverse Proxy for all API routes
+            .default_service(web::to(proxy_handler))
+    })
+    .bind(&bind_addr)?
+    .run()
+    .await
+}

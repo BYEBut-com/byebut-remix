@@ -1,0 +1,1399 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "Endpoint `POST /api/child-devices/{device_id}/heartbeat` responde con 200 (válido) o 401 (sin JWT)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921511705
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921576192
+      }
+    ],
+    "Endpoint `POST /api/v1/devices/heartbeat` responde correctamente (si existe)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921511849
+      },
+      {
+        "executionId": "9a1ac382-b7ee-4e06-abaf-c28ce9dc779d",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790922382931
+      }
+    ],
+    "Device JWT está siendo generado correctamente": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512079
+      }
+    ],
+    "Rate limiting está activo (manual test: enviar 11+ heartbeats en 60s, debe fallar con 429)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512251
+      }
+    ],
+    "DB tabla `devices_unified` tiene columnas: `device_id`, `status`, `last_heartbeat`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512430
+      }
+    ],
+    "1.1 Ejecutar `npm run dev` (Next.js + Express) y verificar que servidores arrancan": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512802
+      }
+    ],
+    "1.2 Crear un device de test: `POST /api/v1/devices/register` con User JWT válido": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513129
+      }
+    ],
+    "1.3 Obtener device JWT: `POST /auth/device-token` con device_id": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513444
+      }
+    ],
+    "1.4 Enviar heartbeat válido: `POST /api/child-devices/{device_id}/heartbeat` con Device JWT": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513767
+      }
+    ],
+    "1.5 Verificar respuesta HTTP 200 con campos: `device.status`, `cached`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514118
+      }
+    ],
+    "1.6 Revisar schema DB: `psql -d <db> -c \"SELECT column_name FROM information_schema.columns WHERE table_name='devices_unified'\"`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514407
+      }
+    ],
+    "1.7 Completar: Todos los endpoints responden correctamente en baseline": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514718
+      }
+    ],
+    "`vitest.config.ts` tiene configuración para E2E tests (`testTimeout: 30000`, `threads: 1` para isolation)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514967
+      }
+    ],
+    "Archivo `tests/e2e/fixtures.ts` existe con device/user fixtures": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515254
+      }
+    ],
+    "Archivo `tests/e2e/setup.ts` existe con setup/teardown hooks": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515497
+      }
+    ],
+    "`.env.test` tiene credenciales de DB test (Supabase dev)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515844
+      }
+    ],
+    "Comando `npm run test:e2e` ejecuta tests en directorio `tests/e2e/`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516134
+      }
+    ],
+    "2.1 Verificar/crear `vitest.config.ts` con config E2E": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516450
+      }
+    ],
+    "2.2 Crear `tests/e2e/fixtures.ts` (device, user, JWT generation functions)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516717
+      }
+    ],
+    "2.3 Crear `tests/e2e/setup.ts` (beforeAll: connect DB, afterAll: cleanup)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517008
+      }
+    ],
+    "2.4 Crear `tests/e2e/constants.ts` (timeouts, thresholds, URLs)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517284
+      }
+    ],
+    "2.5 Verificar `.env.test` con DATABASE_URL y credenciales": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517574
+      }
+    ],
+    "2.6 Test: `npm run test:e2e` debe poder encontrar tests (sin fallos aún)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517930
+      }
+    ],
+    "`tests/e2e/harness.ts` exporta: `E2EHarness` class con 7+ métodos": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921518404
+      }
+    ],
+    "Todos los métodos tienen JSDoc con parámetros y tipos TypeScript": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921518762
+      }
+    ],
+    "Métodos usan fixtures para JWT generation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519124
+      }
+    ],
+    "DB queries usan connection pool (no inline queries)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519500
+      }
+    ],
+    "Error handling: throws con mensajes descriptivos": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519785
+      }
+    ],
+    "Métodos son testables con unit tests simples": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520119
+      }
+    ],
+    "3.1 Crear archivo `tests/e2e/harness.ts` con clase `E2EHarness`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520423
+      }
+    ],
+    "3.2 Implementar método 1: `registerDevice` con INSERT en DB": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520727
+      }
+    ],
+    "3.3 Implementar método 2: `generateDeviceJWT` con librería `jsonwebtoken`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921521030
+      }
+    ],
+    "3.4 Implementar método 3: `sendHeartbeat` con fetch/axios": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921521411
+      }
+    ],
+    "3.5 Implementar método 4: `checkDeviceStatus` con DB SELECT": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921521881
+      }
+    ],
+    "3.6 Implementar método 5: `simulateOfflineTimeout` con fake timers": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522184
+      }
+    ],
+    "3.7 Implementar método 6: `getDRPHealthStatus` con fetch a DRP": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522461
+      }
+    ],
+    "3.8 Implementar método 7: `sendConcurrentHeartbeats` con Promise.all": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522736
+      }
+    ],
+    "3.9 Agregar error handling y logging a todos los métodos": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523015
+      }
+    ],
+    "3.10 Escribir JSDoc completo para cada método": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523382
+      }
+    ],
+    "3.11 Crear unit test simple de harness.ts: verificar que methods no crash": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523662
+      }
+    ],
+    "Test escrito en `tests/e2e/device-heartbeat-e2e.test.ts`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523854
+      }
+    ],
+    "Test suite: \"Bug Condition: Heartbeat E2E Missing\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921524073
+      }
+    ],
+    "Test intenta 5 escenarios E2E básicos (register, heartbeat, offline, DRP, concurrency)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921524291
+      }
+    ],
+    "Test corre con `npm run test:e2e -- device-heartbeat-e2e.test.ts`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921524471
+      }
+    ],
+    "Test FALLA (esperado - bug exists actualmente) O PASA SI algún endpoint ya funciona": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921524691
+      }
+    ],
+    "Documentado: qué assertions fallan y por qué (en comentarios o console.log)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921524919
+      }
+    ],
+    "Counterexamples documentados: ej \"registerDevice + sendHeartbeat esperaba DB update pero no ocurrió\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525081
+      }
+    ],
+    "4.1 Crear archivo `tests/e2e/device-heartbeat-e2e.test.ts`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525271
+      }
+    ],
+    "4.2 Importar `E2EHarness` desde `harness.ts`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525442
+      }
+    ],
+    "4.3 Escribir describe block: \"Bug Condition: E2E Missing\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525612
+      }
+    ],
+    "4.4 Test 4.4a: \"EXPLORE - Endpoint baseline (endpoints exist and respond)\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525764
+      }
+    ],
+    "4.5 Test 4.5b: \"EXPLORE - DB update after heartbeat (expected: last_heartbeat updated)\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525918
+      }
+    ],
+    "4.6 Test 4.6c: \"EXPLORE - Offline detection (expected: status = offline after 60s)\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921526097
+      }
+    ],
+    "4.7 Test 4.7d: \"EXPLORE - DRP can detect heartbeat failure\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921526331
+      }
+    ],
+    "4.8 Test 4.8e: \"EXPLORE - Concurrent heartbeats (expected: DB consistent)\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921526530
+      }
+    ],
+    "4.9 Agregar console.log de counterexamples para documentación": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921526724
+      }
+    ],
+    "4.10 Ejecutar test: `npm run test:e2e -- device-heartbeat-e2e.test.ts`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921526886
+      }
+    ],
+    "4.11 Mark task complete con notas: \"Exploration DONE - Bug Condition identified as: [X test missing]\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921527056
+      }
+    ],
+    "Tests escritos en suite separada: \"Preservation: Existing Heartbeat Behavior\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921527226
+      }
+    ],
+    "5.1 Instalar `fast-check` si no está (`npm install fast-check`)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921527386
+      }
+    ],
+    "5.2 Crear archivo `tests/e2e/device-heartbeat-preservation.test.ts` (o agregar suite a device-heartbeat-e2e.test.ts)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921527548
+      }
+    ],
+    "5.3 Describe block: \"Preservation: Existing Heartbeat Behavior\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921527784
+      }
+    ],
+    "5.4 Test 5.4a: Property 1 - Auth Preservation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921527947
+      }
+    ],
+    "5.5 Test 5.5b: Property 2 - Response Format Preservation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528132
+      }
+    ],
+    "5.6 Test 5.6c: Property 3 - Rate Limiting Preservation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528304
+      }
+    ],
+    "5.7 Test 5.7d: Property 4 - Validation Preservation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528468
+      }
+    ],
+    "5.8 Test 5.8e: Property 5 - Timestamp Skew Preservation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528632
+      }
+    ],
+    "5.9 Ejecutar tests: `npm run test:e2e -- device-heartbeat-preservation.test.ts`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528788
+      }
+    ],
+    "5.10 Mark task complete: \"Preservation baseline established\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528948
+      }
+    ],
+    "Todos los tests PASAN en código actual (sin fix)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921529102
+      }
+    ],
+    "Usa `fast-check` o similar para property-based testing": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921529357
+      }
+    ],
+    "Genera múltiples combinaciones de inputs (device_id, JWT, timestamps, nonces)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921529524
+      }
+    ],
+    "Assertions corresponden a `design.md` §Preservation Requirements": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921529694
+      }
+    ],
+    "Tests en `tests/unit/heartbeat-validation.test.ts` (NUEVA)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921529892
+      }
+    ],
+    "6+ test cases para validación": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921530062
+      }
+    ],
+    "Tests usan módulos que validan heartbeat payload (location: `server/routes/device-heartbeat.ts` o similar)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921530234
+      }
+    ],
+    "Todos los tests PASAN": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921530426
+      }
+    ],
+    "Coverage >= 80% para validation logic": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921530630
+      }
+    ],
+    "6.1 Crear archivo `tests/unit/heartbeat-validation.test.ts`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921530828
+      }
+    ],
+    "6.2 Importar validation functions desde server code (ej: `validateNonce`, `validateTimestamp`)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921530997
+      }
+    ],
+    "6.3 Test 6.3a: Nonce validation (valid + invalid)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921531166
+      }
+    ],
+    "6.4 Test 6.4b: Timestamp validation (valid + skew > 60s)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921531357
+      }
+    ],
+    "6.5 Test 6.5c: Battery level validation (valid + out of range)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921531551
+      }
+    ],
+    "6.6 Test 6.6d: Signature validation (Ed25519)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921531749
+      }
+    ],
+    "6.7 Test 6.7e: Device ID validation (exists + not exists)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921531946
+      }
+    ],
+    "6.8 Test 6.8f: Rate limit counter (1st-10th pass, 11th fail)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921532138
+      }
+    ],
+    "6.9 Ejecutar: `npm run test -- tests/unit/heartbeat-validation.test.ts`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921532393
+      }
+    ],
+    "6.10 Verificar coverage: `npm run test:coverage` (>= 80%)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921532653
+      }
+    ],
+    "6.11 Mark complete: \"Unit tests passing, coverage [X]%\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921532900
+      }
+    ],
+    "Test escrito en `tests/e2e/device-heartbeat-e2e.test.ts` (o mismo archivo)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921533114
+      }
+    ],
+    "Test name: \"E2E: Device Heartbeat Happy Path (Register → Heartbeat → DB Update)\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921533285
+      }
+    ],
+    "Test verifica: HTTP 200, `last_heartbeat` updated, `status = 'online'`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921533468
+      }
+    ],
+    "Timing assertion: DB update < 5 segundos": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921533674
+      }
+    ],
+    "Test PASA con harness helpers": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921533971
+      }
+    ],
+    "7.1 Crear test \"E2E: Device Heartbeat Happy Path\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921534177
+      }
+    ],
+    "7.2 Register device via harness": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921534353
+      }
+    ],
+    "7.3 Generate device JWT": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921534528
+      }
+    ],
+    "7.4 Send heartbeat with valid payload": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921534705
+      }
+    ],
+    "7.5 Assert HTTP response 200": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921534878
+      }
+    ],
+    "7.6 Query DB and verify last_heartbeat updated": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921535054
+      }
+    ],
+    "7.7 Assert last_heartbeat < 5 segundos old": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921535317
+      }
+    ],
+    "7.8 Assert device.status = 'online'": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921535478
+      }
+    ],
+    "7.9 Ejecutar test: `npm run test:e2e`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921535678
+      }
+    ],
+    "7.10 Mark complete: \"Happy path E2E PASSING\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921535849
+      }
+    ],
+    "Test escrito en device-heartbeat-e2e.test.ts": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536012
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921539311
+      }
+    ],
+    "Test name: \"E2E: Offline Detection (60s Timeout)\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536179
+      }
+    ],
+    "Test verifica: status = 'offline' después de 60s+ sin heartbeat": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536360
+      }
+    ],
+    "Usa fake timers para simular 60s": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536612
+      }
+    ],
+    "No espera 60 segundos reales": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536787
+      }
+    ],
+    "8.1 Crear test \"E2E: Offline Detection (60s Timeout)\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536985
+      }
+    ],
+    "8.2 Setup fake timers: `vi.useFakeTimers()`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921537175
+      }
+    ],
+    "8.3 Register device and send initial heartbeat": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921537352
+      }
+    ],
+    "8.4 Record initial timestamp": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921537531
+      }
+    ],
+    "8.5 Advance timers: `vi.advanceTimersByTime(65000)` (65 segundos)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921537704
+      }
+    ],
+    "8.6 Trigger offline detection (mechanism depends on code)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921537989
+      }
+    ],
+    "8.7 Query DB: check device status": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921538182
+      }
+    ],
+    "8.8 Assert: status = 'offline'": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921538374
+      }
+    ],
+    "8.9 Assert: last_heartbeat > 65s old (ahora - last_heartbeat >= 65s)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921538587
+      }
+    ],
+    "8.10 Cleanup: `vi.useRealTimers()`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921538767
+      }
+    ],
+    "8.11 Ejecutar test": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921538948
+      }
+    ],
+    "8.12 Mark complete: \"Offline detection E2E PASSING\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921539140
+      }
+    ],
+    "Test name: \"E2E: Device Reconexión (Offline → Online)\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921539586
+      }
+    ],
+    "Test verifica: status transiciona de 'offline' a 'online'": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921539783
+      }
+    ],
+    "Usa fake timers para simular offline period": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921539974
+      }
+    ],
+    "9.1 Crear test \"E2E: Device Reconexión (Offline → Online)\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921540154
+      }
+    ],
+    "9.2 Setup fake timers": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921540339
+      }
+    ],
+    "9.3 Register, send heartbeat, mark offline (use Task 8 flow)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921540547
+      }
+    ],
+    "9.4 Verify status = 'offline'": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921540736
+      }
+    ],
+    "9.5 Send NEW heartbeat while offline": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541000
+      }
+    ],
+    "9.6 Assert response HTTP 200": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541195
+      }
+    ],
+    "9.7 Assert response.device.status = 'online'": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541383
+      }
+    ],
+    "9.8 Query DB, assert status = 'online'": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541597
+      }
+    ],
+    "9.9 Cleanup timers": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541783
+      }
+    ],
+    "9.10 Ejecutar test": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541977
+      }
+    ],
+    "9.11 Mark complete: \"Reconexión E2E PASSING\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921542221
+      }
+    ],
+    "Test escrito: \"E2E: DRP Detects Heartbeat Failure\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921542414
+      }
+    ],
+    "Simula heartbeat failure (mock endpoint to return 500)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921542632
+      }
+    ],
+    "Verifica DRP status via `/api/v1/drp/status`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921542820
+      }
+    ],
+    "Assert: DRP reports heartbeat failure for this device": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921543010
+      }
+    ],
+    "10A.1 Crear test \"E2E: DRP Detects Heartbeat Failure\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921543210
+      }
+    ],
+    "10A.2 Register device": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921543408
+      }
+    ],
+    "10A.3 Mock heartbeat endpoint to return 500 (use vi.mock or intercept)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921543704
+      }
+    ],
+    "10A.4 Call harness.sendHeartbeat, expect error": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921543917
+      }
+    ],
+    "10A.5 Call harness.getDRPHealthStatus()": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921544119
+      }
+    ],
+    "10A.6 Assert: DRP reports heartbeat failures": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921544307
+      }
+    ],
+    "10A.7 Ejecutar test": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921544516
+      }
+    ],
+    "10A.8 Mark complete: \"DRP Integration E2E PASSING\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921544715
+      }
+    ],
+    "Test escrito: \"E2E: Concurrent Heartbeats (Race Condition Prevention)\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921544908
+      }
+    ],
+    "Envía 10+ heartbeats concurrentes desde mismo device": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921545168
+      }
+    ],
+    "Verifica: DB update consistente, last_heartbeat = max timestamp": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921545378
+      }
+    ],
+    "No lost updates": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921545590
+      }
+    ],
+    "10B.1 Crear test \"E2E: Concurrent Heartbeats (Race Condition Prevention)\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921545821
+      }
+    ],
+    "10B.2 Register device": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921545984
+      }
+    ],
+    "10B.3 Generate 10 distinct JWTs (same device, different nonces)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921546132
+      }
+    ],
+    "10B.4 Call harness.sendConcurrentHeartbeats(deviceId, 10)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921546361
+      }
+    ],
+    "10B.5 Query DB, get last_heartbeat": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921546519
+      }
+    ],
+    "10B.6 Assert: last_heartbeat = max of all timestamps": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921546686
+      }
+    ],
+    "10B.7 Assert: no DB errors, all requests processed": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921546831
+      }
+    ],
+    "10B.8 Ejecutar test": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921546972
+      }
+    ],
+    "10B.9 Mark complete: \"Concurrency E2E PASSING\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921547126
+      }
+    ],
+    "Comando `npm run test:e2e` ejecuta todos los heartbeat tests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921547283
+      }
+    ],
+    "CI/CD workflow (ej: `.github/workflows/e2e.yml`) incluye heartbeat tests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921547451
+      }
+    ],
+    "Todos los tests pasan en CI/CD (no flakiness)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921547670
+      }
+    ],
+    "Test report generado (coverage, timing)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921547824
+      }
+    ],
+    "Documentación actualizada (README, docs)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921547974
+      }
+    ],
+    "11.1 Verificar `npm run test:e2e` en package.json apunta a `tests/e2e/**/*.test.ts`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921548156
+      }
+    ],
+    "11.2 Ejecutar localmente: `npm run test:e2e` (todos pasan)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921548323
+      }
+    ],
+    "11.3 Revisar CI/CD workflow: `.github/workflows/e2e.yml` (o similar)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921548483
+      }
+    ],
+    "11.4 Si necesario, actualizar workflow para incluir heartbeat tests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921548643
+      }
+    ],
+    "11.5 Configurar test timeout (30s por test, 5 min total)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921548798
+      }
+    ],
+    "11.6 Configurar DB test connection string en secrets": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921549015
+      }
+    ],
+    "11.7 Test coverage report: `npm run test:coverage -- tests/e2e/device-heartbeat-e2e.test.ts`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921549150
+      }
+    ],
+    "11.8 Crear documentación: `docs/HEARTBEAT_E2E_TESTING.md`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921549296
+      }
+    ],
+    "11.9 Agregar a README: Link a heartbeat testing docs": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921549441
+      }
+    ],
+    "11.10 Run final validation:": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921549595
+      }
+    ],
+    "11.11 Mark complete: \"CI/CD Integration COMPLETE - Ready for Production\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921549745
+      }
+    ],
+    "Server (Express) running on port 3002": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921549899
+      }
+    ],
+    "Supabase Postgres connected": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921550132
+      }
+    ],
+    "Device JWT secret configured in `.env.test`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921550281
+      }
+    ],
+    "Redis available (optional, can fallback to DB)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921550428
+      }
+    ],
+    "DRP Orchestrator running (optional for DRP tests)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921550593
+      }
+    ],
+    "All 11 tasks completed and marked `[x]`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921550728
+      }
+    ],
+    "All E2E tests pass: `npm run test:e2e` = ALL GREEN": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921550867
+      }
+    ],
+    "All unit tests pass: `npm run test` = ALL GREEN": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921551079
+      }
+    ],
+    "No TypeScript errors: `npm run type-check` = PASS": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921551219
+      }
+    ],
+    "No linting errors: `npm run lint` = PASS": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921551363
+      }
+    ],
+    "Test coverage >= 80% for heartbeat paths": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921551517
+      }
+    ],
+    "No flaky tests (run tests 3x, all pass consistently)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921551670
+      }
+    ],
+    "CI/CD integration verified (tests run in GitHub Actions)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921551819
+      }
+    ],
+    "Documentation updated (`docs/HEARTBEAT_E2E_TESTING.md` created)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921551962
+      }
+    ],
+    "Preservation tests confirm no regressions (all old behavior unchanged)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921552130
+      }
+    ],
+    "Bug condition tests confirm E2E coverage now exists": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921552332
+      }
+    ],
+    "Concurrent heartbeat test confirms no race conditions": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921552489
+      }
+    ],
+    "Offline detection test confirms 60s timeout works": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921552657
+      }
+    ],
+    "Reconexión test confirms offline→online transition works": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921552801
+      }
+    ],
+    "DRP integration test confirms failure detection works": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921552945
+      }
+    ],
+    "Ready for Production ✅": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921553086
+      }
+    ]
+  }
+}

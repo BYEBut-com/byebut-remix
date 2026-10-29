@@ -1,0 +1,517 @@
+// BYEBUT PROPRIETARY - TRADE SECRET
+// Copyright (c) 2026 ByeBut. All rights reserved.
+// Unauthorized use, distribution, or modification is strictly prohibited.
+
+//! Rust Sidecar Core - Main entry point
+//!
+//! This is the main binary that runs the Rust sidecar CORE service.
+//! It provides REST API and WebSocket endpoints for core features only:
+//! - 5 Superpoderes: Intelligence Engine, Crypto Envelope, CO2 Tracker, Security Sentry, Energy Discovery
+//! - Blind Relay (E2E encrypted synchronization)
+//! - Wellness Engine (curfew, habits, fatigue)
+//! - XP Calculator (gamification logic)
+//! - Auth Engine (JWT authentication)
+//! - Policy Validator (compliance enforcement)
+//! - DRP Orchestrator (Disaster Recovery)
+//! - ESG Reporting Engine (GRI, SASB, TCFD, ESRS)
+//! - Nuclear IAEA Integration (7 modules)
+//! - Service Bridge (inter-service communication)
+
+use actix_cors::Cors;
+use actix_governor::{Governor, GovernorConfigBuilder};
+use actix_web::http::header;
+use actix_web::{middleware, web, App, HttpResponse, HttpServer};
+use rust_sidecar_core::init_logging;
+use rust_sidecar_core::modules::auth::AuthEngine;
+use rust_sidecar_core::modules::blind_relay;
+use rust_sidecar_core::modules::co2_tracker::Co2Tracker;
+use rust_sidecar_core::modules::drp_orchestrator::DrpOrchestrator;
+use rust_sidecar_core::modules::esg_reporting_engine::EsgReportingEngine;
+use rust_sidecar_core::modules::policy_validator::PolicyValidator;
+use rust_sidecar_core::modules::security_sentry::SecuritySentry;
+use rust_sidecar_core::modules::system_bridge::SystemBridge;
+use rust_sidecar_core::modules::xp_calculator::XpCalculator;
+use rust_sidecar_core::services::{ServiceBridge, ServiceHealth};
+use rust_sidecar_core::telemetry::{init_telemetry, start_memory_sampler};
+use rust_sidecar_core::compliance::{init_compliance, start_compliance_monitor};
+use sqlx::postgres::PgPoolOptions;
+use sqlx::PgPool;
+use std::env;
+use std::sync::Arc;
+use std::sync::Mutex;
+use std::time::Duration;
+use tracing::info;
+
+// Constants
+const DEFAULT_HOST: &str = "127.0.0.1";
+const DEFAULT_PORT: u16 = 8080;
+const DEFAULT_WORKERS: usize = 4;
+const HEALTH_CHECK_TIMEOUT: Duration = Duration::from_secs(2);
+
+// ─── Helper Functions for Initialization ─────────────────────────────────────
+
+async fn init_database() -> (PgPool, String) {
+    let mut database_url = env::var("DATABASE_URL")
+        .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/byebut".to_string());
+
+    // sqlx only accepts disable, allow, prefer, require, verify-ca, verify-full
+    if database_url.contains("sslmode=no-verify") {
+        database_url = database_url.replace("sslmode=no-verify", "sslmode=require");
+    }
+
+    let pool = match PgPoolOptions::new()
+        .max_connections(10)
+        .connect(&database_url)
+        .await
+    {
+        Ok(pool) => {
+            tracing::info!("Connected to PostgreSQL database");
+            pool
+        }
+        Err(err) => {
+            tracing::warn!(
+                "PostgreSQL unavailable at startup ({}). Starting in degraded mode with lazy connection pool.",
+                err
+            );
+            PgPoolOptions::new()
+                .max_connections(10)
+                .connect_lazy(&database_url)
+                .unwrap_or_else(|lazy_err| {
+                    tracing::error!(
+                        "Lazy PostgreSQL pool could not initialize ({}). Falling back to a local development URL.",
+                        lazy_err
+                    );
+                    PgPoolOptions::new()
+                        .max_connections(10)
+                        .connect_lazy("postgres://postgres:postgres@localhost:5432/byebut")
+                        .expect("Failed to initialize any PostgreSQL pool for degraded startup")
+                })
+        }
+    };
+
+    (pool, database_url)
+}
+
+fn default_host(is_production: bool) -> &'static str {
+    if is_production {
+        "0.0.0.0"
+    } else {
+        DEFAULT_HOST
+    }
+}
+
+fn is_production_mode(host: &str, node_env: &str, railway_marker_present: bool) -> bool {
+    railway_marker_present
+        || (node_env == "production" && host != "127.0.0.1" && host != "localhost")
+}
+
+fn not_implemented(feature: &'static str) -> HttpResponse {
+    HttpResponse::NotImplemented().json(serde_json::json!({
+        "error": "CORE_ENDPOINT_NOT_IMPLEMENTED",
+        "feature": feature
+    }))
+}
+
+#[derive(serde::Serialize)]
+struct HealthResponse {
+    status: String,
+    service: String,
+    version: String,
+    timestamp: String,
+    database: &'static str,
+    dependencies: Vec<ServiceHealth>,
+}
+
+#[derive(serde::Serialize)]
+struct LivenessResponse {
+    status: &'static str,
+    service: &'static str,
+    version: &'static str,
+    timestamp: String,
+}
+
+async fn liveness_check() -> HttpResponse {
+    HttpResponse::Ok().json(LivenessResponse {
+        status: "alive",
+        service: "rust-sidecar-core",
+        version: env!("CARGO_PKG_VERSION"),
+        timestamp: chrono::Utc::now().to_rfc3339(),
+    })
+}
+
+async fn database_health_check(db_pool: &PgPool) -> bool {
+    match tokio::time::timeout(
+        HEALTH_CHECK_TIMEOUT,
+        sqlx::query("SELECT 1").execute(db_pool),
+    )
+    .await
+    {
+        Ok(Ok(_)) => true,
+        Ok(Err(error)) => {
+            tracing::error!(error = %error, "PostgreSQL health check failed");
+            false
+        }
+        Err(_) => {
+            tracing::error!(
+                timeout_ms = HEALTH_CHECK_TIMEOUT.as_millis() as u64,
+                "PostgreSQL health check timed out"
+            );
+            false
+        }
+    }
+}
+
+async fn health_check(
+    db_pool: web::Data<PgPool>,
+    bridge: web::Data<Arc<ServiceBridge>>,
+) -> HttpResponse {
+    let (database_healthy, media_health) = tokio::join!(
+        database_health_check(db_pool.get_ref()),
+        bridge.health_check("rust-media-sidecar")
+    );
+    let dependencies = match media_health {
+        Ok(health) => vec![health],
+        Err(error) => {
+            tracing::warn!(error = %error, "Media sidecar health check failed");
+            vec![ServiceHealth {
+                name: "rust-media-sidecar".to_string(),
+                status: "unavailable".to_string(),
+                version: "unknown".to_string(),
+                timestamp: chrono::Utc::now().to_rfc3339(),
+            }]
+        }
+    };
+
+    let response = HealthResponse {
+        status: if database_healthy {
+            "healthy"
+        } else {
+            "degraded"
+        }
+        .to_string(),
+        service: "rust-sidecar-core".to_string(),
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        timestamp: chrono::Utc::now().to_rfc3339(),
+        database: if database_healthy {
+            "connected"
+        } else {
+            "unavailable"
+        },
+        dependencies,
+    };
+    let status = if database_healthy {
+        actix_web::http::StatusCode::OK
+    } else {
+        actix_web::http::StatusCode::SERVICE_UNAVAILABLE
+    };
+    HttpResponse::build(status).json(response)
+}
+
+#[actix_web::main]
+async fn main() -> std::io::Result<()> {
+    // Initialize logging
+    init_logging();
+    let workspace_env = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.env");
+    if workspace_env.is_file() {
+        dotenv::from_path(&workspace_env).map_err(|error| {
+            std::io::Error::other(format!(
+                "Failed to load workspace environment file {}: {error}",
+                workspace_env.display()
+            ))
+        })?;
+        tracing::info!(path = %workspace_env.display(), "Loaded workspace environment");
+    } else if let Err(error) = dotenv::dotenv() {
+        tracing::warn!(error = %error, "No environment file loaded; relying on process environment");
+    }
+
+    // Load environment variables
+    let node_env = env::var("NODE_ENV").unwrap_or_default();
+    let railway_marker_present = env::var("RAILWAY_ENVIRONMENT").is_ok();
+    let production_environment =
+        node_env.eq_ignore_ascii_case("production") || railway_marker_present;
+    let host =
+        env::var("HOST").unwrap_or_else(|_| default_host(production_environment).to_string());
+    let port = match env::var("RUST_SIDECAR_CORE_PORT") {
+        Ok(port) => port.parse::<u16>().map_err(std::io::Error::other)?,
+        Err(env::VarError::NotPresent) => DEFAULT_PORT,
+        Err(error) => return Err(std::io::Error::other(error)),
+    };
+    let bind_address = format!("{}:{}", host, port);
+    let is_production = is_production_mode(&host, &node_env, railway_marker_present);
+    tracing::info!(
+        host = %host,
+        node_env = %node_env,
+        is_production,
+        railway_marker_present,
+        "Runtime mode selected"
+    );
+    let local_frontend_origins = ["http://localhost:3000", "http://127.0.0.1:3000"];
+    let is_loopback_origin = |origin: &str| {
+        origin
+            .strip_prefix("http://")
+            .and_then(|authority| authority.split_once(':'))
+            .is_some_and(|(hostname, port)| {
+                matches!(hostname, "localhost" | "127.0.0.1") && port.parse::<u16>().is_ok()
+            })
+    };
+    let cors_allowed_origins = env::var("CORS_ALLOWED_ORIGINS")
+        .map(|origins| {
+            origins
+                .split(',')
+                .map(str::trim)
+                .filter(|origin| {
+                    !origin.is_empty()
+                        && !origin.contains('*')
+                        && (is_production
+                            || local_frontend_origins.contains(origin)
+                            || is_loopback_origin(origin))
+                })
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_else(|_| {
+            if is_production {
+                Vec::new()
+            } else {
+                local_frontend_origins
+                    .iter()
+                    .map(|origin| (*origin).to_owned())
+                    .collect()
+            }
+        });
+    if cors_allowed_origins.is_empty() {
+        tracing::warn!(
+            "No CORS origins are allowed; configure CORS_ALLOWED_ORIGINS explicitly when needed"
+        );
+    }
+
+    // ─── Database (PostgreSQL) ─────────────────────────────────────────
+    let (db_pool, _database_url) = init_database().await;
+
+    // ─── Auth Engine (JWT) ─────────────────────────────────────────────
+    // SECURITY: JWT_SECRET must be set via environment variable.
+    // Never use a hardcoded fallback in production.
+    let jwt_secret = env::var("JWT_SECRET")
+        .expect("FATAL: JWT_SECRET environment variable is required. Set it in .env or as a system variable. See rust-sidecar-core/.env.example.");
+    let auth_engine = AuthEngine::new(jwt_secret);
+
+    // Initialize blind relay state
+    let relay_state = Arc::new(Mutex::new(blind_relay::BlindRelayState::new()));
+    let system_bridge = Arc::new(SystemBridge::new());
+
+    // ─── Service Bridge (Inter-Service Communication) ───────────────────
+    let service_bridge = Arc::new(ServiceBridge::new());
+    tracing::info!("[ServiceBridge] Inicializado - Registro de microservicios activo");
+
+    // ─── Initialize Core Modules ─────────────────────────────────────────────
+    let co2_tracker = Arc::new(Co2Tracker::new());
+    let drp_orchestrator = Arc::new(DrpOrchestrator::new());
+    let esg_engine = Arc::new(EsgReportingEngine::new());
+    let policy_validator = Arc::new(PolicyValidator::new());
+    let security_sentry = Arc::new(SecuritySentry::new());
+    let xp_calculator = Arc::new(XpCalculator::new());
+
+    tracing::info!("[Core Modules] Inicializados - 5 Superpoderes + DRP + ESG + Nuclear IAEA");
+
+    // ─── Initialize SPARK Telemetry ───────────────────────────────────────────
+    let telemetry = init_telemetry();
+    let telemetry_sampler = telemetry.clone();
+    tokio::spawn(async move {
+        start_memory_sampler(telemetry_sampler, 30).await;
+    });
+    tracing::info!("[SPARK] Telemetría de memoria activa - muestreo cada 30s");
+
+    // ─── Initialize GUARDIAN Compliance ────────────────────────────────────────
+    let compliance = init_compliance();
+    let compliance_monitor = compliance.clone();
+    tokio::spawn(async move {
+        start_compliance_monitor(compliance_monitor, 60).await;
+    });
+    tracing::info!("[GUARDIAN] Monitor de compliance activo - verificación cada 60s");
+
+    // ─── Start HTTP Server ───────────────────────────────────────────────
+    let workers = env::var("WORKERS")
+        .unwrap_or_else(|_| DEFAULT_WORKERS.to_string())
+        .parse::<usize>()
+        .unwrap_or(DEFAULT_WORKERS);
+
+    info!("Starting rust-sidecar-core on {}", bind_address);
+
+    // Clone CORS origins for use in server closure
+    let cors_allowed_origins_clone = Arc::new(cors_allowed_origins);
+
+    HttpServer::new(move || {
+        let cors_origins = cors_allowed_origins_clone.clone();
+        // Configure CORS
+        let cors = Cors::default()
+            .allowed_origin_fn(move |origin, _req_head| {
+                let origin_str = origin.to_str().unwrap_or("");
+                cors_origins.iter().any(|allowed| {
+                    allowed == origin_str || (!is_production && is_loopback_origin(origin_str))
+                })
+            })
+            .allowed_methods(vec!["GET", "POST", "PUT", "DELETE", "OPTIONS"])
+            .allowed_headers(vec![
+                header::AUTHORIZATION,
+                header::ACCEPT,
+                header::CONTENT_TYPE,
+            ])
+            .max_age(3600);
+
+        // Configure rate limiting
+        let governor_conf = Box::new(
+            GovernorConfigBuilder::default()
+                .seconds_per_request(1)
+                .burst_size(30)
+                .finish()
+                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+        );
+
+        App::new()
+            .wrap(cors)
+            .wrap(middleware::Logger::default())
+            .wrap(middleware::Compress::default())
+            .wrap(Governor::new(&governor_conf))
+            .configure(rust_sidecar_core::api::co2::configure)
+            .configure(rust_sidecar_core::api::esg_drp::configure)
+            .configure(rust_sidecar_core::api::imperial_intelligence::configure)
+            .app_data(web::Data::new(db_pool.clone()))
+            .app_data(web::Data::new(auth_engine.clone()))
+            .app_data(web::Data::new(relay_state.clone()))
+            .app_data(web::Data::new(system_bridge.clone()))
+            .app_data(web::Data::new(service_bridge.clone()))
+            .app_data(web::Data::new(co2_tracker.clone()))
+            .app_data(web::Data::new(drp_orchestrator.clone()))
+            .app_data(web::Data::new(esg_engine.clone()))
+            .app_data(web::Data::new(policy_validator.clone()))
+            .app_data(web::Data::new(security_sentry.clone()))
+            .app_data(web::Data::new(xp_calculator.clone()))
+            .route("/live", web::get().to(liveness_check))
+            .route("/ready", web::get().to(health_check))
+            .route("/health", web::get().to(health_check))
+            .route(
+                "/api/v1/blind-relay/status",
+                web::get().to(|| async { not_implemented("blind-relay") }),
+            )
+            .route(
+                "/api/v1/wellness/curfew/status",
+                web::get().to(|| async { not_implemented("wellness-curfew") }),
+            )
+            .route(
+                "/api/v1/co2/track",
+                web::post().to(|| async { not_implemented("co2-tracking") }),
+            )
+            .route(
+                "/api/v1/drp/status",
+                web::get().to(|| async { not_implemented("drp-status") }),
+            )
+            .route(
+                "/api/v1/drp/smoke-test",
+                web::post().to(|| async { not_implemented("drp-smoke-test") }),
+            )
+            .configure(rust_sidecar_core::api::zkp::configure)
+    })
+    .bind(&bind_address)?
+    .workers(workers)
+    .run()
+    .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{health_check, liveness_check, not_implemented};
+    use actix_web::{body::to_bytes, http::StatusCode, test as actix_test, web, App};
+    use rust_sidecar_core::services::ServiceBridge;
+    use sqlx::postgres::PgPoolOptions;
+    use std::{sync::Arc, time::Duration};
+
+    #[test]
+    fn core_default_port_matches_local_supervisor() {
+        assert_eq!(super::DEFAULT_PORT, 8080);
+    }
+
+    #[test]
+    fn pending_core_endpoints_do_not_report_success() {
+        for feature in [
+            "blind-relay",
+            "wellness-curfew",
+            "co2-tracking",
+            "drp-smoke-test",
+        ] {
+            assert_eq!(
+                not_implemented(feature).status(),
+                StatusCode::NOT_IMPLEMENTED
+            );
+        }
+    }
+
+    #[actix_web::test]
+    async fn health_check_reports_database_outage_as_service_unavailable() {
+        let pool = PgPoolOptions::new()
+            .acquire_timeout(Duration::from_millis(100))
+            .connect_lazy("postgresql://test:test@127.0.0.1:1/test")
+            .expect("valid lazy PostgreSQL URL");
+        let bridge = Arc::new(ServiceBridge::new());
+
+        let started_at = std::time::Instant::now();
+        let response = health_check(web::Data::new(pool), web::Data::new(bridge)).await;
+        assert!(started_at.elapsed() < Duration::from_secs(3));
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+
+        let body = to_bytes(response.into_body())
+            .await
+            .expect("health response body");
+        let health: serde_json::Value =
+            serde_json::from_slice(&body).expect("valid health response JSON");
+        assert_eq!(health["status"], "degraded");
+        assert_eq!(health["database"], "unavailable");
+    }
+
+    #[actix_web::test]
+    async fn liveness_check_does_not_depend_on_postgres_or_optional_services() {
+        let response = liveness_check().await;
+        assert_eq!(response.status(), StatusCode::OK);
+
+        let body = to_bytes(response.into_body())
+            .await
+            .expect("liveness response body");
+        let liveness: serde_json::Value =
+            serde_json::from_slice(&body).expect("valid liveness response JSON");
+        assert_eq!(liveness["status"], "alive");
+        assert_eq!(liveness["service"], "rust-sidecar-core");
+    }
+
+    #[actix_web::test]
+    async fn health_routes_preserve_legacy_health_and_separate_liveness() {
+        let pool = PgPoolOptions::new()
+            .acquire_timeout(Duration::from_millis(100))
+            .connect_lazy("postgres://postgres:postgres@127.0.0.1:1/test")
+            .expect("valid lazy PostgreSQL URL");
+        let bridge = Arc::new(ServiceBridge::new());
+        let app = actix_test::init_service(
+            App::new()
+                .app_data(web::Data::new(pool))
+                .app_data(web::Data::new(bridge))
+                .route("/live", web::get().to(liveness_check))
+                .route("/ready", web::get().to(health_check))
+                .route("/health", web::get().to(health_check)),
+        )
+        .await;
+
+        let live = actix_test::call_service(
+            &app,
+            actix_test::TestRequest::get().uri("/live").to_request(),
+        )
+        .await;
+        assert_eq!(live.status(), StatusCode::OK);
+
+        for path in ["/ready", "/health"] {
+            let response = actix_test::call_service(
+                &app,
+                actix_test::TestRequest::get().uri(path).to_request(),
+            )
+            .await;
+            assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE, "{path}");
+        }
+    }
+}
