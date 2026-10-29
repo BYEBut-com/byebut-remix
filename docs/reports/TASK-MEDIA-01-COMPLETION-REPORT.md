@@ -240,7 +240,7 @@ Expected: Video generado con estilo híbrido (ej: "cyberpunk-nature")
 
 ## PRÓXIMOS PASOS (FASE 2)
 
-Según plan en `.devin/plans/plan-video-generator-enhancement.md`:
+Según plan en `docs/plans/plan-video-generator-enhancement.md`:
 
 **TASK-MEDIA-02**: ContentGenerationEngine Integration
 

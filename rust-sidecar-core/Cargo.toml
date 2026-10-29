@@ -8,6 +8,8 @@ license = "MIT"
 repository = "https://github.com/byebut-latam/rust-sidecar"
 default-run = "rust-sidecar-core"
 
+[workspace]
+
 [lib]
 name = "rust_sidecar_core"
 path = "src/lib.rs"
@@ -93,6 +95,12 @@ dirs = "5.0"
 
 # Force compatible hashbrown version
 hashbrown = "0.15"
+
+# Shared modules (for SPARK, DIANA, GUARDIAN, etc.)
+rust-shared-modules = { path = "../rust-shared-modules" }
+
+# SWARM_HARNESS for agent gatekeeping
+swarm-harness = { path = "crates/swarm-harness" }
 
 [dev-dependencies]
 # Testing

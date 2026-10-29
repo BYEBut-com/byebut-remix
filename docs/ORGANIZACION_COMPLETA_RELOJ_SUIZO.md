@@ -128,7 +128,7 @@ TODO.md            # ✅ (Falta mover a docs/roadmap/ - ya existe TODO.md)
 ###
 
 ```.devin/workflows/          # ✅ Configuración Devin
-.kiro/specs/              # ✅ Configuración Kiro
+specs/                    # ✅ Specs consolidados (ex .kiro/specs/ + .harness/specs/)
 device-agent/             # ✅ Documentación device-agent
 landing-next/             # ✅ Frontend Next.js
 local/                    # ✅ Local-first storage

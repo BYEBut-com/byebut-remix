@@ -48,7 +48,7 @@
 
 ### 2. Production MVP Blockers (MEDIA PRIORIDAD)
 
-**Archivo**: `.harness/specs/production-mvp-blockers/tasks.md`
+**Archivo**: `specs/production-mvp-blockers/tasks.md`
 
 **Estado**: Tasks 1-6 completadas, tasks 7-26 pendientes
 

@@ -99,7 +99,7 @@ ByeButPack es el conjunto completo de innovaciones ByeBut para escalar a producc
 
 ### TRACK 1.2: Video Generator Enhancement (Weeks 4-6)
 
-**Estado actual**: Plan existente en `.devin/plans/plan-video-generator-enhancement.md`
+**Estado actual**: Plan existente en `docs/plans/plan-video-generator-enhancement.md`
 
 **Fases del plan**:
 

@@ -4,13 +4,13 @@
 $ErrorActionPreference = 'Stop'
 
 Write-Host '=== Markdown Lint Fixer ===' -ForegroundColor Cyan
-Write-Host 'Processing .devin/reports and docs directories...' -ForegroundColor Gray
+Write-Host 'Processing docs/reports and docs directories...' -ForegroundColor Gray
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $scriptDir
 
 $directories = @(
-    "$repoRoot\.devin\reports",
+    "$repoRoot\docs\reports",
     "$repoRoot\docs",
     "$repoRoot\rust-prediction-sidecar\docs"
 )

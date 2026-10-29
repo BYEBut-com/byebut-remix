@@ -34,7 +34,7 @@ type ChecksumRequest = Request & {
     checksum?: string;
     [key: string]: unknown;
   };
-  file?: { stream?: Readable; buffer?: Buffer };
+  uploadedFile?: { stream?: Readable; buffer?: Buffer };
 };
 
 /**
@@ -95,7 +95,7 @@ export async function verifyUploadedChecksum(
 ): Promise<void> {
   try {
     const { checksum: providedChecksum } = req.body;
-    const fileStream = req.file?.stream ?? (req.file?.buffer ? Readable.from(req.file.buffer) : undefined);
+    const fileStream = req.uploadedFile?.stream ?? (req.uploadedFile?.buffer ? Readable.from(req.uploadedFile.buffer) : undefined);
 
     if (!providedChecksum) {
       res.status(400).json({

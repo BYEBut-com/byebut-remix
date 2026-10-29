@@ -450,9 +450,9 @@ GitHub: [https://github.com/byebut/byebut-remix](https://github.com/byebut/byebu
 
 ### C. Key Documents
 
-- [Technical Valuation Report](../.harness/specs/byebut-technical-financial-valuation/README.md)
+- [Technical Valuation Report](../specs/byebut-technical-financial-valuation/README.md)
 - [ESG Verification Dashboard](../rust-sidecar/VERIFICATION_ESG_TESTING_DASHBOARD.md)
-- [DRP Implementation Guide](../.kiro/specs/drp-dashboard-incomplete/design.md)
+- [DRP Implementation Guide](../specs/drp-dashboard-incomplete/design.md)
 - [Agent Documentation](../AGENTS.md)
 
 ---

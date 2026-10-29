@@ -423,7 +423,7 @@ CREATE TABLE devices_unified (
 
 ### 2. ⚠️ Spec Activo: Valoración Técnico-Financiera
 
-**Ubicación**: `.kiro/specs/byebut-technical-financial-valuation/`
+**Ubicación**: `specs/byebut-technical-financial-valuation/`
 
 **Estado**: 🟡 80% completo (6 de 7 fases implementadas)
 

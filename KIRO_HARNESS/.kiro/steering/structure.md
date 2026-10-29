@@ -34,9 +34,11 @@ AGENTS.md
 Trabajo no trivial (≥3 archivos o comportamiento nuevo) va por spec:
 
 ```
-.kiro/specs/<feature>/requirements.md
-.kiro/specs/<feature>/design.md
-.kiro/specs/<feature>/tasks.md
+specs/<feature>/requirements.md
+specs/<feature>/design.md
+specs/<feature>/tasks.md
 ```
+
+**Nota**: Specs ahora están consolidados en `specs/` (visible, no oculto), fusionando `.kiro/specs/` y `.harness/specs/`.
 
 Templates en `.kiro/harness/templates/`.

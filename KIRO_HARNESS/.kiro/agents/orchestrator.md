@@ -12,7 +12,7 @@ resources:
   - skill://.kiro/skills/benchmark-suite/SKILL.md
 rules:
   - capability: fs_write
-    match: ['.kiro/trace/**', '.kiro/specs/**', 'AGENTS.md']
+    match: ['.kiro/trace/**', 'specs/**', 'AGENTS.md']
     effect: allow
   - capability: shell
     match: ['python .kiro/harness/**', 'git status*', 'git diff*', 'git log*']

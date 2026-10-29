@@ -246,10 +246,10 @@ Compilación: ✅ Solo warnings, 0 errors
 
 ## 📝 DOCUMENTACIÓN GENERADA
 
-1. **Plan maestro**: `.devin/plans/BYEBUTPACK_ORCHESTRATION_MASTER_2026-10-28.md`
-2. **Tareas Fase 1**: `.devin/plans/BYEBUTPACK_PHASE1_TASKS_2026-10-28.md`
+1. **Plan maestro**: `docs/plans/BYEBUTPACK_ORCHESTRATION_MASTER_2026-10-28.md`
+2. **Tareas Fase 1**: `docs/plans/BYEBUTPACK_PHASE1_TASKS_2026-10-28.md`
 3. **Reporte TASK-CORE-01**: `rust-sidecar-core/TASK-CORE-01_COMPLETION_REPORT.md`
-4. **Reporte TASK-MEDIA-01**: `.devin/reports/TASK-MEDIA-01-COMPLETION-REPORT.md`
+4. **Reporte TASK-MEDIA-01**: `docs/reports/TASK-MEDIA-01-COMPLETION-REPORT.md`
 5. **Integración SWARM_HARNESS**: `rust-sidecar-core/SWARM_HARNESS_INTEGRATION.md`
 6. **IP BICC**: `docs/BICC_PATENT_DISCLOSURE_2026-10-28.md`
 

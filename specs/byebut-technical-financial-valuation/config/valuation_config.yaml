@@ -63,9 +63,9 @@ rangoDeWACC:
 
 # Tasas de Obsolescencia (depreciación por antigüedad tecnológica)
 tasasDEObsolescencia:
-  bajo: 0.10      # 10% (tecnología reciente)
-  medio: 0.20     # 20% (tecnología estándar)
-  alto: 0.30      # 30% (tecnología antigua)
+  bajo: 0.10 # 10% (tecnología reciente)
+  medio: 0.20 # 20% (tecnología estándar)
+  alto: 0.30 # 30% (tecnología antigua)
 
 # Horas de Persona-Mes (horas productivas por mes)
 horasDEPersonMes: 152
@@ -78,18 +78,18 @@ datosDelMercado:
     bajo: 1500000
     medio: 3500000
     alto: 6000000
-  
+
   # Múltiplos de valoración SaaS (ARR × múltiplo)
   múltiplosDeSaaS:
     bajo: 0.5
     medio: 2
     alto: 8
-  
+
   # Descuento de riesgo regional (relativo a US baseline)
   descuentoLatAm:
-    bajo: 0.20      # 20% descuento
-    medio: 0.30     # 30% descuento
-    alto: 0.40      # 40% descuento
+    bajo: 0.20 # 20% descuento
+    medio: 0.30 # 30% descuento
+    alto: 0.40 # 40% descuento
 
 # Configuración de Atribución Manual (Tarea 4.4)
 # Permite sobrescribir estimaciones automáticas de atribución para archivos específicos
@@ -97,19 +97,19 @@ datosDelMercado:
 attributions:
   manual:
     # Ejemplo 1: Archivo escrito completamente por fundador
-    - archivo: "src/components/ClasificadorDeAtribución.ts"
+    - archivo: 'src/components/ClasificadorDeAtribución.ts'
       códigoDeFundador: 100
       códigoAsistidoPorIA: 0
       códigoDeScaffolding: 0
-    
+
     # Ejemplo 2: Archivo mayormente scaffolding/boilerplate
-    - archivo: "config/valuation_config.yaml"
+    - archivo: 'config/valuation_config.yaml'
       códigoDeFundador: 10
       códigoAsistidoPorIA: 10
       códigoDeScaffolding: 80
-    
+
     # Ejemplo 3: Archivo mixto con asistencia IA
-    - archivo: "src/components/MotorDeMetodologías.ts"
+    - archivo: 'src/components/MotorDeMetodologías.ts'
       códigoDeFundador: 40
       códigoAsistidoPorIA: 50
       códigoDeScaffolding: 10

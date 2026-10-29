@@ -2,6 +2,15 @@
 members = [
     "rust-shared-modules",
 ]
+exclude = [
+    "rust-sidecar-core",
+    "rust-media-sidecar",
+    "rust-autonomous-sidecar",
+    "rust-prediction-sidecar",
+    "rust-game-dev-sidecar",
+    "rust-dev-core-gateway",
+    "rust-sidecar",
+]
 
 resolver = "2"
 
