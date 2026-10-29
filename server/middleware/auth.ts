@@ -4,7 +4,7 @@
  * Handles user authentication (Supabase JWT) and authorization (role checking).
  *
  * Task: 1.10 Create auth middleware for Express
- * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.2 API Authentication
+ * Spec: specs/unified-platform-dashboard/design.md §6.2 API Authentication
  *
  * Performance optimization applied: Optimize maintainability
  * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC

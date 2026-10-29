@@ -5,7 +5,7 @@
  * Uses NEXT_PUBLIC environment variables (safe to expose).
  *
  * Task: 1.8 Implement Supabase Auth integration
- * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.2 API Authentication
+ * Spec: specs/unified-platform-dashboard/design.md §6.2 API Authentication
  */
 
 import type { Provider } from '@supabase/supabase-js';

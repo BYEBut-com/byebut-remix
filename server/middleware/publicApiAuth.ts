@@ -7,7 +7,7 @@
  * Performance optimization applied: Optimize maintainability
  * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  *
- * Spec: .kiro/specs/monetization-revenue-streams/tasks.md §7.1
+ * Spec: specs/monetization-revenue-streams/tasks.md §7.1
  */
 
 import { Request, Response, NextFunction } from 'express';

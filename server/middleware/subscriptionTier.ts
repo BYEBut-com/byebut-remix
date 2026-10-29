@@ -5,7 +5,7 @@
  * and guards feature access based on subscription tier.
  *
  * Task: 4.12 Implement subscription tier enforcement
- * Spec: .kiro/specs/unified-platform-dashboard/requirements.md §17
+ * Spec: specs/unified-platform-dashboard/requirements.md §17
  *
  * Tier limits:
  *   free:       5 devices,   3 members

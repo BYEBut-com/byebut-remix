@@ -284,7 +284,7 @@ function Test-Pila5 {
     
     # Check 1: Config
     Write-Info "Verificando valuation config..."
-    if (Test-Path ".kiro/specs/byebut-technical-financial-valuation/config/valuation_config.yaml") {
+    if (Test-Path "specs/byebut-technical-financial-valuation/config/valuation_config.yaml") {
         Write-Success "Config YAML existe"
     } else {
         Write-Warning "Config YAML NO encontrado"

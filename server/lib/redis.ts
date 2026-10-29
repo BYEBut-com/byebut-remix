@@ -9,7 +9,7 @@
  * Key naming convention: byebut:{feature}:{resource_id}
  * Example: byebut:dashboard:{accountId}
  *
- * Spec: .kiro/specs/unified-platform-dashboard/design.md §13 Performance Strategy
+ * Spec: specs/unified-platform-dashboard/design.md §13 Performance Strategy
  * Task: 1.7 Set up Redis cache infrastructure
  */
 

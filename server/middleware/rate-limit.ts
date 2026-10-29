@@ -7,7 +7,7 @@
  * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  *
  * Task: 1.11 Implement rate limiting
- * Spec: .kiro/specs/unified-platform-dashboard/design.md §12.2 Security Implementation
+ * Spec: specs/unified-platform-dashboard/design.md §12.2 Security Implementation
  */
 
 import { Request, Response, NextFunction } from 'express';

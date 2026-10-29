@@ -8,7 +8,7 @@
  * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  *
  * Task: 1.9 Implement device JWT authentication
- * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.2 API Authentication (Device JWT)
+ * Spec: specs/unified-platform-dashboard/design.md §6.2 API Authentication (Device JWT)
  */
 
 import jwt from 'jsonwebtoken';

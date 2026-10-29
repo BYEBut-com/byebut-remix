@@ -5,7 +5,7 @@
  * Uses RLS bypass with service_role for internal operations.
  *
  * Task: 1.15 Set up Supabase client for backend
- * Spec: .kiro/specs/unified-platform-dashboard/design.md §3 Multi-Tenant Data Model
+ * Spec: specs/unified-platform-dashboard/design.md §3 Multi-Tenant Data Model
  */
 
 import { createClient } from '@supabase/supabase-js';
