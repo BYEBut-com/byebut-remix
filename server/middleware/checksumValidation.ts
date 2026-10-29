@@ -95,7 +95,9 @@ export async function verifyUploadedChecksum(
 ): Promise<void> {
   try {
     const { checksum: providedChecksum } = req.body;
-    const fileStream = req.uploadedFile?.stream ?? (req.uploadedFile?.buffer ? Readable.from(req.uploadedFile.buffer) : undefined);
+    const fileStream =
+      req.uploadedFile?.stream ??
+      (req.uploadedFile?.buffer ? Readable.from(req.uploadedFile.buffer) : undefined);
 
     if (!providedChecksum) {
       res.status(400).json({
