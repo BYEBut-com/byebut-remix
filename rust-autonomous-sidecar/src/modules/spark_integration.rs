@@ -24,17 +24,35 @@ impl SparkIntegration {
         current_used_bytes: u64,
         total_limit_bytes: u64,
     ) -> (LeakAssessment, OomPrediction) {
-        let engine = self.engine.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let engine = match self.engine.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => {
+                tracing::warn!("SparkIntegration Mutex poisoned; recovering lock");
+                poisoned.into_inner()
+            }
+        };
         engine.evaluate_system(current_used_bytes, total_limit_bytes)
     }
 
     pub fn optimize_code(&self, file_path: &str, content: &str) -> Vec<OptimizationFinding> {
-        let engine = self.engine.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let engine = match self.engine.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => {
+                tracing::warn!("SparkIntegration Mutex poisoned; recovering lock");
+                poisoned.into_inner()
+            }
+        };
         engine.optimize_code(file_path, content)
     }
 
     pub fn circuit_status(&self) -> CircuitBreakerStatus {
-        let engine = self.engine.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let engine = match self.engine.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => {
+                tracing::warn!("SparkIntegration Mutex poisoned; recovering lock");
+                poisoned.into_inner()
+            }
+        };
         engine.circuit_status()
     }
 }

@@ -18,12 +18,24 @@ impl NexusIntegration {
     }
 
     pub fn route_task(&self, task_id: &str, required_capability: &str) -> Option<TaskRoutingDecision> {
-        let engine = self.engine.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let engine = match self.engine.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => {
+                tracing::warn!("NexusIntegration Mutex poisoned; recovering lock");
+                poisoned.into_inner()
+            }
+        };
         engine.route_task(task_id, required_capability)
     }
 
     pub fn audit_mesh(&self, current_time_ms: u64) -> NexusMeshReport {
-        let mut engine = self.engine.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let mut engine = match self.engine.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => {
+                tracing::warn!("NexusIntegration Mutex poisoned; recovering lock");
+                poisoned.into_inner()
+            }
+        };
         engine.audit_mesh(current_time_ms)
     }
 }

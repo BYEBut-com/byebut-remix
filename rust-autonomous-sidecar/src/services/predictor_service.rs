@@ -65,7 +65,10 @@ impl PredictorService {
         let client = Client::builder()
             .timeout(Duration::from_millis(config.timeout_ms))
             .build()
-            .expect("Failed to create HTTP client");
+            .unwrap_or_else(|e| {
+                tracing::warn!("Failed to build custom reqwest Client: {}; using default client", e);
+                Client::new()
+            });
 
         Self { client, config }
     }

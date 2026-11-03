@@ -319,7 +319,13 @@ fn detect_technical_debt(target_path: &str) -> Vec<DiscoveredNeed> {
     let mut needs = Vec::new();
 
     // Check for TODO/FIXME comments
-    let todo_pattern = Regex::new(r"TODO|FIXME|HACK|XXX").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let todo_pattern = match Regex::new(r"TODO|FIXME|HACK|XXX") {
+        Ok(p) => p,
+        Err(e) => {
+            tracing::error!("Failed to compile todo regex: {}", e);
+            return needs;
+        }
+    };
 
     for entry in WalkDir::new(target_path)
         .max_depth(3)
@@ -352,7 +358,13 @@ fn detect_technical_debt(target_path: &str) -> Vec<DiscoveredNeed> {
     }
 
     // Check for long functions (>100 lines)
-    let line_count_regex = Regex::new(r"\n").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let line_count_regex = match Regex::new(r"\n") {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::error!("Failed to compile line_count regex: {}", e);
+            return needs;
+        }
+    };
     for entry in WalkDir::new(target_path)
         .max_depth(3)
         .into_iter()

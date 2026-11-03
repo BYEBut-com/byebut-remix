@@ -88,10 +88,40 @@ async fn analyze_codebase_real(target_path: &str) -> CodeAnalysisResult {
     let mut suggestions = Vec::new();
     let mut files_analyzed = 0;
 
-    // Regex patterns para análisis
-    let function_regex = Regex::new(r"fn\s+\w+").unwrap();
-    let long_line_regex = Regex::new(r".{100,}").unwrap();
-    let nesting_regex = Regex::new(r"\s{12,}").unwrap(); // 12+ spaces = deep nesting
+    // Regex patterns para análisis compilados de forma segura con fallback
+    let function_regex = match Regex::new(r"fn\s+\w+") {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::error!("Failed to compile function_regex: {}", e);
+            return CodeAnalysisResult {
+                metrics: serde_json::json!({ "error": "Regex compilation failure" }),
+                suggestions: vec!["Regex compilation failure".to_string()],
+                files_analyzed: 0,
+            };
+        }
+    };
+    let long_line_regex = match Regex::new(r".{100,}") {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::error!("Failed to compile long_line_regex: {}", e);
+            return CodeAnalysisResult {
+                metrics: serde_json::json!({ "error": "Regex compilation failure" }),
+                suggestions: vec!["Regex compilation failure".to_string()],
+                files_analyzed: 0,
+            };
+        }
+    };
+    let nesting_regex = match Regex::new(r"\s{12,}") {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::error!("Failed to compile nesting_regex: {}", e);
+            return CodeAnalysisResult {
+                metrics: serde_json::json!({ "error": "Regex compilation failure" }),
+                suggestions: vec!["Regex compilation failure".to_string()],
+                files_analyzed: 0,
+            };
+        }
+    };
 
     // Recorrer directorio
     let entries = WalkDir::new(target_path)

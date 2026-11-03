@@ -13,58 +13,15 @@ use actix_cors::Cors;
 use actix_web::{middleware, web, App, HttpResponse, HttpServer};
 use serde::{Deserialize, Serialize};
 use std::env;
+use std::sync::Arc;
 use uuid::Uuid;
 
 use rust_autonomous_sidecar::subagents::{SubagentOrchestrator, Task};
+use rust_autonomous_sidecar::carbon::CarbonEngine;
 
 // Constants
 const DEFAULT_HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 8084;
-const EXECUTION_NOT_IMPLEMENTED_CODE: &str = "AUTONOMOUS_EXECUTION_NOT_IMPLEMENTED";
-const AGENT_NAMES: [&str; 41] = [
-    "AutoDiscoveryAgent",
-    "AutoFormatAgent",
-    "AutoRepairAgent",
-    "AutomationDocumentationAgent",
-    "BackendGeneratorAgent",
-    "CICDPredictionAgent",
-    "CodeAnalysisAgent",
-    "CodeGenerationAgent",
-    "CodeQualityAgent",
-    "CodeSearchAgent",
-    "CompilerFixAgent",
-    "CreativityAgent",
-    "DataVizAgent",
-    "DebtTrackerAgent",
-    "DependencyFixAgent",
-    "DocGeneratorAgent",
-    "DocumentWriterAgent",
-    "DocumentationAgent",
-    "E2ETestAgent",
-    "ErrorPatternAgent",
-    "FrontendGeneratorAgent",
-    "GitHubAgent",
-    "InsightsAgent",
-    "IntegrationTestAgent",
-    "MarketAgent",
-    "MigrationGeneratorAgent",
-    "MigrationValidatorAgent",
-    "PerformanceTestAgent",
-    "PredictionsAgent",
-    "ReviewLocalStateAgent",
-    "ReviewSecondContractAgent",
-    "SecurityAgent",
-    "SecurityTestAgent",
-    "StackOverflowAgent",
-    "TechnologyAgent",
-    "TestExecutionAgent",
-    "TestGeneratorAgent",
-    "UnitTestAgent",
-    "WarningCleanerAgent",
-    "WebSearchAgent",
-    "WorkflowAgent",
-];
-
 // ─── Health Check Handler ─────────────────────────────────────────────
 
 #[derive(Serialize)]
@@ -76,13 +33,98 @@ struct HealthResponse {
     subagents_count: usize,
 }
 
+// ─── Performance Metrics Handler (Fase 3) ─────────────────────────────
+
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::OnceLock;
+
+static TOTAL_REQUESTS: AtomicU64 = AtomicU64::new(0);
+static TOTAL_EXECUTION_TIME_MS: AtomicU64 = AtomicU64::new(0);
+static CACHE_HITS: AtomicU64 = AtomicU64::new(0);
+static CACHE_MISSES: AtomicU64 = AtomicU64::new(0);
+static START_TIME: OnceLock<i64> = OnceLock::new();
+
+#[derive(Serialize)]
+struct PerformanceMetrics {
+    total_requests: u64,
+    total_execution_time_ms: u64,
+    avg_execution_time_ms: f64,
+    cache_hits: u64,
+    cache_misses: u64,
+    cache_hit_rate: f64,
+    uptime_seconds: u64,
+    worker_threads: usize,
+    blocking_threads: usize,
+}
+
+async fn get_metrics() -> HttpResponse {
+    let total_requests = TOTAL_REQUESTS.load(Ordering::Relaxed);
+    let total_execution_time_ms = TOTAL_EXECUTION_TIME_MS.load(Ordering::Relaxed);
+    let cache_hits = CACHE_HITS.load(Ordering::Relaxed);
+    let cache_misses = CACHE_MISSES.load(Ordering::Relaxed);
+    
+    let avg_execution_time_ms = if total_requests > 0 {
+        total_execution_time_ms as f64 / total_requests as f64
+    } else {
+        0.0
+    };
+    
+    let total_cache_ops = cache_hits + cache_misses;
+    let cache_hit_rate = if total_cache_ops > 0 {
+        cache_hits as f64 / total_cache_ops as f64
+    } else {
+        0.0
+    };
+    
+    // Calcular uptime aproximado desde el inicio del proceso
+    let start_time = *START_TIME.get_or_init(|| chrono::Utc::now().timestamp());
+    let uptime_seconds = chrono::Utc::now().timestamp() - start_time;
+    
+    let worker_threads = std::env::var("TOKIO_WORKER_THREADS")
+        .ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or_else(|| num_cpus::get());
+    
+    let blocking_threads = std::env::var("TOKIO_BLOCKING_THREADS")
+        .ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or_else(|| worker_threads * 4);
+
+    HttpResponse::Ok().json(PerformanceMetrics {
+        total_requests,
+        total_execution_time_ms,
+        avg_execution_time_ms,
+        cache_hits,
+        cache_misses,
+        cache_hit_rate,
+        uptime_seconds: uptime_seconds as u64,
+        worker_threads,
+        blocking_threads,
+    })
+}
+
+async fn get_carbon_metrics() -> HttpResponse {
+    let carbon_engine = rust_autonomous_sidecar::subagents::GLOBAL_CARBON_ENGINE
+        .get_or_init(|| Arc::new(CarbonEngine::new()));
+    let metrics = carbon_engine.get_all_metrics();
+    let (total_energy, total_co2) = carbon_engine.get_total_footprint();
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "agent_metrics": metrics,
+        "total_energy_joules": total_energy,
+        "total_co2_grams": total_co2,
+        "carbon_negative_offset_kg": total_co2 / 1000.0,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
+
 async fn health_check() -> HttpResponse {
     HttpResponse::Ok().json(HealthResponse {
         status: "healthy".to_string(),
         service: "rust-autonomous-sidecar".to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
         timestamp: chrono::Utc::now().to_rfc3339(),
-        subagents_count: AGENT_NAMES.len(),
+        subagents_count: SubagentOrchestrator::new().list_agents().len(),
     })
 }
 
@@ -104,9 +146,24 @@ struct AgentsListResponse {
 }
 
 async fn list_agents() -> HttpResponse {
+    let agents = SubagentOrchestrator::new().list_agents();
     HttpResponse::Ok().json(AgentsListResponse {
-        agents: AGENT_NAMES.iter().map(|name| (*name).to_string()).collect(),
-        count: AGENT_NAMES.len(),
+        count: agents.len(),
+        agents,
+    })
+}
+
+#[derive(Serialize)]
+struct CapabilitiesResponse {
+    capabilities: serde_json::Value,
+}
+
+async fn get_capabilities() -> HttpResponse {
+    let agents = SubagentOrchestrator::new().list_agents();
+    HttpResponse::Ok().json(CapabilitiesResponse {
+        capabilities: serde_json::json!({
+            "autonomous": agents,
+        }),
     })
 }
 
@@ -159,22 +216,43 @@ async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpRespons
             .unwrap_or_default()
             .into_iter()
             .collect(),
-        context: if payload.context.is_some() {
-            Some(payload.context.clone().unwrap().into_iter().collect())
-        } else {
-            None
-        },
+        context: payload
+            .context
+            .as_ref()
+            .map(|ctx| ctx.clone().into_iter().collect()),
     };
 
-    let orchestrator = SubagentOrchestrator::new();
-    let agent_name = payload
-        .agent_name
-        .clone()
-        .filter(|name| !name.trim().is_empty())
-        .unwrap_or_else(|| orchestrator.resolve_agent(&task));
+    // Fase 2: Scalability - Habilitar caché Redis si REDIS_URL está configurado
+    let orchestrator = if env::var("REDIS_URL").is_ok() {
+        match SubagentOrchestrator::with_cache().await {
+            Ok(orch) => {
+                tracing::info!("Redis cache enabled for autonomous sidecar");
+                orch
+            }
+            Err(e) => {
+                tracing::warn!("Failed to initialize Redis cache, proceeding without cache: {}", e);
+                SubagentOrchestrator::new()
+            }
+        }
+    } else {
+        SubagentOrchestrator::new()
+    };
 
-    // EJECUCIÓN REAL con Predictor Engine integrado (Máxima Excelencia)
-    let result = orchestrator.execute(&task).await;
+    let requested_agent = payload
+        .agent_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty());
+
+    let result = orchestrator.execute_for_agent(&task, requested_agent).await;
+    let agent_not_registered = result
+        .error
+        .as_deref()
+        .is_some_and(|error| error.contains("is not registered in orchestrator"));
+
+    // Fase 3: Performance - Actualizar métricas
+    TOTAL_REQUESTS.fetch_add(1, Ordering::Relaxed);
+    TOTAL_EXECUTION_TIME_MS.fetch_add(result.execution_time_ms, Ordering::Relaxed);
 
     let response = AgentExecutionResponse {
         success: result.success,
@@ -183,11 +261,19 @@ async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpRespons
         result: result.result,
         execution_time_ms: result.execution_time_ms,
         error: result.error,
-        error_code: if result.success { None } else { Some("EXECUTION_FAILED") },
+        error_code: if result.success {
+            None
+        } else if agent_not_registered {
+            Some("AGENT_NOT_REGISTERED")
+        } else {
+            Some("EXECUTION_FAILED")
+        },
     };
 
     let status = if result.success {
         actix_web::http::StatusCode::OK
+    } else if agent_not_registered {
+        actix_web::http::StatusCode::NOT_FOUND
     } else {
         actix_web::http::StatusCode::INTERNAL_SERVER_ERROR
     };
@@ -208,7 +294,7 @@ async fn main() -> std::io::Result<()> {
         .init();
 
     // Load environment variables
-    dotenv::dotenv().ok();
+    dotenvy::dotenv().ok();
 
     let host = env::var("HOST").unwrap_or_else(|_| DEFAULT_HOST.to_string());
     let port = match env::var("RUST_AUTONOMOUS_SIDECAR_PORT") {
@@ -218,7 +304,19 @@ async fn main() -> std::io::Result<()> {
     };
     let bind_address = format!("{}:{}", host, port);
 
-    tracing::info!("Starting rust-autonomous-sidecar on {}", bind_address);
+    // Fase 2: Scalability - Optimizar Tokio runtime
+    let threads = env::var("TOKIO_WORKER_THREADS")
+        .ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or_else(|| num_cpus::get()); // Usar todos los cores por defecto
+
+    // Fase 3: Performance - Configurar blocking threads mejor
+    let blocking_threads = env::var("TOKIO_BLOCKING_THREADS")
+        .ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or_else(|| threads * 4); // 4x blocking threads por defecto
+
+    tracing::info!("Starting rust-autonomous-sidecar on {} with {} worker threads and {} blocking threads", bind_address, threads, blocking_threads);
 
     HttpServer::new(|| {
         let cors = Cors::permissive();
@@ -229,9 +327,21 @@ async fn main() -> std::io::Result<()> {
             .route("/live", web::get().to(liveness_check))
             .route("/ready", web::get().to(health_check))
             .route("/health", web::get().to(health_check))
+            // Rutas canónicas v1
             .route("/api/v1/autonomous/agents", web::get().to(list_agents))
             .route("/api/v1/autonomous/execute", web::post().to(execute_agent))
+            .route("/api/v1/autonomous/capabilities", web::get().to(get_capabilities))
+            // Alias de subagentes para Gateway proxy (/api/v1/subagents/*)
+            .route("/api/v1/subagents/agents", web::get().to(list_agents))
+            .route("/api/v1/subagents/execute", web::post().to(execute_agent))
+            .route("/api/v1/subagents/capabilities", web::get().to(get_capabilities))
+            // Compatibilidad legacy
+            .route("/api/agent/capabilities", web::get().to(get_capabilities))
+            .route("/metrics", web::get().to(get_metrics)) // Fase 3: Performance metrics
+            .route("/carbon", web::get().to(get_carbon_metrics)) // Fase 4: Carbon footprint
     })
+    .workers(threads) // Fase 2: Scalability - Configurar workers de Actix
+    .worker_max_blocking_threads(blocking_threads) // Fase 3: Performance - Configurar blocking threads
     .bind(&bind_address)?
     .run()
     .await
@@ -244,7 +354,7 @@ mod tests {
     use actix_web::{http::StatusCode, test, App};
 
     #[actix_web::test]
-    async fn health_and_agent_registry_report_the_same_actual_count() {
+    async fn health_and_agent_registry_report_only_executable_agents() {
         let health = health_check().await;
         let health_body = to_bytes(health.into_body()).await.unwrap();
         let health_json: serde_json::Value = serde_json::from_slice(&health_body).unwrap();
@@ -254,10 +364,22 @@ mod tests {
         let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).unwrap();
         let registered_agents = agents_json["agents"].as_array().unwrap();
 
-        assert_eq!(AGENT_NAMES.len(), 41);
-        assert_eq!(health_json["subagents_count"], AGENT_NAMES.len());
-        assert_eq!(agents_json["count"], AGENT_NAMES.len());
-        assert_eq!(registered_agents.len(), AGENT_NAMES.len());
+        let capabilities = get_capabilities().await;
+        let capabilities_body = to_bytes(capabilities.into_body()).await.unwrap();
+        let capabilities_json: serde_json::Value =
+            serde_json::from_slice(&capabilities_body).unwrap();
+
+        assert_eq!(health_json["subagents_count"], registered_agents.len());
+        assert_eq!(agents_json["count"], registered_agents.len());
+        assert_eq!(
+            capabilities_json["capabilities"]["autonomous"],
+            agents_json["agents"]
+        );
+        assert!(capabilities_json["capabilities"].get("meta_learning").is_none());
+        assert!(capabilities_json["capabilities"].get("prediction").is_none());
+        assert_eq!(registered_agents.len(), 10);
+        assert!(registered_agents.iter().any(|name| name == "AutoDiscoveryAgent"));
+        assert!(!registered_agents.iter().any(|name| name == "WorkflowAgent"));
     }
 
     #[actix_web::test]
@@ -290,61 +412,109 @@ mod tests {
     }
 
     #[actix_web::test]
-    async fn execute_reports_not_implemented_for_known_and_default_tasks() {
+    async fn execute_runs_supported_agents_and_rejects_unregistered_agents() {
         let app = test::init_service(
             App::new().route("/api/v1/autonomous/execute", web::post().to(execute_agent)),
         )
         .await;
 
-        let requests = [
-            (
-                serde_json::json!({
+        let response = test::call_service(
+            &app,
+            test::TestRequest::post()
+                .uri("/api/v1/autonomous/execute")
+                .set_json(serde_json::json!({
                     "task_id": "known-task",
                     "task_type": "security audit",
-                }),
-                "known-task",
-                "SecurityAgent",
-            ),
-            (
-                serde_json::json!({
+                }))
+                .to_request(),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::OK);
+
+        let body = to_bytes(response.into_body()).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["success"], true);
+        assert_eq!(json["task_id"], "known-task");
+        assert_eq!(json["agent_name"], "SecurityAgent");
+        assert_eq!(json["result"]["security_type"], "guardian_sentinel_audit");
+        assert!(json["result"]["report"].is_object());
+
+        let response = test::call_service(
+            &app,
+            test::TestRequest::post()
+                .uri("/api/v1/autonomous/execute")
+                .set_json(serde_json::json!({
                     "task_id": "unknown-task",
                     "task_type": "unmatched task type",
-                }),
-                "unknown-task",
-                "WorkflowAgent",
-            ),
-        ];
+                }))
+                .to_request(),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
 
-        for (payload, task_id, selected_agent) in requests {
-            let response = test::call_service(
-                &app,
-                test::TestRequest::post()
-                    .uri("/api/v1/autonomous/execute")
-                    .set_json(payload)
-                    .to_request(),
-            )
-            .await;
-            assert_eq!(response.status(), StatusCode::NOT_IMPLEMENTED);
+        let body = to_bytes(response.into_body()).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["success"], false);
+        assert_eq!(json["task_id"], "unknown-task");
+        assert_eq!(json["agent_name"], "WorkflowAgent");
+        assert_eq!(json["error_code"], "AGENT_NOT_REGISTERED");
+        assert!(json["error"]
+            .as_str()
+            .unwrap()
+            .contains("not registered in orchestrator"));
+    }
 
-            let body = to_bytes(response.into_body()).await.unwrap();
-            let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
-            assert_eq!(json["success"], false);
-            assert_eq!(json["task_id"], task_id);
-            assert_eq!(json["agent_name"], selected_agent);
-            assert_eq!(json["result"]["agent_name"], selected_agent);
-            assert_eq!(json["result"]["status"], "not_implemented");
-            assert!(json["result"].get("summary").is_none());
-            assert_eq!(json["execution_time_ms"], 0);
-            assert_eq!(json["error_code"], EXECUTION_NOT_IMPLEMENTED_CODE);
-            assert_eq!(
-                json["error"],
-                "Autonomous task execution is not implemented."
-            );
+    #[actix_web::test]
+    async fn execute_honors_an_explicit_registered_agent() {
+        let app = test::init_service(
+            App::new().route("/api/v1/autonomous/execute", web::post().to(execute_agent)),
+        )
+        .await;
 
-            let body_text = String::from_utf8(body.to_vec()).unwrap().to_lowercase();
-            assert!(!body_text.contains("scheduled"));
-            assert!(!body_text.contains("executed"));
-            assert!(!body_text.contains("completed"));
-        }
+        let response = test::call_service(
+            &app,
+            test::TestRequest::post()
+                .uri("/api/v1/autonomous/execute")
+                .set_json(serde_json::json!({
+                    "task_id": "explicit-agent-task",
+                    "task_type": "unmatched task type",
+                    "agent_name": "SecurityAgent",
+                }))
+                .to_request(),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::OK);
+
+        let body = to_bytes(response.into_body()).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["agent_name"], "SecurityAgent");
+        assert_eq!(json["success"], true);
+    }
+
+    #[actix_web::test]
+    async fn execute_rejects_an_explicit_unregistered_agent() {
+        let app = test::init_service(
+            App::new().route("/api/v1/autonomous/execute", web::post().to(execute_agent)),
+        )
+        .await;
+
+        let response = test::call_service(
+            &app,
+            test::TestRequest::post()
+                .uri("/api/v1/autonomous/execute")
+                .set_json(serde_json::json!({
+                    "task_id": "unsupported-agent-task",
+                    "task_type": "security audit",
+                    "agent_name": "WorkflowAgent",
+                }))
+                .to_request(),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+
+        let body = to_bytes(response.into_body()).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["agent_name"], "WorkflowAgent");
+        assert_eq!(json["error_code"], "AGENT_NOT_REGISTERED");
     }
 }
