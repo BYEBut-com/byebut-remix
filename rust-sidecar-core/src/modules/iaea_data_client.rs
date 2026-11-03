@@ -81,7 +81,7 @@ impl IaeaDataClient {
             .timeout(Duration::from_secs(config.timeout_seconds))
             .user_agent("ByeBut-Nuclear-Client/1.0 (Research-Only)")
             .build()
-            .expect("Failed to create HTTP client");
+            .expect("IaeaDataClient: reqwest client builder failed (invalid TLS configuration)");
 
         Self {
             http_client,

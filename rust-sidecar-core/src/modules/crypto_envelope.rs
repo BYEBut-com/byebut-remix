@@ -142,7 +142,7 @@ impl BlindCryptoRelayEngine {
 
         // 3. Check for nonce reuse (anti-replay protection)
         {
-            let mut nonces = self.seen_nonces.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            let mut nonces = self.seen_nonces.lock().expect("crypto_envelope seen_nonces Mutex poisoned");
             let nonce_key = format!("{}:{}", envelope.sender_device_id, envelope.nonce);
             if nonces.contains(&nonce_key) {
                 return EnvelopeValidationResult {

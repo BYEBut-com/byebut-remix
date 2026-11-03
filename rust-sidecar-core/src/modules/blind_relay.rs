@@ -134,6 +134,14 @@ impl BlindRelayState {
         session_id
     }
 
+    pub fn active_sessions_count(&self) -> usize {
+        self.sessions.len()
+    }
+
+    pub fn connected_devices_count(&self) -> usize {
+        self.device_to_session.len()
+    }
+
     /// Forward an encrypted message to the recipient
     /// The relay does NOT decrypt or inspect the payload
     pub fn relay_message(&mut self, envelope: EncryptedEnvelope) -> Result<(), String> {
@@ -233,9 +241,15 @@ impl Actor for RelayWebSocket {
     fn stopped(&mut self, _ctx: &mut Self::Context) {
         // Clean up connection mapping
         if let Some(device_id) = &self.device_id {
-            let mut state = self.state.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-            state.connections.remove(device_id);
-            tracing::info!("Device {} disconnected", device_id);
+            match self.state.lock() {
+                Ok(mut state) => {
+                    state.connections.remove(device_id);
+                    tracing::info!("Device {} disconnected", device_id);
+                }
+                Err(e) => {
+                    tracing::error!("Mutex poisoned on disconnect cleanup: {}", e);
+                }
+            }
         }
     }
 }
@@ -249,8 +263,13 @@ impl Handler<RelayMessage> for RelayWebSocket {
     type Result = ();
 
     fn handle(&mut self, msg: RelayMessage, ctx: &mut Self::Context) {
-        let json = serde_json::to_string(&msg.0).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        ctx.text(json);
+        match serde_json::to_string(&msg.0) {
+            Ok(json) => ctx.text(json),
+            Err(e) => {
+                tracing::error!("Failed to serialize relay message: {}", e);
+                ctx.text(r#"{"error":"serialization_failed"}"#);
+            }
+        }
     }
 }
 
@@ -263,7 +282,7 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RelayWebSocket {
                     // Register device ID on first message
                     if self.device_id.is_none() {
                         self.device_id = Some(envelope.from_device_id.clone());
-                        let mut state = self.state.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+                        let mut state = self.state.lock().expect("blind_relay Mutex poisoned");
                         state
                             .connections
                             .insert(envelope.from_device_id.clone(), ctx.address());
@@ -271,7 +290,7 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RelayWebSocket {
                     }
 
                     // Relay the message (without decrypting)
-                    let mut state = self.state.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+                    let mut state = self.state.lock().expect("blind_relay Mutex poisoned");
                     if let Err(e) = state.relay_message(envelope) {
                         tracing::error!("Failed to relay message: {}", e);
                         ctx.text(format!(r#"{{"error": "{}"}}"#, e));
@@ -313,7 +332,7 @@ pub async fn create_session(
     req: web::Json<CreateSessionRequest>,
     state: web::Data<Arc<Mutex<BlindRelayState>>>,
 ) -> HttpResponse {
-    let mut state = state.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let mut state = state.lock().expect("blind_relay Mutex poisoned");
     let session_id = state.create_session(req.device_ids.clone());
 
     HttpResponse::Ok().json(CreateSessionResponse { session_id })
@@ -324,7 +343,7 @@ pub async fn get_session_stats(
     session_id: web::Path<String>,
     state: web::Data<Arc<Mutex<BlindRelayState>>>,
 ) -> HttpResponse {
-    let state = state.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let state = state.lock().expect("blind_relay Mutex poisoned");
 
     match state.get_session_stats(&session_id) {
         Some(stats) => HttpResponse::Ok().json(stats),

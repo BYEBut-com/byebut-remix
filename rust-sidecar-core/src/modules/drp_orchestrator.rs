@@ -147,7 +147,7 @@ impl HealthSensor {
             http_client: reqwest::Client::builder()
                 .timeout(Duration::from_secs(3))
                 .build()
-                .expect("Failed to build health sensor HTTP client"),
+                .expect("HealthSensor HTTP client builder: invalid configuration"),
             express_url: std::env::var("EXPRESS_URL")
                 .unwrap_or_else(|_| "http://localhost:3002".to_string()),
             rust_self_url: "http://localhost:8080".to_string(),
@@ -562,6 +562,11 @@ impl DrpOrchestrator {
         SystemHealth::from_failure_count(self.failure_count.load(Ordering::Relaxed))
     }
 
+    /// Ejecuta la suite de smoke tests del sandbox DRP
+    pub async fn run_smoke_tests(&self) -> DrpTestResult {
+        self.executor.run_smoke_tests().await
+    }
+
     /// Retorna el RecoveryStatus actual para exponer en la API /api/v1/drp/status
     pub fn status(&self) -> RecoveryStatus {
         let failures = self.failure_count.load(Ordering::Relaxed);
@@ -575,7 +580,7 @@ impl DrpOrchestrator {
             started_at: self
                 .recovery_started_at
                 .lock()
-                .unwrap()
+                .expect("recovery_started_at Mutex poisoned")
                 .map(|_| Utc::now())
                 .unwrap_or_else(Utc::now),
             current_phase: phase,

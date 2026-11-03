@@ -72,7 +72,9 @@ impl LoggingEngine {
         // Crear directorio de logs si no existe
         let log_path = Path::new(&self.log_dir);
         if !log_path.exists() {
-            std::fs::create_dir_all(log_path).expect("No se pudo crear directorio de logs");
+            if let Err(e) = std::fs::create_dir_all(log_path) {
+                eprintln!("[LoggingEngine] No se pudo crear directorio de logs '{}': {}", self.log_dir, e);
+            }
         }
 
         // Configurar appender rotativo para archivo
