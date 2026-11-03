@@ -576,13 +576,20 @@ impl DrpOrchestrator {
             SystemHealth::Critical => TestPhase::Core,
             SystemHealth::DisasterRecovery => TestPhase::Full,
         };
+        let started_at = match self.recovery_started_at.lock() {
+            Ok(guard) => {
+                if let Some(instant) = *guard {
+                    let elapsed = instant.elapsed();
+                    Utc::now() - chrono::Duration::from_std(elapsed).unwrap_or(chrono::Duration::zero())
+                } else {
+                    Utc::now()
+                }
+            }
+            Err(_) => Utc::now(),
+        };
+
         RecoveryStatus {
-            started_at: self
-                .recovery_started_at
-                .lock()
-                .expect("recovery_started_at Mutex poisoned")
-                .map(|_| Utc::now())
-                .unwrap_or_else(Utc::now),
+            started_at,
             current_phase: phase,
             health_level: health.clone(),
             failure_count: failures,

@@ -142,7 +142,13 @@ impl BlindCryptoRelayEngine {
 
         // 3. Check for nonce reuse (anti-replay protection)
         {
-            let mut nonces = self.seen_nonces.lock().expect("crypto_envelope seen_nonces Mutex poisoned");
+            let mut nonces = match self.seen_nonces.lock() {
+                Ok(guard) => guard,
+                Err(poisoned) => {
+                    tracing::error!("crypto_envelope seen_nonces Mutex was poisoned, recovering lock");
+                    poisoned.into_inner()
+                }
+            };
             let nonce_key = format!("{}:{}", envelope.sender_device_id, envelope.nonce);
             if nonces.contains(&nonce_key) {
                 return EnvelopeValidationResult {

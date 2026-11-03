@@ -246,14 +246,20 @@ pub fn init_global_logging(log_dir: &str) {
     });
 }
 
+/// Obtiene la instancia global del Logging Engine de forma segura si ya está inicializado.
+pub fn try_get_logging_engine() -> Option<&'static LoggingEngine> {
+    LOGGING_ENGINE.get()
+}
+
 /// Obtiene la instancia global del Logging Engine
 ///
-/// # Safety
-/// Esta función debe llamarse después de `init_global_logging`
+/// Si no fue inicializado explícitamente con `init_global_logging`, inicializa con fallback a "logs".
 pub fn get_logging_engine() -> &'static LoggingEngine {
-    LOGGING_ENGINE
-        .get()
-        .expect("Logging Engine no inicializado. Llamar a init_global_logging primero.")
+    LOGGING_ENGINE.get_or_init(|| {
+        let engine = LoggingEngine::new("logs");
+        engine.init();
+        engine
+    })
 }
 
 /// Macro helper para logging de transacciones
