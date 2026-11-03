@@ -384,13 +384,16 @@ mod tests {
     fn test_get_enabled_services() {
         let registry = ServiceRegistry::new();
         let enabled = registry.get_enabled_services();
-        assert_eq!(enabled.len(), 2);
+        assert_eq!(enabled.len(), 3);
         assert!(enabled
             .iter()
             .any(|service| service.name == "rust-sidecar-core"));
         assert!(enabled
             .iter()
             .any(|service| service.name == "rust-media-sidecar"));
+        assert!(enabled
+            .iter()
+            .any(|service| service.name == "rust-dev-core-gateway"));
         assert!(registry.get_service("rust-media-sidecar").unwrap().enabled);
     }
 

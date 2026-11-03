@@ -175,8 +175,8 @@ mod tests {
     #[test]
     fn average_memory_calculated() {
         let mut state = TelemetryState::new();
-        state.resident_samples.push(100_000_000.0); // 100 MB
-        state.resident_samples.push(200_000_000.0); // 200 MB
+        state.resident_samples.push(100.0 * 1024.0 * 1024.0); // 100 MB in bytes
+        state.resident_samples.push(200.0 * 1024.0 * 1024.0); // 200 MB in bytes
         let avg = state.get_average_memory_mb();
         assert!((avg - 150.0).abs() < 1.0); // ~150 MB
     }
