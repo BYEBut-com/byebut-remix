@@ -11,6 +11,14 @@ use modules::adaptive_video::{
 use modules::sovereign_render_engine::{
     generate_image as bsre_generate_image, generate_video as bsre_generate_video, SovereignRequest,
 };
+use modules::fusion::{
+    dpg_engine::DPGEngine,
+    rdf_engine::{RDFEngine, RDFParams},
+    eps_engine::EPSEngine,
+    quantum_simulator::QuantumSimulator,
+    cag_engine::CAGEngine,
+    bsre_integration::{DPGBSREPipeline, BiologicalMetrics, PredictionParams},
+};
 
 const DEFAULT_HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 8083;
@@ -21,6 +29,112 @@ fn bind_address(host: &str, port: &str) -> Result<String, std::num::ParseIntErro
 }
 
 // === Types ===
+
+// === Fusion Engine Types ===
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DPGRequest {
+    pub prompt: String,
+    pub param_size: Option<usize>,
+    pub learning_rate: Option<f32>,
+    pub target: Option<Vec<f32>>,
+    pub iterations: Option<usize>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DPGResponse {
+    pub data: Vec<f32>,
+    pub loss: Option<f32>,
+    pub iterations: u32,
+    pub execution_time_ms: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct RDFRequest {
+    pub width: Option<usize>,
+    pub height: Option<usize>,
+    pub steps: Option<usize>,
+    pub pattern_type: Option<String>, // "spots", "stripes", "waves"
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct RDFResponse {
+    pub data: Vec<f32>,
+    pub width: usize,
+    pub height: usize,
+    pub steps: u32,
+    pub execution_time_ms: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct EPSRequest {
+    pub population_size: Option<usize>,
+    pub genome_size: Option<usize>,
+    pub generations: Option<usize>,
+    pub mutation_rate: Option<f32>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct EPSResponse {
+    pub best_fitness: f32,
+    pub avg_fitness: f32,
+    pub generation: u32,
+    pub execution_time_ms: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct QuantumRequest {
+    pub num_qubits: Option<usize>,
+    pub apply_hadamard: Option<bool>,
+    pub apply_cnot: Option<bool>,
+    pub apply_phase: Option<bool>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct QuantumResponse {
+    pub measured_state: usize,
+    pub params: Vec<f32>,
+    pub num_qubits: usize,
+    pub execution_time_ms: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CAGRequest {
+    pub prompt: String,
+    pub max_co2: Option<f32>,
+    pub max_iterations: Option<usize>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CAGResponse {
+    pub co2_grams: f32,
+    pub iterations: u32,
+    pub energy_joules: f64,
+    pub execution_time_ms: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DPGBSRERequest {
+    pub param_size: Option<usize>,
+    pub learning_rate: Option<f32>,
+    pub target_efficiency: Option<f64>,
+    pub iterations: Option<usize>,
+    pub biological_metrics: Option<BiologicalMetrics>,
+    pub prediction_params: Option<PredictionParams>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DPGBSREResponse {
+    pub parameters: Vec<f32>,
+    pub final_loss: f32,
+    pub final_efficiency: f64,
+    pub optimization_steps: u32,
+    pub heatmap_base64: Option<String>,
+    pub graph_base64: Option<String>,
+    pub execution_time_ms: u64,
+}
+
+// === Original Types ===
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ImageGenerationRequest {
@@ -419,6 +533,229 @@ async fn clear_cache() -> HttpResponse {
     }))
 }
 
+// === Fusion Engine Handlers ===
+
+async fn dpg_generate(req: web::Json<DPGRequest>) -> HttpResponse {
+    let start = std::time::Instant::now();
+    let req_data = req.into_inner();
+    
+    let param_size = req_data.param_size.unwrap_or(10);
+    let learning_rate = req_data.learning_rate.unwrap_or(0.01);
+    let iterations = req_data.iterations.unwrap_or(10);
+    
+    let mut engine = DPGEngine::new(param_size, learning_rate);
+    
+    let result = if let Some(target) = req_data.target {
+        let _history = engine.optimize(&target, iterations);
+        engine.generate(&req_data.prompt)
+    } else {
+        engine.generate(&req_data.prompt)
+    };
+    
+    HttpResponse::Ok().json(DPGResponse {
+        data: result.data,
+        loss: result.loss,
+        iterations: iterations as u32,
+        execution_time_ms: start.elapsed().as_millis() as u64,
+    })
+}
+
+async fn rdf_generate(req: web::Json<RDFRequest>) -> HttpResponse {
+    let start = std::time::Instant::now();
+    let req_data = req.into_inner();
+    
+    let width = req_data.width.unwrap_or(64);
+    let height = req_data.height.unwrap_or(64);
+    let steps = req_data.steps.unwrap_or(100);
+    
+    let params = match req_data.pattern_type.as_deref() {
+        Some("stripes") => RDFParams::default_stripes(),
+        Some("waves") => RDFParams::default_waves(),
+        _ => RDFParams::default_spots(),
+    };
+    
+    let data = RDFEngine::generate_from_params(params, width, height, steps);
+    
+    HttpResponse::Ok().json(RDFResponse {
+        data,
+        width,
+        height,
+        steps: steps as u32,
+        execution_time_ms: start.elapsed().as_millis() as u64,
+    })
+}
+
+async fn eps_evolve(req: web::Json<EPSRequest>) -> HttpResponse {
+    let start = std::time::Instant::now();
+    let req_data = req.into_inner();
+    
+    let population_size = req_data.population_size.unwrap_or(20);
+    let genome_size = req_data.genome_size.unwrap_or(10);
+    let generations = req_data.generations.unwrap_or(10);
+    let mutation_rate = req_data.mutation_rate.unwrap_or(0.01);
+    
+    let mut engine = EPSEngine::new(population_size, genome_size);
+    engine.mutation_rate = mutation_rate;
+    
+    // Simple fitness function for demo
+    engine.set_fitness_fn(|params| params.params.iter().sum());
+    
+    engine.evolve(generations);
+    
+    let stats = engine.get_stats();
+    let best = engine.get_best().map(|g| g.fitness).unwrap_or(0.0);
+    
+    HttpResponse::Ok().json(EPSResponse {
+        best_fitness: best,
+        avg_fitness: stats.avg_fitness,
+        generation: stats.generation,
+        execution_time_ms: start.elapsed().as_millis() as u64,
+    })
+}
+
+async fn quantum_simulate(req: web::Json<QuantumRequest>) -> HttpResponse {
+    let start = std::time::Instant::now();
+    let req_data = req.into_inner();
+    
+    let num_qubits = req_data.num_qubits.unwrap_or(4);
+    
+    let mut sim = QuantumSimulator::new(num_qubits);
+    
+    if req_data.apply_hadamard.unwrap_or(true) {
+        sim.apply_hadamard_all();
+    }
+    
+    if req_data.apply_cnot.unwrap_or(true) {
+        sim.apply_cnot_layers();
+    }
+    
+    if req_data.apply_phase.unwrap_or(true) {
+        sim.apply_phase_gates();
+    }
+    
+    let measured = sim.measure();
+    let params = sim.state.measure_to_params(num_qubits);
+    
+    HttpResponse::Ok().json(QuantumResponse {
+        measured_state: measured,
+        params,
+        num_qubits,
+        execution_time_ms: start.elapsed().as_millis() as u64,
+    })
+}
+
+async fn cag_generate(req: web::Json<CAGRequest>) -> HttpResponse {
+    let start = std::time::Instant::now();
+    let req_data = req.into_inner();
+
+    let max_co2 = req_data.max_co2.unwrap_or(10.0);
+    let max_iterations = req_data.max_iterations.unwrap_or(5);
+
+    let mut engine = CAGEngine::new(10, 0.01);
+
+    match engine.generate_with_carbon_constraint(&req_data.prompt, max_co2, max_iterations) {
+        Ok((_result, carbon_report)) => {
+            HttpResponse::Ok().json(CAGResponse {
+                co2_grams: carbon_report.co2_grams,
+                iterations: carbon_report.iterations,
+                energy_joules: carbon_report.energy_joules,
+                execution_time_ms: start.elapsed().as_millis() as u64,
+            })
+        }
+        Err(e) => {
+            HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "CAG_GENERATION_FAILED",
+                "message": e
+            }))
+        }
+    }
+}
+
+async fn dpg_bsre_pipeline(req: web::Json<DPGBSRERequest>) -> HttpResponse {
+    let start = std::time::Instant::now();
+    let req_data = req.into_inner();
+
+    let param_size = req_data.param_size.unwrap_or(32);
+    let learning_rate = req_data.learning_rate.unwrap_or(0.01);
+    let target_efficiency = req_data.target_efficiency.unwrap_or(0.95);
+    let iterations = req_data.iterations.unwrap_or(20);
+
+    let mut pipeline = DPGBSREPipeline::new(param_size, learning_rate);
+
+    // Si se proporcionan métricas biológicas, actualizar el pipeline
+    if let Some(metrics) = req_data.biological_metrics {
+        // En una implementación completa, actualizaríamos el bridge interno
+        tracing::info!("Using custom biological metrics: efficiency={}", metrics.efficiency);
+    }
+
+    match pipeline.run_pipeline(target_efficiency, iterations) {
+        Ok(result) => {
+            // Codificar imágenes a base64
+            use base64::Engine;
+
+            let heatmap_base64 = if !result.heatmap_image.is_empty() {
+                let (width, height) = result.heatmap_dimensions;
+                let mut buffer = Vec::new();
+                let img = image::ImageBuffer::<image::Rgb<u8>, Vec<u8>>::from_raw(
+                    width as u32, height as u32, result.heatmap_image
+                ).ok_or_else(|| anyhow::anyhow!("heatmap: invalid raw buffer"));
+                match img {
+                    Ok(img) => {
+                        if img.write_to(&mut std::io::Cursor::new(&mut buffer), image::ImageFormat::Png).is_ok() {
+                            Some(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(buffer)))
+                        } else {
+                            None
+                        }
+                    }
+                    Err(e) => {
+                        tracing::warn!("Heatmap encoding skipped: {}", e);
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+
+            let graph_base64 = if !result.graph_image.is_empty() {
+                let mut buffer = Vec::new();
+                let img = image::ImageBuffer::<image::Rgb<u8>, Vec<u8>>::from_raw(800, 400, result.graph_image)
+                    .ok_or_else(|| anyhow::anyhow!("graph: invalid raw buffer"));
+                match img {
+                    Ok(img) => {
+                        if img.write_to(&mut std::io::Cursor::new(&mut buffer), image::ImageFormat::Png).is_ok() {
+                            Some(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(buffer)))
+                        } else {
+                            None
+                        }
+                    }
+                    Err(e) => {
+                        tracing::warn!("Graph encoding skipped: {}", e);
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+
+            HttpResponse::Ok().json(DPGBSREResponse {
+                parameters: result.parameters,
+                final_loss: result.final_loss,
+                final_efficiency: result.final_efficiency,
+                optimization_steps: iterations as u32,
+                heatmap_base64,
+                graph_base64,
+                execution_time_ms: start.elapsed().as_millis() as u64,
+            })
+        }
+        Err(e) => {
+            HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "DPG_BSRE_PIPELINE_FAILED",
+                "message": e
+            }))
+        }
+    }
+}
+
 // === Main ===
 
 #[actix_web::main]
@@ -462,6 +799,15 @@ async fn main() -> std::io::Result<()> {
                     .route("/quality-check", web::post().to(quality_check))
                     .route("/cache-status", web::get().to(cache_status))
                     .route("/clear-cache", web::post().to(clear_cache)),
+            )
+            .service(
+                web::scope("/api/v1/fusion")
+                    .route("/dpg/generate", web::post().to(dpg_generate))
+                    .route("/rdf/generate", web::post().to(rdf_generate))
+                    .route("/eps/evolve", web::post().to(eps_evolve))
+                    .route("/quantum/simulate", web::post().to(quantum_simulate))
+                    .route("/cag/generate", web::post().to(cag_generate))
+                    .route("/dpg-bsre/pipeline", web::post().to(dpg_bsre_pipeline)),
             )
     })
     .bind(&bind_address)?

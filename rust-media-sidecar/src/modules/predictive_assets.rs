@@ -157,7 +157,7 @@ impl PredictiveAssetEngine {
         }
 
         // Ordenar por prioridad descendente
-        predicted.sort_by(|a, b| b.priority.partial_cmp(&a.priority).unwrap());
+        predicted.sort_by(|a, b| b.priority.partial_cmp(&a.priority).unwrap_or(std::cmp::Ordering::Equal));
 
         info!(
             "[PredictiveAssetEngine] Predicted {} assets for domain={}",
@@ -181,7 +181,7 @@ impl PredictiveAssetEngine {
             let asset = asset.clone();
 
             join_set.spawn(async move {
-                let _permit = semaphore.acquire().await.unwrap();
+                let _permit = semaphore.acquire().await.expect("Semaphore closed unexpectedly");
                 // Aquí se llamaría al generador real de media
                 info!(
                     "[PredictiveAssetEngine] Pre-generating: type={:?}, prompt={}",
@@ -193,7 +193,7 @@ impl PredictiveAssetEngine {
 
         let mut count = 0;
         while let Some(result) = join_set.join_next().await {
-            if result.is_ok() && result.unwrap() {
+            if matches!(result, Ok(true)) {
                 count += 1;
             }
         }

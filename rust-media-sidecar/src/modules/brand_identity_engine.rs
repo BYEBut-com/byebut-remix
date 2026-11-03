@@ -542,7 +542,10 @@ fn generate_logo(name: &str, domain: Domain, palette: &ColorPalette) -> Vec<u8> 
     
     // Convertir a PNG bytes
     let mut buffer = Cursor::new(Vec::new());
-    img.write_to(&mut buffer, image::ImageFormat::Png).unwrap();
+    if let Err(e) = img.write_to(&mut buffer, image::ImageFormat::Png) {
+        tracing::error!("Failed to encode logo PNG: {}", e);
+        return Vec::new();
+    }
     buffer.into_inner()
 }
 

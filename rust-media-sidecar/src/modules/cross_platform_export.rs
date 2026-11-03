@@ -662,7 +662,7 @@ impl CrossPlatformExporter {
                 .iter()
                 .filter(|a| a.width.is_some())
                 .map(|a| {
-                    let width = a.width.unwrap();
+                    let width = a.width.unwrap_or(0);
                     format!("{} {}w", a.filename, width)
                 })
                 .collect();
