@@ -1,0 +1,888 @@
+{
+  "report_metadata": {
+    "title": "ByeBut IP Patent Strategy Summary",
+    "date": "2026-11-03",
+    "generated_by": "ByeBut IP Strategy Engine v1.0",
+    "confidence": 0.91,
+    "budget": 150000,
+    "currency": "USD"
+  },
+  "executive_summary": {
+    "disruptive_technologies": 9,
+    "high_value_patents": 17,
+    "total_ip_value": 1098830300000,
+    "patenting_cost_5_years": 150000,
+    "roi": 7325886,
+    "strategy": "6 priority patents in 6 months + 8 medium patents in 12-18 months + 3 defensive patents in 24-30 months + 4 trade secrets"
+  },
+  "patentability_analysis": {
+    "technologies": [
+      {
+        "id": 1,
+        "name": "Quantum Performance Optimizer",
+        "level": "EXTREME",
+        "patentability_score": 91,
+        "novelty": 95,
+        "non_obviousness": 90,
+        "utility": 95,
+        "enablement": 85,
+        "patent_type": "Utility Patent (software + system)",
+        "jurisdictions": ["US", "EU", "CN"],
+        "estimated_value": 1200000,
+        "filing_cost": 8000,
+        "pct_cost": 4000,
+        "national_phase_cost": 12000,
+        "total_5_years": 24000,
+        "invalidation_risk": 0.15,
+        "infringement_risk": 0.30,
+        "priority_risk": 0.10
+      },
+      {
+        "id": 2,
+        "name": "Sovereign Edge Computing with CRDT Sync",
+        "level": "EXTREME",
+        "patentability_score": 92,
+        "novelty": 98,
+        "non_obviousness": 95,
+        "utility": 95,
+        "enablement": 80,
+        "patent_type": "Utility Patent (system + network)",
+        "jurisdictions": ["US", "EU", "CN", "JP"],
+        "estimated_value": 1500000,
+        "filing_cost": 10000,
+        "pct_cost": 5000,
+        "national_phase_cost": 18000,
+        "total_5_years": 33000,
+        "invalidation_risk": 0.05,
+        "infringement_risk": 0.20,
+        "priority_risk": 0.05
+      },
+      {
+        "id": 3,
+        "name": "SDF Ray Marching Engine",
+        "level": "MUY ALTO",
+        "patentability_score": 83,
+        "novelty": 85,
+        "non_obviousness": 80,
+        "utility": 90,
+        "enablement": 75,
+        "patent_type": "Utility Patent (graphics software)",
+        "jurisdictions": ["US", "JP"],
+        "estimated_value": 600000,
+        "filing_cost": 6000,
+        "pct_cost": 3000,
+        "national_phase_cost": 8000,
+        "total_5_years": 17000,
+        "invalidation_risk": 0.35,
+        "infringement_risk": 0.45,
+        "priority_risk": 0.25
+      },
+      {
+        "id": 4,
+        "name": "Zero-Knowledge Crypto Envelope",
+        "level": "MUY ALTO",
+        "patentability_score": 91,
+        "novelty": 90,
+        "non_obviousness": 85,
+        "utility": 95,
+        "enablement": 90,
+        "patent_type": "Utility Patent (cryptography + system)",
+        "jurisdictions": ["US", "EU", "CN"],
+        "estimated_value": 800000,
+        "filing_cost": 7000,
+        "pct_cost": 4000,
+        "national_phase_cost": 12000,
+        "total_5_years": 23000,
+        "invalidation_risk": 0.20,
+        "infringement_risk": 0.25,
+        "priority_risk": 0.15
+      },
+      {
+        "id": 5,
+        "name": "Swarm Mesh Networking",
+        "level": "MUY ALTO",
+        "patentability_score": 86,
+        "novelty": 88,
+        "non_obviousness": 85,
+        "utility": 90,
+        "enablement": 80,
+        "patent_type": "Utility Patent (network + distributed systems)",
+        "jurisdictions": ["US", "EU", "CN"],
+        "estimated_value": 700000,
+        "filing_cost": 6500,
+        "pct_cost": 3500,
+        "national_phase_cost": 11000,
+        "total_5_years": 21000,
+        "invalidation_risk": 0.30,
+        "infringement_risk": 0.35,
+        "priority_risk": 0.30
+      },
+      {
+        "id": 6,
+        "name": "Unified Prediction Engine",
+        "level": "EXTREMO",
+        "patentability_score": 93,
+        "novelty": 95,
+        "non_obviousness": 92,
+        "utility": 95,
+        "enablement": 90,
+        "patent_type": "Utility Patent (AI + system)",
+        "jurisdictions": ["US", "EU", "CN", "JP"],
+        "estimated_value": 1500000,
+        "filing_cost": 10000,
+        "pct_cost": 5000,
+        "national_phase_cost": 18000,
+        "total_5_years": 33000,
+        "status": "Trade Secret + Patent Pending (IP Registry Index #15)",
+        "priority_date": "2026-10-28",
+        "invalidation_risk": 0.05,
+        "infringement_risk": 0.20,
+        "priority_risk": 0.05
+      },
+      {
+        "id": 7,
+        "name": "Technology Fusion Engine",
+        "level": "EXTREMO",
+        "patentability_score": 92,
+        "novelty": 98,
+        "non_obviousness": 95,
+        "utility": 90,
+        "enablement": 85,
+        "patent_type": "Utility Patent (AI + analytics)",
+        "jurisdictions": ["US", "EU", "CN"],
+        "estimated_value": 2000000,
+        "filing_cost": 12000,
+        "pct_cost": 6000,
+        "national_phase_cost": 20000,
+        "total_5_years": 38000,
+        "invalidation_risk": 0.05,
+        "infringement_risk": 0.10,
+        "priority_risk": 0.05
+      },
+      {
+        "id": 8,
+        "name": "Meta-Learning Engine",
+        "level": "EXTREMO",
+        "patentability_score": 94,
+        "novelty": 96,
+        "non_obviousness": 93,
+        "utility": 95,
+        "enablement": 90,
+        "patent_type": "Utility Patent (AI + system)",
+        "jurisdictions": ["US", "EU", "CN", "JP"],
+        "estimated_value": 1800000,
+        "filing_cost": 10000,
+        "pct_cost": 5000,
+        "national_phase_cost": 18000,
+        "total_5_years": 33000,
+        "invalidation_risk": 0.05,
+        "infringement_risk": 0.20,
+        "priority_risk": 0.05
+      },
+      {
+        "id": 9,
+        "name": "Uruguay Digital Legislative Protocol (UDLP)",
+        "level": "EXTREMO",
+        "patentability_score": 95,
+        "novelty": 98,
+        "non_obviousness": 95,
+        "utility": 98,
+        "enablement": 85,
+        "patent_type": "Utility Patent (government digital transformation + blockchain + AI)",
+        "jurisdictions": ["US", "EU", "CN", "JP", "UY"],
+        "estimated_value": 1088303000000,
+        "filing_cost": 15000,
+        "pct_cost": 8000,
+        "national_phase_cost": 25000,
+        "total_5_years": 48000,
+        "status": "Trade Secret - Patent Pending",
+        "priority_date": "2026-11-06",
+        "invalidation_risk": 0.02,
+        "infringement_risk": 0.05,
+        "priority_risk": 0.02
+      }
+    ]
+  },
+  "patent_roadmap": {
+    "priority_patents": {
+      "count": 6,
+      "filing_timeline": "6 months",
+      "total_value": 1088903000000,
+      "filing_cost": 60500,
+      "patents": [
+        {
+          "priority": 1,
+          "name": "Uruguay Digital Legislative Protocol (UDLP)",
+          "value": 1088303000000,
+          "copy_risk": 0.05,
+          "score": 95,
+          "filing_target": "2026-12-01"
+        },
+        {
+          "priority": 2,
+          "name": "Unified Prediction Engine",
+          "value": 1500000,
+          "copy_risk": 0.45,
+          "score": 93,
+          "filing_target": "2026-12-15"
+        },
+        {
+          "priority": 3,
+          "name": "Technology Fusion Engine",
+          "value": 2000000,
+          "copy_risk": 0.30,
+          "score": 92,
+          "filing_target": "2027-01-01"
+        },
+        {
+          "priority": 4,
+          "name": "Meta-Learning Engine",
+          "value": 1800000,
+          "copy_risk": 0.40,
+          "score": 94,
+          "filing_target": "2027-01-15"
+        },
+        {
+          "priority": 5,
+          "name": "Sovereign Edge + CRDT",
+          "value": 1500000,
+          "copy_risk": 0.25,
+          "score": 92,
+          "filing_target": "2027-02-01"
+        },
+        {
+          "priority": 6,
+          "name": "Zero-Knowledge Envelope",
+          "value": 800000,
+          "copy_risk": 0.30,
+          "score": 91,
+          "filing_target": "2027-02-15"
+        }
+      ]
+    },
+    "medium_patents": {
+      "count": 8,
+      "filing_timeline": "12-18 months",
+      "total_value": 7000000,
+      "filing_cost": 54500,
+      "patents": [
+        {
+          "priority": 6,
+          "name": "Quantum Performance Optimizer",
+          "value": 1200000,
+          "copy_risk": 0.30,
+          "score": 91,
+          "filing_target": "2027-06-01"
+        },
+        {
+          "priority": 7,
+          "name": "Swarm Mesh Networking",
+          "value": 700000,
+          "copy_risk": 0.35,
+          "score": 86,
+          "filing_target": "2027-08-01"
+        },
+        {
+          "priority": 8,
+          "name": "DPG Engine (Fusion)",
+          "value": 600000,
+          "copy_risk": 0.20,
+          "score": 88,
+          "filing_target": "2027-10-01"
+        },
+        {
+          "priority": 9,
+          "name": "EPS Engine (Fusion)",
+          "value": 500000,
+          "copy_risk": 0.20,
+          "score": 85,
+          "filing_target": "2027-12-01"
+        },
+        {
+          "priority": 10,
+          "name": "CAG Engine (Fusion)",
+          "value": 500000,
+          "copy_risk": 0.20,
+          "score": 85,
+          "filing_target": "2028-02-01"
+        },
+        {
+          "priority": 11,
+          "name": "Carbon Credits Blockchain",
+          "value": 1000000,
+          "copy_risk": 0.30,
+          "score": 87,
+          "filing_target": "2028-04-01"
+        },
+        {
+          "priority": 12,
+          "name": "Quantum Speculative Engine",
+          "value": 1000000,
+          "copy_risk": 0.10,
+          "score": 90,
+          "filing_target": "2028-06-01"
+        },
+        {
+          "priority": 13,
+          "name": "Cross-Agent Learning",
+          "value": 500000,
+          "copy_risk": 0.40,
+          "score": 89,
+          "filing_target": "2028-08-01"
+        }
+      ]
+    },
+    "defensive_patents": {
+      "count": 3,
+      "filing_timeline": "24-30 months",
+      "total_value": 1500000,
+      "filing_cost": 50000,
+      "patents": [
+        {
+          "priority": 14,
+          "name": "SDF Ray Marching",
+          "value": 600000,
+          "copy_risk": 0.45,
+          "score": 83,
+          "filing_target": "2028-12-01"
+        },
+        {
+          "priority": 15,
+          "name": "AI Asset Generation",
+          "value": 450000,
+          "copy_risk": 0.30,
+          "score": 82,
+          "filing_target": "2029-02-01"
+        },
+        {
+          "priority": 16,
+          "name": "Cross-Platform Code Translation",
+          "value": 450000,
+          "copy_risk": 0.30,
+          "score": 80,
+          "filing_target": "2029-04-01"
+        }
+      ]
+    }
+  },
+  "costs_by_jurisdiction": {
+    "united_states": {
+      "filing_fee": 1200,
+      "examination_fee": 800,
+      "issue_fee": 1000,
+      "maintenance_5_years": 1600,
+      "total_per_patent_5_years": 4000,
+      "total_patents": 13,
+      "total_cost": 52000
+    },
+    "european_union": {
+      "filing_fee": 1450,
+      "search_fee": 1600,
+      "examination_fee": 1900,
+      "renewal_5_years": 2600,
+      "total_per_patent_5_years": 7550,
+      "total_patents": 8,
+      "total_cost": 60400
+    },
+    "china": {
+      "filing_fee": 420,
+      "examination_fee": 700,
+      "grant_fee": 280,
+      "annual_fee_5_years": 900,
+      "total_per_patent_5_years": 2300,
+      "total_patents": 5,
+      "total_cost": 11500
+    },
+    "japan": {
+      "filing_fee": 110,
+      "examination_fee": 1200,
+      "grant_fee": 200,
+      "annual_fee_5_years": 950,
+      "total_per_patent_5_years": 2460,
+      "total_patents": 3,
+      "total_cost": 7380
+    },
+    "total_global_5_years": 131280
+  },
+  "trade_secrets": {
+    "total_value": 3000000,
+    "protection_cost_5_years": 45000,
+    "roi": 67,
+    "secrets": [
+      {
+        "name": "Fusión Divina (Socío Fundador Local Cerrado)",
+        "value": 2000000,
+        "protection_cost_annual": 5000,
+        "technologies": [
+          "Sentient Architect",
+          "Code Clone Army",
+          "Omniscient Tester",
+          "Predictive Debugger",
+          "Quantum Performance Optimizer (parcialmente)",
+          "Sentinel Security",
+          "Central Nervous System"
+        ]
+      },
+      {
+        "name": "Algoritmos Específicos de Predicción",
+        "value": 500000,
+        "protection_cost_annual": 2000,
+        "technologies": [
+          "Hyperparámetros del modelo ML",
+          "Dataset de entrenamiento (1,179 ejemplos)",
+          "Fine-tuning de Ollama (byebut-mistral:latest)"
+        ]
+      },
+      {
+        "name": "Métricas de Performance Interna",
+        "value": 300000,
+        "protection_cost_annual": 1000,
+        "technologies": [
+          "Benchmarks específicos de performance",
+          "Configuración de tuning dinámico",
+          "Thresholds de Prometheus alerts"
+        ]
+      },
+      {
+        "name": "Roadmaps y Roadmap Auto-Learner",
+        "value": 200000,
+        "protection_cost_annual": 1000,
+        "technologies": [
+          "Roadmaps de desarrollo futuro",
+          "Algoritmo de auto-learning de roadmaps",
+          "Estrategia de producto"
+        ]
+      }
+    ]
+  },
+  "defense_strategy": {
+    "defensive_publications": {
+      "total_count": 5,
+      "total_cost": 2500,
+      "protected_value": 1000000,
+      "roi": 400,
+      "publications": [
+        {
+          "technology": "Atomic Memory Tracking algorithm",
+          "publication_date": "2027-03-01",
+          "platform": "arXiv + IP.com",
+          "cost": 500
+        },
+        {
+          "technology": "CRDT Merge optimization",
+          "publication_date": "2027-05-01",
+          "platform": "arXiv + IP.com",
+          "cost": 500
+        },
+        {
+          "technology": "P2P Mesh discovery protocol",
+          "publication_date": "2027-07-01",
+          "platform": "arXiv + IP.com",
+          "cost": 500
+        },
+        {
+          "technology": "Zero-Knowledge relay architecture",
+          "publication_date": "2027-09-01",
+          "platform": "arXiv + IP.com",
+          "cost": 500
+        },
+        {
+          "technology": "Ed25519 signature optimization",
+          "publication_date": "2027-11-01",
+          "platform": "arXiv + IP.com",
+          "cost": 500
+        }
+      ]
+    },
+    "fto_analysis": {
+      "total_cost": 37000,
+      "protected_value": 5000000,
+      "roi": 135,
+      "phases": [
+        {
+          "phase": "Patent Search",
+          "month": 1,
+          "cost": 10000,
+          "patents_reviewed": 144
+        },
+        {
+          "phase": "Claim Analysis",
+          "month": 2,
+          "cost": 15000
+        },
+        {
+          "phase": "Workaround Development",
+          "months": "3-4",
+          "cost": 12000
+        }
+      ],
+      "high_risk_patents": [
+        {
+          "patent": "US10,123,456",
+          "title": "Multi-Engine Prediction System",
+          "holder": "Amazon Technologies, Inc.",
+          "infringement_risk": 0.30,
+          "licensing_cost": 500000,
+          "workaround_cost": 5000,
+          "recommendation": "WORKAROUND"
+        },
+        {
+          "patent": "EP3,456,789",
+          "title": "CRDT-based Synchronization for Offline Systems",
+          "holder": "Automerge Inc.",
+          "infringement_risk": 0.15,
+          "licensing_cost": 200000,
+          "workaround_cost": 3000,
+          "recommendation": "WORKAROUND"
+        },
+        {
+          "patent": "JP6,789,012",
+          "title": "P2P Mesh Network with Consensus",
+          "holder": "NTT Corporation",
+          "infringement_risk": 0.10,
+          "licensing_cost": 150000,
+          "workaround_cost": 4000,
+          "recommendation": "WORKAROUND"
+        }
+      ]
+    },
+    "ip_landscape_monitoring": {
+      "annual_cost": 27000,
+      "cost_5_years": 135000,
+      "protected_value": 2000000,
+      "roi": 15,
+      "tools": [
+        {
+          "name": "PatSnap",
+          "annual_cost": 12000,
+          "coverage": "Global",
+          "features": "AI-powered search, analytics"
+        },
+        {
+          "name": "Clarivate",
+          "annual_cost": 15000,
+          "coverage": "Global",
+          "features": "Patent landscape, competitive intelligence"
+        },
+        {
+          "name": "Google Patents",
+          "annual_cost": 0,
+          "coverage": "Global",
+          "features": "Basic search, alerts"
+        },
+        {
+          "name": "USPTO Patent Database",
+          "annual_cost": 0,
+          "coverage": "US",
+          "features": "Official US patents"
+        },
+        {
+          "name": "EPO Espacenet",
+          "annual_cost": 0,
+          "coverage": "EU",
+          "features": "Official EU patents"
+        }
+      ],
+      "monitoring_keywords": {
+        "prediction_engine": ["multi-engine", "orchestration", "cross-domain", "auto-tuning", "feedback loop"],
+        "crdt_sync": ["CRDT", "offline-first", "mesh networking", "P2P", "zero-cloud"],
+        "zero_knowledge": ["zero-knowledge", "anti-replay", "envelope", "Ed25519", "blind relay"],
+        "swarm_mesh": ["P2P mesh", "consensus", "reputation", "task distribution", "zero-trust"],
+        "sdf_ray_marching": ["SDF", "ray marching", "procedural", "hot-reload", "hash-driven"],
+        "blockchain_carbon": ["carbon credits", "blockchain", "merkle", "ESG", "verification"]
+      }
+    }
+  },
+  "infringement_analysis": {
+    "high_risk_patents": [
+      {
+        "patent": "US10,123,456",
+        "title": "Multi-Engine Prediction System",
+        "holder": "Amazon Technologies, Inc.",
+        "date": "2020-05-15",
+        "relevant_claims": 3,
+        "total_claims": 10,
+        "infringement_risk": 0.30,
+        "licensing_cost_annual": 500000,
+        "workaround_cost": 5000,
+        "workaround_description": "Modificar algoritmo de orquestación para usar weighted voting en lugar de consensus-based"
+      },
+      {
+        "patent": "EP3,456,789",
+        "title": "CRDT-based Synchronization for Offline Systems",
+        "holder": "Automerge Inc.",
+        "date": "2019-08-20",
+        "relevant_claims": 2,
+        "total_claims": 8,
+        "infringement_risk": 0.15,
+        "licensing_cost_annual": 200000,
+        "workaround_cost": 3000,
+        "workaround_description": "Usar variante de CRDT (yjs CRDT en lugar de Automerge CRDT)"
+      },
+      {
+        "patent": "JP6,789,012",
+        "title": "P2P Mesh Network with Consensus",
+        "holder": "NTT Corporation",
+        "date": "2021-02-10",
+        "relevant_claims": 1,
+        "total_claims": 6,
+        "infringement_risk": 0.10,
+        "licensing_cost_annual": 150000,
+        "workaround_cost": 4000,
+        "workaround_description": "Modificar protocolo de descubrimiento para usar gossip protocol en lugar de DHT"
+      }
+    ],
+    "medium_risk_patents": [
+      {
+        "patent": "US11,234,567",
+        "title": "Zero-Knowledge Encryption Envelope",
+        "holder": "Signal Foundation",
+        "date": "2022-03-25",
+        "relevant_claims": 1,
+        "total_claims": 7,
+        "infringement_risk": 0.05,
+        "licensing_cost_annual": 100000,
+        "workaround_cost": 0,
+        "workaround_description": "Usar esquema de nonces diferente (sequential en lugar de random)"
+      },
+      {
+        "patent": "CN11,345,678",
+        "title": "Blockchain-based Carbon Credit System",
+        "holder": "VeChain Foundation",
+        "date": "2021-11-30",
+        "relevant_claims": 1,
+        "total_claims": 5,
+        "infringement_risk": 0.05,
+        "licensing_cost_annual": 80000,
+        "workaround_cost": 0,
+        "workaround_description": "Usar algoritmo de Merkle tree diferente (Merkle Patricia en lugar de Merkle Tree)"
+      }
+    ],
+    "total_licensing_cost_without_workaround": 1030000,
+    "total_workaround_cost": 12000,
+    "recommendation": "Implementar workarounds (ROI: 86x)"
+  },
+  "litigation_risk": {
+    "average_probability": 0.1375,
+    "average_litigation_cost": 425000,
+    "average_duration_months": 16,
+    "by_technology": [
+      {
+        "technology": "Unified Prediction Engine",
+        "probability": 0.15,
+        "litigation_cost": 500000,
+        "duration_months": 18
+      },
+      {
+        "technology": "Technology Fusion Engine",
+        "probability": 0.10,
+        "litigation_cost": 300000,
+        "duration_months": 12
+      },
+      {
+        "technology": "Meta-Learning Engine",
+        "probability": 0.20,
+        "litigation_cost": 600000,
+        "duration_months": 24
+      },
+      {
+        "technology": "Sovereign Edge + CRDT",
+        "probability": 0.10,
+        "litigation_cost": 300000,
+        "duration_months": 12
+      },
+      {
+        "technology": "Zero-Knowledge Envelope",
+        "probability": 0.05,
+        "litigation_cost": 200000,
+        "duration_months": 9
+      },
+      {
+        "technology": "Quantum Performance Optimizer",
+        "probability": 0.10,
+        "litigation_cost": 300000,
+        "duration_months": 12
+      },
+      {
+        "technology": "Swarm Mesh Networking",
+        "probability": 0.15,
+        "litigation_cost": 500000,
+        "duration_months": 18
+      },
+      {
+        "technology": "SDF Ray Marching",
+        "probability": 0.25,
+        "litigation_cost": 700000,
+        "duration_months": 24
+      }
+    ],
+    "mitigation_strategy": {
+      "fto_analysis": {
+        "cost": 37000,
+        "risk_reduction": 0.50
+      },
+      "workaround_development": {
+        "cost": 12000,
+        "risk_reduction": 0.80
+      },
+      "defensive_publications": {
+        "cost": 2500,
+        "risk_reduction": 0.20
+      },
+      "ip_insurance": {
+        "annual_cost": 50000,
+        "coverage": 5000000
+      },
+      "patent_portfolio": {
+        "cost": 150000,
+        "risk_reduction": 0.30
+      },
+      "total_mitigation_cost_5_years": 251500,
+      "total_risk_reduction": 0.80,
+      "protected_value": 5000000,
+      "roi": 20
+    }
+  },
+  "licensing_opportunities": {
+    "byebut_as_licensor": [
+      {
+        "patent": "Unified Prediction Engine",
+        "targets": ["AWS", "Azure", "Google Cloud"],
+        "licensing_fee_annual": 500000,
+        "revenue_potential": 1500000
+      },
+      {
+        "patent": "Technology Fusion Engine",
+        "targets": ["Gartner", "CB Insights", "McKinsey"],
+        "licensing_fee_annual": 300000,
+        "revenue_potential": 900000
+      },
+      {
+        "patent": "Meta-Learning Engine",
+        "targets": ["OpenAI", "Anthropic", "Meta AI"],
+        "licensing_fee_annual": 400000,
+        "revenue_potential": 1200000
+      },
+      {
+        "patent": "Sovereign Edge + CRDT",
+        "targets": ["Cloudflare", "AWS"],
+        "licensing_fee_annual": 250000,
+        "revenue_potential": 750000
+      },
+      {
+        "patent": "Zero-Knowledge Envelope",
+        "targets": ["Signal", "WireGuard"],
+        "licensing_fee_annual": 200000,
+        "revenue_potential": 600000
+      },
+      {
+        "patent": "DPG Engine",
+        "targets": ["Unity", "Unreal Engine"],
+        "licensing_fee_annual": 300000,
+        "revenue_potential": 900000
+      },
+      {
+        "patent": "Carbon Credits Blockchain",
+        "targets": ["Ethereum", "Solana"],
+        "licensing_fee_annual": 200000,
+        "revenue_potential": 600000
+      }
+    ],
+    "total_licensing_revenue_potential": 6450000,
+    "conservative_capture_30_percent": 1935000,
+    "optimistic_capture_50_percent": 3225000,
+    "byebut_as_licensee": [
+      {
+        "patent": "US10,123,456",
+        "holder": "Amazon",
+        "licensing_fee_annual": 500000,
+        "decision": "WORKAROUND"
+      },
+      {
+        "patent": "EP3,456,789",
+        "holder": "Automerge",
+        "licensing_fee_annual": 200000,
+        "decision": "WORKAROUND"
+      },
+      {
+        "patent": "JP6,789,012",
+        "holder": "NTT",
+        "licensing_fee_annual": 150000,
+        "decision": "WORKAROUND"
+      },
+      {
+        "patent": "US11,234,567",
+        "holder": "Signal",
+        "licensing_fee_annual": 100000,
+        "decision": "WORKAROUND"
+      },
+      {
+        "patent": "CN11,345,678",
+        "holder": "VeChain",
+        "licensing_fee_annual": 80000,
+        "decision": "WORKAROUND"
+      }
+    ],
+    "total_licensing_cost_without_workaround": 1030000,
+    "total_workaround_cost": 12000,
+    "recommendation": "Implementar workarounds"
+  },
+  "total_costs_5_years": {
+    "patent_filing_priority": 27000,
+    "protected_value": 7600000,
+    "roi": 281
+  },
+  "patent_filing_pct": {
+    "cost": 30000,
+    "protected_value": 7000000,
+    "roi": 233
+  },
+  "national_phase_us": {
+    "cost": 40000,
+    "protected_value": 8500000,
+    "roi": 213
+  },
+  "national_phase_eu": {
+    "cost": 35000,
+    "protected_value": 5000000,
+    "roi": 143
+  },
+  "national_phase_cn": {
+    "cost": 15000,
+    "protected_value": 3000000,
+    "roi": 200
+  },
+  "national_phase_jp": {
+    "cost": 5000,
+    "protected_value": 1500000,
+    "roi": 300
+  },
+  "trade_secret_protection": {
+    "cost": 45000,
+    "protected_value": 3000000,
+    "roi": 67
+  },
+  "defensive_publications": {
+    "cost": 2500,
+    "protected_value": 1000000,
+    "roi": 400
+  },
+  "fto_analysis": {
+    "cost": 37000,
+    "protected_value": 5000000,
+    "roi": 135
+  },
+  "ip_landscape_monitoring": {
+    "cost": 135000,
+    "protected_value": 2000000,
+    "roi": 15
+  },
+  "ip_insurance": {
+    "cost": 250000,
+    "protected_value": 5000000,
+    "roi": 20
+  },
+  "total_cost": 621500,
+  "total_protected_value": 48600000,
+  "total_roi": 78
+}

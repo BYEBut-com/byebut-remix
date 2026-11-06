@@ -368,3 +368,6 @@ secrets/trade-secret/
 # Temporary files from trade secret verification
 trade-secret-compliance-*.log
 trade-secret-verification-*.json
+
+# Local attic for retired artifacts (Ola 1 pruning 2026-11-06)
+_attic/
