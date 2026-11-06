@@ -208,7 +208,11 @@ TIMELINE_INTEGRADO_*.md
 backups/
 
 # Agent configurations (internal)
-.agents/
+# Canonical training datasets ARE tracked - everything else under .agents/ stays local
+.agents/*
+!.agents/training/
+.agents/training/*
+!.agents/training/canonical/
 .devin/skills/
 skills-lock.json
 
