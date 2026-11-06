@@ -382,7 +382,7 @@ ai_predictor/byebut_canonical_merged.jsonl
 # Nested agent runtime state (sidecar review packets)
 # EXCEPTO el dataset canónico de entrenamiento (trackeado)
 **/.agents/
-!.agents/
-!.agents/training/
-!.agents/training/canonical/
-!.agents/training/canonical/**
+!/.agents/
+!/.agents/training/
+!/.agents/training/canonical/
+!/.agents/training/canonical/**
