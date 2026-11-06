@@ -12,6 +12,11 @@ members = [
     "rust-game-dev-sidecar",
     "rust-dev-core-gateway",
 ]
+# rust-sidecar: legacy monolith (855 files, 162 modules). Excluded from the
+# workspace because it does not compile standalone. Live code is being
+# extracted incrementally into rust-sidecar-core / rust-shared-modules /
+# dedicated sidecars. Do NOT add new modules here - put them in a workspace
+# crate. See reports/FLOW_INCONSISTENCY_AUDIT_2026-11-06.md.
 exclude = [
     "rust-sidecar",
 ]

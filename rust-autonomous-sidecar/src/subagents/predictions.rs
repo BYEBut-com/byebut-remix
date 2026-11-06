@@ -8,6 +8,12 @@
 //! - CreativityAgent: Sugerencias creativas de refactor (pattern analysis)
 //! - TechnologyAgent: Recomendaciones de stack (pattern analysis)
 //! - MarketAgent: Tendencias de mercado, benchmarking (pattern analysis)
+//!
+//! NOTE (2026-11-06): PredictionsAgent, InsightsAgent, WorkflowAgent,
+//! CreativityAgent, TechnologyAgent and MarketAgent return [SIMULATED]
+//! placeholder data (see `"simulated": true` in their results). Only
+//! CodeAnalysisAgent performs real analysis. Do not train on or present
+//! simulated outputs as real results (Mock Transparency policy).
 
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
@@ -248,7 +254,9 @@ impl Subagent for PredictionsAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder - no real prediction performed.
         let result = serde_json::json!({
+            "simulated": true,
             "predictions": {
                 "bug_probability": 0.23,
                 "regression_risk": 0.15,
@@ -294,7 +302,9 @@ impl Subagent for InsightsAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder - no real analysis performed.
         let result = serde_json::json!({
+            "simulated": true,
             "insights": [
                 "Architecture follows clean principles",
                 "Pattern: Repository pattern detected in data layer",
@@ -340,7 +350,9 @@ impl Subagent for WorkflowAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder - no real workflow analysis performed.
         let result = serde_json::json!({
+            "simulated": true,
             "workflow_optimizations": [
                 "Parallelize independent API calls",
                 "Implement caching for static data",
@@ -386,7 +398,9 @@ impl Subagent for CreativityAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder - no real suggestions generated.
         let result = serde_json::json!({
+            "simulated": true,
             "creative_suggestions": [
                 "Consider using functional composition for data pipelines",
                 "Explore algebraic data types for state modeling",
@@ -432,7 +446,9 @@ impl Subagent for TechnologyAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder - no real stack analysis performed.
         let result = serde_json::json!({
+            "simulated": true,
             "tech_recommendations": {
                 "database": "Consider PostgreSQL for complex queries",
                 "cache": "Redis recommended for session storage",
@@ -478,7 +494,9 @@ impl Subagent for MarketAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder - no real market data fetched.
         let result = serde_json::json!({
+            "simulated": true,
             "market_trends": {
                 "rust_adoption": "Growing 23% YoY",
                 "serverless": "Mainstream adoption",

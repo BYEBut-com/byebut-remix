@@ -7,6 +7,10 @@
 //! - PerformanceTestAgent: k6, artillery
 //! - SecurityTestAgent: OWASP ZAP, dependency check
 //! - AccessibilityTestAgent: axe-core, lighthouse
+//!
+//! NOTE (2026-11-06): ALL agents in this file return [SIMULATED] placeholder
+//! results (`"simulated": true`) - they do not execute real test frameworks.
+//! Do not train on or present these outputs as real test results.
 
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
@@ -19,7 +23,10 @@ impl Subagent for UnitTestAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder response - does not execute real tests.
+        // Tracked as mock per Mock Transparency policy; replace with real test-runner integration.
         let result = serde_json::json!({
+            "simulated": true,
             "framework": "Jest",
             "test_files": [
                 "src/__tests__/utils.test.ts",
@@ -71,7 +78,10 @@ impl Subagent for IntegrationTestAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder response - does not execute real tests.
+        // Tracked as mock per Mock Transparency policy; replace with real test-runner integration.
         let result = serde_json::json!({
+            "simulated": true,
             "api_tests": [
                 "tests/integration/api/users.test.ts",
                 "tests/integration/api/devices.test.ts"
@@ -119,7 +129,10 @@ impl Subagent for E2ETestAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder response - does not execute real tests.
+        // Tracked as mock per Mock Transparency policy; replace with real test-runner integration.
         let result = serde_json::json!({
+            "simulated": true,
             "e2e_tests": [
                 "e2e/login.spec.ts",
                 "e2e/dashboard.spec.ts",
@@ -166,7 +179,10 @@ impl Subagent for PerformanceTestAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder response - does not execute real tests.
+        // Tracked as mock per Mock Transparency policy; replace with real test-runner integration.
         let result = serde_json::json!({
+            "simulated": true,
             "load_tests": [
                 "performance/api-load-test.js",
                 "performance/db-load-test.js"
@@ -216,7 +232,10 @@ impl Subagent for SecurityTestAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder response - does not execute real tests.
+        // Tracked as mock per Mock Transparency policy; replace with real test-runner integration.
         let result = serde_json::json!({
+            "simulated": true,
             "security_scans": [
                 "dependency_check",
                 "sast_scan",
@@ -263,7 +282,10 @@ impl Subagent for AccessibilityTestAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // [SIMULATED] Static placeholder response - does not execute real tests.
+        // Tracked as mock per Mock Transparency policy; replace with real test-runner integration.
         let result = serde_json::json!({
+            "simulated": true,
             "a11y_tests": [
                 "a11y/homepage.test.ts",
                 "a11y/dashboard.test.ts"
