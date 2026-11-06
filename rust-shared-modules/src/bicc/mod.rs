@@ -49,9 +49,12 @@
 pub mod cargo;
 pub mod compression;
 pub mod deduplication;
+pub mod dynamic_tuning;
+pub mod metrics;
 pub mod node_dedup;
 pub mod predictive_lru;
 pub mod tiered_storage;
+pub mod tracing;
 pub mod webpack_assets;
 
 pub use compression::{CompressionEngine, CompressionLevel, CompressionStats};
@@ -67,7 +70,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::{Mutex, RwLock};
-use tracing::{debug, info};
+use ::tracing::{debug, info};
 
 const PREDICTOR_PERSIST_EVERY_ACCESSES: u64 = 64;
 const MAX_PREDICTIVE_PREFETCH_ENTRIES: usize = 128;

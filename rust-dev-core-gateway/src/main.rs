@@ -4,6 +4,7 @@
 use actix_cors::Cors;
 use actix_web::{web, App, HttpServer};
 use std::sync::Arc;
+use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.5b: Meta-Orchestrator integration
 
 use rust_dev_core_gateway::{
     config::GatewayConfig,
@@ -39,7 +40,20 @@ async fn main() -> std::io::Result<()> {
     health_monitor.spawn_monitoring_task();
     log::info!("Health Monitor started for NEXUS mesh agents");
 
+    // Wave 4 Task 6.5b: Initialize Meta-Orchestrator (unified orchestration hub)
+    let meta_orchestrator = match MetaOrchestrator::with_all_plugins().await {
+        Ok(orchestrator) => {
+            log::info!("[Meta-Orchestrator] Initialized with 5 plugins: UserFlow, AI, BiologicalRecovery, Blockchain, DRP");
+            Arc::new(orchestrator)
+        }
+        Err(e) => {
+            log::error!("[Meta-Orchestrator] Initialization failed: {}. Continuing without unified orchestration.", e);
+            Arc::new(MetaOrchestrator::new()) // Fallback to empty
+        }
+    };
+
     let proxy_state = Arc::new(ProxyState::new(config));
+    let meta_orchestrator_clone = meta_orchestrator.clone(); // Wave 4 Task 6.5b
 
     log::info!("Dev-Core Gateway binding to {}", bind_addr);
 
@@ -49,11 +63,13 @@ async fn main() -> std::io::Result<()> {
             .allow_any_method()
             .allow_any_header()
             .max_age(3600);
+        let meta_orchestrator_data = meta_orchestrator_clone.clone(); // Wave 4 Task 6.5b
 
         App::new()
             .wrap(cors)
             .app_data(web::Data::new(proxy_state.clone()))
             .app_data(web::Data::new(task_dispatcher.clone()))
+            .app_data(web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.5b: Meta-Orchestrator registration
             // Health checks
             .route("/health", web::get().to(health_handler))
             .route("/ready", web::get().to(ready_handler))

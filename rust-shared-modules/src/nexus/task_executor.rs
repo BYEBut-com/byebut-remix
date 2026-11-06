@@ -49,6 +49,7 @@ pub struct TaskExecutor {
     agent_id: String,
     gateway_url: String,
     handlers: Arc<Mutex<HashMap<String, TaskHandler>>>,
+    #[allow(dead_code)]
     active_tasks: Arc<Mutex<HashMap<String, AssignedTask>>>,
 }
 

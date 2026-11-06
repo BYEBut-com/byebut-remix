@@ -6,6 +6,7 @@
 use actix_web::{middleware::Logger, App, HttpResponse, HttpServer};
 use rust_prediction_sidecar::api::predictions::configure_predictions;
 use rust_prediction_sidecar::services::ServiceBridge;
+use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.4: Meta-Orchestrator integration
 use tracing::info;
 use tracing_subscriber::{fmt, EnvFilter};
 
@@ -21,7 +22,7 @@ async fn liveness_check() -> HttpResponse {
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     // Inicializar logging
-    dotenv::dotenv().ok();
+    dotenvy::dotenv().ok();
     let env_filter = EnvFilter::from_default_env()
         .add_directive(tracing::Level::INFO.into())
         .add_directive(tracing::Level::DEBUG.into());
@@ -43,10 +44,24 @@ async fn main() -> std::io::Result<()> {
         marketplace: std::sync::Arc::new(rust_shared_modules::marketplace::CarbonMarketplace::new()),
     });
 
+    // Wave 4 Task 6.4: Initialize Meta-Orchestrator (unified orchestration hub)
+    let meta_orchestrator = match MetaOrchestrator::with_all_plugins().await {
+        Ok(orchestrator) => {
+            info!("[Meta-Orchestrator] Initialized with 5 plugins: UserFlow, AI, BiologicalRecovery, Blockchain, DRP");
+            std::sync::Arc::new(orchestrator)
+        }
+        Err(e) => {
+            tracing::error!("[Meta-Orchestrator] Initialization failed: {}. Continuing without unified orchestration.", e);
+            std::sync::Arc::new(MetaOrchestrator::new()) // Fallback to empty
+        }
+    };
+
+    let meta_orchestrator_clone = meta_orchestrator.clone(); // Wave 4 Task 6.4
     HttpServer::new(move || {
         let msg_state = messaging_state.clone();
         let st_store = shared_state.clone();
         let mkt_state = marketplace_state.clone();
+        let meta_orchestrator_data = meta_orchestrator_clone.clone(); // Wave 4 Task 6.4
 
         App::new()
             .wrap(Logger::default())
@@ -55,6 +70,7 @@ async fn main() -> std::io::Result<()> {
             .configure(|cfg| rust_prediction_sidecar::api::messaging::configure_messaging(cfg, msg_state))
             .configure(|cfg| rust_prediction_sidecar::api::state::configure_state(cfg, st_store))
             .app_data(actix_web::web::Data::from(mkt_state))
+            .app_data(actix_web::web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.4: Meta-Orchestrator registration
             .configure(rust_prediction_sidecar::api::configure_marketplace)
             .app_data(actix_web::web::Data::new(ServiceBridge::new()))
     })

@@ -95,6 +95,11 @@ impl PlanningAgent {
         }
     }
 
+    /// Obtener lista de agentes registrados
+    pub fn agent_registry(&self) -> &[String] {
+        &self.agent_registry
+    }
+
     /// Consultar al predictor para obtener risk/cost/confidence assessment
     async fn consult_predictor(&self, goal: &str, domain: &str) -> Option<(f64, f64, f64)> {
         let client = reqwest::Client::new();

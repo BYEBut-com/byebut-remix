@@ -1,0 +1,348 @@
+//! Game Learning Engine — Sistema de aprendizaje para Game Dev Sidecar
+//!
+//! Este módulo implementa learning para:
+//! - Asset generation patterns
+//! - Character consistency models
+//! - Code translation efficiency
+//! - Game design optimization
+//!
+//! Integración con Meta-Orchestrator de rust-sidecar para cross-agent learning.
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::Arc;
+use tokio::sync::RwLock;
+use tracing::{debug, info, warn};
+
+// ============================================================================
+// TYPE DEFINITIONS
+// ============================================================================
+
+/// Dominio de aprendizaje para Game Dev
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
+pub enum GameLearningDomain {
+    AssetGeneration,
+    CharacterConsistency,
+    CodeTranslation,
+    GameDesign,
+    RenderOptimization,
+}
+
+/// Evento de aprendizaje
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GameLearningEvent {
+    pub domain: GameLearningDomain,
+    pub task_id: String,
+    pub execution_time_ms: u64,
+    pub success: bool,
+    pub quality_score: Option<f64>, // 0-100
+    pub user_feedback: Option<String>,
+    pub learned_at: DateTime<Utc>,
+}
+
+/// Métricas de aprendizaje por dominio
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GameLearningMetrics {
+    pub total_events: u64,
+    pub success_rate: f64,
+    pub avg_execution_time_ms: f64,
+    pub avg_quality_score: f64,
+    pub last_update: DateTime<Utc>,
+}
+
+/// Insight de aprendizaje (patrón descubierto)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GameLearningInsight {
+    pub domain: GameLearningDomain,
+    pub pattern: String,
+    pub confidence: f64, // 0-1
+    pub improvement_potential: f64, // 0-1
+    pub discovered_at: DateTime<Utc>,
+}
+
+// ============================================================================
+// GAME LEARNING ENGINE
+// ============================================================================
+
+/// Game Learning Engine - Motor de aprendizaje para Game Dev
+pub struct GameLearningEngine {
+    learning_history: Arc<RwLock<HashMap<GameLearningDomain, Vec<GameLearningEvent>>>>,
+    metrics: Arc<RwLock<HashMap<GameLearningDomain, GameLearningMetrics>>>,
+    insights: Arc<RwLock<Vec<GameLearningInsight>>>,
+    max_history_size: usize,
+}
+
+impl GameLearningEngine {
+    pub fn new() -> Self {
+        GameLearningEngine {
+            learning_history: Arc::new(RwLock::new(HashMap::new())),
+            metrics: Arc::new(RwLock::new(HashMap::new())),
+            insights: Arc::new(RwLock::new(Vec::new())),
+            max_history_size: 1000,
+        }
+    }
+
+    /// Registrar un evento de aprendizaje
+    pub async fn record_event(&self, event: GameLearningEvent) {
+        let domain = event.domain.clone();
+        let mut history = self.learning_history.write().await;
+        let domain_events = history.entry(domain.clone()).or_insert_with(Vec::new);
+        domain_events.push(event.clone());
+
+        // Mantener historial limitado
+        if domain_events.len() > self.max_history_size {
+            domain_events.remove(0);
+        }
+
+        // Actualizar métricas
+        self.update_metrics(domain.clone()).await;
+
+        // Detectar patrones periódicamente
+        if domain_events.len() % 50 == 0 {
+            self.detect_patterns(domain.clone()).await;
+        }
+
+        debug!(
+            domain = ?domain,
+            success = event.success,
+            "Game learning event recorded"
+        );
+    }
+
+    /// Actualizar métricas para un dominio
+    async fn update_metrics(&self, domain: GameLearningDomain) {
+        let history = self.learning_history.read().await;
+        if let Some(events) = history.get(&domain) {
+            if events.is_empty() {
+                return;
+            }
+
+            let total = events.len() as u64;
+            let successful = events.iter().filter(|e| e.success).count() as f64;
+            let success_rate = successful / total as f64;
+
+            let avg_time: f64 = events.iter().map(|e| e.execution_time_ms as f64).sum::<f64>() / total as f64;
+
+            let quality_scores: Vec<f64> = events.iter()
+                .filter_map(|e| e.quality_score)
+                .collect();
+            let avg_quality = if quality_scores.is_empty() {
+                0.0
+            } else {
+                quality_scores.iter().sum::<f64>() / quality_scores.len() as f64
+            };
+
+            let metrics = GameLearningMetrics {
+                total_events: total,
+                success_rate,
+                avg_execution_time_ms: avg_time,
+                avg_quality_score: avg_quality,
+                last_update: Utc::now(),
+            };
+
+            let mut metrics_store = self.metrics.write().await;
+            metrics_store.insert(domain, metrics);
+        }
+    }
+
+    /// Detectar patrones en los datos de aprendizaje
+    async fn detect_patterns(&self, domain: GameLearningDomain) {
+        let history = self.learning_history.read().await;
+        if let Some(events) = history.get(&domain) {
+            if events.len() < 10 {
+                return;
+            }
+
+            // Detectar mejoras en tiempo de ejecución
+            let recent: Vec<_> = events.iter().rev().take(20).collect();
+            let older: Vec<_> = events.iter().take(20).collect();
+
+            let recent_avg: f64 = recent.iter().map(|e| e.execution_time_ms as f64).sum::<f64>() / recent.len() as f64;
+            let older_avg: f64 = older.iter().map(|e| e.execution_time_ms as f64).sum::<f64>() / older.len() as f64;
+
+            if recent_avg < older_avg * 0.8 {
+                // 20% improvement
+                let insight = GameLearningInsight {
+                    domain: domain.clone(),
+                    pattern: format!("Execution time improved from {:.1}ms to {:.1}ms", older_avg, recent_avg),
+                    confidence: 0.8,
+                    improvement_potential: 0.3,
+                    discovered_at: Utc::now(),
+                };
+
+                let mut insights = self.insights.write().await;
+                insights.push(insight);
+                info!(
+                    domain = ?domain,
+                    improvement = (older_avg - recent_avg) / older_avg,
+                    "Performance improvement detected"
+                );
+            }
+        }
+    }
+
+    /// Obtener métricas para un dominio
+    pub async fn get_metrics(&self, domain: &GameLearningDomain) -> Option<GameLearningMetrics> {
+        let metrics = self.metrics.read().await;
+        metrics.get(domain).cloned()
+    }
+
+    /// Obtener todas las métricas
+    pub async fn get_all_metrics(&self) -> HashMap<GameLearningDomain, GameLearningMetrics> {
+        let metrics = self.metrics.read().await;
+        metrics.clone()
+    }
+
+    /// Obtener insights
+    pub async fn get_insights(&self) -> Vec<GameLearningInsight> {
+        let insights = self.insights.read().await;
+        insights.clone()
+    }
+
+    /// Sugerir optimizaciones basadas en learning
+    pub async fn suggest_optimizations(&self, domain: &GameLearningDomain) -> Vec<String> {
+        let mut suggestions = Vec::new();
+
+        if let Some(metrics) = self.get_metrics(domain).await {
+            if metrics.success_rate < 0.8 {
+                suggestions.push(format!(
+                    "Success rate is {:.1}% - review error patterns in {}",
+                    metrics.success_rate * 100.0,
+                    format!("{:?}", domain).to_lowercase()
+                ));
+            }
+
+            if metrics.avg_execution_time_ms > 5000.0 {
+                suggestions.push(format!(
+                    "Average execution time is {:.1}ms - consider caching or optimization for {}",
+                    metrics.avg_execution_time_ms,
+                    format!("{:?}", domain).to_lowercase()
+                ));
+            }
+
+            if metrics.avg_quality_score < 70.0 {
+                suggestions.push(format!(
+                    "Average quality score is {:.1} - improve generation parameters for {}",
+                    metrics.avg_quality_score,
+                    format!("{:?}", domain).to_lowercase()
+                ));
+            }
+        }
+
+        suggestions
+    }
+}
+
+impl Default for GameLearningEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// ============================================================================
+// BRIDGE INTEGRATION
+// ============================================================================
+
+/// Bridge para conectar con Meta-Orchestrator de rust-sidecar
+pub struct GameLearningBridge {
+    engine: Arc<GameLearningEngine>,
+    sidecar_url: String,
+}
+
+impl GameLearningBridge {
+    pub fn new(engine: Arc<GameLearningEngine>) -> Self {
+        let sidecar_url = std::env::var("RUST_SIDECAR_URL")
+            .unwrap_or_else(|_| "http://127.0.0.1:8080".to_string());
+
+        GameLearningBridge {
+            engine,
+            sidecar_url,
+        }
+    }
+
+    /// Sincronizar métricas con rust-sidecar
+    pub async fn sync_with_sidecar(&self) -> Result<(), Box<dyn std::error::Error>> {
+        let all_metrics = self.engine.get_all_metrics().await;
+
+        // Enviar a rust-sidecar via Cohesion Bridge
+        let client = reqwest::Client::new();
+        let url = format!("{}/api/v1/learning/sync/game-dev", self.sidecar_url);
+
+        let response = client
+            .post(&url)
+            .json(&all_metrics)
+            .send()
+            .await?;
+
+        if response.status().is_success() {
+            info!("Game learning metrics synced with rust-sidecar");
+            Ok(())
+        } else {
+            warn!("Failed to sync game learning metrics: {}", response.status());
+            Err("Sync failed".into())
+        }
+    }
+
+    /// Recibir insights de rust-sidecar
+    pub async fn receive_insights(&self) -> Result<Vec<GameLearningInsight>, Box<dyn std::error::Error>> {
+        let client = reqwest::Client::new();
+        let url = format!("{}/api/v1/learning/insights/game-dev", self.sidecar_url);
+
+        let response = client.get(&url).send().await?;
+
+        if response.status().is_success() {
+            let insights: Vec<GameLearningInsight> = response.json().await?;
+            Ok(insights)
+        } else {
+            Ok(Vec::new())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_record_event() {
+        let engine = GameLearningEngine::new();
+        let event = GameLearningEvent {
+            domain: GameLearningDomain::AssetGeneration,
+            task_id: "test-1".to_string(),
+            execution_time_ms: 100,
+            success: true,
+            quality_score: Some(85.0),
+            user_feedback: None,
+            learned_at: Utc::now(),
+        };
+
+        engine.record_event(event).await;
+
+        let metrics = engine.get_metrics(&GameLearningDomain::AssetGeneration).await;
+        assert!(metrics.is_some());
+        assert_eq!(metrics.unwrap().total_events, 1);
+    }
+
+    #[tokio::test]
+    async fn test_suggest_optimizations() {
+        let engine = GameLearningEngine::new();
+
+        // Registrar eventos con baja tasa de éxito
+        for i in 0..10 {
+            let event = GameLearningEvent {
+                domain: GameLearningDomain::CodeTranslation,
+                task_id: format!("test-{}", i),
+                execution_time_ms: 6000,
+                success: i < 5, // 50% success rate
+                quality_score: Some(60.0),
+                user_feedback: None,
+                learned_at: Utc::now(),
+            };
+            engine.record_event(event).await;
+        }
+
+        let suggestions = engine.suggest_optimizations(&GameLearningDomain::CodeTranslation).await;
+        assert!(!suggestions.is_empty());
+    }
+}

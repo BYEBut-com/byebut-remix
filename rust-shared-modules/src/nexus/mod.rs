@@ -10,6 +10,8 @@ pub mod crdt_state;
 pub mod auto_healing;
 pub mod heartbeat_client;
 pub mod task_executor;
+pub mod feedback_loop;
+pub mod agent_coordinator;
 
 pub use agent_mesh::{AgentMesh, AgentStatus, SubagentNode};
 pub use load_balancer::{MeshLoadBalancer, MeshLoadSummary, TaskRoutingDecision};
@@ -18,8 +20,11 @@ pub use crdt_state::{LWWRegister, PNCounter};
 pub use auto_healing::{HealingEvent, MeshAutoHealing};
 pub use heartbeat_client::{HeartbeatClient, HeartbeatUpdate, HeartbeatResponse};
 pub use task_executor::{TaskExecutor, AssignedTask, TaskResult, TaskStatus, TaskHandler};
+pub use feedback_loop::{FeedbackLoop, ExecutionFeedback, DecisionRecord, AgentPerformanceMetrics, FeedbackLoopStats, LearningLoopConfig};
+pub use agent_coordinator::{AgentCoordinator, QueuedTask, TaskPriority, AgentConflict, ConflictType, ResolutionStrategy, CoordinatorStats};
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NexusMeshReport {
@@ -30,6 +35,8 @@ pub struct NexusMeshReport {
     pub active_nodes: Vec<SubagentNode>,
     pub recent_healing_events: Vec<HealingEvent>,
     pub deadlocks_resolved: Vec<DeadlockResolution>,
+    pub feedback_stats: FeedbackLoopStats,
+    pub coordinator_stats: CoordinatorStats,
 }
 
 pub struct NexusEngine {
@@ -37,6 +44,8 @@ pub struct NexusEngine {
     balancer: MeshLoadBalancer,
     deadlock_resolver: DeadlockResolver,
     auto_healing: MeshAutoHealing,
+    feedback_loop: FeedbackLoop,
+    coordinator: AgentCoordinator,
 }
 
 impl NexusEngine {
@@ -72,6 +81,8 @@ impl NexusEngine {
             balancer: MeshLoadBalancer::new(),
             deadlock_resolver: DeadlockResolver::new(),
             auto_healing: MeshAutoHealing::new(15_000),
+            feedback_loop: FeedbackLoop::new(),
+            coordinator: AgentCoordinator::new(),
         }
     }
 
@@ -95,6 +106,22 @@ impl NexusEngine {
         &self.auto_healing
     }
 
+    pub fn feedback_loop(&self) -> &FeedbackLoop {
+        &self.feedback_loop
+    }
+
+    pub fn feedback_loop_mut(&mut self) -> &mut FeedbackLoop {
+        &mut self.feedback_loop
+    }
+
+    pub fn coordinator(&self) -> &AgentCoordinator {
+        &self.coordinator
+    }
+
+    pub fn coordinator_mut(&mut self) -> &mut AgentCoordinator {
+        &mut self.coordinator
+    }
+
     /// Route a task autonomously across the mesh
     pub fn route_task(&self, task_id: &str, required_capability: &str) -> Option<TaskRoutingDecision> {
         self.balancer.route_task(&self.mesh, task_id, required_capability)
@@ -112,15 +139,58 @@ impl NexusEngine {
         let load_summary = self.balancer.summarize_load(&self.mesh);
         let active_nodes = self.mesh.list_nodes();
 
+        // Limpiar datos antiguos del feedback loop
+        self.feedback_loop.cleanup_old_data(current_time_ms);
+
+        let feedback_stats = self.feedback_loop.get_global_stats();
+        let coordinator_stats = self.coordinator.get_coordinator_stats();
+
         NexusMeshReport {
-            engine_version: "1.0.0-alpha".to_string(),
-            timestamp: "2026-10-26T08:19:00Z".to_string(),
+            engine_version: "1.1.0-alpha".to_string(),
+            timestamp: chrono::Utc::now().to_rfc3339(),
             total_agents: active_nodes.len(),
             load_summary,
             active_nodes,
             recent_healing_events,
             deadlocks_resolved,
+            feedback_stats,
+            coordinator_stats,
         }
+    }
+
+    /// Record execution feedback from an agent
+    pub fn record_feedback(&mut self, feedback: ExecutionFeedback) {
+        self.feedback_loop.record_feedback(feedback);
+    }
+
+    /// Apply learning loop and get routing adjustments
+    pub fn apply_learning(&mut self) -> HashMap<String, f64> {
+        self.feedback_loop.apply_learning()
+    }
+
+    /// Enqueue a task with priority
+    pub fn enqueue_task(&mut self, task: QueuedTask) {
+        self.coordinator.enqueue_task(task);
+    }
+
+    /// Dequeue next high-priority task
+    pub fn dequeue_task(&mut self) -> Option<QueuedTask> {
+        self.coordinator.dequeue_task()
+    }
+
+    /// Request approval for a task
+    pub fn request_approval(&mut self, task: QueuedTask) -> String {
+        self.coordinator.request_approval(task)
+    }
+
+    /// Approve a pending task
+    pub fn approve_task(&mut self, approval_id: &str) -> Result<QueuedTask, String> {
+        self.coordinator.approve_task(approval_id)
+    }
+
+    /// Get pending approvals
+    pub fn get_pending_approvals(&self) -> HashMap<String, QueuedTask> {
+        self.coordinator.get_pending_approvals()
     }
 }
 
@@ -142,5 +212,21 @@ mod tests {
         let report = engine.audit_mesh(1_700_000_000_000);
         assert_eq!(report.total_agents, 8);
         assert_eq!(report.load_summary.is_rebalance_recommended, false);
+
+        // Test feedback loop
+        let feedback = ExecutionFeedback {
+            task_id: "task_1".to_string(),
+            agent_id: "co2agent".to_string(),
+            capability: "co2_audit".to_string(),
+            success: true,
+            execution_time_ms: 100,
+            error_message: None,
+            timestamp_ms: 1_700_000_000_000,
+        };
+        engine.record_feedback(feedback);
+
+        let metrics = engine.feedback_loop().get_agent_metrics("co2agent");
+        assert!(metrics.is_some());
+        assert_eq!(metrics.unwrap().total_tasks, 1);
     }
 }

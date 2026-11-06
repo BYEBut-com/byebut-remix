@@ -15,18 +15,18 @@ path = "src/lib.rs"
 # Shared modules — all 6 innovation engines
 rust-shared-modules = { path = "../rust-shared-modules" }
 
-# Async runtime - from workspace
-tokio.workspace = true
-async-trait.workspace = true
+# Async runtime
+tokio = { workspace = true }
+async-trait = { workspace = true }
 
 # Web framework (actix for consistency with other sidecars)
-actix-web.workspace = true
-actix-cors.workspace = true
-actix-ws.workspace = true
-futures-util.workspace = true
+actix-web = { workspace = true }
+actix-cors = "0.7"
+actix-ws = "0.3"
+futures-util = { workspace = true }
 
-# HTTP client for reverse proxy + service bridge - from workspace
-reqwest.workspace = true
+# HTTP client for reverse proxy + service bridge
+reqwest = { workspace = true }
 hyper = { version = "1.5", features = ["full"] }
 hyper-util = { version = "0.1", features = ["full"] }
 http-body-util = "0.1"
@@ -35,36 +35,36 @@ http-body-util = "0.1"
 notify = "7.0"
 
 # Process monitoring
-sysinfo = "0.30"
+sysinfo = { workspace = true }
 
-# Serialization - from workspace
-serde.workspace = true
-serde_json.workspace = true
-chrono.workspace = true
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
 
 # Logging & Tracing
 log = "0.4"
-tracing.workspace = true
-tracing-subscriber.workspace = true
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
 
-# Error handling - from workspace
-anyhow.workspace = true
-thiserror.workspace = true
+# Error handling
+anyhow = { workspace = true }
+thiserror = { workspace = true }
 
-# UUID generation - from workspace
-uuid.workspace = true
+# UUID generation
+uuid = { workspace = true }
 
 # Environment variables
-dotenv = "0.15"
+dotenvy = { workspace = true }
 
-# Concurrent data structures - from workspace
-dashmap.workspace = true
+# Concurrent data structures
+dashmap = { workspace = true }
 
 # Regex for route parsing
-regex = "1.10"
+regex = { workspace = true }
 
 # Directory walking for route discovery
-walkdir = "2.4"
+walkdir = { workspace = true }
 glob = "0.3"
 
 [dev-dependencies]

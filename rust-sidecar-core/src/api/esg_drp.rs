@@ -149,6 +149,11 @@ pub async fn get_drp_status(orchestrator: web::Data<Arc<DrpOrchestrator>>) -> im
     HttpResponse::Ok().json(orchestrator.status())
 }
 
+pub async fn run_drp_smoke_test(orchestrator: web::Data<Arc<DrpOrchestrator>>) -> impl Responder {
+    let result = orchestrator.get_ref().run_smoke_tests().await;
+    HttpResponse::Ok().json(result)
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/api/v1/esg")
@@ -156,7 +161,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/report/sasb", web::post().to(generate_sasb_report))
             .route("/demo", web::get().to(get_esg_demo)),
     )
-    .route("/api/v1/drp/status", web::get().to(get_drp_status));
+    .route("/api/v1/drp/status", web::get().to(get_drp_status))
+    .route("/api/v1/drp/smoke-test", web::post().to(run_drp_smoke_test));
 }
 
 #[cfg(test)]

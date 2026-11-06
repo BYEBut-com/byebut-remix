@@ -1,0 +1,14 @@
+FROM mistral:7b-instruct-q4_K_M
+
+# Parámetros optimizados para CPU (24GB RAM)
+PARAMETER temperature 0.7
+PARAMETER top_p 0.9
+PARAMETER top_k 40
+PARAMETER num_ctx 4096
+
+# Dataset de entrenamiento con código ByeBut completo
+# 1178 archivos Rust incluyendo predictores, orquestadores, fusion engine, blockchain, etc.
+PARAMETER num_predict 512
+
+# Licencia
+LICENSE ""

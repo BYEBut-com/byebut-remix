@@ -81,7 +81,13 @@ impl DpiPatternDatabaseEngine {
         let mut detected = Vec::new();
         let sanitized = content.replace('-', "");
         for pattern in &self.patterns {
-            let re = regex::Regex::new(&pattern.regex_pattern).unwrap();
+            let re = match regex::Regex::new(&pattern.regex_pattern) {
+                Ok(r) => r,
+                Err(e) => {
+                    tracing::error!("Invalid DPI regex pattern '{}': {}", pattern.name, e);
+                    continue;
+                }
+            };
             let mut matched = re.is_match(content);
             if !matched {
                 matched = re.is_match(&sanitized);

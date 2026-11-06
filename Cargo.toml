@@ -1,14 +1,18 @@
 [workspace]
 members = [
     "rust-shared-modules",
-]
-exclude = [
+    "rust-intelligent-cache",
+    "crates/byebut-chain-node",
+    "ai_predictor",
+    "generated_apps/landing_generator/backend",
     "rust-sidecar-core",
     "rust-media-sidecar",
     "rust-autonomous-sidecar",
     "rust-prediction-sidecar",
     "rust-game-dev-sidecar",
     "rust-dev-core-gateway",
+]
+exclude = [
     "rust-sidecar",
 ]
 
@@ -61,5 +65,23 @@ sha2 = "0.10"
 blake3 = "1.5"
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
 
+# Cryptography
+rand = "0.8"
+
 # Testing
 mockito = "1.2"
+
+# Web framework dependencies for rust-sidecar
+actix-web = "4.4"
+actix-cors = "0.6"
+actix-ws = "0.6"
+futures-util = "0.3"
+
+# Database
+sqlx = { version = "0.8", features = ["postgres", "sqlite", "runtime-tokio"] }
+
+# HTTP client
+reqwest = { version = "0.12", features = ["json"] }
+
+# Environment variables
+dotenvy = "0.15"

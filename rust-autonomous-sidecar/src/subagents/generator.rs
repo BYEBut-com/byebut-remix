@@ -149,6 +149,22 @@ impl FrontendGeneratorAgent {
         })
     }
 
+    /// Analizar componente existente
+    async fn analyze_component(&self, file_path: &str) -> Result<crate::modules::typescript_analyzer::TypeScriptAnalysisResult, String> {
+        self.ts_analyzer
+            .analyze_file(file_path)
+            .await
+            .map_err(|e| format!("Analysis failed: {}", e))
+    }
+
+    /// Detectar deuda visual
+    async fn detect_visual_debt(&self, file_path: &str) -> Result<Vec<crate::modules::typescript_analyzer::VisualDebtItem>, String> {
+        self.ts_analyzer
+            .detect_visual_debt(file_path)
+            .await
+            .map_err(|e| format!("Debt detection failed: {}", e))
+    }
+
     /// Mejorar componente existente basado en análisis
     pub async fn improve_existing_component(
         &self,
@@ -161,32 +177,13 @@ impl FrontendGeneratorAgent {
         );
 
         // 1. Analizar componente existente
-        let analysis = self
-            .ts_analyzer
-            .analyze_file(file_path)
-            .await
-            .map_err(|e| format!("Analysis failed: {}", e))?;
+        let analysis = self.analyze_component(file_path).await?;
 
         // 2. Detectar debt visual
-        let visual_debt = self
-            .ts_analyzer
-            .detect_visual_debt(file_path)
-            .await
-            .map_err(|e| format!("Debt detection failed: {}", e))?;
+        let visual_debt = self.detect_visual_debt(file_path).await?;
 
         // 3. Generar mejoras basadas en tipo
-        let improvements = match improvement_type {
-            ImprovementType::Accessibility => self.generate_accessibility_improvements(&analysis),
-            ImprovementType::Performance => self.generate_performance_improvements(&analysis),
-            ImprovementType::Design => self.generate_design_improvements(&analysis),
-            ImprovementType::All => {
-                let mut all = Vec::new();
-                all.extend(self.generate_accessibility_improvements(&analysis));
-                all.extend(self.generate_performance_improvements(&analysis));
-                all.extend(self.generate_design_improvements(&analysis));
-                all
-            }
-        };
+        let improvements = self.generate_improvements_by_type(&analysis, improvement_type);
 
         Ok(ComponentImprovementResult {
             file_path: file_path.to_string(),
@@ -196,6 +193,32 @@ impl FrontendGeneratorAgent {
             improvement_type,
             processed_at: chrono::Utc::now(),
         })
+    }
+
+    /// Generar mejoras basadas en tipo de mejora
+    fn generate_improvements_by_type(
+        &self,
+        analysis: &crate::modules::typescript_analyzer::TypeScriptAnalysisResult,
+        improvement_type: ImprovementType,
+    ) -> Vec<String> {
+        match improvement_type {
+            ImprovementType::Accessibility => self.generate_accessibility_improvements(analysis),
+            ImprovementType::Performance => self.generate_performance_improvements(analysis),
+            ImprovementType::Design => self.generate_design_improvements(analysis),
+            ImprovementType::All => self.generate_all_improvements(analysis),
+        }
+    }
+
+    /// Generar todas las mejoras (accesibilidad + performance + diseño)
+    fn generate_all_improvements(
+        &self,
+        analysis: &crate::modules::typescript_analyzer::TypeScriptAnalysisResult,
+    ) -> Vec<String> {
+        let mut all = Vec::new();
+        all.extend(self.generate_accessibility_improvements(analysis));
+        all.extend(self.generate_performance_improvements(analysis));
+        all.extend(self.generate_design_improvements(analysis));
+        all
     }
 
     /// Generar mejoras de accesibilidad

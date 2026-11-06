@@ -34,6 +34,7 @@ use rust_sidecar_core::modules::xp_calculator::XpCalculator;
 use rust_sidecar_core::services::{ServiceBridge, ServiceHealth};
 use rust_sidecar_core::telemetry::{init_telemetry, start_memory_sampler};
 use rust_sidecar_core::compliance::{init_compliance, start_compliance_monitor};
+use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.1: Meta-Orchestrator integration
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use std::env;
@@ -371,7 +372,19 @@ async fn main() -> std::io::Result<()> {
     let security_sentry = Arc::new(SecuritySentry::new());
     let xp_calculator = Arc::new(XpCalculator::new());
 
-    tracing::info!("[Core Modules] Inicializados - 5 Superpoderes + DRP + ESG + Nuclear IAEA");
+    // Wave 4 Task 6.1: Initialize Meta-Orchestrator (unified orchestration hub)
+    let meta_orchestrator = match MetaOrchestrator::with_all_plugins().await {
+        Ok(orchestrator) => {
+            tracing::info!("[Meta-Orchestrator] Initialized with 5 plugins: UserFlow, AI, BiologicalRecovery, Blockchain, DRP");
+            Arc::new(orchestrator)
+        }
+        Err(e) => {
+            tracing::error!("[Meta-Orchestrator] Initialization failed: {}. Continuing without unified orchestration.", e);
+            Arc::new(MetaOrchestrator::new()) // Fallback to empty
+        }
+    };
+
+    tracing::info!("[Core Modules] Inicializados - 5 Superpoderes + DRP + ESG + Nuclear IAEA + Meta-Orchestrator");
 
     // ─── Initialize SPARK Telemetry ───────────────────────────────────────────
     let telemetry = init_telemetry();
@@ -399,9 +412,11 @@ async fn main() -> std::io::Result<()> {
 
     // Clone CORS origins for use in server closure
     let cors_allowed_origins_clone = Arc::new(cors_allowed_origins);
+    let meta_orchestrator_clone = meta_orchestrator.clone(); // Wave 4 Task 6.1
 
     HttpServer::new(move || {
         let cors_origins = cors_allowed_origins_clone.clone();
+        let meta_orchestrator_data = meta_orchestrator_clone.clone(); // Wave 4 Task 6.1
         // Configure CORS
         let cors = Cors::default()
             .allowed_origin_fn(move |origin, _req_head| {
@@ -448,6 +463,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(policy_validator.clone()))
             .app_data(web::Data::new(security_sentry.clone()))
             .app_data(web::Data::new(xp_calculator.clone()))
+            .app_data(web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.1: Meta-Orchestrator registration
             .route("/live", web::get().to(liveness_check))
             .route("/ready", web::get().to(health_check))
             .route("/health", web::get().to(health_check))

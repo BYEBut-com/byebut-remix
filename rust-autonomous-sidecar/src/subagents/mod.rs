@@ -4,13 +4,24 @@
 //! from rust-sidecar monolith. Will be integrated in Phase 2.
 
 pub mod autodiscovery;
+pub mod auto_repair_agent;
+pub mod debt_tracker;
 pub mod investigation;
+pub mod nexus_agent;
+pub mod planning_agent;
+pub mod prediction_validation_agent;
+pub mod predictions;
 pub mod security_agent;
 pub mod testing;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::Arc;
+
+use crate::cache::RedisCache;
+use crate::cache::keys;
+use crate::carbon::CarbonEngine;
 
 /// Task for subagent execution
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -70,16 +81,12 @@ impl AgentRegistry {
     pub fn new() -> Self {
         let mut agents = HashMap::new();
         agents.insert(
-            "CodeGenerationAgent".to_string(),
-            vec!["code".to_string(), "build".to_string(), "implement".to_string()],
+            "AutoDiscoveryAgent".to_string(),
+            vec!["discover".to_string(), "discovery".to_string(), "scan".to_string()],
         );
         agents.insert(
             "SecurityAgent".to_string(),
             vec!["security".to_string(), "vulnerability".to_string(), "audit".to_string()],
-        );
-        agents.insert(
-            "PredictionsAgent".to_string(),
-            vec!["predict".to_string(), "forecast".to_string(), "analysis".to_string()],
         );
         agents.insert(
             "TestExecutionAgent".to_string(),
@@ -89,9 +96,35 @@ impl AgentRegistry {
             "DocumentationAgent".to_string(),
             vec!["document".to_string(), "docs".to_string(), "writeup".to_string()],
         );
+        // Fase 1: Agentes críticos
         agents.insert(
-            "WorkflowAgent".to_string(),
-            vec!["workflow".to_string(), "orchestrate".to_string(), "general".to_string()],
+            "InsightsAgent".to_string(),
+            vec!["insight".to_string(), "architecture".to_string(), "pattern".to_string(), "design".to_string()],
+        );
+        agents.insert(
+            "TechnologyAgent".to_string(),
+            vec!["technology".to_string(), "stack".to_string(), "tech".to_string(), "dependency".to_string()],
+        );
+        agents.insert(
+            "NexusAgent".to_string(),
+            vec!["route".to_string(), "routing".to_string(), "mesh".to_string(), "load_balance".to_string(), "microservice".to_string()],
+        );
+        // DIANA - Debt Tracking (CodeQualityAgent deshabilitado por dependencias faltantes)
+        agents.insert(
+            "DebtTrackerAgent".to_string(),
+            vec!["debt".to_string(), "technical_debt".to_string(), "debt_tracking".to_string(), "debt_scan".to_string()],
+        );
+        agents.insert(
+            "AutoRepairAgent".to_string(),
+            vec!["repair".to_string(), "fix".to_string(), "auto".to_string(), "correction".to_string()],
+        );
+        agents.insert(
+            "PlanningAgent".to_string(),
+            vec!["plan".to_string(), "planning".to_string(), "strategy".to_string(), "roadmap".to_string()],
+        );
+        agents.insert(
+            "PredictionValidationAgent".to_string(),
+            vec!["validate_predictors".to_string(), "prediction_validation".to_string(), "no_speculation".to_string()],
         );
         Self { agents }
     }
@@ -109,9 +142,24 @@ impl AgentRegistry {
             return "WorkflowAgent".to_string();
         }
 
-        if normalized.contains("predict") || normalized.contains("forecast") || normalized.contains("analysis") {
-            return "PredictionsAgent".to_string();
+        // Fase 1: Prioridad alta para agentes críticos
+        if normalized.contains("route") || normalized.contains("routing") || normalized.contains("mesh") || normalized.contains("load_balance") || normalized.contains("microservice") {
+            return "NexusAgent".to_string();
         }
+        if normalized.contains("insight") || normalized.contains("architecture") || normalized.contains("pattern") || normalized.contains("design") {
+            return "InsightsAgent".to_string();
+        }
+        if normalized.contains("technology") || normalized.contains("stack") || normalized.contains("tech") || normalized.contains("dependency") {
+            return "TechnologyAgent".to_string();
+        }
+        // DIANA - Debt Tracking
+        if normalized.contains("debt") || normalized.contains("technical_debt") || normalized.contains("debt_tracking") || normalized.contains("debt_scan") {
+            return "DebtTrackerAgent".to_string();
+        }
+        if normalized.contains("validate_predictors") || normalized.contains("prediction_validation") || normalized.contains("no_speculation") {
+            return "PredictionValidationAgent".to_string();
+        }
+
         if normalized.contains("security") || normalized.contains("vulnerability") || normalized.contains("audit") {
             return "SecurityAgent".to_string();
         }
@@ -121,8 +169,8 @@ impl AgentRegistry {
         if normalized.contains("document") || normalized.contains("readme") || normalized.contains("docs") {
             return "DocumentationAgent".to_string();
         }
-        if normalized.contains("code") || normalized.contains("implement") || normalized.contains("build") {
-            return "CodeGenerationAgent".to_string();
+        if normalized.contains("discover") || normalized.contains("discovery") || normalized.contains("scan") {
+            return "AutoDiscoveryAgent".to_string();
         }
 
         self.agents
@@ -142,14 +190,26 @@ impl AgentRegistry {
 /// - Consulta predictor antes de cada ejecución (<500ms)
 /// - Si predictor indica riesgo crítico: bloquea y reporta
 /// - Ejecución secuencial en pipeline (Ford assembly line pattern)
+/// - Caché Redis para resultados (Fase 2: Scalability)
+/// - PredictionBridge integration for routing optimization
 pub struct SubagentOrchestrator {
     registry: AgentRegistry,
     agents: HashMap<String, Box<dyn Subagent>>,
     predictor: Option<crate::services::PredictorService>,
+    prediction_bridge: Option<Arc<crate::learning::PredictionBridge>>,
+    cache: Option<Arc<RedisCache>>,
+    carbon_engine: Arc<CarbonEngine>,
 }
+
+// Carbon engine global para tracking persistente
+pub static GLOBAL_CARBON_ENGINE: std::sync::OnceLock<Arc<CarbonEngine>> = std::sync::OnceLock::new();
 
 impl SubagentOrchestrator {
     pub fn new() -> Self {
+        Self::with_prediction_bridge(None)
+    }
+
+    pub fn with_prediction_bridge(bridge: Option<Arc<crate::learning::PredictionBridge>>) -> Self {
         let mut agents: HashMap<String, Box<dyn Subagent>> = HashMap::new();
 
         // Registrar agentes disponibles (MVP - expandir a 41 gradualmente)
@@ -158,12 +218,34 @@ impl SubagentOrchestrator {
         agents.insert("TestExecutionAgent".to_string(), Box::new(testing::UnitTestAgent));
         // DocumentWriterAgent requiere fixes complejos, usar DocumentationAgent de investigation por ahora
         agents.insert("DocumentationAgent".to_string(), Box::new(investigation::DocumentationAgent));
+        // Fase 1: Agentes críticos
+        agents.insert("InsightsAgent".to_string(), Box::new(predictions::InsightsAgent));
+        agents.insert("TechnologyAgent".to_string(), Box::new(predictions::TechnologyAgent));
+        agents.insert("NexusAgent".to_string(), Box::new(nexus_agent::NexusAgent::new()));
+        // DIANA - DebtTrackerAgent (CodeQualityAgent deshabilitado por dependencias faltantes)
+        agents.insert("DebtTrackerAgent".to_string(), Box::new(debt_tracker::DebtTrackerAgent::new()));
+        // Fase 2: Agentes adicionales (solo los que no requieren dependencias complejas)
+        agents.insert("AutoRepairAgent".to_string(), Box::new(auto_repair_agent::AutoRepairAgent::new()));
+        agents.insert("PlanningAgent".to_string(), Box::new(planning_agent::PlanningAgent::new()));
+        // Prediction Validation Agent - NO ESPECULACIÓN policy
+        agents.insert("PredictionValidationAgent".to_string(), Box::new(prediction_validation_agent::PredictionValidationAgent::new()));
 
         Self {
             registry: AgentRegistry::new(),
             agents,
             predictor: Some(crate::services::PredictorService::default()),
+            prediction_bridge: bridge,
+            cache: None,
+            carbon_engine: GLOBAL_CARBON_ENGINE.get_or_init(|| Arc::new(CarbonEngine::new())).clone(),
         }
+    }
+
+    /// Crear orchestrator con caché Redis habilitado (Fase 2: Scalability)
+    pub async fn with_cache() -> Result<Self, anyhow::Error> {
+        let mut orchestrator = Self::new();
+        let cache = RedisCache::new().await?;
+        orchestrator.cache = Some(Arc::new(cache));
+        Ok(orchestrator)
     }
 
     pub fn new_without_predictor() -> Self {
@@ -173,38 +255,110 @@ impl SubagentOrchestrator {
     }
 
     pub fn list_agents(&self) -> Vec<String> {
-        self.registry.list_agents()
+        let mut names: Vec<String> = self.agents.keys().cloned().collect();
+        names.sort();
+        names
     }
 
     pub fn resolve_agent(&self, task: &Task) -> String {
         self.registry.resolve_agent(task)
     }
 
-    /// Ejecuta una tarea con predicción integrada
+    /// Ejecuta una tarea con predicción integrada y caché Redis
     ///
-    /// # Pipeline (Ford Assembly Line Pattern)
-    /// 1. Consultar predictor (si disponible) - <500ms
-    /// 2. Si riesgo crítico: bloquear y reportar
-    /// 3. Ejecutar agente seleccionado
-    /// 4. Retornar resultado con metadata de predicción
+    /// # Pipeline (Ford Assembly Line Pattern + Redis Cache + PredictionBridge)
+    /// 1. Verificar caché Redis (si habilitado) - <10ms
+    /// 2. Consultar predictor (si disponible) - <500ms
+    /// 3. Consultar PredictionBridge para routing optimizado - <100ms
+    /// 4. Si riesgo crítico: bloquear y reportar
+    /// 5. Ejecutar agente seleccionado
+    /// 6. Guardar resultado en caché Redis (si habilitado)
+    /// 7. Enviar feedback a PredictionBridge - <50ms
+    /// 8. Retornar resultado con metadata de predicción
+    ///
+    /// # Fase 3: Performance Optimization
+    /// - Instrumentación con tracing para profiling
+    /// - Métricas de tiempo por etapa del pipeline
     pub async fn execute(&self, task: &Task) -> SubagentResult {
-        let start = std::time::Instant::now();
-        let agent_name = self.resolve_agent(task);
+        self.execute_for_agent(task, None).await
+    }
 
-        // 1. Consultar predictor (Máxima Excelencia: en TODO momento)
+    pub async fn execute_for_agent(
+        &self,
+        task: &Task,
+        requested_agent: Option<&str>,
+    ) -> SubagentResult {
+        let span = tracing::span!(tracing::Level::INFO, "agent_execution", task_id = %task.task_id);
+        let _enter = span.enter();
+
+        let start = std::time::Instant::now();
+        let agent_name = match requested_agent {
+            Some(name) if self.agents.contains_key(name) => name.to_string(),
+            Some(name) => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    name.to_string(),
+                    format!("Agent '{name}' is not registered in orchestrator"),
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+            None => self.resolve_agent(task),
+        };
+        if !self.agents.contains_key(&agent_name) {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                agent_name.clone(),
+                format!("Agent '{agent_name}' is not registered in orchestrator"),
+                start.elapsed().as_millis() as u64,
+            );
+        }
+        tracing::info!(task_type = %task.task_type, agent_name = %agent_name, "Executing task");
+
+        // 1. Verificar caché Redis (Fase 2: Scalability)
+        let cache_check_start = std::time::Instant::now();
+        if let Some(cache) = &self.cache {
+            let cache_key = format!("{}{}:{}", keys::AGENT_RESULT, task.task_id, agent_name);
+            if let Ok(cached_result) = cache.get::<SubagentResult>(&cache_key).await {
+                if let Some(result) = cached_result {
+                    let cache_latency = cache_check_start.elapsed().as_millis();
+                    tracing::info!("Cache hit for task {} ({}ms)", task.task_id, cache_latency);
+                    return result;
+                }
+            }
+        }
+
+        // 2. Consultar PredictionBridge para routing optimizado
+        let prediction_latency = if let Some(bridge) = &self.prediction_bridge {
+            let pred_start = std::time::Instant::now();
+            if let Ok(prediction) = bridge.predict_agent_performance(&agent_name, &task.task_type).await {
+                tracing::info!("PredictionBridge predicts agent {} performance: {:.2} for task type: {}", agent_name, prediction, task.task_type);
+                Some(pred_start.elapsed().as_millis())
+            } else {
+                tracing::warn!("PredictionBridge prediction failed, using default routing");
+                None
+            }
+        } else {
+            None
+        };
+
+        tracing::info!(task_type = %task.task_type, agent_name = %agent_name, prediction_latency_ms = ?prediction_latency, "Executing task");
+
+        // 3. Consultar predictor (Máxima Excelencia: en TODO momento)
+        let predictor_start = std::time::Instant::now();
         let prediction_metadata = if let Some(predictor) = &self.predictor {
             match self.predict_before_execution(predictor, task, &agent_name).await {
                 Ok(meta) => Some(meta),
                 Err(e) => {
-                    tracing::warn!("Predictor unavailable, proceeding without prediction: {}", e);
+                    tracing::warn!(error = %e, "Predictor unavailable, proceeding without prediction");
                     None
                 }
             }
         } else {
             None
         };
+        tracing::debug!(predictor_latency_ms = predictor_start.elapsed().as_millis(), "Prediction check completed");
 
-        // 2. Verificar riesgo crítico
+        // 4. Verificar riesgo crítico
         if let Some(predictor) = &self.predictor {
             if let Some(meta) = &prediction_metadata {
                 if predictor.is_critical_risk(meta) {
@@ -221,7 +375,8 @@ impl SubagentOrchestrator {
             }
         }
 
-        // 3. Ejecutar agente
+        // 4. Ejecutar agente
+        let agent_start = std::time::Instant::now();
         let result = if let Some(agent) = self.agents.get(&agent_name) {
             agent.execute(task).await
         } else {
@@ -232,10 +387,33 @@ impl SubagentOrchestrator {
                 start.elapsed().as_millis() as u64,
             )
         };
+        let agent_latency = agent_start.elapsed().as_millis();
+        tracing::info!(agent_latency_ms = agent_latency, success = result.success, "Agent execution completed");
 
-        // 4. Enriquecer resultado con metadata de predicción
+        // Fase 4: Carbon Footprint - Registrar métricas de carbon
+        self.carbon_engine.record_execution(&agent_name, agent_latency as u64);
+
+        // 5. Guardar resultado en caché Redis (Fase 2: Scalability)
+        if let Some(cache) = &self.cache {
+            if result.success {
+                let cache_write_start = std::time::Instant::now();
+                let cache_key = format!("{}{}:{}", keys::AGENT_RESULT, task.task_id, agent_name);
+                let _ = cache.set_with_ttl(&cache_key, &result, 300).await; // 5 minutos TTL
+                tracing::debug!(cache_write_latency_ms = cache_write_start.elapsed().as_millis(), "Cached result for task");
+            }
+        }
+
+        // 6. Enviar feedback a PredictionBridge
+        if let Some(_bridge) = &self.prediction_bridge {
+            let feedback_start = std::time::Instant::now();
+            // Usar AutonomousLearningEngine para registrar el evento
+            // Esto se hace a través del learning engine, no directamente del bridge
+            tracing::debug!(feedback_latency_ms = feedback_start.elapsed().as_millis(), "Feedback would be sent to PredictionBridge via learning engine");
+        }
+
+        // 7. Enriquecer resultado con metadata de predicción
         let mut enriched_result = result;
-        if let Some(mut result_value) = enriched_result.result.as_object_mut() {
+        if let Some(result_value) = enriched_result.result.as_object_mut() {
             if let Some(meta) = prediction_metadata {
                 result_value.insert(
                     "prediction_metadata".to_string(),
@@ -248,6 +426,9 @@ impl SubagentOrchestrator {
                 );
             }
         }
+
+        let total_latency = start.elapsed().as_millis();
+        tracing::info!(total_latency_ms = total_latency, "Task execution completed");
 
         enriched_result
     }
@@ -340,7 +521,6 @@ pub trait Subagent: Send + Sync {
 // pub mod generator;
 // pub mod investigation; // Depends on web_search_client - needs migration
 // pub mod migration_validator_agent;
-pub mod predictions; // Re-enabled with rust-shared-modules
 // pub mod review;
 // pub mod security_agent;
 // pub mod test_execution_agent;

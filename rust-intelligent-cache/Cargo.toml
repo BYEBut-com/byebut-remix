@@ -1,0 +1,23 @@
+[package]
+name = "bicc-cli"
+version = "0.1.0"
+edition = "2021"
+description = "BICC (ByeBut Intelligent Compression Cache) Standalone CLI for CI/CD pipelines"
+authors = ["ByeBut Architecture Team"]
+
+[[bin]]
+name = "bicc"
+path = "src/main.rs"
+
+[dependencies]
+rust-shared-modules = { path = "../rust-shared-modules" }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+blake3 = { workspace = true }
+walkdir = { workspace = true }
+tempfile = { workspace = true }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+futures = { workspace = true }

@@ -69,7 +69,10 @@ impl ReportPeriod {
     pub fn current_year() -> Self {
         let now = Utc::now();
         let start = DateTime::parse_from_rfc3339(&format!("{}-01-01T00:00:00Z", now.year()))
-            .unwrap()
+            .unwrap_or_else(|_| {
+                tracing::warn!("Failed to parse year-start date, using now");
+                now.fixed_offset()
+            })
             .with_timezone(&Utc);
         Self {
             start,

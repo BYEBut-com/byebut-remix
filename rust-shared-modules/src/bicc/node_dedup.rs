@@ -438,19 +438,22 @@ pub struct DeduplicationSavings {
     pub savings_percentage: f64,
 }
 
-fn is_executable(_metadata: &fs::Metadata) -> bool {
+#[cfg_attr(not(unix), allow(unused_variables))]
+fn is_executable(metadata: &fs::Metadata) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         metadata.permissions().mode() & 0o111 != 0
     }
-    #[cfg(windows)]
+    #[cfg(not(unix))]
     {
+        let _ = metadata;
         false
     }
 }
 
-fn set_executable(_path: &Path) -> Result<()> {
+#[cfg_attr(not(unix), allow(unused_variables))]
+fn set_executable(path: &Path) -> Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -460,10 +463,11 @@ fn set_executable(_path: &Path) -> Result<()> {
         perms.set_mode(perms.mode() | 0o111);
         fs::set_permissions(path, perms)
             .context("Failed to set executable permissions")?;
+        Ok(())
     }
-    #[cfg(windows)]
+    #[cfg(not(unix))]
     {
-        // No-op on Windows
+        let _ = path;
         Ok(())
     }
 }

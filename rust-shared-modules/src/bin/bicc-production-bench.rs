@@ -162,8 +162,12 @@ fn benchmark_node_dedup(args: &BenchmarkArgs) -> Result<()> {
     let engine = NodeDedupEngine::new(cache_dir.path())?;
 
     let node_modules_path = args.path.as_ref().and_then(|p| {
-        if p.exists() {
+        // If path points to node_modules directly, use it
+        // Otherwise, assume it's a project directory and look for node_modules
+        if p.ends_with("node_modules") && p.exists() {
             Some(p.clone())
+        } else if p.exists() {
+            Some(p.join("node_modules"))
         } else {
             None
         }

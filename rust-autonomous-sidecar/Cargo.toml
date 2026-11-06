@@ -14,42 +14,46 @@ path = "src/lib.rs"
 
 [dependencies]
 # Async runtime
-tokio = { version = "1.40", features = ["full"] }
-async-trait = "0.1"
+tokio = { workspace = true }
+async-trait = { workspace = true }
+num_cpus = "1.16"
 
 # Web framework
-actix-web = "4.9"
-actix-cors = "0.6"
-futures-util = "0.3"
+actix-web = { workspace = true }
+actix-cors = { workspace = true }
+futures-util = { workspace = true }
 
 # Serialization
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-chrono = { version = "0.4", features = ["serde"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
 toml = "0.8"
 
 # Logging & Tracing
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
 
 # Error handling
-anyhow = "1.0"
-thiserror = "1.0"
+anyhow = { workspace = true }
+thiserror = { workspace = true }
 
 # UUID generation
-uuid = { version = "1.6", features = ["v4", "serde"] }
+uuid = { workspace = true }
 
 # Regex for pattern matching
-regex = "1.10"
+regex = { workspace = true }
 
 # File system traversal
-walkdir = "2"
+walkdir = { workspace = true }
 
 # Environment variables
-dotenv = "0.15"
+dotenvy = { workspace = true }
 
 # HTTP client for service bridge
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# Redis caching
+redis = { version = "0.25", features = ["tokio-comp", "connection-manager"] }
 
 # Rust Shared Modules - Common functionality for 42 subagents
 rust-shared-modules = { path = "../rust-shared-modules" }

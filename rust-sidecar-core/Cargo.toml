@@ -8,74 +8,72 @@ license = "MIT"
 repository = "https://github.com/byebut-latam/rust-sidecar"
 default-run = "rust-sidecar-core"
 
-[workspace]
-
 [lib]
 name = "rust_sidecar_core"
 path = "src/lib.rs"
 
 [dependencies]
 # Async runtime
-tokio = { version = "1.40", features = ["full"] }
-async-trait = "0.1"
+tokio = { workspace = true }
+async-trait = { workspace = true }
 
 # Web framework
 actix = "0.13"
-actix-web = "4.9"
-actix-cors = "0.6"
+actix-web = { workspace = true }
+actix-cors = { workspace = true }
 actix-web-actors = "4.3"
 actix-ws = "0.3"
-futures-util = "0.3"
+futures-util = { workspace = true }
 actix-governor = "0.6"
 
 # Database (Postgres)
 sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono"] }
 
 # Logging & Tracing
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
 tracing-appender = "0.2"
 
 # Error handling
-anyhow = "1.0"
-thiserror = "1.0"
+anyhow = { workspace = true }
+thiserror = { workspace = true }
 
 # UUID generation
-uuid = { version = "1.6", features = ["v4", "serde"] }
-walkdir = "2.4"
+uuid = { workspace = true }
+walkdir = { workspace = true }
 
 # Random number generation
-rand = "0.9"
+rand = { workspace = true }
 
 # Regex for pattern matching
-regex = "1.10"
+regex = { workspace = true }
 
 # Environment variables
-dotenv = "0.15"
+dotenvy = { workspace = true }
 
 # Validation
 validator = { version = "0.16", features = ["derive"] }
 
 # Concurrent data structures
-dashmap = "5.5"
+dashmap = { workspace = true }
 
 # Cryptography (for E2E encryption)
 ring = "0.17"
 base64 = "0.21"
 hex = "0.4"
 hmac = "0.12"
-sha2 = "0.10"
+sha2 = { workspace = true }
 ed25519-dalek = { version = "2.1", features = ["rand_core"] }
 aes-gcm = "0.10"
 rand_core = "0.6"
 
 # HTTP client for service bridge
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { workspace = true }
 
 # Serialization
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-chrono = { version = "0.4", features = ["serde"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
 chrono-tz = "0.8"
 
 # JWT validation
@@ -83,13 +81,13 @@ jsonwebtoken = "9"
 zeroize = { version = "1.7", features = ["derive"] }
 
 # LRU cache for bounded memory in CO2 tracker
-lru = "0.12"
+lru = { workspace = true }
 
 # Hash functions
 md5 = "0.7"
 
 # System info
-sysinfo = "0.30"
+sysinfo = { workspace = true }
 hostname = "0.4"
 dirs = "5.0"
 
@@ -101,6 +99,14 @@ rust-shared-modules = { path = "../rust-shared-modules" }
 
 # SWARM_HARNESS for agent gatekeeping
 swarm-harness = { path = "crates/swarm-harness" }
+
+# Certificate generation
+rcgen = "0.12"
+rustls-pemfile = "2.1"
+# Temporarily disabled pqcrypto due to Windows assembly compilation error
+# pqcrypto-kyber = "0.5"
+# pqcrypto-dilithium = "0.5"
+tokio-rustls = "0.24"
 
 [dev-dependencies]
 # Testing

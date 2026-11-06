@@ -247,10 +247,77 @@ pub async fn generate_report(
     }
 }
 
+#[derive(Deserialize)]
+pub struct TrackCo2Request {
+    pub screen_time_hours: Option<f64>,
+    pub screen_time_reduced_minutes: Option<f64>,
+    pub device_type: Option<String>,
+    pub energy_efficiency: Option<f64>,
+    pub carbon_intensity: Option<f64>,
+    pub organization_id: Option<String>,
+}
+
+pub async fn track_co2(
+    tracker: web::Data<Arc<Co2Tracker>>,
+    request: web::Json<TrackCo2Request>,
+) -> impl Responder {
+    let hours = if let Some(h) = request.screen_time_hours {
+        h
+    } else if let Some(m) = request.screen_time_reduced_minutes {
+        m / 60.0
+    } else {
+        1.0
+    };
+
+    let dev_str = request.device_type.as_deref().unwrap_or("smartphone");
+    let dev_type = match dev_str {
+        "smartphone" => DeviceType::Smartphone,
+        "tablet" => DeviceType::Tablet,
+        "laptop" => DeviceType::Laptop,
+        "desktop" => DeviceType::Desktop,
+        "smart_tv" | "tv" => DeviceType::SmartTv,
+        "server" => DeviceType::Server,
+        _ => DeviceType::Smartphone,
+    };
+
+    let efficiency = request
+        .energy_efficiency
+        .unwrap_or_else(|| dev_type.average_power_kwh_per_hour());
+    let intensity = request
+        .carbon_intensity
+        .unwrap_or_else(|| RegionalGridIntensity::GlobalAverage.factor());
+
+    let params = Co2CalculationParams {
+        screen_time_hours: hours,
+        device_type: dev_type,
+        energy_efficiency: efficiency,
+        carbon_intensity: intensity,
+    };
+
+    match tracker.calculate_savings(&params) {
+        Ok(savings) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "tracked",
+            "avoided_kg": savings.avoided_kg,
+            "avoided_tons": savings.avoided_tons,
+            "hours": hours,
+            "device_type": dev_str,
+            "timestamp": Utc::now().to_rfc3339()
+        })),
+        Err(error) => {
+            tracing::error!("CO2 tracking calculation failed: {error}");
+            HttpResponse::BadRequest().json(serde_json::json!({
+                "error": "CALCULATION_FAILED",
+                "details": error.to_string()
+            }))
+        }
+    }
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/api/v1/co2")
             .route("/calculate-savings", web::post().to(calculate_savings))
+            .route("/track", web::post().to(track_co2))
             .route("/validate-credit", web::post().to(validate_credit))
             .route("/batch-process", web::post().to(batch_process))
             .route(

@@ -16,6 +16,18 @@
 //! - Nuclear IAEA Integration (7 modules)
 //! - Service Bridge (inter-service communication)
 //! - SWARM_HARNESS (agent gatekeeping and traceability)
+//!
+//! ## Wave 4 Task 6.1: Meta-Orchestrator Integration
+//!
+//! The Meta-Orchestrator from `rust-shared-modules` provides unified orchestration:
+//! - **UserFlowOrchestrator**: Onboarding and user state management
+//! - **ExtraordinaryOrchestrator**: Autonomous execution without human intervention
+//! - **AIOrchestrator**: Unified AI intelligence motor
+//! - **NuclearOrchestrator**: IAEA coordination and compliance
+//! - **BiologicalRecoveryOrchestrator**: Auto-recovery and self-healing
+//!
+//! The orchestrator is initialized in `main.rs` with `MetaOrchestrator::with_all_plugins().await`
+//! and registered as App data for all HTTP handlers to access orchestration capabilities.
 
 pub mod api;
 pub mod compliance;

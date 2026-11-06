@@ -211,11 +211,12 @@ impl AuthEngine {
             }
 
             // Validate MFA code if provided
-            if user.mfa_enabled
-                && request.mfa_code.is_some()
-                && !self.validate_mfa(&request.mfa_code.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"))
-            {
-                return Err(AuthError::InvalidCredentials);
+            if user.mfa_enabled {
+                if let Some(ref mfa_code) = request.mfa_code {
+                    if !self.validate_mfa(mfa_code) {
+                        return Err(AuthError::InvalidCredentials);
+                    }
+                }
             }
 
             // Generate tokens

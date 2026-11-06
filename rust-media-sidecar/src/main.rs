@@ -3,6 +3,8 @@ use actix_web::{web, App, HttpResponse, HttpServer, Responder};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::env;
+use std::sync::Arc;
+use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.2: Meta-Orchestrator integration
 
 pub mod modules;
 use modules::adaptive_video::{
@@ -19,6 +21,7 @@ use modules::fusion::{
     cag_engine::CAGEngine,
     bsre_integration::{DPGBSREPipeline, BiologicalMetrics, PredictionParams},
 };
+use modules::media_learning_engine::{MediaLearningEngine, MediaLearningBridge};
 
 const DEFAULT_HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 8083;
@@ -239,6 +242,36 @@ async fn liveness_check() -> HttpResponse {
         version: env!("CARGO_PKG_VERSION").to_string(),
         timestamp: Utc::now(),
     })
+}
+
+async fn get_media_learning_metrics(engine: web::Data<Arc<MediaLearningEngine>>) -> HttpResponse {
+    let metrics = engine.get_all_metrics().await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "metrics": metrics,
+        "timestamp": Utc::now().to_rfc3339()
+    }))
+}
+
+async fn get_media_learning_insights(engine: web::Data<Arc<MediaLearningEngine>>) -> HttpResponse {
+    let suggestions = engine.suggest_efficiency_optimizations(&modules::media_learning_engine::MediaLearningDomain::ImageGeneration).await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "suggestions": suggestions,
+        "timestamp": Utc::now().to_rfc3339()
+    }))
+}
+
+async fn sync_media_learning(engine: web::Data<Arc<MediaLearningEngine>>) -> HttpResponse {
+    let bridge = MediaLearningBridge::new(engine.get_ref().clone());
+    match bridge.sync_with_sidecar().await {
+        Ok(_) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "synced",
+            "timestamp": Utc::now().to_rfc3339()
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string(),
+            "timestamp": Utc::now().to_rfc3339()
+        }))
+    }
 }
 
 async fn generate_image(req: web::Json<ImageGenerationRequest>) -> HttpResponse {
@@ -774,13 +807,36 @@ async fn main() -> std::io::Result<()> {
 
     tracing::info!("Starting Rust Media Sidecar on {bind_address}");
 
+    // Initialize Media Learning Engine
+    let media_learning_engine = Arc::new(MediaLearningEngine::new());
+    let _learning_bridge = Arc::new(MediaLearningBridge::new(media_learning_engine.clone()));
+
+    tracing::info!("🧠 Media Learning Engine initialized");
+
+    // Wave 4 Task 6.2: Initialize Meta-Orchestrator (unified orchestration hub)
+    let meta_orchestrator = match MetaOrchestrator::with_all_plugins().await {
+        Ok(orchestrator) => {
+            tracing::info!("[Meta-Orchestrator] Initialized with 5 plugins: UserFlow, AI, BiologicalRecovery, Blockchain, DRP");
+            Arc::new(orchestrator)
+        }
+        Err(e) => {
+            tracing::error!("[Meta-Orchestrator] Initialization failed: {}. Continuing without unified orchestration.", e);
+            Arc::new(MetaOrchestrator::new()) // Fallback to empty
+        }
+    };
+
     let adaptive_video_engine = web::Data::new(AdaptiveVideoEngine::new());
+    let meta_orchestrator_clone = meta_orchestrator.clone(); // Wave 4 Task 6.2
     HttpServer::new(move || {
         let cors = Cors::permissive();
+        let engine = media_learning_engine.clone();
+        let meta_orchestrator_data = meta_orchestrator_clone.clone(); // Wave 4 Task 6.2
 
         App::new()
             .wrap(cors)
             .app_data(adaptive_video_engine.clone())
+            .app_data(web::Data::new(engine))
+            .app_data(web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.2: Meta-Orchestrator registration
             .route("/live", web::get().to(liveness_check))
             .route("/ready", web::get().to(health_check))
             .route("/health", web::get().to(health_check))
@@ -808,6 +864,12 @@ async fn main() -> std::io::Result<()> {
                     .route("/quantum/simulate", web::post().to(quantum_simulate))
                     .route("/cag/generate", web::post().to(cag_generate))
                     .route("/dpg-bsre/pipeline", web::post().to(dpg_bsre_pipeline)),
+            )
+            .service(
+                web::scope("/api/v1/media/learning")
+                    .route("/metrics", web::get().to(get_media_learning_metrics))
+                    .route("/insights", web::get().to(get_media_learning_insights))
+                    .route("/sync", web::post().to(sync_media_learning)),
             )
     })
     .bind(&bind_address)?
