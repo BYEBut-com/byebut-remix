@@ -1,7 +1,7 @@
 # Contract — Dashboard Carbon account ownership
 
-**Fecha**: 2026-10-07  
-**Estado**: COMPLETE_WITH_BLOCKERS — 2026-10-07
+**Fecha**: 2026-10-07
+**Estado**: ✅ COMPLETADO (2026-11-02) — Bloqueo type-check global resuelto
 
 ## Goal
 

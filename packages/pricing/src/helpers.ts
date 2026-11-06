@@ -272,6 +272,7 @@ export function getTiersSeatsRange(tier: CorporateTier): string {
  * Can be overridden with actual API rates in production
  */
 const DEFAULT_EXCHANGE_RATES: Record<string, number> = {
+  USD: 1.0, // Base currency
   UYU: 40, // 1 USD = 40 UYU (default)
   EUR: 0.92, // 1 USD = 0.92 EUR
   ARS: 900, // 1 USD = 900 ARS
@@ -290,6 +291,7 @@ const DEFAULT_EXCHANGE_RATES: Record<string, number> = {
  * @returns Converted amount in target currency
  */
 export function convertCurrency(amount: number, toCurrency: string, customRate?: number): number {
+  if (!toCurrency || toCurrency.toUpperCase() === 'USD') return amount;
   const rate = customRate ?? DEFAULT_EXCHANGE_RATES[toCurrency.toUpperCase()];
   if (!rate) {
     console.warn(`No exchange rate found for ${toCurrency}, using USD`);
@@ -311,9 +313,10 @@ export function getExchangeRate(
   customRate?: number
 ): number {
   if (customRate) return customRate;
+  if (fromCurrency.toUpperCase() === toCurrency?.toUpperCase()) return 1;
 
   const fromRate = DEFAULT_EXCHANGE_RATES[fromCurrency.toUpperCase()] || 1;
-  const toRate = DEFAULT_EXCHANGE_RATES[toCurrency.toUpperCase()];
+  const toRate = DEFAULT_EXCHANGE_RATES[toCurrency?.toUpperCase() || 'USD'];
 
   if (!toRate) {
     console.warn(`No exchange rate found for ${toCurrency}`);

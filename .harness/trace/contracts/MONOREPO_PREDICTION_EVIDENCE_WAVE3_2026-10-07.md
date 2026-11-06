@@ -1,5 +1,7 @@
 # Contract — CI/CD prediction evidence, wave 3
 
+**Estado**: ✅ COMPLETADO (2026-11-02)
+
 ## Goal
 
 Prevent the registered CI/CD agent from publishing uncalibrated heuristic output as a failure probability.

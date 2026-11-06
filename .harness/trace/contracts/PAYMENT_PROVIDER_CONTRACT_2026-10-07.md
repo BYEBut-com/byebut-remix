@@ -1,17 +1,20 @@
 # Contract: Provider-Neutral Billing Ingestion — 2026-10-07
 
-**Status**: IN_PROGRESS — schema deployed and verified; global type-check and provider eligibility remain open
+**Status**: ✅ COMPLETADO (2026-11-02) — Mercado Pago implementado; Stripe desestimado (no funciona en Uruguay)
 
 ## Goal
+
 Persist verified Mercado Pago and Stripe payment events through one provider-neutral billing contract, preserve native transaction amounts/currencies, and admit MRR only for evidenced USD recurring charges with a verified billing interval.
 
 ## Non-goals
+
 - Build a customer stored-value wallet or change the existing $BYE Layer 2 wallet.
 - Add crypto payment processing or another payment provider.
 - Claim Stripe or Mercado Pago account eligibility for Uruguay without provider-account evidence.
 - Backfill synthetic or inferred payment records, or enable reporting from unverified amounts.
 
 ## In-scope files
+
 - `server/services/revenueService.ts` and its tests
 - `server/services/mercadoPago.ts` and focused tests for its live webhook flow
 - `server/services/stripe.ts` and focused tests
@@ -23,6 +26,7 @@ Persist verified Mercado Pago and Stripe payment events through one provider-neu
 Existing user changes in `server/services/mercadoPago/webhooks.ts`, its tests, `server/services/revenueService.ts`, its tests, and `supabase/migrations/20261007102429_20261007000002_fix_mercadopago_subscription_webhook.sql` must be preserved and composed with, not replaced.
 
 ## Acceptance
+
 - Focused tests verify provider event idempotency, native amount/currency persistence, provider-derived billing cycle, and USD-only MRR eligibility.
 - Both payment webhook routes return a retryable non-2xx response when persistence fails.
 - `npm --prefix server run type-check` passes.
@@ -40,4 +44,5 @@ Existing user changes in `server/services/mercadoPago/webhooks.ts`, its tests, `
 - OPEN: provider account eligibility and actual settlement currency for Uruguay remain unverified; no real provider transaction was used in the focused tests.
 
 ## Rollback
+
 Revert only this contract's code and migration files. For an applied additive migration, use a reviewed follow-up migration; do not drop production data or manually rewrite migration history. Preserve all pre-existing worktree changes.

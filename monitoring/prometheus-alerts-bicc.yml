@@ -1,0 +1,204 @@
+# Prometheus Alert Rules for BICC
+# Configure these in Prometheus with:
+# prometheus --config.file=prometheus.yml --web.enable-lifecycle
+
+groups:
+  - name: bicc_alerts
+    interval: 30s
+    rules:
+      # Critical: High cache miss rate
+      - alert: BICCHighCacheMissRate
+        expr: |
+          rate(bicc_cache_misses_total[5m]) /
+          (rate(bicc_cache_hits_total[5m]) + rate(bicc_cache_misses_total[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: critical
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC cache miss rate is high'
+          description: 'Cache miss rate is {{ $value | humanizePercentage }} for the last 5 minutes'
+
+      # Warning: Elevated cache miss rate
+      - alert: BICCElevatedCacheMissRate
+        expr: |
+          rate(bicc_cache_misses_total[5m]) /
+          (rate(bicc_cache_hits_total[5m]) + rate(bicc_cache_misses_total[5m])) > 0.3
+        for: 10m
+        labels:
+          severity: warning
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC cache miss rate is elevated'
+          description: 'Cache miss rate is {{ $value | humanizePercentage }} for the last 10 minutes'
+
+      # Critical: Low compression ratio
+      - alert: BICCLowCompressionRatio
+        expr: bicc_compression_ratio < 2
+        for: 10m
+        labels:
+          severity: critical
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC compression ratio is too low'
+          description: 'Compression ratio is {{ $value }}, expected > 2'
+
+      # Warning: Degraded compression ratio
+      - alert: BICCDegradedCompressionRatio
+        expr: bicc_compression_ratio < 5
+        for: 15m
+        labels:
+          severity: warning
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC compression ratio is degraded'
+          description: 'Compression ratio is {{ $value }}, expected > 5'
+
+      # Critical: High operation latency
+      - alert: BICCHighOperationLatency
+        expr: |
+          histogram_quantile(0.99, rate(bicc_cache_operation_duration_seconds_bucket[5m])) > 1
+        for: 5m
+        labels:
+          severity: critical
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC operation latency is high'
+          description: 'P99 latency is {{ $value }}s, expected < 1s'
+
+      # Warning: Elevated operation latency
+      - alert: BICCElevatedOperationLatency
+        expr: |
+          histogram_quantile(0.95, rate(bicc_cache_operation_duration_seconds_bucket[5m])) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC operation latency is elevated'
+          description: 'P95 latency is {{ $value }}s, expected < 0.5s'
+
+      # Critical: Storage full
+      - alert: BICCStorageFull
+        expr: |
+          (bicc_storage_hot_bytes + bicc_storage_warm_bytes + bicc_storage_cold_bytes) /
+          (bicc_storage_hot_bytes + bicc_storage_warm_bytes + bicc_storage_cold_bytes + 10*1024*1024*1024) > 0.95
+        for: 5m
+        labels:
+          severity: critical
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC storage is nearly full'
+          description: 'Storage usage is {{ $value | humanizePercentage }}'
+
+      # Warning: Storage high
+      - alert: BICCStorageHigh
+        expr: |
+          (bicc_storage_hot_bytes + bicc_storage_warm_bytes + bicc_storage_cold_bytes) /
+          (bicc_storage_hot_bytes + bicc_storage_warm_bytes + bicc_storage_cold_bytes + 10*1024*1024*1024) > 0.8
+        for: 15m
+        labels:
+          severity: warning
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC storage usage is high'
+          description: 'Storage usage is {{ $value | humanizePercentage }}'
+
+      # Critical: Service down
+      - alert: BICCServiceDown
+        expr: up{job="bicc-http-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC HTTP service is down'
+          description: 'Service {{ $labels.instance }} has been down for more than 1 minute'
+
+      # Warning: Low deduplication ratio
+      - alert: BICCLowDeduplicationRatio
+        expr: bicc_deduplication_ratio < 0.2
+        for: 20m
+        labels:
+          severity: warning
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC deduplication ratio is low'
+          description: 'Deduplication ratio is {{ $value }}, expected > 0.2'
+
+      # Info: Webpack assets growing
+      - alert: BICCWebpackAssetsGrowing
+        expr: |
+          rate(bicc_webpack_size_bytes[1h]) > 100*1024*1024
+        for: 30m
+        labels:
+          severity: info
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC Webpack assets growing rapidly'
+          description: 'Webpack assets growing at {{ $value | humanize }}B/s'
+
+      # Info: Node packages growing
+      - alert: BICCNodePackagesGrowing
+        expr: |
+          rate(bicc_node_size_bytes[1h]) > 50*1024*1024
+        for: 30m
+        labels:
+          severity: info
+          service: bicc-http-service
+        annotations:
+          summary: 'BICC Node packages growing rapidly'
+          description: 'Node packages growing at {{ $value | humanize }}B/s'
+
+  - name: bicc_anomaly_detection
+    interval: 1m
+    rules:
+      # Anomaly: Unusual cache hit rate drop
+      - alert: BICCAnomalyCacheHitRateDrop
+        expr: |
+          (
+            rate(bicc_cache_hits_total[5m]) /
+            (rate(bicc_cache_hits_total[5m]) + rate(bicc_cache_misses_total[5m]))
+          ) < (
+            avg_over_time(
+              rate(bicc_cache_hits_total[5m]) /
+              (rate(bicc_cache_hits_total[5m]) + rate(bicc_cache_misses_total[5m])),
+              [1h]
+            ) * 0.5
+          )
+        for: 5m
+        labels:
+          severity: warning
+          service: bicc-http-service
+          type: anomaly
+        annotations:
+          summary: 'BICC cache hit rate anomaly detected'
+          description: 'Hit rate dropped below 50% of 1h average'
+
+      # Anomaly: Unusual latency spike
+      - alert: BICCAnomalyLatencySpike
+        expr: |
+          histogram_quantile(0.95, rate(bicc_cache_operation_duration_seconds_bucket[5m])) >
+          (avg_over_time(histogram_quantile(0.95, rate(bicc_cache_operation_duration_seconds_bucket[5m])), [1h]) * 3)
+        for: 2m
+        labels:
+          severity: warning
+          service: bicc-http-service
+          type: anomaly
+        annotations:
+          summary: 'BICC latency anomaly detected'
+          description: 'P95 latency is 3x higher than 1h average'
+
+      # Anomaly: Unusual operation rate
+      - alert: BICCAnomalyOperationRateSpike
+        expr: |
+          rate(bicc_cache_operations_total[5m]) >
+          (avg_over_time(rate(bicc_cache_operations_total[5m]), [1h]) * 5)
+        for: 2m
+        labels:
+          severity: info
+          service: bicc-http-service
+          type: anomaly
+        annotations:
+          summary: 'BICC operation rate anomaly detected'
+          description: 'Operation rate is 5x higher than 1h average'

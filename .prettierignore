@@ -1,0 +1,10 @@
+# Helm templates contain Go templating ({{ }}) that prettier cannot parse
+helm/
+
+# Generated / vendored
+node_modules/
+target/
+dist/
+.next/
+coverage/
+_attic/

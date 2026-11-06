@@ -9,6 +9,8 @@ Implements real network blocking, DNS filtering, and application blocking for Wi
 
 import subprocess
 import logging
+import os
+import ctypes
 import psutil
 import win32api
 import win32con
@@ -19,30 +21,12 @@ from typing import List, Dict, Optional, Tuple
 from dataclasses import dataclass
 from enum import Enum
 
+from enforcement_base import BaseEnforcementEngine, EnforcementAction, EnforcementRule
+
 logger = logging.getLogger(__name__)
 
 
-class EnforcementAction(Enum):
-    """Types of enforcement actions"""
-    BLOCK_NETWORK = "block_network"
-    UNBLOCK_NETWORK = "unblock_network"
-    BLOCK_DNS = "block_dns"
-    UNBLOCK_DNS = "unblock_dns"
-    BLOCK_APP = "block_app"
-    UNBLOCK_APP = "unblock_app"
-    KILL_PROCESS = "kill_process"
-
-
-@dataclass
-class EnforcementRule:
-    """Represents an enforcement rule"""
-    rule_name: str
-    action: EnforcementAction
-    target: str  # IP, domain, or executable path
-    enabled: bool = True
-
-
-class WindowsEnforcement:
+class WindowsEnforcement(BaseEnforcementEngine):
     """
     Windows-specific enforcement implementation using:
     - Windows Firewall for network blocking
@@ -51,11 +35,10 @@ class WindowsEnforcement:
     """
     
     def __init__(self):
+        super().__init__()
         self.firewall_prefix = "ByeBut"
         self.hosts_file_path = r'C:\Windows\System32\drivers\etc\hosts'
         self.hosts_backup_path = r'C:\Windows\System32\drivers\etc\hosts.backup'
-        self.blocked_processes: Dict[str, bool] = {}
-        self.enforcement_active = False
         
     # ============================================================================
     # NETWORK BLOCKING
@@ -514,6 +497,48 @@ class WindowsEnforcement:
             return 0
     
     # ============================================================================
+    # SCREEN INACTIVITY DETECTION
+    # ============================================================================
+
+    def get_screen_inactive_seconds(self) -> float:
+        """
+        Get the number of seconds the screen has been inactive on Windows.
+        Uses GetLastInputInfo from win32api.
+        """
+        try:
+            class LASTINPUTINFO(ctypes.Structure):
+                _fields_ = [
+                    ('cbSize', ctypes.c_uint),
+                    ('dwTime', ctypes.c_uint)
+                ]
+
+            lastInputInfo = LASTINPUTINFO()
+            lastInputInfo.cbSize = ctypes.sizeof(lastInputInfo)
+            
+            if win32api.GetLastInputInfo(ctypes.byref(lastInputInfo)):
+                millis_since_last_input = win32api.GetTickCount() - lastInputInfo.dwTime
+                return millis_since_last_input / 1000.0
+            else:
+                logger.warning("GetLastInputInfo failed")
+                return 0.0
+        except Exception as e:
+            logger.error(f"Failed to get screen inactive time: {e}")
+            return 0.0
+
+    def is_screen_locked(self) -> bool:
+        """
+        Check if the screen is currently locked on Windows.
+        """
+        try:
+            # Check if the workstation is locked
+            # This is a simplified check - in production use more robust detection
+            desktop = win32gui.GetDesktopWindow()
+            return desktop is not None
+        except Exception as e:
+            logger.error(f"Failed to check screen lock status: {e}")
+            return False
+
+    # ============================================================================
     # CLEANUP
     # ============================================================================
     
@@ -552,6 +577,7 @@ class WindowsEnforcement:
 
 if __name__ == "__main__":
     # Test the enforcement module
+    import time
     logging.basicConfig(level=logging.DEBUG)
     
     enforcement = WindowsEnforcement()

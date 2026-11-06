@@ -22,7 +22,7 @@ function Write-Header {
     Write-ColorOutput "================================================" $Cyan
 }
 
-$RepoRoot = $PSScriptRoot
+$RepoRoot = Split-Path -Parent $PSScriptRoot
 $LogsDir = Join-Path $RepoRoot "logs"
 $PidsFile = Join-Path $LogsDir "sidecar-pids.txt"
 
@@ -35,19 +35,19 @@ if (Test-Path $PidsFile) {
     $Pids = Get-Content $PidsFile
     Write-ColorOutput "Found $($Pids.Count) process IDs from file" $Cyan
 
-    foreach ($pid in $Pids) {
+    foreach ($procId in $Pids) {
         try {
-            $process = Get-Process -Id $pid -ErrorAction SilentlyContinue
+            $process = Get-Process -Id $procId -ErrorAction SilentlyContinue
             if ($null -ne $process) {
-                Write-ColorOutput "Stopping process $pid ($($process.ProcessName))..." $Yellow
-                Stop-Process -Id $pid -Force
-                Write-ColorOutput "✓ Stopped process $pid" $Green
+                Write-ColorOutput "Stopping process $procId ($($process.ProcessName))..." $Yellow
+                Stop-Process -Id $procId -Force
+                Write-ColorOutput "✓ Stopped process $procId" $Green
                 $StoppedCount++
             } else {
-                Write-ColorOutput "⚠ Process $pid not found" $Yellow
+                Write-ColorOutput "⚠ Process $procId not found" $Yellow
             }
         } catch {
-            Write-ColorOutput "✗ Failed to stop process $pid: $_" $Red
+            Write-ColorOutput "✗ Failed to stop process $procId`: $_" $Red
         }
     }
 
@@ -78,4 +78,5 @@ Write-ColorOutput "Total processes stopped: $StoppedCount" $Green
 
 Write-Host ""
 Write-ColorOutput "All sidecars have been stopped" $Green
-Write-ColorOutput "Logs are still available in: $LogsDir" $Cyan
+$CorrectLogsDir = Join-Path $RepoRoot "logs"
+Write-ColorOutput "Logs are still available in: $CorrectLogsDir" $Cyan

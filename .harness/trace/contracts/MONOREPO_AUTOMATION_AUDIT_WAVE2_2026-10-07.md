@@ -1,5 +1,7 @@
 # Contract — CI/CD subagent input validation, wave 2
 
+**Estado**: ✅ COMPLETADO (2026-11-02)
+
 ## Goal
 
 Make the registered CI/CD subagent inspect actual supported source files recursively and fail visibly when it cannot obtain evidence.

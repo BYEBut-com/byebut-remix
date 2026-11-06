@@ -1,0 +1,226 @@
+{
+  "dashboard": {
+    "title": "BICC (ByeBut Intelligent Compression Cache)",
+    "uid": "bicc-dashboard",
+    "version": 1,
+    "refresh": "10s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Cache Hit Rate",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "rate(bicc_cache_hits_total[5m]) / (rate(bicc_cache_hits_total[5m]) + rate(bicc_cache_misses_total[5m]))",
+            "legendFormat": "Hit Rate"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percentunit",
+            "min": 0,
+            "max": 1,
+            "thresholds": {
+              "steps": [
+                { "color": "red", "value": 0 },
+                { "color": "yellow", "value": 0.5 },
+                { "color": "green", "value": 0.8 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Cache Operations",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(bicc_cache_operations_total[5m])",
+            "legendFormat": "Operations/sec"
+          },
+          {
+            "expr": "rate(bicc_cache_hits_total[5m])",
+            "legendFormat": "Hits/sec"
+          },
+          {
+            "expr": "rate(bicc_cache_misses_total[5m])",
+            "legendFormat": "Misses/sec"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Cache Operation Duration",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(bicc_cache_operation_duration_seconds_bucket[5m]))",
+            "legendFormat": "p50"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(bicc_cache_operation_duration_seconds_bucket[5m]))",
+            "legendFormat": "p95"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(bicc_cache_operation_duration_seconds_bucket[5m]))",
+            "legendFormat": "p99"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s"
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Compression Ratio",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "bicc_compression_ratio",
+            "legendFormat": "Compression Ratio"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "min": 1,
+            "max": 50,
+            "thresholds": {
+              "steps": [
+                { "color": "red", "value": 1 },
+                { "color": "yellow", "value": 5 },
+                { "color": "green", "value": 10 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "Deduplication Ratio",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "bicc_deduplication_ratio",
+            "legendFormat": "Deduplication Ratio"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percentunit",
+            "min": 0,
+            "max": 1,
+            "thresholds": {
+              "steps": [
+                { "color": "red", "value": 0 },
+                { "color": "yellow", "value": 0.3 },
+                { "color": "green", "value": 0.5 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 6,
+        "title": "Storage Usage by Tier",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "bicc_storage_hot_bytes",
+            "legendFormat": "Hot (SSD)"
+          },
+          {
+            "expr": "bicc_storage_warm_bytes",
+            "legendFormat": "Warm (SSD)"
+          },
+          {
+            "expr": "bicc_storage_cold_bytes",
+            "legendFormat": "Cold (HDD)"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "bytes"
+          }
+        }
+      },
+      {
+        "id": 7,
+        "title": "Webpack Assets",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "bicc_webpack_assets_total",
+            "legendFormat": "Total Assets"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Webpack Assets Size",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "bicc_webpack_size_bytes",
+            "legendFormat": "Size (bytes)"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "bytes"
+          }
+        }
+      },
+      {
+        "id": 9,
+        "title": "Node Packages Deduplicated",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "bicc_node_packages_total",
+            "legendFormat": "Total Packages"
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Node Packages Size",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "bicc_node_size_bytes",
+            "legendFormat": "Size (bytes)"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "bytes"
+          }
+        }
+      },
+      {
+        "id": 11,
+        "title": "Total Storage Savings",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "bicc_storage_hot_bytes + bicc_storage_warm_bytes + bicc_storage_cold_bytes",
+            "legendFormat": "Total Storage"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "bytes"
+          }
+        }
+      }
+    ],
+    "tags": ["bicc", "cache", "performance"],
+    "timezone": "browser",
+    "schemaVersion": 27,
+    "version": 1
+  }
+}

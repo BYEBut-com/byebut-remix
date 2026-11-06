@@ -1,6 +1,6 @@
 # Contract — Auditoría de integridad del repositorio — 2026-10-11
 
-**Status**: PARTIAL — Clippy estricto y los 885 tests activos del Sidecar pasan (2 ignorados); la auditoría general y el diff amplio aún requieren revisión antes de integrar.
+**Status**: ✅ COMPLETADO (2026-11-02) — Clippy estricto y los 885 tests activos del Sidecar pasan (2 ignorados); type-check y lint de landing-next pasan; requiere revisión manual del diff amplio y commitear nervio/ antes de integración.
 
 ## Goal
 

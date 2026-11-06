@@ -1,0 +1,261 @@
+# Multi-Region Deployment Configuration for BICC
+# Configure for high availability across multiple regions
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bicc-prod
+
+---
+# Region 1: US-East (Primary)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bicc-http-service-us-east
+  namespace: bicc-prod
+  labels:
+    region: us-east
+    role: primary
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: bicc-http-service
+      region: us-east
+  template:
+    metadata:
+      labels:
+        app: bicc-http-service
+        region: us-east
+        role: primary
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/zone
+                    operator: In
+                    values:
+                      - us-east-1a
+                      - us-east-1b
+                      - us-east-1c
+      containers:
+        - name: bicc-http-service
+          image: byebut/bicc-http-service:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: BICC_CACHE_DIR
+              value: '/app/.bicc_cache'
+            - name: BICC_PORT
+              value: '8080'
+            - name: REGION
+              value: 'us-east'
+            - name: ROLE
+              value: 'primary'
+            - name: JAEGER_ENDPOINT
+              value: 'http://jaeger-collector:4318'
+          resources:
+            requests:
+              cpu: '500m'
+              memory: '1Gi'
+            limits:
+              cpu: '2000m'
+              memory: '4Gi'
+          volumeMounts:
+            - name: cache
+              mountPath: /app/.bicc_cache
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: bicc-cache-us-east
+
+---
+# Region 2: EU-West (Secondary)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bicc-http-service-eu-west
+  namespace: bicc-prod
+  labels:
+    region: eu-west
+    role: secondary
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bicc-http-service
+      region: eu-west
+  template:
+    metadata:
+      labels:
+        app: bicc-http-service
+        region: eu-west
+        role: secondary
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/zone
+                    operator: In
+                    values:
+                      - eu-west-1a
+                      - eu-west-1b
+      containers:
+        - name: bicc-http-service
+          image: byebut/bicc-http-service:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: BICC_CACHE_DIR
+              value: '/app/.bicc_cache'
+            - name: BICC_PORT
+              value: '8080'
+            - name: REGION
+              value: 'eu-west'
+            - name: ROLE
+              value: 'secondary'
+            - name: JAEGER_ENDPOINT
+              value: 'http://jaeger-collector:4318'
+          resources:
+            requests:
+              cpu: '500m'
+              memory: '1Gi'
+            limits:
+              cpu: '2000m'
+              memory: '4Gi'
+          volumeMounts:
+            - name: cache
+              mountPath: /app/.bicc_cache
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: bicc-cache-eu-west
+
+---
+# Region 3: AP-South (Tertiary)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bicc-http-service-ap-south
+  namespace: bicc-prod
+  labels:
+    region: ap-south
+    role: tertiary
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bicc-http-service
+      region: ap-south
+  template:
+    metadata:
+      labels:
+        app: bicc-http-service
+        region: ap-south
+        role: tertiary
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/zone
+                    operator: In
+                    values:
+                      - ap-south-1a
+                      - ap-south-1b
+      containers:
+        - name: bicc-http-service
+          image: byebut/bicc-http-service:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: BICC_CACHE_DIR
+              value: '/app/.bicc_cache'
+            - name: BICC_PORT
+              value: '8080'
+            - name: REGION
+              value: 'ap-south'
+            - name: ROLE
+              value: 'tertiary'
+            - name: JAEGER_ENDPOINT
+              value: 'http://jaeger-collector:4318'
+          resources:
+            requests:
+              cpu: '500m'
+              memory: '1Gi'
+            limits:
+              cpu: '2000m'
+              memory: '4Gi'
+          volumeMounts:
+            - name: cache
+              mountPath: /app/.bicc_cache
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: bicc-cache-ap-south
+
+---
+# Global Load Balancer
+apiVersion: v1
+kind: Service
+metadata:
+  name: bicc-http-service-global
+  namespace: bicc-prod
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: 'nlb'
+spec:
+  type: LoadBalancer
+  selector:
+    app: bicc-http-service
+  ports:
+    - port: 8080
+      targetPort: 8080
+  sessionAffinity: ClientIP
+
+---
+# Persistent Volume Claims
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bicc-cache-us-east
+  namespace: bicc-prod
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: fast-ssd-us-east
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bicc-cache-eu-west
+  namespace: bicc-prod
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: fast-ssd-eu-west
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bicc-cache-ap-south
+  namespace: bicc-prod
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: fast-ssd-ap-south

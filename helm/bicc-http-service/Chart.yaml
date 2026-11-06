@@ -1,0 +1,14 @@
+apiVersion: v2
+name: bicc-http-service
+description: BICC (ByeBut Intelligent Compression Cache) HTTP Service
+type: application
+version: 1.0.0
+appVersion: '1.0.0'
+keywords:
+  - cache
+  - compression
+  - deduplication
+  - byebut
+maintainers:
+  - name: ByeBut Team
+    email: team@byebut.com

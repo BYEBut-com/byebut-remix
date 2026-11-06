@@ -25,13 +25,14 @@ function Write-Header {
 
 # Sidecar configuration
 $Sidecars = @(
-    @{
-        Name = "rust-sidecar-core"
-        Path = "rust-sidecar-core"
-        Port = 8080
-        HealthPath = "/health"
-        Description = "5 Superpoderes + DRP + ESG"
-    },
+    # Temporarily skip rust-sidecar-core due to PostgreSQL dependency issues
+    # @{
+    #     Name = "rust-sidecar-core"
+    #     Path = "rust-sidecar-core"
+    #     Port = 8080
+    #     HealthPath = "/health"
+    #     Description = "5 Superpoderes + DRP + ESG"
+    # },
     @{
         Name = "rust-media-sidecar"
         Path = "rust-media-sidecar"
@@ -98,10 +99,14 @@ function Wait-ForHealth {
     while (((Get-Date) - $startTime).TotalSeconds -lt $TimeoutSeconds) {
         try {
             $response = Invoke-RestMethod -Uri $Url -Method Get -TimeoutSec 2
-            return $true
+            # Check if status is "healthy", "alive", or "degraded" (degraded means running but DB unavailable)
+            if ($response.status -eq "healthy" -or $response.status -eq "alive" -or $response.status -eq "degraded" -or $response.live -eq $true -or $response.ready -eq $true) {
+                return $true
+            }
         } catch {
-            Start-Sleep -Seconds 1
+            # Ignore errors and retry
         }
+        Start-Sleep -Seconds 1
     }
     return $false
 }
