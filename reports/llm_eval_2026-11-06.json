@@ -181,11 +181,7 @@
     "bad": 0,
     "secs": "96.5",
     "text": "El Unified Prediction Engine es el motor principal de predicciones de ByeBut y se encuentra en el archivo `rust-sidecar/src/modules/unified_prediction_engine.rs`. Este motor fusiona 8 módulos, incluyendo el PredictionEngine, DomainPredictionEngines, MultiDomainEngine, BiologicalPredictionEngine, PredictionLearningEngine, PredictionOrchestrator, PredictionMetricsEngine, y PredictionOptimizer. El API de este motor se encuentra en `/api/v1/predictions/*`.",
-    "retrieved": [
-      "doc:AGENTS.md",
-      "repo:training",
-      "doc:AGENTS.md"
-    ]
+    "retrieved": ["doc:AGENTS.md", "repo:training", "doc:AGENTS.md"]
   },
   {
     "config": "C:byebut+rag",
@@ -195,10 +191,7 @@
     "bad": 0,
     "secs": "64.5",
     "text": "La política NO ESPECULACIÓN del proyecto ByeBut se refiere a la necesidad de declarar fuentes de datos, metodología y margen de error para todas las predicciones realizadas en el proyecto. Esto significa que cualquier predicción debe ser acompañada de una descripción de los datos utilizados para entrenar el modelo, la metodología utilizada para realizar la predicción, y un margen de error que indica la confianza en la predicción.\n\nEsta política se implementa en el proyecto mediante la creación de documentos de entrenamiento, como el documento TRAINING\\_LOOP.md, que incluye una sección sobre la metodología de entrenamiento y la predicción. Además, se requiere que los agentes marcados `[SIMULATED]` devuelvan placeholders estáticos, no se citen",
-    "retrieved": [
-      "doc:docs/TRAINING_LOOP.md",
-      "repo:training"
-    ]
+    "retrieved": ["doc:docs/TRAINING_LOOP.md", "repo:training"]
   },
   {
     "config": "C:byebut+rag",
@@ -222,11 +215,7 @@
     "bad": 0,
     "secs": "59.8",
     "text": "El dataset canónico de entrenamiento se encuentra en el directorio `.agents/training/canonical/` y contiene 183 ejemplos.",
-    "retrieved": [
-      "repo:training",
-      "doc:docs/TRAINING_LOOP.md",
-      "doc:AGENTS.md"
-    ]
+    "retrieved": ["repo:training", "doc:docs/TRAINING_LOOP.md", "doc:AGENTS.md"]
   },
   {
     "config": "C:byebut+rag",
@@ -236,11 +225,7 @@
     "bad": 0,
     "secs": "69.6",
     "text": "ByeBut uses the `byebut-mistral` model for local LLM usage. Ollama runs on port `11434`. The size of the model is 4.4 GB.",
-    "retrieved": [
-      "doc:AGENTS.md",
-      "doc:docs/TRAINING_LOOP.md",
-      "doc:AGENTS.md"
-    ]
+    "retrieved": ["doc:AGENTS.md", "doc:docs/TRAINING_LOOP.md", "doc:AGENTS.md"]
   },
   {
     "config": "C:byebut+rag",
@@ -250,11 +235,7 @@
     "bad": 0,
     "secs": "73.0",
     "text": "El deploy path canónico de la landing page es `landing-next/`.\n\nEvidence:\n\n- `landing-next/` is the path mentioned in the \"Next.js frontend (prod)\" row of the canonical paths deploy/CANONICAL.md document.\n- The `landing-next/` directory contains the `vercel.json` file, which is used to build and deploy the Next.js frontend.\n- The `landing-next/` directory is also the root directory of the Next.js frontend codebase, as mentioned in the \"Next.js frontend (prod)\" row of the canonical paths deploy/CANONICAL.md document.\n\nTherefore, the deploy path canónico of the landing page is `landing-next/`.",
-    "retrieved": [
-      "doc:AGENTS.md",
-      "doc:deploy/CANONICAL.md",
-      "healthcare_ai"
-    ]
+    "retrieved": ["doc:AGENTS.md", "doc:deploy/CANONICAL.md", "healthcare_ai"]
   },
   {
     "config": "C:byebut+rag",

@@ -15,8 +15,9 @@
 | `research/`    | `esg_research_context.jsonl`                  | ESG standards/certifiers context                    | 10    |
 | `research/`    | `esg_unified_dataset.jsonl`                   | ESG certification task→output                       | 27    |
 | `research/`    | `monetization_research_context.jsonl`         | Monetization market context (legal-tech India etc.) | 15    |
+| `codebase/`    | `codebase_facts.jsonl`                        | Repo facts SFT (workspace, ports, pipeline, rules)  | 16    |
 
-**Total canonical**: 8 files, 183 examples.
+**Total canonical**: 9 files, 199 examples.
 
 ## NOT included here (by design)
 

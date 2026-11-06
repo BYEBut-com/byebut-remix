@@ -8,8 +8,6 @@
 //! - Code generation, testing, security, predictions
 //! - Agent registry and mesh networking
 //! - Task routing and orchestration
-//!
-//! Now includes Autonomous Learning Engine for continuous improvement
 
 use actix_cors::Cors;
 use actix_web::{middleware, web, App, HttpResponse, HttpServer};
@@ -18,10 +16,8 @@ use std::env;
 use std::sync::Arc;
 use uuid::Uuid;
 
-use rust_autonomous_sidecar::subagents::{SubagentOrchestrator, Task};
 use rust_autonomous_sidecar::carbon::CarbonEngine;
-use rust_autonomous_sidecar::learning::{AutonomousLearningEngine, PredictionBridge};
-use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.3: Meta-Orchestrator integration
+use rust_autonomous_sidecar::subagents::{SubagentOrchestrator, Task};
 
 // Constants
 const DEFAULT_HOST: &str = "127.0.0.1";
@@ -35,6 +31,7 @@ struct HealthResponse {
     version: String,
     timestamp: String,
     subagents_count: usize,
+    dataset_examples: usize,
 }
 
 // ─── Performance Metrics Handler (Fase 3) ─────────────────────────────
@@ -66,29 +63,29 @@ async fn get_metrics() -> HttpResponse {
     let total_execution_time_ms = TOTAL_EXECUTION_TIME_MS.load(Ordering::Relaxed);
     let cache_hits = CACHE_HITS.load(Ordering::Relaxed);
     let cache_misses = CACHE_MISSES.load(Ordering::Relaxed);
-    
+
     let avg_execution_time_ms = if total_requests > 0 {
         total_execution_time_ms as f64 / total_requests as f64
     } else {
         0.0
     };
-    
+
     let total_cache_ops = cache_hits + cache_misses;
     let cache_hit_rate = if total_cache_ops > 0 {
         cache_hits as f64 / total_cache_ops as f64
     } else {
         0.0
     };
-    
+
     // Calcular uptime aproximado desde el inicio del proceso
     let start_time = *START_TIME.get_or_init(|| chrono::Utc::now().timestamp());
     let uptime_seconds = chrono::Utc::now().timestamp() - start_time;
-    
+
     let worker_threads = std::env::var("TOKIO_WORKER_THREADS")
         .ok()
         .and_then(|s| s.parse::<usize>().ok())
         .unwrap_or_else(|| num_cpus::get());
-    
+
     let blocking_threads = std::env::var("TOKIO_BLOCKING_THREADS")
         .ok()
         .and_then(|s| s.parse::<usize>().ok())
@@ -122,39 +119,6 @@ async fn get_carbon_metrics() -> HttpResponse {
     }))
 }
 
-async fn get_learning_metrics(engine: web::Data<Arc<AutonomousLearningEngine>>) -> HttpResponse {
-    let metrics = engine.get_all_metrics().await;
-    HttpResponse::Ok().json(serde_json::json!({
-        "metrics": metrics,
-        "timestamp": chrono::Utc::now().to_rfc3339()
-    }))
-}
-
-async fn get_execution_patterns(engine: web::Data<Arc<AutonomousLearningEngine>>) -> HttpResponse {
-    let patterns = engine.get_execution_patterns().await;
-    HttpResponse::Ok().json(serde_json::json!({
-        "patterns": patterns,
-        "timestamp": chrono::Utc::now().to_rfc3339()
-    }))
-}
-
-#[derive(Deserialize)]
-struct BestAgentRequest {
-    task_type: String,
-}
-
-async fn get_best_agent(
-    req: web::Json<BestAgentRequest>,
-    engine: web::Data<Arc<AutonomousLearningEngine>>,
-) -> HttpResponse {
-    let best_agent = engine.get_best_agent_for_task(&req.task_type).await;
-    HttpResponse::Ok().json(serde_json::json!({
-        "task_type": req.task_type,
-        "best_agent": best_agent,
-        "timestamp": chrono::Utc::now().to_rfc3339()
-    }))
-}
-
 async fn health_check() -> HttpResponse {
     HttpResponse::Ok().json(HealthResponse {
         status: "healthy".to_string(),
@@ -162,6 +126,7 @@ async fn health_check() -> HttpResponse {
         version: env!("CARGO_PKG_VERSION").to_string(),
         timestamp: chrono::Utc::now().to_rfc3339(),
         subagents_count: SubagentOrchestrator::new().list_agents().len(),
+        dataset_examples: rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len(),
     })
 }
 
@@ -233,10 +198,7 @@ struct AgentExecutionResponse {
     error_code: Option<&'static str>,
 }
 
-async fn execute_agent(
-    payload: web::Json<AgentExecutionRequest>,
-    bridge: web::Data<Arc<rust_autonomous_sidecar::learning::PredictionBridge>>,
-) -> HttpResponse {
+async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
     let task_type = payload
         .task_type
         .clone()
@@ -270,12 +232,15 @@ async fn execute_agent(
                 orch
             }
             Err(e) => {
-                tracing::warn!("Failed to initialize Redis cache, proceeding without cache: {}", e);
-                SubagentOrchestrator::with_prediction_bridge(Some(bridge.get_ref().clone()))
+                tracing::warn!(
+                    "Failed to initialize Redis cache, proceeding without cache: {}",
+                    e
+                );
+                SubagentOrchestrator::new()
             }
         }
     } else {
-        SubagentOrchestrator::with_prediction_bridge(Some(bridge.get_ref().clone()))
+        SubagentOrchestrator::new()
     };
 
     let requested_agent = payload
@@ -321,6 +286,69 @@ async fn execute_agent(
     HttpResponse::build(status).json(response)
 }
 
+// ─── Canonical Dataset Refresh (training loop wiring) ─────────────────
+//
+// Los agentes RAG (predictions.rs) sirven few-shot desde un CanonicalDataset
+// en memoria. Estos endpoints + la tarea periódica `spawn_dataset_refresher`
+// cierran el loop: dataset canónico en disco → memoria → inferencia, sin
+// reiniciar el proceso.
+
+async fn reload_dataset() -> HttpResponse {
+    match rust_autonomous_sidecar::subagents::predictions::reload_canonical_dataset() {
+        Ok(examples) => {
+            tracing::info!("Canonical dataset reloaded manually: {} examples", examples);
+            HttpResponse::Ok().json(serde_json::json!({
+                "reloaded": true,
+                "examples": examples,
+                "timestamp": chrono::Utc::now().to_rfc3339(),
+            }))
+        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "reloaded": false,
+            "error": e,
+        })),
+    }
+}
+
+async fn dataset_info() -> HttpResponse {
+    HttpResponse::Ok().json(serde_json::json!({
+        "examples": rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len(),
+        "source_fingerprint": rust_autonomous_sidecar::subagents::predictions::canonical_source_fingerprint(),
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+/// Tarea periódica de fine-tune (CPU-friendly): vigila el fingerprint del
+/// corpus canónico (`.agents/training/canonical/**/*.jsonl` + docs
+/// indexados) y recarga el dataset en memoria cuando cambia.
+/// Intervalo: `DATASET_REFRESH_SECS` (default 600s, mínimo 30s).
+fn spawn_dataset_refresher() {
+    let secs = env::var("DATASET_REFRESH_SECS")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(600)
+        .max(30);
+    tokio::spawn(async move {
+        let mut last_fp =
+            rust_autonomous_sidecar::subagents::predictions::canonical_source_fingerprint();
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(secs));
+        loop {
+            interval.tick().await;
+            let fp = rust_autonomous_sidecar::subagents::predictions::canonical_source_fingerprint();
+            if fp != last_fp {
+                match rust_autonomous_sidecar::subagents::predictions::reload_canonical_dataset()
+                {
+                    Ok(n) => {
+                        tracing::info!("Canonical dataset auto-reloaded: {} examples", n);
+                        last_fp = fp;
+                    }
+                    Err(e) => tracing::warn!("Dataset auto-reload failed: {}", e),
+                }
+            }
+        }
+    });
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────
 
 #[actix_web::main]
@@ -356,59 +384,54 @@ async fn main() -> std::io::Result<()> {
         .and_then(|s| s.parse::<usize>().ok())
         .unwrap_or_else(|| threads * 4); // 4x blocking threads por defecto
 
-    tracing::info!("Starting rust-autonomous-sidecar on {} with {} worker threads and {} blocking threads", bind_address, threads, blocking_threads);
+    tracing::info!(
+        "Starting rust-autonomous-sidecar on {} with {} worker threads and {} blocking threads",
+        bind_address,
+        threads,
+        blocking_threads
+    );
 
-    // Initialize Autonomous Learning Engine
-    let autonomous_learning_engine = Arc::new(AutonomousLearningEngine::new());
-    let prediction_bridge = Arc::new(PredictionBridge::new());
+    // Loop de fine-tune periódico: recarga el CanonicalDataset en memoria
+    // cuando cambian los datasets canónicos o los docs indexados.
+    spawn_dataset_refresher();
 
-    tracing::info!("🧠 Autonomous Learning Engine initialized");
-    tracing::info!("🔮 PredictionBridge initialized - connecting to rust-prediction-sidecar");
-
-    // Wave 4 Task 6.3: Initialize Meta-Orchestrator (unified orchestration hub)
-    let meta_orchestrator = match MetaOrchestrator::with_all_plugins().await {
-        Ok(orchestrator) => {
-            tracing::info!("[Meta-Orchestrator] Initialized with 5 plugins: UserFlow, AI, BiologicalRecovery, Blockchain, DRP");
-            Arc::new(orchestrator)
-        }
-        Err(e) => {
-            tracing::error!("[Meta-Orchestrator] Initialization failed: {}. Continuing without unified orchestration.", e);
-            Arc::new(MetaOrchestrator::new()) // Fallback to empty
-        }
-    };
-
-    let meta_orchestrator_clone = meta_orchestrator.clone(); // Wave 4 Task 6.3
-    HttpServer::new(move || {
+    HttpServer::new(|| {
         let cors = Cors::permissive();
-        let engine = autonomous_learning_engine.clone();
-        let bridge = prediction_bridge.clone();
-        let meta_orchestrator_data = meta_orchestrator_clone.clone(); // Wave 4 Task 6.3
 
         App::new()
             .wrap(cors)
             .wrap(middleware::Logger::default())
-            .app_data(web::Data::new(engine))
-            .app_data(web::Data::new(bridge))
-            .app_data(web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.3: Meta-Orchestrator registration
             .route("/live", web::get().to(liveness_check))
             .route("/ready", web::get().to(health_check))
             .route("/health", web::get().to(health_check))
             // Rutas canónicas v1
             .route("/api/v1/autonomous/agents", web::get().to(list_agents))
             .route("/api/v1/autonomous/execute", web::post().to(execute_agent))
-            .route("/api/v1/autonomous/capabilities", web::get().to(get_capabilities))
+            .route(
+                "/api/v1/autonomous/capabilities",
+                web::get().to(get_capabilities),
+            )
+            .route("/api/v1/autonomous/dataset", web::get().to(dataset_info))
+            .route(
+                "/api/v1/autonomous/reload-dataset",
+                web::post().to(reload_dataset),
+            )
             // Alias de subagentes para Gateway proxy (/api/v1/subagents/*)
             .route("/api/v1/subagents/agents", web::get().to(list_agents))
             .route("/api/v1/subagents/execute", web::post().to(execute_agent))
-            .route("/api/v1/subagents/capabilities", web::get().to(get_capabilities))
+            .route(
+                "/api/v1/subagents/capabilities",
+                web::get().to(get_capabilities),
+            )
+            .route("/api/v1/subagents/dataset", web::get().to(dataset_info))
+            .route(
+                "/api/v1/subagents/reload-dataset",
+                web::post().to(reload_dataset),
+            )
             // Compatibilidad legacy
             .route("/api/agent/capabilities", web::get().to(get_capabilities))
             .route("/metrics", web::get().to(get_metrics)) // Fase 3: Performance metrics
             .route("/carbon", web::get().to(get_carbon_metrics)) // Fase 4: Carbon footprint
-            // Learning endpoints
-            .route("/api/v1/autonomous/learning/metrics", web::get().to(get_learning_metrics))
-            .route("/api/v1/autonomous/learning/patterns", web::get().to(get_execution_patterns))
-            .route("/api/v1/autonomous/learning/best-agent", web::post().to(get_best_agent))
     })
     .workers(threads) // Fase 2: Scalability - Configurar workers de Actix
     .worker_max_blocking_threads(blocking_threads) // Fase 3: Performance - Configurar blocking threads
@@ -426,18 +449,18 @@ mod tests {
     #[actix_web::test]
     async fn health_and_agent_registry_report_only_executable_agents() {
         let health = health_check().await;
-        let health_body = to_bytes(health.into_body()).await.expect("Failed to get health response body");
-        let health_json: serde_json::Value = serde_json::from_slice(&health_body).expect("Failed to parse health response JSON");
+        let health_body = to_bytes(health.into_body()).await.unwrap();
+        let health_json: serde_json::Value = serde_json::from_slice(&health_body).unwrap();
 
         let agents = list_agents().await;
-        let agents_body = to_bytes(agents.into_body()).await.expect("Failed to get agents response body");
-        let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).expect("Failed to parse agents response JSON");
-        let registered_agents = agents_json["agents"].as_array().expect("Failed to get agents array from JSON");
+        let agents_body = to_bytes(agents.into_body()).await.unwrap();
+        let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).unwrap();
+        let registered_agents = agents_json["agents"].as_array().unwrap();
 
         let capabilities = get_capabilities().await;
-        let capabilities_body = to_bytes(capabilities.into_body()).await.expect("Failed to get capabilities response body");
+        let capabilities_body = to_bytes(capabilities.into_body()).await.unwrap();
         let capabilities_json: serde_json::Value =
-            serde_json::from_slice(&capabilities_body).expect("Failed to parse capabilities response JSON");
+            serde_json::from_slice(&capabilities_body).unwrap();
 
         assert_eq!(health_json["subagents_count"], registered_agents.len());
         assert_eq!(agents_json["count"], registered_agents.len());
@@ -445,10 +468,16 @@ mod tests {
             capabilities_json["capabilities"]["autonomous"],
             agents_json["agents"]
         );
-        assert!(capabilities_json["capabilities"].get("meta_learning").is_none());
-        assert!(capabilities_json["capabilities"].get("prediction").is_none());
+        assert!(capabilities_json["capabilities"]
+            .get("meta_learning")
+            .is_none());
+        assert!(capabilities_json["capabilities"]
+            .get("prediction")
+            .is_none());
         assert_eq!(registered_agents.len(), 10);
-        assert!(registered_agents.iter().any(|name| name == "AutoDiscoveryAgent"));
+        assert!(registered_agents
+            .iter()
+            .any(|name| name == "AutoDiscoveryAgent"));
         assert!(!registered_agents.iter().any(|name| name == "WorkflowAgent"));
     }
 
@@ -457,8 +486,8 @@ mod tests {
         let response = liveness_check().await;
         assert_eq!(response.status(), StatusCode::OK);
 
-        let body = to_bytes(response.into_body()).await.expect("Failed to get liveness response body");
-        let liveness: serde_json::Value = serde_json::from_slice(&body).expect("Failed to parse liveness response JSON");
+        let body = to_bytes(response.into_body()).await.unwrap();
+        let liveness: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(liveness["status"], "alive");
         assert_eq!(liveness["service"], "rust-autonomous-sidecar");
         assert!(liveness.get("subagents_count").is_none());
@@ -483,11 +512,8 @@ mod tests {
 
     #[actix_web::test]
     async fn execute_runs_supported_agents_and_rejects_unregistered_agents() {
-        let bridge = Arc::new(PredictionBridge::new());
         let app = test::init_service(
-            App::new()
-                .app_data(web::Data::new(bridge))
-                .route("/api/v1/autonomous/execute", web::post().to(execute_agent)),
+            App::new().route("/api/v1/autonomous/execute", web::post().to(execute_agent)),
         )
         .await;
 
@@ -504,8 +530,8 @@ mod tests {
         .await;
         assert_eq!(response.status(), StatusCode::OK);
 
-        let body = to_bytes(response.into_body()).await.expect("Failed to get response body");
-        let json: serde_json::Value = serde_json::from_slice(&body).expect("Failed to parse response JSON");
+        let body = to_bytes(response.into_body()).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["success"], true);
         assert_eq!(json["task_id"], "known-task");
         assert_eq!(json["agent_name"], "SecurityAgent");
@@ -525,25 +551,22 @@ mod tests {
         .await;
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
 
-        let body = to_bytes(response.into_body()).await.expect("Failed to get response body");
-        let json: serde_json::Value = serde_json::from_slice(&body).expect("Failed to parse response JSON");
+        let body = to_bytes(response.into_body()).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["success"], false);
         assert_eq!(json["task_id"], "unknown-task");
         assert_eq!(json["agent_name"], "WorkflowAgent");
         assert_eq!(json["error_code"], "AGENT_NOT_REGISTERED");
         assert!(json["error"]
             .as_str()
-            .expect("Failed to get error string from JSON")
+            .unwrap()
             .contains("not registered in orchestrator"));
     }
 
     #[actix_web::test]
     async fn execute_honors_an_explicit_registered_agent() {
-        let bridge = Arc::new(PredictionBridge::new());
         let app = test::init_service(
-            App::new()
-                .app_data(web::Data::new(bridge))
-                .route("/api/v1/autonomous/execute", web::post().to(execute_agent)),
+            App::new().route("/api/v1/autonomous/execute", web::post().to(execute_agent)),
         )
         .await;
 
@@ -561,19 +584,16 @@ mod tests {
         .await;
         assert_eq!(response.status(), StatusCode::OK);
 
-        let body = to_bytes(response.into_body()).await.expect("Failed to get response body");
-        let json: serde_json::Value = serde_json::from_slice(&body).expect("Failed to parse response JSON");
+        let body = to_bytes(response.into_body()).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["agent_name"], "SecurityAgent");
         assert_eq!(json["success"], true);
     }
 
     #[actix_web::test]
     async fn execute_rejects_an_explicit_unregistered_agent() {
-        let bridge = Arc::new(PredictionBridge::new());
         let app = test::init_service(
-            App::new()
-                .app_data(web::Data::new(bridge))
-                .route("/api/v1/autonomous/execute", web::post().to(execute_agent)),
+            App::new().route("/api/v1/autonomous/execute", web::post().to(execute_agent)),
         )
         .await;
 
@@ -591,8 +611,8 @@ mod tests {
         .await;
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
 
-        let body = to_bytes(response.into_body()).await.expect("Failed to get response body");
-        let json: serde_json::Value = serde_json::from_slice(&body).expect("Failed to parse response JSON");
+        let body = to_bytes(response.into_body()).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["agent_name"], "WorkflowAgent");
         assert_eq!(json["error_code"], "AGENT_NOT_REGISTERED");
     }
