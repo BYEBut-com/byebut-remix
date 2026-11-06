@@ -137,6 +137,7 @@ impl OllamaClient {
         let request = GenerateRequest {
             model: self.config.model.clone(),
             prompt: prompt.to_string(),
+            system: None,
             stream: false,
             options: GenerationOptions {
                 temperature: Some(0.7),
@@ -187,6 +188,7 @@ impl OllamaClient {
         let request = GenerateRequest {
             model: self.config.model.clone(),
             prompt: prompt.to_string(),
+            system: None,
             stream: true,
             options: GenerationOptions {
                 temperature: Some(0.7),
@@ -321,6 +323,49 @@ impl OllamaClient {
         Ok(results)
     }
 
+    /// Generar texto con system prompt explícito (RAG / domain adaptation).
+    /// El system prompt se envía en el campo `system` de /api/generate.
+    pub async fn generate_with_system(
+        &self,
+        system: &str,
+        prompt: &str,
+        max_tokens: usize,
+    ) -> Result<String, String> {
+        if !(1..=MAX_GENERATION_TOKENS).contains(&max_tokens) {
+            return Err(format!(
+                "max_tokens debe estar entre 1 y {MAX_GENERATION_TOKENS}"
+            ));
+        }
+        let url = format!("{}/api/generate", self.config.base_url);
+        let request = GenerateRequest {
+            model: self.config.model.clone(),
+            prompt: prompt.to_string(),
+            system: Some(system.to_string()),
+            stream: false,
+            options: GenerationOptions {
+                temperature: Some(0.7),
+                top_p: Some(0.9),
+                top_k: Some(40),
+                num_predict: Some(max_tokens),
+            },
+        };
+        let response = self
+            .http_client
+            .post(&url)
+            .json(&request)
+            .send()
+            .await
+            .map_err(|e| format!("Error enviando request: {}", e))?;
+        if !response.status().is_success() {
+            return Err(format!("Error de Ollama: {}", response.status()));
+        }
+        let generate_response: GenerateResponse = response
+            .json()
+            .await
+            .map_err(|e| format!("Error parseando respuesta: {}", e))?;
+        Ok(generate_response.response)
+    }
+
     /// Generar con context window optimizado (para presentaciones largas)
     pub async fn generate_with_context(
         &self,
@@ -339,6 +384,7 @@ impl OllamaClient {
         let request = GenerateRequest {
             model: self.config.model.clone(),
             prompt: full_prompt,
+            system: None,
             stream: false,
             options: GenerationOptions {
                 temperature: Some(0.7),
@@ -380,6 +426,8 @@ impl OllamaClient {
 struct GenerateRequest {
     model: String,
     prompt: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    system: Option<String>,
     stream: bool,
     options: GenerationOptions,
 }
