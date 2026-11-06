@@ -1,12 +1,12 @@
 /**
  * ByeBut Naming Convention Rules for ESLint
- * 
+ *
  * Validates TypeScript/JavaScript naming conventions per NAMING_CONVENTION_GUIDE.md
  * - Files: kebab-case
  * - Functions: camelCase
  * - Types/Interfaces: PascalCase
  * - Engine/Predictor suffixes: validated
- * 
+ *
  * Load with: eslint --config .eslintrc-naming-rules.js
  */
 
@@ -16,12 +16,12 @@ module.exports = {
      * Rule: naming/no-invalid-file-name
      * Validates that file names are in kebab-case
      */
-    "naming/no-invalid-file-name": {
+    'naming/no-invalid-file-name': {
       meta: {
-        type: "suggestion",
+        type: 'suggestion',
         docs: {
-          description: "Enforce kebab-case for TypeScript/JavaScript file names",
-          category: "Stylistic Issues",
+          description: 'Enforce kebab-case for TypeScript/JavaScript file names',
+          category: 'Stylistic Issues',
         },
         fixable: null,
         schema: [],
@@ -31,7 +31,7 @@ module.exports = {
           Program(node) {
             const filename = context.getFilename();
             const basename = filename.split(/[\\/]/).pop();
-            
+
             // Skip special files
             if (/^(index|\.eslintrc|setup)/.test(basename)) {
               return;
@@ -54,12 +54,12 @@ module.exports = {
      * Rule: naming/no-invalid-function-name
      * Validates function names are in camelCase
      */
-    "naming/no-invalid-function-name": {
+    'naming/no-invalid-function-name': {
       meta: {
-        type: "suggestion",
+        type: 'suggestion',
         docs: {
-          description: "Enforce camelCase for function names",
-          category: "Stylistic Issues",
+          description: 'Enforce camelCase for function names',
+          category: 'Stylistic Issues',
         },
         fixable: null,
         schema: [],
@@ -73,8 +73,8 @@ module.exports = {
             if (node.id) validateFunctionName(node, context);
           },
           ArrowFunctionExpression(node) {
-            if (node.parent.type === "VariableDeclarator" && node.parent.id.name) {
-              validateName(node.parent.id.name, "function", node, context);
+            if (node.parent.type === 'VariableDeclarator' && node.parent.id.name) {
+              validateName(node.parent.id.name, 'function', node, context);
             }
           },
         };
@@ -95,12 +95,12 @@ module.exports = {
      * Rule: naming/enforce-engine-predictor-suffix
      * Validates that engines and predictors have correct suffixes
      */
-    "naming/enforce-engine-predictor-suffix": {
+    'naming/enforce-engine-predictor-suffix': {
       meta: {
-        type: "suggestion",
+        type: 'suggestion',
         docs: {
-          description: "Enforce Engine/Predictor suffixes for specialized classes",
-          category: "Stylistic Issues",
+          description: 'Enforce Engine/Predictor suffixes for specialized classes',
+          category: 'Stylistic Issues',
         },
         fixable: null,
         schema: [],
@@ -113,11 +113,9 @@ module.exports = {
 
             // If it contains "Predictor" in its methods/properties, enforce Predictor suffix
             const methods = node.body?.body || [];
-            const hasPredict = methods.some((m) =>
-              m.key?.name?.toLowerCase().includes("predict")
-            );
+            const hasPredict = methods.some((m) => m.key?.name?.toLowerCase().includes('predict'));
 
-            if (hasPredict && !name.endsWith("Predictor")) {
+            if (hasPredict && !name.endsWith('Predictor')) {
               context.report({
                 node,
                 message: `Class "${name}" appears to be a predictor. Consider suffixing it with "Predictor" (e.g., "${name}Predictor")`,
@@ -127,10 +125,10 @@ module.exports = {
             // Generic engines
             if (
               /Engine|Manager|Orchestrator|Processor/.test(name) &&
-              !name.endsWith("Engine") &&
-              !name.endsWith("Orchestrator") &&
-              !name.endsWith("Processor") &&
-              !name.endsWith("Manager")
+              !name.endsWith('Engine') &&
+              !name.endsWith('Orchestrator') &&
+              !name.endsWith('Processor') &&
+              !name.endsWith('Manager')
             ) {
               context.report({
                 node,
@@ -146,12 +144,12 @@ module.exports = {
      * Rule: naming/no-snake-case-variables
      * Validates that variables use camelCase (not snake_case)
      */
-    "naming/no-snake-case-variables": {
+    'naming/no-snake-case-variables': {
       meta: {
-        type: "suggestion",
+        type: 'suggestion',
         docs: {
-          description: "Avoid snake_case for variable names in TypeScript",
-          category: "Stylistic Issues",
+          description: 'Avoid snake_case for variable names in TypeScript',
+          category: 'Stylistic Issues',
         },
         fixable: null,
         schema: [],
@@ -159,7 +157,7 @@ module.exports = {
       create(context) {
         return {
           VariableDeclarator(node) {
-            if (node.id.type === "Identifier") {
+            if (node.id.type === 'Identifier') {
               const name = node.id.name;
               if (/_/.test(name) && !/^_/.test(name)) {
                 context.report({
@@ -177,12 +175,12 @@ module.exports = {
      * Rule: naming/enforce-interface-prefix-or-suffix
      * Validates that interfaces follow convention (optional I prefix)
      */
-    "naming/enforce-interface-prefix-or-suffix": {
+    'naming/enforce-interface-prefix-or-suffix': {
       meta: {
-        type: "suggestion",
+        type: 'suggestion',
         docs: {
-          description: "Enforce PascalCase and optional I-prefix for interfaces",
-          category: "Stylistic Issues",
+          description: 'Enforce PascalCase and optional I-prefix for interfaces',
+          category: 'Stylistic Issues',
         },
         fixable: null,
         schema: [],

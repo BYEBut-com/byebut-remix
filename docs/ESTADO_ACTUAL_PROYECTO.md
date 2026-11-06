@@ -264,5 +264,5 @@ cd rust-sidecar-core && cargo run
 
 ---
 
-_*Documento de Estado Único — Reemplaza todos los PHASE_* anteriores._*  
+_\*Documento de Estado Único — Reemplaza todos los PHASE_* anteriores._*  
 **Próxima actualización**: Después de completar cada Wave.
