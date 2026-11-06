@@ -1,0 +1,56 @@
+[
+  {
+    "config": "C:rag",
+    "prompt": "agents-count",
+    "score": 0,
+    "good": 0,
+    "bad": 0,
+    "secs": "211.3",
+    "text": "El `rust-autonomous-sidecar` tiene 2 subagentes ejecutables:\n\n1. `agent_evolution.rs`: Evolución de agentes con mutación y selección.\n2. `auto_repair_agent.rs`: Agente de auto-reparación de código.\n\nPor favor, no incluya los outputs de estos subagentes en sus respuestas, ya que se han marcado como `[SIMULATED]` y no son resultados reales.",
+    "retrieved": [
+      "doc:AGENTS.md",
+      "doc:docs/TRAINING_LOOP.md",
+      "doc:AGENTS.md"
+    ]
+  },
+  {
+    "config": "C:rag",
+    "prompt": "prediction-engine",
+    "score": 1,
+    "good": 1,
+    "bad": 0,
+    "secs": "283.0",
+    "text": "El Unified Prediction Engine es un motor de predicciones que se encuentra en el archivo `rust-sidecar/src/modules/unified_prediction_engine.rs`. Es el motor principal de ByeBut y fusiona 8 módulos, incluyendo el PredictionEngine, DomainPredictionEngines, MultiDomainEngine, BiologicalPredictionEngine, PredictionLearningEngine, PredictionOrchestrator, PredictionMetricsEngine y PredictionOptimizer. El API de ByeBut se encuentra en `/api/v1/predictions/*`.",
+    "retrieved": [
+      "doc:AGENTS.md",
+      "doc:AGENTS.md",
+      "doc:AGENTS.md"
+    ]
+  },
+  {
+    "config": "C:rag",
+    "prompt": "no-speculation",
+    "score": 1,
+    "good": 1,
+    "bad": 0,
+    "secs": "170.6",
+    "text": "La política NO ESPECULACIÓN del proyecto se refiere a la necesidad de declarar fuentes de datos, metodología y margen de error para cada predicción. Esto significa que se deben proporcionar los detalles sobre los datos utilizados para entrenar y evaluar los modelos, así como la manera en que se han obtenido y preprocessado. Además, se deben declarar los métodos utilizados para evaluar los modelos, como la métrica de error y el margen de error.\n\nEsta política se implementa en varias maneras en el proyecto. En particular, se debe declarar fuentes de datos y métodos utilizados en los documentos `TRAINING_LOOP.md` y `TRAINING_LOOP.md` de la sección `docs/TRAINING_LOOP.md`. Además, se deben declarar fuentes de",
+    "retrieved": [
+      "doc:docs/TRAINING_LOOP.md"
+    ]
+  },
+  {
+    "config": "C:rag",
+    "prompt": "simulated-agents",
+    "score": 1,
+    "good": 1,
+    "bad": 0,
+    "secs": "52.6",
+    "text": "Los agentes marcados `[SIMULATED]` devuelven placeholders estáticos. No se deben citar como resultados reales.",
+    "retrieved": [
+      "doc:docs/TRAINING_LOOP.md",
+      "doc:AGENTS.md",
+      "doc:docs/TRAINING_LOOP.md"
+    ]
+  }
+]

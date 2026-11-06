@@ -165,6 +165,63 @@ impl CanonicalDataset {
         Ok(Self { examples })
     }
 
+    /// Cargar dataset canónico + docs canónicos del repo como corpus RAG.
+    /// Los hechos del codebase (agentes reales, deploy path, ownership)
+    /// viven en markdown, no en el JSONL — sin esto el retrieval devuelve
+    /// ejemplos de negocio irrelevantes para preguntas sobre el repo.
+    ///
+    /// `repo_root` debe ser la raíz del workspace (donde está `.agents/`).
+    pub fn load_repo(repo_root: impl AsRef<Path>) -> Result<Self, String> {
+        let root = repo_root.as_ref();
+        let mut ds = Self::load(root.join(".agents/training/canonical"))?;
+        ds.load_docs(root)?;
+        Ok(ds)
+    }
+
+    /// Indexar docs canónicos chunked por headers markdown.
+    fn load_docs(&mut self, repo_root: &Path) -> Result<(), String> {
+        const DOCS: &[&str] = &[
+            "AGENTS.md",
+            "deploy/CANONICAL.md",
+            "docs/RUST_MODULE_OWNERSHIP.md",
+            "docs/SUBAGENT_REGISTRY.md",
+            "docs/TRAINING_LOOP.md",
+        ];
+        for rel in DOCS {
+            let path = repo_root.join(rel);
+            let Ok(content) = fs::read_to_string(&path) else {
+                continue;
+            };
+            let mut heading = String::new();
+            let mut buf: Vec<&str> = Vec::new();
+            let flush = |heading: &str, buf: &mut Vec<&str>, examples: &mut Vec<CanonicalExample>| {
+                let body = buf.join("\n").trim().to_string();
+                buf.clear();
+                if body.len() >= 200 {
+                    // El retrieval indexa domain+query — incluir extracto del
+                    // body para que el contenido del doc sea buscable.
+                    let snippet: String = body.chars().take(400).collect();
+                    examples.push(CanonicalExample {
+                        domain: format!("doc:{}", rel),
+                        source_file: rel.to_string(),
+                        query: format!("{} {} {}", heading, rel, snippet),
+                        output: body.chars().take(1200).collect(),
+                    });
+                }
+            };
+            for line in content.lines() {
+                if line.starts_with('#') && line.chars().nth(1).is_some_and(|c| c == ' ' || c == '#') {
+                    flush(&heading, &mut buf, &mut self.examples);
+                    heading = line.trim_start_matches('#').trim().to_string();
+                } else {
+                    buf.push(line);
+                }
+            }
+            flush(&heading, &mut buf, &mut self.examples);
+        }
+        Ok(())
+    }
+
     /// Recuperar los `k` ejemplos más relevantes por solapamiento de keywords.
     /// Score = palabras significativas compartidas (len > 3, no stopwords comunes).
     pub fn retrieve(&self, query: &str, k: usize) -> Vec<&CanonicalExample> {
@@ -251,6 +308,16 @@ mod tests {
         let hits = ds.retrieve("litigation history for borrower", 3);
         assert!(!hits.is_empty());
         assert!(hits.iter().all(|e| e.domain.contains("legal") || e.query.to_lowercase().contains("litigation")));
+    }
+
+    #[test]
+    fn load_repo_indexes_docs() {
+        // Desde el crate dir, ".." es la raíz del workspace.
+        let ds = CanonicalDataset::load_repo("..").expect("repo corpus must load");
+        assert!(ds.len() > 143, "expected docs chunks too, got {}", ds.len());
+        let hits = ds.retrieve("¿cuántos subagentes tiene el autonomous sidecar?", 3);
+        assert!(hits.iter().any(|e| e.domain.starts_with("doc:")),
+            "repo-fact questions should retrieve doc chunks");
     }
 
     #[test]
