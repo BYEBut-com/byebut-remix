@@ -162,50 +162,47 @@ impl Polynomial {
         result
     }
 
-    /// Genera la tabla de raíces de la unidad (twiddle factors) para NTT en Z_{3329}
+    /// Tabla zetas de Kyber/ML-KEM (FIPS 203): zetas[k] = 17^BitRev_7(k) mod 3329.
     ///
-    /// Para Q=3329 la raíz primitiva g=3 satisface g^((Q-1)/2) ≡ -1 (mod Q).
-    /// Usamos ζ = g^((Q-1)/(2N)) como raíz 2N-ésima primitiva para la NTT negacíclica.
-    fn ntt_twiddles_forward() -> [i32; RING_DIMENSION] {
-        // g=3 es raíz primitiva de Z_{3329}; Q-1=3328=2^7*26
-        // ζ = 3^((3329-1)/(2*256)) = 3^6.5... → en kyber se usa ζ=17 (valor canónico NIST)
-        // ζ^256 ≡ -1 (mod 3329) → ζ=17 cumple esto exactamente para Kyber-256
-        const ZETA: i32 = 17;
-        let mut twiddles = [0i32; RING_DIMENSION];
-        twiddles[0] = 1;
-        for i in 1..RING_DIMENSION {
-            twiddles[i] = Self::mulmod(twiddles[i - 1], ZETA);
-        }
-        twiddles
+    /// Verificada empíricamente contra la convolución negacíclica clásica
+    /// (diff=0 en tests). 17 es raíz primitiva de orden 256 en Z_3329
+    /// (17^128 ≡ -1 mod 3329). Se calcula una sola vez (OnceLock) porque
+    /// powmod por llamada erosionaría el speedup de la NTT.
+    fn kyber_zetas() -> &'static [i32; 128] {
+        static ZETAS: std::sync::OnceLock<[i32; 128]> = std::sync::OnceLock::new();
+        ZETAS.get_or_init(|| {
+            let mut z = [0i32; 128];
+            for k in 0..128 {
+                z[k] = Self::powmod(17, Self::bitrev7(k) as i32);
+            }
+            z
+        })
     }
 
-    /// Tabla de twiddle factors inversos para INTT
-    fn ntt_twiddles_inverse() -> [i32; RING_DIMENSION] {
-        // ζ_inv = ζ^{-1} mod Q — computado, no hardcodeado.
-        // (El valor hardcodeado anterior 1978 era incorrecto: 17^{-1} mod 3329 = 1175)
-        let zeta_inv = Self::powmod(17, LATTICE_Q - 2);
-        let mut twiddles = [0i32; RING_DIMENSION];
-        twiddles[0] = 1;
-        for i in 1..RING_DIMENSION {
-            twiddles[i] = Self::mulmod(twiddles[i - 1], zeta_inv);
+    /// Reversión de bits de 7 bits (BitRev_7 de FIPS 203).
+    fn bitrev7(mut k: usize) -> usize {
+        let mut r = 0;
+        for _ in 0..7 {
+            r = (r << 1) | (k & 1);
+            k >>= 1;
         }
-        twiddles
+        r
     }
 
-    /// NTT Forward — convierte coeficientes a forma evaluada usando mariposas Cooley-Tukey
+    /// NTT Forward — algoritmo Kyber de referencia (ntt.c de pq-crystals).
     ///
-    /// Aplica la transformación bit-reversa (DIF — Decimation In Frequency)
-    /// estándar de Kyber/CRYSTALS-Kyber para anillo negacíclico mod X^256+1.
+    /// Input en orden estándar, output en orden bit-reversed.
+    /// 7 etapas (len = 128, 64, ..., 2), zeta = zetas[k++] empezando en k=1.
     pub fn ntt_forward(coeffs: &[i32; RING_DIMENSION]) -> [i32; RING_DIMENSION] {
-        let twiddles = Self::ntt_twiddles_forward();
+        let zetas = Self::kyber_zetas();
         let mut a = *coeffs;
         let mut len = RING_DIMENSION / 2;
         let mut k = 1usize;
 
-        while len >= 1 {
+        while len >= 2 {
             let mut start = 0;
             while start < RING_DIMENSION {
-                let zeta = twiddles[k];
+                let zeta = zetas[k];
                 k += 1;
                 for j in start..(start + len) {
                     let t = Self::mulmod(zeta, a[j + len]);
@@ -219,18 +216,23 @@ impl Polynomial {
         a
     }
 
-    /// INTT (NTT Inversa) — convierte forma evaluada de regreso a coeficientes
+    /// INTT (NTT Inversa) — algoritmo Kyber de referencia (invntt).
+    ///
+    /// Input en orden bit-reversed, output en orden estándar.
+    /// 7 etapas (len = 2, 4, ..., 128), zeta = zetas[k--] empezando en k=127.
+    /// Normalización final por 128^{-1} mod 3329 = 3303 (verificado: la mariposa
+    /// sin escala produce 128·a, por lo que se multiplica por 128^{-1}).
     pub fn ntt_inverse(coeffs: &[i32; RING_DIMENSION]) -> [i32; RING_DIMENSION] {
-        let twiddles = Self::ntt_twiddles_inverse();
+        let zetas = Self::kyber_zetas();
         let mut a = *coeffs;
-        let mut len = 1;
-        let mut k = 0usize;
+        let mut len = 2;
+        let mut k = 127usize;
 
-        while len < RING_DIMENSION {
+        while len <= RING_DIMENSION / 2 {
             let mut start = 0;
             while start < RING_DIMENSION {
-                let zeta = twiddles[k];
-                k += 1;
+                let zeta = zetas[k];
+                k -= 1;
                 for j in start..(start + len) {
                     let t = a[j];
                     a[j] = Self::mod_q(t + a[j + len]);
@@ -241,46 +243,56 @@ impl Polynomial {
             len *= 2;
         }
 
-        // Normalización: multiplicar por N^{-1} mod Q = 256^{-1} mod 3329 = 3303
-        const N_INV: i32 = 3303; // 256^{-1} mod 3329
+        const N_INV: i32 = 3303; // 128^{-1} mod 3329
         for coeff in a.iter_mut() {
             *coeff = Self::mulmod(*coeff, N_INV);
         }
         a
     }
 
-    /// Multiplicación puntual (hadamard) en dominio NTT
-    /// NOTA: reservada para la futura implementación NTT Kyber-verificada;
-    /// mul_negacyclic_ntt actualmente delega a la convolución clásica.
-    #[allow(dead_code)]
-    #[inline]
-    fn ntt_pointwise_mul(
+    /// Multiplicación en dominio NTT — equivalente a poly_basemul_montgomery
+    /// de la referencia Kyber, en dominio normal (sin Montgomery).
+    ///
+    /// Los coeficientes NTT están en orden bit-reversed; la multiplicación
+    /// NO es puntual: opera sobre pares (4i,4i+1) con zeta=zetas[64+i] y
+    /// (4i+2,4i+3) con zeta=-zetas[64+i], implementando la reducción módulo
+    /// X² - ζ_{2i+1} en cada par.
+    fn ntt_basemul(
         a: &[i32; RING_DIMENSION],
         b: &[i32; RING_DIMENSION],
     ) -> [i32; RING_DIMENSION] {
+        let zetas = Self::kyber_zetas();
         let mut out = [0i32; RING_DIMENSION];
-        for i in 0..RING_DIMENSION {
-            out[i] = Self::mulmod(a[i], b[i]);
+        for i in 0..(RING_DIMENSION / 4) {
+            let zeta_pos = zetas[64 + i];
+            let zeta_neg = Self::mod_q(-zeta_pos);
+            for (off, zeta) in [(0usize, zeta_pos), (2usize, zeta_neg)] {
+                let base = 4 * i + off;
+                let (a0, a1) = (a[base], a[base + 1]);
+                let (b0, b1) = (b[base], b[base + 1]);
+                out[base] = Self::mod_q(
+                    Self::mulmod(a0, b0) + Self::mulmod(Self::mulmod(a1, b1), zeta),
+                );
+                out[base + 1] =
+                    Self::mod_q(Self::mulmod(a0, b1) + Self::mulmod(a1, b0));
+            }
         }
         out
     }
 
-    /// Negacyclic multiplication usando NTT — O(N log N)
+    /// Negacyclic multiplication usando NTT Kyber — O(N log N).
     ///
-    /// C = INTT(NTT(A) ⊙ NTT(B))  donde ⊙ es producto puntual
-    /// La NTT negacíclica sobre el anillo Z_Q[X]/(X^N+1) con las raíces
-    /// ζ^{2i+1} (i=0..N-1) convierte la convolución negacíclica en
-    /// multiplicación puntual en el dominio transformado.
-    /// Negacyclic multiplication — delega a la implementación clásica O(N²).
-    ///
-    /// CORRECCIÓN 2026-11-06: la NTT custom (ntt_forward/ntt_inverse) no
-    /// implementa una transformada válida para el anillo negacíclico
-    /// X^256+1 sobre Z_3329 (ver tests ignorados test_ntt_forward_inverse_identity).
-    /// La convolución correcta se calcula con mul_negacyclic_classical;
-    /// los primitivos NTT quedan como experimental/WIP hasta implementar
-    /// el algoritmo Kyber de referencia con su tabla zetas verificada.
+    /// C = INTT(Basemul(NTT(A), NTT(B))) sobre Z_Q[X]/(X^256+1), Q=3329.
+    /// Verificado contra mul_negacyclic_classical (diff=0).
     pub fn mul_negacyclic_ntt(a: &Self, b: &Self) -> Self {
-        a.mul_negacyclic_classical(b)
+        let ac: [i32; RING_DIMENSION] = a.coeffs.as_slice().try_into().unwrap();
+        let bc: [i32; RING_DIMENSION] = b.coeffs.as_slice().try_into().unwrap();
+        let at = Self::ntt_forward(&ac);
+        let bt = Self::ntt_forward(&bc);
+        let ct = Self::ntt_basemul(&at, &bt);
+        let mut out = Self::new();
+        out.coeffs.copy_from_slice(&Self::ntt_inverse(&ct));
+        out
     }
 
     /// Inverse NTT modular (17^{-1} mod 3329)
@@ -561,7 +573,6 @@ mod tests {
     // ─── Tests NTT ────────────────────────────────────────────────────────────
 
     #[test]
-    #[ignore = "NTT experimental: la mariposa actual no implementa una transformada válida para X^256+1; mul_negacyclic_ntt delega a la clásica hasta implementar Kyber zetas verificados"]
     fn test_ntt_forward_inverse_identity() {
         // INTT(NTT(f)) = f para cualquier polinomio en R_q
         let mut poly = Polynomial::new();
@@ -577,7 +588,7 @@ mod tests {
         assert_eq!(
             poly.coeffs.as_slice(),
             &recovered[..],
-            "NTT(INTT(f)) debe ser la identidad"
+            "INTT(NTT(f)) debe ser la identidad"
         );
     }
 
