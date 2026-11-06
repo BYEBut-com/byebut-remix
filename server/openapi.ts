@@ -1,4 +1,4 @@
-﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// BYEBUT PROPRIETARY - TRADE SECRET
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
 
@@ -8,24 +8,56 @@
  * This file is the single source of truth for the public API documentation.
  * Served at /api/docs (Swagger UI) and /api/openapi.json (raw spec).
  *
- * To regenerate after changes: npm run generate:docs
+ * Verticales documentadas:
+ *   - Health / Auth / Organizations (core)
+ *   - Devices Unified (Empresas + Familias)
+ *   - Schools (Vertical Educativa)
+ *   - ESG Certificates (Sostenibilidad)
+ *   - Predictions (Mercados de predicción)
+ *   - Payments: MercadoPago, Stripe, dLocal
+ *   - Carbon Credits
+ *   - Subagents (Rust Autonomous Sidecar)
+ *   - Verifiable Credentials (W3C VC)
+ *   - White Label / Analytics
+ *
+ * To regenerate static file: npm run generate:openapi
  */
 
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
 
-// Read version dynamically from package.json
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const packageJsonPath = join(__dirname, '../package.json');
-const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf-8'));
-const version = packageJson.version || '0.0.0';
+// Read version dynamically from server/package.json or root
+// Safe resolution for both CommonJS and ESM environments without TS1470
+const currentDirname =
+  typeof __dirname !== 'undefined'
+    ? __dirname
+    : process.cwd().endsWith('server')
+      ? process.cwd()
+      : join(process.cwd(), 'server');
 
-// @ts-ignore - __filename and __dirname are available in CommonJS
-declare const __filename: string;
-// @ts-ignore
-declare const __dirname: string;
+const serverPkgPath = join(currentDirname, 'package.json');
+const rootPkgPath = join(currentDirname, '../package.json');
+let version = '1.0.0';
+try {
+  const pkgToRead = existsSync(serverPkgPath) ? serverPkgPath : rootPkgPath;
+  const pkg = JSON.parse(readFileSync(pkgToRead, 'utf-8'));
+  version = pkg.version && pkg.version !== '0.0.0' ? pkg.version : '1.0.0';
+} catch {
+  version = '1.0.0';
+}
+
+// ── Reusable response fragments ──────────────────────────────────────────────
+const errorRef = { $ref: '#/components/schemas/Error' };
+const errorResponse = (description: string) => ({
+  description,
+  content: { 'application/json': { schema: errorRef } },
+});
+const commonErrors = {
+  '400': errorResponse('Validation error'),
+  '401': errorResponse('Unauthorized — missing or invalid JWT/API-Key'),
+  '403': errorResponse('Forbidden — insufficient permissions'),
+  '500': errorResponse('Internal server error'),
+};
 
 export const openApiSpec = {
   openapi: '3.1.0',
@@ -43,6 +75,11 @@ All protected endpoints require a **Bearer JWT** token in the \`Authorization\` 
 Authorization: Bearer <your-token>
 \`\`\`
 
+Server-to-server / device-agent calls may use an **API Key** instead:
+\`\`\`
+X-API-Key: <your-api-key>
+\`\`\`
+
 ### Multi-Tenancy
 Pass \`X-Tenant-ID\` on every request to scope data to your organization:
 \`\`\`
@@ -53,6 +90,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
 - General: 100 req/min per IP
 - Auth endpoints: 5 req/15min per IP
 - Webhooks: 200 req/min
+- Device heartbeat: 1 req/30s per device
 
 ### Environments
 | Environment | Base URL |
@@ -78,6 +116,13 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         scheme: 'bearer',
         bearerFormat: 'JWT',
         description: 'Supabase JWT token obtained from /api/auth/login',
+      },
+      apiKeyAuth: {
+        type: 'apiKey',
+        in: 'header',
+        name: 'X-API-Key',
+        description:
+          'API Key for device agents and server-to-server calls. Obtain from Dashboard → API Keys.',
       },
     },
     schemas: {
@@ -151,7 +196,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
           timezone: { type: 'string', example: 'America/Montevideo' },
         },
       },
-      // ── Devices ──────────────────────────────────────────────────────
+      // ── Devices (legacy list endpoint) ────────────────────────────────
       Device: {
         type: 'object',
         properties: {
@@ -162,6 +207,259 @@ X-Tenant-ID: org_xxxxxxxxxxxx
           is_active: { type: 'boolean' },
           enforcement_status: { type: 'string', enum: ['unlocked', 'locked', 'pending'] },
           last_seen_at: { type: 'string', format: 'date-time', nullable: true },
+        },
+      },
+      // ── Devices Unified (devices_unified table) ───────────────────────
+      DeviceUnified: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          device_id: { type: 'string', example: 'android-abc123' },
+          user_id: { type: 'string', format: 'uuid' },
+          device_type: {
+            type: 'string',
+            enum: ['laptop', 'tv', 'tablet', 'phone', 'other'],
+            example: 'phone',
+          },
+          device_name: { type: 'string', example: 'Mi Samsung A52' },
+          storage_mode: {
+            type: 'string',
+            enum: ['local', 'cloud', 'hybrid'],
+            default: 'cloud',
+          },
+          agent_version: { type: 'string', example: '1.4.2' },
+          os_info: { type: 'string', example: 'Android 14' },
+          is_active: { type: 'boolean' },
+          enforcement_status: { type: 'string', enum: ['unlocked', 'locked', 'pending'] },
+          last_heartbeat: { type: 'string', format: 'date-time', nullable: true },
+          metadata: { type: 'object', additionalProperties: true },
+          created_at: { type: 'string', format: 'date-time' },
+          updated_at: { type: 'string', format: 'date-time' },
+        },
+      },
+      DeviceRegisterRequest: {
+        type: 'object',
+        required: ['device_id', 'device_type'],
+        properties: {
+          device_id: { type: 'string', minLength: 1, example: 'android-abc123' },
+          device_type: {
+            type: 'string',
+            enum: ['laptop', 'tv', 'tablet', 'phone', 'other'],
+            example: 'phone',
+          },
+          device_name: { type: 'string', example: 'Mi Samsung A52' },
+          storage_mode: { type: 'string', enum: ['local', 'cloud', 'hybrid'], default: 'cloud' },
+          agent_version: { type: 'string', example: '1.4.2' },
+          os_info: { type: 'string', example: 'Android 14' },
+          hardware_info: { type: 'object', additionalProperties: true },
+          metadata: { type: 'object', additionalProperties: true },
+        },
+      },
+      // ── Schools ──────────────────────────────────────────────────────
+      SchoolInstitution: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          name: { type: 'string', example: 'Colegio San Martín' },
+          country: { type: 'string', example: 'AR' },
+          student_count: { type: 'integer', example: 800 },
+          plan: { type: 'string', enum: ['pilot', 'basic', 'pro'], example: 'basic' },
+          admin_user_id: { type: 'string', format: 'uuid' },
+          contact_email: { type: 'string', format: 'email' },
+          contact_phone: { type: 'string', nullable: true },
+          created_at: { type: 'string', format: 'date-time' },
+        },
+      },
+      SchoolInstitutionRequest: {
+        type: 'object',
+        required: ['name', 'country', 'contactEmail'],
+        properties: {
+          name: { type: 'string', example: 'Colegio San Martín' },
+          country: { type: 'string', example: 'AR' },
+          studentCount: { type: 'integer', example: 800 },
+          plan: { type: 'string', enum: ['pilot', 'basic', 'pro'], default: 'pilot' },
+          contactEmail: { type: 'string', format: 'email', example: 'admin@sanmartin.edu.ar' },
+          contactPhone: { type: 'string', example: '+54911234567' },
+        },
+      },
+      SchoolClassroom: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          institution_id: { type: 'string', format: 'uuid' },
+          name: { type: 'string', example: '3°A Turno mañana' },
+          grade: { type: 'string', example: '3°' },
+          capacity: { type: 'integer', example: 30 },
+          created_at: { type: 'string', format: 'date-time' },
+        },
+      },
+      SchoolSession: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          classroom_id: { type: 'string', format: 'uuid' },
+          teacher_id: { type: 'string', format: 'uuid' },
+          subject: { type: 'string', example: 'Matemáticas' },
+          started_at: { type: 'string', format: 'date-time' },
+          ended_at: { type: 'string', format: 'date-time', nullable: true },
+          status: { type: 'string', enum: ['active', 'ended'] },
+        },
+      },
+      DeviceEnforcement: {
+        type: 'object',
+        properties: {
+          device_id: { type: 'string' },
+          enforcement_status: { type: 'string', enum: ['unlocked', 'locked', 'pending'] },
+          active_session_id: { type: 'string', format: 'uuid', nullable: true },
+          locked_apps: { type: 'array', items: { type: 'string' } },
+          updated_at: { type: 'string', format: 'date-time' },
+        },
+      },
+      // ── ESG Certificates ─────────────────────────────────────────────
+      ESGCertificate: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          user_id: { type: 'string', format: 'uuid' },
+          co2_saved_kg: { type: 'number', description: 'kg CO2e saved', example: 12.4 },
+          period_start: { type: 'string', format: 'date' },
+          period_end: { type: 'string', format: 'date' },
+          region: {
+            type: 'string',
+            enum: ['ES', 'PT', 'FR', 'DE', 'UK', 'US', 'CA', 'AU', 'BR', 'EU', 'LATAM', 'APAC', 'global'],
+          },
+          merkle_root: { type: 'string', description: 'SHA-256 Merkle root for authenticity' },
+          certificate_url: { type: 'string', format: 'uri', nullable: true },
+          issued_at: { type: 'string', format: 'date-time' },
+          status: { type: 'string', enum: ['pending', 'issued', 'revoked'] },
+        },
+      },
+      ESGCertificateClaimRequest: {
+        type: 'object',
+        required: ['region'],
+        properties: {
+          region: {
+            type: 'string',
+            enum: ['ES', 'PT', 'FR', 'DE', 'UK', 'US', 'CA', 'AU', 'BR', 'EU', 'LATAM', 'APAC', 'global'],
+            example: 'LATAM',
+          },
+          year: { type: 'integer', example: 2026 },
+          month: { type: 'integer', minimum: 1, maximum: 12, example: 10 },
+        },
+      },
+      // ── Predictions ──────────────────────────────────────────────────
+      PredictionMarket: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          title: { type: 'string', example: 'Will screen time < 2h/day for Q4?' },
+          description: { type: 'string' },
+          category: { type: 'string', example: 'wellness' },
+          status: { type: 'string', enum: ['open', 'closed', 'resolved'] },
+          initial_odds: { type: 'number', example: 0.65 },
+          total_volume: { type: 'number', example: 1000.0 },
+          created_at: { type: 'string', format: 'date-time' },
+          closes_at: { type: 'string', format: 'date-time', nullable: true },
+        },
+      },
+      PredictionMarketRequest: {
+        type: 'object',
+        required: ['title', 'category'],
+        properties: {
+          title: { type: 'string', minLength: 5, example: 'Will screen time < 2h/day for Q4?' },
+          description: { type: 'string' },
+          category: { type: 'string', example: 'wellness' },
+          initialOdds: { type: 'number', minimum: 0, maximum: 1, example: 0.65 },
+          closesAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      BetRequest: {
+        type: 'object',
+        required: ['amount', 'position'],
+        properties: {
+          amount: { type: 'number', minimum: 1, example: 50 },
+          position: { type: 'string', enum: ['yes', 'no'], example: 'yes' },
+        },
+      },
+      // ── dLocal ───────────────────────────────────────────────────────
+      DLocalCheckoutRequest: {
+        type: 'object',
+        required: ['amount', 'payer', 'orderId'],
+        properties: {
+          amount: { type: 'number', minimum: 0.01, example: 9.99 },
+          currency: { type: 'string', default: 'USD', example: 'USD' },
+          country: { type: 'string', default: 'UY', example: 'UY' },
+          payer: {
+            type: 'object',
+            required: ['name', 'email'],
+            properties: {
+              name: { type: 'string', example: 'Juan Pérez' },
+              email: { type: 'string', format: 'email', example: 'juan@example.com' },
+              document: { type: 'string', example: '12345678' },
+              address: {
+                type: 'object',
+                properties: {
+                  state: { type: 'string', example: 'Montevideo' },
+                  city: { type: 'string', example: 'Montevideo' },
+                  zip_code: { type: 'string', example: '11000' },
+                  street: { type: 'string', example: 'Av. 18 de Julio' },
+                  number: { type: 'string', example: '1234' },
+                },
+              },
+            },
+          },
+          orderId: { type: 'string', minLength: 1, example: 'order_abc123' },
+          paymentMethodId: { type: 'string', enum: ['CARD', 'TICKET'], example: 'CARD' },
+          description: { type: 'string', example: 'Suscripción ByeBut Family' },
+        },
+      },
+      DLocalCheckoutResponse: {
+        type: 'object',
+        properties: {
+          payment_id: { type: 'string', example: 'PAY-abc123' },
+          redirect_url: { type: 'string', format: 'uri' },
+          status: { type: 'string', enum: ['pending', 'paid', 'rejected'] },
+        },
+      },
+      // ── Subagents ────────────────────────────────────────────────────
+      SubagentRequest: {
+        type: 'object',
+        required: ['agent', 'action'],
+        properties: {
+          agent: {
+            type: 'string',
+            enum: ['DIANA', 'SPARK', 'OMNI-TEST', 'NEXUS', 'CHRONOS', 'GUARDIAN'],
+            example: 'DIANA',
+          },
+          action: { type: 'string', example: 'scan' },
+          payload: { type: 'object', additionalProperties: true },
+        },
+      },
+      // ── Verifiable Credentials ───────────────────────────────────────
+      VCIssueRequest: {
+        type: 'object',
+        required: ['vc_type', 'credential_subject'],
+        properties: {
+          organization_id: { type: 'string', format: 'uuid', nullable: true },
+          vc_type: {
+            type: 'string',
+            enum: ['ScreenTimeCompliance', 'ESGAchievement', 'DigitalWellness', 'SchoolAttendance'],
+            example: 'ESGAchievement',
+          },
+          credential_subject: { type: 'object', additionalProperties: true },
+          expiration_days: { type: 'integer', minimum: 1, default: 365, example: 365 },
+        },
+      },
+      VerifiableCredential: {
+        type: 'object',
+        properties: {
+          vc_id: { type: 'string', format: 'uuid' },
+          user_id: { type: 'string', format: 'uuid' },
+          vc_type: { type: 'string' },
+          credential: { type: 'object', additionalProperties: true, description: 'W3C VC payload' },
+          status: { type: 'string', enum: ['active', 'revoked', 'expired'] },
+          issued_at: { type: 'string', format: 'date-time' },
+          expires_at: { type: 'string', format: 'date-time', nullable: true },
         },
       },
       // ── Payments ─────────────────────────────────────────────────────
@@ -246,7 +544,22 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         summary: 'Service health check',
         security: [],
         responses: {
-          '200': { description: 'All services healthy' },
+          '200': {
+            description: 'All services healthy',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    status: { type: 'string', enum: ['healthy', 'degraded', 'unhealthy'] },
+                    timestamp: { type: 'string', format: 'date-time' },
+                    uptime: { type: 'number' },
+                    sidecar: { type: 'string', enum: ['up', 'down'] },
+                  },
+                },
+              },
+            },
+          },
           '503': { description: 'One or more services degraded' },
         },
       },
@@ -287,10 +600,9 @@ X-Tenant-ID: org_xxxxxxxxxxxx
               'application/json': { schema: { $ref: '#/components/schemas/AuthResponse' } },
             },
           },
-          '401': {
-            description: 'Invalid credentials',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
-          },
+          '401': errorResponse('Invalid credentials'),
+          '400': errorResponse('Validation error'),
+          '500': errorResponse('Internal server error'),
         },
       },
     },
@@ -307,10 +619,8 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         },
         responses: {
           '201': { description: 'Account created' },
-          '400': {
-            description: 'Validation error',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
-          },
+          '400': errorResponse('Validation error'),
+          '500': errorResponse('Internal server error'),
         },
       },
     },
@@ -336,6 +646,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
               },
             },
           },
+          ...commonErrors,
         },
       },
       post: {
@@ -356,10 +667,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
               'application/json': { schema: { $ref: '#/components/schemas/Organization' } },
             },
           },
-          '400': {
-            description: 'Validation error',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
-          },
+          ...commonErrors,
         },
       },
     },
@@ -378,6 +686,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
             },
           },
           '404': { description: 'Not found' },
+          ...commonErrors,
         },
       },
       put: {
@@ -391,19 +700,27 @@ X-Tenant-ID: org_xxxxxxxxxxxx
             },
           },
         },
-        responses: { '200': { description: 'Updated' }, '404': { description: 'Not found' } },
+        responses: {
+          '200': { description: 'Updated' },
+          '404': { description: 'Not found' },
+          ...commonErrors,
+        },
       },
       delete: {
         tags: ['Organizations'],
         summary: 'Delete organization',
-        responses: { '200': { description: 'Deleted' }, '404': { description: 'Not found' } },
+        responses: {
+          '200': { description: 'Deleted' },
+          '404': { description: 'Not found' },
+          ...commonErrors,
+        },
       },
     },
-    // ── Devices ──────────────────────────────────────────────────────────
+    // ── Devices (legacy) ─────────────────────────────────────────────────
     '/api/devices': {
       get: {
         tags: ['Devices'],
-        summary: 'List managed devices',
+        summary: 'List managed devices (legacy)',
         responses: {
           '200': {
             description: 'Device list',
@@ -418,6 +735,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
               },
             },
           },
+          ...commonErrors,
         },
       },
     },
@@ -429,6 +747,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         responses: {
           '200': { description: 'Device paused' },
           '404': { description: 'Device not found' },
+          ...commonErrors,
         },
       },
     },
@@ -437,7 +756,599 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       post: {
         tags: ['Devices'],
         summary: 'Resume device (unlock)',
-        responses: { '200': { description: 'Device resumed' } },
+        responses: {
+          '200': { description: 'Device resumed' },
+          '404': { description: 'Device not found' },
+          ...commonErrors,
+        },
+      },
+    },
+    // ── Devices Unified ──────────────────────────────────────────────────
+    '/api/v1/devices/register': {
+      post: {
+        tags: ['Devices (Unified)'],
+        summary: 'Register or update a device (upsert)',
+        description:
+          'Registers a new device or updates an existing one by `device_id`. ' +
+          'Returns 201 for new devices and 200 for updates.\n\n' +
+          'Accepts both **Bearer JWT** and **X-API-Key** authentication.',
+        security: [{ bearerAuth: [] }, { apiKeyAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/DeviceRegisterRequest' },
+              example: {
+                device_id: 'android-abc123',
+                device_type: 'phone',
+                device_name: 'Mi Samsung A52',
+                storage_mode: 'cloud',
+                agent_version: '1.4.2',
+                os_info: 'Android 14',
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Device updated (existing device)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/DeviceUnified' } },
+            },
+          },
+          '201': {
+            description: 'Device registered (new device)',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/DeviceUnified' } },
+            },
+          },
+          '400': errorResponse('Validation error — missing device_id or device_type'),
+          '401': errorResponse('Unauthorized — missing or invalid JWT/API-Key'),
+          '403': errorResponse('Forbidden — cannot register device for another user'),
+          '409': errorResponse('Conflict — device already registered to a different user'),
+          '500': errorResponse('Internal server error'),
+        },
+      },
+    },
+    '/api/v1/devices/heartbeat': {
+      post: {
+        tags: ['Devices (Unified)'],
+        summary: 'Device heartbeat (update last_heartbeat timestamp)',
+        description:
+          'Called by device agents every 30 seconds. Updates `last_heartbeat` and returns ' +
+          'the current enforcement state for the device.',
+        security: [{ bearerAuth: [] }, { apiKeyAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['device_id'],
+                properties: {
+                  device_id: { type: 'string', example: 'android-abc123' },
+                  status_payload: { type: 'object', additionalProperties: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Heartbeat accepted — enforcement state returned',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    ok: { type: 'boolean', example: true },
+                    enforcement_status: { type: 'string', enum: ['unlocked', 'locked', 'pending'] },
+                    last_heartbeat: { type: 'string', format: 'date-time' },
+                  },
+                },
+              },
+            },
+          },
+          '400': errorResponse('Validation error'),
+          '401': errorResponse('Unauthorized'),
+          '404': errorResponse('Device not found'),
+          '500': errorResponse('Internal server error'),
+        },
+      },
+    },
+    '/api/v1/devices/list': {
+      get: {
+        tags: ['Devices (Unified)'],
+        summary: "List the authenticated user's devices",
+        parameters: [
+          {
+            name: 'type',
+            in: 'query',
+            schema: { type: 'string', enum: ['laptop', 'tv', 'tablet', 'phone', 'other'] },
+          },
+          {
+            name: 'status',
+            in: 'query',
+            schema: { type: 'string', enum: ['active', 'inactive'] },
+          },
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 50, maximum: 200 } },
+          { name: 'offset', in: 'query', schema: { type: 'integer', default: 0 } },
+        ],
+        responses: {
+          '200': {
+            description: 'Device list',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    devices: {
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/DeviceUnified' },
+                    },
+                    total: { type: 'integer' },
+                  },
+                },
+              },
+            },
+          },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/v1/devices/{device_id}': {
+      parameters: [
+        { name: 'device_id', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      get: {
+        tags: ['Devices (Unified)'],
+        summary: 'Get a single device by ID',
+        responses: {
+          '200': {
+            description: 'Device details',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/DeviceUnified' } },
+            },
+          },
+          '404': { description: 'Device not found' },
+          ...commonErrors,
+        },
+      },
+    },
+    // ── Schools ──────────────────────────────────────────────────────────
+    '/api/schools/institutions': {
+      post: {
+        tags: ['Schools (Vertical)'],
+        summary: 'Create an educational institution',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/SchoolInstitutionRequest' },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Institution created',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SchoolInstitution' } },
+            },
+          },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/schools/institutions/{id}': {
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      get: {
+        tags: ['Schools (Vertical)'],
+        summary: 'Get institution by ID',
+        responses: {
+          '200': {
+            description: 'Institution details',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SchoolInstitution' } },
+            },
+          },
+          '404': { description: 'Institution not found' },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/schools/institutions/{id}/dashboard': {
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      get: {
+        tags: ['Schools (Vertical)'],
+        summary: 'Administrative dashboard — enrollment, sessions, enforcement metrics',
+        responses: {
+          '200': {
+            description: 'Dashboard data',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    institution: { $ref: '#/components/schemas/SchoolInstitution' },
+                    active_sessions: { type: 'integer' },
+                    total_devices: { type: 'integer' },
+                    locked_devices: { type: 'integer' },
+                    weekly_screen_time_saved_minutes: { type: 'number' },
+                  },
+                },
+              },
+            },
+          },
+          '403': errorResponse('Access restricted to institution admin'),
+          '404': { description: 'Institution not found' },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/schools/classrooms': {
+      post: {
+        tags: ['Schools (Vertical)'],
+        summary: 'Create a classroom',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['institution_id', 'name'],
+                properties: {
+                  institution_id: { type: 'string', format: 'uuid' },
+                  name: { type: 'string', example: '3°A Turno mañana' },
+                  grade: { type: 'string', example: '3°' },
+                  capacity: { type: 'integer', example: 30 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Classroom created',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SchoolClassroom' } },
+            },
+          },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/schools/classrooms/{id}/devices': {
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      get: {
+        tags: ['Schools (Vertical)'],
+        summary: 'List devices enrolled in a classroom',
+        responses: {
+          '200': {
+            description: 'Devices list',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'array',
+                  items: { $ref: '#/components/schemas/DeviceUnified' },
+                },
+              },
+            },
+          },
+          '404': { description: 'Classroom not found' },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/schools/sessions': {
+      post: {
+        tags: ['Schools (Vertical)'],
+        summary: 'Start a class session (locks enrolled devices)',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['classroom_id'],
+                properties: {
+                  classroom_id: { type: 'string', format: 'uuid' },
+                  subject: { type: 'string', example: 'Matemáticas' },
+                  duration_minutes: { type: 'integer', example: 45 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Session started',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SchoolSession' } },
+            },
+          },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/schools/sessions/{id}': {
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      delete: {
+        tags: ['Schools (Vertical)'],
+        summary: 'End a class session (unlocks devices)',
+        responses: {
+          '200': { description: 'Session ended — devices unlocked' },
+          '404': { description: 'Session not found' },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/schools/enforcement/{deviceId}': {
+      parameters: [
+        { name: 'deviceId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      get: {
+        tags: ['Schools (Vertical)'],
+        summary: 'Device enforcement polling (public — called by device agent)',
+        description:
+          'Long-polled by device agents every 15–30s to retrieve current enforcement state. ' +
+          'Does **not** require authentication — identified by device_id.',
+        security: [],
+        responses: {
+          '200': {
+            description: 'Enforcement state',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/DeviceEnforcement' } },
+            },
+          },
+          '404': { description: 'Device not registered' },
+          '500': errorResponse('Internal server error'),
+        },
+      },
+    },
+    '/api/schools/reports/{institutionId}/weekly': {
+      parameters: [
+        {
+          name: 'institutionId',
+          in: 'path',
+          required: true,
+          schema: { type: 'string', format: 'uuid' },
+        },
+        {
+          name: 'week',
+          in: 'query',
+          description: 'ISO week date (e.g. 2026-W44)',
+          schema: { type: 'string', example: '2026-W44' },
+        },
+      ],
+      get: {
+        tags: ['Schools (Vertical)'],
+        summary: 'Weekly enforcement & screen-time report for an institution',
+        responses: {
+          '200': {
+            description: 'Weekly report',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    institution_id: { type: 'string', format: 'uuid' },
+                    week: { type: 'string', example: '2026-W44' },
+                    total_sessions: { type: 'integer' },
+                    total_devices: { type: 'integer' },
+                    enforcement_rate_pct: { type: 'number', example: 94.2 },
+                    screen_time_saved_minutes: { type: 'number', example: 18000 },
+                    co2_saved_kg: { type: 'number', example: 3.6 },
+                  },
+                },
+              },
+            },
+          },
+          '403': errorResponse('Access restricted to institution admin'),
+          '404': { description: 'Institution not found' },
+          ...commonErrors,
+        },
+      },
+    },
+    // ── ESG Certificates ─────────────────────────────────────────────────
+    '/api/v1/esg/certificate-claim': {
+      post: {
+        tags: ['ESG Certificates'],
+        summary: 'Generate ESG certificate from CO2 savings (Merkle-authenticated)',
+        description:
+          'Calculates CO2 savings for the given user/period using IPCC 2023 data, ' +
+          'generates a Merkle-authenticated certificate, and optionally uploads it to R2 storage.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/ESGCertificateClaimRequest' },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'ESG certificate issued',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ESGCertificate' } },
+            },
+          },
+          '400': errorResponse('Validation error — invalid region or period'),
+          '401': errorResponse('Unauthorized'),
+          '500': errorResponse('Internal server error'),
+        },
+      },
+    },
+    '/api/v1/esg/certificates': {
+      get: {
+        tags: ['ESG Certificates'],
+        summary: "List the authenticated user's ESG certificates",
+        parameters: [
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 20, maximum: 100 } },
+          { name: 'offset', in: 'query', schema: { type: 'integer', default: 0 } },
+        ],
+        responses: {
+          '200': {
+            description: 'Certificates list',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    certificates: {
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/ESGCertificate' },
+                    },
+                    total: { type: 'integer' },
+                  },
+                },
+              },
+            },
+          },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/v1/esg/certificates/{id}': {
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      get: {
+        tags: ['ESG Certificates'],
+        summary: 'Get ESG certificate details with Merkle proof',
+        responses: {
+          '200': {
+            description: 'Certificate with Merkle proof',
+            content: {
+              'application/json': {
+                schema: {
+                  allOf: [
+                    { $ref: '#/components/schemas/ESGCertificate' },
+                    {
+                      type: 'object',
+                      properties: {
+                        merkle_proof: {
+                          type: 'array',
+                          items: { type: 'string' },
+                          description: 'SHA-256 Merkle proof hashes',
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+          '404': { description: 'Certificate not found' },
+          ...commonErrors,
+        },
+      },
+    },
+    // ── Predictions ──────────────────────────────────────────────────────
+    '/api/predictions/markets': {
+      get: {
+        tags: ['Predictions'],
+        summary: 'List active prediction markets',
+        parameters: [
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 20, maximum: 100 } },
+          { name: 'category', in: 'query', schema: { type: 'string', example: 'wellness' } },
+        ],
+        responses: {
+          '200': {
+            description: 'Markets list',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'array',
+                  items: { $ref: '#/components/schemas/PredictionMarket' },
+                },
+              },
+            },
+          },
+          ...commonErrors,
+        },
+      },
+      post: {
+        tags: ['Predictions'],
+        summary: 'Create a new prediction market',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/PredictionMarketRequest' } },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Market created',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/PredictionMarket' } },
+            },
+          },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/predictions/markets/{id}': {
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      get: {
+        tags: ['Predictions'],
+        summary: 'Get prediction market details',
+        responses: {
+          '200': {
+            description: 'Market details',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/PredictionMarket' } },
+            },
+          },
+          '404': { description: 'Market not found' },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/predictions/markets/{id}/bets': {
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      post: {
+        tags: ['Predictions'],
+        summary: 'Place a bet on a prediction market',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/BetRequest' } },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Bet placed',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    bet_id: { type: 'string', format: 'uuid' },
+                    market_id: { type: 'string', format: 'uuid' },
+                    amount: { type: 'number' },
+                    position: { type: 'string', enum: ['yes', 'no'] },
+                    odds: { type: 'number' },
+                    placed_at: { type: 'string', format: 'date-time' },
+                  },
+                },
+              },
+            },
+          },
+          '400': errorResponse('Validation error or market is closed'),
+          ...commonErrors,
+        },
       },
     },
     // ── Payments (MercadoPago) ────────────────────────────────────────────
@@ -463,7 +1374,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         },
         responses: {
           '201': { description: 'Subscription plan created with checkout URL' },
-          '400': { description: 'Validation error' },
+          ...commonErrors,
         },
       },
     },
@@ -498,9 +1409,10 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         },
         responses: {
           '201': { description: 'Checkout session created with redirect URL' },
-          '400': { description: 'Validation error' },
-          '401': { description: 'Authenticated account required' },
-          '409': { description: 'An active or pending paid subscription already exists' },
+          '400': errorResponse('Validation error'),
+          '401': errorResponse('Authenticated account required'),
+          '409': errorResponse('An active or pending paid subscription already exists'),
+          '500': errorResponse('Internal server error'),
         },
       },
     },
@@ -508,7 +1420,10 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       post: {
         tags: ['Payments — Stripe (International / USD)'],
         summary: 'Open Stripe Customer Portal (self-serve billing)',
-        responses: { '200': { description: 'Portal session URL returned' } },
+        responses: {
+          '200': { description: 'Portal session URL returned' },
+          ...commonErrors,
+        },
       },
     },
     '/api/stripe/webhook': {
@@ -518,6 +1433,84 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         security: [],
         description:
           'Stripe signs requests with Stripe-Signature header. Do not call this directly.',
+        responses: { '200': { description: 'Webhook acknowledged' } },
+      },
+    },
+    // ── Payments (dLocal) ─────────────────────────────────────────────────
+    '/api/dlocal/config': {
+      get: {
+        tags: ['Payments — dLocal (UY)'],
+        summary: 'Get dLocal public config and pricing (Uruguay — Visa, OCA, Abitab, Redpagos)',
+        security: [],
+        responses: {
+          '200': {
+            description: 'dLocal config and available payment methods',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    configured: { type: 'boolean' },
+                    production: { type: 'boolean' },
+                    country: { type: 'string', example: 'UY' },
+                    currencies: { type: 'array', items: { type: 'string' } },
+                    payment_methods: { type: 'array', items: { type: 'string' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/api/dlocal/checkout': {
+      post: {
+        tags: ['Payments — dLocal (UY)'],
+        summary: 'Create a dLocal Checkout Session',
+        description:
+          'Supports CARD (Visa, Mastercard, OCA, Lider, Amex) and TICKET (Abitab, Redpagos) payment methods.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/DLocalCheckoutRequest' } },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Checkout session created',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/DLocalCheckoutResponse' } },
+            },
+          },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/dlocal/payment/{id}': {
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      get: {
+        tags: ['Payments — dLocal (UY)'],
+        summary: 'Get dLocal payment details by ID',
+        responses: {
+          '200': {
+            description: 'Payment details',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/DLocalCheckoutResponse' } },
+            },
+          },
+          '404': { description: 'Payment not found' },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/dlocal/webhook': {
+      post: {
+        tags: ['Payments — dLocal (UY)'],
+        summary: 'dLocal webhook receiver',
+        security: [],
+        description: 'dLocal signs requests with X-dLocal-Signature. Do not call this directly.',
         responses: { '200': { description: 'Webhook acknowledged' } },
       },
     },
@@ -557,6 +1550,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
               },
             },
           },
+          ...commonErrors,
         },
       },
     },
@@ -581,7 +1575,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         },
         responses: {
           '201': { description: 'Purchase completed' },
-          '400': { description: 'Validation error' },
+          ...commonErrors,
         },
       },
     },
@@ -595,7 +1589,165 @@ X-Tenant-ID: org_xxxxxxxxxxxx
           { name: 'startDate', in: 'query', schema: { type: 'string', format: 'date' } },
           { name: 'endDate', in: 'query', schema: { type: 'string', format: 'date' } },
         ],
-        responses: { '200': { description: 'Carbon savings calculation' } },
+        responses: { '200': { description: 'Carbon savings calculation' }, ...commonErrors },
+      },
+    },
+    // ── Subagents ─────────────────────────────────────────────────────────
+    '/api/subagents/list': {
+      get: {
+        tags: ['Subagents'],
+        summary: 'List available autonomous subagents (Rust Autonomous Sidecar)',
+        responses: {
+          '200': {
+            description: 'Subagent list',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    agents: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          name: {
+                            type: 'string',
+                            enum: ['DIANA', 'SPARK', 'OMNI-TEST', 'NEXUS', 'CHRONOS', 'GUARDIAN'],
+                          },
+                          status: { type: 'string', enum: ['online', 'offline', 'busy'] },
+                          description: { type: 'string' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          '502': { description: 'Rust sidecar unreachable' },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/subagents/execute': {
+      post: {
+        tags: ['Subagents'],
+        summary: 'Execute an autonomous subagent task',
+        description:
+          'Proxies the request to the Rust Autonomous Sidecar (port 8084). ' +
+          'Available agents: DIANA (security scan), SPARK (innovation), ' +
+          'OMNI-TEST (quality), NEXUS (routing), CHRONOS (scheduling), GUARDIAN (compliance).',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/SubagentRequest' } },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Subagent task result',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    agent: { type: 'string' },
+                    action: { type: 'string' },
+                    result: { type: 'object', additionalProperties: true },
+                    duration_ms: { type: 'integer' },
+                  },
+                },
+              },
+            },
+          },
+          '502': { description: 'Rust sidecar unreachable' },
+          '504': { description: 'Subagent task timed out' },
+          ...commonErrors,
+        },
+      },
+    },
+    // ── Verifiable Credentials ────────────────────────────────────────────
+    '/api/vc/issue': {
+      post: {
+        tags: ['Verifiable Credentials'],
+        summary: 'Issue a W3C Verifiable Credential via Rust VC engine',
+        description:
+          'Creates a signed W3C VC, stores it in Supabase, and returns the full credential payload. ' +
+          'Supported types: ScreenTimeCompliance, ESGAchievement, DigitalWellness, SchoolAttendance.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/VCIssueRequest' } },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Verifiable Credential issued',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/VerifiableCredential' } },
+            },
+          },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/vc/{vc_id}': {
+      parameters: [
+        { name: 'vc_id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      get: {
+        tags: ['Verifiable Credentials'],
+        summary: 'Get a Verifiable Credential by ID',
+        responses: {
+          '200': {
+            description: 'Verifiable Credential',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/VerifiableCredential' } },
+            },
+          },
+          '404': { description: 'Credential not found' },
+          ...commonErrors,
+        },
+      },
+    },
+    '/api/vc/verify': {
+      post: {
+        tags: ['Verifiable Credentials'],
+        summary: 'Verify the signature and status of a Verifiable Credential',
+        security: [],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['credential'],
+                properties: {
+                  credential: { type: 'object', additionalProperties: true, description: 'Full W3C VC payload' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Verification result',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    valid: { type: 'boolean' },
+                    status: { type: 'string', enum: ['active', 'revoked', 'expired'] },
+                    errors: { type: 'array', items: { type: 'string' } },
+                  },
+                },
+              },
+            },
+          },
+          '400': errorResponse('Invalid credential format'),
+          '500': errorResponse('Internal server error'),
+        },
       },
     },
     // ── White Label ─────────────────────────────────────────────────────────
@@ -613,6 +1765,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
               'application/json': { schema: { $ref: '#/components/schemas/WhiteLabelConfig' } },
             },
           },
+          ...commonErrors,
         },
       },
       put: {
@@ -626,7 +1779,8 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         },
         responses: {
           '200': { description: 'Config updated' },
-          '403': { description: 'Forbidden' },
+          '403': errorResponse('Forbidden'),
+          ...commonErrors,
         },
       },
     },
@@ -645,7 +1799,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         summary: 'Get conversion funnel metrics (administrator only)',
         responses: {
           '200': { description: 'Verified funnel metrics returned' },
-          '403': { description: 'Administrator role required' },
+          '403': errorResponse('Administrator role required'),
           '503': { description: 'Metrics source could not be verified' },
         },
       },
@@ -655,7 +1809,29 @@ X-Tenant-ID: org_xxxxxxxxxxxx
     { name: 'Health', description: 'Liveness and readiness probes' },
     { name: 'Authentication', description: 'Login, registration, and token management' },
     { name: 'Organizations', description: 'Multi-tenant organization management' },
-    { name: 'Devices', description: 'Managed device enrollment and control' },
+    { name: 'Devices', description: 'Managed device enrollment and control (legacy)' },
+    {
+      name: 'Devices (Unified)',
+      description:
+        'Unified device registry (`devices_unified` table) — replaces legacy /child-devices and /smart-tv. ' +
+        'Supports `Bearer JWT` and `X-API-Key` (device agents).',
+    },
+    {
+      name: 'Schools (Vertical)',
+      description:
+        'Vertical educativa: instituciones, aulas, sesiones de clase y enforcement de dispositivos. ' +
+        'Segmento Escuelas.',
+    },
+    {
+      name: 'ESG Certificates',
+      description:
+        'Certificados ESG con Merkle proof — calculados con datos IPCC 2023. ' +
+        'Segmento Familias y Empresas.',
+    },
+    {
+      name: 'Predictions',
+      description: 'Mercados de predicción sobre métricas de bienestar digital.',
+    },
     {
       name: 'Payments — MercadoPago (LATAM)',
       description: 'Subscriptions in ARS/BRL/MXN/UYU via MercadoPago',
@@ -665,8 +1841,22 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       description: 'Subscriptions in USD via Stripe — for US, EU, and international clients',
     },
     {
+      name: 'Payments — dLocal (UY)',
+      description:
+        'Pagos en Uruguay: Visa, Mastercard, OCA, Lider, American Express, Abitab, Redpagos via dLocal',
+    },
+    {
       name: 'Carbon Credits',
       description: 'Real carbon credit marketplace — Verra, Gold Standard, ClimateTrade',
+    },
+    {
+      name: 'Subagents',
+      description:
+        'Proxy to Rust Autonomous Sidecar (port 8084). Agents: DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS, GUARDIAN.',
+    },
+    {
+      name: 'Verifiable Credentials',
+      description: 'W3C Verifiable Credentials — issuance, retrieval and verification via Rust VC engine.',
     },
     { name: 'White Label', description: 'Brand configuration and theming for ISP/telco resellers' },
     { name: 'Analytics', description: 'Administrator-only conversion metrics; no event telemetry' },

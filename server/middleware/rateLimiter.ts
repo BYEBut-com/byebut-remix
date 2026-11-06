@@ -52,6 +52,7 @@ type RedisClient = ReturnType<typeof createClient>;
 type RateLimitStore = RedisStore | undefined;
 
 let redisClient: RedisClient | null = null;
+let redisReady: Promise<void> | null = null;
 let store: RateLimitStore = undefined;
 
 const redisUrl = process.env[REDIS_ENV_VAR];
@@ -62,7 +63,18 @@ function createRedisStore(prefix: string): RateLimitStore {
   }
 
   return new RedisStore({
-    sendCommand: (...args: string[]) => (redisClient as any).sendCommand(args),
+    // Await the connect promise before issuing commands: node-redis leaves the
+    // client unusable if commands are sent while the initial connect() is still
+    // in flight or has rejected.
+    sendCommand: async (...args: string[]) => {
+      if (redisReady) {
+        await redisReady;
+      }
+      if (!redisClient) {
+        throw new Error('[RateLimit] Redis client unavailable');
+      }
+      return (redisClient as any).sendCommand(args);
+    },
     prefix: `rl:${prefix}:`,
   });
 }
@@ -92,13 +104,23 @@ if (redisUrl) {
       console.log('[RateLimit] ✅ Redis connected successfully');
     });
 
-    // Connect to Redis in the background (non-blocking)
-    redisClient.connect().catch((err: any) => {
-      console.warn(
-        '[RateLimit] Redis background connection failed, falling back to in-memory store:',
-        err.message
-      );
-    });
+    // Track the connect promise so store commands wait for readiness instead of
+    // hitting a half-open client. On failure we null the client and every store
+    // command rejects, which express-rate-limit surfaces as a 500 — matching
+    // previous behavior — while 'error'/'end' handlers keep logging state.
+    redisReady = redisClient
+      .connect()
+      .then(() => {
+        console.log('[RateLimit] ✅ Redis connected successfully');
+      })
+      .catch((err: any) => {
+        console.warn(
+          '[RateLimit] Redis background connection failed, falling back to in-memory store:',
+          err.message
+        );
+        redisClient = null;
+        redisReady = null;
+      });
 
     // Create a shared base RedisStore for compatibility, but each limiter must
     // receive its own instance to avoid express-rate-limit reuse validation.

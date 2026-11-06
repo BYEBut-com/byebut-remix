@@ -482,6 +482,46 @@ app.use(
   })
 );
 
+// ── Public alias: /api-docs (matches SWAGGER_PATH constant) ─────────────────
+// Serves Swagger UI at the canonical public path with relaxed CSP for UI assets
+app.use(
+  SWAGGER_PATH, // '/api-docs'
+  (_req, res, next) => {
+    // Swagger UI loads scripts/styles from its own bundle — override Helmet's
+    // restrictive CSP only for this path so the UI renders correctly.
+    res.setHeader(
+      'Content-Security-Policy',
+      [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: https:",
+        "connect-src 'self'",
+        "font-src 'self' data:",
+      ].join('; ')
+    );
+    next();
+  },
+  swaggerUi.serve,
+  swaggerUi.setup(openApiSpec, {
+    customSiteTitle: 'ByeBut API — Interactive Docs',
+    customCss: `
+      .swagger-ui .topbar { background-color: #0f172a; }
+      .swagger-ui .topbar .download-url-wrapper { display: none; }
+      .swagger-ui .info .title { color: #f8fafc; }
+    `,
+    swaggerOptions: {
+      persistAuthorization: true,
+      displayRequestDuration: true,
+      filter: true,
+      tryItOutEnabled: true,
+      docExpansion: 'list',
+      defaultModelsExpandDepth: 2,
+      url: '/api/openapi.json',
+    },
+  })
+);
+
 // ─── Mount all business routes ─────────────────────────────────────────────
 loadRoutes(app);
 

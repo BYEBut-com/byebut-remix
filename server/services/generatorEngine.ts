@@ -1677,6 +1677,10 @@ function legacyToBlueprint(template: TemplateType, config: GeneratorConfig): App
 // ============================================================================
 
 export class GeneratorEngine {
+  static getSupportedCapabilityIds(): string[] {
+    return Object.keys(BUILTIN_FEATURES).sort();
+  }
+
   // -------------------------------------------------------------------
   // PUBLIC API — backward compatible
   // -------------------------------------------------------------------
@@ -1690,6 +1694,20 @@ export class GeneratorEngine {
     config: GeneratorConfig
   ): Promise<Map<string, string>> {
     const blueprint = legacyToBlueprint(template, config);
+    for (const feature of config.features) {
+      if (!/^[a-z][a-z0-9_]{0,63}$/.test(feature)) {
+        throw new TypeError(`Invalid feature identifier: ${feature}`);
+      }
+      if (!blueprint.capabilities.some((capability) => capability.id === feature)) {
+        blueprint.capabilities.push({
+          id: feature,
+          label: feature
+            .split('_')
+            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' '),
+        });
+      }
+    }
     return this.generateFromBlueprint(blueprint);
   }
 
@@ -1699,6 +1717,7 @@ export class GeneratorEngine {
    */
   static async generateFromBlueprint(blueprint: AppBlueprint): Promise<Map<string, string>> {
     const start = Date.now();
+    this.validateEntityIdentifiers(blueprint);
     logger.info(`[GeneratorEngine] Generating "${blueprint.name}" (domain: ${blueprint.domain})`);
 
     const files = new Map<string, string>();
@@ -1870,7 +1889,9 @@ export class GeneratorEngine {
     ];
     // Add capability-specific env vars
     for (const cap of bp.capabilities) {
-      envVars.push(`NEXT_PUBLIC_${cap.id.toUpperCase()}_ENABLED=true`);
+      if (cap.id in BUILTIN_FEATURES) {
+        envVars.push(`NEXT_PUBLIC_${cap.id.toUpperCase()}_ENABLED=true`);
+      }
     }
     files.set('.env.example', envVars.join('\n'));
 
@@ -1998,6 +2019,7 @@ export class GeneratorEngine {
       typescript: '^5.0.0',
       dotenv: '^16.0.0',
       pg: '^8.10.0',
+      jsonwebtoken: '^9.0.0',
       zod: '^3.22.0',
     };
 
@@ -2020,6 +2042,8 @@ export class GeneratorEngine {
             '@types/express': '^4.17.0',
             '@types/node': '^20.0.0',
             '@types/cors': '^2.8.0',
+            '@types/jsonwebtoken': '^9.0.0',
+            '@types/pg': '^8.11.0',
             'ts-node': '^10.9.0',
             'ts-node-dev': '^2.0.0',
           },
@@ -2055,6 +2079,11 @@ export class GeneratorEngine {
     // Backend index — dynamically imports all entity routes
     files.set('backend/src/index.ts', generateBackendIndex(bp));
 
+    if (bp.entities.length > 0) {
+      files.set('backend/migrations/001_initial_schema.sql', generatePostgresMigration(bp));
+      files.set('backend/src/db.ts', generatePostgresPool());
+    }
+
     // Health route
     files.set('backend/src/routes/health.ts', generateBackendHealth());
 
@@ -2072,7 +2101,20 @@ export class GeneratorEngine {
     // Backend .env.example
     files.set(
       'backend/.env.example',
-      `# Database\nDATABASE_URL=postgresql://user:password@localhost:5432/${bp.name.toLowerCase().replace(/\s+/g, '_')}\n\n# Port\nPORT=3002\n\n# Logging\nLOG_LEVEL=info\n`
+      [
+        '# Set this to a PostgreSQL connection string before starting the backend.',
+        'DATABASE_URL=',
+        '',
+        '# Set a private HS256 signing key (at least 32 random bytes).',
+        'JWT_SECRET=',
+        '',
+        '# Port',
+        'PORT=3002',
+        '',
+        '# Logging',
+        'LOG_LEVEL=info',
+        '',
+      ].join('\n')
     );
   }
 
@@ -2145,6 +2187,32 @@ export class GeneratorEngine {
     }
 
     return issues;
+  }
+
+  private static validateEntityIdentifiers(blueprint: AppBlueprint): void {
+    const tableNames = new Set<string>();
+
+    for (const entity of blueprint.entities) {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(entity.name)) {
+        throw new TypeError(`Invalid entity identifier: ${entity.name}`);
+      }
+      const tableName = entity.name.toLowerCase();
+      if (tableNames.has(tableName)) {
+        throw new TypeError(`Duplicate entity table name: ${entity.name}`);
+      }
+      tableNames.add(tableName);
+
+      const fieldNames = new Set<string>();
+      for (const field of entity.fields) {
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(field.name)) {
+          throw new TypeError(`Invalid field identifier: ${entity.name}.${field.name}`);
+        }
+        if (fieldNames.has(field.name)) {
+          throw new TypeError(`Duplicate field identifier: ${entity.name}.${field.name}`);
+        }
+        fieldNames.add(field.name);
+      }
+    }
   }
 
   // -------------------------------------------------------------------
@@ -2226,9 +2294,11 @@ ${bp.pages.map((p) => `- \`${p.route}\` — ${p.title}`).join('\n')}
 ├── backend/             # Express.js backend
 │   ├── src/
 │   │   ├── index.ts     # Server entry
+│   │   ├── db.ts        # PostgreSQL connection pool
 │   │   ├── routes/      # API routes
 │   │   ├── middleware/   # Auth, validation
 │   │   └── services/    # Business logic
+│   ├── migrations/      # PostgreSQL schema
 │   └── package.json
 ├── rust-features/       # Rust stub (local-first processing)
 └── __tests__/           # Test suite
@@ -2239,10 +2309,15 @@ ${bp.pages.map((p) => `- \`${p.route}\` — ${p.title}`).join('\n')}
 \`\`\`bash
 cd backend
 npm install
+npm run build
+cp .env.example .env
+# Set DATABASE_URL and JWT_SECRET in .env, then apply the schema:
+psql "$DATABASE_URL" -f migrations/001_initial_schema.sql
 npm run dev
 \`\`\`
 
 Backend runs on http://localhost:3002
+JWT token issuance and identity-provider integration are not included; configure them before launch.
 
 ## Testing
 
@@ -2570,18 +2645,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
 // --- Backend Index ---
 function generateBackendIndex(bp: AppBlueprint): string {
-  const routeImports = bp.endpoints
-    .map((ep) => {
-      const name = ep.path.replace(/^\//, '').replace(/\//g, '-');
-      return `import ${name.replace(/-/g, '_')}Router from './routes/${name}.js';`;
-    })
+  const routeSpecs = [
+    ...bp.endpoints.map((endpoint) => {
+      const file = endpoint.path.replace(/^\//, '').replace(/\//g, '-');
+      return { file, path: `/api/v1${endpoint.path}` };
+    }),
+    ...(bp.capabilities.some((capability) => capability.id === 'crud_api')
+      ? bp.entities.map((entity) => ({
+          file: entity.name.toLowerCase(),
+          path: `/api/v1/${entity.name.toLowerCase()}`,
+        }))
+      : []),
+  ];
+  const uniqueRoutes = [...new Map(routeSpecs.map((route) => [route.file, route])).values()];
+  const routeImports = uniqueRoutes
+    .map(
+      ({ file }, index) =>
+        `import route${index}Router from './routes/${file}.js';`
+    )
     .join('\n');
-
-  const routeMounts = bp.endpoints
-    .map((ep) => {
-      const name = ep.path.replace(/^\//, '').replace(/\//g, '-');
-      return `app.use('/api/v1${ep.path}', ${name.replace(/-/g, '_')}Router);`;
-    })
+  const routeMounts = uniqueRoutes
+    .map(({ path }, index) => `app.use('${path}', route${index}Router);`)
     .join('\n');
 
   return `import express from 'express';
@@ -2602,6 +2686,13 @@ app.use(express.json());
 // Routes
 app.use('/api/v1/health', healthRouter);
 ${routeMounts}
+
+app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error('REQUEST_FAILED', {
+    error: error instanceof Error ? error.message : 'Unknown error',
+  });
+  return res.status(500).json({ error: 'Internal server error' });
+});
 
 // Root health check
 app.get('/', (req, res) => {
@@ -2640,21 +2731,77 @@ export default router;
 `;
 }
 
+function quoteSqlIdentifier(identifier: string): string {
+  return `"${identifier.replace(/"/g, '""')}"`;
+}
+
+function postgresType(field: FieldSpec): string {
+  switch (field.type) {
+    case 'string':
+      return 'TEXT';
+    case 'number':
+      return 'DOUBLE PRECISION';
+    case 'boolean':
+      return 'BOOLEAN';
+    case 'date':
+      return 'TIMESTAMPTZ';
+    case 'uuid':
+      return 'UUID';
+    case 'json':
+      return 'JSONB';
+  }
+}
+
+function generatePostgresMigration(blueprint: AppBlueprint): string {
+  const tables = blueprint.entities.map((entity) => {
+    const columns = [
+      `  ${quoteSqlIdentifier('id')} UUID PRIMARY KEY DEFAULT gen_random_uuid()`,
+      `  ${quoteSqlIdentifier('owner_id')} TEXT NOT NULL`,
+      ...entity.fields
+        .filter((field) => !['id', 'owner_id', 'created_at', 'updated_at'].includes(field.name))
+        .map(
+        (field) =>
+          `  ${quoteSqlIdentifier(field.name)} ${postgresType(field)}${field.optional ? '' : ' NOT NULL'}`
+        ),
+      `  ${quoteSqlIdentifier('created_at')} TIMESTAMPTZ NOT NULL DEFAULT NOW()`,
+      `  ${quoteSqlIdentifier('updated_at')} TIMESTAMPTZ NOT NULL DEFAULT NOW()`,
+    ];
+    return `CREATE TABLE IF NOT EXISTS ${quoteSqlIdentifier(entity.name.toLowerCase())} (\n${columns.join(',\n')}\n);`;
+  });
+
+  return `-- Generated PostgreSQL schema. Review and apply explicitly before starting the application.\n\n${tables.join('\n\n')}\n`;
+}
+
+function generatePostgresPool(): string {
+  return `import dotenv from 'dotenv';
+import { Pool } from 'pg';
+
+dotenv.config();
+
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error('DATABASE_URL must be configured before starting the backend');
+}
+
+export const pool = new Pool({ connectionString });
+`;
+}
+
 // --- Auth Middleware ---
 function generateAuthMiddleware(): string {
   return `import type { Request, Response, NextFunction } from 'express';
+import jwt, { type JwtPayload } from 'jsonwebtoken';
 
 export interface AuthenticatedRequest extends Request {
   user?: {
     id: string;
-    email: string;
+    email?: string;
   };
 }
 
 /**
- * JWT authentication middleware.
- * Validates the Authorization header and attaches user to request.
- * In production, verify against Supabase or your auth provider.
+ * Verifies an HS256 JWT. Token issuance and identity-provider integration are
+ * intentionally left to the application owner.
  */
 export function authMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
@@ -2663,12 +2810,24 @@ export function authMiddleware(req: AuthenticatedRequest, res: Response, next: N
     return res.status(401).json({ error: 'Unauthorized — missing or invalid token' });
   }
 
-  // In production, decode and verify the JWT here
-  // For development, extract user from token payload
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    return res.status(503).json({ error: 'Authentication is not configured' });
+  }
+
   try {
-    const token = authHeader.split(' ')[1];
-    // Placeholder: in production, verify with jwt.verify(token, secret)
-    req.user = { id: 'user-dev', email: 'dev@localhost' };
+    const token = authHeader.slice('Bearer '.length).trim();
+    const claims: string | JwtPayload = jwt.verify(token, secret, {
+      algorithms: ['HS256'],
+    });
+    if (typeof claims === 'string' || typeof claims.sub !== 'string') {
+      return res.status(401).json({ error: 'Unauthorized — invalid token' });
+    }
+
+    req.user = {
+      id: claims.sub,
+      ...(typeof claims.email === 'string' ? { email: claims.email } : {}),
+    };
     next();
   } catch {
     return res.status(401).json({ error: 'Unauthorized — invalid token' });
@@ -2680,15 +2839,17 @@ export function authMiddleware(req: AuthenticatedRequest, res: Response, next: N
 // --- Endpoint Route ---
 function generateEndpointRoute(ep: EndpointSpec, bp: AppBlueprint): string {
   const entity = bp.entities.find((e) => e.name === ep.entity);
-  const routeName = ep.path.replace(/^\//, '').replace(/\//g, '-');
+  const authImport = ep.auth ? `import { authMiddleware } from '../middleware/auth.js';\n` : '';
+  const authArgument = ep.auth ? 'authMiddleware, ' : '';
 
   return `import express from 'express';
 import type { Request, Response } from 'express';
+${authImport}
 
 const router = express.Router();
 
 // ${ep.method} ${ep.path} — ${ep.description}
-router.${ep.method.toLowerCase()}('/', (req: Request, res: Response) => {
+router.${ep.method.toLowerCase()}('/', ${authArgument}(req: Request, res: Response) => {
   res.json({
     endpoint: '${ep.path}',
     method: '${ep.method}',
@@ -2708,57 +2869,135 @@ export default router;
 
 // --- Entity CRUD Route ---
 function generateEntityCrudRoute(entity: EntitySpec): string {
-  const lower = entity.name.toLowerCase();
+  const fields = entity.fields.filter(
+    (field) => !['id', 'owner_id', 'created_at', 'updated_at'].includes(field.name)
+  );
+  const table = quoteSqlIdentifier(entity.name.toLowerCase());
+  const schemaFields = fields
+    .map((field) => `  ${quoteSqlIdentifier(field.name)}: ${zodType(field)},`)
+    .join('\n');
+  const columns = fields.map((field) => quoteSqlIdentifier(field.name));
+  const insertSql =
+    fields.length > 0
+      ? `INSERT INTO ${table} ("owner_id", ${columns.join(', ')}) VALUES (${fields.map((_, index) => `$${index + 2}`).join(', ')}) RETURNING *`
+      : `INSERT INTO ${table} ("owner_id") VALUES ($1) RETURNING *`;
+  const updateSql = fields
+    .map((field, index) => `${quoteSqlIdentifier(field.name)} = $${index + 1}`)
+    .concat(`${quoteSqlIdentifier('updated_at')} = NOW()`)
+    .join(', ');
+  const updateValues = [...fields.map((field) => `body.${field.name}`), 'req.params.id', 'ownerId'].join(', ');
+
   return `import express from 'express';
-import type { Request, Response } from 'express';
+import type { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
+import { pool } from '../db.js';
+import { authMiddleware, type AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
+const createSchema = z.object({
+${schemaFields}
+}).strict();
 
-// In-memory store (replace with database in production)
-const store: Map<string, any> = new Map();
+router.use(authMiddleware);
 
-// GET /${lower} — List all
-router.get('/', (req: Request, res: Response) => {
-  const items = Array.from(store.values());
-  res.json({ data: items, total: items.length });
-});
-
-// GET /${lower}/:id — Get by ID
-router.get('/:id', (req: Request, res: Response) => {
-  const item = store.get(req.params.id);
-  if (!item) return res.status(404).json({ error: '${entity.name} not found' });
-  res.json({ data: item });
-});
-
-// POST /${lower} — Create
-router.post('/', (req: Request, res: Response) => {
-  const id = \`${lower}-\${Date.now()}\`;
-  const item = { id, ...req.body, created_at: new Date().toISOString() };
-  store.set(id, item);
-  res.status(201).json({ data: item });
-});
-
-// PUT /${lower}/:id — Update
-router.put('/:id', (req: Request, res: Response) => {
-  if (!store.has(req.params.id)) {
-    return res.status(404).json({ error: '${entity.name} not found' });
+router.get('/', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const ownerId = req.user?.id;
+  if (!ownerId) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const result = await pool.query('SELECT * FROM ${table} WHERE "owner_id" = $1 ORDER BY "created_at" DESC LIMIT 100', [ownerId]);
+    return res.json({ data: result.rows, total: result.rowCount });
+  } catch (error) {
+    return next(error);
   }
-  const item = { ...store.get(req.params.id), ...req.body, updated_at: new Date().toISOString() };
-  store.set(req.params.id, item);
-  res.json({ data: item });
 });
 
-// DELETE /${lower}/:id — Delete
-router.delete('/:id', (req: Request, res: Response) => {
-  if (!store.has(req.params.id)) {
-    return res.status(404).json({ error: '${entity.name} not found' });
+router.get('/:id', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const ownerId = req.user?.id;
+  if (!ownerId) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const result = await pool.query('SELECT * FROM ${table} WHERE "id" = $1 AND "owner_id" = $2', [req.params.id, ownerId]);
+    if (result.rowCount === 0) return res.status(404).json({ error: '${entity.name} not found' });
+    return res.json({ data: result.rows[0] });
+  } catch (error) {
+    return next(error);
   }
-  store.delete(req.params.id);
-  res.json({ success: true });
+});
+
+router.post('/', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const ownerId = req.user?.id;
+  if (!ownerId) return res.status(401).json({ error: 'Unauthorized' });
+  const parsed = createSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'Invalid request body',
+      details: parsed.error.issues.map(({ path, message }) => ({ path, message })),
+    });
+  }
+  const body = parsed.data;
+  try {
+    const result = await pool.query('${insertSql}', [ownerId${fields.length > 0 ? `, ${fields.map((field) => `body.${field.name}`).join(', ')}` : ''}]);
+    return res.status(201).json({ data: result.rows[0] });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.put('/:id', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const ownerId = req.user?.id;
+  if (!ownerId) return res.status(401).json({ error: 'Unauthorized' });
+  if (${fields.length === 0}) {
+    return res.status(400).json({ error: 'This entity has no mutable fields' });
+  }
+  const parsed = createSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'Invalid request body',
+      details: parsed.error.issues.map(({ path, message }) => ({ path, message })),
+    });
+  }
+  const body = parsed.data;
+  try {
+    const result = await pool.query(
+      'UPDATE ${table} SET ${updateSql} WHERE "id" = $${fields.length + 1} AND "owner_id" = $${fields.length + 2} RETURNING *',
+      [${updateValues}]
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: '${entity.name} not found' });
+    return res.json({ data: result.rows[0] });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.delete('/:id', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const ownerId = req.user?.id;
+  if (!ownerId) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const result = await pool.query('DELETE FROM ${table} WHERE "id" = $1 AND "owner_id" = $2 RETURNING "id"', [req.params.id, ownerId]);
+    if (result.rowCount === 0) return res.status(404).json({ error: '${entity.name} not found' });
+    return res.status(204).end();
+  } catch (error) {
+    return next(error);
+  }
 });
 
 export default router;
 `;
+}
+
+function zodType(field: FieldSpec): string {
+  const schema =
+    field.type === 'string'
+      ? 'z.string()'
+      : field.type === 'number'
+        ? 'z.number().finite()'
+        : field.type === 'boolean'
+          ? 'z.boolean()'
+          : field.type === 'date'
+            ? 'z.coerce.date()'
+            : field.type === 'uuid'
+              ? 'z.string().uuid()'
+              : 'z.unknown()';
+  return field.optional ? `${schema}.optional()` : schema;
 }
 
 // --- Rust Library ---

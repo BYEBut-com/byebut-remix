@@ -81,6 +81,26 @@ Server starts on `http://localhost:3002`
 
 ## API Endpoints
 
+### Internal App Generator workflow
+
+`POST /api/v1/generator/create-app` accepts the existing template fields and an optional
+`project_brief` with `industry`, `market`, `business_model`, `requirements`, `user_stories`,
+`acceptance_criteria`, `architecture_notes`, `ux_notes`, `integrations`, `compliance_targets`,
+and `launch_goals`. List fields are arrays of strings. The IDE submits this brief and capability
+IDs in `features`; a capability is generated only when a built-in emitter exists.
+
+When a brief is supplied, the generated ZIP includes `PROJECT_PLAN.md`, and the response includes
+`workflow_report` with all 15 stages and their actual status. The generator targets its existing
+Next.js 14/React 18, Express, PostgreSQL, REST and Rust-stub template; it does not select arbitrary
+stacks. PostgreSQL schema migrations and authenticated, per-owner CRUD routes are generated, but migrations
+must be applied explicitly. JWT middleware verifies HS256 tokens, but token issuance, role-based
+authorization and identity-provider configuration remain the app owner's responsibility.
+
+The report distinguishes generated files from unrun verification and unavailable work. It does not
+claim that the SubagentOrchestrator, 43-agent swarm or CohesionBridge ran, or that deployment,
+penetration testing, compliance certification, observability tracing, analytics or A/B testing were
+performed.
+
 ### Health Check
 
 ```bash

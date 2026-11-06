@@ -19,6 +19,8 @@ import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { validateBody, validateParams, rules } from '../middleware/validation.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
+import { getWebSocketServer } from '../services/websocketServer.js';
+import { logger } from '../services/logger.js';
 
 const router = express.Router();
 
@@ -151,6 +153,24 @@ router.post(
         success: true,
         additionalMetadata: { child_device_id, rule_type },
       });
+
+      // Notificación instantánea vía WebSocket para sync inmediato de políticas
+      try {
+        const wsServer = getWebSocketServer();
+        if (wsServer) {
+          wsServer.sendToUser(userId, {
+            type: 'device_policy_update',
+            data: {
+              childDeviceId: child_device_id,
+              action: rule_type === 'curfew' ? 'bedtime_mode' : rule_type === 'screen_time_limit' ? 'screen_time_limit' : 'policy_updated',
+              rule,
+              timestamp: new Date().toISOString(),
+            },
+          });
+        }
+      } catch (wsErr) {
+        logger.warn('[DeviceRules] Failed to send WS notification on rule creation', { error: wsErr });
+      }
 
       res.status(201).json({
         message: 'Device rule created successfully',

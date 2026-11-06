@@ -26,7 +26,7 @@ const supabaseUrl = process.env[SUPABASE_URL_ENV]!;
 const supabaseServiceKey = process.env[SUPABASE_SERVICE_KEY_ENV]!;
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-type ChecksumRequest = Request & {
+type ChecksumRequest = Omit<Request, 'file'> & {
   body: {
     platform: string;
     architecture: string;

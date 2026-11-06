@@ -51,6 +51,8 @@ describe('GeneratorEngine — Legacy Templates', () => {
       it('should include Express backend structure', () => {
         expect(files.has('backend/package.json')).toBe(true);
         expect(files.has('backend/src/index.ts')).toBe(true);
+        expect(files.has('backend/src/db.ts')).toBe(true);
+        expect(files.has('backend/migrations/001_initial_schema.sql')).toBe(true);
       });
 
       it('should include Rust stub', () => {
@@ -384,6 +386,58 @@ describe('GeneratorEngine — Validation', () => {
 // ============================================================================
 
 describe('GeneratorEngine — Customization', () => {
+  it('uses PostgreSQL-backed, authenticated CRUD routes instead of process memory', async () => {
+    const files = await GeneratorEngine.generateApp('wellness', {
+      app_name: 'PostgreSQL CRUD',
+      description: 'Test',
+      region: 'global',
+      features: [],
+    });
+    const backendIndex = files.get('backend/src/index.ts')!;
+    const crudRoute = files.get('backend/src/routes/devicedata.ts')!;
+    const authMiddleware = files.get('backend/src/middleware/auth.ts')!;
+    const migration = files.get('backend/migrations/001_initial_schema.sql')!;
+
+    expect(backendIndex).toContain("app.use('/api/v1/devicedata', route");
+    expect(crudRoute).toContain("import { pool } from '../db.js'");
+    expect(crudRoute).toContain('router.use(authMiddleware)');
+    expect(crudRoute).toContain('WHERE "owner_id" = $1');
+    expect(crudRoute).toContain('WHERE "id" = $1 AND "owner_id" = $2');
+    expect(crudRoute).toContain('INSERT INTO "devicedata" ("owner_id",');
+    expect(crudRoute).not.toContain('Map<string');
+    expect(migration).toContain('CREATE TABLE IF NOT EXISTS "devicedata"');
+    expect(migration).toContain('"owner_id" TEXT NOT NULL');
+    expect(authMiddleware).toContain("algorithms: ['HS256']");
+    expect(authMiddleware).toContain('jwt.verify');
+    expect(authMiddleware).not.toContain('user-dev');
+    expect(files.get('backend/.env.example')).toContain('JWT_SECRET=');
+  });
+
+  it('keeps the authenticated owner column reserved from client-controlled fields', async () => {
+    const files = await GeneratorEngine.generateFromBlueprint({
+      name: 'Owner Scoped App',
+      description: 'Owner scoping test',
+      domain: 'test',
+      region: 'US',
+      capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
+      entities: [{
+        name: 'Record',
+        fields: [
+          { name: 'owner_id', type: 'string' },
+          { name: 'title', type: 'string' },
+        ],
+      }],
+      endpoints: [],
+      pages: [],
+    });
+    const crudRoute = files.get('backend/src/routes/record.ts')!;
+    const migration = files.get('backend/migrations/001_initial_schema.sql')!;
+
+    expect(crudRoute).not.toContain('"owner_id": z.string()');
+    expect(crudRoute).toContain('INSERT INTO "record" ("owner_id", "title")');
+    expect(migration.match(/"owner_id"/g)).toHaveLength(1);
+  });
+
   it('should respect app name in package.json via legacy API', async () => {
     const files = await GeneratorEngine.generateApp('wellness', {
       app_name: 'My Custom App Name',
@@ -412,5 +466,41 @@ describe('GeneratorEngine — Customization', () => {
     const tailwind = files.get('tailwind.config.ts')!;
     expect(tailwind).toContain('#ff0000');
     expect(tailwind).toContain('#00ff00');
+  });
+
+  it('should generate requested built-in capabilities from the legacy API', async () => {
+    const files = await GeneratorEngine.generateApp('wellness', {
+      app_name: 'Capability Test',
+      description: 'Test',
+      region: 'global',
+      features: ['auth_system'],
+    });
+
+    expect(files.has('lib/auth/session.ts')).toBe(true);
+    expect(files.has('app/api/auth/route.ts')).toBe(true);
+  });
+
+  it('rejects unsafe capability and database identifiers', async () => {
+    await expect(
+      GeneratorEngine.generateApp('wellness', {
+        app_name: 'Invalid Feature',
+        description: 'Test',
+        region: 'global',
+        features: ['../escape'],
+      })
+    ).rejects.toThrow('Invalid feature identifier');
+
+    await expect(
+      GeneratorEngine.generateFromBlueprint({
+        name: 'Invalid Entity',
+        description: 'Test',
+        domain: 'test',
+        region: 'US',
+        capabilities: [],
+        entities: [{ name: 'Bad; DROP TABLE users', fields: [] }],
+        endpoints: [],
+        pages: [],
+      })
+    ).rejects.toThrow('Invalid entity identifier');
   });
 });

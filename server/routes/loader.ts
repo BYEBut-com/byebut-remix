@@ -131,6 +131,7 @@ import energyDiscoveryRoutes from './energy_discovery.js';
 import neuralMediaRoutes from './neural_media.js';
 import aiOrchestratorRoutes from './ai_orchestrator.js';
 import subagentsRoutes from './subagents.js';
+import autorouterRoutes from './autorouter.js';
 import zkpRoutes from './zkp.js';
 import marketplaceCarbonRoutes from './marketplace_carbon.js';
 import adaptiveVideoRoutes from './adaptive_video.js';
@@ -236,6 +237,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/ai', aiOrchestratorRoutes);
   // Rust Subagents API (for IDE Predictive UX and Learning Loops)
   apiV1Router.use('/subagents', subagentsRoutes);
+  // AI Sovereign Orchestrator - AutoRouter with NEXUS (Multi-Agent Swarm Intelligence)
+  apiV1Router.use('/autorouter', autorouterRoutes);
   // Schnorr proof-of-knowledge verifier; it does not authorize dispatch.
   apiV1Router.use('/zkp', zkpRoutes);
   // Unverified, in-memory carbon listing demonstration; settlement is disabled.

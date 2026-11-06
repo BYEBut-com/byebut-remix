@@ -32,27 +32,30 @@ describe('Subagents proxy contract', () => {
     vi.restoreAllMocks();
   });
 
-  it('preserves the Rust 501 response and does not claim that a task was cancelled', async () => {
-    mocks.request.mockRejectedValue({
-      response: {
-        status: 501,
-        data: {
-          success: false,
-          error: 'Autonomous task execution is not implemented.',
-          error_code: 'AUTONOMOUS_EXECUTION_NOT_IMPLEMENTED',
-        },
-      },
+  it('forwards successful agent execution and does not claim that a task was cancelled', async () => {
+    const executionResult = {
+      success: true,
+      task_id: 'task-123',
+      agent_name: 'SecurityAgent',
+      result: { security_type: 'guardian_sentinel_audit' },
+      execution_time_ms: 12,
+      error: null,
+      error_code: null,
+    };
+    mocks.request.mockResolvedValueOnce({
+      status: 200,
+      data: executionResult,
     });
     const app = await createApp();
 
     const execution = await request(app).post('/api/v1/subagents/execute').send({
-      task_type: 'test',
+      task_id: 'task-123',
+      task_type: 'security audit',
     });
     const cancellation = await request(app).post('/api/v1/subagents/task-123/cancel').send({});
 
-    expect(execution.status).toBe(501);
-    expect(execution.body.error_code).toBe('AUTONOMOUS_EXECUTION_NOT_IMPLEMENTED');
-    expect(execution.body.success).toBe(false);
+    expect(execution.status).toBe(200);
+    expect(execution.body).toEqual(executionResult);
     expect(cancellation.status).toBe(501);
     expect(cancellation.body.error_code).toBe('AUTONOMOUS_CANCELLATION_NOT_IMPLEMENTED');
     expect(cancellation.body.task_id).toBe('task-123');
@@ -61,7 +64,7 @@ describe('Subagents proxy contract', () => {
   });
 
   it('returns registry and health responses without relabeling them as metrics or task state', async () => {
-    const registry = { agents: ['WorkflowAgent'], count: 1 };
+    const registry = { agents: ['SecurityAgent'], count: 1 };
     const health = { status: 'healthy', service: 'rust-autonomous-sidecar' };
     mocks.request
       .mockResolvedValueOnce({ status: 200, data: registry })
@@ -108,14 +111,14 @@ describe('Subagents proxy contract', () => {
   );
 
   it.each(['execute', 'task', 'route', 'executor/run-all-roadmaps'])(
-    'preserves the unimplemented execution status from /%s',
+    'preserves an unregistered-agent status from /%s',
     async (path) => {
       mocks.request.mockRejectedValue({
         response: {
-          status: 501,
+          status: 404,
           data: {
             success: false,
-            error_code: 'AUTONOMOUS_EXECUTION_NOT_IMPLEMENTED',
+            error_code: 'AGENT_NOT_REGISTERED',
           },
         },
       });
@@ -123,8 +126,8 @@ describe('Subagents proxy contract', () => {
 
       const response = await request(app).post(`/api/v1/subagents/${path}`).send({});
 
-      expect(response.status).toBe(501);
-      expect(response.body.error_code).toBe('AUTONOMOUS_EXECUTION_NOT_IMPLEMENTED');
+      expect(response.status).toBe(404);
+      expect(response.body.error_code).toBe('AGENT_NOT_REGISTERED');
       expect(mocks.request).toHaveBeenCalledOnce();
     }
   );

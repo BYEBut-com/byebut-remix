@@ -45,6 +45,7 @@ import {
   ackCommand,
   cancelPendingCommands,
 } from '../services/deviceCommandService.js';
+import { getWebSocketServer } from '../services/websocketServer.js';
 import type { DeviceCommandType } from '../types/deviceAgent.js';
 import type { LogContext } from '../services/logger.js';
 
@@ -1292,6 +1293,25 @@ router.post(
       command_id: enqueueResult.command.id,
     });
 
+    // Notificar inmediatamente vía WebSocket a clientes conectados (Family Dashboard y agentes)
+    try {
+      const wsServer = getWebSocketServer();
+      if (wsServer) {
+        wsServer.sendToUser(userId, {
+          type: 'device_policy_update',
+          data: {
+            deviceId: existingDevice.device_id,
+            childDeviceId: existingDevice.id,
+            action: 'block_now',
+            enforcement_status: 'paused',
+            timestamp: new Date().toISOString(),
+          },
+        });
+      }
+    } catch (wsErr) {
+      logger.warn('[ChildDevices] WebSocket notification failed for pause', { error: wsErr });
+    }
+
     return res.status(200).json({
       device: updatedDevice,
       command: enqueueResult.command,
@@ -1368,6 +1388,25 @@ router.post(
       device_id: existingDevice.device_id,
       command_id: enqueueResult.command.id,
     });
+
+    // Notificar inmediatamente vía WebSocket a clientes conectados (Family Dashboard y agentes)
+    try {
+      const wsServer = getWebSocketServer();
+      if (wsServer) {
+        wsServer.sendToUser(userId, {
+          type: 'device_policy_update',
+          data: {
+            deviceId: existingDevice.device_id,
+            childDeviceId: existingDevice.id,
+            action: 'resume',
+            enforcement_status: 'active',
+            timestamp: new Date().toISOString(),
+          },
+        });
+      }
+    } catch (wsErr) {
+      logger.warn('[ChildDevices] WebSocket notification failed for resume', { error: wsErr });
+    }
 
     return res.status(200).json({
       device: updatedDevice,

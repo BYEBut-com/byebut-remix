@@ -28,6 +28,12 @@ import {
   AdvancedGenerationConfig,
 } from '../services/advancedGeneratorIntegration.js';
 import { getSingleRouteParam } from '../utils/routeParams.js';
+import {
+  createProjectWorkflowReport,
+  ProjectBriefSchema,
+  type ProjectBrief,
+  type ProjectWorkflowReport,
+} from '../services/projectWorkflow.js';
 
 export const generatorRouter = Router();
 
@@ -106,6 +112,7 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
       run_predictions = true,
       advanced_generation = true,
       advanced_config = {},
+      project_brief,
     } = req.body;
 
     // Validate input
@@ -126,9 +133,30 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
     if (!Array.isArray(features)) {
       return res.status(400).json({ error: 'features must be an array' });
     }
+    if (features.some((feature: unknown) => typeof feature !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(feature))) {
+      return res.status(400).json({
+        error: 'features must contain valid capability identifiers',
+      });
+    }
+
+    let projectBrief: ProjectBrief | undefined;
+    if (project_brief !== undefined) {
+      const parsedBrief = ProjectBriefSchema.safeParse(project_brief);
+      if (!parsedBrief.success) {
+        return res.status(400).json({
+          error: 'Invalid project_brief',
+          details: parsedBrief.error.issues.map(({ path, message }) => ({ path, message })),
+        });
+      }
+      projectBrief = parsedBrief.data;
+    }
 
     const app_id = uuidv4();
     const user_id = user.id;
+    const supportedFeatures = GeneratorEngine.getSupportedCapabilityIds();
+    const unsupportedFeatures = features.filter(
+      (feature: string) => !supportedFeatures.includes(feature)
+    );
 
     // Skip DB persistence for testing - generate directly and return
     logger.info(
@@ -166,6 +194,7 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
             region,
             features,
             template,
+            ...(projectBrief && { project_brief: projectBrief }),
           };
 
           const predictionsManager = getPredictionsIntegrationManager();
@@ -225,6 +254,7 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
             region,
             features,
             template,
+            ...(projectBrief && { project_brief: projectBrief }),
           };
 
           const advancedIntegration = getAdvancedGeneratorIntegration();
@@ -252,6 +282,21 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
         }
       }
 
+      let workflowReport: ProjectWorkflowReport | null = null;
+      if (projectBrief) {
+        workflowReport = createProjectWorkflowReport({
+          brief: projectBrief,
+          template,
+          requestedFeatures: features,
+          supportedFeatures,
+          generatedFiles: files,
+          passedChecks: advancedResult?.passed_checks ?? [],
+          failedChecks: advancedResult?.failed_checks ?? [],
+          predictionEngines: predictions?.engines,
+        });
+        files.set('PROJECT_PLAN.md', workflowReport.markdown);
+      }
+
       // Create manifest
       const manifest = {
         name: app_name,
@@ -261,6 +306,10 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
         features,
         file_count: files.size,
         generated_timestamp: new Date().toISOString(),
+        feature_generation: {
+          requested: features,
+          unsupported: unsupportedFeatures,
+        },
         ...(predictions && {
           predictions_summary: {
             overall_confidence: predictions.overall_confidence,
@@ -274,6 +323,9 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
             failed_checks: advancedResult.failed_checks,
             total_issues: advancedResult.total_issues,
           },
+        }),
+        ...(workflowReport && {
+          project_workflow: workflowReport.stages.map(({ step, status }) => ({ step, status })),
         }),
       };
 
@@ -302,6 +354,17 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
         template,
         status: 'generated',
         manifest,
+        ...(workflowReport && {
+          workflow_report: {
+            stages: workflowReport.stages,
+            prediction_engines: workflowReport.prediction_engines,
+            unsupported_feature_ids: workflowReport.unsupported_feature_ids,
+          },
+        }),
+        feature_generation: {
+          requested: features,
+          unsupported: unsupportedFeatures,
+        },
         download_url: `/api/v1/generator/apps/${app_id}/download`,
       });
     } catch (genError: any) {

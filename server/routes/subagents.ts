@@ -21,9 +21,60 @@ const SUBAGENT_SIDECAR_URLS = Array.from(
       normalizeSidecarUrl(process.env.RUST_AUTONOMOUS_SIDECAR_URL),
       'http://127.0.0.1:8084',
       'http://localhost:8084',
+      // Fase 2: Scalability - Soporte para múltiples instancias
+      normalizeSidecarUrl(process.env.RUST_AUTONOMOUS_SIDECAR_URL_2),
+      normalizeSidecarUrl(process.env.RUST_AUTONOMOUS_SIDECAR_URL_3),
     ].filter((value): value is string => Boolean(value))
   )
 );
+
+// Fase 2: Scalability - Health tracking para load balancing
+interface SidecarHealth {
+  url: string;
+  healthy: boolean;
+  lastCheck: number;
+  consecutiveFailures: number;
+}
+
+const sidecarHealthMap = new Map<string, SidecarHealth>();
+
+// Inicializar health tracking
+SUBAGENT_SIDECAR_URLS.forEach(url => {
+  sidecarHealthMap.set(url, {
+    url,
+    healthy: true,
+    lastCheck: Date.now(),
+    consecutiveFailures: 0,
+  });
+});
+
+// Health check de sidecars
+async function checkSidecarHealth(url: string): Promise<boolean> {
+  try {
+    const response = await axios.get(`${url}/health`, { timeout: 2000 });
+    return response.status === 200;
+  } catch {
+    return false;
+  }
+}
+
+// Actualizar health status
+async function updateSidecarHealth() {
+  for (const [url, health] of sidecarHealthMap.entries()) {
+    const isHealthy = await checkSidecarHealth(url);
+    health.healthy = isHealthy;
+    health.lastCheck = Date.now();
+
+    if (isHealthy) {
+      health.consecutiveFailures = 0;
+    } else {
+      health.consecutiveFailures++;
+    }
+  }
+}
+
+// Ejecutar health checks cada 30 segundos
+setInterval(updateSidecarHealth, 30000);
 
 const getSubagentClient = () =>
   axios.create({
@@ -38,11 +89,16 @@ async function proxySubagentRequest<T = any>(
   const client = getSubagentClient();
   let lastError: unknown = null;
 
-  for (const baseUrl of SUBAGENT_SIDECAR_URLS) {
+  // Fase 2: Scalability - Load balancing inteligente con health checks
+  const healthySidecars = Array.from(sidecarHealthMap.values())
+    .filter(h => h.healthy || h.consecutiveFailures < 3) // Permitir 3 fallos consecutivos antes de marcar como unhealthy
+    .sort((a, b) => a.consecutiveFailures - b.consecutiveFailures); // Priorizar sidecars con menos fallos
+
+  for (const sidecar of healthySidecars) {
     try {
       const response = await client.request<T>({
         method,
-        url: `${baseUrl}${path}`,
+        url: `${sidecar.url}${path}`,
         data: body,
       });
       return {
@@ -58,6 +114,8 @@ async function proxySubagentRequest<T = any>(
           data: axiosError.response.data,
         };
       }
+      // Marcar fallo en el sidecar
+      sidecar.consecutiveFailures++;
     }
   }
 
@@ -168,7 +226,7 @@ router.post('/guardian/audit', async (req, res) => {
 
 /**
  * POST /api/v1/subagents/task
- * Legacy task-submission alias; the Rust execution endpoint currently returns 501.
+ * Legacy task-submission alias to the Rust agent execution endpoint.
  */
 router.post('/task', async (req, res) => {
   try {
@@ -258,7 +316,7 @@ router.get('/health', async (req, res) => {
 
 /**
  * POST /api/v1/subagents/route
- * Legacy routing alias; the Rust execution endpoint currently returns 501.
+ * Legacy routing alias to the Rust agent execution endpoint.
  */
 router.post('/route', async (req, res) => {
   try {
@@ -271,7 +329,7 @@ router.post('/route', async (req, res) => {
 
 /**
  * POST /api/v1/subagents/executor/run-all-roadmaps
- * Legacy executor alias; the Rust execution endpoint currently returns 501.
+ * Legacy executor alias to the Rust agent execution endpoint.
  */
 router.post('/executor/run-all-roadmaps', async (req, res) => {
   try {
@@ -401,6 +459,25 @@ router.get('/supervisor/status', (_req, res) => {
       running && supervisorStartedAt
         ? Math.round((Date.now() - new Date(supervisorStartedAt).getTime()) / 1000)
         : null,
+  });
+});
+
+/**
+ * GET /api/v1/subagents/load-balancer/status
+ * Fase 2: Scalability - Retorna el estado del load balancing de sidecars
+ */
+router.get('/load-balancer/status', (_req, res) => {
+  const sidecars = Array.from(sidecarHealthMap.values()).map(h => ({
+    url: h.url,
+    healthy: h.healthy,
+    consecutiveFailures: h.consecutiveFailures,
+    lastCheck: new Date(h.lastCheck).toISOString(),
+  }));
+
+  res.status(200).json({
+    totalSidecars: sidecars.length,
+    healthySidecars: sidecars.filter(s => s.healthy).length,
+    sidecars,
   });
 });
 

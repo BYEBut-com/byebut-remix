@@ -17,7 +17,8 @@ interface WebSocketMessage {
     | 'storage_migration'
     | 'metrics_update'
     | 'burnout_alert'
-    | 'esg_update';
+    | 'esg_update'
+    | 'device_policy_update';
   conversation_id?: string;
   user_id?: string;
   organization_id?: string;
