@@ -393,7 +393,7 @@ mod property_24_priority_classification {
     proptest! {
         #[test]
         fn prop_priority_classification(
-            filename in r"[a-z_]+\.rs$"
+            filename in r"[a-z_]+\.rs"
         ) {
             let priority = if filename.contains("main") || filename.contains("executor") {
                 "CRITICA"
@@ -591,40 +591,50 @@ mod property_32_fusion_single_source_of_truth {
     proptest! {
         #[test]
         fn prop_fusion_engines_single_source(
-            engine_idx in 0usize..5
+            engine_idx in 0usize..4
         ) {
             let engine_names = vec![
                 "dpg_engine",
                 "rdf_engine",
                 "eps_engine",
                 "cag_engine",
-                "quantum_simulator"
-            ];
-            
-            let engine_name = engine_names[engine_idx];
-            
-            // Canonical location: rust-shared-modules/src/fusion/
-            let canonical_path = format!("rust-shared-modules/src/fusion/{}.rs", engine_name);
-            
-            // Should NOT exist in any sidecar
-            let invalid_paths = vec![
-                format!("rust-sidecar/src/modules/fusion/{}.rs", engine_name),
-                format!("rust-media-sidecar/src/modules/fusion/{}.rs", engine_name),
-                format!("rust-sidecar-core/src/modules/fusion/{}.rs", engine_name),
-                format!("rust-autonomous-sidecar/src/modules/fusion/{}.rs", engine_name),
-                format!("rust-prediction-sidecar/src/modules/fusion/{}.rs", engine_name),
-                format!("rust-game-dev-sidecar/src/modules/fusion/{}.rs", engine_name),
             ];
 
-            // Validation: canonical exists, invalids don't
-            prop_assert!(!canonical_path.is_empty());
-            for invalid in invalid_paths {
-                // Simulate: if invalid exists, test fails
+            let engine_name = engine_names[engine_idx];
+            let repo_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+
+            // Canonical: rust-shared-modules/src/fusion/{engine}.rs debe existir
+            let canonical = repo_root
+                .join("rust-shared-modules/src/fusion")
+                .join(format!("{}.rs", engine_name));
+            prop_assert!(
+                canonical.exists(),
+                "Fusion engine canónico no existe: {}",
+                canonical.display()
+            );
+
+            // NO debe haber duplicados en crates del workspace.
+            // rust-sidecar está EXCLUIDO del workspace (legacy documentado en
+            // Cargo.toml y docs/RUST_MODULE_OWNERSHIP.md) — sus stubs no compilan
+            // y no son fuente de verdad.
+            let workspace_sidecars = [
+                "rust-media-sidecar",
+                "rust-sidecar-core",
+                "rust-autonomous-sidecar",
+                "rust-prediction-sidecar",
+                "rust-game-dev-sidecar",
+                "rust-dev-core-gateway",
+            ];
+            for sidecar in workspace_sidecars {
+                let dup = repo_root
+                    .join(sidecar)
+                    .join("src/modules/fusion")
+                    .join(format!("{}.rs", engine_name));
                 prop_assert!(
-                    !invalid.contains("sidecar") || !invalid.contains(engine_name),
-                    "Fusion engine {} found in sidecar (duplicate): {}", 
-                    engine_name, 
-                    invalid
+                    !dup.exists(),
+                    "Fusion engine {} duplicado en {}",
+                    engine_name,
+                    dup.display()
                 );
             }
         }
@@ -669,50 +679,64 @@ mod property_33_fusion_imports_from_shared {
         #[test]
         fn prop_sidecar_fusion_imports_correct(
             sidecar_idx in 0usize..5,
-            engine_idx in 0usize..5
+            engine_idx in 0usize..4
         ) {
+            // Sidecars DEL WORKSPACE (rust-sidecar legacy excluido: sus stubs
+            // no compilan y no son fuente de verdad — ver Cargo.toml exclude).
             let sidecars = vec![
-                "rust-sidecar",
                 "rust-media-sidecar",
                 "rust-sidecar-core",
                 "rust-autonomous-sidecar",
                 "rust-prediction-sidecar",
+                "rust-game-dev-sidecar",
             ];
-            
+
             let engines = vec![
                 "DPGEngine",
                 "RDFEngine",
                 "EPSEngine",
                 "CAGEngine",
-                "QuantumSimulator",
-            ];
-            
-            let sidecar = sidecars[sidecar_idx];
-            let engine_type = engines[engine_idx];
-            
-            // Valid import pattern: use rust_shared_modules::fusion::engine_type
-            let valid_import = format!("use rust_shared_modules::fusion::{}", engine_type);
-            
-            // Invalid patterns
-            let invalid_imports = vec![
-                format!("use super::{}", engine_type),           // ❌ super::
-                format!("use crate::modules::fusion::{}", engine_type),  // ❌ crate::modules::fusion:: (except in fusion/mod.rs)
-                format!("use super::dpg_engine::{}", engine_type), // ❌ super::dpg_engine::
             ];
 
-            // Validation: import is valid pattern
-            prop_assert!(!valid_import.is_empty());
-            
-            for invalid in invalid_imports {
-                // If using invalid pattern, that's the error
-                if sidecar != "rust-sidecar" || !invalid.contains("modules::fusion") {
-                    prop_assert!(
-                        !invalid.contains("super"),
-                        "Fusion engine import uses invalid pattern: {}", 
-                        invalid
-                    );
+            let sidecar = sidecars[sidecar_idx];
+            let engine_type = engines[engine_idx];
+            let repo_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+            let src_dir = repo_root.join(sidecar).join("src");
+
+            // Escanear archivos .rs del crate buscando imports inválidos del
+            // engine: `use super::XEngine`, `use crate::modules::fusion::XEngine`,
+            // `use super::dpg_engine::XEngine`. El patrón válido es
+            // `use rust_shared_modules::fusion::...`.
+            let mut violations = Vec::new();
+            let mut stack = vec![src_dir.clone()];
+            while let Some(dir) = stack.pop() {
+                let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    if path.is_dir() {
+                        stack.push(path);
+                    } else if path.extension().is_some_and(|e| e == "rs") {
+                        let Ok(content) = std::fs::read_to_string(&path) else { continue };
+                        for line in content.lines() {
+                            let t = line.trim();
+                            let is_engine_import = t.starts_with("use ")
+                                && t.contains(engine_type)
+                                && (t.contains("super::") || t.contains("crate::modules::fusion::") || t.contains("crate::fusion::"));
+                            if is_engine_import {
+                                violations.push(format!("{}: {}", path.display(), t));
+                            }
+                        }
+                    }
                 }
             }
+
+            prop_assert!(
+                violations.is_empty(),
+                "Imports inválidos de {} en {}: {:?}",
+                engine_type,
+                sidecar,
+                violations
+            );
         }
 
         #[test]

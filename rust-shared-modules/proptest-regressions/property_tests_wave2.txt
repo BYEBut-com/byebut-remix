@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 3e6dbed109ce4b3c302c0a446f0647bb1e63ed4b4622ca79b46ac86770bc1b9d # shrinks to module_idx = 0
+cc 4b03f2304c3bce7635d2083286844fcf2ef23cd7c7e130f5a776cea8be451978 # shrinks to engine_idx = 4

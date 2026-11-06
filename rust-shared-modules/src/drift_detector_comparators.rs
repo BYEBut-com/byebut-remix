@@ -160,14 +160,17 @@ fn parse_documented_endpoints(doc_path: &str) -> Vec<String> {
         Ok(c) => c,
         Err(_) => return Vec::new(),
     };
+    parse_endpoints_from_content(&content)
+}
 
+fn parse_endpoints_from_content(content: &str) -> Vec<String> {
     // Simple regex for endpoints: GET /path, POST /path, etc.
     let endpoint_regex = Regex::new(r"(GET|POST|PUT|DELETE|PATCH)\s+(/\S+)").unwrap_or_else(|_| {
         Regex::new(r"GET").unwrap() // Fallback
     });
 
     endpoint_regex
-        .captures_iter(&content)
+        .captures_iter(content)
         .map(|cap| format!("{} {}", &cap[1], &cap[2]))
         .collect::<Vec<_>>()
         .into_iter()
@@ -259,7 +262,7 @@ mod tests {
     #[test]
     fn test_parse_documented_endpoints() {
         let doc = "GET /api/users\nPOST /api/users\nDELETE /api/users/:id";
-        let endpoints = parse_documented_endpoints(doc);
+        let endpoints = parse_endpoints_from_content(doc);
         assert!(endpoints.contains(&"GET /api/users".to_string()));
         assert!(endpoints.contains(&"POST /api/users".to_string()));
     }

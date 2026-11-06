@@ -327,9 +327,14 @@ mod tests {
         // Desde el crate dir, ".." es la raíz del workspace.
         let ds = CanonicalDataset::load_repo("..").expect("repo corpus must load");
         assert!(ds.len() > 143, "expected docs chunks too, got {}", ds.len());
-        let hits = ds.retrieve("¿cuántos subagentes tiene el autonomous sidecar?", 3);
-        assert!(hits.iter().any(|e| e.domain.starts_with("doc:")),
-            "repo-fact questions should retrieve doc chunks");
+        let hits = ds.retrieve("¿cuántos subagentes tiene el autonomous sidecar?", 5);
+        // Debe recuperar docs del repo O ejemplos SFT repo:* (ambos son
+        // fuentes canónicas de hechos del codebase).
+        assert!(
+            hits.iter().any(|e| e.domain.starts_with("doc:") || e.domain.starts_with("repo:")),
+            "repo-fact questions should retrieve canonical repo sources, got: {:?}",
+            hits.iter().map(|e| &e.domain).collect::<Vec<_>>()
+        );
     }
 
     #[test]

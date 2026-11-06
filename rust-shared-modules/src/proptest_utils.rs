@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 /// Generate arbitrary workspace member names (snake_case)
 pub fn arbitrary_member_name() -> impl Strategy<Value = String> {
-    r"[a-z][a-z0-9_]{2,20}$".prop_map(|s| format!("rust-{}", s))
+    r"[a-z][a-z0-9_]{2,20}".prop_map(|s| format!("rust-{}", s))
 }
 
 /// Generate arbitrary dependency versions (semver-like)
@@ -52,19 +52,19 @@ pub fn arbitrary_priority() -> impl Strategy<Value = String> {
 
 /// Generate arbitrary file paths (relative)
 pub fn arbitrary_file_path() -> impl Strategy<Value = String> {
-    r"[a-z0-9_/]{5,50}\.rs$".prop_map(|s| s.to_string())
+    r"[a-z0-9_/]{5,50}\.rs".prop_map(|s| s.to_string())
 }
 
 /// Generate arbitrary endpoint routes
 pub fn arbitrary_endpoint() -> impl Strategy<Value = String> {
     (prop_oneof![Just("GET"), Just("POST"), Just("PUT"), Just("DELETE")], 
-     r"/api/[a-z0-9/_]{3,20}$")
+     r"/api/[a-z0-9/_]{3,20}")
         .prop_map(|(method, path)| format!("{} {}", method, path))
 }
 
 /// Generate HashMap of arbitrary dependencies with versions
 pub fn arbitrary_dependency_map(max_deps: usize) -> impl Strategy<Value = HashMap<String, String>> {
-    prop::collection::hash_map(r"[a-z][a-z0-9_-]*$", arbitrary_version(), 1..=max_deps)
+    prop::collection::hash_map(r"[a-z][a-z0-9_-]*", arbitrary_version(), 1..=max_deps)
 }
 
 #[cfg(test)]
