@@ -5,16 +5,16 @@
 
 ## Layout
 
-| Dir | Files | Domain | Lines |
-|-----|-------|--------|-------|
-| `cross_agent/` | `cross_agent_learning_dataset.jsonl` | Cross-agent task→expected_output (legal, ESG, etc.) | 58 |
-| `cross_agent/` | `cross_agent_learning_emerging_markets.jsonl` | Emerging markets / vertical pain points | 34 |
-| `prompts/` | `ultra_maestro_rust_excellence.jsonl` | Rust code excellence prompts | 19 |
-| `prompts/` | `ultra_master_ide_dashboards_ux.jsonl` | IDE/dashboard/UX design prompts | 10 |
-| `research/` | `construction_ai_training_dataset.jsonl` | Construction AI job records | 10 |
-| `research/` | `esg_research_context.jsonl` | ESG standards/certifiers context | 10 |
-| `research/` | `esg_unified_dataset.jsonl` | ESG certification task→output | 27 |
-| `research/` | `monetization_research_context.jsonl` | Monetization market context (legal-tech India etc.) | 15 |
+| Dir            | Files                                         | Domain                                              | Lines |
+| -------------- | --------------------------------------------- | --------------------------------------------------- | ----- |
+| `cross_agent/` | `cross_agent_learning_dataset.jsonl`          | Cross-agent task→expected_output (legal, ESG, etc.) | 58    |
+| `cross_agent/` | `cross_agent_learning_emerging_markets.jsonl` | Emerging markets / vertical pain points             | 34    |
+| `prompts/`     | `ultra_maestro_rust_excellence.jsonl`         | Rust code excellence prompts                        | 19    |
+| `prompts/`     | `ultra_master_ide_dashboards_ux.jsonl`        | IDE/dashboard/UX design prompts                     | 10    |
+| `research/`    | `construction_ai_training_dataset.jsonl`      | Construction AI job records                         | 10    |
+| `research/`    | `esg_research_context.jsonl`                  | ESG standards/certifiers context                    | 10    |
+| `research/`    | `esg_unified_dataset.jsonl`                   | ESG certification task→output                       | 27    |
+| `research/`    | `monetization_research_context.jsonl`         | Monetization market context (legal-tech India etc.) | 15    |
 
 **Total canonical**: 8 files, 183 examples.
 
@@ -28,6 +28,7 @@
 ## Schema note
 
 Schemas are heterogeneous (legacy accumulation):
+
 - Instruction format: `{"task_id","domain","input":{"query","context"},"expected_output":{...}}` — preferred for SFT.
 - Context records: `{"domain","context":{...}}` — RAG/reference material, not direct SFT.
 - Job records: `{"job_id","customer_id",...}` — domain data (construction).

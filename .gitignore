@@ -378,3 +378,7 @@ _attic/
 .bicc_cache/
 .bicc_http_cache/
 ai_predictor/byebut_canonical_merged.jsonl
+
+# Nested agent runtime state (sidecar review packets)
+**/.agents/
+!.agents/training/canonical/
