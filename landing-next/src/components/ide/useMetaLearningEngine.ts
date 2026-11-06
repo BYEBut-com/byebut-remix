@@ -63,6 +63,7 @@ export function useMetaLearningEngine(
   });
 
   const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const errorCountRef = useRef(0);
 
   // Fetch learning metrics from Rust subagent
   const fetchLearningMetrics = useCallback(async (): Promise<LearningMetric[]> => {
@@ -86,13 +87,20 @@ export function useMetaLearningEngine(
       });
 
       if (!response.ok) {
+        // Reset error count on successful response (even if 404/500)
+        errorCountRef.current = 0;
         return [];
       }
 
       const result = await response.json();
+      errorCountRef.current = 0; // Reset on success
       return result.success && result.result?.metrics ? result.result.metrics : [];
     } catch (error) {
-      console.error('Meta-learning metrics error:', error);
+      errorCountRef.current += 1;
+      // Only log error every 5 attempts to reduce console spam
+      if (errorCountRef.current % 5 === 1) {
+        console.error('Meta-learning metrics error:', error);
+      }
       return [];
     }
   }, [context]);
@@ -224,7 +232,7 @@ export function useMetaLearningEngine(
       }
 
       try {
-        await fetch('/api/v1/subagents/execute', {
+        await fetch(buildApiUrl('/api/v1/subagents/execute'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

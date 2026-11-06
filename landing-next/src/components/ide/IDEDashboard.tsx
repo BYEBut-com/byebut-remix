@@ -25,6 +25,9 @@ import type { IDEEditorPreferences } from './editorPreferences';
 import { QuantumHandAtomLogo } from '@/components/brand/QuantumHandAtomLogo';
 // IDE Excellence Components
 import { InlineHints } from './InlineHints';
+import { CommandSuggestions } from './TerminalCommandPrediction';
+import { PanelOrderControls } from './RelevanceBasedPanelOrdering';
+import { HoverPreview } from './SmartHoverDecorations';
 // Predictive UX Hooks
 import { useCodeAnalysisAgent } from './useCodeAnalysisAgent';
 import { useSmartHover } from './SmartHoverDecorations';
@@ -120,6 +123,13 @@ const QuantumSwarmPanel = dynamic(() => import('./QuantumSwarmPanel'), {
   ssr: false,
 });
 
+const QuantumSpeculativePanel = dynamic(() => import('./QuantumSpeculativePanel'), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Inicializando Quantum Speculative Engine...</div>
+  ),
+  ssr: false,
+});
+
 const BiologicalHealingPanel = dynamic(
   () => import('./BiologicalHealingPanel').then((m) => m.BiologicalHealingPanel),
   {
@@ -204,23 +214,25 @@ const SIDEBAR_TITLES: Record<SidebarMode, string> = {
   activity: 'Actividad del Sistema',
   testing: 'Testing y Cobertura',
   predictions: 'Inteligencia Predictiva',
+  'app-generator': 'Generador de Aplicaciones',
+  'topology-3d': 'Topología 3D',
   'auto-discovery': 'Auto Discovery',
   'technical-debt': 'Deuda Técnica',
-  'chat-build': 'Chat & Agente Autónomo',
-  workflows: 'Workflows Autónomos',
-  metrics: 'Métricas de Rendimiento',
-  'app-generator': 'Generador de Aplicaciones',
+  'local-rust': 'Local Rust',
+  'full-stack': 'Full Stack Generator',
+  'continuous-learning': 'Continuous Learning',
+  'tech-radar': 'Tech Radar',
   'biological-systems': 'Sistemas Biomiméticos',
   multiverse: 'Multiverso Cuántico',
   'quantum-swarm': 'Quantum Swarm Copilot',
+  'quantum-speculative': 'Quantum Speculative',
   'knowledge-synthesizer': 'Síntesis de Conocimiento',
   'energy-lab': 'Laboratorio Energético',
-  'full-stack': 'Full Stack Generator',
-  'local-rust': 'Rust Sidecar Local',
-  'tech-radar': 'Radar Tecnológico',
-  'continuous-learning': 'Aprendizaje Continuo',
+  'chat-build': 'Chat & Agente Autónomo',
+  workflows: 'Workflows Autónomos',
+  metrics: 'Métricas de Rendimiento',
   'voice-commands': 'Comandos de Voz',
-  'topology-3d': 'Topología 3D',
+  'panel-order': 'Orden de Paneles',
 };
 
 // Learning Loop Components
@@ -1079,6 +1091,8 @@ export function IDEDashboard() {
   const [commandPaletteSelectedIndex, setCommandPaletteSelectedIndex] = useState(0);
   const [quickOpenOpen, setQuickOpenOpen] = useState(false);
   const [quickOpenQuery, setQuickOpenQuery] = useState('');
+  const [showPanelOrderControls, setShowPanelOrderControls] = useState(false);
+  const [hoverPreviewInfo, setHoverPreviewInfo] = useState<any>(null);
 
   // ─── Predictive UX Hooks ─────────────────────────────────────────────────
   // Code Analysis Agent for Monaco
@@ -1124,6 +1138,17 @@ export function IDEDashboard() {
   } = useRelevanceBasedOrdering(panelContext, {
     enabled: true,
   });
+
+  // Handlers for PanelOrderControls
+  const handlePanelMove = useCallback((panelId: string, direction: 'up' | 'down') => {
+    // This would need to be implemented with actual panel reordering logic
+    console.log(`Move panel ${panelId} ${direction}`);
+  }, []);
+
+  const handleResetPanelOrder = useCallback(() => {
+    // Reset to default panel order
+    console.log('Reset panel order');
+  }, []);
 
   // ─── Learning Loop Hooks ───────────────────────────────────────────────
   // MetaLearningEngine
@@ -3176,6 +3201,23 @@ export function IDEDashboard() {
             )}
           </div>
         );
+      case 'panel-order':
+        return (
+          <div className="p-3">
+            {isFeatureEnabled('RELEVANCE_BASED_ORDERING') && relevanceOrderingEnabled ? (
+              <PanelOrderControls
+                panels={orderedPanels}
+                scores={panelScores}
+                onPanelMove={handlePanelMove}
+                onResetOrder={handleResetPanelOrder}
+              />
+            ) : (
+              <p className="text-[10px] text-slate-500">
+                Panel ordering is disabled. Enable it in settings.
+              </p>
+            )}
+          </div>
+        );
       case 'testing':
         return (
           <div className="p-3">
@@ -3273,6 +3315,12 @@ export function IDEDashboard() {
         return (
           <Suspense fallback={<PanelLoadingFallback name="Quantum Swarm" />}>
             <QuantumSwarmPanel />
+          </Suspense>
+        );
+      case 'quantum-speculative':
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Quantum Speculative" />}>
+            <QuantumSpeculativePanel />
           </Suspense>
         );
       case 'knowledge-synthesizer':
@@ -3873,6 +3921,15 @@ export function IDEDashboard() {
                     {smartHoverEnabled && (
                       <div className="absolute top-2 right-2 text-[10px] text-slate-500 bg-slate-900/80 px-2 py-1 rounded">
                         Smart Hover Active
+                      </div>
+                    )}
+                    {/* Hover Preview Panel */}
+                    {hoverPreviewInfo && (
+                      <div className="absolute top-10 right-2 z-50">
+                        <HoverPreview
+                          info={hoverPreviewInfo}
+                          onClose={() => setHoverPreviewInfo(null)}
+                        />
                       </div>
                     )}
                     <Editor

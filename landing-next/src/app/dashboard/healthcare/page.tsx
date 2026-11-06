@@ -42,9 +42,9 @@ export default function HealthcareDashboard() {
     error,
     refetch,
   } = useDashboardData<HealthcareMetrics | null>({
-    expressEndpoint: '/api/v1/drp/status',
-    sidecarFallbackUrl: 'http://localhost:8080/api/v1/drp/status',
-    revalidateIntervalMs: 60000,
+    expressEndpoint: '/api/v1/dashboard/healthcare',
+    sidecarFallbackUrl: 'http://localhost:8080/api/v1/dashboard/healthcare',
+    revalidateIntervalMs: 30000,
   });
 
   const data: HealthcareMetrics = remoteData || {

@@ -2,6 +2,14 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
+import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
+import { ScrollReveal } from '@/components/interactive/ScrollReveal';
+import { HoverCardTilt } from '@/components/interactive/HoverCardTilt';
+import { CursorGlow } from '@/components/interactive/CursorReactive';
+import { SmoothScroll } from '@/components/interactive/WheelPhysics';
+import { AdaptiveGrid } from '@/components/interactive/AdaptiveGrid';
+import { FluidCard } from '@/components/interactive/FluidCard';
+import { ThemeSwitcher } from '@/components/interactive/ThemeSwitcher';
 import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
 import { HeroInnovation } from '@/components/sections/HeroInnovation';
 import { InnovationMotorsShowcase } from '@/components/sections/InnovationMotorsShowcase';
@@ -314,15 +322,68 @@ export default function LandingPageClient() {
       <FAQSchema />
       <BreadcrumbSchema />
 
-      <HeaderSegmentedTheme segment={selectedSegment ?? undefined} />
-      <HeroInnovation
+      <UnfoldingHeader />
+      <div className="fixed top-4 right-4 z-50">
+        <ThemeSwitcher onThemeChange={(theme) => console.log('Theme changed:', theme)} />
+      </div>
+      <CursorGlow>
+        <ScrollReveal>
+          <HeroInnovation
         segment={selectedSegment}
         predictorSuggestion={landingRecommendations[0]?.action}
         predictorBasis={recommendationBasis}
         predictorLoading={predictorLoading}
         predictorFallback={predictorFallback}
       />
-      <SegmentSelector selected={selectedSegment} onSelect={handleSegmentSelect} />
+      </ScrollReveal>
+      </CursorGlow>
+      <ScrollReveal>
+        <HoverCardTilt>
+          <SegmentSelector selected={selectedSegment} onSelect={handleSegmentSelect} />
+        </HoverCardTilt>
+      </ScrollReveal>
+      <SmoothScroll className="max-h-screen overflow-y-auto">
+        {selectedSegment && (
+          <>
+            <CinematicGamingPortal segment={selectedSegment} />
+            <BenefitsPremium segment={selectedSegment} />
+            <SocialProofReal segment={selectedSegment} />
+          </>
+        )}
+        {!selectedSegment && (
+          <>
+            <CinematicGamingPortal segment={null} />
+            <BenefitsPremium segment={null} />
+            <EcosystemShowcase
+              segment={null}
+              metrics={landingMetrics.metrics}
+              isRealTime={landingMetrics.isRealTime}
+            />
+          </>
+        )}
+        <ScrollReveal>
+          <AdaptiveGrid cols={{ mobile: 1, tablet: 2, desktop: 3, wide: 4 }} gap={6}>
+            <FluidCard>
+              <h3 className="text-xl font-bold text-white mb-2">Bienestar Digital</h3>
+              <p className="text-slate-400">Control parental inteligente con IA predictiva</p>
+            </FluidCard>
+            <FluidCard>
+              <h3 className="text-xl font-bold text-white mb-2">Productividad</h3>
+              <p className="text-slate-400">Mejora de rendimiento empresarial con analytics</p>
+            </FluidCard>
+            <FluidCard>
+              <h3 className="text-xl font-bold text-white mb-2">ESG Reporting</h3>
+              <p className="text-slate-400">Certificaciones automáticas de impacto ambiental</p>
+            </FluidCard>
+            <FluidCard>
+              <h3 className="text-xl font-bold text-white mb-2">Blockchain</h3>
+              <p className="text-slate-400">ByeBut Chain L1 con Proof-of-Impact</p>
+            </FluidCard>
+          </AdaptiveGrid>
+        </ScrollReveal>
+        <PricingReal segment={selectedSegment} />
+        <SmartQuiz />
+      </SmoothScroll>
       {selectedSegment && (
         <>
           <CinematicGamingPortal segment={selectedSegment} />

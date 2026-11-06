@@ -1,5 +1,5 @@
-import AppGeneratorPanel from '@/components/ide/AppGeneratorPanel';
+import DisruptiveAppGenerator from '@/components/ide/DisruptiveAppGenerator';
 
 export default function AppGeneratorPage() {
-  return <AppGeneratorPanel />;
+  return <DisruptiveAppGenerator />;
 }

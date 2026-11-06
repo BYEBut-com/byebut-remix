@@ -19,6 +19,26 @@ interface GeneratedApp {
   error_message?: string;
 }
 
+interface WorkflowStage {
+  step: number;
+  title: string;
+  status: string;
+  details: string;
+}
+
+interface WorkflowReport {
+  stages: WorkflowStage[];
+  prediction_engines: Array<{ name: string; status: string }>;
+  unsupported_feature_ids: string[];
+}
+
+function splitLines(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 export default function AppGeneratorPanel() {
   const [apps, setApps] = useState<GeneratedApp[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,6 +48,19 @@ export default function AppGeneratorPanel() {
   const [appName, setAppName] = useState('');
   const [description, setDescription] = useState('');
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [workflowReport, setWorkflowReport] = useState<WorkflowReport | null>(null);
+  const [industry, setIndustry] = useState('');
+  const [market, setMarket] = useState('');
+  const [businessModel, setBusinessModel] = useState('');
+  const [featureIds, setFeatureIds] = useState('');
+  const [requirements, setRequirements] = useState('');
+  const [userStories, setUserStories] = useState('');
+  const [acceptanceCriteria, setAcceptanceCriteria] = useState('');
+  const [architectureNotes, setArchitectureNotes] = useState('');
+  const [uxNotes, setUxNotes] = useState('');
+  const [integrations, setIntegrations] = useState('');
+  const [complianceTargets, setComplianceTargets] = useState('');
+  const [launchGoals, setLaunchGoals] = useState('');
 
   useEffect(() => {
     fetchApps();
@@ -68,7 +101,20 @@ export default function AppGeneratorPanel() {
           template: selectedTemplate,
           app_name: appName.trim(),
           description: description.trim(),
-          features: [],
+          features: splitLines(featureIds),
+          project_brief: {
+            industry: industry.trim(),
+            market: market.trim(),
+            business_model: businessModel.trim(),
+            requirements: splitLines(requirements),
+            user_stories: splitLines(userStories),
+            acceptance_criteria: splitLines(acceptanceCriteria),
+            architecture_notes: architectureNotes.trim(),
+            ux_notes: uxNotes.trim(),
+            integrations: splitLines(integrations),
+            compliance_targets: splitLines(complianceTargets),
+            launch_goals: splitLines(launchGoals),
+          },
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -80,6 +126,7 @@ export default function AppGeneratorPanel() {
           data.message || data.error || `Generation failed (HTTP ${response.status})`
         );
 
+      setWorkflowReport(data.workflow_report ?? null);
       setShowCreateForm(false);
       setAppName('');
       setDescription('');
@@ -193,6 +240,39 @@ export default function AppGeneratorPanel() {
           </div>
         )}
 
+        {workflowReport && (
+          <section
+            aria-live="polite"
+            className="mb-6 rounded-lg border border-gray-700 bg-gray-800 p-4"
+          >
+            <h2 className="mb-3 text-lg font-semibold">Project workflow report</h2>
+            <ol className="grid gap-2 sm:grid-cols-2">
+              {workflowReport.stages.map((stage) => (
+                <li key={stage.step} className="rounded border border-gray-700 bg-gray-900 p-3">
+                  <p className="font-medium">
+                    {stage.step}. {stage.title}
+                    <span className="ml-2 text-xs text-blue-300">{stage.status}</span>
+                  </p>
+                  <p className="mt-1 text-sm text-gray-400">{stage.details}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-4 text-sm text-gray-400">
+              Prediction engines: {workflowReport.prediction_engines.length > 0
+                ? workflowReport.prediction_engines
+                    .map((engine) => `${engine.name} (${engine.status})`)
+                    .join(', ')
+                : 'No results returned'}
+            </p>
+            {workflowReport.unsupported_feature_ids.length > 0 && (
+              <p className="mt-2 text-sm text-amber-300">
+                Not generated (no built-in capability):{' '}
+                {workflowReport.unsupported_feature_ids.join(', ')}
+              </p>
+            )}
+          </section>
+        )}
+
         {showCreateForm && (
           <form
             onSubmit={handleCreate}
@@ -225,6 +305,116 @@ export default function AppGeneratorPanel() {
                 required
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
+                className="min-h-20 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-gray-300">
+              Industry
+              <input
+                required
+                value={industry}
+                onChange={(event) => setIndustry(event.target.value)}
+                className="rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-gray-300">
+              Target market
+              <input
+                required
+                value={market}
+                onChange={(event) => setMarket(event.target.value)}
+                className="rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-gray-300 sm:col-span-2">
+              Business model
+              <input
+                required
+                value={businessModel}
+                onChange={(event) => setBusinessModel(event.target.value)}
+                className="rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-gray-300 sm:col-span-2">
+              Generated capability IDs (one per line)
+              <span className="text-xs text-gray-500">
+                Built-in IDs: auth_system, crud_api, realtime, search, notifications, export_reports,
+                sentiment_tracking, screen_time_analytics, data_visualization, rule_engine,
+                co2_tracking, media_generation
+              </span>
+              <textarea
+                value={featureIds}
+                onChange={(event) => setFeatureIds(event.target.value)}
+                placeholder="auth_system&#10;realtime&#10;search&#10;notifications&#10;export_reports"
+                className="min-h-20 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-gray-300 sm:col-span-2">
+              Requirements (one per line)
+              <textarea
+                value={requirements}
+                onChange={(event) => setRequirements(event.target.value)}
+                className="min-h-20 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-gray-300">
+              User stories (one per line)
+              <textarea
+                value={userStories}
+                onChange={(event) => setUserStories(event.target.value)}
+                className="min-h-24 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-gray-300">
+              Acceptance criteria (one per line)
+              <textarea
+                value={acceptanceCriteria}
+                onChange={(event) => setAcceptanceCriteria(event.target.value)}
+                className="min-h-24 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <p className="rounded border border-gray-700 bg-gray-900 p-3 text-sm text-gray-400 sm:col-span-2">
+              Generated architecture is fixed to the available Next.js/Express/PostgreSQL/REST
+              template. PostgreSQL migrations are generated but not applied; configure credentials,
+              identity-provider integration, deployment and compliance before launch.
+            </p>
+            <label className="grid gap-1 text-sm text-gray-300 sm:col-span-2">
+              Architecture constraints
+              <textarea
+                value={architectureNotes}
+                onChange={(event) => setArchitectureNotes(event.target.value)}
+                className="min-h-20 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-gray-300 sm:col-span-2">
+              UI/UX notes (wireframes and prototypes are not generated)
+              <textarea
+                value={uxNotes}
+                onChange={(event) => setUxNotes(event.target.value)}
+                className="min-h-20 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-gray-300 sm:col-span-2">
+              Integrations (one per line)
+              <textarea
+                value={integrations}
+                onChange={(event) => setIntegrations(event.target.value)}
+                className="min-h-16 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-gray-300">
+              Compliance targets (one per line; not assessed)
+              <textarea
+                value={complianceTargets}
+                onChange={(event) => setComplianceTargets(event.target.value)}
+                className="min-h-20 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-gray-300">
+              Launch goals (one per line; analytics are not implemented)
+              <textarea
+                value={launchGoals}
+                onChange={(event) => setLaunchGoals(event.target.value)}
                 className="min-h-20 rounded border border-gray-600 bg-gray-900 px-3 py-2 text-gray-100"
               />
             </label>

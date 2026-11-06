@@ -22,7 +22,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
       <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
 
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 py-20 sm:py-24 relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-12 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-6 gap-12 mb-16">
           {/* Brand Col */}
           <div className="md:col-span-2 space-y-4">
             <Link href="/" className="inline-block" aria-label="ByeBut">
@@ -30,10 +30,24 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </Link>
             <p className="text-sm text-slate-400 font-light leading-relaxed max-w-sm">
               La plataforma de bienestar y equilibrio consciente que devuelve horas reales a tu vida
-              diaria y familiar.
+              diaria y familiar. Blockchain L1 con predicciones cuánticas.
             </p>
             <div className="pt-2 text-xs font-mono text-emerald-400">
               ESTÁNDAR SOBERANO // PRIVACIDAD 100%
+            </div>
+            {/* Newsletter Signup */}
+            <div className="pt-4">
+              <p className="text-xs text-slate-300 mb-2 font-semibold">Newsletter</p>
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  placeholder="tu@email.com"
+                  className="bg-white/5 border border-white/10 rounded px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
+                />
+                <button className="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 px-4 py-2 rounded text-sm font-medium transition-colors">
+                  Suscribir
+                </button>
+              </div>
             </div>
           </div>
 
@@ -61,6 +75,16 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                   Instituciones
                 </Link>
               </li>
+              <li>
+                <Link href="/dashboard/healthcare" className="hover:text-emerald-400 transition-colors">
+                  Healthcare
+                </Link>
+              </li>
+              <li>
+                <Link href="/dashboard/government" className="hover:text-emerald-400 transition-colors">
+                  Gobierno
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -72,7 +96,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
                 <Link href="/dashboard" className="hover:text-emerald-400 transition-colors">
-                  Acceso Dashboard
+                  Dashboard
                 </Link>
               </li>
               <li>
@@ -81,32 +105,96 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-emerald-400 transition-colors">
-                  Contacto & Soporte
+                <Link href="/about" className="hover:text-emerald-400 transition-colors">
+                  Nosotros
+                </Link>
+              </li>
+              <li>
+                <Link href="/blog" className="hover:text-emerald-400 transition-colors">
+                  Blog
+                </Link>
+              </li>
+              <li>
+                <Link href="/faq" className="hover:text-emerald-400 transition-colors">
+                  FAQ
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Legal & Seguridad */}
+          {/* Recursos */}
           <div className="space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-widest text-slate-200">
-              Seguridad
+              Recursos
             </h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
-                <Link href="/privacy" className="hover:text-emerald-400 transition-colors">
-                  Privacidad Inviolable
+                <Link href="/docs" className="hover:text-emerald-400 transition-colors">
+                  Documentación
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-emerald-400 transition-colors">
+                <Link href="/api" className="hover:text-emerald-400 transition-colors">
+                  API Reference
+                </Link>
+              </li>
+              <li>
+                <Link href="/roadmap" className="hover:text-emerald-400 transition-colors">
+                  Roadmap
+                </Link>
+              </li>
+              <li>
+                <Link href="/partners" className="hover:text-emerald-400 transition-colors">
+                  Partners
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-emerald-400 transition-colors">
+                  Soporte
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Legal */}
+          <div className="space-y-4">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-200">
+              Legal
+            </h4>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li>
+                <Link href="/legal/terms-of-service" className="hover:text-emerald-400 transition-colors">
                   Términos de Servicio
                 </Link>
               </li>
               <li>
-                <Link href="/security" className="hover:text-emerald-400 transition-colors">
-                  Estándares de Protección
+                <Link href="/legal/privacy-policy" className="hover:text-emerald-400 transition-colors">
+                  Política de Privacidad
+                </Link>
+              </li>
+              <li>
+                <Link href="/legal/cookie-policy" className="hover:text-emerald-400 transition-colors">
+                  Política de Cookies
+                </Link>
+              </li>
+              <li>
+                <Link href="/legal/refund-policy" className="hover:text-emerald-400 transition-colors">
+                  Política de Reembolso
+                </Link>
+              </li>
+              <li>
+                <Link href="/legal/sla" className="hover:text-emerald-400 transition-colors">
+                  SLA
+                </Link>
+              </li>
+              <li>
+                <Link href="/legal/security-policy" className="hover:text-emerald-400 transition-colors">
+                  Política de Seguridad
+                </Link>
+              </li>
+              <li>
+                <Link href="/legal/dpa" className="hover:text-emerald-400 transition-colors">
+                  DPA
                 </Link>
               </li>
             </ul>
@@ -114,12 +202,32 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
         </div>
 
         {/* Bottom Sub-bar */}
-        <div className="border-t border-white/5 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 font-mono">
-          <p>© 2026 ByeBut. Todos los derechos reservados.</p>
-          <div className="flex items-center gap-6">
-            <span>DISEÑADO CON EXCELENCIA</span>
-            <span>•</span>
-            <span>ALTA RETENCIÓN & BIENESTAR</span>
+        <div className="border-t border-white/5 pt-8">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 font-mono mb-6">
+            <p>© 2026 ByeBut Remix. Todos los derechos reservados.</p>
+            <div className="flex items-center gap-6">
+              <span>DISEÑADO CON EXCELENCIA</span>
+              <span>•</span>
+              <span>ALTA RETENCIÓN & BIENESTAR</span>
+            </div>
+          </div>
+          {/* Social Media Links */}
+          <div className="flex items-center justify-center gap-6 text-sm text-slate-400">
+            <a href="https://twitter.com/byebut" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">
+              Twitter
+            </a>
+            <a href="https://linkedin.com/company/byebut" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">
+              LinkedIn
+            </a>
+            <a href="https://github.com/byebut" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">
+              GitHub
+            </a>
+            <a href="https://discord.gg/byebut" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">
+              Discord
+            </a>
+            <a href="https://youtube.com/@byebut" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">
+              YouTube
+            </a>
           </div>
         </div>
       </div>

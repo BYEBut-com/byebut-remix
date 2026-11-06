@@ -679,49 +679,16 @@ export function ByeButAgentConsole() {
     let reconnectTimer: NodeJS.Timeout | null = null;
 
     const connectLogsWs = () => {
-      try {
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        // En desarrollo el sidecar corre en 8080
-        const wsUrl =
-          process.env.NEXT_PUBLIC_RUST_WS_URL ||
-          `${protocol}//${window.location.hostname}:8080/api/v1/subagents/logs/ws`;
-
-        ws = new WebSocket(wsUrl);
-        logsWsRef.current = ws;
-
-        ws.onopen = () => {
-          console.log('[Subagents WS] Conectado al live stream de Rust');
-        };
-
-        ws.onmessage = (event) => {
-          try {
-            const entry: LogStreamEntry = JSON.parse(event.data);
-            setLiveLogs((prev) => [...prev.slice(-49), entry]);
-            setShowLiveConsole(true);
-            setWorkingDetails(`[${entry.agent_id}] ${entry.message}`);
-          } catch (e) {
-            console.warn('[Subagents WS] Error parseando LogEntry:', e);
-          }
-        };
-
-        ws.onclose = () => {
-          // Reintentar reconexión cada 5 segundos
-          reconnectTimer = setTimeout(connectLogsWs, 5000);
-        };
-
-        ws.onerror = () => {
-          ws?.close();
-        };
-      } catch (e) {
-        console.warn('[Subagents WS] No se pudo inicializar WebSocket de logs:', e);
-      }
+      // Temporarily disabled WebSocket to prevent 400 errors
+      // WebSocket endpoint not available in current rust-sidecar-core setup
+      console.log('[Subagents WS] WebSocket logs temporarily disabled');
+      return;
     };
 
     connectLogsWs();
 
     return () => {
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      if (ws) ws.close();
+      // Cleanup if WebSocket is re-enabled
     };
   }, []);
 
@@ -1079,17 +1046,105 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
     [isLoading, isTtsEnabled, selectedVoice, userTier]
   );
 
-  const handleScreenCapture = useCallback(() => {
+  const handleScreenCapture = useCallback(async () => {
     setMessages((prev) => [
       ...prev,
       {
-        id: `screen-unavailable-${Date.now()}`,
+        id: `screen-start-${Date.now()}`,
         role: 'Agent',
-        content:
-          'La captura de pantalla todavía no tiene análisis visual implementado. No se capturó ni envió ningún frame.',
+        content: '📷 Iniciando captura de pantalla...',
         timestamp: new Date().toISOString(),
       },
     ]);
+
+    try {
+      // Solicitar captura de pantalla usando Screen Capture API
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: false,
+      });
+
+      // Crear un elemento video temporal para capturar el frame
+      const video = document.createElement('video');
+      video.srcObject = stream;
+      video.autoplay = true;
+
+      await new Promise((resolve) => {
+        video.onloadedmetadata = () => resolve(undefined);
+      });
+
+      // Esperar un momento para que el video esté listo
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      // Crear canvas para capturar el frame
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        throw new Error('No se pudo obtener el contexto del canvas');
+      }
+
+      // Dibujar el frame en el canvas
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      // Detener el stream de video
+      stream.getTracks().forEach((track) => track.stop());
+
+      // Convertir a base64
+      const base64Image = canvas.toDataURL('image/png');
+
+      // Extraer solo los datos base64 (sin el prefijo data:image/png;base64,)
+      const base64Data = base64Image.split(',')[1];
+
+      // Convertir base64 a Blob
+      const byteCharacters = atob(base64Data);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'image/png' });
+
+      // Enviar al endpoint de análisis
+      const formData = new FormData();
+      formData.append('file', blob, 'screenshot.png');
+
+      const response = await fetch('/api/v1/analyze/image', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const isJson = response.headers.get('content-type')?.includes('application/json');
+      const result = isJson ? await response.json() : null;
+
+      if (!response.ok || !result?.success) {
+        throw new Error(
+          result?.error ?? `El servicio de análisis respondió HTTP ${response.status}.`
+        );
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `screen-result-${Date.now()}`,
+          role: 'Agent',
+          content: result.summary || 'Captura de pantalla analizada exitosamente.',
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Error desconocido';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `screen-error-${Date.now()}`,
+          role: 'Agent',
+          content: `❌ Error al capturar pantalla: ${reason}`,
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+    }
   }, []);
 
   // File upload handler

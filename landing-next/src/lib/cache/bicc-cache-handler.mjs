@@ -1,11 +1,18 @@
 const TAGS_PREFIX_BYTES = 4;
 
-let v8Module = null;
+// Use JSON serialization for both Node.js and Edge Runtime compatibility
+// This avoids Node.js-specific v8 module which is not available in Edge Runtime
 async function getV8() {
-  if (!v8Module) {
-    v8Module = await import('node:v8');
-  }
-  return v8Module;
+  return {
+    serialize: (data) => {
+      const jsonString = JSON.stringify(data);
+      return Buffer.from(jsonString, 'utf-8');
+    },
+    deserialize: (buffer) => {
+      const jsonString = buffer.toString('utf-8');
+      return JSON.parse(jsonString);
+    },
+  };
 }
 
 export default class BiccCacheHandler {
@@ -149,14 +156,14 @@ export default class BiccCacheHandler {
 }
 
 async function hashCacheKey(cacheKey) {
-  if (globalThis.crypto?.subtle) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(cacheKey);
-    const hashBuffer = await globalThis.crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(hashBuffer))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
+  // Use Web Crypto API (available in both Node.js and Edge Runtime)
+  if (!globalThis.crypto?.subtle) {
+    throw new Error('Web Crypto API is not available in this environment');
   }
-  const { createHash } = await import('node:crypto');
-  return createHash('sha256').update(cacheKey).digest('hex');
+  const encoder = new TextEncoder();
+  const data = encoder.encode(cacheKey);
+  const hashBuffer = await globalThis.crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { createElement } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import nextConfig from '../../next.config';
+import { fireEvent, render, screen, waitFor, act } from '@testing-library/react';
+import nextConfig from '../../next.config.mjs';
 import FamilyDashboard from '../app/dashboard/family/page';
 import ChildProfileManager from '../components/dashboard/dashboard/ChildProfileManager';
 
@@ -56,7 +56,9 @@ describe('family profile integration', () => {
     } as Response);
     vi.stubGlobal('fetch', fetchMock);
 
-    render(createElement(ChildProfileManager, {}));
+    await act(async () => {
+      render(createElement(ChildProfileManager, {}));
+    });
 
     expect(await screen.findByText('Perfil real')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(
@@ -73,14 +75,18 @@ describe('family profile integration', () => {
     } as Response);
     vi.stubGlobal('fetch', fetchMock);
 
-    render(createElement(ChildProfileManager, {}));
+    await act(async () => {
+      render(createElement(ChildProfileManager, {}));
+    });
 
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
     expect(screen.getByRole('button', { name: /reintentar/i })).toBeTruthy();
     expect(screen.queryByText('Mateo')).toBeNull();
     expect(screen.queryByText('Sofía')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
+    });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
@@ -100,7 +106,9 @@ describe('family profile integration', () => {
     } as Response);
     vi.stubGlobal('fetch', fetchMock);
 
-    render(createElement(FamilyDashboard));
+    await act(async () => {
+      render(createElement(FamilyDashboard));
+    });
 
     expect(screen.getByText(/\[DEMO\].*métricas familiares.*datos de ejemplo/i)).toBeTruthy();
     expect(await screen.findByText('Nominal')).toBeTruthy();
@@ -127,7 +135,9 @@ describe('family profile integration', () => {
     } as Response);
     vi.stubGlobal('fetch', fetchMock);
 
-    render(createElement(FamilyDashboard));
+    await act(async () => {
+      render(createElement(FamilyDashboard));
+    });
 
     expect(await screen.findByText(/no se pudo obtener el estado del backend/i)).toBeTruthy();
     expect(screen.queryByText('Nominal')).toBeNull();

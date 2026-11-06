@@ -41,7 +41,7 @@ export interface LocalSyncQueueItem {
 }
 
 const DB_NAME = 'ByeBut_LocalFirst_DB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORAGE_MODE_KEY = 'byebut_storage_mode';
 
 class LocalDatabase {
@@ -80,6 +80,12 @@ class LocalDatabase {
         }
         if (!db.objectStoreNames.contains('settings')) {
           db.createObjectStore('settings', { keyPath: 'key' });
+        }
+        if (!db.objectStoreNames.contains('telemetryCache')) {
+          db.createObjectStore('telemetryCache', { keyPath: 'key' });
+        }
+        if (!db.objectStoreNames.contains('crdtSnapshots')) {
+          db.createObjectStore('crdtSnapshots', { keyPath: 'key' });
         }
       };
 
@@ -220,6 +226,43 @@ class LocalDatabase {
    */
   async removeFromSyncQueue(id: string): Promise<void> {
     await this.delete('syncQueue', id);
+  }
+
+  /**
+   * Guarda o actualiza un snapshot de estado CRDT de manera offline-first
+   */
+  async saveCRDTSnapshot(key: string, state: Record<string, unknown>): Promise<void> {
+    await this.put('crdtSnapshots', {
+      key,
+      state,
+      savedAt: new Date().toISOString(),
+    });
+  }
+
+  /**
+   * Obtiene un snapshot de estado CRDT almacenado en IndexedDB
+   */
+  async getCRDTSnapshot<T = Record<string, unknown>>(key: string): Promise<{ key: string; state: T; savedAt: string } | null> {
+    return this.get('crdtSnapshots', key);
+  }
+
+  /**
+   * Guarda caché local de métricas para navegación offline
+   */
+  async cacheMetrics(verticalKey: string, metrics: Record<string, unknown>): Promise<void> {
+    await this.put('telemetryCache', {
+      key: verticalKey,
+      metrics,
+      cachedAt: new Date().toISOString(),
+    });
+  }
+
+  /**
+   * Recupera métricas cacheadas en caso de pérdida de conexión
+   */
+  async getCachedMetrics<T = Record<string, unknown>>(verticalKey: string): Promise<T | null> {
+    const res = await this.get<{ key: string; metrics: T; cachedAt: string }>('telemetryCache', verticalKey);
+    return res ? res.metrics : null;
   }
 }
 

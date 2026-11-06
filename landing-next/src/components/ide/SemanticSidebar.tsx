@@ -272,12 +272,14 @@ export type SidebarMode =
   | 'biological-systems'
   | 'multiverse'
   | 'quantum-swarm'
+  | 'quantum-speculative'
   | 'knowledge-synthesizer'
   | 'energy-lab'
   | 'chat-build'
   | 'workflows'
   | 'metrics'
-  | 'voice-commands';
+  | 'voice-commands'
+  | 'panel-order';
 
 export interface SemanticSidebarProps {
   activePanel: SidebarMode;

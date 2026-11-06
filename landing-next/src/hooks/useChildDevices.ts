@@ -1,5 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { childDevicesApi, screenTimeApi, type ChildDevice } from '@/lib/api';
+import { useWebSocket } from '@/hooks/useWebSocket';
 
 interface UseChildDevicesProps {
   tenantId?: string;
@@ -139,6 +140,49 @@ export function useChildDevices({ tenantId }: UseChildDevicesProps = {}): UseChi
       return { success: false, error: 'Error al agregar tiempo extra' };
     }
   }, [childDevices, loadChildDevices]);
+
+  // WebSocket unificado para sincronización instantánea de políticas y estado de bloqueo
+  const wsUrl =
+    process.env.NEXT_PUBLIC_WS_URL ||
+    (typeof window !== 'undefined'
+      ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.hostname}:8082`
+      : 'ws://localhost:8082');
+
+  const { on, off } = useWebSocket({
+    url: wsUrl,
+    autoReconnect: true,
+  });
+
+  useEffect(() => {
+    const handlePolicyUpdate = (payload: any) => {
+      if (!payload) return;
+      const { deviceId, childDeviceId, action, enforcement_status } = payload;
+      // Actualización optimista inmediata en memoria
+      setChildDevices((prev) =>
+        prev.map((d) => {
+          if (d.id === childDeviceId || d.device_id === deviceId) {
+            return {
+              ...d,
+              enforcement_status:
+                enforcement_status ||
+                (action === 'block_now' || action === 'bedtime_mode' ? 'paused' : 'active'),
+            };
+          }
+          return d;
+        })
+      );
+      // Reconciliación en segundo plano
+      loadChildDevices();
+    };
+
+    on('device_policy_update', handlePolicyUpdate);
+    on('enforcement_status_changed', handlePolicyUpdate);
+
+    return () => {
+      off('device_policy_update', handlePolicyUpdate);
+      off('enforcement_status_changed', handlePolicyUpdate);
+    };
+  }, [on, off, loadChildDevices]);
 
   return {
     childDevices,

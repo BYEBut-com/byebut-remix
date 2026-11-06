@@ -26,6 +26,15 @@ vi.mock('../../lib/supabase', () => ({
   },
 }));
 
+// Mock useAuthStore
+vi.mock('../../contexts/auth-store', () => ({
+  useAuthStore: {
+    getState: vi.fn(() => ({
+      logout: vi.fn().mockResolvedValue({ error: null }),
+    })),
+  },
+}));
+
 describe('useAuth', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -213,7 +222,6 @@ describe('useAuth', () => {
       vi.mocked(supabaseLib.supabase.auth.onAuthStateChange).mockReturnValue({
         data: { subscription: { unsubscribe: vi.fn() } },
       });
-      vi.mocked(supabaseLib.signOut).mockResolvedValue({ error: null });
 
       const { result } = renderHook(() => useAuth());
 
@@ -232,13 +240,16 @@ describe('useAuth', () => {
     });
 
     it('should handle logout errors', async () => {
-      const mockError = { message: 'Logout failed' };
+      const mockError = new Error('Logout failed');
+      const { useAuthStore } = await import('../../contexts/auth-store');
+      vi.mocked(useAuthStore.getState).mockReturnValue({
+        logout: vi.fn().mockRejectedValue(mockError),
+      });
 
       vi.mocked(supabaseLib.getCurrentSession).mockResolvedValue(null);
       vi.mocked(supabaseLib.supabase.auth.onAuthStateChange).mockReturnValue({
         data: { subscription: { unsubscribe: vi.fn() } },
       });
-      vi.mocked(supabaseLib.signOut).mockResolvedValue({ error: mockError });
 
       const { result } = renderHook(() => useAuth());
 
