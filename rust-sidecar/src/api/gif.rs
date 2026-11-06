@@ -4,7 +4,6 @@
 
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
 
 use crate::modules::media_generation::gif_generator::{
     generate_gif_from_frames, generate_gif_from_video, GifEffect, GifGenerationRequest,

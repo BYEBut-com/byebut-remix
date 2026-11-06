@@ -36,7 +36,7 @@ use crate::modules::performance_metrics::{
 use crate::modules::unified_prediction_engine::PredictionEngine;
 use crate::modules::unified_prediction_engine::PredictionLearningEngine;
 use crate::modules::timing_predictor::TimingPredictor;
-use crate::modules::web_search_bridge::WebSearchBridge;
+use rust_shared_modules::web_search::WebSearchBridge;
 use crate::nervio_bridge::NervioBridge;
 use std::fs;
 use std::process::Command;

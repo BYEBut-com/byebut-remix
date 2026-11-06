@@ -9,7 +9,7 @@
 //! - Public endpoint (no auth required)
 //! - Fallback to simulation if database unavailable
 
-use crate::modules::co2_tracker::RegionalGridIntensity;
+use rust_shared_modules::co2::RegionalGridIntensity;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;

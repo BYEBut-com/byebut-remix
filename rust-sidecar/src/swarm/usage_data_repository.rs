@@ -127,7 +127,7 @@ impl UsageDataRepository {
 
         let result = sqlx::query(query)
             .bind(device_id)
-            .bind(cutoff_time)
+            .bind(cutoff_time.timestamp())
             .fetch_optional(&self.pool)
             .await;
 

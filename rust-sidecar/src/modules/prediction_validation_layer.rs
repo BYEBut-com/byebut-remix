@@ -1,0 +1,438 @@
+//! Prediction Validation Layer - Capa de Validación de Predicciones
+//!
+//! Esta capa asegura que TODAS las predicciones cumplan con la política de validación:
+//! - NO especulación
+//! - Solo datos reales validados
+//! - Física y matemática probadas
+//! - Intervalos de confianza estadísticos
+//! - Fuentes de datos con referencias
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use uuid::Uuid;
+
+/// Estado de validación de una predicción
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ValidationStatus {
+    Validated,
+    InsufficientData,
+    HighUncertainty,
+    ContradictoryEvidence,
+    Failed,
+}
+
+/// Fuente de datos validada
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DataSource {
+    pub name: String,
+    pub url: String,
+    pub retrieval_date: DateTime<Utc>,
+    pub data_points: Vec<String>,
+    pub is_validated: bool,
+}
+
+/// Metodología de cálculo
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Methodology {
+    pub formula: String,
+    pub formula_reference: String,
+    pub input_parameters: HashMap<String, serde_json::Value>,
+    pub is_proven: bool,
+}
+
+/// Intervalo de confianza
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConfidenceInterval {
+    pub value: f64,
+    pub interval: (f64, f64),
+    pub sample_size: u64,
+    pub method: String,
+}
+
+/// Margen de error
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ErrorMargin {
+    pub absolute: f64,
+    pub relative: f64,
+    pub unit: String,
+}
+
+/// Resultado de validación
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ValidationResult {
+    pub status: ValidationStatus,
+    pub reason: Option<String>,
+    pub data_sources: Vec<DataSource>,
+    pub methodology: Option<Methodology>,
+    pub confidence: Option<ConfidenceInterval>,
+    pub error_margin: Option<ErrorMargin>,
+    pub assumptions: Vec<String>,
+}
+
+/// Validador de predicciones
+pub struct PredictionValidator {
+    minimum_sources: u32,
+    max_data_age_days: u64,
+    min_confidence: f64,
+}
+
+impl PredictionValidator {
+    pub fn new() -> Self {
+        Self {
+            minimum_sources: 1,
+            max_data_age_days: 365, // 1 año máximo para datos
+            min_confidence: 0.70, // 70% confianza mínima
+        }
+    }
+
+    /// Valida que haya suficientes fuentes de datos
+    pub fn validate_data_sources(&self, sources: Vec<DataSource>) -> ValidationResult {
+        if sources.is_empty() {
+            return ValidationResult {
+                status: ValidationStatus::InsufficientData,
+                reason: Some("No data sources provided".to_string()),
+                data_sources: vec![],
+                methodology: None,
+                confidence: None,
+                error_margin: None,
+                assumptions: vec![],
+            };
+        }
+
+        let validated_sources: Vec<DataSource> = sources
+            .into_iter()
+            .filter(|s| s.is_validated)
+            .collect();
+
+        if validated_sources.len() < self.minimum_sources as usize {
+            return ValidationResult {
+                status: ValidationStatus::InsufficientData,
+                reason: Some(format!(
+                    "Insufficient validated data sources: {}/{} required",
+                    validated_sources.len(),
+                    self.minimum_sources
+                )),
+                data_sources: validated_sources,
+                methodology: None,
+                confidence: None,
+                error_margin: None,
+                assumptions: vec![],
+            };
+        }
+
+        // Verificar frescura de datos
+        let now = Utc::now();
+        let recent_sources: Vec<DataSource> = validated_sources
+            .into_iter()
+            .filter(|s| {
+                let age_days = (now - s.retrieval_date).num_days();
+                age_days <= self.max_data_age_days as i64
+            })
+            .collect();
+
+        if recent_sources.is_empty() {
+            return ValidationResult {
+                status: ValidationStatus::InsufficientData,
+                reason: Some(format!(
+                    "All data sources are older than {} days",
+                    self.max_data_age_days
+                )),
+                data_sources: recent_sources,
+                methodology: None,
+                confidence: None,
+                error_margin: None,
+                assumptions: vec![],
+            };
+        }
+
+        ValidationResult {
+            status: ValidationStatus::Validated,
+            reason: None,
+            data_sources: recent_sources,
+            methodology: None,
+            confidence: None,
+            error_margin: None,
+            assumptions: vec![],
+        }
+    }
+
+    /// Valida la metodología (fórmulas probadas)
+    pub fn validate_methodology(&self, methodology: Methodology) -> ValidationResult {
+        if !methodology.is_proven {
+            return ValidationResult {
+                status: ValidationStatus::Failed,
+                reason: Some("Formula is not mathematically proven".to_string()),
+                data_sources: vec![],
+                methodology: Some(methodology),
+                confidence: None,
+                error_margin: None,
+                assumptions: vec![],
+            };
+        }
+
+        if methodology.formula_reference.is_empty() {
+            return ValidationResult {
+                status: ValidationStatus::Failed,
+                reason: Some("No formula reference provided".to_string()),
+                data_sources: vec![],
+                methodology: Some(methodology),
+                confidence: None,
+                error_margin: None,
+                assumptions: vec![],
+            };
+        }
+
+        ValidationResult {
+            status: ValidationStatus::Validated,
+            reason: None,
+            data_sources: vec![],
+            methodology: Some(methodology),
+            confidence: None,
+            error_margin: None,
+            assumptions: vec![],
+        }
+    }
+
+    /// Valida el intervalo de confianza (debe ser calculado, no hardcoded)
+    pub fn validate_confidence(&self, confidence: ConfidenceInterval) -> ValidationResult {
+        if confidence.sample_size < 10 {
+            return ValidationResult {
+                status: ValidationStatus::HighUncertainty,
+                reason: Some(format!(
+                    "Sample size too small: {} (minimum 10)",
+                    confidence.sample_size
+                )),
+                data_sources: vec![],
+                methodology: None,
+                confidence: Some(confidence),
+                error_margin: None,
+                assumptions: vec![],
+            };
+        }
+
+        if confidence.value < self.min_confidence {
+            return ValidationResult {
+                status: ValidationStatus::HighUncertainty,
+                reason: Some(format!(
+                    "Confidence too low: {:.2}% (minimum {:.0}%)",
+                    confidence.value * 100.0,
+                    self.min_confidence * 100.0
+                )),
+                data_sources: vec![],
+                methodology: None,
+                confidence: Some(confidence),
+                error_margin: None,
+                assumptions: vec![],
+            };
+        }
+
+        // Verificar que el intervalo sea razonable
+        let interval_width = confidence.interval.1 - confidence.interval.0;
+        let relative_width = interval_width / confidence.value;
+
+        if relative_width > 0.5 {
+            // Intervalo es > 50% del valor predicho
+            return ValidationResult {
+                status: ValidationStatus::HighUncertainty,
+                reason: Some(format!(
+                    "Confidence interval too wide: {:.2}% of predicted value",
+                    relative_width * 100.0
+                )),
+                data_sources: vec![],
+                methodology: None,
+                confidence: Some(confidence),
+                error_margin: None,
+                assumptions: vec![],
+            };
+        }
+
+        ValidationResult {
+            status: ValidationStatus::Validated,
+            reason: None,
+            data_sources: vec![],
+            methodology: None,
+            confidence: Some(confidence),
+            error_margin: None,
+            assumptions: vec![],
+        }
+    }
+
+    /// Valida completo una predicción
+    pub fn validate_prediction(
+        &self,
+        data_sources: Vec<DataSource>,
+        methodology: Methodology,
+        confidence: ConfidenceInterval,
+        error_margin: ErrorMargin,
+        assumptions: Vec<String>,
+    ) -> ValidationResult {
+        // Validar fuentes de datos
+        let data_validation = self.validate_data_sources(data_sources);
+        if data_validation.status != ValidationStatus::Validated {
+            return data_validation;
+        }
+
+        // Validar metodología
+        let method_validation = self.validate_methodology(methodology);
+        if method_validation.status != ValidationStatus::Validated {
+            return method_validation;
+        }
+
+        // Validar confianza
+        let confidence_validation = self.validate_confidence(confidence);
+        if confidence_validation.status != ValidationStatus::Validated {
+            return confidence_validation;
+        }
+
+        // Validar margen de error
+        if error_margin.relative > 0.5 {
+            return ValidationResult {
+                status: ValidationStatus::HighUncertainty,
+                reason: Some(format!(
+                    "Error margin too high: {:.2}% (maximum 50%)",
+                    error_margin.relative * 100.0
+                )),
+                data_sources: data_validation.data_sources,
+                methodology: Some(methodology),
+                confidence: Some(confidence),
+                error_margin: Some(error_margin),
+                assumptions,
+            };
+        }
+
+        ValidationResult {
+            status: ValidationStatus::Validated,
+            reason: None,
+            data_sources: data_validation.data_sources,
+            methodology: Some(methodology),
+            confidence: Some(confidence),
+            error_margin: Some(error_margin),
+            assumptions,
+        }
+    }
+
+    /// Detecta evidencia contradictoria entre fuentes
+    pub fn detect_contradictory_evidence(&self, sources: &[DataSource]) -> Option<String> {
+        if sources.len() < 2 {
+            return None;
+        }
+
+        // Lógica simplificada: si hay más de 20% de variación en valores numéricos
+        // (para implementación completa, necesitaría parsing de data_points)
+        // Por ahora, retornamos None si no hay evidencia clara
+        None
+    }
+}
+
+impl Default for PredictionValidator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_insufficient_data_no_sources() {
+        let validator = PredictionValidator::new();
+        let result = validator.validate_data_sources(vec![]);
+        assert_eq!(result.status, ValidationStatus::InsufficientData);
+    }
+
+    #[test]
+    fn test_insufficient_data_no_validated_sources() {
+        let validator = PredictionValidator::new();
+        let sources = vec![DataSource {
+            name: "Unvalidated Source".to_string(),
+            url: "https://example.com".to_string(),
+            retrieval_date: Utc::now(),
+            data_points: vec!["value: 100".to_string()],
+            is_validated: false,
+        }];
+        let result = validator.validate_data_sources(sources);
+        assert_eq!(result.status, ValidationStatus::InsufficientData);
+    }
+
+    #[test]
+    fn test_validated_data_sufficient() {
+        let validator = PredictionValidator::new();
+        let sources = vec![DataSource {
+            name: "Grand View Research".to_string(),
+            url: "https://www.grandviewresearch.com/".to_string(),
+            retrieval_date: Utc::now(),
+            data_points: vec!["market_size: $166.6B".to_string()],
+            is_validated: true,
+        }];
+        let result = validator.validate_data_sources(sources);
+        assert_eq!(result.status, ValidationStatus::Validated);
+    }
+
+    #[test]
+    fn test_unproven_formula() {
+        let validator = PredictionValidator::new();
+        let methodology = Methodology {
+            formula: "arbitrary × 5,000".to_string(),
+            formula_reference: String::new(),
+            input_parameters: HashMap::new(),
+            is_proven: false,
+        };
+        let result = validator.validate_methodology(methodology);
+        assert_eq!(result.status, ValidationStatus::Failed);
+    }
+
+    #[test]
+    fn test_proven_formula() {
+        let validator = PredictionValidator::new();
+        let methodology = Methodology {
+            formula: "DCF = Σ(CF_t / (1+r)^t)".to_string(),
+            formula_reference: "https://en.wikipedia.org/wiki/Discounted_cash_flow".to_string(),
+            input_parameters: HashMap::new(),
+            is_proven: true,
+        };
+        let result = validator.validate_methodology(methodology);
+        assert_eq!(result.status, ValidationStatus::Validated);
+    }
+
+    #[test]
+    fn test_low_confidence() {
+        let validator = PredictionValidator::new();
+        let confidence = ConfidenceInterval {
+            value: 0.5,
+            interval: (0.4, 0.6),
+            sample_size: 100,
+            method: "statistical_confidence_interval".to_string(),
+        };
+        let result = validator.validate_confidence(confidence);
+        assert_eq!(result.status, ValidationStatus::HighUncertainty);
+    }
+
+    #[test]
+    fn test_high_confidence() {
+        let validator = PredictionValidator::new();
+        let confidence = ConfidenceInterval {
+            value: 0.95,
+            interval: (0.90, 0.98),
+            sample_size: 100,
+            method: "statistical_confidence_interval".to_string(),
+        };
+        let result = validator.validate_confidence(confidence);
+        assert_eq!(result.status, ValidationStatus::Validated);
+    }
+
+    #[test]
+    fn test_wide_confidence_interval() {
+        let validator = PredictionValidator::new();
+        let confidence = ConfidenceInterval {
+            value: 0.5,
+            interval: (0.1, 0.9),
+            sample_size: 100,
+            method: "statistical_confidence_interval".to_string(),
+        };
+        let result = validator.validate_confidence(confidence);
+        assert_eq!(result.status, ValidationStatus::HighUncertainty);
+    }
+}

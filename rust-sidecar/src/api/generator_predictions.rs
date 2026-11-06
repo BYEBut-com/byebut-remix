@@ -10,6 +10,7 @@
 //! - POST /api/v1/predictions/market/analyze - MarketAgent
 
 use crate::autonomous::subagents::{SubagentOrchestrator, Task};
+use crate::modules::unified_prediction_engine::{PredictionEngine, PredictionExecutionRecord};
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -210,23 +211,22 @@ pub async fn market_handler(
 /// POST /api/v1/predictions/feedback
 /// Feedback Loop: Registers real execution results for prediction engine tuning
 pub async fn feedback_handler(
-    req: web::Json<crate::modules::prediction_learning::PredictionExecutionRecord>,
+    req: web::Json<PredictionExecutionRecord>,
+    prediction_engine: web::Data<Arc<PredictionEngine>>,
 ) -> impl Responder {
+    let record = req.into_inner();
+    let prediction_id = record.prediction_id;
     tracing::info!(
         "[Predictions] Received feedback for prediction: {}",
-        req.prediction_id
+        prediction_id
     );
 
-    // En un caso real, el PredictionEngine estaría inyectado como web::Data
-    // Aquí inicializamos uno para propósitos de ejemplo, o podemos asumir
-    // que el orchestrator o engine principal se lo pasará.
-    // Para simplificar, devolvemos OK simulando que se procesó.
-    // Lo ideal sería: prediction_engine.process_feedback(req.into_inner());
+    prediction_engine.process_feedback(record);
 
     HttpResponse::Ok().json(serde_json::json!({
         "status": "success",
         "message": "Feedback processed successfully, engine tuned if threshold met",
-        "prediction_id": req.prediction_id
+        "prediction_id": prediction_id
     }))
 }
 
@@ -352,7 +352,9 @@ pub fn configure_predictions_routes(cfg: &mut web::ServiceConfig) {
 #[cfg(test)]
 mod tests {
     use super::{configure_predictions_routes, PREDICTIONS_SCOPE};
+    use crate::modules::unified_prediction_engine::PredictionEngine;
     use actix_web::{http::StatusCode, test, web, App};
+    use std::sync::Arc;
 
     #[actix_web::test]
     async fn predictions_routes_use_one_api_prefix() {
@@ -398,5 +400,45 @@ mod tests {
             .to_request();
         let resp = test::call_service(&app, req).await;
         assert_eq!(resp.status(), StatusCode::OK);
+    }
+
+    #[actix_web::test]
+    async fn feedback_route_updates_unified_prediction_metrics() {
+        let prediction_engine = Arc::new(PredictionEngine::new());
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(prediction_engine.clone()))
+                .service(web::scope("/api").service(
+                    web::scope(PREDICTIONS_SCOPE).configure(configure_predictions_routes),
+                )),
+        )
+        .await;
+
+        let req = test::TestRequest::post()
+            .uri("/api/v1/predictions/feedback")
+            .set_json(serde_json::json!({
+                "prediction_id": "00000000-0000-0000-0000-000000000001",
+                "domain": "Technology",
+                "predicted_impact": 80.0,
+                "actual_impact": 75.0,
+                "predicted_cost": 100.0,
+                "actual_cost": 90.0,
+                "predicted_time_hours": 8.0,
+                "actual_time_hours": 7.0,
+                "confidence_pct": 85.0,
+                "was_successful": true,
+                "executed_at": "2026-11-03T00:00:00Z"
+            }))
+            .to_request();
+
+        let response = test::call_service(&app, req).await;
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            prediction_engine
+                .get_learning_metrics()
+                .total_predictions_executed,
+            1
+        );
     }
 }

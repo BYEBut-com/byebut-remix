@@ -8,8 +8,6 @@ use serde::{Deserialize, Serialize};
 use crate::modules::ui_generation::{
     AdaptiveComponentGenerator,
     ComponentRequest,
-    ComponentResult,
-    ComponentGenerationError,
 };
 
 #[derive(Debug, Serialize, Deserialize)]

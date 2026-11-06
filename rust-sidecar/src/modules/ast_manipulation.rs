@@ -4,7 +4,7 @@
 //! usando syn y quote, permitiendo aplicar fixes estructurales.
 
 use quote::ToTokens;
-use syn::{parse_file, Item, ItemFn};
+use syn::{parse_file, Item};
 use tracing::{debug, info};
 
 /// Operación de manipulación de AST

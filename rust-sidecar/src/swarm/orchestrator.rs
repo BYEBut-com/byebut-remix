@@ -515,7 +515,7 @@ impl SwarmOrchestrator {
             ..
         } = msg.payload
         {
-            use crate::modules::co2_tracker::{Co2PolicyDecision, Co2PolicyEngine};
+            use rust_shared_modules::co2::{Co2PolicyDecision, Co2PolicyEngine};
             // Presupuesto diario configurable: 1.0 kg CO₂ por tenant (default)
             let budget = std::env::var("CO2_DAILY_BUDGET_KG")
                 .ok()

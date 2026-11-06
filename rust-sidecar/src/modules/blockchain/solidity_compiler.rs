@@ -23,9 +23,7 @@
 //! - Optimización segura
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use tracing::{debug, info, warn};
-use uuid::Uuid;
+use tracing::{debug, info};
 use rand::RngCore;
 
 /// Error específico de Solidity Compiler
@@ -345,7 +343,7 @@ impl SolidityCompiler {
             let version = SolidityVersion::from_string(version_str)?;
 
             // Verificar que la versión sea soportada
-            if version.major < 0 || (version.major == 0 && version.minor < 8) {
+            if version.major == 0 && version.minor < 8 {
                 return Err(SolidityCompilerError::UnsupportedVersion(
                     format!("Versión {} no soportada, mínimo 0.8.0", version.to_string()),
                 ));

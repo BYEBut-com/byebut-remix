@@ -700,7 +700,7 @@ export const PlaceholderAnimation = styled.div`
             .unwrap_or_else(|| "Logo".to_string());
 
         let mut imports = vec![];
-        let mut hook_code = None;
+        let hook_code = None;
         let mut styles_code = None;
 
         match request.framework {

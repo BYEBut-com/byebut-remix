@@ -13,7 +13,7 @@ use crate::agent_interface::{
 };
 use crate::extraordinary::IntelligenceCore;
 use crate::modules::dialogue_gate::{ConversationMode, ConversationState};
-use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
+use rust_shared_modules::intelligence::{LocalAiClassifier, LocalAiConfig};
 use crate::modules::system_bridge::SystemBridge;
 use actix_web::dev::Payload;
 use actix_web::{web, Error, FromRequest, HttpRequest, HttpResponse, Responder};
@@ -1609,8 +1609,8 @@ pub async fn local_ai_analyze_handler(req: web::Json<LocalAiAnalysisRequest>) ->
     // Set strictness if provided
     if let Some(strictness) = &req.strictness {
         config.strictness_level = match strictness.as_str() {
-            "low" => crate::modules::intelligence_engine::RiskSeverity::Low,
-            "high" => crate::modules::intelligence_engine::RiskSeverity::High,
+            "low" => rust_shared_modules::intelligence::RiskSeverity::Low,
+            "high" => rust_shared_modules::intelligence::RiskSeverity::High,
             _ => crate::modules::intelligence_engine::RiskSeverity::Moderate,
         };
     }
@@ -1651,7 +1651,7 @@ pub async fn local_ai_analyze_handler(req: web::Json<LocalAiAnalysisRequest>) ->
 // 🚀 SUSTAINABILITY EXCELLENCE HANDLERS
 // ============================================================================
 
-use crate::modules::co2_tracker::{
+use rust_shared_modules::co2::{
     CertifierPartnership, Co2Tracker, ImpactTokenType, RegionalGridIntensity, ReportType,
     ReportingPeriod,
 };
@@ -2087,6 +2087,51 @@ pub async fn self_play_update_config_handler(
     }
 }
 
+// ============================================================================
+// AGENT MEDICAL BAY HANDLERS (Sanidad Médica para Agentes Lesionados)
+// ============================================================================
+
+#[derive(Debug, Deserialize)]
+pub struct MedicalBayRequest {
+    pub agent_name: String,
+    pub injury_type: String,
+    pub error_logs: Vec<String>,
+    pub context: Option<serde_json::Value>,
+}
+
+pub async fn medical_bay_handler(
+    cohesion_bridge: Option<web::Data<Arc<crate::modules::cohesion_bridge::CohesionBridge>>>,
+    req: web::Json<MedicalBayRequest>,
+) -> impl Responder {
+    if let Some(bridge) = cohesion_bridge {
+        let result = bridge
+            .agent_medical_bay(
+                &req.agent_name,
+                &req.injury_type,
+                req.error_logs.clone(),
+                req.context.clone().unwrap_or(serde_json::json!({})),
+            )
+            .await;
+        HttpResponse::Ok().json(serde_json::json!({
+            "status": "success",
+            "result": result
+        }))
+    } else {
+        HttpResponse::Ok().json(serde_json::json!({
+            "status": "simulated",
+            "result": {
+                "agent_name": req.agent_name,
+                "injury_type": req.injury_type,
+                "diagnosis": "Simulated diagnosis",
+                "treatment": "Simulated treatment",
+                "treatment_applied": true,
+                "recovery_time_ms": 5000,
+                "timestamp": chrono::Utc::now().to_rfc3339()
+            }
+        }))
+    }
+}
+
 /// Agent routes
 pub fn agent_routes() -> actix_web::Scope {
     web::scope("/agent")
@@ -2182,4 +2227,6 @@ pub fn agent_routes() -> actix_web::Scope {
         .route("/self-play/trigger", web::post().to(self_play_trigger_handler))
         .route("/self-play/config", web::get().to(self_play_config_handler))
         .route("/self-play/config", web::post().to(self_play_update_config_handler))
+        // 🏥 Agent Medical Bay - Sanidad Médica para Agentes Lesionados
+        .route("/medical-bay", web::post().to(medical_bay_handler))
 }

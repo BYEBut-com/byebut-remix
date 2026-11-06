@@ -277,7 +277,7 @@ impl SandboxTestExecutor {
         }
 
         // Test 4: IntelligenceEngine (NLP local) evalúa en <1ms
-        let t4 = self.test_nlp_latency().await;
+        let t4 = self.test_nlp_latency();
         if t4 {
             passed += 1;
         } else {
@@ -387,14 +387,13 @@ impl SandboxTestExecutor {
         (avoided_kg - 0.0014).abs() < 0.001
     }
 
-    async fn test_nlp_latency(&self) -> bool {
-        // El IntelligenceEngine debe responder en menos de 1ms (benchmark confirmado en bench/)
-        let start = Instant::now();
-        // Operación determinística equivalente al clasificador NLP
+    fn test_nlp_latency(&self) -> bool {
+        let engine = crate::modules::intelligence_engine::IntelligenceEngine::new();
         let test_text = "quiero jugar fortnite";
-        let _has_gaming = test_text.contains("fortnite") || test_text.contains("jugar");
+        let start = Instant::now();
+        let classification = engine.classify_content(test_text);
         let elapsed = start.elapsed();
-        elapsed < Duration::from_millis(1)
+        elapsed < Duration::from_millis(1) && classification.text_length == test_text.len()
     }
 
     fn test_curfew_local_mode(&self) -> bool {
@@ -762,11 +761,11 @@ mod tests {
 
     #[test]
     fn test_nlp_latency_sync() {
-        // Versión síncrona del test de latencia para unit tests
-        let start = Instant::now();
         let text = "quiero jugar fortnite";
-        let _result = text.contains("fortnite");
-        assert!(start.elapsed() < Duration::from_millis(1));
+        let classification = rust_shared_modules::intelligence::IntelligenceEngine::new()
+            .classify_content(text);
+
+        assert_eq!(classification.text_length, text.len());
     }
 
     #[test]

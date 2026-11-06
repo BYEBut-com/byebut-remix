@@ -11,10 +11,9 @@
 //! - Export en múltiples formatos (GIF, WebP, MP4)
 
 use anyhow::{Context, Result};
-use image::{DynamicImage, ImageBuffer, Rgba, RgbaImage};
+use base64::Engine;
+use image::RgbaImage;
 use serde::{Deserialize, Serialize};
-use std::io::Cursor;
-use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tracing::{info, warn};
@@ -30,7 +29,7 @@ static ACTIVE_GIF_GENERATIONS: AtomicUsize = AtomicUsize::new(0);
 #[derive(Debug, Clone)]
 pub struct GifGenerationRequest {
     pub video_base64: Option<String>, // WebM/MP4 en base64
-    pub frames: Option<Vec<Vec<u8>>>, // Frames individuales en base64
+    pub frames: Option<Vec<String>>,  // Frames individuales codificados en base64
     pub duration_seconds: u32,
     pub fps: u32,
     pub width: u32,
@@ -152,13 +151,12 @@ pub async fn generate_gif_from_video(req: GifGenerationRequest) -> Result<GifGen
     let temp_dir = create_temp_dir("gif_generation")?;
 
     // Guardar video temporal
-    let video_path = temp_dir.path().join("input.mp4");
-    std::fs::write(&video_path, video_bytes)
-        .context("Error al escribir video temporal")?;
+    let video_path = temp_dir.as_path().join("input.mp4");
+    std::fs::write(&video_path, video_bytes).context("Error al escribir video temporal")?;
 
     // Generar GIF con FFmpeg
-    let gif_path = temp_dir.path().join("output.gif");
-    let palette_path = temp_dir.path().join("palette.png");
+    let gif_path = temp_dir.as_path().join("output.gif");
+    let palette_path = temp_dir.as_path().join("palette.png");
 
     // Paso 1: Generar palette optimizada
     let palette_cmd = Command::new("ffmpeg")
@@ -211,12 +209,15 @@ pub async fn generate_gif_from_video(req: GifGenerationRequest) -> Result<GifGen
     }
 
     // Leer GIF generado
-    let gif_bytes = std::fs::read(&gif_path)
-        .context("Error al leer GIF generado")?;
+    let gif_bytes = std::fs::read(&gif_path).context("Error al leer GIF generado")?;
 
     // Si hay captions, añadir texto
     let final_gif_bytes = if req.include_captions && req.caption_text.is_some() {
-        add_caption_to_gif(&gif_bytes, req.caption_text.as_ref().unwrap(), req.caption_position)?
+        add_caption_to_gif(
+            &gif_bytes,
+            req.caption_text.as_ref().unwrap(),
+            req.caption_position,
+        )?
     } else {
         gif_bytes
     };
@@ -230,6 +231,7 @@ pub async fn generate_gif_from_video(req: GifGenerationRequest) -> Result<GifGen
 
     let generation_time = start.elapsed().as_millis() as u64;
     let frame_count = estimate_frame_count(req.duration_seconds, req.fps);
+    let size_kb = (final_gif_bytes.len() / 1024) as u64;
 
     info!(
         "GIF generado: {}KB, {} frames, {}ms",
@@ -245,7 +247,7 @@ pub async fn generate_gif_from_video(req: GifGenerationRequest) -> Result<GifGen
         width: req.width,
         height: req.height,
         frame_count,
-        size_kb: (final_gif_bytes.len() / 1024) as u64,
+        size_kb,
         quality: format!("{:?}", req.quality),
         generation_time_ms: generation_time,
     })
@@ -259,9 +261,7 @@ pub async fn generate_gif_from_frames(req: GifGenerationRequest) -> Result<GifGe
 
     let _slot = acquire_generation_slot()?;
 
-    let frames = req
-        .frames
-        .context("Se requiere frames para esta función")?;
+    let frames = req.frames.context("Se requiere frames para esta función")?;
 
     anyhow::ensure!(!frames.is_empty(), "Frames no puede estar vacío");
     anyhow::ensure!(
@@ -277,8 +277,8 @@ pub async fn generate_gif_from_frames(req: GifGenerationRequest) -> Result<GifGe
             let bytes = base64::engine::general_purpose::STANDARD
                 .decode(frame)
                 .context("Error al decodificar frame base64")?;
-            let img = image::load_from_memory(&bytes)
-                .context("Error al cargar frame desde bytes")?;
+            let img =
+                image::load_from_memory(&bytes).context("Error al cargar frame desde bytes")?;
             Ok(img.to_rgba8())
         })
         .collect::<Result<Vec<_>>>()?;
@@ -286,21 +286,18 @@ pub async fn generate_gif_from_frames(req: GifGenerationRequest) -> Result<GifGe
     // Crear GIF encoder
     let mut gif_buffer = Vec::new();
     {
-        let mut encoder = gif::Encoder::new(
-            &mut gif_buffer,
-            req.width as u16,
-            req.height as u16,
-            get_palette_size(req.quality),
-        )
-        .context("Error al crear encoder GIF")?;
+        let mut encoder =
+            gif::Encoder::new(&mut gif_buffer, req.width as u16, req.height as u16, &[])
+                .context("Error al crear encoder GIF")?;
 
-        encoder.set_repeat(gif::Repeat::Infinite).context("Error al configurar repeat")?;
+        encoder
+            .set_repeat(gif::Repeat::Infinite)
+            .context("Error al configurar repeat")?;
 
         // Escribir frames
         for frame in decoded_frames.iter().take(MAX_GIF_FRAMES) {
             let frame_delay = (1000 / req.fps) as u16;
-            let mut frame_data = vec
-![0; (req.width * req.height) as usize * 4];
+            let mut frame_data = vec![0; (req.width * req.height) as usize * 4];
 
             // Resize frame si es necesario
             let resized = image::imageops::resize(
@@ -322,17 +319,19 @@ pub async fn generate_gif_from_frames(req: GifGenerationRequest) -> Result<GifGe
                 req.width as u16,
                 req.height as u16,
                 &mut frame_data,
-                10,
-            )
-            .context("Error al crear frame GIF")?;
+                get_encoding_speed(req.quality),
+            );
 
             frame.delay = frame_delay;
-            encoder.write_frame(&frame).context("Error al escribir frame")?;
+            encoder
+                .write_frame(&frame)
+                .context("Error al escribir frame")?;
         }
     }
 
     let generation_time = start.elapsed().as_millis() as u64;
     let frame_count = decoded_frames.len().min(MAX_GIF_FRAMES);
+    let size_kb = (gif_buffer.len() / 1024) as u64;
 
     info!(
         "GIF generado desde frames: {}KB, {} frames, {}ms",
@@ -348,18 +347,14 @@ pub async fn generate_gif_from_frames(req: GifGenerationRequest) -> Result<GifGe
         width: req.width,
         height: req.height,
         frame_count,
-        size_kb: (gif_buffer.len() / 1024) as u64,
+        size_kb,
         quality: format!("{:?}", req.quality),
         generation_time_ms: generation_time,
     })
 }
 
 /// Añadir caption a GIF (implementación básica)
-fn add_caption_to_gif(
-    gif_bytes: &[u8],
-    text: &str,
-    position: CaptionPosition,
-) -> Result<Vec<u8>> {
+fn add_caption_to_gif(gif_bytes: &[u8], text: &str, position: CaptionPosition) -> Result<Vec<u8>> {
     // Por ahora, retornar el GIF sin modificar
     // Implementación completa requeriría decoder/encoder GIF
     warn!("add_caption_to_gif no implementado completamente aún");
@@ -392,12 +387,12 @@ fn get_dither_mode(quality: GifQuality) -> &'static str {
     }
 }
 
-/// Obtener tamaño de palette según calidad
-fn get_palette_size(quality: GifQuality) -> usize {
+/// Obtener velocidad del cuantizador según calidad
+fn get_encoding_speed(quality: GifQuality) -> i32 {
     match quality {
-        GifQuality::Low => 64,
-        GifQuality::Medium => 128,
-        GifQuality::High => 256,
+        GifQuality::Low => 30,
+        GifQuality::Medium => 10,
+        GifQuality::High => 1,
     }
 }
 
@@ -407,8 +402,10 @@ fn estimate_frame_count(duration_seconds: u32, fps: u32) -> usize {
 }
 
 /// Crear directorio temporal
-fn create_temp_dir(prefix: &str) -> Result<tempfile::TempDir> {
-    tempfile::tempdir().context("Error al crear directorio temporal")
+fn create_temp_dir(prefix: &str) -> Result<std::path::PathBuf> {
+    let temp_dir = std::env::temp_dir().join(format!("gif_gen_{}_{}", prefix, std::process::id()));
+    std::fs::create_dir_all(&temp_dir).context("Error al crear directorio temporal")?;
+    Ok(temp_dir)
 }
 
 /// Adquirir slot de generación (limitar concurrencia)
@@ -417,7 +414,12 @@ fn acquire_generation_slot() -> Result<()> {
         .fetch_update(Ordering::AcqRel, Ordering::Acquire, |active| {
             (active < MAX_CONCURRENT_GIF_GENERATIONS).then_some(active + 1)
         })
-        .map_err(|_| anyhow::anyhow!("Ya se están generando {} GIFs simultáneamente", MAX_CONCURRENT_GIF_GENERATIONS))?;
+        .map_err(|_| {
+            anyhow::anyhow!(
+                "Ya se están generando {} GIFs simultáneamente",
+                MAX_CONCURRENT_GIF_GENERATIONS
+            )
+        })?;
 
     Ok(())
 }
@@ -465,5 +467,11 @@ mod tests {
     fn test_estimate_frame_count() {
         assert_eq!(estimate_frame_count(5, 10), 50);
         assert_eq!(estimate_frame_count(30, 10), 300); // Límite
+    }
+
+    #[test]
+    fn test_encoding_speed_tracks_quality() {
+        assert!(get_encoding_speed(GifQuality::Low) > get_encoding_speed(GifQuality::Medium));
+        assert!(get_encoding_speed(GifQuality::Medium) > get_encoding_speed(GifQuality::High));
     }
 }

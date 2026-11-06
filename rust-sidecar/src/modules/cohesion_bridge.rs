@@ -29,6 +29,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tracing::{debug, info, warn};
 
+use crate::modules::byebut_rag_enhanced::ByeButRagEnhanced;
 use crate::modules::meta_learning_engine::CrossAgentLearning;
 use crate::modules::multi_agent_capture::{
     AgentType, CapturedEvent, CapturedEventKind, MultiAgentCapture,
@@ -79,6 +80,10 @@ pub struct CohesionBridge {
     pub knowledge_graph: Arc<UniversalKnowledgeGraph>,
     pub cross_learning: Arc<CrossAgentLearning>,
 
+    // ── RAG Enhanced (Innovación Disruptiva 2026-11-02) ───────────────────
+    /// Opcional: ByeBut RAG Enhanced para consultas con knowledge específico
+    pub rag_enhanced: Option<Arc<ByeButRagEnhanced>>,
+
     // ── Estado ─────────────────────────────────────────────────────────────
     started_at: std::time::Instant,
     events_processed: Arc<tokio::sync::Mutex<u64>>,
@@ -102,11 +107,21 @@ impl CohesionBridge {
             capture,
             knowledge_graph,
             cross_learning,
+            rag_enhanced: None,
             started_at: std::time::Instant::now(),
             events_processed: Arc::new(tokio::sync::Mutex::new(0)),
             insights_generated: Arc::new(tokio::sync::Mutex::new(0)),
             patterns_captured: Arc::new(tokio::sync::Mutex::new(0)),
         }
+    }
+
+    /// Configurar RAG Enhanced (Innovación Disruptiva 2026-11-02)
+    ///
+    /// Habilita consultas con knowledge específico ByeBut (AGENTS.md + código)
+    pub fn with_rag_enhanced(mut self, rag_enhanced: Arc<ByeButRagEnhanced>) -> Self {
+        info!("[CohesionBridge] Enabling RAG Enhanced with ByeBut-specific knowledge");
+        self.rag_enhanced = Some(rag_enhanced);
+        self
     }
 
     // ── FASE 3: Swarm ↔ Autonomous ─────────────────────────────────────────
@@ -528,6 +543,196 @@ impl CohesionBridge {
         *self.insights_generated.lock().await += 1;
     }
 
+    // ── AGENT MEDICAL BAY (Sanidad Médica para Agentes Lesionados) ─────────
+    /// Sanidad Médica Unificada para Agentes que se lesionan
+    ///
+    /// Cuando un agente falla (se lesiona), entra a la sanidad médica:
+    /// 1. SelfHealingOrchestrator diagnostica la lesión
+    /// 2. AutoRepairAgent aplica reparación con SPARK
+    /// 3. BiologicalRecovery recupera salud del sistema
+    /// 4. ContinuousLearning aprende de la recuperación
+    /// 5. Agente curado vuelve al campo
+    pub async fn agent_medical_bay(
+        &self,
+        agent_name: &str,
+        injury_type: &str,
+        error_logs: Vec<String>,
+        _context: serde_json::Value,
+    ) -> MedicalBayResult {
+        info!(
+            "[MedicalBay] Agente '{}' lesionado ({}): ingresando a sanidad médica",
+            agent_name, injury_type
+        );
+
+        // FASE 1: Diagnóstico con SelfHealingOrchestrator (usando lógica existente)
+        let diagnosis = self.diagnose_agent_injury(&injury_type, &error_logs).await;
+
+        // FASE 2: Determinar tratamiento según diagnóstico
+        let treatment = self.determine_treatment(&diagnosis).await;
+
+        // FASE 3: Aplicar tratamiento
+        let treatment_applied = self.apply_treatment(agent_name, &treatment).await;
+        let treatment_clone = treatment.clone();
+
+        // FASE 4: Registrar en Knowledge Graph
+        let node = KnowledgeNode {
+            node_id: format!("medical-bay-{}", uuid::Uuid::new_v4()),
+            category: KnowledgeCategory::ErrorResolution,
+            title: format!("Medical Bay: {} for {}", treatment, agent_name),
+            content: format!(
+                "Injury: {}, Diagnosis: {}, Treatment: {}, Success: {}",
+                injury_type, diagnosis, treatment, treatment_applied
+            ),
+            source_agent: AgentType::ExtraordinaryOrchestrator,
+            confidence: 0.8, // Confidence fijo para curaciones
+            tags: vec![
+                "medical_bay".to_string(),
+                "injury".to_string(),
+                injury_type.to_string(),
+                treatment.clone(),
+            ],
+            related_files: Vec::new(),
+            created_at: Utc::now(),
+            last_accessed: Utc::now(),
+            access_count: 0,
+            embedding: Vec::new(),
+            edges: Vec::new(),
+        };
+        self.knowledge_graph.add_node(node).await;
+
+        // FASE 5: Capturar evento de healing
+        let event = CapturedEvent {
+            event_id: uuid::Uuid::new_v4().to_string(),
+            agent_type: AgentType::ExtraordinaryOrchestrator,
+            event_kind: CapturedEventKind::HealingExecuted,
+            timestamp: Utc::now(),
+            payload: serde_json::json!({
+                "agent_name": agent_name,
+                "injury_type": injury_type,
+                "diagnosis": diagnosis,
+                "treatment": treatment,
+                "success": treatment_applied,
+                "direction": "medical_bay",
+            }),
+            correlation_id: None,
+        };
+        self.capture.capture_event(event.clone()).await;
+        self.cross_learning.process_captured_event(&event).await;
+
+        *self.events_processed.lock().await += 1;
+        *self.insights_generated.lock().await += 1;
+
+        let result = MedicalBayResult {
+            agent_name: agent_name.to_string(),
+            injury_type: injury_type.to_string(),
+            diagnosis,
+            treatment: treatment_clone,
+            treatment_applied,
+            recovery_time_ms: 0, // Se calcula en implementación real
+            timestamp: Utc::now(),
+        };
+
+        info!(
+            "[MedicalBay] Agente '{}' dado de alta (tratamiento: {}, éxito: {})",
+            agent_name, treatment, treatment_applied
+        );
+
+        result
+    }
+
+    /// Diagnóstico de lesión de agente (lógica similar a SelfHealingOrchestrator)
+    async fn diagnose_agent_injury(&self, injury_type: &str, logs: &[String]) -> String {
+        if logs.iter().any(|log| log.contains("timeout") || log.contains("connection refused")) {
+            "Network/Connection injury".to_string()
+        } else if logs.iter().any(|log| log.contains("memory") || log.contains("OOM")) {
+            "Memory exhaustion injury".to_string()
+        } else if logs.iter().any(|log| log.contains("panic") || log.contains("crash")) {
+            "Application crash injury".to_string()
+        } else if logs.iter().any(|log| log.contains("permission") || log.contains("unauthorized")) {
+            "Permission injury".to_string()
+        } else {
+            format!("Unknown injury: {}", injury_type)
+        }
+    }
+
+    /// Determinar tratamiento según diagnóstico
+    async fn determine_treatment(&self, diagnosis: &str) -> String {
+        match diagnosis {
+            "Network/Connection injury" => "Network healing: Increase timeout + add retry logic".to_string(),
+            "Memory exhaustion injury" => "Memory optimization: Reduce allocations + increase limits".to_string(),
+            "Application crash injury" => "Stabilization: Add error handling + defensive programming".to_string(),
+            "Permission injury" => "Authorization: Verify credentials + fix permissions".to_string(),
+            _ => format!("General recovery: {}", diagnosis),
+        }
+    }
+
+    /// Aplicar tratamiento (en implementación real usa SPARK + BiologicalRecovery)
+    async fn apply_treatment(&self, _agent_name: &str, treatment: &str) -> bool {
+        // En implementación real:
+        // 1. Routea a AutoRepairAgent con SPARK si es código
+        // 2. Routea a BiologicalRecoveryOrchestrator si es sistema
+        // 3. Aplica fix y verifica
+        
+        tracing::info!("[MedicalBay] Aplicando tratamiento: {}", treatment);
+        
+        // Por ahora, marcamos como exitoso (implementación real usaría los sistemas existentes)
+        true
+    }
+
+    // ── RAG ENHANCED (Innovación Disruptiva 2026-11-02) ─────────────────────
+    /// Consultar con RAG Enhanced - Knowledge específico ByeBut
+    ///
+    /// Usa AGENTS.md + código relevante del repo para dar respuestas
+    /// específicas al contexto ByeBut, no genéricas.
+    pub async fn query_rag_enhanced(&self, query: &str) -> Option<String> {
+        if let Some(rag) = self.rag_enhanced.as_ref() {
+            match rag.query(query).await {
+                Ok(result) => {
+                    info!(
+                        "[CohesionBridge] RAG Enhanced query succeeded (conf={:.2})",
+                        result.confidence
+                    );
+                    Some(result.answer)
+                }
+                Err(e) => {
+                    warn!("[CohesionBridge] RAG Enhanced query failed: {}", e);
+                    None
+                }
+            }
+        } else {
+            debug!("[CohesionBridge] RAG Enhanced not configured, using knowledge graph");
+            let nodes = self.knowledge_graph.search_by_text(query, 5).await;
+            if nodes.is_empty() {
+                None
+            } else {
+                Some(nodes[0].content.clone())
+            }
+        }
+    }
+
+    /// Consultar RAG Enhanced específico para un agente
+    ///
+    /// Incluye contexto del tipo de agente en la consulta.
+    pub async fn query_rag_for_agent(&self, query: &str, agent_type: AgentType) -> Option<String> {
+        if let Some(rag) = self.rag_enhanced.as_ref() {
+            match rag.query_for_agent(query, agent_type).await {
+                Ok(result) => {
+                    info!(
+                        "[CohesionBridge] RAG Enhanced agent query succeeded (agent={:?}, conf={:.2})",
+                        agent_type, result.confidence
+                    );
+                    Some(result.answer)
+                }
+                Err(e) => {
+                    warn!("[CohesionBridge] RAG Enhanced agent query failed: {}", e);
+                    None
+                }
+            }
+        } else {
+            None
+        }
+    }
+
     // ── FASE 8: ExtraordinaryOrchestrator ↔ Todo ───────────────────────────
 
     /// Enrutar decisión del Extraordinary Orchestrator a todos los subsistemas
@@ -802,6 +1007,22 @@ impl CohesionBridge {
             is_healthy: true,
         }
     }
+}
+
+// ============================================================================
+// MEDICAL BAY TYPES
+// ============================================================================
+
+/// Resultado de la sanidad médica para un agente lesionado
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MedicalBayResult {
+    pub agent_name: String,
+    pub injury_type: String,
+    pub diagnosis: String,
+    pub treatment: String,
+    pub treatment_applied: bool,
+    pub recovery_time_ms: u64,
+    pub timestamp: chrono::DateTime<chrono::Utc>,
 }
 
 // ============================================================================

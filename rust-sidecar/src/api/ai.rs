@@ -2,7 +2,7 @@
 //!
 //! Provides zero-cloud-egress text and risk evaluation.
 
-use crate::modules::intelligence_engine::{IntelligenceEngine, RiskCategory, RiskLevel};
+use rust_shared_modules::intelligence::{IntelligenceEngine, RiskCategory, RiskLevel};
 use actix_web::{web, HttpResponse, Responder, Scope};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -112,9 +112,9 @@ fn map_response(text: &str, engine: &IntelligenceEngine) -> AnalyzeRiskResponse 
         ApiRiskSeverity::Safe => ApiLocalAiAction::AllowQuietly,
     };
     let sentiment_polarity = match sentiment.sentiment {
-        crate::modules::intelligence_engine::Sentiment::Positive => ApiSentimentPolarity::Positive,
-        crate::modules::intelligence_engine::Sentiment::Negative => ApiSentimentPolarity::Negative,
-        crate::modules::intelligence_engine::Sentiment::Neutral => ApiSentimentPolarity::Neutral,
+        rust_shared_modules::intelligence::Sentiment::Positive => ApiSentimentPolarity::Positive,
+        rust_shared_modules::intelligence::Sentiment::Negative => ApiSentimentPolarity::Negative,
+        rust_shared_modules::intelligence::Sentiment::Neutral => ApiSentimentPolarity::Neutral,
     };
     let sentiment_score = match sentiment_polarity {
         ApiSentimentPolarity::Positive => sentiment.confidence as f32,

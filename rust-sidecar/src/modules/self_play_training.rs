@@ -38,10 +38,10 @@ pub struct SelfPlayConfig {
 
 impl Default for SelfPlayConfig {
     fn default() -> Self {
-        // Deshabilitar Self-Play por defecto si la variable de entorno está seteada
+        // Habilitar Self-Play por defecto para máxima excelencia
         let enabled = std::env::var("ENABLE_SELF_PLAY_TRAINING")
             .map(|v| v.to_lowercase() == "true")
-            .unwrap_or(false); // Default: false para evitar bloqueo en startup
+            .unwrap_or(true); // Default: true - activado para aprendizaje continuo
 
         SelfPlayConfig {
             training_interval_ms: 60000, // 1 minuto
@@ -241,7 +241,7 @@ impl SelfPlayTrainingEngine {
 
             // Simular tiempo real con variación aleatoria (crear rng dentro del loop para evitar problema Send)
             let variance_factor = {
-                let mut rng = rand::thread_rng();
+                let mut rng = rand::rng();
                 1.0 + (rng.random_range(-variance_percent..variance_percent) / 100.0)
             };
             let actual_duration = (base_duration as f64 * variance_factor) as u64;

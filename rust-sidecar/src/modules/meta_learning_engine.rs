@@ -279,6 +279,101 @@ impl LearningEngine {
             self.process_feedback(metrics).await;
         }
     }
+
+    /// Procesar datos de ejecuciones reales (Innovación Disruptiva 2026-11-02)
+    ///
+    /// Toma ejecuciones reales del sistema y extrae patrones de aprendizaje
+    /// para mejorar predicciones futuras.
+    pub async fn process_real_execution(
+        &self,
+        execution_id: &str,
+        duration_ms: u64,
+        steps: Vec<(String, u64)>,
+        success: bool,
+    ) {
+        info!(
+            "[LearningEngine] Processing real execution: {} ({}ms, success={})",
+            execution_id, duration_ms, success
+        );
+
+        // 1. Registrar timings de steps
+        for (step_name, step_duration) in &steps {
+            self.timing_predictor
+                .record_step_timing(step_name.clone(), *step_duration)
+                .await;
+        }
+
+        // 2. Actualizar anomaly detector con datos reales
+        if !steps.is_empty() {
+            let (step_names, step_durations): (Vec<String>, Vec<u64>) = steps.into_iter().unzip();
+            let stats = self.timing_predictor.get_all_stats().await;
+
+            for (step_name, _) in step_names.iter().zip(step_durations.iter()) {
+                if let Some(step_stats) = stats.iter().find(|s| &s.step_name == step_name) {
+                    self.anomaly_detector
+                        .update_baseline(step_name.clone(), step_stats.mean_ms, step_stats.stddev_ms)
+                        .await;
+                }
+            }
+        }
+
+        // 3. Comparar con predicción existente
+        if let Some(prediction) = self.timing_predictor.predict_execution_duration().await {
+            let error_ms = duration_ms as i64 - prediction.predicted_duration_ms as i64;
+            let accuracy = if prediction.predicted_duration_ms > 0 {
+                let percent_error = (error_ms.abs() as f64 / prediction.predicted_duration_ms as f64) * 100.0;
+                100.0 - percent_error.min(100.0)
+            } else {
+                0.0
+            };
+
+            let feedback = LearningFeedback {
+                execution_id: execution_id.to_string(),
+                prediction_error_ms: error_ms,
+                prediction_accuracy: accuracy.clamp(0.0, 100.0),
+                was_anomaly: !success,
+                learned_at: crate::modules::performance_metrics::now_ms(),
+            };
+
+            self.record_feedback(feedback).await;
+
+            info!(
+                "[LearningEngine] Real execution feedback: error={}ms, accuracy={:.1}%",
+                error_ms, accuracy
+            );
+        }
+    }
+
+    /// Obtener patrones aprendidos de ejecuciones reales
+    ///
+    /// Retorna insights sobre qué pasos toman más tiempo, cuáles son predictores
+    /// de fallos, etc.
+    pub async fn get_execution_patterns(&self) -> ExecutionPatterns {
+        let stats = self.stats.lock().await;
+        let step_stats = self.timing_predictor.get_all_stats().await;
+        let recent_feedback = self.get_recent_feedback(50).await;
+
+        let slowest_steps: Vec<_> = step_stats
+            .iter()
+            .map(|s| (s.step_name.clone(), s.mean_ms))
+            .collect();
+
+        let anomaly_rate = if stats.total_feedback_collected > 0 {
+            let anomaly_count = recent_feedback.iter().filter(|f| f.was_anomaly).count() as f64;
+            anomaly_count / recent_feedback.len() as f64
+        } else {
+            0.0
+        };
+
+        ExecutionPatterns {
+            total_executions_learned: stats.total_feedback_collected,
+            average_accuracy: stats.average_accuracy,
+            model_confidence: stats.model_confidence,
+            slowest_steps,
+            anomaly_rate,
+            last_updated: stats.last_update,
+        }
+    }
 }
 
 /// Model State (for DB persistence)
@@ -289,6 +384,17 @@ pub struct ModelState {
     pub learning_stats: LearningStats,
     pub step_statistics: Vec<crate::modules::timing_predictor::StepTimingStats>,
     pub anomaly_statistics: crate::modules::anomaly_detector::AnomalyStats,
+}
+
+/// Patrones aprendidos de ejecuciones reales (Innovación Disruptiva 2026-11-02)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExecutionPatterns {
+    pub total_executions_learned: u64,
+    pub average_accuracy: f64,
+    pub model_confidence: f64,
+    pub slowest_steps: Vec<(String, u64)>,
+    pub anomaly_rate: f64,
+    pub last_updated: u64,
 }
 
 // ============================================================================

@@ -452,7 +452,7 @@ fn build_app_record(
             "surface_to_volume_ratio": result.metrics.surface_to_volume_ratio,
             "efficiency_score": result.metrics.efficiency_score,
         },
-        "generated_timestamp": result.generated_at,
+        "generated_at": result.generated_at,
         "file_count": 2,
     });
 

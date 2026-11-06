@@ -21,13 +21,11 @@
 //! - Cache de resultados
 
 use super::{Subagent, SubagentResult, Task};
-use crate::modules::error_pattern_database::Language;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::process::Command;
-use std::time::Duration;
-use tracing::{debug, error, info, warn};
+use tracing::{error, info};
 
 /// Framework de testing
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

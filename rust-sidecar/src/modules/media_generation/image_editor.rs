@@ -8,7 +8,7 @@
 //!
 //! All blend modes are deterministic: same input = same output.
 
-use image::{ImageBuffer, Rgba, RgbaImage};
+use image::{Rgba, RgbaImage};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use uuid::Uuid;
@@ -185,6 +185,7 @@ pub fn modify_image(
 
 /// Apply blend mode between two RGBA colors
 /// Deterministic: same inputs always produce the same output
+#[allow(dead_code)]
 fn blend_pixel(bottom: Rgba<u8>, top: Rgba<u8>, mode: BlendMode, opacity: f32) -> Rgba<u8> {
     let alpha = ((top.0[3] as f32) * opacity).min(255.0) as u8;
 
@@ -207,6 +208,7 @@ fn blend_pixel(bottom: Rgba<u8>, top: Rgba<u8>, mode: BlendMode, opacity: f32) -
 }
 
 /// Normal blend: simple alpha compositing
+#[allow(dead_code)]
 fn normal_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
     let out_r = (bottom.0[0] as f32 * (1.0 - alpha) + top.0[0] as f32 * alpha) as u8;
     let out_g = (bottom.0[1] as f32 * (1.0 - alpha) + top.0[1] as f32 * alpha) as u8;
@@ -216,6 +218,7 @@ fn normal_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
 }
 
 /// Multiply blend: darkens the image
+#[allow(dead_code)]
 fn multiply_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
     let r = ((bottom.0[0] as f32 * top.0[0] as f32) / 255.0) as u8;
     let g = ((bottom.0[1] as f32 * top.0[1] as f32) / 255.0) as u8;
@@ -227,6 +230,7 @@ fn multiply_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
 }
 
 /// Screen blend: lightens the image
+#[allow(dead_code)]
 fn screen_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
     let r = (255.0 - ((255.0 - bottom.0[0] as f32) * (255.0 - top.0[0] as f32) / 255.0)) as u8;
     let g = (255.0 - ((255.0 - bottom.0[1] as f32) * (255.0 - top.0[1] as f32) / 255.0)) as u8;
@@ -237,6 +241,7 @@ fn screen_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
 }
 
 /// Overlay blend: combination of Multiply and Screen
+#[allow(dead_code)]
 fn overlay_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
     let blend_channel = |b: u8, t: u8| -> u8 {
         let b_norm = b as f32 / 255.0;
@@ -256,6 +261,7 @@ fn overlay_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
 }
 
 /// Soft light blend: subtle enhancement
+#[allow(dead_code)]
 fn soft_light_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
     let blend_channel = |b: u8, t: u8| -> u8 {
         let b_norm = b as f32 / 255.0;
@@ -279,6 +285,7 @@ fn soft_light_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
 }
 
 /// Hard light blend: more aggressive than Overlay
+#[allow(dead_code)]
 fn hard_light_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
     // Hard light is like Overlay but with colors reversed
     overlay_blend(top, bottom, alpha)
@@ -453,7 +460,7 @@ fn decode_image(data: &[u8]) -> Result<RgbaImage, Box<dyn std::error::Error>> {
 /// Encode image to PNG bytes
 fn encode_image(img: &RgbaImage) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let mut buffer = Vec::new();
-    let mut encoder = image::codecs::png::PngEncoder::new(&mut buffer);
+    let encoder = image::codecs::png::PngEncoder::new(&mut buffer);
     encoder.encode(
         img.as_raw(),
         img.width(),

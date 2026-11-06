@@ -14,7 +14,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use byebut_sidecar::modules::interactive_training_bot::self_questioning_engine::DomainType;
-use byebut_sidecar::modules::prediction_learning::{
+use byebut_sidecar::modules::unified_prediction_engine::{
     PredictionExecutionRecord, PredictionLearningEngine,
 };
 

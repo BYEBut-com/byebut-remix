@@ -10,6 +10,7 @@ use chrono::{DateTime, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
+use tracing::{info, warn};
 use uuid::Uuid;
 
 use crate::modules::legal_compliance_engine::{
@@ -94,6 +95,39 @@ pub enum TargetAudience {
     General,
     Developers,
     Investors,
+}
+
+/// Landing copy tone (Phase 2 - T6)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LandingCopyTone {
+    Professional,
+    Casual,
+    Inspirational,
+    Urgent,
+    Playful,
+}
+
+/// Landing copy for different sections
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LandingCopy {
+    pub hero_headline: String,
+    pub hero_subheadline: String,
+    pub cta_primary: String,
+    pub cta_secondary: Option<String>,
+    pub features_copy: Vec<FeatureCopy>,
+    pub testimonial_quote: String,
+    pub cta_section_headline: String,
+    pub cta_section_subtext: String,
+    /// Whether this was generated with LLM
+    pub generated_with_llm: bool,
+}
+
+/// Feature copy for landing page
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FeatureCopy {
+    pub title: String,
+    pub description: String,
 }
 
 /// Sugerencia de media
@@ -187,6 +221,14 @@ pub trait LLMClient: Send + Sync {
 
 impl ContentGenerationEngine {
     pub fn new(legal_compliance: Arc<LegalComplianceEngine>) -> Self {
+        Self::with_llm_client(legal_compliance, None)
+    }
+
+    pub fn with_llm_client(
+        legal_compliance: Arc<LegalComplianceEngine>,
+        _llm_client: Option<Arc<dyn LLMClient>>,
+    ) -> Self {
+        // Note: LLM client parameter is reserved for future implementation with async-trait crate
         let mut platform_characteristics = HashMap::new();
 
         // LinkedIn characteristics
@@ -765,6 +807,133 @@ ByeBut - Cada hora sin pantallas, algo crece.",
             .read()
             .map_err(|e| format!("Lock error: {}", e))?;
         Ok(history.clone())
+    }
+
+    // ============================================================================
+    // LANDING COPY GENERATION (Phase 2 - T6)
+    // ============================================================================
+
+    /// Generate creative copywriting for landing page sections
+    /// Part of Phase 2 - Landing Generation Disruption Strategy
+    pub async fn generate_landing_copy(
+        &self,
+        app_name: &str,
+        domain: &str,
+        features: &[String],
+        tone: LandingCopyTone,
+    ) -> Result<LandingCopy, String> {
+        info!(
+            "[ContentGenerationEngine] Generating landing copy for: {} ({})",
+            app_name, domain
+        );
+
+        // Template-based generation (LLM integration can be added later with async-trait crate)
+        Ok(self.generate_template_landing_copy(app_name, domain, features, tone))
+    }
+
+    /// Generate landing copy using templates
+    fn generate_template_landing_copy(
+        &self,
+        app_name: &str,
+        domain: &str,
+        features: &[String],
+        tone: LandingCopyTone,
+    ) -> LandingCopy {
+        let (hero_headline, hero_subheadline) = match (domain, tone) {
+            ("fitness", LandingCopyTone::Inspirational) => (
+                format!("Reach Your Peak with {}", app_name),
+                "Track workouts, visualize progress, and crush your goals. Your digital personal trainer, no excuses.",
+            ),
+            ("fitness", _) => (
+                format!("Achieve Your Fitness Goals with {}", app_name),
+                "Smart workout tracking, progress charts, and personalized goals. Train smarter, not harder.",
+            ),
+            ("ecommerce", LandingCopyTone::Urgent) => (
+                format!("Shop {} - Limited Time Offers!", app_name),
+                "Discover products you love at prices that surprise. Fast shipping, easy returns.",
+            ),
+            ("ecommerce", _) => (
+                format!("Welcome to {}", app_name),
+                "Your favorite products, just a click away. Dynamic catalog, smart cart, seamless checkout.",
+            ),
+            ("saas", LandingCopyTone::Professional) => (
+                format!("{} - Data That Decides", app_name),
+                "Real-time dashboard for founders and teams who need clarity, not spreadsheets.",
+            ),
+            ("saas", _) => (
+                format!("{} - Work Smarter", app_name),
+                "Centralize your metrics, automate reports, and get full visibility in real-time.",
+            ),
+            ("messaging", LandingCopyTone::Casual) => (
+                format!("{} - Your Team, Connected", app_name),
+                "Real-time messaging with channels, DMs, and powerful search. No lag, no limits.",
+            ),
+            _ => (
+                format!("Welcome to {}", app_name),
+                "Built with ByeBut — local-first, privacy-by-design, carbon-negative.",
+            ),
+        };
+
+        let cta_primary = match domain {
+            "fitness" => "Start Free Trial".to_string(),
+            "ecommerce" => "Shop Now".to_string(),
+            "saas" => "Start 14-Day Free Trial".to_string(),
+            "messaging" => "Create Workspace".to_string(),
+            _ => "Get Started".to_string(),
+        };
+
+        let cta_secondary = match domain {
+            "fitness" => Some("View Demo".to_string()),
+            "ecommerce" => Some("Today's Deals".to_string()),
+            "saas" => Some("See Features".to_string()),
+            "messaging" => Some("Take Tour".to_string()),
+            _ => None,
+        };
+
+        let features_copy: Vec<FeatureCopy> = features
+            .iter()
+            .take(4)
+            .map(|f| FeatureCopy {
+                title: f.clone(),
+                description: format!("Advanced {} capabilities for seamless experience.", f),
+            })
+            .collect();
+
+        let testimonial_quote = match domain {
+            "fitness" => "My clients are progressing 40% faster since using this app. The dashboard is incredible.",
+            "ecommerce" => "Increased conversions by 60% in the first month. The one-step checkout makes all the difference.",
+            "saas" => "From idea to functional app in 30 minutes. ByeBut Unicorn Agent is literally magic.",
+            _ => "The best solution I've found. Highly recommended for anyone looking to improve.",
+        }
+        .to_string();
+
+        let cta_section_headline = match domain {
+            "fitness" => "Start Your Transformation Today".to_string(),
+            "ecommerce" => "Ready to Shop More?".to_string(),
+            "saas" => format!("Try {} Risk-Free", app_name),
+            "messaging" => "Connect Your Team".to_string(),
+            _ => format!("Try {} Today", app_name),
+        };
+
+        let cta_section_subtext = match domain {
+            "fitness" => "Free forever. No credit card required.".to_string(),
+            "ecommerce" => "First 30 days commission-free.".to_string(),
+            "saas" => "14 days free. Cancel anytime.".to_string(),
+            "messaging" => "Free for teams up to 10 users.".to_string(),
+            _ => "Join thousands of satisfied users.".to_string(),
+        };
+
+        LandingCopy {
+            hero_headline,
+            hero_subheadline: hero_subheadline.to_string(),
+            cta_primary,
+            cta_secondary,
+            features_copy,
+            testimonial_quote,
+            cta_section_headline,
+            cta_section_subtext,
+            generated_with_llm: false,
+        }
     }
 }
 

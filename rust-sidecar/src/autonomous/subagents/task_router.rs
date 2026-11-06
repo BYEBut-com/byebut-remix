@@ -3,7 +3,7 @@
 use super::agent_registry::{AgentId, AgentRegistry, AvailabilityStatus};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use tracing::{debug, info};
+use tracing::info;
 
 /// Solicitud de enrutamiento de tarea
 #[derive(Debug, Clone, Serialize, Deserialize)]

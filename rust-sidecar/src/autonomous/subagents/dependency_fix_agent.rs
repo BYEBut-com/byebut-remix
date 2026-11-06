@@ -6,9 +6,8 @@
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use std::path::Path;
 use std::process::Command;
-use tracing::{info};
+use tracing::info;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum DependencyManager {

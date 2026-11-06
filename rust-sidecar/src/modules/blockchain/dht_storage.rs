@@ -28,7 +28,7 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::{debug, error, info, warn};
-use uuid::Uuid;
+
 
 /// Versión de CID (Content Identifier)
 const CID_VERSION: u8 = 1;

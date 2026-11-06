@@ -1,6 +1,6 @@
 //! CO2 Tracker API endpoints
 
-use crate::modules::co2_tracker::{CarbonCredit, Co2CalculationParams, Co2Tracker, EsgMetrics};
+use rust_shared_modules::co2::{CarbonCredit, Co2CalculationParams, Co2Tracker, EsgMetrics};
 use actix_web::{web, HttpResponse, Responder};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -32,12 +32,12 @@ pub async fn calculate_savings(
     req: web::Json<CalculateSavingsRequest>,
 ) -> impl Responder {
     let device_type = match req.device_type.as_str() {
-        "smartphone" => crate::modules::co2_tracker::DeviceType::Smartphone,
-        "tablet" => crate::modules::co2_tracker::DeviceType::Tablet,
-        "laptop" => crate::modules::co2_tracker::DeviceType::Laptop,
-        "desktop" => crate::modules::co2_tracker::DeviceType::Desktop,
-        "smart_tv" | "tv" => crate::modules::co2_tracker::DeviceType::SmartTv,
-        "server" => crate::modules::co2_tracker::DeviceType::Server,
+        "smartphone" => rust_shared_modules::co2::DeviceType::Smartphone,
+        "tablet" => rust_shared_modules::co2::DeviceType::Tablet,
+        "laptop" => rust_shared_modules::co2::DeviceType::Laptop,
+        "desktop" => rust_shared_modules::co2::DeviceType::Desktop,
+        "smart_tv" | "tv" => rust_shared_modules::co2::DeviceType::SmartTv,
+        "server" => rust_shared_modules::co2::DeviceType::Server,
         _ => return HttpResponse::BadRequest().json(serde_json::json!({
             "error": "Invalid device type. Allowed: smartphone, tablet, laptop, desktop, smart_tv, tv, server"
         })),
@@ -63,10 +63,10 @@ pub async fn validate_credit(
     req: web::Json<ValidateCreditRequest>,
 ) -> impl Responder {
     let certification = match req.certification.as_str() {
-        "verra" => crate::modules::co2_tracker::CertificationStandard::Verra,
-        "gold_standard" => crate::modules::co2_tracker::CertificationStandard::GoldStandard,
-        "cdm" => crate::modules::co2_tracker::CertificationStandard::Cdm,
-        custom => crate::modules::co2_tracker::CertificationStandard::Custom(custom.to_string()),
+        "verra" => rust_shared_modules::co2::CertificationStandard::Verra,
+        "gold_standard" => rust_shared_modules::co2::CertificationStandard::GoldStandard,
+        "cdm" => rust_shared_modules::co2::CertificationStandard::Cdm,
+        custom => rust_shared_modules::co2::CertificationStandard::Custom(custom.to_string()),
     };
 
     let credit = CarbonCredit {
@@ -138,7 +138,7 @@ pub async fn generate_report(
 #[derive(Deserialize)]
 pub struct BatchProcessRequest {
     pub organization_id: String,
-    pub events: Vec<crate::modules::co2_tracker::BatchScreenTimeEvent>,
+    pub events: Vec<rust_shared_modules::co2::BatchScreenTimeEvent>,
     pub region: Option<String>,
 }
 
@@ -148,11 +148,11 @@ pub async fn batch_process(
 ) -> impl Responder {
     let region = match req.region.as_deref() {
         Some("north_america") | Some("us") => {
-            crate::modules::co2_tracker::RegionalGridIntensity::NorthAmerica
+            rust_shared_modules::co2::RegionalGridIntensity::NorthAmerica
         }
-        Some("europe") | Some("eu") => crate::modules::co2_tracker::RegionalGridIntensity::Europe,
-        Some("global") => crate::modules::co2_tracker::RegionalGridIntensity::GlobalAverage,
-        _ => crate::modules::co2_tracker::RegionalGridIntensity::Latam,
+        Some("europe") | Some("eu") => rust_shared_modules::co2::RegionalGridIntensity::Europe,
+        Some("global") => rust_shared_modules::co2::RegionalGridIntensity::GlobalAverage,
+        _ => rust_shared_modules::co2::RegionalGridIntensity::Latam,
     };
 
     match tracker.process_batch_events(&req.organization_id, &req.events, region) {

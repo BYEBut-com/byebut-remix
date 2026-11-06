@@ -24,7 +24,6 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use tracing::{debug, info};
 use sha2::{Digest, Sha256};
 
 /// Error específico de ABI Codec

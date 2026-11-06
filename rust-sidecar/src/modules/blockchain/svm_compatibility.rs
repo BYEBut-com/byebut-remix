@@ -24,7 +24,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use tracing::{debug, info};
+use tracing::info;
 use uuid::Uuid;
 
 /// Error específico de SVM Compatibility

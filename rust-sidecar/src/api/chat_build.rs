@@ -11,7 +11,7 @@
 
 use crate::agent_interface::ChatInterface;
 use crate::modules::context_awareness_engine::{
-    AIChipSuggestion, ContextAwarenessEngine, NextStep, ProjectState,
+    AIChipSuggestion, ContextAwarenessEngine, NextStep,
 };
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};

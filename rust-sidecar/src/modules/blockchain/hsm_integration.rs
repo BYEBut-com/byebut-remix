@@ -22,11 +22,9 @@
 //! - Secure boot verification
 //! - Anti-tampering mechanisms
 
-use crate::modules::blockchain::state_db::StateDb;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::sync::Arc;
-use tracing::{debug, error, info, warn};
+use tracing::{debug, info};
 use uuid::Uuid;
 
 /// Error específico de HSM Integration

@@ -3,7 +3,7 @@
 //! Sistema de retrieval semántico usando embeddings locales y vector database.
 
 use crate::error::Result;
-use candle_core::{Device, Tensor};
+use candle_core::Device;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;

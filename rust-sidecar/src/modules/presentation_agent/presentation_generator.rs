@@ -4,10 +4,9 @@
 //! y técnicas de storytelling.
 
 use crate::error::Result;
-use crate::modules::presentation_agent::{ContextEngine, PresentationLLMClient, RAGEngine};
+use crate::modules::presentation_agent::{PresentationLLMClient, RAGEngine};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use tokio::sync::RwLock;
 
 /// Presentation Generator
 pub struct PresentationGenerator {

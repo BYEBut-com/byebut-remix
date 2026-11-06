@@ -32,6 +32,7 @@
 use crate::modules::media_generation::sovereign_render_engine::{
     generate_image, generate_video, SovereignRequest, SovereignResult,
 };
+use base64::Engine;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::time::Instant;

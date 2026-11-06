@@ -17,8 +17,8 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
-use tracing::{debug, info};
+use std::time::Instant;
+use tracing::info;
 
 /// Error específico de Profiler
 #[derive(Debug, Clone, Serialize, Deserialize)]

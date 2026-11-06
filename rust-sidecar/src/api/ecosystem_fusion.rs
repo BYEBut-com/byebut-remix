@@ -13,11 +13,13 @@
 //! - GET /api/v1/ecosystem/fusion/metrics - Métricas de accuracy del predictor
 //! - POST /api/v1/ecosystem/fusion/tune - Auto-tune thresholds (usar predictor)
 
-use crate::modules::co2_tracker::DeviceType;
+use rust_shared_modules::co2::DeviceType;
 use crate::modules::ecosystem_fusion_engine::{
     EcosystemFusionEngine, FusionResult, SustainableAction, UserEcosystemImpact,
 };
-use crate::modules::prediction_learning::PredictionLearningEngine;
+use crate::modules::unified_prediction_engine::{
+    LearnedThresholds, PredictionFeedbackLoop, PredictionLearningEngine, PredictionTuner,
+};
 use actix_web::{web, HttpResponse, Responder};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -107,6 +109,7 @@ pub struct AutoTuneResponse {
     pub success: bool,
     pub message: String,
     pub thresholds_updated: bool,
+    pub thresholds: Option<LearnedThresholds>,
 }
 
 // ============================================================================
@@ -118,6 +121,7 @@ pub struct EcosystemFusionState {
     fusion_engine: Arc<Mutex<EcosystemFusionEngine>>,
     results_cache: Arc<Mutex<HashMap<Uuid, FusionResult>>>,
     prediction_engine: Arc<PredictionLearningEngine>,
+    prediction_tuner: Arc<PredictionTuner>,
     pool: Option<Arc<PgPool>>,
     admin_key: String,
 }
@@ -128,10 +132,12 @@ impl EcosystemFusionState {
         prediction_engine: Arc<PredictionLearningEngine>,
         admin_key: String,
     ) -> Self {
+        let feedback_loop = Arc::new(PredictionFeedbackLoop::new(prediction_engine.clone()));
         Self {
             fusion_engine: Arc::new(Mutex::new(fusion_engine)),
             results_cache: Arc::new(Mutex::new(HashMap::new())),
             prediction_engine,
+            prediction_tuner: Arc::new(PredictionTuner::new()),
             pool: None,
             admin_key,
         }
@@ -143,10 +149,12 @@ impl EcosystemFusionState {
         pool: Arc<PgPool>,
         admin_key: String,
     ) -> Self {
+        let feedback_loop = Arc::new(PredictionFeedbackLoop::new(prediction_engine.clone()));
         Self {
             fusion_engine: Arc::new(Mutex::new(fusion_engine)),
             results_cache: Arc::new(Mutex::new(HashMap::new())),
             prediction_engine,
+            prediction_tuner: Arc::new(PredictionTuner::new()),
             pool: Some(pool),
             admin_key,
         }
@@ -607,25 +615,26 @@ async fn get_price(state: web::Data<Arc<EcosystemFusionState>>) -> impl Responde
 
 /// GET /api/v1/ecosystem/fusion/metrics - Métricas de accuracy del predictor
 async fn get_metrics(state: web::Data<Arc<EcosystemFusionState>>) -> impl Responder {
-    // Obtener métricas del predictor
     let cache = state.results_cache.lock().unwrap();
     let total_actions = cache.len() as u64;
-    
+
     let total_co2_saved: f64 = cache.values().map(|r| r.co2_saved_kg).sum();
     let total_tokens_earned: u64 = cache.values().map(|r| r.bye_tokens_earned).sum();
-    
-    // Calcular accuracy promedio (placeholder - debe obtenerse del predictor real)
-    let average_accuracy = if total_actions > 0 {
-        85.0 // Placeholder - debe calcularse desde PredictionLearningEngine
-    } else {
-        0.0
-    };
 
-    // Métricas por dominio (placeholder)
-    let mut domain_metrics = HashMap::new();
-    domain_metrics.insert("screen_time".to_string(), 82.0);
-    domain_metrics.insert("energy".to_string(), 88.0);
-    domain_metrics.insert("carbon".to_string(), 85.0);
+    let domain_metrics = state.prediction_engine.get_all_domain_metrics();
+    let average_accuracy = if domain_metrics.is_empty() {
+        0.0
+    } else {
+        domain_metrics
+            .values()
+            .map(|metrics| metrics.prediction_accuracy_pct)
+            .sum::<f64>()
+            / domain_metrics.len() as f64
+    };
+    let prediction_domain_metrics = domain_metrics
+        .into_iter()
+        .map(|(domain, metrics)| (format!("{domain:?}"), metrics.prediction_accuracy_pct))
+        .collect();
 
     HttpResponse::Ok().json(FusionMetricsResponse {
         success: true,
@@ -633,22 +642,32 @@ async fn get_metrics(state: web::Data<Arc<EcosystemFusionState>>) -> impl Respon
         total_co2_saved_kg: total_co2_saved,
         total_bye_tokens_earned: total_tokens_earned,
         average_accuracy_pct: average_accuracy,
-        prediction_domain_metrics: domain_metrics,
+        prediction_domain_metrics,
     })
 }
 
-/// POST /api/v1/ecosystem/fusion/tune - Auto-tune thresholds (usar predictor)
+/// POST /api/v1/ecosystem/fusion/tune - Auto-tune thresholds from recorded feedback
 async fn auto_tune(state: web::Data<Arc<EcosystemFusionState>>) -> impl Responder {
-    // TODO: Implementar auto-tune real usando PredictionLearningEngine
-    // Por ahora retornar un placeholder
-    
-    info!("[Ecosystem Fusion] Auto-tune initiated");
-    
-    HttpResponse::Ok().json(AutoTuneResponse {
-        success: true,
-        message: "Auto-tune completed (placeholder - implement real integration with PredictionLearningEngine)".to_string(),
-        thresholds_updated: false,
-    })
+    match state.prediction_tuner.auto_tune() {
+        Ok(thresholds) => {
+            info!("[Ecosystem Fusion] Prediction thresholds updated in process memory");
+            HttpResponse::Ok().json(AutoTuneResponse {
+                success: true,
+                message: "Thresholds tuned from recorded feedback in process memory; changes are not persisted or automatically applied to other engines.".to_string(),
+                thresholds_updated: true,
+                thresholds: Some(thresholds),
+            })
+        }
+        Err(error) => {
+            warn!("[Ecosystem Fusion] Auto-tune unavailable: {}", error);
+            HttpResponse::Conflict().json(AutoTuneResponse {
+                success: false,
+                message: "Auto-tune requires at least 10 recorded prediction outcomes.".to_string(),
+                thresholds_updated: false,
+                thresholds: None,
+            })
+        }
+    }
 }
 
 // ============================================================================
@@ -665,4 +684,133 @@ pub fn ecosystem_fusion_routes() -> actix_web::Scope {
         .route("/price", web::get().to(get_price))
         .route("/metrics", web::get().to(get_metrics))
         .route("/tune", web::post().to(auto_tune))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modules::co2_tracker::Co2Tracker;
+    use crate::modules::esg_reporting_engine::EsgReportingEngine;
+    use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
+    use crate::modules::unified_prediction_engine::PredictionExecutionRecord;
+    use actix_web::{http::StatusCode, test, App};
+    use sqlx::postgres::PgPoolOptions;
+
+    fn build_test_state(
+        prediction_engine: Arc<PredictionLearningEngine>,
+    ) -> Arc<EcosystemFusionState> {
+        let pool = Arc::new(
+            PgPoolOptions::new()
+                .connect_lazy("postgres://localhost/byebut_test")
+                .expect("valid lazy database URL"),
+        );
+        let fusion_engine = EcosystemFusionEngine::new_with_supabase(
+            Arc::new(Co2Tracker::new()),
+            Arc::new(EsgReportingEngine::new()),
+            prediction_engine.clone(),
+            pool.clone(),
+            1.0,
+        );
+
+        Arc::new(EcosystemFusionState::with_database(
+            fusion_engine,
+            prediction_engine,
+            pool,
+            "test-admin-key".to_string(),
+        ))
+    }
+
+    fn record_prediction(prediction_engine: &PredictionLearningEngine) {
+        prediction_engine.record_execution(PredictionExecutionRecord {
+            prediction_id: Uuid::new_v4(),
+            domain: DomainType::Technology,
+            predicted_impact: 10.0,
+            actual_impact: 10.0,
+            predicted_cost: 10.0,
+            actual_cost: 10.0,
+            predicted_time_hours: 1.0,
+            actual_time_hours: 1.0,
+            confidence_pct: 90.0,
+            was_successful: true,
+            executed_at: Utc::now(),
+        });
+    }
+
+    #[actix_web::test]
+    async fn metrics_route_uses_recorded_prediction_accuracy() {
+        let prediction_engine = Arc::new(PredictionLearningEngine::new());
+        record_prediction(&prediction_engine);
+        let state = build_test_state(prediction_engine);
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(state))
+                .service(ecosystem_fusion_routes()),
+        )
+        .await;
+
+        let request = test::TestRequest::get()
+            .uri("/api/v1/ecosystem/fusion/metrics")
+            .to_request();
+        let response = test::call_service(&app, request).await;
+
+        assert_eq!(response.status(), StatusCode::OK);
+        let body: serde_json::Value = test::read_body_json(response).await;
+        assert_eq!(
+            body["average_accuracy_pct"],
+            body["prediction_domain_metrics"]["Technology"]
+        );
+        assert!(
+            body["average_accuracy_pct"]
+                .as_f64()
+                .is_some_and(|accuracy| accuracy > 0.0)
+        );
+    }
+
+    #[actix_web::test]
+    async fn auto_tune_requires_sufficient_prediction_feedback() {
+        let state = build_test_state(Arc::new(PredictionLearningEngine::new()));
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(state))
+                .service(ecosystem_fusion_routes()),
+        )
+        .await;
+
+        let request = test::TestRequest::post()
+            .uri("/api/v1/ecosystem/fusion/tune")
+            .to_request();
+        let response = test::call_service(&app, request).await;
+
+        assert_eq!(response.status(), StatusCode::CONFLICT);
+        let body: serde_json::Value = test::read_body_json(response).await;
+        assert_eq!(body["success"], false);
+        assert_eq!(body["thresholds_updated"], false);
+        assert!(body["thresholds"].is_null());
+    }
+
+    #[actix_web::test]
+    async fn auto_tune_returns_thresholds_from_prediction_feedback() {
+        let prediction_engine = Arc::new(PredictionLearningEngine::new());
+        for _ in 0..10 {
+            record_prediction(&prediction_engine);
+        }
+        let state = build_test_state(prediction_engine);
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(state))
+                .service(ecosystem_fusion_routes()),
+        )
+        .await;
+
+        let request = test::TestRequest::post()
+            .uri("/api/v1/ecosystem/fusion/tune")
+            .to_request();
+        let response = test::call_service(&app, request).await;
+
+        assert_eq!(response.status(), StatusCode::OK);
+        let body: serde_json::Value = test::read_body_json(response).await;
+        assert_eq!(body["success"], true);
+        assert_eq!(body["thresholds_updated"], true);
+        assert_eq!(body["thresholds"]["confidence_adjustment_factor"], 1.0);
+    }
 }

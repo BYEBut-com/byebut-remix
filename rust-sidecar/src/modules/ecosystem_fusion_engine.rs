@@ -37,20 +37,17 @@
 //! Performance optimization applied: Optimize maintainability
 //! Applied by ByeBut Prediction Engine - 2026-10-14
 
-use crate::modules::co2_tracker::{
+use rust_shared_modules::co2::{
     BatchScreenTimeEvent, Co2Tracker, DeviceType, RegionalGridIntensity,
 };
 use crate::modules::esg_reporting_engine::{EsgReportingEngine, ReportPeriod};
 use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
-use crate::modules::prediction_learning::{PredictionExecutionRecord, PredictionLearningEngine};
-use std::collections::HashMap;
+use crate::modules::unified_prediction_engine::{PredictionExecutionRecord, PredictionLearningEngine};
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::{PgPool, postgres::PgRow};
+use sqlx::PgPool;
 use ed25519_dalek::{SigningKey, VerifyingKey, Signature, Signer};
-use rand::rngs::OsRng;
-use ring::rand::SystemRandom;
 use std::sync::Arc;
 use thiserror::Error;
 use uuid::Uuid;
@@ -331,7 +328,7 @@ impl EcosystemFusionEngine {
         Self {
             co2_tracker,
             esg_engine,
-            prediction_learning: None,
+            prediction_learning: Some(prediction_learning_engine),
             token_engine: Some(supabase_engine),
             db_pool: None,
             bye_price_usd,
@@ -501,7 +498,7 @@ impl EcosystemFusionEngine {
         };
 
         if let Some(learning_engine) = &self.prediction_learning {
-            learning_engine.record_execution(prediction_record);
+            learning_engine.record_execution(prediction_record.clone());
         }
 
         Ok(FusionResult {
@@ -703,13 +700,45 @@ pub struct UserEcosystemImpact {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn supabase_constructor_keeps_prediction_learning_engine() {
+        let prediction_learning = Arc::new(PredictionLearningEngine::new());
+        let pool = Arc::new(
+            sqlx::postgres::PgPoolOptions::new()
+                .connect_lazy("postgres://localhost/byebut_test")
+                .expect("valid lazy database URL"),
+        );
+
+        let fusion = EcosystemFusionEngine::new_with_supabase(
+            Arc::new(Co2Tracker::new()),
+            Arc::new(EsgReportingEngine::new()),
+            prediction_learning.clone(),
+            pool,
+            1.0,
+        );
+
+        assert!(Arc::ptr_eq(
+            fusion.prediction_learning.as_ref().unwrap(),
+            &prediction_learning
+        ));
+    }
+
     #[test]
     fn test_fusion_calculation() {
         let co2_tracker = Arc::new(Co2Tracker::new());
         let esg_engine = Arc::new(EsgReportingEngine::new());
-        // DEPRECATED: let token_engine = Arc::new(Layer2TokenEngine::new(Default::default(), vec![1u8; 32]));
-
-        let fusion = EcosystemFusionEngine::new_without_token(co2_tracker, esg_engine, 1.0);
+        let treasury_signing_key = SigningKey::from_bytes(&[0; 32]);
+        let treasury_verifying_key = treasury_signing_key.verifying_key();
+        let fusion = EcosystemFusionEngine {
+            co2_tracker,
+            esg_engine,
+            prediction_learning: None,
+            token_engine: None,
+            db_pool: None,
+            bye_price_usd: 1.0,
+            treasury_signing_key,
+            treasury_verifying_key,
+        };
 
         // Test calculation logic (would be async in production)
         let kwh = fusion.calculate_kwh_for_device(&DeviceType::Laptop, 1.0);

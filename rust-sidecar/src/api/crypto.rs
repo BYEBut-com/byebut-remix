@@ -2,7 +2,7 @@
 //!
 //! Handles envelope validation and blind relay routing token generation.
 
-use crate::modules::crypto_envelope::{BlindCryptoRelayEngine, ZeroKnowledgeEnvelope};
+use rust_shared_modules::crypto::{BlindCryptoRelayEngine, ZeroKnowledgeEnvelope};
 use actix_web::{web, HttpResponse, Responder, Scope};
 use serde::Deserialize;
 use std::sync::Mutex;

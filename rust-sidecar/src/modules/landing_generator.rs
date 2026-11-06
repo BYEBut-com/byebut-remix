@@ -5,9 +5,15 @@
 //! frontend renders in the Live Preview panel.
 //!
 //! Part of the ByeBut Unicorn Plan — Phase 3 (2026-10-20)
+//!
+//! Phase 1 Update (2026-11-03): Added generate_with_realtime_assets() method
+//! to integrate with LandingAssetCoordinator for BSRE asset generation.
 
 use crate::modules::context_awareness_engine::ProjectState;
+use crate::modules::landing_asset_coordinator::LandingAssetCoordinator;
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+use uuid::Uuid;
 
 // ─── Data Structures ──────────────────────────────────────────────────────────
 
@@ -167,6 +173,44 @@ impl LandingGenerator {
             },
             seo,
         }
+    }
+
+    /// Generate a complete landing page spec with real-time BSRE assets.
+    /// This method uses LandingAssetCoordinator to generate assets synchronously.
+    /// Fallback to URL-based assets if asset generation fails.
+    pub async fn generate_with_realtime_assets(
+        &self,
+        blueprint: &AppBlueprint,
+        coordinator: &Arc<LandingAssetCoordinator>,
+        session_id: Uuid,
+    ) -> Result<LandingSpec, String> {
+        let domain = &blueprint.app_type;
+        let name = &blueprint.app_name;
+
+        let palette = self.palette_for_domain(domain);
+        let features = self.features_for_domain(domain, &blueprint.features);
+        let testimonials = self.testimonials_for_domain(domain);
+        let hero = self.hero_for_domain(domain, name);
+        let cta = self.cta_for_domain(domain, name);
+        let seo = self.seo_for_domain(domain, name);
+
+        // Generate assets with BSRE via coordinator
+        let assets = coordinator
+            .generate_landing_assets(blueprint, session_id)
+            .await?;
+
+        Ok(LandingSpec {
+            app_name: name.clone(),
+            tagline: self.tagline_for_domain(domain),
+            description: self.description_for_domain(domain, name),
+            hero,
+            features,
+            testimonials,
+            cta,
+            palette,
+            assets,
+            seo,
+        })
     }
 
     fn palette_for_domain(&self, domain: &str) -> ColorPalette {

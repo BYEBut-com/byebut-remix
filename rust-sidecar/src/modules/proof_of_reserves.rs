@@ -14,7 +14,6 @@ use sha2::{Digest, Sha256};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Mutex;
-use uuid::Uuid;
 
 /// Balance de un usuario
 #[derive(Debug, Clone, Serialize, Deserialize)]

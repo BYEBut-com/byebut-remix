@@ -9,7 +9,7 @@ use super::code_execution_bridge::{
     CodeExecutionBridge, CodeExecutionRequest, SubagentCodeExecutionResult,
 };
 use super::continuous_feedback_loop::{ExecutionFeedback, FeedbackCollector};
-use super::roadmap_orchestration::{RoadmapDecomposer, RoadmapName, RoadmapTask};
+use super::roadmap_orchestration::{RoadmapDecomposer, RoadmapTask};
 use super::state_inspector::{record_task_finished, record_task_submitted, TaskHistoryEntry};
 use super::streaming_subagent::GLOBAL_HUB;
 use super::task_router::{DelegationRequest, TaskRouter};

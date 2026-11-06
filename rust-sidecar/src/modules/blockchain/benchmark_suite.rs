@@ -25,8 +25,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
-use tracing::{debug, info, warn};
-use uuid::Uuid;
+use tracing::info;
 
 /// Error específico de Benchmark Suite
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -110,9 +110,6 @@ pub use autonomous::{AgentInsight, AgentStatus, AgentTool, AutonomousAgent, Lear
 pub use extraordinary::IntelligenceCore;
 pub use llm_integration::AdvancedLLMClient;
 pub use modules::dialogue_gate;
-pub use modules::hybrid_rag;
-pub use modules::hybrid_rag_metrics;
-pub use modules::hybrid_rag_prompts;
 #[allow(deprecated)]
 pub use modules::intelligence_engine::{
     LocalAiClassifier, LocalAiConfig, RiskSeverity, RuleEngine,

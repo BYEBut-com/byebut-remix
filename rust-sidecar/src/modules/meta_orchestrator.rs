@@ -1933,8 +1933,9 @@ pub async fn create_meta_orchestrator() -> MetaOrchestratorResult<MetaOrchestrat
     meta.register_plugin(extraordinary_plugin).await?;
 
     // Registrar AI Plugin
-    let ai_plugin: Arc<dyn OrchestratorPlugin> = Arc::new(AiPlugin::new());
-    meta.register_plugin(ai_plugin).await?;
+    let mut ai_plugin = AiPlugin::new();
+    ai_plugin.initialize().await?;
+    meta.register_plugin(Arc::new(ai_plugin)).await?;
 
     // Registrar Nuclear Plugin
     let nuclear_plugin: Arc<dyn OrchestratorPlugin> = Arc::new(NuclearPlugin::new());

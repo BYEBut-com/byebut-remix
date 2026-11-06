@@ -1,12 +1,10 @@
 //! Recolección de feedback, recalibración de modelos y disparadores de auto-mejora
 
-use super::agent_evolution::{AgentABTesting, CapabilityExpansion, MaturityLevel, SelfAssessment};
-use super::agent_registry::{AgentId, AgentRegistry};
-use super::cross_agent_learning_layer::KnowledgeGraph;
+use super::agent_evolution::{AgentABTesting, CapabilityExpansion};
+use super::agent_registry::AgentId;
 use super::performance_monitor::PerformanceMonitor;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 use tokio::sync::RwLock;

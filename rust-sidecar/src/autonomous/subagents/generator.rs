@@ -17,16 +17,15 @@
 use super::{Subagent, SubagentResult, Task};
 use crate::llm_integration::AdvancedLLMClient;
 use crate::modules::typescript_analyzer::{
-    ChartType, ReactComponentType, TypeScriptAnalyzer, TypeScriptAnalyzerConfig,
-    VisualizationLibrary,
+    ChartType, TypeScriptAnalyzer,
 };
 use crate::modules::visualization_templates::{
-    DataField, DataSchema, MetricDefinition, VisualizationTemplateEngine, VisualizationTemplateType,
+    DataField, DataSchema, MetricDefinition, VisualizationTemplateEngine,
 };
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use tracing::{info, warn};
+use tracing::info;
 
 // ============================================================================
 // FRONTEND GENERATOR AGENT (MEJORADO)

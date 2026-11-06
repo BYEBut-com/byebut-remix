@@ -7,7 +7,6 @@ use super::{Subagent, SubagentResult, Task};
 use crate::modules::error_pattern_database::Language;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use std::path::Path;
 use std::process::Command;
 use tracing::info;
 

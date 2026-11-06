@@ -2,7 +2,6 @@
 
 use super::agent_registry::{AgentId, AgentRegistry};
 use super::cross_agent_learning_layer::KnowledgeGraph;
-use super::task_router::TaskRouter;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -175,7 +174,7 @@ impl GeneticEvolution {
             exploration_factor: (best_config.exploration_factor * 0.95).max(0.05),
             collaboration_preference: best_config.collaboration_preference,
         };
-        pop[last_idx].fitness = (pop[0].fitness * 0.98);
+        pop[last_idx].fitness = pop[0].fitness * 0.98;
 
         let mut gen = self.generation.write().await;
         *gen += 1;

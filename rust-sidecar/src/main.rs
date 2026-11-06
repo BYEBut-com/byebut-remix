@@ -18,9 +18,10 @@ use byebut_sidecar::agent_interface::{
     AgentCommandProcessor, ChatInterface, CodeInspector, SecuritySentry,
 };
 use byebut_sidecar::api::v1::apps_5::Apps5Container;
+use byebut_sidecar::api::v1::strategic_risk::{StrategicRiskState, configure_routes as configure_strategic_risk_routes};
 #[allow(unused_imports)]
 use byebut_sidecar::api::{
-    self, dashboard::DashboardHandler, landing::LandingHandler, ui_optimization,
+    self, dashboard::DashboardHandler, landing::LandingHandler, landing_assets, landing_composition, landing_copy, landing_optimization, ui_optimization,
     verifiable_credentials, webauthn,
 };
 use byebut_sidecar::autonomous::bybotbot::{ByBotBotConfig, ByBotBotRuntime};
@@ -48,16 +49,20 @@ use byebut_sidecar::extraordinary::IntelligenceCore;
 use byebut_sidecar::init_logging;
 use byebut_sidecar::modules::auth::AuthEngine;
 use byebut_sidecar::modules::automation_config::AutomationConfig;
-use byebut_sidecar::modules::biological::BiologicalImmuneSystem;
+use byebut_sidecar::modules::meta_orchestrator::BiologicalRecoveryPlugin;
+// MIGRATED: Now using Unified Prediction Engine's learning engine via PredictionOrchestrator
 use byebut_sidecar::modules::blind_relay;
 use byebut_sidecar::modules::co2_tracker::Co2Tracker;
 use byebut_sidecar::modules::code_generator::CodeGenerator;
+
+use byebut_sidecar::modules::cohesive_ecosystem::CohesiveEcosystem;
 use byebut_sidecar::modules::ecosystem_fusion_engine::EcosystemFusionEngine;
+use byebut_sidecar::modules::meta_orchestrator::MetaOrchestrator;
 use byebut_sidecar::modules::esg_reporting_engine::EsgReportingEngine;
-use byebut_sidecar::modules::prediction_learning::PredictionLearningEngine;
 use byebut_sidecar::modules::code_generator_offline::OfflineCodeGenerator;
 #[allow(unused_imports)]
 use byebut_sidecar::modules::cohesion_bridge::{global_bridge, init_global_bridge};
+use byebut_sidecar::modules::sidecar_mesh::{SidecarMesh, MeshCohesionBridge};
 use byebut_sidecar::modules::console_alert_system::ConsoleAlertSystem;
 use byebut_sidecar::modules::content_generation_engine::ContentGenerationEngine;
 use byebut_sidecar::modules::imperial_intelligence_engine::ImperialIntelligenceEngine;
@@ -78,14 +83,21 @@ use byebut_sidecar::modules::blockchain::{
 };
 use byebut_sidecar::modules::multi_product_pricing_engine::MultiProductPricingEngine;
 use byebut_sidecar::modules::policy_validator::PolicyValidator;
-use byebut_sidecar::modules::prediction_orchestrator::PredictionOrchestrator;
 use byebut_sidecar::modules::scientific_calculator::ScientificCalculator;
 use byebut_sidecar::modules::system_bridge::SystemBridge;
 use byebut_sidecar::modules::technology_fusion_engine::TechnologyFusionEngine;
 use byebut_sidecar::modules::tenant_router::TenantRouter;
-use byebut_sidecar::modules::unified_prediction_engine::PredictionEngine;
+use byebut_sidecar::modules::unified_prediction_engine::{
+    PredictionEngine, PredictionOrchestrator,
+};
 use byebut_sidecar::modules::wellness_engine::WellnessEngine;
 use byebut_sidecar::modules::xp_calculator::XpCalculator;
+use byebut_sidecar::modules::landing_asset_coordinator::LandingAssetCoordinator;
+use byebut_sidecar::modules::landing_generator::LandingGenerator;
+use byebut_sidecar::modules::landing_composition_engine::LandingCompositionEngine;
+use byebut_sidecar::modules::landing_copy_generator::LandingCopyGenerator;
+use byebut_sidecar::modules::landing_dpg_optimizer::LandingDpgOptimizer;
+use byebut_sidecar::modules::landing_learning_engine::LandingLearningEngine;
 use byebut_sidecar::nervio_bridge::NervioBridge;
 use byebut_sidecar::nervio_swarm_interceptor::NervioSwarmInterceptor;
 use byebut_sidecar::swarm::database::CurfewDatabase;
@@ -427,6 +439,13 @@ async fn main() -> std::io::Result<()> {
     let _cohesion_bridge = init_global_bridge().await;
     tracing::info!("[CohesionBridge] Inicializado - Conexiones activas entre Swarm, Autonomous, Biological, Blockchain, CodeGenerator, HybridRAG, ExtraordinaryOrchestrator, LearningEngine");
 
+    // ─── Sidecar Mesh (Conexión entre todos los sidecars Rust) ────────────
+    let sidecar_mesh = Arc::new(SidecarMesh::new());
+    let mesh_bridge = MeshCohesionBridge::new(sidecar_mesh.clone());
+    mesh_bridge.initialize_all_sidecars().await;
+    mesh_bridge.start_learning_sync().await;
+    tracing::info!("[SidecarMesh] Inicializado - Conexiones activas entre rust-sidecar, rust-autonomous-sidecar, rust-game-dev-sidecar, rust-media-sidecar, rust-prediction-sidecar");
+
     // ─── Neural Learning Bridge con Cohesion Layer ────────────────────────
     let _neural_bridge = NeuralLearningBridge::new(Arc::new(
         byebut_sidecar::agent_interface::agent_http_client::AgentHttpClient::default_client(),
@@ -491,33 +510,6 @@ async fn main() -> std::io::Result<()> {
     let esg_engine = Arc::new(EsgReportingEngine::new());
     tracing::info!("[Ecosystem Fusion] ESG Reporting Engine initialized");
 
-    // Initialize Prediction Learning Engine for accuracy tracking
-    let prediction_learning = Arc::new(PredictionLearningEngine::with_database(Arc::new(db_pool.clone())));
-    tracing::info!("[Ecosystem Fusion] Prediction Learning Engine initialized");
-
-    // Initialize Ecosystem Fusion Engine with Supabase
-    let ecosystem_fusion = EcosystemFusionEngine::new_with_supabase(
-        co2_tracker.clone(),
-        esg_engine.clone(),
-        prediction_learning.clone(),
-        Arc::new(db_pool.clone()),
-        0.000001, // Initial $BYE price: $0.000001 USD
-    );
-    tracing::info!("[Ecosystem Fusion] Ecosystem Fusion Engine initialized");
-
-    // Initialize Ecosystem Fusion API State
-    let ecosystem_fusion_admin_key = env::var("ECOSYSTEM_FUSION_ADMIN_KEY")
-        .unwrap_or_else(|_| "byebut-fusion-admin-2026".to_string());
-    let ecosystem_fusion_state = Arc::new(
-        api::ecosystem_fusion::EcosystemFusionState::with_database(
-            ecosystem_fusion,
-            prediction_learning.clone(),
-            Arc::new(db_pool.clone()),
-            ecosystem_fusion_admin_key,
-        )
-    );
-    tracing::info!("[Ecosystem Fusion] API State initialized");
-
     // ─── Blockchain ByeBut Chain L1 Initialization ─────────────────────────────
     let consensus = Arc::new(ProofOfImpactConsensus::new(ConsensusConfig::default()));
     tracing::info!("[Blockchain] Proof-of-Impact Consensus Engine initialized");
@@ -544,7 +536,7 @@ async fn main() -> std::io::Result<()> {
 
     tracing::info!("[Blockchain] P2P Network container ready for Actix-Web integration");
 
-    let state_db = Arc::new(StateDb::new("byebut_chain.db").unwrap());
+    let _state_db = Arc::new(StateDb::new("byebut_chain.db").unwrap());
     tracing::info!("[Blockchain] State DB initialized with SQLite WAL mode");
 
     let rpc_server = Arc::new(ByeButChainRpcServer::new(
@@ -842,6 +834,24 @@ async fn main() -> std::io::Result<()> {
     // Initialize Landing Handler for public metrics with database access
     let landing_handler = Arc::new(LandingHandler::new(Arc::new(db_pool.clone())));
 
+    // Initialize Landing Asset Coordinator for BSRE asset generation
+    let landing_asset_coordinator = Arc::new(LandingAssetCoordinator::new());
+
+    // Initialize Landing Generator for deterministic landing spec generation
+    let landing_generator = LandingGenerator::new();
+
+    // Initialize Landing Composition Engine for HTML/CSS/JS rendering
+    let landing_composition_engine = LandingCompositionEngine::with_default_config();
+    
+    // Initialize Landing Copy Generator for LLM-powered copywriting
+    let landing_copy_generator = Arc::new(LandingCopyGenerator::default());
+
+    // Initialize Landing DPG Optimizer for Phase 2 - T4 (DPG + BSRE integration)
+    let landing_dpg_optimizer = Arc::new(LandingDpgOptimizer::default());
+
+    // Initialize Landing Learning Engine for Phase 2 - T5 (engagement tracking & learning)
+    let landing_learning_engine = Arc::new(LandingLearningEngine::new());
+
     // Initialize Dashboard Handler for dashboard metrics with database access
     let dashboard_handler = Arc::new(DashboardHandler::new(Arc::new(db_pool.clone())));
 
@@ -867,6 +877,30 @@ async fn main() -> std::io::Result<()> {
 
     // Initialize Prediction Orchestrator for comprehensive predictions
     let prediction_orchestrator = Arc::new(PredictionOrchestrator::new(None));
+
+    // Initialize Ecosystem Fusion Engine with Supabase
+    // Using Unified Prediction Engine's learning engine via prediction_orchestrator.get_learning_engine()
+    let ecosystem_fusion = EcosystemFusionEngine::new_with_supabase(
+        co2_tracker.clone(),
+        esg_engine.clone(),
+        prediction_orchestrator.get_learning_engine(),
+        Arc::new(db_pool.clone()),
+        0.000001, // Initial $BYE price: $0.000001 USD
+    );
+    tracing::info!("[Ecosystem Fusion] Ecosystem Fusion Engine initialized");
+
+    // Initialize Ecosystem Fusion API State
+    let ecosystem_fusion_admin_key = env::var("ECOSYSTEM_FUSION_ADMIN_KEY")
+        .unwrap_or_else(|_| "byebut-fusion-admin-2026".to_string());
+    let ecosystem_fusion_state = Arc::new(
+        api::ecosystem_fusion::EcosystemFusionState::with_database(
+            ecosystem_fusion,
+            prediction_orchestrator.get_learning_engine(),
+            Arc::new(db_pool.clone()),
+            ecosystem_fusion_admin_key,
+        )
+    );
+    tracing::info!("[Ecosystem Fusion] API State initialized");
 
     // Shared operational agent that receives predictor output and builds the execution plan
     let autonomous_agent = Arc::new(Mutex::new(AutonomousAgent::new(
@@ -899,6 +933,11 @@ async fn main() -> std::io::Result<()> {
     let apps_5_container = web::Data::new(Apps5Container::new());
     tracing::info!("5 Rust Sidecar Apps initialized: Cache, Profiler, Metrics, Tasks, Analyzer");
 
+    // Initialize Strategic Risk Orchestrator for deep tech project risk management
+    let strategic_risk_orchestrator = byebut_sidecar::modules::strategic_risk_orchestrator::StrategicRiskOrchestrator::default();
+    let strategic_risk_state = web::Data::new(StrategicRiskState::new(strategic_risk_orchestrator));
+    tracing::info!("Strategic Risk Orchestrator initialized for deep tech project risk management");
+
     // Initialize ByeBut Chain L1 Blockchain RPC State
     let blockchain_consensus = Arc::new(ProofOfImpactConsensus::new(ConsensusConfig::default()));
     let blockchain_rpc_server = Arc::new(ByeButChainRpcServer::new(
@@ -915,42 +954,19 @@ async fn main() -> std::io::Result<()> {
     #[cfg(feature = "learning-engine")]
     let learning_engine = Arc::new(LearningEngine::new());
 
-    // Initialize Biological Immune System for auto-repair and adaptive defense
-    let immune_system = Arc::new(BiologicalImmuneSystem::new());
-
-    // Start immune system background tasks
-    let immune_system_clone = immune_system.clone();
-    let autonomous_background_tasks_enabled = env::var("ENABLE_AUTONOMOUS_BACKGROUND_TASKS")
-        .map(|value| value.eq_ignore_ascii_case("true"))
-        .unwrap_or_else(|_| {
-            env::var("NODE_ENV").unwrap_or_default() == "production"
-                || env::var("RAILWAY_ENVIRONMENT").is_ok()
-        });
-    if autonomous_background_tasks_enabled {
-        tokio::spawn(async move {
-            tracing::info!("[Biological] Starting immune system background tasks...");
-
-            loop {
-                tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await;
-                if let Err(e) = immune_system_clone.scan_vulnerabilities().await {
-                    tracing::error!("[Biological] Vulnerability scan failed: {}", e);
-                }
-                if let Err(e) = immune_system_clone.heal_detected_issues().await {
-                    tracing::error!("[Biological] Auto-repair failed: {}", e);
-                }
-            }
-        });
-    } else {
-        tracing::info!(
-            "[Biological] Autonomous background tasks disabled for this development session"
-        );
-    }
+    // Initialize Biological Recovery Plugin for auto-recovery and adaptive defense
+    let recovery_orchestrator = Arc::new(BiologicalRecoveryPlugin::new());
 
     // Initialize Extraordinary Orchestrator for autonomous system management
     let project_root = env::current_dir()
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or_else(|_| ".".to_string());
     let extraordinary_orchestrator = Arc::new(ExtraordinaryPlugin::new(project_root.clone()));
+
+    // ─── Cohesive Ecosystem: AI Orchestrator + SubagentOrchestrator + CohesionBridge + Prediction Engine ─────────────
+    // NOTA: SubagentOrchestrator se inicializa más adelante (línea 1283)
+    // El ecosistema cohesivo se conectará con SubagentOrchestrator cuando esté disponible
+    tracing::info!("[CohesiveEcosystem] Cohesive ecosystem components initialized (SubagentOrchestrator will be connected after initialization)");
 
     // ─── Register Tick Tasks (Unreal Engine Tick Groups Pattern) ─────────────────
     // Register DRP Orchestrator (Nervio group - 1ms budget, must complete)
@@ -1238,6 +1254,36 @@ async fn main() -> std::io::Result<()> {
 
     // Initialize Subagent Orchestrator with 4 concurrent workers (NEW: Unified Superpowers & Subagents)
     let subagent_orchestrator = Arc::new(SubagentOrchestrator::new(4));
+
+    // ─── Connect CohesiveEcosystem with SubagentOrchestrator ─────────────────────────────────────────────────────────
+    tracing::info!("[CohesiveEcosystem] Connecting with SubagentOrchestrator, CohesionBridge, Prediction Engine, and Meta-Orchestrator");
+
+    // Initialize AI Plugin (Meta-Orchestrator pattern) with Subagent Integration
+    #[allow(deprecated)]
+    let ai_orchestrator_state = Arc::new(
+        byebut_sidecar::modules::ai_orchestrator::AiOrchestratorState::new_with_subagent_integration(
+            subagent_orchestrator.clone()
+        )
+    );
+    let ai_plugin = byebut_sidecar::modules::meta_orchestrator::AiPlugin::with_state(ai_orchestrator_state.clone());
+    let _ai_plugin_arc = Arc::new(ai_plugin);
+
+    let meta_orchestrator = Arc::new(MetaOrchestrator::new());
+    let cohesion_bridge = global_bridge();
+
+    // Register AI Plugin with Meta-Orchestrator
+    // Note: meta_orchestrator.register_plugin would be called here if needed
+
+    let cohesive_ecosystem = Arc::new(CohesiveEcosystem::new(
+        ai_orchestrator_state.clone(),
+        subagent_orchestrator.clone(),
+        cohesion_bridge.clone(),
+        prediction_engine.clone(),
+        prediction_orchestrator.clone(),
+        meta_orchestrator.clone(),
+    ));
+
+    tracing::info!("[CohesiveEcosystem] Connected - AI Orchestrator now coordinates 43 subagents with CohesionBridge and Prediction Engine");
 
     // ===== MINIMAL MODE FLAG =====
     // Disable subagent registration if ENABLE_SUBAGENTS=false
@@ -1578,12 +1624,9 @@ async fn main() -> std::io::Result<()> {
     let knowledge_synthesizer_state =
         Arc::new(api::knowledge_synthesizer::KnowledgeSynthesizerState::new().await);
 
-    // Initialize Sovereign AI Orchestrator Core with Subagent Integration (FASE 5)
-    let ai_orchestrator_state = web::Data::new(
-        byebut_sidecar::modules::ai_orchestrator::AiOrchestratorState::new_with_subagent_integration(
-            subagent_orchestrator.clone()
-        )
-    );
+    // Use the unified AI Orchestrator State with Subagent Integration (FASE 5)
+    // Already initialized at line 1234 with subagent integration
+    let ai_orchestrator_state_web = web::Data::new(ai_orchestrator_state.clone());
     tracing::info!("[AI Orchestrator] Unified AI Orchestrator initialized with sovereign Rust decision fabric and Subagent Integration (FASE 5)");
 
     HttpServer::new(move || {
@@ -1600,7 +1643,7 @@ async fn main() -> std::io::Result<()> {
 
         // Rate limiting configuration (10 requests per second, burst of 30)
         let governor_conf = GovernorConfigBuilder::default()
-            .seconds_per_request(1)
+            .per_second(1)
             .burst_size(30)
             .finish()
             .expect("Failed to build rate limiter configuration");
@@ -1631,6 +1674,10 @@ async fn main() -> std::io::Result<()> {
             // .app_data(web::Data::new(layer2_engine.clone())) // DEPRECATED: layer2_token_engine
             .app_data(web::Data::new(license_manager.clone()))
             .app_data(web::Data::new(landing_handler.clone()))
+            .app_data(web::Data::new(landing_asset_coordinator.clone()))
+            .app_data(web::Data::new(landing_generator))
+            .app_data(web::Data::new(landing_dpg_optimizer.clone()))
+            .app_data(web::Data::new(landing_learning_engine.clone()))
             .app_data(web::Data::new(dashboard_handler.clone()))
             .app_data(web::Data::new(orchestrator.clone()))
             .app_data(web::Data::new(tick_scheduler.clone()))
@@ -1640,7 +1687,7 @@ async fn main() -> std::io::Result<()> {
             // .app_data(web::Data::new(broadcaster.clone()))
             .app_data(web::Data::new(pricing_engine.clone()))
             .app_data(web::Data::new(tenant_router.clone()))
-            .app_data(web::Data::new(immune_system.clone()))
+            .app_data(web::Data::new(recovery_orchestrator.clone()))
             .app_data(web::Data::new(imperial_intelligence.clone()))
             .app_data(web::Data::new(market_research.clone()))
             .app_data(web::Data::new(intelligence_core.clone()))
@@ -1664,7 +1711,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(nervio_bridge.clone()))
             .app_data(web::Data::new(code_evolution.clone()))
             .app_data(apps_5_container.clone())
-            .app_data(ai_orchestrator_state.clone())
+            .app_data(strategic_risk_state.clone())
             // Autonomous Agent engines (Week 2 - 2026-09-28)
             .app_data(web::Data::new(anticipation_engine.clone()))
             .app_data(web::Data::new(investigation_engine.clone()))
@@ -1676,6 +1723,9 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(image_generator.clone()))
             .app_data(web::Data::new(bybotbot_runtime.clone()))
             .app_data(web::Data::new(subagent_orchestrator.clone()))
+            .app_data(ecosystem_fusion_state.clone())
+            .app_data(web::Data::new(cohesive_ecosystem.clone()))
+            .app_data(ai_orchestrator_state_web.clone())
             .app_data(rpc_state.clone())
             .app_data(marketplace_state.clone())
             .configure(api::plugins::configure)
@@ -1798,6 +1848,10 @@ async fn main() -> std::io::Result<()> {
                     .service(api::crypto::crypto_routes())
                     .service(api::rules::rule_routes())
                     .service(api::landing::landing_routes())
+                    .service(landing_assets::landing_assets_routes())
+                    .service(landing_composition::landing_composition_routes())
+                    .service(landing_copy::landing_copy_routes())
+                    .service(landing_optimization::configure_landing_optimization_routes())
                     .service(api::evolution::evolution_routes())
                     // Dashboard routes (multi-vertical metrics)
                     .service(
@@ -1846,6 +1900,12 @@ async fn main() -> std::io::Result<()> {
                                     apps_5_container.clone(),
                                 )
                             }),
+                    )
+                    // Strategic Risk Orchestrator routes (2026-11-03)
+                    .service(
+                        web::scope("/v1")
+                            .app_data(strategic_risk_state.clone())
+                            .configure(configure_strategic_risk_routes),
                     )
                     // WebAuthn and Verifiable Credentials routes
                     .service(
@@ -1974,9 +2034,11 @@ async fn main() -> std::io::Result<()> {
                         )
                     }))
                     // Proof of Reserves API - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
-                    .service(web::scope("/api/v1/proof-of-reserves")
-                        .app_data(web::Data::new(api::proof_of_reserves::ProofOfReservesState::new()))
-                        .configure(api::proof_of_reserves::configure_routes))
+                    .service(web::scope("/api/v1").service(
+                        api::proof_of_reserves::proof_of_reserves_routes().app_data(web::Data::new(
+                            api::proof_of_reserves::ProofOfReservesApiState::default(),
+                        )),
+                    ))
                     // TODO [2026-10-11][devin]: Configure autonomous development agent modules when they are stable
                     // .configure(byebut_sidecar::modules::web_browser::config)
                     // .configure(byebut_sidecar::modules::file_system::config)

@@ -5,17 +5,17 @@
 
 use actix_web::{web, HttpResponse, Responder, Scope};
 use crate::modules::proof_of_reserves::{
-    ProofOfReservesEngine, MerkleProof, ProofOfReservesState, StorageDistribution
+    ProofOfReservesEngine, MerkleProof
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 
 /// Estado compartido del API de Proof of Reserves
-pub struct ProofOfReservesState {
+pub struct ProofOfReservesApiState {
     pub engine: Mutex<ProofOfReservesEngine>,
 }
 
-impl Default for ProofOfReservesState {
+impl Default for ProofOfReservesApiState {
     fn default() -> Self {
         Self {
             engine: Mutex::new(ProofOfReservesEngine::new()),
@@ -33,7 +33,7 @@ struct ErrorResponse {
 /// GET /api/v1/proof-of-reserves/root
 /// Retorna el Merkle Root actual
 pub async fn get_merkle_root(
-    state: web::Data<ProofOfReservesState>,
+    state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
     let engine = state.engine.lock().unwrap();
     
@@ -53,7 +53,7 @@ pub async fn get_merkle_root(
 /// GET /api/v1/proof-of-reserves/proof/:user_id
 /// Retorna el Merkle Proof para un usuario específico
 pub async fn get_user_proof(
-    state: web::Data<ProofOfReservesState>,
+    state: web::Data<ProofOfReservesApiState>,
     path: web::Path<String>,
 ) -> impl Responder {
     let user_id = path.into_inner();
@@ -74,7 +74,7 @@ pub async fn get_user_proof(
 /// GET /api/v1/proof-of-reserves/total
 /// Retorna el total de $BYE en custodia
 pub async fn get_total_balance(
-    state: web::Data<ProofOfReservesState>,
+    state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
     let engine = state.engine.lock().unwrap();
     let total = engine.get_total_balance();
@@ -90,7 +90,7 @@ pub async fn get_total_balance(
 /// GET /api/v1/proof-of-reserves/cold-hot
 /// Retorna la distribución cold/hot storage
 pub async fn get_cold_hot_distribution(
-    state: web::Data<ProofOfReservesState>,
+    state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
     let engine = state.engine.lock().unwrap();
     let distribution = engine.get_storage_distribution();
@@ -105,7 +105,7 @@ pub async fn get_cold_hot_distribution(
 /// GET /api/v1/proof-of-reserves/state
 /// Retorna el estado completo del Proof of Reserves
 pub async fn get_state(
-    state: web::Data<ProofOfReservesState>,
+    state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
     let engine = state.engine.lock().unwrap();
     
@@ -130,7 +130,7 @@ pub struct VerifyProofRequest {
 
 pub async fn verify_proof(
     req: web::Json<VerifyProofRequest>,
-    state: web::Data<ProofOfReservesState>,
+    state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
     let engine = state.engine.lock().unwrap();
     let is_valid = engine.verify_proof(&req.proof);
@@ -147,7 +147,7 @@ pub async fn verify_proof(
 /// POST /api/v1/proof-of-reserves/init-demo
 /// Inicializa el sistema con datos de demostración
 pub async fn init_demo_data(
-    state: web::Data<ProofOfReservesState>,
+    state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
     let engine = state.engine.lock().unwrap();
     
@@ -174,7 +174,7 @@ pub struct SetBalanceRequest {
 }
 
 pub async fn set_user_balance(
-    state: web::Data<ProofOfReservesState>,
+    state: web::Data<ProofOfReservesApiState>,
     req: web::Json<SetBalanceRequest>,
 ) -> impl Responder {
     let engine = state.engine.lock().unwrap();
@@ -190,7 +190,7 @@ pub async fn set_user_balance(
 /// GET /api/v1/proof-of-reserves/balance/:user_id
 /// Obtiene el balance de un usuario específico
 pub async fn get_user_balance(
-    state: web::Data<ProofOfReservesState>,
+    state: web::Data<ProofOfReservesApiState>,
     path: web::Path<String>,
 ) -> impl Responder {
     let user_id = path.into_inner();

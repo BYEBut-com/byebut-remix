@@ -20,7 +20,7 @@ struct ScreenFrameMessage {
 }
 
 /// Screen region for capture
-#[derive(Deserialize, Clone)]
+#[derive(Deserialize, Serialize, Clone)]
 struct ScreenRegion {
     x: u32,
     y: u32,
@@ -156,7 +156,7 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for ScreenCaptureWebS
 
 impl ScreenCaptureWebSocket {
     fn handle_control_message(&mut self, control: ScreenControlMessage, ctx: &mut ws::WebsocketContext<Self>) {
-        match control.action {
+        match control.action.as_str() {
             "start_gif_recording" => {
                 self.gif_state.is_recording = true;
                 self.gif_state.frames.clear();

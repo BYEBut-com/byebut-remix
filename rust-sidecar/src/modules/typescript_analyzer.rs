@@ -15,14 +15,14 @@
 //! DISREGACIÓN: Parseo es fail-safe, errores no rompen el análisis
 //! INTUICIÓN: Detecta patrones que no son obvios en el código fuente
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use chrono::{DateTime, Utc};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
-use tracing::{debug, info, warn};
+use tracing::{info, warn};
 
 // ============================================================================
 // TYPE DEFINITIONS

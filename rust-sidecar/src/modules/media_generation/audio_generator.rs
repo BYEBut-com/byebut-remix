@@ -13,7 +13,6 @@
 
 use serde::{Deserialize, Serialize};
 use std::f32::consts::PI;
-use std::io::Cursor;
 use std::time::Instant;
 use tracing::{info, warn};
 
@@ -217,6 +216,7 @@ fn hash_prompt(prompt: &str) -> u64 {
 }
 
 /// Hash determinístico 2D
+#[allow(dead_code)]
 fn hash_2d(ix: i64, iy: i64, seed: u64) -> f32 {
     let h = (ix as u64)
         .wrapping_mul(1000003)
@@ -234,6 +234,7 @@ fn hash_2d(ix: i64, iy: i64, seed: u64) -> f32 {
 const SAMPLE_RATE: u32 = 44100;
 
 /// Generador de ondas
+#[allow(dead_code)]
 enum Waveform {
     Sine,
     Square,
@@ -255,7 +256,7 @@ impl Waveform {
                     3.0 - 4.0 * phase
                 }
             }
-            Self::Noise => (rand::random::<f32>() * 2.0 - 1.0),
+            Self::Noise => rand::random::<f32>() * 2.0 - 1.0,
         }
     }
 }

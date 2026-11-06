@@ -11,6 +11,10 @@ pub mod agent;
 pub mod agent_learning;
 pub mod chat_build; // NEW: Chat-Build Integration (Unicorn Phase 1, 2026-10-20)
 pub mod landing_api; // NEW: Landing Generator API (Unicorn Phase 3, 2026-10-20)
+pub mod landing_assets; // NEW: Landing Assets API with BSRE coordination (Unicorn Phase 3, 2026-10-20)
+pub mod landing_composition; // NEW: Landing Composition API - HTML/CSS/JS rendering (Unicorn Phase 3, 2026-11-03)
+pub mod landing_copy; // NEW: Landing Copy API - LLM-powered copywriting (Unicorn Phase 3, 2026-11-04)
+pub mod landing_optimization; // NEW: Landing Optimization API - DPG, Learning, Copy (Phase 2 - T4/T5/T6, 2026-11-03)
 pub mod ai;
 pub mod ai_orchestrator;
 pub mod analysis; // SED analysis endpoint (P0.3)

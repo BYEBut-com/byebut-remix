@@ -29,7 +29,7 @@ pub struct ImageAnalysisResult {
 }
 
 /// POST /api/v1/analyze/file - Analyze uploaded file
-pub async fn analyze_file_endpoint(mut payload: Multipart) -> HttpResponse {
+pub async fn analyze_file_endpoint(payload: Multipart) -> HttpResponse {
     match process_file_upload(payload).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
@@ -40,7 +40,7 @@ pub async fn analyze_file_endpoint(mut payload: Multipart) -> HttpResponse {
 }
 
 /// POST /api/v1/analyze/image - Analyze uploaded image
-pub async fn analyze_image_endpoint(mut payload: Multipart) -> HttpResponse {
+pub async fn analyze_image_endpoint(payload: Multipart) -> HttpResponse {
     match process_image_upload(payload).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => HttpResponse::BadRequest().json(serde_json::json!({

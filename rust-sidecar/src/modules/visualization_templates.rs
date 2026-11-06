@@ -18,9 +18,9 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tracing::{debug, info};
+use tracing::info;
 
-use crate::modules::typescript_analyzer::{ChartType, ReactComponentType, VisualizationLibrary};
+use crate::modules::typescript_analyzer::ChartType;
 use crate::modules::unified_knowledge_engine::UniversalKnowledgeGraph;
 
 // ============================================================================
@@ -142,7 +142,9 @@ pub struct VisualizationTemplateEngine {
     config: TemplateEngineConfig,
     templates: HashMap<VisualizationTemplateType, VisualizationTemplate>,
     palettes: HashMap<String, ColorPalette>,
+    #[allow(dead_code)]
     accessibility_config: AccessibilityConfig,
+    #[allow(dead_code)]
     performance_config: PerformanceConfig,
     knowledge_graph: Option<Arc<UniversalKnowledgeGraph>>,
 }

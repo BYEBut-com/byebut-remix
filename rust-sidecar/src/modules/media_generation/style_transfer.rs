@@ -8,7 +8,7 @@
 //!
 //! All operations are 100% deterministic: identical inputs produce byte-identical outputs.
 
-use image::{ImageBuffer, Rgba, RgbaImage};
+use image::RgbaImage;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 use serde::{Deserialize, Serialize};
@@ -101,7 +101,7 @@ fn extract_color_palette(img: &RgbaImage, k: usize) -> Result<ColorPalette, Styl
     let k = k.min(32).max(2);  // Clamp to 2-32 colors
     
     // Collect all pixels
-    let mut pixels: Vec<(f32, f32, f32)> = img
+    let pixels: Vec<(f32, f32, f32)> = img
         .pixels()
         .map(|p| (p.0[0] as f32, p.0[1] as f32, p.0[2] as f32))
         .collect();
@@ -254,7 +254,7 @@ struct TextureFeatures {
 
 fn extract_texture_features(img: &RgbaImage) -> Result<TextureFeatures, StyleTransferError> {
     // Step 1: Convert to grayscale
-    let mut gray_data: Vec<f32> = img
+    let gray_data: Vec<f32> = img
         .pixels()
         .map(|p| {
             (p.0[0] as f32 * 0.299 + p.0[1] as f32 * 0.587 + p.0[2] as f32 * 0.114) / 255.0

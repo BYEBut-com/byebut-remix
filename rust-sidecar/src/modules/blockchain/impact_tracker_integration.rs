@@ -20,7 +20,7 @@
 use crate::modules::blockchain::consensus_engine::ImpactType;
 use crate::modules::blockchain::impact_proof::{BlockImpactProof, derive_device_secret, merkle_root_impact_proofs};
 use crate::modules::blockchain::state_db::StateDb;
-use crate::modules::co2_tracker::{BatchScreenTimeEvent, RealTimeCo2Event, Co2BatchResult, DeviceImpactProof};
+use rust_shared_modules::co2::{BatchScreenTimeEvent, RealTimeCo2Event, Co2BatchResult, DeviceImpactProof};
 use crate::modules::unified_prediction_engine::{PredictionLearningEngine, PredictionExecutionRecord};
 use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
 use anyhow::{anyhow, Result};
@@ -354,7 +354,7 @@ impl ImpactTrackerIntegration {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::co2_tracker::{DeviceType, RegionalGridIntensity};
+    use rust_shared_modules::co2::{DeviceType, RegionalGridIntensity};
 
     #[test]
     fn test_convert_realtime_event_to_impact_proof() {

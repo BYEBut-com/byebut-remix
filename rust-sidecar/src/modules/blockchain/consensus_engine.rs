@@ -58,7 +58,7 @@ use thiserror::Error;
 use tracing::{debug, info, warn};
 use uuid;
 
-use crate::modules::co2_tracker::{Co2BatchResult, DeviceImpactProof};
+use rust_shared_modules::co2::{Co2BatchResult, DeviceImpactProof};
 use crate::modules::esg_reporting_engine::EsgScore;
 use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
 use crate::modules::unified_prediction_engine::{PredictionExecutionRecord, PredictionLearningEngine};

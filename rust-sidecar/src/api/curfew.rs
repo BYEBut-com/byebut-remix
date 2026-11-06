@@ -5,7 +5,7 @@ use crate::modules::wellness_engine::{CurfewConfig, CurfewEngine, CurfewStatus};
 use actix_web::{web, HttpResponse, Responder};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use tracing::{error, info};
+use tracing::info;
 
 #[derive(Deserialize)]
 pub struct CreateCurfewRequest {

@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use crate::modules::web_search_bridge::SearchResult;
+use rust_shared_modules::web_search::SearchResult;
 
 // ============================================================================
 // TYPES

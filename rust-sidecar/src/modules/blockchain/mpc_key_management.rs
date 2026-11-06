@@ -26,7 +26,7 @@ use crate::modules::blockchain::state_db::StateDb;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tracing::{debug, error, info, warn};
+use tracing::info;
 use uuid::Uuid;
 
 /// Error específico de MPC Key Management
@@ -491,7 +491,7 @@ impl MpcKeyManager {
         for (other_idx, _) in all_shards {
             if other_idx != &index {
                 numerator *= *other_idx as i64;
-                denominator *= (*other_idx as i64 - index as i64);
+                denominator *= *other_idx as i64 - index as i64;
             }
         }
         

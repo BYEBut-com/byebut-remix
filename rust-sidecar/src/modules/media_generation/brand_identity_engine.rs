@@ -11,7 +11,6 @@
 
 use image::{ImageBuffer, Rgba, RgbaImage};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::io::Cursor;
 use std::time::Instant;
 use tracing::{info, warn};
@@ -556,7 +555,7 @@ fn hex_to_rgb(hex: &str) -> (u8, u8, u8) {
 
 fn draw_circle(img: &mut RgbaImage, cx: i32, cy: i32, radius: i32, color: [u8; 4], width: i32) {
     for angle in 0..360 {
-        let rad = (angle as f32 * std::f32::consts::PI / 180.0);
+        let rad = angle as f32 * std::f32::consts::PI / 180.0;
         for w in 0..width {
             let r = radius - w;
             let x = cx + (rad.cos() * r as f32) as i32;

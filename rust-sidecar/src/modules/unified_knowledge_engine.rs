@@ -18,7 +18,7 @@ use futures::FutureExt;
 // DATA SOVEREIGNTY: Todo el conocimiento permanece dentro del territorio nacional.
 // Zero egress durante operación autónoma.
 use crate::llm_integration::{AdvancedLLMClient, ChatMessage, GenerationParams, MessageRole};
-use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiEvaluation, RiskSeverity};
+use rust_shared_modules::intelligence::{LocalAiClassifier, LocalAiEvaluation, RiskSeverity};
 use crate::modules::multi_agent_capture::AgentType;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -155,10 +155,12 @@ impl LocalKnowledgeBase {
             .await
             .map_err(SidecarError::Database)?;
 
-        sqlx::query("CREATE INDEX IF NOT EXISTS idx_pattern_category ON knowledge_patterns(category)")
-            .execute(&self.pool)
-            .await
-            .map_err(SidecarError::Database)?;
+        sqlx::query(
+            "CREATE INDEX IF NOT EXISTS idx_pattern_category ON knowledge_patterns(category)",
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(SidecarError::Database)?;
 
         tracing::info!("Knowledge base schema initialized");
         Ok(())
@@ -166,8 +168,12 @@ impl LocalKnowledgeBase {
 
     /// Almacenar chunk con embedding opcional
     pub async fn store_chunk(&self, chunk: KnowledgeChunk) -> Result<()> {
-        let metadata_json = serde_json::to_string(&chunk.metadata).map_err(SidecarError::Serialization)?;
-        let embedding_blob = chunk.embedding.as_ref().map(|embedding| serialize_embedding(embedding));
+        let metadata_json =
+            serde_json::to_string(&chunk.metadata).map_err(SidecarError::Serialization)?;
+        let embedding_blob = chunk
+            .embedding
+            .as_ref()
+            .map(|embedding| serialize_embedding(embedding));
 
         sqlx::query(
             r#"
@@ -193,7 +199,8 @@ impl LocalKnowledgeBase {
     /// Almacenar reasoning pattern
     pub async fn store_pattern(&self, pattern: ReasoningPatternInput) -> Result<()> {
         let pattern_id = pattern.id.clone();
-        let steps_json = serde_json::to_string(&pattern.reasoning_steps).map_err(SidecarError::Serialization)?;
+        let steps_json =
+            serde_json::to_string(&pattern.reasoning_steps).map_err(SidecarError::Serialization)?;
 
         sqlx::query(
             r#"
@@ -228,14 +235,23 @@ impl LocalKnowledgeBase {
         .await
         .map_err(SidecarError::Database)?;
 
-        if let Some((id, content, chunk_type, metadata_json, created_at_str, embedding_blob)) = row {
-            let metadata: HashMap<String, String> = serde_json::from_str(&metadata_json).map_err(SidecarError::Serialization)?;
+        if let Some((id, content, chunk_type, metadata_json, created_at_str, embedding_blob)) = row
+        {
+            let metadata: HashMap<String, String> =
+                serde_json::from_str(&metadata_json).map_err(SidecarError::Serialization)?;
             let created_at = DateTime::parse_from_rfc3339(&created_at_str)
                 .map_err(|e| SidecarError::validation(format!("Invalid datetime: {}", e)))?
                 .with_timezone(&Utc);
             let embedding = embedding_blob.as_deref().map(deserialize_embedding);
 
-            Ok(Some(KnowledgeChunk { id, content, chunk_type, metadata, created_at, embedding }))
+            Ok(Some(KnowledgeChunk {
+                id,
+                content,
+                chunk_type,
+                metadata,
+                created_at,
+                embedding,
+            }))
         } else {
             Ok(None)
         }
@@ -257,7 +273,11 @@ impl LocalKnowledgeBase {
     }
 
     /// Búsqueda semántica usando cosine similarity
-    pub async fn semantic_search(&self, query_embedding: &[f32], top_k: usize) -> Result<Vec<SearchResult>> {
+    pub async fn semantic_search(
+        &self,
+        query_embedding: &[f32],
+        top_k: usize,
+    ) -> Result<Vec<SearchResult>> {
         let rows = sqlx::query_as::<_, (String, String, String, String, String, Vec<u8>)>(
             "SELECT id, content, chunk_type, metadata, created_at, embedding 
              FROM knowledge_chunks 
@@ -273,18 +293,30 @@ impl LocalKnowledgeBase {
             let embedding = deserialize_embedding(&embedding_blob);
             let similarity = cosine_similarity(query_embedding, &embedding);
 
-            let metadata: HashMap<String, String> = serde_json::from_str(&metadata_json).map_err(SidecarError::Serialization)?;
+            let metadata: HashMap<String, String> =
+                serde_json::from_str(&metadata_json).map_err(SidecarError::Serialization)?;
             let created_at = DateTime::parse_from_rfc3339(&created_at_str)
                 .map_err(|e| SidecarError::validation(format!("Invalid datetime: {}", e)))?
                 .with_timezone(&Utc);
 
             results.push(SearchResult {
-                chunk: KnowledgeChunk { id, content, chunk_type, metadata, created_at, embedding: Some(embedding) },
+                chunk: KnowledgeChunk {
+                    id,
+                    content,
+                    chunk_type,
+                    metadata,
+                    created_at,
+                    embedding: Some(embedding),
+                },
                 similarity,
             });
         }
 
-        results.sort_by(|a, b| b.similarity.partial_cmp(&a.similarity).unwrap_or(std::cmp::Ordering::Equal));
+        results.sort_by(|a, b| {
+            b.similarity
+                .partial_cmp(&a.similarity)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         results.truncate(top_k);
         Ok(results)
     }
@@ -301,10 +333,11 @@ impl LocalKnowledgeBase {
             .await
             .map_err(SidecarError::Database)?;
 
-        let embedding_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM knowledge_chunks WHERE embedding IS NOT NULL")
-            .fetch_one(&self.pool)
-            .await
-            .map_err(SidecarError::Database)?;
+        let embedding_count: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM knowledge_chunks WHERE embedding IS NOT NULL")
+                .fetch_one(&self.pool)
+                .await
+                .map_err(SidecarError::Database)?;
 
         Ok(KnowledgeBaseStats {
             total_chunks: chunk_count as usize,
@@ -332,16 +365,28 @@ impl LocalKnowledgeBase {
 
         let mut knowledge_chunks = Vec::new();
         for (id, content, chunk_type, metadata_json, created_at_str, embedding_blob) in chunks {
-            let metadata: HashMap<String, String> = serde_json::from_str(&metadata_json).map_err(SidecarError::Serialization)?;
+            let metadata: HashMap<String, String> =
+                serde_json::from_str(&metadata_json).map_err(SidecarError::Serialization)?;
             let created_at = DateTime::parse_from_rfc3339(&created_at_str)
                 .map_err(|e| SidecarError::validation(format!("Invalid datetime: {}", e)))?
                 .with_timezone(&Utc);
             let embedding = embedding_blob.as_deref().map(deserialize_embedding);
 
-            knowledge_chunks.push(KnowledgeChunk { id, content, chunk_type, metadata, created_at, embedding });
+            knowledge_chunks.push(KnowledgeChunk {
+                id,
+                content,
+                chunk_type,
+                metadata,
+                created_at,
+                embedding,
+            });
         }
 
-        Ok(KnowledgeDump { chunks: knowledge_chunks, patterns, exported_at: Utc::now() })
+        Ok(KnowledgeDump {
+            chunks: knowledge_chunks,
+            patterns,
+            exported_at: Utc::now(),
+        })
     }
 }
 
@@ -478,7 +523,10 @@ impl UniversalKnowledgeGraph {
     }
 
     pub fn with_capacity(max_nodes: usize) -> Self {
-        Self { max_nodes, ..Self::new() }
+        Self {
+            max_nodes,
+            ..Self::new()
+        }
     }
 
     /// Agregar nodo al Knowledge Graph
@@ -492,30 +540,47 @@ impl UniversalKnowledgeGraph {
         {
             let mut tag_idx = self.tag_index.write().await;
             for tag in &node.tags {
-                tag_idx.entry(tag.clone()).or_default().push(node_id.clone());
+                tag_idx
+                    .entry(tag.clone())
+                    .or_default()
+                    .push(node_id.clone());
             }
         }
 
         {
             let mut cat_idx = self.category_index.write().await;
-            cat_idx.entry(node.category).or_default().push(node_id.clone());
+            cat_idx
+                .entry(node.category)
+                .or_default()
+                .push(node_id.clone());
         }
 
         {
             let mut agent_idx = self.agent_index.write().await;
-            agent_idx.entry(node.source_agent).or_default().push(node_id.clone());
+            agent_idx
+                .entry(node.source_agent)
+                .or_default()
+                .push(node_id.clone());
         }
 
         let mut nodes = self.nodes.write().await;
         if nodes.len() >= self.max_nodes {
-            if let Some(lru_id) = nodes.values().min_by_key(|n| n.last_accessed).map(|n| n.node_id.clone()) {
+            if let Some(lru_id) = nodes
+                .values()
+                .min_by_key(|n| n.last_accessed)
+                .map(|n| n.node_id.clone())
+            {
                 nodes.remove(&lru_id);
                 debug!("[KnowledgeGraph] Evicted LRU node: {}", lru_id);
             }
         }
 
         nodes.insert(node_id.clone(), node);
-        info!("[KnowledgeGraph] Added node: {} (total: {})", node_id, nodes.len());
+        info!(
+            "[KnowledgeGraph] Added node: {} (total: {})",
+            node_id,
+            nodes.len()
+        );
         node_id
     }
 
@@ -523,7 +588,11 @@ impl UniversalKnowledgeGraph {
     pub async fn add_edge(&self, from_id: &str, to_id: &str, relation: EdgeRelation, weight: f64) {
         let mut nodes = self.nodes.write().await;
         if let Some(from_node) = nodes.get_mut(from_id) {
-            from_node.edges.push(KnowledgeEdge { target_node_id: to_id.to_string(), relation, weight });
+            from_node.edges.push(KnowledgeEdge {
+                target_node_id: to_id.to_string(),
+                relation,
+                weight,
+            });
         }
     }
 
@@ -544,7 +613,11 @@ impl UniversalKnowledgeGraph {
             })
             .collect();
 
-        results.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).unwrap_or(std::cmp::Ordering::Equal));
+        results.sort_by(|a, b| {
+            b.relevance_score
+                .partial_cmp(&a.relevance_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         results.truncate(limit);
         results
     }
@@ -554,19 +627,35 @@ impl UniversalKnowledgeGraph {
         let tag_idx = self.tag_index.read().await;
         let nodes = self.nodes.read().await;
 
-        tag_idx.get(tag).map(|ids| {
-            ids.iter().filter_map(|id| nodes.get(id).cloned()).take(limit).collect()
-        }).unwrap_or_default()
+        tag_idx
+            .get(tag)
+            .map(|ids| {
+                ids.iter()
+                    .filter_map(|id| nodes.get(id).cloned())
+                    .take(limit)
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// Búsqueda por categoría
-    pub async fn search_by_category(&self, category: KnowledgeCategory, limit: usize) -> Vec<KnowledgeNode> {
+    pub async fn search_by_category(
+        &self,
+        category: KnowledgeCategory,
+        limit: usize,
+    ) -> Vec<KnowledgeNode> {
         let cat_idx = self.category_index.read().await;
         let nodes = self.nodes.read().await;
 
-        cat_idx.get(&category).map(|ids| {
-            ids.iter().filter_map(|id| nodes.get(id).cloned()).take(limit).collect()
-        }).unwrap_or_default()
+        cat_idx
+            .get(&category)
+            .map(|ids| {
+                ids.iter()
+                    .filter_map(|id| nodes.get(id).cloned())
+                    .take(limit)
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// Búsqueda por agente fuente
@@ -574,9 +663,15 @@ impl UniversalKnowledgeGraph {
         let agent_idx = self.agent_index.read().await;
         let nodes = self.nodes.read().await;
 
-        agent_idx.get(&agent_type).map(|ids| {
-            ids.iter().filter_map(|id| nodes.get(id).cloned()).take(limit).collect()
-        }).unwrap_or_default()
+        agent_idx
+            .get(&agent_type)
+            .map(|ids| {
+                ids.iter()
+                    .filter_map(|id| nodes.get(id).cloned())
+                    .take(limit)
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// Búsqueda de código similar
@@ -597,16 +692,26 @@ impl UniversalKnowledgeGraph {
             })
             .collect();
 
-        results.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).unwrap_or(std::cmp::Ordering::Equal));
+        results.sort_by(|a, b| {
+            b.relevance_score
+                .partial_cmp(&a.relevance_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         results.truncate(limit);
         results
     }
 
     /// Obtener nodos conectados
-    pub async fn get_connected_nodes(&self, node_id: &str, relation_filter: Option<EdgeRelation>) -> Vec<KnowledgeNode> {
+    pub async fn get_connected_nodes(
+        &self,
+        node_id: &str,
+        relation_filter: Option<EdgeRelation>,
+    ) -> Vec<KnowledgeNode> {
         let nodes = self.nodes.read().await;
         if let Some(source) = nodes.get(node_id) {
-            source.edges.iter()
+            source
+                .edges
+                .iter()
                 .filter(|e| relation_filter.map_or(true, |r| e.relation == r))
                 .filter_map(|e| nodes.get(&e.target_node_id).cloned())
                 .collect()
@@ -617,7 +722,11 @@ impl UniversalKnowledgeGraph {
 
     /// Búsqueda por texto libre
     pub async fn search_by_text(&self, query: &str, limit: usize) -> Vec<KnowledgeNode> {
-        self.search_similar(query, limit).await.into_iter().map(|r| r.node).collect()
+        self.search_similar(query, limit)
+            .await
+            .into_iter()
+            .map(|r| r.node)
+            .collect()
     }
 
     /// Registrar acceso a nodo
@@ -639,15 +748,26 @@ impl UniversalKnowledgeGraph {
         let mut total_edges: u64 = 0;
 
         for node in nodes.values() {
-            *nodes_by_category.entry(format!("{:?}", node.category)).or_default() += 1;
-            *nodes_by_agent.entry(node.source_agent.as_str().to_string()).or_default() += 1;
+            *nodes_by_category
+                .entry(format!("{:?}", node.category))
+                .or_default() += 1;
+            *nodes_by_agent
+                .entry(node.source_agent.as_str().to_string())
+                .or_default() += 1;
             total_confidence += node.confidence;
             total_edges += node.edges.len() as u64;
         }
 
-        let avg_confidence = if nodes.is_empty() { 0.0 } else { total_confidence / nodes.len() as f64 };
+        let avg_confidence = if nodes.is_empty() {
+            0.0
+        } else {
+            total_confidence / nodes.len() as f64
+        };
 
-        let mut most_accessed: Vec<_> = nodes.values().map(|n| (n.node_id.clone(), n.access_count)).collect();
+        let mut most_accessed: Vec<_> = nodes
+            .values()
+            .map(|n| (n.node_id.clone(), n.access_count))
+            .collect();
         most_accessed.sort_by(|a, b| b.1.cmp(&a.1));
         most_accessed.truncate(10);
 
@@ -670,20 +790,53 @@ impl UniversalKnowledgeGraph {
             ("secondary".to_string(), "#3B82F6".to_string()),
             ("accent".to_string(), "#F59E0B".to_string()),
         ];
-        self.register_color_scheme("byebut_esg", &colors, "ESG semantic colors", 0.95).await;
+        self.register_color_scheme("byebut_esg", &colors, "ESG semantic colors", 0.95)
+            .await;
 
         let line_chart_template = "<LineChart data={data}>\n  <CartesianGrid strokeDasharray=\"3 3\" />\n  <XAxis dataKey=\"name\" />\n  <YAxis />\n  <Tooltip />\n  <Legend />\n  <Line type=\"monotone\" dataKey=\"value\" stroke=\"currentColor\" />\n</LineChart>";
-        self.register_visualization_pattern("LineChart_Recharts", line_chart_template, "Line", "recharts", 0.9, None).await;
+        self.register_visualization_pattern(
+            "LineChart_Recharts",
+            line_chart_template,
+            "Line",
+            "recharts",
+            0.9,
+            None,
+        )
+        .await;
 
         let bar_chart_template = "<BarChart data={data}>\n  <CartesianGrid strokeDasharray=\"3 3\" />\n  <XAxis dataKey=\"name\" />\n  <YAxis />\n  <Tooltip />\n  <Legend />\n  <Bar dataKey=\"value\" fill=\"currentColor\" />\n</BarChart>";
-        self.register_visualization_pattern("BarChart_Recharts", bar_chart_template, "Bar", "recharts", 0.9, None).await;
+        self.register_visualization_pattern(
+            "BarChart_Recharts",
+            bar_chart_template,
+            "Bar",
+            "recharts",
+            0.9,
+            None,
+        )
+        .await;
 
         let radar_chart_template = "<RadarChart data={data}>\n  <PolarGrid />\n  <PolarAngleAxis dataKey=\"subject\" />\n  <PolarRadiusAxis />\n  <Radar name=\"value\" dataKey=\"value\" stroke=\"currentColor\" fill=\"currentColor\" fillOpacity={0.6} />\n</RadarChart>";
-        self.register_visualization_pattern("RadarChart_Recharts", radar_chart_template, "Radar", "recharts", 0.9, None).await;
+        self.register_visualization_pattern(
+            "RadarChart_Recharts",
+            radar_chart_template,
+            "Radar",
+            "recharts",
+            0.9,
+            None,
+        )
+        .await;
     }
 
     /// Registrar patrón de visualización
-    pub async fn register_visualization_pattern(&self, pattern_name: &str, component_code: &str, chart_type: &str, library: &str, quality_score: f64, source_file: Option<&str>) -> String {
+    pub async fn register_visualization_pattern(
+        &self,
+        pattern_name: &str,
+        component_code: &str,
+        chart_type: &str,
+        library: &str,
+        quality_score: f64,
+        source_file: Option<&str>,
+    ) -> String {
         let node_id = format!("viz_pattern_{}", simple_hash(pattern_name));
 
         let node = KnowledgeNode {
@@ -693,7 +846,11 @@ impl UniversalKnowledgeGraph {
             content: component_code.to_string(),
             source_agent: AgentType::AutonomousFrontend,
             confidence: quality_score,
-            tags: vec![format!("chart_type:{}", chart_type), format!("library:{}", library), "visualization".to_string()],
+            tags: vec![
+                format!("chart_type:{}", chart_type),
+                format!("library:{}", library),
+                "visualization".to_string(),
+            ],
             related_files: source_file.map(|f| vec![f.to_string()]).unwrap_or_default(),
             created_at: Utc::now(),
             last_accessed: Utc::now(),
@@ -706,7 +863,13 @@ impl UniversalKnowledgeGraph {
     }
 
     /// Registrar paleta de colores
-    pub async fn register_color_scheme(&self, palette_name: &str, colors: &[(String, String)], semantic_meaning: &str, quality_score: f64) -> String {
+    pub async fn register_color_scheme(
+        &self,
+        palette_name: &str,
+        colors: &[(String, String)],
+        semantic_meaning: &str,
+        quality_score: f64,
+    ) -> String {
         let node_id = format!("color_scheme_{}", simple_hash(palette_name));
         let colors_json = serde_json::to_string(colors).unwrap_or_default();
 
@@ -730,7 +893,14 @@ impl UniversalKnowledgeGraph {
     }
 
     /// Registrar layout de chart
-    pub async fn register_chart_layout(&self, layout_name: &str, layout_code: &str, layout_type: &str, responsiveness: bool, quality_score: f64) -> String {
+    pub async fn register_chart_layout(
+        &self,
+        layout_name: &str,
+        layout_code: &str,
+        layout_type: &str,
+        responsiveness: bool,
+        quality_score: f64,
+    ) -> String {
         let node_id = format!("chart_layout_{}", simple_hash(layout_name));
 
         let node = KnowledgeNode {
@@ -740,7 +910,10 @@ impl UniversalKnowledgeGraph {
             content: layout_code.to_string(),
             source_agent: AgentType::AutonomousFrontend,
             confidence: quality_score,
-            tags: vec![format!("layout_type:{}", layout_type), format!("responsive:{}", responsiveness)],
+            tags: vec![
+                format!("layout_type:{}", layout_type),
+                format!("responsive:{}", responsiveness),
+            ],
             related_files: Vec::new(),
             created_at: Utc::now(),
             last_accessed: Utc::now(),
@@ -753,14 +926,26 @@ impl UniversalKnowledgeGraph {
     }
 
     /// Buscar patrones de visualización por tipo
-    pub async fn search_visualization_pattern(&self, chart_type: &str, library: &str, limit: usize) -> Vec<KnowledgeNode> {
+    pub async fn search_visualization_pattern(
+        &self,
+        chart_type: &str,
+        library: &str,
+        limit: usize,
+    ) -> Vec<KnowledgeNode> {
         let nodes = self.nodes.read().await;
 
-        nodes.values()
+        nodes
+            .values()
             .filter(|node| {
                 node.category == KnowledgeCategory::VisualizationPattern
-                    && node.tags.iter().any(|tag| *tag == format!("chart_type:{}", chart_type))
-                    && node.tags.iter().any(|tag| *tag == format!("library:{}", library))
+                    && node
+                        .tags
+                        .iter()
+                        .any(|tag| *tag == format!("chart_type:{}", chart_type))
+                    && node
+                        .tags
+                        .iter()
+                        .any(|tag| *tag == format!("library:{}", library))
             })
             .take(limit)
             .cloned()
@@ -768,10 +953,15 @@ impl UniversalKnowledgeGraph {
     }
 
     /// Buscar paletas de colores
-    pub async fn search_color_scheme(&self, semantic_meaning: &str, limit: usize) -> Vec<KnowledgeNode> {
+    pub async fn search_color_scheme(
+        &self,
+        semantic_meaning: &str,
+        limit: usize,
+    ) -> Vec<KnowledgeNode> {
         let nodes = self.nodes.read().await;
 
-        nodes.values()
+        nodes
+            .values()
             .filter(|node| {
                 node.category == KnowledgeCategory::ColorScheme
                     && node.tags.iter().any(|tag| tag == semantic_meaning)
@@ -785,10 +975,14 @@ impl UniversalKnowledgeGraph {
     pub async fn search_chart_layout(&self, layout_type: &str, limit: usize) -> Vec<KnowledgeNode> {
         let nodes = self.nodes.read().await;
 
-        nodes.values()
+        nodes
+            .values()
             .filter(|node| {
                 node.category == KnowledgeCategory::ChartLayout
-                    && node.tags.iter().any(|tag| *tag == format!("layout_type:{}", layout_type))
+                    && node
+                        .tags
+                        .iter()
+                        .any(|tag| *tag == format!("layout_type:{}", layout_type))
             })
             .take(limit)
             .cloned()
@@ -796,7 +990,12 @@ impl UniversalKnowledgeGraph {
     }
 
     /// Buscar visualizaciones similares
-    pub async fn search_similar_visualization(&self, chart_type: &str, description: &str, limit: usize) -> Vec<KnowledgeSearchResult> {
+    pub async fn search_similar_visualization(
+        &self,
+        chart_type: &str,
+        description: &str,
+        limit: usize,
+    ) -> Vec<KnowledgeSearchResult> {
         let query = format!("{} {}", chart_type, description);
         let query_embedding = self.compute_simple_embedding(&query, &query);
         let nodes = self.nodes.read().await;
@@ -814,7 +1013,11 @@ impl UniversalKnowledgeGraph {
             })
             .collect();
 
-        results.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).unwrap_or(std::cmp::Ordering::Equal));
+        results.sort_by(|a, b| {
+            b.relevance_score
+                .partial_cmp(&a.relevance_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         results.truncate(limit);
         results
     }
@@ -986,11 +1189,19 @@ impl KnowledgeIngester {
             None
         };
 
-        Ok(Self { config, groq_client, together_client, hf_client })
+        Ok(Self {
+            config,
+            groq_client,
+            together_client,
+            hf_client,
+        })
     }
 
     /// Extraer reasoning patterns de Groq
-    pub async fn extract_groq_reasoning(&self, prompts: Vec<String>) -> Result<Vec<ReasoningPattern>> {
+    pub async fn extract_groq_reasoning(
+        &self,
+        prompts: Vec<String>,
+    ) -> Result<Vec<ReasoningPattern>> {
         if self.groq_client.is_none() || self.config.groq_api_key.is_none() {
             tracing::warn!("Groq client not configured, skipping extraction");
             return Ok(Vec::new());
@@ -1001,7 +1212,11 @@ impl KnowledgeIngester {
         let mut patterns = Vec::new();
 
         for (idx, prompt) in prompts.iter().enumerate() {
-            tracing::info!("Extracting reasoning from Groq for prompt {}/{}", idx + 1, prompts.len());
+            tracing::info!(
+                "Extracting reasoning from Groq for prompt {}/{}",
+                idx + 1,
+                prompts.len()
+            );
 
             let response = client
                 .post("https://api.groq.com/openai/v1/chat/completions")
@@ -1020,8 +1235,11 @@ impl KnowledgeIngester {
                 .map_err(|e| SidecarError::network(format!("Groq API request failed: {}", e)))?;
 
             if response.status().is_success() {
-                let text = response.text().await.map_err(|e| SidecarError::network(format!("Failed to read response: {}", e)))?;
-                let json: serde_json::Value = serde_json::from_str(&text).map_err(SidecarError::Serialization)?;
+                let text = response.text().await.map_err(|e| {
+                    SidecarError::network(format!("Failed to read response: {}", e))
+                })?;
+                let json: serde_json::Value =
+                    serde_json::from_str(&text).map_err(SidecarError::Serialization)?;
 
                 if let Some(content) = json["choices"][0]["message"]["content"].as_str() {
                     patterns.push(ReasoningPattern {
@@ -1055,7 +1273,11 @@ impl KnowledgeIngester {
         let mut embeddings = Vec::new();
 
         for (idx, text) in texts.iter().enumerate() {
-            tracing::info!("Extracting embedding from Together AI for text {}/{}", idx + 1, texts.len());
+            tracing::info!(
+                "Extracting embedding from Together AI for text {}/{}",
+                idx + 1,
+                texts.len()
+            );
 
             let response = client
                 .post("https://api.together.xyz/v1/embeddings")
@@ -1066,14 +1288,23 @@ impl KnowledgeIngester {
                 }))
                 .send()
                 .await
-                .map_err(|e| SidecarError::network(format!("Together AI API request failed: {}", e)))?;
+                .map_err(|e| {
+                    SidecarError::network(format!("Together AI API request failed: {}", e))
+                })?;
 
             if response.status().is_success() {
-                let text = response.text().await.map_err(|e| SidecarError::network(format!("Failed to read response: {}", e)))?;
-                let json: serde_json::Value = serde_json::from_str(&text).map_err(SidecarError::Serialization)?;
+                let text = response.text().await.map_err(|e| {
+                    SidecarError::network(format!("Failed to read response: {}", e))
+                })?;
+                let json: serde_json::Value =
+                    serde_json::from_str(&text).map_err(SidecarError::Serialization)?;
 
                 if let Some(embedding_array) = json["data"][0]["embedding"].as_array() {
-                    let vector: Vec<f32> = embedding_array.iter().filter_map(|v| v.as_f64()).map(|v| v as f32).collect();
+                    let vector: Vec<f32> = embedding_array
+                        .iter()
+                        .filter_map(|v| v.as_f64())
+                        .map(|v| v as f32)
+                        .collect();
 
                     embeddings.push(Embedding {
                         id: format!("together-embedding-{}", Uuid::new_v4()),
@@ -1095,18 +1326,26 @@ impl KnowledgeIngester {
     /// Download model de Hugging Face
     pub async fn download_hf_model(&self, model_id: &str) -> Result<ModelDownload> {
         if self.hf_client.is_none() || self.config.hf_token.is_none() {
-            return Err(SidecarError::configuration("Hugging Face client not configured"));
+            return Err(SidecarError::configuration(
+                "Hugging Face client not configured",
+            ));
         }
 
         tracing::info!("Downloading model {} from Hugging Face", model_id);
 
-        let api = hf_hub::api::tokio::Api::new().map_err(|e| SidecarError::network(format!("Failed to create HF API: {}", e)))?;
+        let api = hf_hub::api::tokio::Api::new()
+            .map_err(|e| SidecarError::network(format!("Failed to create HF API: {}", e)))?;
         let repo = api.model(model_id.to_string());
-        let weights_path = repo.get("model.safetensors").await.map_err(|e| SidecarError::network(format!("Failed to download model weights: {}", e)))?;
+        let weights_path = repo.get("model.safetensors").await.map_err(|e| {
+            SidecarError::network(format!("Failed to download model weights: {}", e))
+        })?;
         let metadata = std::fs::metadata(&weights_path).map_err(SidecarError::Io)?;
 
         let local_filename = model_id.replace('/', "_");
-        let local_path = self.config.storage_path.join(format!("{}.safetensors", local_filename));
+        let local_path = self
+            .config
+            .storage_path
+            .join(format!("{}.safetensors", local_filename));
         std::fs::copy(&weights_path, &local_path).map_err(SidecarError::Io)?;
 
         Ok(ModelDownload {
@@ -1124,7 +1363,12 @@ impl KnowledgeIngester {
 
         for line in response.lines() {
             let trimmed = line.trim();
-            if trimmed.starts_with("1.") || trimmed.starts_with("2.") || trimmed.starts_with("3.") || trimmed.starts_with("- ") || trimmed.starts_with("* ") {
+            if trimmed.starts_with("1.")
+                || trimmed.starts_with("2.")
+                || trimmed.starts_with("3.")
+                || trimmed.starts_with("- ")
+                || trimmed.starts_with("* ")
+            {
                 steps.push(trimmed.to_string());
             }
         }
@@ -1147,11 +1391,16 @@ impl KnowledgeIngester {
 
         if lower.contains("safety") || lower.contains("risk") || lower.contains("danger") {
             "safety_reasoning".to_string()
-        } else if lower.contains("habit") || lower.contains("routine") || lower.contains("pattern") {
+        } else if lower.contains("habit") || lower.contains("routine") || lower.contains("pattern")
+        {
             "habit_reasoning".to_string()
-        } else if lower.contains("emotion") || lower.contains("feeling") || lower.contains("sentiment") {
+        } else if lower.contains("emotion")
+            || lower.contains("feeling")
+            || lower.contains("sentiment")
+        {
             "emotion_reasoning".to_string()
-        } else if lower.contains("rule") || lower.contains("policy") || lower.contains("guideline") {
+        } else if lower.contains("rule") || lower.contains("policy") || lower.contains("guideline")
+        {
             "rule_reasoning".to_string()
         } else {
             "general_reasoning".to_string()
@@ -1159,19 +1408,39 @@ impl KnowledgeIngester {
     }
 
     /// Almacenar conocimiento extraído
-    pub fn store_knowledge(&self, patterns: &[ReasoningPattern], embeddings: &[Embedding]) -> Result<()> {
+    pub fn store_knowledge(
+        &self,
+        patterns: &[ReasoningPattern],
+        embeddings: &[Embedding],
+    ) -> Result<()> {
         let patterns_path = self.config.storage_path.join("reasoning_patterns.json");
         let embeddings_path = self.config.storage_path.join("embeddings.json");
 
-        serde_json::to_writer_pretty(std::fs::File::create(&patterns_path).map_err(SidecarError::Io)?, patterns).map_err(SidecarError::Serialization)?;
-        serde_json::to_writer_pretty(std::fs::File::create(&embeddings_path).map_err(SidecarError::Io)?, embeddings).map_err(SidecarError::Serialization)?;
+        serde_json::to_writer_pretty(
+            std::fs::File::create(&patterns_path).map_err(SidecarError::Io)?,
+            patterns,
+        )
+        .map_err(SidecarError::Serialization)?;
+        serde_json::to_writer_pretty(
+            std::fs::File::create(&embeddings_path).map_err(SidecarError::Io)?,
+            embeddings,
+        )
+        .map_err(SidecarError::Serialization)?;
 
-        tracing::info!("Stored {} patterns and {} embeddings to disk", patterns.len(), embeddings.len());
+        tracing::info!(
+            "Stored {} patterns and {} embeddings to disk",
+            patterns.len(),
+            embeddings.len()
+        );
         Ok(())
     }
 
     /// Ejecutar pipeline completo de extracción
-    pub async fn extract_all(&self, reasoning_prompts: Vec<String>, embedding_texts: Vec<String>) -> Result<ExtractionStats> {
+    pub async fn extract_all(
+        &self,
+        reasoning_prompts: Vec<String>,
+        embedding_texts: Vec<String>,
+    ) -> Result<ExtractionStats> {
         let start = std::time::Instant::now();
         let mut stats = ExtractionStats {
             total_patterns_extracted: 0,
@@ -1203,7 +1472,11 @@ impl KnowledgeIngester {
                 Ok(model) => {
                     stats.total_models_downloaded = 1;
                     stats.sources_used.push(KnowledgeSource::HuggingFace);
-                    tracing::info!("Downloaded model: {} ({} bytes)", model.model_id, model.size_bytes);
+                    tracing::info!(
+                        "Downloaded model: {} ({} bytes)",
+                        model.model_id,
+                        model.size_bytes
+                    );
                 }
                 Err(e) => {
                     tracing::warn!("Failed to download HF model: {}", e);
@@ -1212,7 +1485,8 @@ impl KnowledgeIngester {
         }
 
         stats.extraction_duration_secs = start.elapsed().as_secs_f64();
-        stats.total_chunks_stored = stats.total_patterns_extracted + stats.total_embeddings_extracted;
+        stats.total_chunks_stored =
+            stats.total_patterns_extracted + stats.total_embeddings_extracted;
 
         Ok(stats)
     }
@@ -1496,7 +1770,11 @@ impl Default for UserAdaptiveProfile {
 }
 
 impl HybridRAG {
-    pub fn new(local_ai: Arc<LocalAiClassifier>, knowledge_base: Arc<LocalKnowledgeBase>, config: HybridRAGConfig) -> Self {
+    pub fn new(
+        local_ai: Arc<LocalAiClassifier>,
+        knowledge_base: Arc<LocalKnowledgeBase>,
+        config: HybridRAGConfig,
+    ) -> Self {
         Self {
             local_ai,
             knowledge_base,
@@ -1517,30 +1795,56 @@ impl HybridRAG {
         let request_id = Uuid::new_v4().to_string();
         let start = std::time::Instant::now();
 
-        tracing::info!("🚀 [{}] Processing message for user: {}", request_id, user_id);
+        tracing::info!(
+            "🚀 [{}] Processing message for user: {}",
+            request_id,
+            user_id
+        );
 
         let local_ai_start = std::time::Instant::now();
         let evaluation = self.local_ai.evaluate(text);
         let local_ai_latency = local_ai_start.elapsed().as_micros() as u64;
 
-        let highest_confidence = evaluation.detected_risks.iter().map(|r| r.confidence).fold(0.0_f32, f32::max);
+        let highest_confidence = evaluation
+            .detected_risks
+            .iter()
+            .map(|r| r.confidence)
+            .fold(0.0_f32, f32::max);
         let highest_severity = evaluation.highest_severity;
 
         let user_profile = self.get_or_create_user_profile(user_id).await;
         let adjusted_thresholds = self.apply_user_adaptive_thresholds(&user_profile);
 
         let decision_start = std::time::Instant::now();
-        let decision = self.route_decision(text, &evaluation, highest_severity, highest_confidence, user_id, &adjusted_thresholds).await?;
+        let decision = self
+            .route_decision(
+                text,
+                &evaluation,
+                highest_severity,
+                highest_confidence,
+                user_id,
+                &adjusted_thresholds,
+            )
+            .await?;
         let decision_latency = decision_start.elapsed().as_micros() as u64;
 
-        let result = self.execute_decision(text, decision.clone(), &request_id).await?;
+        let result = self
+            .execute_decision(text, decision.clone(), &request_id)
+            .await?;
 
         let total_latency = start.elapsed().as_micros() as u64;
 
-        let breakdown = self.calculate_latency_breakdown(local_ai_latency, decision_latency, &decision, total_latency);
+        let breakdown = self.calculate_latency_breakdown(
+            local_ai_latency,
+            decision_latency,
+            &decision,
+            total_latency,
+        );
 
-        self.update_metrics(&decision, total_latency, &result, &breakdown).await;
-        self.update_user_profile(user_id, &decision, total_latency).await;
+        self.update_metrics(&decision, total_latency, &result, &breakdown)
+            .await;
+        self.update_user_profile(user_id, &decision, total_latency)
+            .await;
 
         Ok(RAGProcessingResult {
             decision: decision.clone(),
@@ -1564,7 +1868,10 @@ impl HybridRAG {
         } else {
             drop(profiles);
             let mut profiles = self.user_profiles.write().await;
-            let profile = UserAdaptiveProfile { user_id: user_id.to_string(), ..Default::default() };
+            let profile = UserAdaptiveProfile {
+                user_id: user_id.to_string(),
+                ..Default::default()
+            };
             profiles.insert(user_id.to_string(), profile.clone());
             profile
         }
@@ -1579,7 +1886,15 @@ impl HybridRAG {
         }
     }
 
-    async fn route_decision(&self, text: &str, evaluation: &LocalAiEvaluation, severity: RiskSeverity, confidence: f32, user_id: &str, thresholds: &AdaptiveThresholds) -> Result<ProcessingDecision> {
+    async fn route_decision(
+        &self,
+        text: &str,
+        evaluation: &LocalAiEvaluation,
+        severity: RiskSeverity,
+        confidence: f32,
+        user_id: &str,
+        thresholds: &AdaptiveThresholds,
+    ) -> Result<ProcessingDecision> {
         let confidence_path = format!(
             "Severity: {:?}, Confidence: {:.1}%, Adjusted Thresholds: Critical={:.2}, High={:.2}",
             severity,
@@ -1690,12 +2005,22 @@ impl HybridRAG {
         }
     }
 
-    async fn retrieve_relevant_context(&self, text: &str, _user_id: &str) -> Result<Vec<SearchResult>> {
+    async fn retrieve_relevant_context(
+        &self,
+        text: &str,
+        _user_id: &str,
+    ) -> Result<Vec<SearchResult>> {
         let query_embedding = self.generate_embedding(text);
 
-        let results = self.knowledge_base.semantic_search(&query_embedding, self.config.max_retrieved_chunks).await?;
+        let results = self
+            .knowledge_base
+            .semantic_search(&query_embedding, self.config.max_retrieved_chunks)
+            .await?;
 
-        let filtered: Vec<SearchResult> = results.into_iter().filter(|r| r.similarity >= self.config.similarity_threshold).collect();
+        let filtered: Vec<SearchResult> = results
+            .into_iter()
+            .filter(|r| r.similarity >= self.config.similarity_threshold)
+            .collect();
 
         Ok(filtered)
     }
@@ -1725,9 +2050,11 @@ impl HybridRAG {
             return 0.0;
         }
 
-        let avg_similarity: f32 = context.iter().map(|r| r.similarity).sum::<f32>() / context.len() as f32;
+        let avg_similarity: f32 =
+            context.iter().map(|r| r.similarity).sum::<f32>() / context.len() as f32;
         let diversity_penalty = if context.len() > 1 {
-            let unique_sources: std::collections::HashSet<_> = context.iter().map(|r| &r.chunk.chunk_type).collect();
+            let unique_sources: std::collections::HashSet<_> =
+                context.iter().map(|r| &r.chunk.chunk_type).collect();
             1.0 - (unique_sources.len() as f32 / context.len() as f32)
         } else {
             0.0
@@ -1736,18 +2063,41 @@ impl HybridRAG {
         avg_similarity * (1.0 - diversity_penalty * 0.2)
     }
 
-    fn build_llm_query(&self, text: &str, evaluation: &LocalAiEvaluation, context: &[SearchResult]) -> String {
+    fn build_llm_query(
+        &self,
+        text: &str,
+        evaluation: &LocalAiEvaluation,
+        context: &[SearchResult],
+    ) -> String {
         let context_text = if context.is_empty() {
             "📭 No relevant context found in local knowledge base.".to_string()
         } else {
-            context.iter().map(|r| {
-                format!("📄 [similarity: {:.0}%] {}", r.similarity * 100.0, r.chunk.content.chars().take(100).collect::<String>())
-            }).collect::<Vec<_>>().join("\n\n")
+            context
+                .iter()
+                .map(|r| {
+                    format!(
+                        "📄 [similarity: {:.0}%] {}",
+                        r.similarity * 100.0,
+                        r.chunk.content.chars().take(100).collect::<String>()
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n\n")
         };
 
-        let risks_text = evaluation.detected_risks.iter().map(|r| {
-            format!("⚠️ {:?} (confidence: {:.1}%, trigger: \"{}\")", r.category, (r.confidence * 100.0) as f64, r.trigger_pattern)
-        }).collect::<Vec<_>>().join("\n");
+        let risks_text = evaluation
+            .detected_risks
+            .iter()
+            .map(|r| {
+                format!(
+                    "⚠️ {:?} (confidence: {:.1}%, trigger: \"{}\")",
+                    r.category,
+                    (r.confidence * 100.0) as f64,
+                    r.trigger_pattern
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
 
         format!(
             "🎯 CHILD SAFETY ANALYSIS REQUEST - HYBRID RAG SYSTEM\n\n\
@@ -1775,7 +2125,13 @@ impl HybridRAG {
         )
     }
 
-    fn analyze_with_context(&self, _text: &str, evaluation: &LocalAiEvaluation, context: &[SearchResult], context_quality: f32) -> String {
+    fn analyze_with_context(
+        &self,
+        _text: &str,
+        evaluation: &LocalAiEvaluation,
+        context: &[SearchResult],
+        context_quality: f32,
+    ) -> String {
         if context.is_empty() {
             return format!(
                 "📊 Local analysis: {:?} risk detected. No similar patterns in knowledge base. Confidence: {:.1}%",
@@ -1784,9 +2140,18 @@ impl HybridRAG {
             );
         }
 
-        let context_summary = context.iter().take(3).map(|r| {
-            format!("[{:.0}%] {}", r.similarity * 100.0, r.chunk.content.chars().take(50).collect::<String>())
-        }).collect::<Vec<_>>().join("; ");
+        let context_summary = context
+            .iter()
+            .take(3)
+            .map(|r| {
+                format!(
+                    "[{:.0}%] {}",
+                    r.similarity * 100.0,
+                    r.chunk.content.chars().take(50).collect::<String>()
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("; ");
 
         format!(
             "🧠 Local analysis with context (quality: {:.0}%): {:?} risk detected. \
@@ -1797,19 +2162,39 @@ impl HybridRAG {
             evaluation.highest_severity,
             context.len(),
             context_summary,
-            if evaluation.highest_severity >= RiskSeverity::High { "requires enhanced monitoring" } else { "within safe parameters" },
-            evaluation.detected_risks.iter().map(|r| r.confidence).fold(0.0_f32, f32::max) * 100.0
+            if evaluation.highest_severity >= RiskSeverity::High {
+                "requires enhanced monitoring"
+            } else {
+                "within safe parameters"
+            },
+            evaluation
+                .detected_risks
+                .iter()
+                .map(|r| r.confidence)
+                .fold(0.0_f32, f32::max)
+                * 100.0
         )
     }
 
-    async fn execute_decision(&self, _text: &str, decision: ProcessingDecision, request_id: &str) -> Result<String> {
+    async fn execute_decision(
+        &self,
+        _text: &str,
+        decision: ProcessingDecision,
+        request_id: &str,
+    ) -> Result<String> {
         match decision {
-            ProcessingDecision::ImmediateAction { action, reasoning, .. } => {
-                Ok(format!("⚡ [{}] ACTION: {:?}\n📋 Reasoning: {}", request_id, action, reasoning))
-            }
-            ProcessingDecision::NeedsContext { suggested_analysis, .. } => {
-                Ok(format!("🧠 [{}] ANALYSIS: {}", request_id, suggested_analysis))
-            }
+            ProcessingDecision::ImmediateAction {
+                action, reasoning, ..
+            } => Ok(format!(
+                "⚡ [{}] ACTION: {:?}\n📋 Reasoning: {}",
+                request_id, action, reasoning
+            )),
+            ProcessingDecision::NeedsContext {
+                suggested_analysis, ..
+            } => Ok(format!(
+                "🧠 [{}] ANALYSIS: {}",
+                request_id, suggested_analysis
+            )),
             ProcessingDecision::RequiresLLM { llm_query, .. } => {
                 if let Some(llm_client) = &self.llm_client {
                     let mut circuit = self.circuit_breaker.write().await;
@@ -1817,7 +2202,10 @@ impl HybridRAG {
                         if let Some(cooldown) = circuit.cooldown_until {
                             if Utc::now() < cooldown {
                                 drop(circuit);
-                                return Ok(format!("⚠️ [{}] Circuit breaker open - using local fallback analysis", request_id));
+                                return Ok(format!(
+                                    "⚠️ [{}] Circuit breaker open - using local fallback analysis",
+                                    request_id
+                                ));
                             }
                         }
                         circuit.is_open = false;
@@ -1853,7 +2241,10 @@ impl HybridRAG {
                             circuit.is_open = false;
                             drop(circuit);
 
-                            Ok(format!("🤖 [{}] LLM ANALYSIS:\n{}", request_id, result.content))
+                            Ok(format!(
+                                "🤖 [{}] LLM ANALYSIS:\n{}",
+                                request_id, result.content
+                            ))
                         }
                         Err(e) => {
                             let mut circuit = self.circuit_breaker.write().await;
@@ -1862,21 +2253,35 @@ impl HybridRAG {
 
                             if circuit.failure_count >= self.config.circuit_breaker_threshold {
                                 circuit.is_open = true;
-                                circuit.cooldown_until = Some(Utc::now() + chrono::Duration::seconds(self.config.circuit_breaker_timeout_secs as i64));
-                                tracing::error!("🔴 Circuit breaker opened due to {} failures", circuit.failure_count);
+                                circuit.cooldown_until = Some(
+                                    Utc::now()
+                                        + chrono::Duration::seconds(
+                                            self.config.circuit_breaker_timeout_secs as i64,
+                                        ),
+                                );
+                                tracing::error!(
+                                    "🔴 Circuit breaker opened due to {} failures",
+                                    circuit.failure_count
+                                );
                             }
                             drop(circuit);
 
-                            Ok(format!("⚠️ [{}] LLM call failed: {}. Using local fallback analysis.", request_id, e))
+                            Ok(format!(
+                                "⚠️ [{}] LLM call failed: {}. Using local fallback analysis.",
+                                request_id, e
+                            ))
                         }
                     }
                 } else {
-                    Ok(format!("⚠️ [{}] LLM client not configured, using enhanced local analysis only", request_id))
+                    Ok(format!(
+                        "⚠️ [{}] LLM client not configured, using enhanced local analysis only",
+                        request_id
+                    ))
                 }
             }
-            ProcessingDecision::SafeProcessing { safety_analysis, .. } => {
-                Ok(format!("✅ [{}] SAFE: {}", request_id, safety_analysis))
-            }
+            ProcessingDecision::SafeProcessing {
+                safety_analysis, ..
+            } => Ok(format!("✅ [{}] SAFE: {}", request_id, safety_analysis)),
         }
     }
 
@@ -1891,18 +2296,29 @@ impl HybridRAG {
 
     fn calculate_cost(&self, decision: &ProcessingDecision) -> f64 {
         match decision {
-            ProcessingDecision::RequiresLLM { estimated_cost_usd, .. } => *estimated_cost_usd,
-            ProcessingDecision::ImmediateAction { .. } | ProcessingDecision::NeedsContext { .. } | ProcessingDecision::SafeProcessing { .. } => {
-                self.config.local_processing_cost_per_1k
-            }
+            ProcessingDecision::RequiresLLM {
+                estimated_cost_usd, ..
+            } => *estimated_cost_usd,
+            ProcessingDecision::ImmediateAction { .. }
+            | ProcessingDecision::NeedsContext { .. }
+            | ProcessingDecision::SafeProcessing { .. } => self.config.local_processing_cost_per_1k,
         }
     }
 
     fn calculate_savings(&self, decision: &ProcessingDecision) -> f64 {
         match decision {
-            ProcessingDecision::ImmediateAction { estimated_savings_usd, .. } => *estimated_savings_usd,
-            ProcessingDecision::NeedsContext { estimated_savings_usd, .. } => *estimated_savings_usd,
-            ProcessingDecision::SafeProcessing { estimated_savings_usd, .. } => *estimated_savings_usd,
+            ProcessingDecision::ImmediateAction {
+                estimated_savings_usd,
+                ..
+            } => *estimated_savings_usd,
+            ProcessingDecision::NeedsContext {
+                estimated_savings_usd,
+                ..
+            } => *estimated_savings_usd,
+            ProcessingDecision::SafeProcessing {
+                estimated_savings_usd,
+                ..
+            } => *estimated_savings_usd,
             ProcessingDecision::RequiresLLM { .. } => 0.0,
         }
     }
@@ -1913,7 +2329,13 @@ impl HybridRAG {
         cost.max(self.config.local_processing_cost_per_1k)
     }
 
-    fn calculate_latency_breakdown(&self, local_ai_us: u64, decision_logic_us: u64, decision: &ProcessingDecision, total_us: u64) -> LatencyBreakdown {
+    fn calculate_latency_breakdown(
+        &self,
+        local_ai_us: u64,
+        decision_logic_us: u64,
+        decision: &ProcessingDecision,
+        total_us: u64,
+    ) -> LatencyBreakdown {
         let (context_retrieval_us, llm_call_us) = match decision {
             ProcessingDecision::NeedsContext { latency_us, .. } => {
                 let context_time = latency_us.saturating_sub(local_ai_us + decision_logic_us);
@@ -1926,7 +2348,12 @@ impl HybridRAG {
             _ => (0, 0),
         };
 
-        let total_overhead_us = total_us.saturating_sub(local_ai_us.saturating_add(context_retrieval_us).saturating_add(llm_call_us).saturating_add(decision_logic_us));
+        let total_overhead_us = total_us.saturating_sub(
+            local_ai_us
+                .saturating_add(context_retrieval_us)
+                .saturating_add(llm_call_us)
+                .saturating_add(decision_logic_us),
+        );
 
         LatencyBreakdown {
             local_ai_us,
@@ -1937,7 +2364,13 @@ impl HybridRAG {
         }
     }
 
-    async fn update_metrics(&self, decision: &ProcessingDecision, latency_us: u64, _result: &str, _breakdown: &LatencyBreakdown) {
+    async fn update_metrics(
+        &self,
+        decision: &ProcessingDecision,
+        latency_us: u64,
+        _result: &str,
+        _breakdown: &LatencyBreakdown,
+    ) {
         if !self.config.enable_metrics {
             return;
         }
@@ -1958,27 +2391,47 @@ impl HybridRAG {
         metrics.latency_distribution.max_us = metrics.latency_distribution.max_us.max(latency_us);
 
         match decision {
-            ProcessingDecision::ImmediateAction { .. } => { metrics.immediate_actions += 1; }
-            ProcessingDecision::NeedsContext { .. } => { metrics.context_retrieval += 1; }
-            ProcessingDecision::RequiresLLM { .. } => { metrics.llm_fallbacks += 1; }
-            ProcessingDecision::SafeProcessing { .. } => { metrics.local_processing += 1; }
+            ProcessingDecision::ImmediateAction { .. } => {
+                metrics.immediate_actions += 1;
+            }
+            ProcessingDecision::NeedsContext { .. } => {
+                metrics.context_retrieval += 1;
+            }
+            ProcessingDecision::RequiresLLM { .. } => {
+                metrics.llm_fallbacks += 1;
+            }
+            ProcessingDecision::SafeProcessing { .. } => {
+                metrics.local_processing += 1;
+            }
         }
 
         if metrics.total_processed > 0 {
-            metrics.cost_efficiency.avg_cost_per_request = metrics.total_cost_usd / metrics.total_processed as f64;
-            metrics.cost_efficiency.avg_savings_per_request = metrics.total_savings_usd / metrics.total_processed as f64;
+            metrics.cost_efficiency.avg_cost_per_request =
+                metrics.total_cost_usd / metrics.total_processed as f64;
+            metrics.cost_efficiency.avg_savings_per_request =
+                metrics.total_savings_usd / metrics.total_processed as f64;
 
-            let local_percentage = (metrics.local_processing + metrics.immediate_actions + metrics.context_retrieval) as f32 / metrics.total_processed as f32;
+            let local_percentage = (metrics.local_processing
+                + metrics.immediate_actions
+                + metrics.context_retrieval) as f32
+                / metrics.total_processed as f32;
             metrics.cost_efficiency.cost_percentage_local = local_percentage * 100.0;
-            metrics.cost_efficiency.cost_percentage_llm = (metrics.llm_fallbacks as f32 / metrics.total_processed as f32) * 100.0;
+            metrics.cost_efficiency.cost_percentage_llm =
+                (metrics.llm_fallbacks as f32 / metrics.total_processed as f32) * 100.0;
 
             if metrics.total_cost_usd > 0.0 {
-                metrics.cost_efficiency.roi_multiplier = (metrics.total_savings_usd / metrics.total_cost_usd) as f32;
+                metrics.cost_efficiency.roi_multiplier =
+                    (metrics.total_savings_usd / metrics.total_cost_usd) as f32;
             }
         }
     }
 
-    async fn update_user_profile(&self, user_id: &str, decision: &ProcessingDecision, _latency_us: u64) {
+    async fn update_user_profile(
+        &self,
+        user_id: &str,
+        decision: &ProcessingDecision,
+        _latency_us: u64,
+    ) {
         if !self.config.enable_adaptive_thresholds {
             return;
         }
@@ -1990,10 +2443,13 @@ impl HybridRAG {
 
             match decision {
                 ProcessingDecision::RequiresLLM { .. } => {
-                    profile.llm_tolerance = (profile.llm_tolerance + self.config.adaptive_learning_rate).min(1.0);
+                    profile.llm_tolerance =
+                        (profile.llm_tolerance + self.config.adaptive_learning_rate).min(1.0);
                 }
                 ProcessingDecision::ImmediateAction { .. } => {
-                    profile.risk_threshold_adjustment = (profile.risk_threshold_adjustment - self.config.adaptive_learning_rate).max(-0.1);
+                    profile.risk_threshold_adjustment = (profile.risk_threshold_adjustment
+                        - self.config.adaptive_learning_rate)
+                        .max(-0.1);
                 }
                 _ => {}
             }
@@ -2054,7 +2510,11 @@ impl Default for SynthesizerConfig {
     fn default() -> Self {
         Self {
             output_path: PathBuf::from("src/knowledge"),
-            target_modules: vec!["local_ai".to_string(), "rule_engine".to_string(), "sentiment_analyzer".to_string()],
+            target_modules: vec![
+                "local_ai".to_string(),
+                "rule_engine".to_string(),
+                "sentiment_analyzer".to_string(),
+            ],
         }
     }
 }
@@ -2096,9 +2556,15 @@ pub struct KnowledgeSynthesizer {
 }
 
 impl KnowledgeSynthesizer {
-    pub async fn new(config: SynthesizerConfig, knowledge_base: LocalKnowledgeBase) -> Result<Self> {
+    pub async fn new(
+        config: SynthesizerConfig,
+        knowledge_base: LocalKnowledgeBase,
+    ) -> Result<Self> {
         std::fs::create_dir_all(&config.output_path).map_err(SidecarError::Io)?;
-        Ok(Self { config, knowledge_base })
+        Ok(Self {
+            config,
+            knowledge_base,
+        })
     }
 
     pub async fn synthesize_all(&self) -> Result<SynthesisResult> {
@@ -2116,7 +2582,11 @@ impl KnowledgeSynthesizer {
             rust_code.push_str("\n\n");
         }
 
-        if self.config.target_modules.contains(&"rule_engine".to_string()) {
+        if self
+            .config
+            .target_modules
+            .contains(&"rule_engine".to_string())
+        {
             let rules = self.synthesize_rules().await?;
             rules_generated = rules.len();
 
@@ -2141,22 +2611,38 @@ impl KnowledgeSynthesizer {
     async fn synthesize_lexicons(&self) -> Result<Vec<SynthesizedLexicon>> {
         let mut lexicons = Vec::new();
 
-        let safety_patterns = self.knowledge_base.get_patterns_by_category("safety_reasoning").await?;
-        let safety_lexicon = self.extract_lexicon_from_patterns(&safety_patterns, "safety", "es")?;
+        let safety_patterns = self
+            .knowledge_base
+            .get_patterns_by_category("safety_reasoning")
+            .await?;
+        let safety_lexicon =
+            self.extract_lexicon_from_patterns(&safety_patterns, "safety", "es")?;
         lexicons.push(safety_lexicon);
 
-        let habit_patterns = self.knowledge_base.get_patterns_by_category("habit_reasoning").await?;
+        let habit_patterns = self
+            .knowledge_base
+            .get_patterns_by_category("habit_reasoning")
+            .await?;
         let habit_lexicon = self.extract_lexicon_from_patterns(&habit_patterns, "habit", "es")?;
         lexicons.push(habit_lexicon);
 
-        let emotion_patterns = self.knowledge_base.get_patterns_by_category("emotion_reasoning").await?;
-        let emotion_lexicon = self.extract_lexicon_from_patterns(&emotion_patterns, "emotion", "es")?;
+        let emotion_patterns = self
+            .knowledge_base
+            .get_patterns_by_category("emotion_reasoning")
+            .await?;
+        let emotion_lexicon =
+            self.extract_lexicon_from_patterns(&emotion_patterns, "emotion", "es")?;
         lexicons.push(emotion_lexicon);
 
         Ok(lexicons)
     }
 
-    fn extract_lexicon_from_patterns(&self, patterns: &[PatternRecord], category: &str, language: &str) -> Result<SynthesizedLexicon> {
+    fn extract_lexicon_from_patterns(
+        &self,
+        patterns: &[PatternRecord],
+        category: &str,
+        language: &str,
+    ) -> Result<SynthesizedLexicon> {
         let mut extracted_patterns = HashSet::new();
 
         for pattern in patterns {
@@ -2179,9 +2665,21 @@ impl KnowledgeSynthesizer {
         let mut phrases = Vec::new();
 
         let keywords = vec![
-            "detectar", "identificar", "analizar", "evaluar", "reconocer",
-            "patrón", "señal", "indicador", "síntoma", "comportamiento",
-            "riesgo", "peligro", "amenaza", "preocupación", "alerta",
+            "detectar",
+            "identificar",
+            "analizar",
+            "evaluar",
+            "reconocer",
+            "patrón",
+            "señal",
+            "indicador",
+            "síntoma",
+            "comportamiento",
+            "riesgo",
+            "peligro",
+            "amenaza",
+            "preocupación",
+            "alerta",
         ];
 
         for sentence in text.split('.') {
@@ -2202,7 +2700,10 @@ impl KnowledgeSynthesizer {
     async fn synthesize_rules(&self) -> Result<Vec<SynthesizedRule>> {
         let mut rules = Vec::new();
 
-        let rule_patterns = self.knowledge_base.get_patterns_by_category("rule_reasoning").await?;
+        let rule_patterns = self
+            .knowledge_base
+            .get_patterns_by_category("rule_reasoning")
+            .await?;
 
         for (idx, pattern) in rule_patterns.iter().enumerate() {
             let rule = self.extract_rule_from_pattern(pattern, idx)?;
@@ -2212,7 +2713,11 @@ impl KnowledgeSynthesizer {
         Ok(rules)
     }
 
-    fn extract_rule_from_pattern(&self, pattern: &PatternRecord, idx: usize) -> Result<SynthesizedRule> {
+    fn extract_rule_from_pattern(
+        &self,
+        pattern: &PatternRecord,
+        idx: usize,
+    ) -> Result<SynthesizedRule> {
         let condition_ast = self.generate_condition_ast(&pattern.response)?;
         let action_code = self.generate_action_code(&pattern.response)?;
 
@@ -2236,25 +2741,29 @@ impl KnowledgeSynthesizer {
                     operator: RuleOperator::GreaterThan,
                     value: RuleValue::Number(120.0),
                 },
-            ])"#.to_string())
+            ])"#
+            .to_string())
         } else if lower.contains("risk") || lower.contains("riesgo") {
             Ok(r#"ConditionExpr::Predicate {
                 field: RuleField::AiRiskSeverity,
                 operator: RuleOperator::GreaterThanOrEqual,
                 value: RuleValue::Number(3.0),
-            }"#.to_string())
+            }"#
+            .to_string())
         } else if lower.contains("habit") || lower.contains("hábito") {
             Ok(r#"ConditionExpr::Predicate {
                 field: RuleField::HabitStreakDays,
                 operator: RuleOperator::LessThan,
                 value: RuleValue::Number(3.0),
-            }"#.to_string())
+            }"#
+            .to_string())
         } else {
             Ok(r#"ConditionExpr::Predicate {
                 field: RuleField::CurrentHour,
                 operator: RuleOperator::GreaterThan,
                 value: RuleValue::Number(22.0),
-            }"#.to_string())
+            }"#
+            .to_string())
         }
     }
 
@@ -2266,16 +2775,19 @@ impl KnowledgeSynthesizer {
                 title: "Alerta generada".to_string(),
                 message: "Se detectó un patrón que requiere atención".to_string(),
                 severity: "Medium".to_string(),
-            }"#.to_string())
+            }"#
+            .to_string())
         } else if lower.contains("block") || lower.contains("bloquear") {
             Ok(r#"RuleAction::BlockCategory {
                 category: "SocialMedia".to_string(),
                 duration_minutes: 30,
-            }"#.to_string())
+            }"#
+            .to_string())
         } else if lower.contains("nudge") || lower.contains("recordar") {
             Ok(r#"RuleAction::SendChildNudge {
                 message: "Es hora de tomar un descanso".to_string(),
-            }"#.to_string())
+            }"#
+            .to_string())
         } else {
             Ok(r#"RuleAction::LogInsight"#.to_string())
         }
@@ -2288,14 +2800,20 @@ impl KnowledgeSynthesizer {
         code.push_str("// DO NOT EDIT MANUALLY - Regenerate with knowledge synthesizer\n\n");
 
         for lexicon in lexicons {
-            code.push_str(&format!("// {} lexicon for {}\n", lexicon.category, lexicon.language));
+            code.push_str(&format!(
+                "// {} lexicon for {}\n",
+                lexicon.category, lexicon.language
+            ));
             code.push_str("pub fn get_");
             code.push_str(&lexicon.category.replace(" ", "_"));
             code.push_str("_lexicon() -> HashSet<&'static str> {\n");
             code.push_str("    let mut lexicon = HashSet::new();\n");
 
             for pattern in &lexicon.patterns {
-                code.push_str(&format!("    lexicon.insert(\"{}\");\n", pattern.replace('"', "\\\"")));
+                code.push_str(&format!(
+                    "    lexicon.insert(\"{}\");\n",
+                    pattern.replace('"', "\\\"")
+                ));
             }
 
             code.push_str("    lexicon\n");
@@ -2317,7 +2835,10 @@ impl KnowledgeSynthesizer {
         for rule in rules {
             code.push_str("        AutomationRule {\n");
             code.push_str(&format!("            id: \"{}\".to_string(),\n", rule.id));
-            code.push_str(&format!("            name: \"{}\".to_string(),\n", rule.name));
+            code.push_str(&format!(
+                "            name: \"{}\".to_string(),\n",
+                rule.name
+            ));
             code.push_str("            enabled: true,\n");
             code.push_str(&format!("            condition: {},\n", rule.condition_ast));
             code.push_str(&format!("            action: {},\n", rule.action_code));
@@ -2355,15 +2876,28 @@ pub enum RuleValue {
 
 #[derive(Debug, Clone)]
 pub enum ConditionExpr {
-    Predicate { field: RuleField, operator: RuleOperator, value: RuleValue },
+    Predicate {
+        field: RuleField,
+        operator: RuleOperator,
+        value: RuleValue,
+    },
     And(Vec<ConditionExpr>),
 }
 
 #[derive(Debug, Clone)]
 pub enum RuleAction {
-    NotifyParent { title: String, message: String, severity: String },
-    BlockCategory { category: String, duration_minutes: u32 },
-    SendChildNudge { message: String },
+    NotifyParent {
+        title: String,
+        message: String,
+        severity: String,
+    },
+    BlockCategory {
+        category: String,
+        duration_minutes: u32,
+    },
+    SendChildNudge {
+        message: String,
+    },
     LogInsight,
 }
 
@@ -2403,11 +2937,17 @@ impl UnifiedKnowledgeEngine {
         let local_kb = Arc::new(LocalKnowledgeBase::new(kb_config).await?);
         let knowledge_graph = Arc::new(UniversalKnowledgeGraph::new());
 
-        let ingester = ingester_config.map(|config| Arc::new(KnowledgeIngester::new(config).unwrap()));
+        let ingester =
+            ingester_config.map(|config| Arc::new(KnowledgeIngester::new(config).unwrap()));
 
         let synthesizer = synthesizer_config.map(|config| {
             let kb = (*local_kb).clone();
-            Arc::new(KnowledgeSynthesizer::new(config, kb).now_or_never().unwrap().unwrap())
+            Arc::new(
+                KnowledgeSynthesizer::new(config, kb)
+                    .now_or_never()
+                    .unwrap()
+                    .unwrap(),
+            )
         });
 
         let hybrid_rag = if let (Some(rag_config), Some(ai)) = (rag_config, local_ai) {
@@ -2429,17 +2969,144 @@ impl UnifiedKnowledgeEngine {
         })
     }
 
+    /// Indexar AGENTS.md como fuente de conocimiento primaria para todos los agentes
+    /// Esto hace que AGENTS.md sea searchable por RAG
+    pub async fn index_agents_md(&self) -> Result<usize> {
+        info!("[UnifiedKnowledgeEngine] Indexando AGENTS.md como fuente de conocimiento...");
+
+        // Leer AGENTS.md
+        let agents_path = std::path::PathBuf::from("../AGENTS.md");
+        let agents_content = std::fs::read_to_string(&agents_path).map_err(|e| {
+            SidecarError::Io(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("AGENTS.md: {}", e),
+            ))
+        })?;
+
+        // Dividir en chunks de 2000 caracteres para retrieval efectivo
+        let chunk_size = 2000;
+        let mut chunks_count = 0;
+
+        for (i, chunk) in agents_content.as_bytes().chunks(chunk_size).enumerate() {
+            let content = String::from_utf8_lossy(chunk).to_string();
+
+            let knowledge_chunk = KnowledgeChunk {
+                id: format!("agents_md_chunk_{}", i),
+                content: content.clone(),
+                chunk_type: "AGENTS_MD".to_string(),
+                metadata: {
+                    let mut meta = HashMap::new();
+                    meta.insert("source".to_string(), "AGENTS.md".to_string());
+                    meta.insert("chunk_index".to_string(), i.to_string());
+                    meta.insert(
+                        "section".to_string(),
+                        if i == 0 {
+                            "PREDICTORS_ORCHESTRATORS".to_string()
+                        } else {
+                            "CONTEXT".to_string()
+                        },
+                    );
+                    meta
+                },
+                created_at: Utc::now(),
+                embedding: None, // Se calculará cuando se necesite
+            };
+
+            self.local_kb.store_chunk(knowledge_chunk).await?;
+            chunks_count += 1;
+        }
+
+        info!(
+            "[UnifiedKnowledgeEngine] AGENTS.md indexado: {} chunks",
+            chunks_count
+        );
+        Ok(chunks_count)
+    }
+
+    /// Consultar AGENTS.md por texto (RAG query)
+    pub async fn query_agents_md(&self, query: &str, top_k: usize) -> Result<Vec<SearchResult>> {
+        let query_terms: HashSet<String> = query
+            .split_whitespace()
+            .map(|term| term.to_lowercase())
+            .collect();
+        if query_terms.is_empty() {
+            return Err(SidecarError::validation("AGENTS.md query cannot be empty"));
+        }
+        if top_k == 0 {
+            return Ok(Vec::new());
+        }
+
+        let query_results = sqlx::query_as::<_, (String, String, String, String, String)>(
+            r#"
+            SELECT id, content, chunk_type, metadata, created_at
+            FROM knowledge_chunks
+            WHERE chunk_type = 'AGENTS_MD'
+            ORDER BY rowid
+            "#,
+        )
+        .fetch_all(&self.local_kb.pool)
+        .await
+        .map_err(SidecarError::Database)?;
+
+        let mut results = Vec::new();
+        for (id, content, chunk_type, metadata, created_at) in query_results {
+            let content_lower = content.to_lowercase();
+            let matched_terms = query_terms
+                .iter()
+                .filter(|term| content_lower.contains(term.as_str()))
+                .count();
+            if matched_terms == 0 {
+                continue;
+            }
+
+            let metadata = serde_json::from_str(&metadata).map_err(SidecarError::Serialization)?;
+            let created_at = DateTime::parse_from_rfc3339(&created_at)
+                .map_err(|error| {
+                    SidecarError::validation(format!("Invalid AGENTS.md chunk timestamp: {error}"))
+                })?
+                .with_timezone(&Utc);
+            results.push(SearchResult {
+                chunk: KnowledgeChunk {
+                    id,
+                    content,
+                    chunk_type,
+                    metadata,
+                    created_at,
+                    embedding: None,
+                },
+                similarity: matched_terms as f32 / query_terms.len() as f32,
+            });
+        }
+        results.sort_by(|left, right| {
+            right
+                .similarity
+                .partial_cmp(&left.similarity)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        results.truncate(top_k);
+
+        Ok(results)
+    }
+
     /// Crear instancia minimal (solo Local KB + Knowledge Graph)
     pub async fn minimal(kb_config: KnowledgeBaseConfig) -> Result<Self> {
         Self::new(kb_config, None, None, None, None, None).await
     }
 
     /// Ejecutar pipeline completo de extracción y synthesis
-    pub async fn full_pipeline(&self, reasoning_prompts: Vec<String>, embedding_texts: Vec<String>) -> Result<PipelineResult> {
+    pub async fn full_pipeline(
+        &self,
+        reasoning_prompts: Vec<String>,
+        embedding_texts: Vec<String>,
+    ) -> Result<PipelineResult> {
         let start = std::time::Instant::now();
 
         let extraction_stats = if let Some(ingester) = &self.ingester {
-            Some(ingester.extract_all(reasoning_prompts, embedding_texts).await?)
+            Some(
+                ingester
+                    .extract_all(reasoning_prompts, embedding_texts)
+                    .await?,
+            )
         } else {
             None
         };
@@ -2461,12 +3128,16 @@ impl UnifiedKnowledgeEngine {
 
     /// Obtener estadísticas unificadas
     pub async fn get_unified_stats(&self) -> UnifiedStats {
-        let kb_stats = self.local_kb.get_stats().await.unwrap_or_else(|_| KnowledgeBaseStats {
-            total_chunks: 0,
-            total_patterns: 0,
-            total_embeddings: 0,
-            db_path: PathBuf::from("unknown"),
-        });
+        let kb_stats = self
+            .local_kb
+            .get_stats()
+            .await
+            .unwrap_or_else(|_| KnowledgeBaseStats {
+                total_chunks: 0,
+                total_patterns: 0,
+                total_embeddings: 0,
+                db_path: PathBuf::from("unknown"),
+            });
 
         let kg_stats = self.knowledge_graph.get_stats().await;
 
@@ -2593,5 +3264,45 @@ mod tests {
         let engine = UnifiedKnowledgeEngine::minimal(config).await.unwrap();
         let stats = engine.get_unified_stats().await;
         assert_eq!(stats.knowledge_base.total_chunks, 0);
+    }
+
+    #[tokio::test]
+    async fn query_agents_md_ranks_matching_terms_and_rejects_empty_queries() {
+        let config = KnowledgeBaseConfig {
+            db_path: PathBuf::from(":memory:"),
+            ..Default::default()
+        };
+        let engine = UnifiedKnowledgeEngine::minimal(config).await.unwrap();
+        for (id, content) in [
+            ("agents-a", "Rust tests verify code changes"),
+            ("agents-b", "Rust modules use tests"),
+            ("other", "Rust tests from unrelated notes"),
+        ] {
+            engine
+                .local_kb
+                .store_chunk(KnowledgeChunk {
+                    id: id.to_string(),
+                    content: content.to_string(),
+                    chunk_type: if id == "other" {
+                        "OTHER".to_string()
+                    } else {
+                        "AGENTS_MD".to_string()
+                    },
+                    metadata: HashMap::new(),
+                    created_at: Utc::now(),
+                    embedding: None,
+                })
+                .await
+                .unwrap();
+        }
+
+        let results = engine
+            .query_agents_md("Rust tests verify", 5)
+            .await
+            .unwrap();
+        assert_eq!(results.len(), 2);
+        assert_eq!(results[0].chunk.id, "agents-a");
+        assert!(results[0].similarity > results[1].similarity);
+        assert!(engine.query_agents_md("  ", 5).await.is_err());
     }
 }

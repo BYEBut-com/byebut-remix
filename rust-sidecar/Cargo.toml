@@ -14,11 +14,11 @@ path = "src/lib.rs"
 
 [dependencies]
 once_cell = "1.19"
-# Async runtime - from workspace
-tokio.workspace = true
+# Async runtime - direct dependency (rust-sidecar is excluded from workspace)
+tokio = { version = "1.42", features = ["full"] }
 tokio-tungstenite = "0.21"
 futures = "0.3"
-async-trait.workspace = true
+async-trait = "0.1"
 
 # Nervio - Sistema nervioso para multi-agent work
 nervio = { path = "crates/nervio" }
@@ -34,38 +34,38 @@ axum = { version = "0.7", features = ["ws"] }
 tower = "0.5"
 tower-http = { version = "0.6", features = ["fs", "cors"] }
 
-# Serialization - from workspace
-serde.workspace = true
-serde_json.workspace = true
-chrono.workspace = true
+# Serialization - direct dependencies
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.8"
 toml = "0.8"
 
 # Web framework
 actix = "0.13"
-actix-web.workspace = true
-actix-cors.workspace = true
-actix-web-actors = "4.3"
+actix-web = "4.4"
+actix-cors = "0.6"
+actix-web-actors = "4.2"
 actix-multipart = "0.6"
-actix-ws.workspace = true
-futures-util.workspace = true
-actix-governor = "0.6"
+actix-ws = "0.2"
+futures-util = "0.3"
+actix-governor = "0.5"
 
-# Database (Postgres + SQLite for local knowledge base) - from workspace
-sqlx.workspace = true
+# Database (Postgres + SQLite for local knowledge base)
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "sqlite", "postgres", "chrono"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 
-# Logging & Tracing - from workspace
-tracing.workspace = true
-tracing-subscriber.workspace = true
+# Logging & Tracing
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 tracing-appender = "0.2"
 
-# Error handling - from workspace
-anyhow.workspace = true
-thiserror.workspace = true
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
 
-# UUID generation - from workspace
-uuid.workspace = true
+# UUID generation
+uuid = { version = "1.0", features = ["v4", "serde"] }
 
 # Random number generation
 rand = "0.9"
@@ -98,14 +98,19 @@ validator = { version = "0.16", features = ["derive"] }
 # Caching (future)
 redis = { version = "0.24", features = ["tokio-comp", "connection-manager"] }
 
-# LRU cache for bounded memory in CO2 tracker - from workspace
-lru.workspace = true
+# BICC (ByeBut Intelligent Compression Cache) - Patent Pending 2026-10-28
+blake3 = "1.5"
+zstd = "0.13"
+walkdir = "2.5"
 
-# Concurrent data structures (5 new apps) - from workspace
-dashmap.workspace = true
+# LRU cache for bounded memory in CO2 tracker
+lru = "0.12"
 
-# File system traversal
-walkdir = "2.4"
+# Concurrent data structures (5 new apps)
+dashmap = "5.5"
+
+# File system traversal (already added above for BICC)
+# walkdir = "2.4"
 
 # File system watching
 notify = "6.1"
@@ -118,8 +123,8 @@ hex = "0.4"
 hmac = "0.12"
 sha2 = "0.10"
 
-# HTTP client for LLM API calls - from workspace
-reqwest.workspace = true
+# HTTP client for LLM API calls
+reqwest = { version = "0.12", features = ["json"] }
 scraper = "0.13"
 git2 = "0.18"
 urlencoding = "2.1"
@@ -170,7 +175,7 @@ candle-nn = "0.11"
 candle-transformers = "0.11"
 candle-examples = "0.11"
 symphonia = { version = "0.5", features = ["all"] }
-tokenizers = "0.15"
+tokenizers = "0.22.2"
 
 # File analysis libraries
 pdf-extract = "0.7"
@@ -342,6 +347,16 @@ path = "src/bin/test_logging.rs"
 name = "architecture_innovation"
 path = "src/bin/architecture_innovation.rs"
 
+# Architecture Innovation Predictor con IA Real (Ollama)
+[[bin]]
+name = "architecture_innovation_ai"
+path = "src/bin/architecture_innovation_ai.rs"
+
+# AI Innovation Predictor (Simplificado, sin workspace dependencies)
+[[bin]]
+name = "ai_predictor_simple"
+path = "src/bin/ai_predictor_simple.rs"
+
 # Test Ollama Client
 [[bin]]
 name = "test_ollama_client"
@@ -375,6 +390,11 @@ path = "src/bin/validate_dataset.rs"
 [[bin]]
 name = "expand_dataset"
 path = "src/bin/expand_dataset.rs"
+
+# Test Candle Mistral + Cohesion Bridge + Meta-Learning (Innovación Disruptiva 2026-11-02)
+[[bin]]
+name = "test_candle_mistral"
+path = "src/bin/test_candle_mistral.rs"
 
 [features]
 default = []

@@ -11,6 +11,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use std::sync::OnceLock;
 use tracing::{debug, error, info, instrument, span, warn, Level};
 use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
@@ -231,28 +232,25 @@ impl LoggingEngine {
     }
 }
 
-/// Instancia global del Logging Engine
-static mut LOGGING_ENGINE: Option<LoggingEngine> = None;
+/// Instancia global del Logging Engine (thread-safe with OnceLock)
+static LOGGING_ENGINE: OnceLock<LoggingEngine> = OnceLock::new();
 
 /// Inicializa el logging engine global
 pub fn init_global_logging(log_dir: &str) {
-    unsafe {
-        let engine = LoggingEngine::new(log_dir);
-        engine.init();
-        LOGGING_ENGINE = Some(engine);
-    }
+    let engine = LoggingEngine::new(log_dir);
+    engine.init();
+    // This will only succeed once; subsequent calls will return the existing instance
+    let _ = LOGGING_ENGINE.set(engine);
 }
 
 /// Obtiene la instancia global del Logging Engine
 ///
-/// # Safety
-/// Esta función debe llamarse después de `init_global_logging`
+/// # Panics
+/// Esta función panic si se llama antes de `init_global_logging`
 pub fn get_logging_engine() -> &'static LoggingEngine {
-    unsafe {
-        LOGGING_ENGINE
-            .as_ref()
-            .expect("Logging Engine no inicializado. Llamar a init_global_logging primero.")
-    }
+    LOGGING_ENGINE
+        .get()
+        .expect("Logging Engine no inicializado. Llamar a init_global_logging primero.")
 }
 
 /// Macro helper para logging de transacciones

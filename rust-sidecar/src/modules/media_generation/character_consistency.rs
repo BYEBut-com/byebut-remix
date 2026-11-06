@@ -7,7 +7,7 @@
 //! All operations are deterministic: identical inputs produce identical outputs
 //! across multiple runs (IEEE 754 f32 semantics, no randomness).
 
-use image::{ImageBuffer, Rgba, RgbaImage};
+use image::{Rgba, RgbaImage};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use uuid::Uuid;
@@ -764,7 +764,7 @@ fn extract_texture_features(img: &RgbaImage) -> Result<Vec<f32>, CharacterConsis
             
             for (i, &neighbor) in neighbors.iter().enumerate() {
                 if neighbor >= center_brightness {
-                    pattern |= (1u8 << i);
+                    pattern |= 1u8 << i;
                 }
             }
             

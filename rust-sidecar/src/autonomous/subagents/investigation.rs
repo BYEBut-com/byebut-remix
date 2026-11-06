@@ -9,7 +9,7 @@
 //! - ErrorPatternAgent: match contra database de errores conocidos
 
 use super::{Subagent, SubagentResult, Task};
-use crate::modules::web_search_client::WebSearchProvider;
+use rust_shared_modules::web_search::WebSearchProvider;
 use async_trait::async_trait;
 use std::sync::Arc;
 

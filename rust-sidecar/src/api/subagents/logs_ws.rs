@@ -1,8 +1,7 @@
-use crate::autonomous::subagents::streaming_subagent::{LogEntry, GLOBAL_HUB};
+use crate::autonomous::subagents::streaming_subagent::GLOBAL_HUB;
 use actix_web::{web, Error, HttpRequest, HttpResponse};
 use actix_ws::{CloseCode, Message};
 use futures_util::StreamExt as _;
-use std::sync::Arc;
 use tracing::info;
 
 /// WebSocket handler que hace streaming de LogEntry en tiempo real al cliente.

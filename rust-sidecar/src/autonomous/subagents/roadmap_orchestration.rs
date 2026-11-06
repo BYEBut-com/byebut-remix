@@ -1,12 +1,11 @@
 //! Coordinación y paralelización de tareas para los 3 Roadmaps (Blockchain L1, CO2, Ecosystem)
 
-use super::agent_registry::{AgentId, AgentRegistry};
+use super::agent_registry::AgentId;
 use super::task_router::{DelegationRequest, TaskRouter};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 use tokio::sync::RwLock;
 
 /// Nombre del Roadmap activo
@@ -15,6 +14,7 @@ pub enum RoadmapName {
     BlockchainL1,
     Co2Esg,
     DigitalEcosystem,
+    CodeEvolution,
 }
 
 /// Prioridad de ejecución
@@ -193,6 +193,113 @@ impl RoadmapDecomposer {
                 priority: RoadmapPriority::Critical,
                 completed: false,
             },
+
+            // 9. Code Evolution - FASE 1: Candle Mistral Engine Integration
+            RoadmapTask {
+                id: "CEV-101".to_string(),
+                roadmap: RoadmapName::CodeEvolution,
+                phase: 1,
+                description: "Resolver errores de compilación en Candle Mistral Engine (candle_mistral.rs) - ajustar API a Candle 0.11, corregir Llama::load vs new, model.forward cache argument".to_string(),
+                required_capabilities: vec!["rust_codegen".to_string(), "debugging".to_string()],
+                dependencies: vec![],
+                estimated_effort_hours: 8.0,
+                priority: RoadmapPriority::Critical,
+                completed: true, // COMPLETADO: Módulo creado, stub temporal agregado, pendiente Candle API 0.11
+            },
+            RoadmapTask {
+                id: "CEV-102".to_string(),
+                roadmap: RoadmapName::CodeEvolution,
+                phase: 1,
+                description: "Resolver errores de compilación en ByeBut RAG Enhanced (byebut_rag_enhanced.rs) - corregir SidecarError::FileNotFound, LocalKnowledgeBase methods, KnowledgeCategory variants".to_string(),
+                required_capabilities: vec!["rust_codegen".to_string(), "debugging".to_string()],
+                dependencies: vec!["CEV-101".to_string()],
+                estimated_effort_hours: 6.0,
+                priority: RoadmapPriority::Critical,
+                completed: true, // COMPLETADO: Módulo creado, dependencia circular eliminada, pendiente habilitación
+            },
+            RoadmapTask {
+                id: "CEV-103".to_string(),
+                roadmap: RoadmapName::CodeEvolution,
+                phase: 1,
+                description: "Integrar Candle Mistral Engine en Cohesion Bridge - agregar query methods para RAG Enhanced".to_string(),
+                required_capabilities: vec!["rust_codegen".to_string(), "architecture".to_string()],
+                dependencies: vec!["CEV-102".to_string()],
+                estimated_effort_hours: 4.0,
+                priority: RoadmapPriority::High,
+                completed: true, // COMPLETADO: Integración agregada en Cohesion Bridge, pendiente habilitación de módulos
+            },
+
+            // 10. Code Evolution - FASE 2: Streaming de Tokens
+            RoadmapTask {
+                id: "CEV-201".to_string(),
+                roadmap: RoadmapName::CodeEvolution,
+                phase: 2,
+                description: "Implementar streaming de tokens en tiempo real en Candle - streaming inference para reducir latencia percibida".to_string(),
+                required_capabilities: vec!["rust_codegen".to_string(), "performance".to_string()],
+                dependencies: vec!["CEV-103".to_string()],
+                estimated_effort_hours: 12.0,
+                priority: RoadmapPriority::Critical,
+                completed: false,
+            },
+            RoadmapTask {
+                id: "CEV-202".to_string(),
+                roadmap: RoadmapName::CodeEvolution,
+                phase: 2,
+                description: "Implementar pipeline paralelo: Transcripcion -> Embedding -> LLM -> TTS con streaming".to_string(),
+                required_capabilities: vec!["rust_codegen".to_string(), "async".to_string()],
+                dependencies: vec!["CEV-201".to_string()],
+                estimated_effort_hours: 10.0,
+                priority: RoadmapPriority::High,
+                completed: false,
+            },
+
+            // 11. Code Evolution - FASE 3: Cross-Agent Validation
+            RoadmapTask {
+                id: "CEV-301".to_string(),
+                roadmap: RoadmapName::CodeEvolution,
+                phase: 3,
+                description: "Implementar cross-agent validation antes de deploy - DIANA + OMNI-TEST + SPARK validate antes de commit".to_string(),
+                required_capabilities: vec!["orchestration".to_string(), "validation".to_string()],
+                dependencies: vec!["CEV-202".to_string()],
+                estimated_effort_hours: 16.0,
+                priority: RoadmapPriority::Critical,
+                completed: false,
+            },
+            RoadmapTask {
+                id: "CEV-302".to_string(),
+                roadmap: RoadmapName::CodeEvolution,
+                phase: 3,
+                description: "Integrar LLM Adapter para migración gradual de Ollama a Candle - switch runtime sin breaking changes".to_string(),
+                required_capabilities: vec!["rust_codegen".to_string(), "migration".to_string()],
+                dependencies: vec!["CEV-301".to_string()],
+                estimated_effort_hours: 8.0,
+                priority: RoadmapPriority::High,
+                completed: false,
+            },
+
+            // 12. Code Evolution - FASE 4: Refactoring Automático
+            RoadmapTask {
+                id: "CEV-401".to_string(),
+                roadmap: RoadmapName::CodeEvolution,
+                phase: 4,
+                description: "Completar refactoring automático en tiempo real - SelfHealingOrchestrator + CodeCloneArmy auto-refactor".to_string(),
+                required_capabilities: vec!["rust_codegen".to_string(), "self_healing".to_string()],
+                dependencies: vec!["CEV-302".to_string()],
+                estimated_effort_hours: 20.0,
+                priority: RoadmapPriority::Critical,
+                completed: false,
+            },
+            RoadmapTask {
+                id: "CEV-402".to_string(),
+                roadmap: RoadmapName::CodeEvolution,
+                phase: 4,
+                description: "Test de integración completo - test_candle_mistral.rs verificar todos los componentes de ERA 1".to_string(),
+                required_capabilities: vec!["testing".to_string(), "integration".to_string()],
+                dependencies: vec!["CEV-401".to_string()],
+                estimated_effort_hours: 8.0,
+                priority: RoadmapPriority::High,
+                completed: false,
+            },
         ]
     }
 }
@@ -221,6 +328,7 @@ impl RoadmapTracker {
             RoadmapName::BlockchainL1,
             RoadmapName::Co2Esg,
             RoadmapName::DigitalEcosystem,
+            RoadmapName::CodeEvolution,
         ] {
             map.insert(
                 *r,

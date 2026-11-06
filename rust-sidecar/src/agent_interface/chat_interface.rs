@@ -19,7 +19,7 @@ use crate::autonomous::{
 use crate::error::Result;
 use crate::modules::{
     dialogue_gate::{ConversationMode, ConversationState, DialogueGate, DialogueIntent},
-    intelligence_engine::{LocalAiClassifier, LocalAiConfig},
+    intelligence_engine::LocalAiClassifier,
     system_bridge::SystemBridge,
 };
 use serde::{Deserialize, Serialize};
@@ -348,7 +348,7 @@ impl ChatInterface {
                 ),
                 requires_approval: Some(
                     risk_analysis.highest_severity
-                        >= crate::modules::intelligence_engine::RiskSeverity::High,
+                        >= rust_shared_modules::intelligence::RiskSeverity::High,
                 ),
                 auto_executed: Some(false),
                 reasoning_trace: Some(
@@ -368,7 +368,7 @@ impl ChatInterface {
                 ),
                 token_metering: None,
                 action_suggested: if risk_analysis.highest_severity
-                    >= crate::modules::intelligence_engine::RiskSeverity::High
+                    >= rust_shared_modules::intelligence::RiskSeverity::High
                 {
                     Some(serde_json::json!({
                         "type": "risk_alert",

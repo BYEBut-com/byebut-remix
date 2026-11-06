@@ -17,6 +17,12 @@ pub enum DecisionIntent {
     DataVisualization,    // ESG/Predictions charts, dashboards optimization (FASE 5)
     AutonomousWorkflow,   // Multi-step complex orchestration
     GeneralInquiry,       // General assistance / system inquiry
+    CodeGeneration,       // Generate code with CodeGenerationAgent
+    CodeAnalysis,         // Analyze code with CodeAnalysisAgent
+    SecurityAnalysis,     // Security analysis with SecurityAgent
+    Testing,              // Testing with TestExecutionAgent
+    Documentation,        // Documentation with DocumentationAgent
+    AutoRepair,           // Auto-repair with AutoRepairAgent
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -178,6 +184,78 @@ impl DecisionEngine {
                 detected_domain: domain,
                 entities: vec!["workflow_orchestrator".to_string()],
                 requires_human_approval: true,
+                sovereign_capable: true,
+            };
+        }
+
+        // 7. Code Generation
+        if lower.contains("generar codigo") || lower.contains("generate code") || lower.contains("implementar") || lower.contains("implement") {
+            return IntentClassification {
+                intent: DecisionIntent::CodeGeneration,
+                confidence: 0.90,
+                detected_domain: domain,
+                entities: vec!["code_generation_agent".to_string()],
+                requires_human_approval: false,
+                sovereign_capable: true,
+            };
+        }
+
+        // 8. Code Analysis
+        if lower.contains("analizar codigo") || lower.contains("analyze code") || lower.contains("code review") || lower.contains("revisar codigo") {
+            return IntentClassification {
+                intent: DecisionIntent::CodeAnalysis,
+                confidence: 0.88,
+                detected_domain: domain,
+                entities: vec!["code_analysis_agent".to_string()],
+                requires_human_approval: false,
+                sovereign_capable: true,
+            };
+        }
+
+        // 9. Security Analysis
+        if lower.contains("seguridad") || lower.contains("security") || lower.contains("vulnerabilidad") || lower.contains("vulnerability") {
+            return IntentClassification {
+                intent: DecisionIntent::SecurityAnalysis,
+                confidence: 0.92,
+                detected_domain: "security".to_string(),
+                entities: vec!["security_agent".to_string()],
+                requires_human_approval: false,
+                sovereign_capable: true,
+            };
+        }
+
+        // 10. Testing
+        if lower.contains("test") || lower.contains("prueba") || lower.contains("testing") || lower.contains("ejecutar test") {
+            return IntentClassification {
+                intent: DecisionIntent::Testing,
+                confidence: 0.87,
+                detected_domain: domain,
+                entities: vec!["test_execution_agent".to_string()],
+                requires_human_approval: false,
+                sovereign_capable: true,
+            };
+        }
+
+        // 11. Documentation
+        if lower.contains("documentacion") || lower.contains("documentation") || lower.contains("doc") || lower.contains("docs") {
+            return IntentClassification {
+                intent: DecisionIntent::Documentation,
+                confidence: 0.86,
+                detected_domain: domain,
+                entities: vec!["documentation_agent".to_string()],
+                requires_human_approval: false,
+                sovereign_capable: true,
+            };
+        }
+
+        // 12. Auto-Repair
+        if lower.contains("reparar") || lower.contains("repair") || lower.contains("fix") || lower.contains("corregir") {
+            return IntentClassification {
+                intent: DecisionIntent::AutoRepair,
+                confidence: 0.89,
+                detected_domain: domain,
+                entities: vec!["auto_repair_agent".to_string()],
+                requires_human_approval: false,
                 sovereign_capable: true,
             };
         }

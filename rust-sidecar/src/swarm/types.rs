@@ -382,7 +382,7 @@ pub enum SwarmMessagePayload {
         device_id: String,
         co2_kg: f64,
         recommendation: String,
-        decision_context: Option<crate::modules::co2_tracker::Co2PolicyDecision>, // Loop 5
+        decision_context: Option<rust_shared_modules::co2::Co2PolicyDecision>, // Loop 5
     },
     /// Policy / Compliance validation check
     PolicyCheck {

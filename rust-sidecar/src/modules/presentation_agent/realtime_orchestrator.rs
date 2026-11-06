@@ -5,7 +5,7 @@
 
 use crate::error::Result;
 use crate::modules::presentation_agent::{
-    ContextEngine, EmotionalIntelligenceEngine, PresentationLLMClient, PresentationGenerator, RAGEngine,
+    ContextEngine, EmotionalIntelligenceEngine, PresentationGenerator,
 };
 use std::sync::Arc;
 use tokio::sync::RwLock;

@@ -30,7 +30,7 @@ use serde::{Deserialize, Serialize};
 use std::f32::consts::{PI, TAU};
 use std::io::Cursor;
 use std::time::Instant;
-use tracing::{info, warn};
+use tracing::info;
 
 // ============================================================================
 // CONSTANTES

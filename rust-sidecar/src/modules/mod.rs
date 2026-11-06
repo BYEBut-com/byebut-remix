@@ -17,9 +17,12 @@
 
 pub mod ab_testing_engine;
 pub mod adversarial_game_theory; // Strategic Counter-Intelligence (AlphaGo-Style)
+pub mod bicc; // BICC (ByeBut Intelligent Compression Cache) - Patent Pending 2026-10-28
 // Meta-Orchestrator - Fusión de orchestrator, extraordinary_orchestrator, ai_orchestrator, nuclear_orchestrator, biological/recovery_orchestrator
 pub mod meta_orchestrator;
+pub mod strategic_risk_orchestrator; // Strategic Risk Orchestrator - Gestión de riesgos para proyectos deep tech (2026-11-03)
 #[deprecated(note = "Usar meta_orchestrator::AiPlugin en su lugar")]
+pub mod agent_prompt_generator; // Generador de prompts maestros parametrizados para agentes externos (2026-11-06)
 pub mod ai_orchestrator;
 pub mod auth;
 #[deprecated(note = "Usar meta_orchestrator::BiologicalRecoveryPlugin en su lugar")]
@@ -27,10 +30,12 @@ pub mod biological;
 pub mod blind_relay;
 pub mod blockchain; // ByeBut Chain L1 - Proof-of-Impact consensus engine
 pub mod business_context;
-pub mod co2_tracker;
+// CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
+// pub mod co2_tracker; // → rust_shared_modules::co2::*
 pub mod common;
 pub mod financial_sovereignty; // Sovereign Financial & Cap Table Engine
 pub mod content_generation_engine;
+pub mod fusion; // Ultimate Fusion Engine - 10 fusiones revolucionarias (2026-11-02)
 pub mod context_analyzer; // Motor de análisis de contexto para decisiones adaptativas
 pub mod context_awareness_engine; // NEW: Chat-Build context tracking + AI chips (Unicorn Phase 2, 2026-10-20)
 pub mod context_detection;
@@ -44,10 +49,18 @@ pub mod sentinel_security; // NEW: Centinela de Seguridad - Fusión divina (2026
 pub mod central_nervous_system; // NEW: Sistema Nervioso Central - Cerebro divino que conecta todo (2026-10-20)
 pub mod presentation_agent; // NEW: Agente de Presentaciones "Messi Level" - Socio Fundador Local Cerrado (2026-10-21)
 pub mod ollama_client; // NEW: Ollama Client - CPU-only LLM (Mistral 7B Q4_K_M) - Innovación sin GPU (2026-10-21)
+pub mod prediction_validation_layer; // NEW: Capa de Validación de Predicciones - NO especulación, solo datos reales (2026-11-06)
 pub mod byebut_rag; // NEW: ByeBut RAG - Retrieval-Augmented Generation para código ByeBut (2026-10-21)
-pub mod landing_generator; // NEW: Landing page spec generator from AppBlueprint (Unicorn Phase 3, 2026-10-20)
+pub mod landing_generator;
+pub mod landing_generator_v2; // NEW: Landing page spec generator from AppBlueprint (Unicorn Phase 3, 2026-10-20)
+pub mod landing_asset_coordinator; // NEW: Landing Asset Coordinator - BSRE asset generation with cache (Unicorn Phase 3, 2026-10-20)
+pub mod landing_composition_engine; // NEW: Landing Composition Engine - HTML/CSS/JS rendering (Unicorn Phase 3, 2026-11-03)
+pub mod landing_copy_generator; // NEW: Landing Copy Generator - LLM-powered copywriting (Unicorn Phase 3, 2026-11-04)
+pub mod landing_dpg_optimizer; // NEW: Landing DPG Optimizer - DPG + BSRE integration (Phase 2 - T4, 2026-11-03)
+pub mod landing_learning_engine; // NEW: Landing Learning Engine - Engagement tracking & learning (Phase 2 - T5, 2026-11-03)
 pub mod logging_engine; // NEW: Logging engine con rotación de archivos (2026-10-19)
-pub mod crypto_envelope;
+// CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
+// pub mod crypto_envelope; // → rust_shared_modules::crypto::*
 pub mod data_loss_prevention;
 pub mod data_sovereignty;
 pub mod decision_fabric;
@@ -56,42 +69,28 @@ pub mod energy_discovery_v2; // Energy discovery system - core module
 // pub mod extraordinary_orchestrator; // Fusionado en meta_orchestrator
 pub mod fatigue_predictor;
 pub mod general_knowledge;
-// Unified Knowledge Engine - Fusion de 5 sistemas de conocimiento
-// Reemplaza: universal_knowledge_graph, hybrid_rag, knowledge_synthesizer, knowledge_ingester, local_knowledge
+// ========== CONSOLIDATED ENGINES (Wave 0-3 Consolidation) ==========
+// Unified Knowledge Engine - Single source of truth for knowledge/RAG/synthesis (replaces: universal_knowledge_graph, hybrid_rag, knowledge_synthesizer, knowledge_ingester, local_knowledge)
 pub mod unified_knowledge_engine;
 
-// Legacy modules - DEPRECATED: Use unified_knowledge_engine instead
-#[deprecated(note = "Use unified_knowledge_engine instead")]
-pub mod hybrid_rag;
-#[deprecated(note = "Use unified_knowledge_engine instead")]
-pub mod hybrid_rag_metrics;
-#[deprecated(note = "Use unified_knowledge_engine instead")]
-pub mod hybrid_rag_prompts;
-pub mod imperial_intelligence_engine;
-pub mod intelligence_engine; // Consolidated local_ai + rule_engine
-pub mod intelligent_cache;
-pub mod interactive_training_bot;
-#[deprecated(note = "Use unified_knowledge_engine instead")]
-pub mod knowledge_ingester;
-#[deprecated(note = "Use unified_knowledge_engine instead")]
-pub mod knowledge_synthesizer;
-pub mod legal_compliance_engine;
-#[deprecated(note = "Use unified_knowledge_engine instead")]
-pub mod local_knowledge;
-pub mod market_research_engine;
-pub mod meta_learning_engine; // Meta-Learning Engine - Fusión de learning_engine, neural_learning_bridge, roadmap_auto_learner, cross_agent_learning
-// Unified Prediction Engine - Fusión de 8 módulos de predicción
+// Unified Prediction Engine - Single source of truth for predictions (8 modules consolidated)
 pub mod unified_prediction_engine;
 
-// Legacy modules - DEPRECATED: Use unified_prediction_engine instead
-#[deprecated(note = "Use unified_prediction_engine instead")]
-pub mod multi_domain_prediction_engine; // Multi-domain predictions (Psychology, Sociology, Philosophy, etc.)
+// Uruguay Digital Legislative Protocol - Sistema disruptivo de gobierno digital
+pub mod uruguay_digital_legislative_protocol;
+
+// ========== CORE ENGINES ==========
+pub mod imperial_intelligence_engine;
+// CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
+// pub mod intelligence_engine; // → rust_shared_modules::intelligence::*
+pub mod intelligent_cache;
+pub mod interactive_training_bot;
+pub mod legal_compliance_engine;
+pub mod market_research_engine;
+pub mod meta_learning_engine; // Meta-Learning Engine - Fusión de learning_engine, neural_learning_bridge, roadmap_auto_learner, cross_agent_learning
 pub mod neural_learning_types; // Tipos base para sistema de aprendizaje neural
-#[deprecated(note = "Use unified_prediction_engine instead")]
-pub mod domain_prediction_engines; // Predicciones por dominio ByeBut
-#[deprecated(note = "Use unified_prediction_engine instead")]
-pub mod prediction_optimizer; // Integración con Prediction Engine para optimización
-                              // pub mod marketing_agent; // Marketing Agent (copywriting, campaigns, social media) // TEMPORARILY DISABLED: depends on media_generation
+
+// ========== KNOWLEDGE & PERSISTENCE ==========
 pub mod hybrid_knowledge_storage; // Persistencia híbrida SQLite + Supabase sync
 pub mod learning_queue; // Sistema de cola para procesamiento batch eficiente
 pub mod learning_sqlite_storage; // Almacenamiento SQLite para learning insights
@@ -100,19 +99,10 @@ pub mod media_generation; // VideoCreator - Image & Video generation for marketi
 pub mod modality_ml_model; // Modelo ML para decisiones óptimas de modalidad
 pub mod multi_product_pricing_engine;
 pub mod multiverse_router;
-// pub mod orchestrator; // Fusionado en meta_orchestrator
 pub mod policy_validator;
 pub mod plugin_marketplace;
 pub mod post_quantum_lattice;
 pub mod proof_of_reserves; // NEW: Proof of Reserves - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
-#[deprecated(note = "Use unified_prediction_engine instead")]
-pub mod prediction_engine;
-#[deprecated(note = "Use unified_prediction_engine instead")]
-pub mod prediction_learning;
-#[deprecated(note = "Use unified_prediction_engine instead")]
-pub mod prediction_metrics;
-#[deprecated(note = "Use unified_prediction_engine instead")]
-pub mod prediction_orchestrator;
 pub mod prompt_loader;
 pub mod scientific_calculator;
 pub mod security_middleware;
@@ -121,6 +111,7 @@ pub mod sentiment_analyzer;
 pub mod sustainable_materials;
 pub mod swarm_mesh;
 pub mod system_bridge;
+pub mod cohesive_ecosystem;
 pub mod system_prompts;
 pub mod technology_fusion_engine;
 pub mod tenant_router;
@@ -191,13 +182,15 @@ pub mod investigation; // Code inspection & web search engine
 
 // Autonomous Agent Modules (Week 2 - 2026-09-28)
 pub mod executor;
-pub mod web_search_bridge; // Web search with LRU cache (mock mode Week 2) // 7-step workflow orchestrator
+// CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
+// pub mod web_search_bridge; // → rust_shared_modules::web_search::*
 
 // Autonomous Agent Modules (Week 3 - 2026-09-28)
 pub mod database_service; // Supabase persistence
 pub mod search_processor; // SQLite cache and local Candle result ranking
 pub mod task_health_monitor;
-pub mod web_search_client; // Brave Search API integration // Background task management
+// CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
+// pub mod web_search_client; // → rust_shared_modules::web_search::*
 
 // Autonomous Agent Modules (Week 4 - 2026-09-28)
 pub mod batch_persistence; // Grouped database writes optimization
@@ -228,11 +221,21 @@ pub mod nuclear_water_intelligence; // NWI - Nuclear Water Intelligence
 // DeepSeek-V2 local inference through Candle.
 pub mod deepseek_loader;
 
+// Candle Mistral - Local inference without Ollama (Innovación Disruptiva 2026-11-02)
+pub mod candle_mistral;
+
+// ByeBut RAG Enhanced - RAG real con knowledge específico ByeBut (Innovación Disruptiva 2026-11-02)
+pub mod byebut_rag_enhanced;
+
+// CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
+// pub mod llm_adapter; // → rust_shared_modules::llm::*
+
 // ========== COHESION LAYER (2026-10-16) ==========
 // Interconnection modules that connect Swarm + Autonomous + Biological +
 // Blockchain + Neural Learning + Code Generator + Hybrid RAG + Prediction +
 // Extraordinary Orchestrator into a fully cohesive system.
 pub mod cohesion_bridge;
+pub mod sidecar_mesh; // Sidecar Mesh - Conexión entre todos los sidecars Rust (2026-11-03)
 pub mod multi_agent_capture; // Captures events from ALL agents (Swarm, Autonomous, Biological, Blockchain)
 #[deprecated(note = "Use unified_knowledge_engine instead")]
 pub mod universal_knowledge_graph; // In-memory knowledge graph fed by all agents // Bidirectional connections: Swarm↔Autonomous, Biological↔Autonomous, Blockchain↔Swarm, CodeGen↔KG, RAG↔KG, Orchestrator↔All, Learning↔All
@@ -241,3 +244,8 @@ pub mod universal_knowledge_graph; // In-memory knowledge graph fed by all agent
 // - curfew_engine + habit_tracker → wellness_engine
 // - local_ai + rule_engine → intelligence_engine
 // - layer2_token_engine → blockchain::layer1_token_engine
+// - co2_tracker → rust_shared_modules::co2::*
+// - crypto_envelope → rust_shared_modules::crypto::*
+// - intelligence_engine → rust_shared_modules::intelligence::*
+// - llm_adapter → rust_shared_modules::llm::*
+// - web_search_bridge, web_search_client → rust_shared_modules::web_search::*

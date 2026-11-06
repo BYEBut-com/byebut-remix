@@ -5,8 +5,6 @@
 
 use crate::error::Result;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
-use tokio::sync::RwLock;
 
 /// Emotional Intelligence Engine
 pub struct EmotionalIntelligenceEngine {

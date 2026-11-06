@@ -42,7 +42,7 @@
 use chrono::{DateTime, Utc};
 use image::{
     imageops::{resize, FilterType},
-    DynamicImage, GenericImageView, ImageFormat, ImageBuffer, Rgb,
+    DynamicImage, GenericImageView, ImageFormat,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
