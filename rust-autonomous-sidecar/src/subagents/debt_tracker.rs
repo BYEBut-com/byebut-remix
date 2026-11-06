@@ -6,21 +6,44 @@
 //! - Priorización por valor de negocio y deuda técnica
 //! - Generación automática de parches de remediación
 
+use super::predictions::{byebut_llm_client, canonical_dataset};
 use super::{Subagent, SubagentResult, Task};
 use crate::modules::diana_integration::DianaIntegration;
+use crate::modules::ollama_client::OllamaClient;
 use async_trait::async_trait;
 use std::sync::Arc;
 
 /// Subagente para tracking de deuda técnica impulsado por DIANA
 pub struct DebtTrackerAgent {
     diana: Arc<DianaIntegration>,
+    ollama: OllamaClient,
 }
 
 impl DebtTrackerAgent {
     pub fn new() -> Self {
         Self {
             diana: Arc::new(DianaIntegration::new()),
+            ollama: byebut_llm_client(),
         }
+    }
+
+    /// Genera un brief de remediación con byebut-mistral + RAG canónico
+    /// a partir de las prioridades top de DIANA (acotado a ~12 items).
+    async fn llm_remediation_brief(
+        &self,
+        report: &rust_shared_modules::diana::DianaReport,
+        target_path: &str,
+    ) -> Result<String, String> {
+        let dataset = canonical_dataset()?;
+        let top: Vec<_> = report.top_priorities.iter().take(12).collect();
+        let priorities_json = serde_json::to_string(&top).unwrap_or_default();
+        let query = format!(
+            "technical_debt — Generá un plan de remediación priorizado para {}. \
+             Top hallazgos DIANA (JSON): {}",
+            target_path,
+            priorities_json.chars().take(3000).collect::<String>()
+        );
+        self.ollama.generate_with_rag(&dataset, &query, 3, 512).await
     }
 }
 
@@ -44,12 +67,40 @@ impl Subagent for DebtTrackerAgent {
         // Usar DIANA para análisis sofisticado
         let diana_report = self.diana.analyze_directory(target_path);
 
-        let result = serde_json::json!({
+        let diana_value =
+            serde_json::to_value(&diana_report).unwrap_or(serde_json::Value::Null);
+        let mut result = serde_json::json!({
             "tracking_type": "technical_debt_with_diana",
-            "diana_report": diana_report,
+            "diana_report": diana_value,
             "target_path": target_path,
             "tracked_at": chrono::Utc::now().to_rfc3339()
         });
+
+        // Enrichment LLM opt-in: `llm_summary: true` agrega un brief de
+        // remediación generado por byebut-mistral + RAG canónico.
+        // OFF por default — la generación en CPU tarda ~2-3 min.
+        if task
+            .parameters
+            .get("llm_summary")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+        {
+            match self.llm_remediation_brief(&diana_report, target_path).await {
+                Ok(brief) => {
+                    result["llm_remediation_brief"] = serde_json::json!({
+                        "simulated": false,
+                        "model": "byebut-mistral:latest",
+                        "markdown": brief,
+                    });
+                }
+                Err(e) => {
+                    result["llm_remediation_brief"] = serde_json::json!({
+                        "simulated": false,
+                        "error": e,
+                    });
+                }
+            }
+        }
 
         SubagentResult::success(
             task.task_id.clone(),

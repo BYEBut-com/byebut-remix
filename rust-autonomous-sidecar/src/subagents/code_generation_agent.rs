@@ -1,7 +1,7 @@
 use super::{
     DocumentWriteTask, Subagent, SubagentResult, Task, WorkspaceWriterAgent, WriteMode, WriteStatus,
 };
-use crate::modules::ollama_client::{OllamaClient, MAX_GENERATION_TOKENS};
+use crate::modules::ollama_client::{OllamaClient, OllamaConfig, MAX_GENERATION_TOKENS};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -52,7 +52,10 @@ impl CodeGenerationAgent {
     pub fn new(project_root: impl AsRef<Path>) -> Result<Self, String> {
         Ok(Self {
             writer: WorkspaceWriterAgent::new_workspace(project_root)?,
-            ollama: OllamaClient::default(),
+            ollama: OllamaClient::new(OllamaConfig {
+                model: "byebut-mistral:latest".to_string(),
+                ..OllamaConfig::default()
+            }),
         })
     }
 

@@ -12,6 +12,7 @@ pub mod planning_agent;
 pub mod prediction_validation_agent;
 pub mod predictions;
 pub mod security_agent;
+pub mod test_execution_agent;
 pub mod testing;
 
 use async_trait::async_trait;
@@ -215,12 +216,14 @@ impl SubagentOrchestrator {
         // Registrar agentes disponibles (MVP - expandir a 41 gradualmente)
         agents.insert("AutoDiscoveryAgent".to_string(), Box::new(autodiscovery::AutoDiscoveryAgent));
         agents.insert("SecurityAgent".to_string(), Box::new(security_agent::SecurityAgent::new()));
-        agents.insert("TestExecutionAgent".to_string(), Box::new(testing::UnitTestAgent));
+        // TestExecutionAgent real: integración OMNI-TEST (rust_shared_modules::omni_test).
+        // Los structs de testing.rs quedan [SIMULATED] y NO registrados.
+        agents.insert("TestExecutionAgent".to_string(), Box::new(test_execution_agent::TestExecutionAgent::new()));
         // DocumentWriterAgent requiere fixes complejos, usar DocumentationAgent de investigation por ahora
         agents.insert("DocumentationAgent".to_string(), Box::new(investigation::DocumentationAgent));
         // Fase 1: Agentes críticos
-        agents.insert("InsightsAgent".to_string(), Box::new(predictions::InsightsAgent));
-        agents.insert("TechnologyAgent".to_string(), Box::new(predictions::TechnologyAgent));
+        agents.insert("InsightsAgent".to_string(), Box::new(predictions::InsightsAgent::new()));
+        agents.insert("TechnologyAgent".to_string(), Box::new(predictions::TechnologyAgent::new()));
         agents.insert("NexusAgent".to_string(), Box::new(nexus_agent::NexusAgent::new()));
         // DIANA - DebtTrackerAgent (CodeQualityAgent deshabilitado por dependencias faltantes)
         agents.insert("DebtTrackerAgent".to_string(), Box::new(debt_tracker::DebtTrackerAgent::new()));

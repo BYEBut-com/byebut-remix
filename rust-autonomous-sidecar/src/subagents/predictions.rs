@@ -9,17 +9,188 @@
 //! - TechnologyAgent: Recomendaciones de stack (pattern analysis)
 //! - MarketAgent: Tendencias de mercado, benchmarking (pattern analysis)
 //!
-//! NOTE (2026-11-06): PredictionsAgent, InsightsAgent, WorkflowAgent,
-//! CreativityAgent, TechnologyAgent and MarketAgent return [SIMULATED]
-//! placeholder data (see `"simulated": true` in their results). Only
-//! CodeAnalysisAgent performs real analysis. Do not train on or present
-//! simulated outputs as real results (Mock Transparency policy).
+//! NOTE (2026-11-06): Los 7 agentes del panel de predicciones son REALES,
+//! basados en Ollama `byebut-mistral` + RAG canónico (`generate_with_rag`
+//! sobre `.agents/training/canonical` + docs del repo):
+//! CodeAnalysisAgent (pattern analysis real), InsightsAgent, TechnologyAgent,
+//! PredictionsAgent, WorkflowAgent, CreativityAgent y MarketAgent.
+//! TestExecutionAgent (testing.rs) sigue [SIMULATED]; el agente registrado
+//! "TestExecutionAgent" en el orchestrator es test_execution_agent.rs
+//! (OMNI-TEST integration, real). No entrenar ni presentar outputs
+//! simulados como resultados reales (Mock Transparency policy).
 
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use regex::Regex;
+use rust_shared_modules::llm::canonical_rag::CanonicalDataset;
+use rust_shared_modules::llm::ollama::{OllamaClient, OllamaConfig};
 use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, RwLock};
+use std::time::Duration;
 use walkdir::WalkDir;
+
+/// Cliente Ollama apuntando al modelo domain-adapted de ByeBut.
+pub(crate) fn byebut_llm_client() -> OllamaClient {
+    let mut config = OllamaConfig::default();
+    config.model = "byebut-mistral:latest".to_string();
+    config.timeout = Duration::from_secs(300);
+    OllamaClient::new(config)
+}
+
+/// Dataset canónico + docs del repo, recargable en caliente.
+/// `RwLock<Option<Arc<_>>>` permite `reload_canonical_dataset()` (endpoint
+/// manual + tarea periódica en main.rs) sin reiniciar el proceso.
+static DATASET: RwLock<Option<Arc<CanonicalDataset>>> = RwLock::new(None);
+
+fn repo_root() -> PathBuf {
+    // CARGO_MANIFEST_DIR = rust-autonomous-sidecar/ → ".." = workspace root
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
+}
+
+/// Devuelve el dataset cacheado; lo carga la primera vez si está vacío.
+pub(crate) fn canonical_dataset() -> Result<Arc<CanonicalDataset>, String> {
+    if let Some(ds) = DATASET
+        .read()
+        .map_err(|e| format!("Dataset lock envenenado: {e}"))?
+        .as_ref()
+    {
+        return Ok(Arc::clone(ds));
+    }
+    reload_canonical_dataset()?;
+    DATASET
+        .read()
+        .map_err(|e| format!("Dataset lock envenenado: {e}"))?
+        .as_ref()
+        .cloned()
+        .ok_or_else(|| "Canonical dataset no inicializado".to_string())
+}
+
+/// Recarga el dataset canónico desde disco. Devuelve la cantidad de
+/// ejemplos indexados. Llamado por el endpoint de reload y por la tarea
+/// periódica de refresh (main.rs).
+pub fn reload_canonical_dataset() -> Result<usize, String> {
+    let ds = CanonicalDataset::load_repo(repo_root())?;
+    let len = ds.len();
+    *DATASET
+        .write()
+        .map_err(|e| format!("Dataset lock envenenado: {e}"))? = Some(Arc::new(ds));
+    Ok(len)
+}
+
+/// Cantidad de ejemplos actualmente indexados (0 si no cargado aún).
+pub fn canonical_dataset_len() -> usize {
+    DATASET
+        .read()
+        .ok()
+        .and_then(|g| g.as_ref().map(|ds| ds.len()))
+        .unwrap_or(0)
+}
+
+/// Fingerprint del corpus canónico: max mtime (secs) sobre
+/// `.agents/training/canonical/**/*.jsonl` + los docs indexados por
+/// `CanonicalDataset::load_docs`. Usado por la tarea periódica para
+/// detectar cambios sin recargar en cada tick.
+pub fn canonical_source_fingerprint() -> u64 {
+    let root = repo_root();
+    let mut latest = 0u64;
+    let mut files = Vec::new();
+    let canonical = root.join(".agents/training/canonical");
+    if canonical.is_dir() {
+        let _ = collect_jsonl_paths(&canonical, &mut files);
+    }
+    for rel in [
+        "AGENTS.md",
+        "deploy/CANONICAL.md",
+        "docs/RUST_MODULE_OWNERSHIP.md",
+        "docs/SUBAGENT_REGISTRY.md",
+        "docs/TRAINING_LOOP.md",
+    ] {
+        files.push(root.join(rel));
+    }
+    for f in files {
+        if let Ok(meta) = fs::metadata(&f) {
+            if let Ok(mtime) = meta.modified() {
+                if let Ok(dur) = mtime.duration_since(std::time::UNIX_EPOCH) {
+                    latest = latest.max(dur.as_secs());
+                }
+            }
+        }
+    }
+    latest
+}
+
+fn collect_jsonl_paths(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
+    for entry in fs::read_dir(dir).map_err(|e| format!("Error leyendo {}: {}", dir.display(), e))? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        if path.is_dir() {
+            collect_jsonl_paths(&path, out)?;
+        } else if path.extension().is_some_and(|e| e == "jsonl") {
+            out.push(path);
+        }
+    }
+    Ok(())
+}
+
+/// Construye la query de retrieval desde la task (task_type + parameters + context).
+fn rag_query(task: &Task, focus: &str) -> String {
+    let mut q = format!("{} — {}", task.task_type, focus);
+    for (k, v) in &task.parameters {
+        q.push_str(&format!(" {}={}", k, v));
+    }
+    if let Some(ctx) = &task.context {
+        for (k, v) in ctx {
+            q.push_str(&format!(" ctx.{}={}", k, v));
+        }
+    }
+    // Acotar para no inflar el prompt de retrieval
+    q.chars().take(1500).collect()
+}
+
+/// Path común de los agentes RAG: recupera `k` ejemplos del dataset
+/// canónico y genera respuesta con `byebut-mistral`. Devuelve
+/// `SubagentResult::failure` (nunca placeholder) si el dataset o el LLM fallan.
+async fn execute_rag_agent(
+    ollama: &OllamaClient,
+    task: &Task,
+    agent_name: &str,
+    focus: &str,
+    output_key: &str,
+    start: std::time::Instant,
+) -> SubagentResult {
+    let dataset = match canonical_dataset() {
+        Ok(d) => d,
+        Err(e) => {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                agent_name.to_string(),
+                format!("Canonical dataset no disponible: {e}"),
+                start.elapsed().as_millis() as u64,
+            )
+        }
+    };
+    let query = rag_query(task, focus);
+
+    match ollama.generate_with_rag(&dataset, &query, 3, 512).await {
+        Ok(text) => SubagentResult::success(
+            task.task_id.clone(),
+            agent_name.to_string(),
+            serde_json::json!({
+                "simulated": false,
+                "model": "byebut-mistral:latest",
+                "rag_examples": 3,
+                output_key: text,
+            }),
+            start.elapsed().as_millis() as u64,
+        ),
+        Err(e) => SubagentResult::failure(
+            task.task_id.clone(),
+            agent_name.to_string(),
+            format!("Generación LLM falló: {e}"),
+            start.elapsed().as_millis() as u64,
+        ),
+    }
+}
 
 /// Subagente para análisis de código (AST parsing real para Rust)
 pub struct CodeAnalysisAgent;
@@ -246,31 +417,41 @@ async fn analyze_codebase_real(target_path: &str) -> CodeAnalysisResult {
     }
 }
 
-/// Subagente para predicciones
-pub struct PredictionsAgent;
+/// Subagente para predicciones — REAL: Ollama + RAG canónico.
+/// Antes [SIMULATED]; ahora fundamenta predicciones en el corpus canónico
+/// y declara fuentes/metodología (política NO ESPECULACIÓN vía system prompt).
+pub struct PredictionsAgent {
+    ollama: OllamaClient,
+}
+
+impl PredictionsAgent {
+    pub fn new() -> Self {
+        Self {
+            ollama: byebut_llm_client(),
+        }
+    }
+}
+
+impl Default for PredictionsAgent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 #[async_trait]
 impl Subagent for PredictionsAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        // [SIMULATED] Static placeholder - no real prediction performed.
-        let result = serde_json::json!({
-            "simulated": true,
-            "predictions": {
-                "bug_probability": 0.23,
-                "regression_risk": 0.15,
-                "performance_impact": "low"
-            },
-            "confidence": 0.87
-        });
-
-        SubagentResult::success(
-            task.task_id.clone(),
-            self.name(),
-            result,
-            start.elapsed().as_millis() as u64,
+        execute_rag_agent(
+            &self.ollama,
+            task,
+            "PredictionsAgent",
+            "Generá predicciones de bugs, regresiones e impacto de performance para este contexto del repo ByeBut, declarando fuentes de datos, metodología y margen de error.",
+            "predictions_markdown",
+            start,
         )
+        .await
     }
 
     fn name(&self) -> String {
@@ -290,35 +471,45 @@ impl Subagent for PredictionsAgent {
     }
 
     fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(PredictionsAgent)
+        Box::new(PredictionsAgent::new())
     }
 }
 
-/// Subagente para insights
-pub struct InsightsAgent;
+/// Subagente para insights — REAL: Ollama byebut-mistral + RAG canónico.
+/// Antes [SIMULATED]; ahora genera análisis fundamentado en el corpus
+/// canónico (dataset + docs del repo) vía `generate_with_rag`.
+pub struct InsightsAgent {
+    ollama: OllamaClient,
+}
+
+impl InsightsAgent {
+    pub fn new() -> Self {
+        Self {
+            ollama: byebut_llm_client(),
+        }
+    }
+}
+
+impl Default for InsightsAgent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 #[async_trait]
 impl Subagent for InsightsAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        // [SIMULATED] Static placeholder - no real analysis performed.
-        let result = serde_json::json!({
-            "simulated": true,
-            "insights": [
-                "Architecture follows clean principles",
-                "Pattern: Repository pattern detected in data layer",
-                "Recommendation: Consider event sourcing for audit trail"
-            ],
-            "patterns_detected": ["Repository", "Factory", "Observer"]
-        });
-
-        SubagentResult::success(
-            task.task_id.clone(),
-            self.name(),
-            result,
-            start.elapsed().as_millis() as u64,
+        execute_rag_agent(
+            &self.ollama,
+            task,
+            "InsightsAgent",
+            "Generá insights de arquitectura, patrones de diseño y recomendaciones concretas para este contexto del repo ByeBut.",
+            "insights_markdown",
+            start,
         )
+        .await
     }
 
     fn name(&self) -> String {
@@ -338,35 +529,43 @@ impl Subagent for InsightsAgent {
     }
 
     fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(InsightsAgent)
+        Box::new(InsightsAgent::new())
     }
 }
 
-/// Subagente para optimización de workflows
-pub struct WorkflowAgent;
+/// Subagente para optimización de workflows — REAL: Ollama + RAG canónico.
+pub struct WorkflowAgent {
+    ollama: OllamaClient,
+}
+
+impl WorkflowAgent {
+    pub fn new() -> Self {
+        Self {
+            ollama: byebut_llm_client(),
+        }
+    }
+}
+
+impl Default for WorkflowAgent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 #[async_trait]
 impl Subagent for WorkflowAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        // [SIMULATED] Static placeholder - no real workflow analysis performed.
-        let result = serde_json::json!({
-            "simulated": true,
-            "workflow_optimizations": [
-                "Parallelize independent API calls",
-                "Implement caching for static data",
-                "Batch database operations"
-            ],
-            "estimated_speedup": "2.3x"
-        });
-
-        SubagentResult::success(
-            task.task_id.clone(),
-            self.name(),
-            result,
-            start.elapsed().as_millis() as u64,
+        execute_rag_agent(
+            &self.ollama,
+            task,
+            "WorkflowAgent",
+            "Analizá workflows del repo ByeBut, detectá cuellos de botella y proponé optimizaciones concretas y medibles.",
+            "workflow_optimizations_markdown",
+            start,
         )
+        .await
     }
 
     fn name(&self) -> String {
@@ -386,35 +585,43 @@ impl Subagent for WorkflowAgent {
     }
 
     fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(WorkflowAgent)
+        Box::new(WorkflowAgent::new())
     }
 }
 
-/// Subagente para sugerencias creativas
-pub struct CreativityAgent;
+/// Subagente para sugerencias creativas — REAL: Ollama + RAG canónico.
+pub struct CreativityAgent {
+    ollama: OllamaClient,
+}
+
+impl CreativityAgent {
+    pub fn new() -> Self {
+        Self {
+            ollama: byebut_llm_client(),
+        }
+    }
+}
+
+impl Default for CreativityAgent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 #[async_trait]
 impl Subagent for CreativityAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        // [SIMULATED] Static placeholder - no real suggestions generated.
-        let result = serde_json::json!({
-            "simulated": true,
-            "creative_suggestions": [
-                "Consider using functional composition for data pipelines",
-                "Explore algebraic data types for state modeling",
-                "Implement trait-based plugin system for extensibility"
-            ],
-            "inspiration_source": "Functional programming patterns"
-        });
-
-        SubagentResult::success(
-            task.task_id.clone(),
-            self.name(),
-            result,
-            start.elapsed().as_millis() as u64,
+        execute_rag_agent(
+            &self.ollama,
+            task,
+            "CreativityAgent",
+            "Generá sugerencias creativas de refactor y patrones alternativos para este contexto del repo ByeBut, fundamentadas en el corpus canónico.",
+            "creative_suggestions_markdown",
+            start,
         )
+        .await
     }
 
     fn name(&self) -> String {
@@ -434,35 +641,43 @@ impl Subagent for CreativityAgent {
     }
 
     fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(CreativityAgent)
+        Box::new(CreativityAgent::new())
     }
 }
 
-/// Subagente para recomendaciones de tecnología
-pub struct TechnologyAgent;
+/// Subagente para recomendaciones de tecnología — REAL: Ollama + RAG canónico.
+pub struct TechnologyAgent {
+    ollama: OllamaClient,
+}
+
+impl TechnologyAgent {
+    pub fn new() -> Self {
+        Self {
+            ollama: byebut_llm_client(),
+        }
+    }
+}
+
+impl Default for TechnologyAgent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 #[async_trait]
 impl Subagent for TechnologyAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        // [SIMULATED] Static placeholder - no real stack analysis performed.
-        let result = serde_json::json!({
-            "simulated": true,
-            "tech_recommendations": {
-                "database": "Consider PostgreSQL for complex queries",
-                "cache": "Redis recommended for session storage",
-                "queue": "RabbitMQ or Kafka for async processing"
-            },
-            "compatibility_score": 0.92
-        });
-
-        SubagentResult::success(
-            task.task_id.clone(),
-            self.name(),
-            result,
-            start.elapsed().as_millis() as u64,
+        execute_rag_agent(
+            &self.ollama,
+            task,
+            "TechnologyAgent",
+            "Recomendá stack tecnológico, dependencias y compatibilidad para este contexto del repo ByeBut (Rust workspace, Express server, Next.js landing).",
+            "recommendations_markdown",
+            start,
         )
+        .await
     }
 
     fn name(&self) -> String {
@@ -482,38 +697,45 @@ impl Subagent for TechnologyAgent {
     }
 
     fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(TechnologyAgent)
+        Box::new(TechnologyAgent::new())
     }
 }
 
-/// Subagente para tendencias de mercado
-pub struct MarketAgent;
+/// Subagente para tendencias de mercado — REAL: Ollama + RAG canónico.
+/// Antes [SIMULATED]; ahora fundamenta análisis de mercado en el corpus
+/// canónico (datasets research/ + emerging markets).
+pub struct MarketAgent {
+    ollama: OllamaClient,
+}
+
+impl MarketAgent {
+    pub fn new() -> Self {
+        Self {
+            ollama: byebut_llm_client(),
+        }
+    }
+}
+
+impl Default for MarketAgent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 #[async_trait]
 impl Subagent for MarketAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        // [SIMULATED] Static placeholder - no real market data fetched.
-        let result = serde_json::json!({
-            "simulated": true,
-            "market_trends": {
-                "rust_adoption": "Growing 23% YoY",
-                "serverless": "Mainstream adoption",
-                "ai_integrations": "High demand"
-            },
-            "benchmarking": {
-                "performance": "Top 25% in category",
-                "security": "Meets industry standards"
-            }
-        });
-
-        SubagentResult::success(
-            task.task_id.clone(),
-            self.name(),
-            result,
-            start.elapsed().as_millis() as u64,
+        execute_rag_agent(
+            &self.ollama,
+            task,
+            "MarketAgent",
+            "Analizá tendencias de mercado, benchmarking y oportunidades para este contexto del repo ByeBut, citando solo datos del corpus canónico.",
+            "market_analysis_markdown",
+            start,
         )
+        .await
     }
 
     fn name(&self) -> String {
@@ -533,6 +755,6 @@ impl Subagent for MarketAgent {
     }
 
     fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(MarketAgent)
+        Box::new(MarketAgent::new())
     }
 }

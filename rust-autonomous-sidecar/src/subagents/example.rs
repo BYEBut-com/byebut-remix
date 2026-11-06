@@ -72,7 +72,7 @@ pub async fn example_usage() {
         .register_subagent(Box::new(PredictionsAgent))
         .await;
     orchestrator
-        .register_subagent(Box::new(InsightsAgent))
+        .register_subagent(Box::new(InsightsAgent::new()))
         .await;
     orchestrator
         .register_subagent(Box::new(WorkflowAgent))
@@ -81,7 +81,7 @@ pub async fn example_usage() {
         .register_subagent(Box::new(CreativityAgent))
         .await;
     orchestrator
-        .register_subagent(Box::new(TechnologyAgent))
+        .register_subagent(Box::new(TechnologyAgent::new()))
         .await;
     orchestrator.register_subagent(Box::new(MarketAgent)).await;
 

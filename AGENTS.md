@@ -13,7 +13,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 > - **`rust-sidecar/` es LEGACY**: excluido del workspace de Cargo (`exclude` en `Cargo.toml`), no compila en CI, 1,800+ `unwrap()` pendientes. Código nuevo va en crates del workspace (`rust-sidecar-core`, `rust-shared-modules`, sidecars dedicados).
 > - **Motores de fusión**: los 4 core (DPG, RDF, EPS, CAG) viven en `rust-shared-modules/src/fusion/`; `rust-sidecar/src/modules/fusion/` solo tiene stubs de tiers y re-exports.
 > - **`hybrid_rag*` fue ELIMINADO** del código (2026-11); cualquier referencia a él en este archivo es histórica.
-> - **Subagents reales**: `rust-autonomous-sidecar` registra **11 agentes** (no 42). 6 devuelven datos `[SIMULATED]` — ver `src/subagents/{predictions,testing}.rs`.
+> - **Subagents reales**: `rust-autonomous-sidecar` registra **11 agentes** (no 42). `InsightsAgent` y `TechnologyAgent` son REALES (Ollama `byebut-mistral` + RAG canónico, 2026-11-06); solo `TestExecutionAgent` sigue `[SIMULATED]` entre los registrados — ver `docs/SUBAGENT_REGISTRY.md` y `src/subagents/{predictions,testing}.rs`.
 > - **Training data canónico**: `.agents/training/canonical/` (ver su `MANIFEST.md`).
 > - Si una sección contradice al disco, gana el disco — corregí este archivo al detectarlo.
 
