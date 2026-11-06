@@ -366,6 +366,29 @@ impl OllamaClient {
         Ok(generate_response.response)
     }
 
+    /// Generar con RAG sobre el dataset canónico de entrenamiento.
+    /// Recupera los `k` ejemplos más relevantes y los inyecta como few-shot
+    /// en el prompt, usando BYEBUT_SYSTEM_PROMPT como system prompt.
+    ///
+    /// `dataset` debe venir de `CanonicalDataset::load(".agents/training/canonical")`.
+    pub async fn generate_with_rag(
+        &self,
+        dataset: &crate::llm::canonical_rag::CanonicalDataset,
+        query: &str,
+        k: usize,
+        max_tokens: usize,
+    ) -> Result<String, String> {
+        let examples = dataset.retrieve(query, k);
+        let few_shot = dataset.format_few_shot(&examples);
+        let prompt = format!("{}Pregunta: {}", few_shot, query);
+        self.generate_with_system(
+            crate::llm::canonical_rag::BYEBUT_SYSTEM_PROMPT,
+            &prompt,
+            max_tokens,
+        )
+        .await
+    }
+
     /// Generar con context window optimizado (para presentaciones largas)
     pub async fn generate_with_context(
         &self,
