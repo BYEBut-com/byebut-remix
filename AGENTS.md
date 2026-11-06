@@ -8,6 +8,14 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 **Precedencia de fuentes**: Disco > este archivo > memoria del modelo > chat anterior.
 **Conflicto turno actual**: Si el humano de ESTE turno contradice este archivo, el humano gana — anotalo.
 
+> **AVISO DE VERIFICACIÓN (2026-11-06)**: Este archivo tiene 1,700+ líneas acumuladas y **contiene secciones desactualizadas**. Auditoría completa en `reports/FLOW_INCONSISTENCY_AUDIT_2026-11-06.md`. Reglas prácticas:
+> - **`rust-sidecar/` es LEGACY**: excluido del workspace de Cargo (`exclude` en `Cargo.toml`), no compila en CI, 1,800+ `unwrap()` pendientes. Código nuevo va en crates del workspace (`rust-sidecar-core`, `rust-shared-modules`, sidecars dedicados).
+> - **Motores de fusión**: los 4 core (DPG, RDF, EPS, CAG) viven en `rust-shared-modules/src/fusion/`; `rust-sidecar/src/modules/fusion/` solo tiene stubs de tiers y re-exports.
+> - **`hybrid_rag*` fue ELIMINADO** del código (2026-11); cualquier referencia a él en este archivo es histórica.
+> - **Subagents reales**: `rust-autonomous-sidecar` registra **11 agentes** (no 42). 6 devuelven datos `[SIMULATED]` — ver `src/subagents/{predictions,testing}.rs`.
+> - **Training data canónico**: `.agents/training/canonical/` (ver su `MANIFEST.md`).
+> - Si una sección contradice al disco, gana el disco — corregí este archivo al detectarlo.
+
 ---
 
 ## 0. ESTADO RÁPIDO (snapshot 2026-10-28)
@@ -57,10 +65,11 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 
 #### **3. Fusion Engines** (Ultimate Fusion Engine - 10 fusiones revolucionarias)
 
-- **DPGEngine**: `rust-sidecar/src/modules/fusion/dpg_engine.rs` — Differentiable Procedural Generation
-- **RDFEngine**: `rust-sidecar/src/modules/fusion/rdf_engine.rs` — Resource Description Framework
-- **EPSEngine**: `rust-sidecar/src/modules/fusion/eps_engine.rs` — Entity-Process-Simulation
-- **CAGEngine**: `rust-sidecar/src/modules/fusion/cag_engine.rs` — Context-Aware Generation
+- **DPGEngine**: `rust-shared-modules/src/fusion/dpg_engine.rs` (re-exportado por `rust-sidecar/src/modules/fusion/`) — Differentiable Procedural Generation
+- **RDFEngine**: `rust-shared-modules/src/fusion/rdf_engine.rs` — Reaction-Diffusion Neural Fields
+- **EPSEngine**: `rust-shared-modules/src/fusion/eps_engine.rs` — Evolutionary Procedural Systems
+- **CAGEngine**: `rust-shared-modules/src/fusion/cag_engine.rs` — Carbon-Aware Generation
+- **Tiers 1-3** (QSP, DQG, BNF, BVG, EPQ, EVM, ARG, IAF, UFE): stubs en `rust-sidecar/src/modules/fusion/*/mod.rs` — estructura creada 2026-11-02, implementación pendiente
 
 #### **4. Presentation Agent Engines**
 
@@ -151,7 +160,7 @@ Arquitecto Consciente, Ejército de Clones, Tester Omnisciente, Debugger Predict
 #### **2. Unified Knowledge Engine** (Fusión de 5 sistemas)
 
 - **Archivo**: `rust-sidecar/src/modules/unified_knowledge_engine.rs`
-- **Reemplaza**: universal_knowledge_graph, hybrid_rag, knowledge_synthesizer, knowledge_ingester, local_knowledge
+- **Reemplaza**: universal_knowledge_graph, hybrid_rag (eliminado 2026-11), knowledge_synthesizer, knowledge_ingester, local_knowledge
 
 #### **3. Cohesion Layer** (2026-10-16)
 
@@ -265,11 +274,9 @@ Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executo
   - Local Knowledge
 - **Función**: Sistema unificado de conocimiento para retrieval y generation
 
-#### **9. Hybrid RAG**
+#### **9. Hybrid RAG** — ⚠️ ELIMINADO 2026-11
 
-- **Archivo**: `rust-sidecar/src/modules/hybrid_rag.rs`
-- **Función**: Local + cloud knowledge fusion
-- **Components**: `hybrid_rag.rs`, `hybrid_rag_metrics.rs`, `hybrid_rag_prompts.rs`
+- **Estado**: `hybrid_rag.rs`, `hybrid_rag_metrics.rs`, `hybrid_rag_prompts.rs` fueron borrados del working tree. La funcionalidad quedó absorbida por `unified_knowledge_engine.rs` (ver §8). Referencias históricas a este sistema en secciones posteriores del documento son stale.
 
 #### **10. Neural Learning Types**
 
@@ -329,9 +336,9 @@ Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executo
 
 #### **19. Fusion Engine Learning**
 
-- **DPG Engine**: `rust-sidecar/src/modules/fusion/dpg_engine.rs` (8 matches learning)
-- **EPS Engine**: `rust-sidecar/src/modules/fusion/eps_engine.rs` (2 matches learning)
-- **CAG Engine**: `rust-sidecar/src/modules/fusion/cag_engine.rs` (2 matches learning)
+- **DPG Engine**: `rust-shared-modules/src/fusion/dpg_engine.rs` (8 matches learning)
+- **EPS Engine**: `rust-shared-modules/src/fusion/eps_engine.rs` (2 matches learning)
+- **CAG Engine**: `rust-shared-modules/src/fusion/cag_engine.rs` (2 matches learning)
 
 ### API DE ENTRENAMIENTO
 
@@ -373,7 +380,7 @@ Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executo
 | **Media Generation**             | LIVE — 7 endpoints `/api/v1/media/*`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `rust-sidecar/src/modules/media_generation/` + `src/api/neural_media.rs` — RE-ENABLED 2026-10-14                                                                                                                                                                                                          |
 | **Nuclear IAEA**                 | ✅ LIVE — 7 módulos (100% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `rust-sidecar/src/modules/iaea_*.rs` — Data client, scraper, climate tracker, material science — verificado sin TODOs críticos                                                                                                                                                                            |
 | **Biological Biomimetic**        | LIVE — 10 submódulos (85% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `rust-sidecar/src/modules/biological/` — Biomimetic simulator, ARIMA, auto-recovery                                                                                                                                                                                                                       |
-| **Hybrid RAG**                   | LIVE — 4 módulos (80% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `rust-sidecar/src/modules/hybrid_rag*.rs` — Local + cloud knowledge fusion                                                                                                                                                                                                                                |
+| **Hybrid RAG**                   | REMOVED 2026-11 — módulos borrados; funcionalidad en Unified Knowledge Engine                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | antes `rust-sidecar/src/modules/hybrid_rag*.rs`                                                                                                                                                                                                                                |
 | **Post-Quantum Lattice**         | ✅ LIVE — 2 módulos (100% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `rust-sidecar/src/modules/post_quantum_lattice.rs` + `multiverse_router.rs` — Quantum-resistant crypto — verificado sin TODOs críticos                                                                                                                                                                    |
 | **Extraordinary Orchestrator**   | ✅ LIVE (100% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `rust-sidecar/src/modules/extraordinary_orchestrator.rs` — Autonomous execution sin humano — verificado sin TODOs críticos, 7-step workflow completo                                                                                                                                                      |
 | **Prediction Learning (Domain)** | LIVE — Learning por dominio (95% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `rust-sidecar/src/modules/prediction_learning.rs` — HashMap<DomainType, PredictionAccuracyMetrics>, migración 20261015000003                                                                                                                                                                              |
@@ -625,11 +632,11 @@ server/               Express backend, puerto 3002
   services/           rustBridge.ts, y otros servicios
   index.ts            Entrypoint — monta todos los routers
 
-rust-sidecar/         Rust sidecar original (INACTIVO — timeout), puerto 8080
+rust-sidecar/         Rust sidecar monolito LEGACY (excluido del workspace Cargo), puerto 8080
   src/main.rs         Entrypoint
-  src/modules/        5 Superpoderes + módulos adicionales
+  src/modules/        ~162 módulos — código nuevo NO va aquí (ver Cargo.toml exclude)
   src/api/            REST API endpoints
-  src/autonomous/     42 subagentes registrados
+  src/autonomous/     subagentes legacy (el orchestrator activo está en rust-autonomous-sidecar)
 
 rust-sidecar-core/    Rust sidecar core (LIVE — shadow candidate), puerto 8080
   5 Superpoderes     intelligence_engine, crypto_envelope, co2_tracker, security_sentry, energy_discovery_v2
@@ -640,9 +647,11 @@ rust-media-sidecar/   Rust media sidecar (OFFLINE), puerto 8083
   Neural Media Studio Generación de imágenes y videos
   Startup rápido      <1 segundo, sin subagentes
 
-rust-autonomous-sidecar/ Rust autonomous sidecar (runtime no verificado), puerto 8084
-  41 nombres          Agent registry; ejecución autónoma no integrada
-  Orchestration       SubagentOrchestrator, TaskRouter, ExecutorEngine
+rust-autonomous-sidecar/ Rust autonomous sidecar (LIVE en :8084, verificado 2026-11-06), puerto 8084
+  11 agentes          AgentRegistry real (AutoDiscovery, Security, TestExecution[SIMULATED],
+                      Documentation, Insights[SIMULATED], Technology[SIMULATED], Nexus,
+                      DebtTracker/DIANA, AutoRepair/SPARK, Planning, PredictionValidation)
+  Orchestration       SubagentOrchestrator con predictor + PredictionBridge + Redis cache opcional
 
 rust-prediction-sidecar/ Rust prediction sidecar (OFFLINE), puerto 8087
   Prediction Engine   Learning por dominio
