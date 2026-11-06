@@ -78,17 +78,21 @@ pub struct PlanningAgent {
 impl PlanningAgent {
     pub fn new() -> Self {
         Self {
+            // Registry REAL del SubagentOrchestrator (rust-autonomous-sidecar).
+            // Antes listaba agentes aspiracionales no registrados (CodeGenerationAgent,
+            // PredictionsAgent, etc.) y los planes asignaban trabajo a agentes inexistentes.
             agent_registry: vec![
-                "DebtTrackerAgent".to_string(),
+                "AutoDiscoveryAgent".to_string(),
                 "AutoRepairAgent".to_string(),
-                "TestExecutionAgent".to_string(),
-                "DependencyFixAgent".to_string(),
+                "DebtTrackerAgent".to_string(),
+                "DocumentationAgent".to_string(),
+                "InsightsAgent".to_string(),
+                "NexusAgent".to_string(),
+                "PlanningAgent".to_string(),
+                "PredictionValidationAgent".to_string(),
                 "SecurityAgent".to_string(),
-                "PredictionsAgent".to_string(),
-                "CodeGenerationAgent".to_string(),
-                "CodeAnalysisAgent".to_string(),
-                "DocumentWriterAgent".to_string(),
-                "DataVizAgent".to_string(),
+                "TechnologyAgent".to_string(),
+                "TestExecutionAgent".to_string(),
             ],
             prediction_sidecar_url: std::env::var("RUST_PREDICTION_SIDECAR_URL")
                 .unwrap_or_else(|_| "http://localhost:8087".to_string()),
@@ -98,6 +102,30 @@ impl PlanningAgent {
     /// Obtener lista de agentes registrados
     pub fn agent_registry(&self) -> &[String] {
         &self.agent_registry
+    }
+
+    /// Mapear nombres aspiracionales de decompose_goal a agentes REALMENTE
+    /// registrados en el SubagentOrchestrator. Sin esto los planes asignan
+    /// pasos a agentes que no existen y fallan al ejecutarse.
+    fn resolve_registered_agent(&self, name: &str) -> String {
+        const MAP: &[(&str, &str)] = &[
+            ("CodeAnalysisAgent", "DebtTrackerAgent"),
+            ("CodeGenerationAgent", "AutoRepairAgent"),
+            ("DocumentWriterAgent", "DocumentationAgent"),
+            ("DataVizAgent", "DocumentationAgent"),
+            ("PredictionsAgent", "PlanningAgent"),
+            ("DependencyFixAgent", "AutoRepairAgent"),
+            ("WorkflowAgent", "AutoDiscoveryAgent"),
+            ("CreativityAgent", "AutoDiscoveryAgent"),
+            ("MarketAgent", "TechnologyAgent"),
+        ];
+        if self.agent_registry.iter().any(|a| a == name) {
+            return name.to_string();
+        }
+        MAP.iter()
+            .find(|(from, _)| *from == name)
+            .map(|(_, to)| (*to).to_string())
+            .unwrap_or_else(|| "AutoDiscoveryAgent".to_string())
     }
 
     /// Consultar al predictor para obtener risk/cost/confidence assessment
@@ -510,7 +538,11 @@ impl PlanningAgent {
     /// Generar plan completo
     pub async fn generate_plan(&self, request: &PlanningRequest) -> GeneratedPlan {
         let domain = request.domain.clone().unwrap_or_else(|| self.analyze_domain(&request.goal));
-        let steps = self.decompose_goal(&request.goal, &domain);
+        let mut steps = self.decompose_goal(&request.goal, &domain);
+        // Alinear assigned_agent con el registry real del orchestrator
+        for step in steps.iter_mut() {
+            step.assigned_agent = self.resolve_registered_agent(&step.assigned_agent);
+        }
         let parallelization = self.identify_parallelization(&steps);
         let total_duration: f64 = steps.iter().map(|s| s.estimated_duration_hours).sum();
         let total_cost: f64 = steps.iter().map(|s| s.estimated_cost_usd).sum();

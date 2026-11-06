@@ -73,6 +73,58 @@ impl Subagent for AutoDiscoveryAgent {
     }
 }
 
+/// Directorios excluidos del scan — espejo de las exclusiones esenciales de
+/// .gitignore (deps, builds, caches, dirs ocultos). Sin esto el walker entra a
+/// node_modules/target y el scan se vuelve inutilizable en repos grandes.
+const EXCLUDED_DIR_NAMES: &[&str] = &[
+    "node_modules",
+    "target",
+    "dist",
+    "build",
+    "out",
+    "coverage",
+    "htmlcov",
+    "playwright-report",
+    "test-results",
+    "_attic",
+    "backups",
+    "vendor",
+    "vcpkg",
+];
+
+/// Walker filtrado: no desciende a directorios de deps/build/cache/ocultos.
+fn source_walker(
+    root: &str,
+    max_depth: usize,
+) -> impl Iterator<Item = Result<walkdir::DirEntry, walkdir::Error>> {
+    WalkDir::new(root)
+        .max_depth(max_depth)
+        .into_iter()
+        .filter_entry(|e| {
+            if e.depth() == 0 || !e.file_type().is_dir() {
+                return true;
+            }
+            let name = e.file_name().to_string_lossy();
+            if name.starts_with('.') {
+                return false;
+            }
+            !EXCLUDED_DIR_NAMES.contains(&name.as_ref())
+        })
+}
+
+/// Archivos que no deben gatillar hallazgos de secrets (fixtures, tests, mocks).
+fn is_test_or_fixture_path(path: &str) -> bool {
+    let p = path.replace('\\', "/").to_lowercase();
+    p.contains(".test.")
+        || p.contains(".spec.")
+        || p.contains("__tests__")
+        || p.contains("/test/")
+        || p.contains("/tests/")
+        || p.contains("fixture")
+        || p.contains("/mock")
+        || p.ends_with(".min.js")
+}
+
 /// Resultado del auto-discovery
 struct DiscoveryResult {
     needs: Vec<DiscoveredNeed>,
@@ -175,9 +227,7 @@ fn detect_test_coverage_gaps(target_path: &str) -> Vec<DiscoveredNeed> {
     let mut source_files = Vec::new();
     let mut test_files = Vec::new();
 
-    for entry in WalkDir::new(target_path)
-        .max_depth(3)
-        .into_iter()
+    for entry in source_walker(target_path, 3)
         .filter_map(|e| e.ok())
     {
         let path = entry.path();
@@ -261,48 +311,57 @@ fn audit_configuration(target_path: &str) -> Vec<DiscoveredNeed> {
 fn detect_security_vulnerabilities(target_path: &str) -> Vec<DiscoveredNeed> {
     let mut needs = Vec::new();
 
-    // Check for hardcoded secrets
+    // Check for hardcoded secrets — solo valores con pinta de secreto real:
+    // >=12 chars entre comillas y no placeholders obvios. Se excluyen tests,
+    // fixtures y mocks para evitar falsos positivos en fixtures de testing.
     let secret_patterns = vec![
         (
-            r#"API_KEY\s*=\s*['"][^'"]+['"]"#,
-            "Hardcoded API key detected",
-        ),
-        (
-            r#"SECRET\s*=\s*['"][^'"]+['"]"#,
+            r#"(?:API_KEY|SECRET|PASSWORD|TOKEN|PRIVATE_KEY)\s*[:=]\s*['"][^'"\s]{12,}['"]"#,
             "Hardcoded secret detected",
         ),
-        (
-            r#"PASSWORD\s*=\s*['"][^'"]+['"]"#,
-            "Hardcoded password detected",
-        ),
+    ];
+    let placeholder_values = [
+        "placeholder", "example", "changeme", "your_", "xxxx", "dummy", "fake",
+        "test", "sample", "insert", "replace", "todo",
     ];
 
-    for entry in WalkDir::new(target_path)
-        .max_depth(3)
-        .into_iter()
+    for entry in source_walker(target_path, 4)
         .filter_map(|e| e.ok())
     {
         let path = entry.path();
+        let path_str = path.to_string_lossy().to_string();
+        if is_test_or_fixture_path(&path_str) {
+            continue;
+        }
         if let Some(ext) = path.extension() {
             if ext == "ts" || ext == "tsx" || ext == "js" || ext == "jsx" {
                 if let Ok(content) = fs::read_to_string(path) {
                     for (pattern, reason) in &secret_patterns {
                         if let Ok(regex) = Regex::new(pattern) {
-                            if regex.is_match(&content) {
-                                needs.push(DiscoveredNeed {
-                                    id: format!(
-                                        "security_{}",
-                                        pattern.split_whitespace().next().unwrap_or("unknown")
-                                    ),
-                                    need_type: "security".to_string(),
-                                    severity: "critical".to_string(),
-                                    description: reason.to_string(),
-                                    impact: 0.95,
-                                    auto_fixable: false,
-                                    suggested_action: "Move secrets to environment variables"
-                                        .to_string(),
-                                    location: Some(path.to_string_lossy().to_string()),
-                                });
+                            for m in regex.find_iter(&content) {
+                                let matched = m.as_str().to_lowercase();
+                                let is_placeholder = placeholder_values
+                                    .iter()
+                                    .any(|p| matched.contains(p));
+                                if !is_placeholder {
+                                    needs.push(DiscoveredNeed {
+                                        id: format!(
+                                            "security_{}",
+                                            path.file_name()
+                                                .unwrap_or_default()
+                                                .to_string_lossy()
+                                        ),
+                                        need_type: "security".to_string(),
+                                        severity: "critical".to_string(),
+                                        description: reason.to_string(),
+                                        impact: 0.95,
+                                        auto_fixable: false,
+                                        suggested_action:
+                                            "Move secrets to environment variables".to_string(),
+                                        location: Some(path_str.clone()),
+                                    });
+                                    break;
+                                }
                             }
                         }
                     }
@@ -327,9 +386,7 @@ fn detect_technical_debt(target_path: &str) -> Vec<DiscoveredNeed> {
         }
     };
 
-    for entry in WalkDir::new(target_path)
-        .max_depth(3)
-        .into_iter()
+    for entry in source_walker(target_path, 4)
         .filter_map(|e| e.ok())
     {
         let path = entry.path();
@@ -357,7 +414,8 @@ fn detect_technical_debt(target_path: &str) -> Vec<DiscoveredNeed> {
         }
     }
 
-    // Check for long functions (>100 lines)
+    // Check for oversized files (>300 lines) — un archivo largo no es
+    // necesariamente una "función larga"; se reporta como file_length.
     let line_count_regex = match Regex::new(r"\n") {
         Ok(r) => r,
         Err(e) => {
@@ -365,9 +423,7 @@ fn detect_technical_debt(target_path: &str) -> Vec<DiscoveredNeed> {
             return needs;
         }
     };
-    for entry in WalkDir::new(target_path)
-        .max_depth(3)
-        .into_iter()
+    for entry in source_walker(target_path, 4)
         .filter_map(|e| e.ok())
     {
         let path = entry.path();
@@ -375,18 +431,18 @@ fn detect_technical_debt(target_path: &str) -> Vec<DiscoveredNeed> {
             if ext == "ts" || ext == "tsx" || ext == "rs" {
                 if let Ok(content) = fs::read_to_string(path) {
                     let line_count = line_count_regex.find_iter(&content).count();
-                    if line_count > 100 {
+                    if line_count > 300 {
                         needs.push(DiscoveredNeed {
                             id: format!(
-                                "debt_long_function_{}",
+                                "debt_long_file_{}",
                                 path.file_name().unwrap_or_default().to_string_lossy()
                             ),
                             need_type: "technical_debt".to_string(),
                             severity: "medium".to_string(),
-                            description: format!("File has {} lines (should be <100)", line_count),
-                            impact: 0.60,
+                            description: format!("File has {} lines (threshold 300)", line_count),
+                            impact: 0.40,
                             auto_fixable: true,
-                            suggested_action: "Refactor into smaller modules/functions".to_string(),
+                            suggested_action: "Consider splitting into smaller modules".to_string(),
                             location: Some(path.to_string_lossy().to_string()),
                         });
                     }
