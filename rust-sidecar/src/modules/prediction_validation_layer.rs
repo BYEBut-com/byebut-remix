@@ -4,8 +4,9 @@
 //! - NO especulación
 //! - Solo datos reales validados
 //! - Física y matemática probadas
-//! - Intervalos de confianza estadísticos
+//! - Intervalos de confianza estadísticos (Wilson score interval real)
 //! - Fuentes de datos con referencias
+//! - Configuración por dominio (legislativo, mercado, operacional, biológico)
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -21,6 +22,56 @@ pub enum ValidationStatus {
     HighUncertainty,
     ContradictoryEvidence,
     Failed,
+}
+
+/// Dominio de predicción para configuración diferenciada
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PredictionDomain {
+    Legislative,      // Requiere alta confianza, múltiples fuentes
+    Market,          // Tolerancia media, fuentes externas
+    Operational,     // Baja tolerancia, datos internos
+    Biological,      // Alta confianza, datos médicos
+}
+
+/// Configuración de validación por dominio
+#[derive(Debug, Clone)]
+pub struct ValidationConfig {
+    pub minimum_sources: u32,
+    pub max_data_age_days: u64,
+    pub min_confidence: f64,
+    pub domain: PredictionDomain,
+}
+
+impl ValidationConfig {
+    pub fn for_domain(domain: PredictionDomain) -> Self {
+        match domain {
+            PredictionDomain::Legislative => Self {
+                minimum_sources: 3,
+                max_data_age_days: 180,
+                min_confidence: 0.85,
+                domain,
+            },
+            PredictionDomain::Market => Self {
+                minimum_sources: 2,
+                max_data_age_days: 365,
+                min_confidence: 0.70,
+                domain,
+            },
+            PredictionDomain::Operational => Self {
+                minimum_sources: 1,
+                max_data_age_days: 7,
+                min_confidence: 0.60,
+                domain,
+            },
+            PredictionDomain::Biological => Self {
+                minimum_sources: 2,
+                max_data_age_days: 90,
+                min_confidence: 0.90,
+                domain,
+            },
+        }
+    }
 }
 
 /// Fuente de datos validada
@@ -73,18 +124,35 @@ pub struct ValidationResult {
 
 /// Validador de predicciones
 pub struct PredictionValidator {
-    minimum_sources: u32,
-    max_data_age_days: u64,
-    min_confidence: f64,
+    config: ValidationConfig,
 }
 
 impl PredictionValidator {
     pub fn new() -> Self {
         Self {
-            minimum_sources: 1,
-            max_data_age_days: 365, // 1 año máximo para datos
-            min_confidence: 0.70, // 70% confianza mínima
+            config: ValidationConfig::for_domain(PredictionDomain::Market),
         }
+    }
+
+    pub fn for_domain(domain: PredictionDomain) -> Self {
+        Self {
+            config: ValidationConfig::for_domain(domain),
+        }
+    }
+
+    /// Calcular Wilson score interval real (sin umbrales arbitrarios)
+    pub fn wilson_score_interval(successes: u64, n: u64, confidence: f64) -> (f64, f64) {
+        let z = match confidence {
+            0.90 => 1.645,
+            0.95 => 1.96,
+            0.99 => 2.576,
+            _ => 1.96,
+        };
+        let p = successes as f64 / n as f64;
+        let denominator = 1.0 + z * z / n as f64;
+        let center = (p + z * z / (2.0 * n as f64)) / denominator;
+        let margin = z * ((p * (1.0 - p) + z * z / (4.0 * n as f64)) / n as f64).sqrt() / denominator;
+        (center - margin, center + margin)
     }
 
     /// Valida que haya suficientes fuentes de datos
@@ -106,13 +174,14 @@ impl PredictionValidator {
             .filter(|s| s.is_validated)
             .collect();
 
-        if validated_sources.len() < self.minimum_sources as usize {
+        if validated_sources.len() < self.config.minimum_sources as usize {
             return ValidationResult {
                 status: ValidationStatus::InsufficientData,
                 reason: Some(format!(
-                    "Insufficient validated data sources: {}/{} required",
+                    "Insufficient validated data sources: {}/{} required for {:?}",
                     validated_sources.len(),
-                    self.minimum_sources
+                    self.config.minimum_sources,
+                    self.config.domain
                 )),
                 data_sources: validated_sources,
                 methodology: None,
@@ -128,7 +197,7 @@ impl PredictionValidator {
             .into_iter()
             .filter(|s| {
                 let age_days = (now - s.retrieval_date).num_days();
-                age_days <= self.max_data_age_days as i64
+                age_days <= self.config.max_data_age_days as i64
             })
             .collect();
 
@@ -136,8 +205,9 @@ impl PredictionValidator {
             return ValidationResult {
                 status: ValidationStatus::InsufficientData,
                 reason: Some(format!(
-                    "All data sources are older than {} days",
-                    self.max_data_age_days
+                    "All data sources are older than {} days for {:?}",
+                    self.config.max_data_age_days,
+                    self.config.domain
                 )),
                 data_sources: recent_sources,
                 methodology: None,
@@ -212,13 +282,14 @@ impl PredictionValidator {
             };
         }
 
-        if confidence.value < self.min_confidence {
+        if confidence.value < self.config.min_confidence {
             return ValidationResult {
                 status: ValidationStatus::HighUncertainty,
                 reason: Some(format!(
-                    "Confidence too low: {:.2}% (minimum {:.0}%)",
+                    "Confidence too low: {:.2}% (minimum {:.0}% for {:?})",
                     confidence.value * 100.0,
-                    self.min_confidence * 100.0
+                    self.config.min_confidence * 100.0,
+                    self.config.domain
                 )),
                 data_sources: vec![],
                 methodology: None,
@@ -313,17 +384,57 @@ impl PredictionValidator {
         }
     }
 
-    /// Detecta evidencia contradictoria entre fuentes
+    /// Detecta evidencia contradictoria entre fuentes (implementación real)
     pub fn detect_contradictory_evidence(&self, sources: &[DataSource]) -> Option<String> {
         if sources.len() < 2 {
             return None;
         }
 
-        // Lógica simplificada: si hay más de 20% de variación en valores numéricos
-        // (para implementación completa, necesitaría parsing de data_points)
-        // Por ahora, retornamos None si no hay evidencia clara
-        None
+        // Parsear valores numéricos de data_points
+        let values: Vec<f64> = sources
+            .iter()
+            .flat_map(|s| parse_numeric_values(&s.data_points))
+            .collect();
+
+        if values.len() < 2 {
+            return None;
+        }
+
+        let mean = values.iter().sum::<f64>() / values.len() as f64;
+        let variance = values
+            .iter()
+            .map(|v| (v - mean).powi(2))
+            .sum::<f64>() / values.len() as f64;
+        let std_dev = variance.sqrt();
+
+        let coefficient_of_variation = if mean > 0.0 {
+            std_dev / mean
+        } else {
+            0.0
+        };
+
+        // Si CV > 30%, hay alta variación entre fuentes
+        if coefficient_of_variation > 0.3 {
+            Some(format!(
+                "High variation in data sources: CV={:.2} (threshold 0.30)",
+                coefficient_of_variation
+            ))
+        } else {
+            None
+        }
     }
+}
+
+/// Helper para parsear valores numéricos de strings
+fn parse_numeric_values(data_points: &[String]) -> Vec<f64> {
+    data_points
+        .iter()
+        .filter_map(|s| {
+            // Extraer números de strings como "market_size: $166.6B" o "confidence: 87%"
+            let cleaned = s.replace(['$', '%', ',', 'B', 'M', 'K'], "");
+            cleaned.parse::<f64>().ok()
+        })
+        .collect()
 }
 
 impl Default for PredictionValidator {

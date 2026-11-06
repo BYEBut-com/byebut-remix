@@ -704,14 +704,14 @@ mod tests {
     use tempfile::tempdir;
 
     fn workspace() -> tempfile::TempDir {
-        let dir = tempdir().unwrap();
-        fs::create_dir_all(dir.path().join("src")).unwrap();
+        let dir = tempdir().expect("Failed to create temporary directory for test workspace");
+        fs::create_dir_all(dir.path().join("src")).expect("Failed to create test src directory");
         fs::write(
             dir.path().join("Cargo.toml"),
             "[package]\nname='cache-key-fixture'\nversion='0.1.0'\nedition='2021'\n",
         )
-        .unwrap();
-        fs::write(dir.path().join("src/main.rs"), "fn main() {}\n").unwrap();
+        .expect("Failed to write fixture Cargo.toml");
+        fs::write(dir.path().join("src/main.rs"), "fn main() {}\n").expect("Failed to write fixture main.rs");
         dir
     }
 

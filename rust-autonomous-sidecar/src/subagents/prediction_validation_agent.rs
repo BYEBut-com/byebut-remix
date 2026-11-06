@@ -116,15 +116,14 @@ impl PredictionValidationAgent {
         Ok(changes)
     }
 
-    /// Compila rust-sidecar para verificar que todo funcione
+    /// Compila rust-prediction-sidecar para verificar que los predictores compilen
     fn compile_rust_sidecar(&self) -> Result<String, anyhow::Error> {
         let workspace_root = Path::new("C:\\Users\\byebu\\Desktop\\ByeBut Remix");
-        let rust_sidecar_path = workspace_root.join("rust-sidecar");
 
-        // Intentar compilar
+        // Intentar compilar rust-prediction-sidecar (miembro activo del workspace Cargo)
         let result = std::process::Command::new("cargo")
-            .args(["check"])
-            .current_dir(&rust_sidecar_path)
+            .args(["check", "-p", "rust-prediction-sidecar"])
+            .current_dir(workspace_root)
             .output();
 
         match result {
@@ -278,7 +277,7 @@ impl Subagent for PredictionValidationAgent {
                         "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/unified_prediction_engine.rs".to_string(),
                         "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/market_research_engine.rs".to_string(),
                         "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/technology_fusion_engine.rs".to_string(),
-                        "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/prediction_learning.rs".to_string(),
+                        "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/prediction_validation_layer.rs".to_string(),
                     ]);
 
                 let policy_path = task.parameters.get("policy_path")
@@ -305,10 +304,66 @@ impl Subagent for PredictionValidationAgent {
 
                 let results = self.validate_predictors(validation_task);
 
+                // Self-training: persistir resultados de validación REALES como
+                // ejemplos SFT (politica NO ESPECULACION — solo estados verificados
+                // del filesystem, nunca FAILED por I/O). Dedup por query para no
+                // duplicar en re-runs. Opt-out: parameters.feed_dataset = false.
+                let feed_dataset = task
+                    .parameters
+                    .get("feed_dataset")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                let mut dataset_ingested = 0usize;
+                if feed_dataset {
+                    let mut seen = super::self_training::existing_queries();
+                    for res in &results {
+                        let verified = res.errors.is_empty()
+                            && matches!(
+                                res.validation_status.as_str(),
+                                "ALREADY_VALIDATED" | "CHANGES_NEEDED"
+                            );
+                        if !verified {
+                            continue;
+                        }
+                        let query = format!(
+                            "Estado de validación del predictor {}: qué cambios requiere según la política NO ESPECULACIÓN?",
+                            res.predictor_name
+                        );
+                        if seen.contains(&query) {
+                            continue;
+                        }
+                        let output = serde_json::json!({
+                            "predictor": res.predictor_name,
+                            "validation_status": res.validation_status,
+                            "changes_needed": res.changes_made,
+                            "compilation_ok": res
+                                .compilation_result
+                                .as_deref()
+                                .map(|c| c.contains("successful"))
+                                .unwrap_or(false),
+                        });
+                        let req = super::self_training::NewExampleRequest {
+                            query,
+                            output,
+                            domain: Some("repo:predictor_validation".to_string()),
+                            source_agent: Some("PredictionValidationAgent".to_string()),
+                        };
+                        if super::self_training::append_example(&req).is_ok() {
+                            dataset_ingested += 1;
+                            seen.insert(req.query.clone());
+                        }
+                    }
+                }
+
                 SubagentResult::success(
                     task.task_id.clone(),
                     self.name(),
-                    serde_json::to_value(results).unwrap_or(serde_json::json!({})),
+                    serde_json::json!({
+                        "validation_results": results,
+                        "dataset_examples_ingested": dataset_ingested,
+                        "feed_dataset": feed_dataset,
+                        "simulated": false,
+                    }),
                     start.elapsed().as_millis() as u64,
                 )
             }

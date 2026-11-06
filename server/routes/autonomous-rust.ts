@@ -143,6 +143,59 @@ router.post('/engine/:engine/execute', async (req: Request, res: Response) => {
   );
 });
 
+// ============ ASYNC AGENT TASKS ============
+// Fire-and-forget: los agentes LLM tardan minutos en CPU. POST devuelve
+// 202 + task_id; el frontend pollea GET /tasks/:taskId (o usa SSE futuro).
+
+/**
+ * POST /api/v1/autonomous-rust/tasks
+ * Submit agent execution async → 202 {task_id, status:"running"}
+ */
+router.post('/tasks', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/tasks', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/autonomous-rust/engine/:engine/tasks
+ * Engine async (diana, spark, omni-test, nexus, chronos, guardian)
+ */
+router.post('/engine/:engine/tasks', async (req: Request, res: Response) => {
+  await proxyToSidecar(
+    `/api/v1/subagents/engine/${encodeURIComponent(String(req.params.engine))}/tasks`,
+    req,
+    res,
+    'POST'
+  );
+});
+
+/**
+ * GET /api/v1/autonomous-rust/tasks
+ * Lista las tareas async recientes (últimas 50)
+ */
+router.get('/tasks', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/tasks', req, res);
+});
+
+/**
+ * GET /api/v1/autonomous-rust/tasks/:taskId
+ * Poll de estado: running | completed | failed + response
+ */
+router.get('/tasks/:taskId', async (req: Request, res: Response) => {
+  await proxyToSidecar(
+    `/api/v1/subagents/tasks/${encodeURIComponent(String(req.params.taskId))}`,
+    req,
+    res
+  );
+});
+
+/**
+ * GET /api/v1/autonomous-rust/health/dependencies
+ * Health agregado: Ollama + sidecars + dataset + agentes
+ */
+router.get('/health/dependencies', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/health/dependencies', req, res);
+});
+
 // ============ CANONICAL DATASET / SELF-TRAINING ============
 // Proxy al sidecar Rust (:8084). Paths completos /api/v1/subagents/*.
 

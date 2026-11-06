@@ -60,6 +60,11 @@ impl OllamaClient {
         Self::new(OllamaConfig::default())
     }
 
+    /// Nombre del modelo configurado en el cliente.
+    pub fn model_name(&self) -> &str {
+        &self.config.model
+    }
+
     /// Verificar que Ollama esté corriendo
     pub async fn health_check(&self) -> Result<bool, String> {
         let url = format!("{}/api/tags", self.config.base_url);

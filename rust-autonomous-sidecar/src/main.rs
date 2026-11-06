@@ -12,8 +12,9 @@
 use actix_cors::Cors;
 use actix_web::{middleware, web, App, HttpResponse, HttpServer};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::env;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock, RwLock};
 use uuid::Uuid;
 
 use rust_autonomous_sidecar::carbon::CarbonEngine;
@@ -37,7 +38,6 @@ struct HealthResponse {
 // ─── Performance Metrics Handler (Fase 3) ─────────────────────────────
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::OnceLock;
 
 static TOTAL_REQUESTS: AtomicU64 = AtomicU64::new(0);
 static TOTAL_EXECUTION_TIME_MS: AtomicU64 = AtomicU64::new(0);
@@ -187,7 +187,7 @@ struct AgentExecutionRequest {
     context: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 struct AgentExecutionResponse {
     success: bool,
     task_id: String,
@@ -199,6 +199,27 @@ struct AgentExecutionResponse {
 }
 
 async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
+    let response = execute_agent_request(payload.into_inner()).await;
+
+    let agent_not_registered = response
+        .error
+        .as_deref()
+        .is_some_and(|error| error.contains("is not registered in orchestrator"));
+
+    let status = if response.success {
+        actix_web::http::StatusCode::OK
+    } else if agent_not_registered {
+        actix_web::http::StatusCode::NOT_FOUND
+    } else {
+        actix_web::http::StatusCode::INTERNAL_SERVER_ERROR
+    };
+
+    HttpResponse::build(status).json(response)
+}
+
+/// Núcleo de ejecución compartido por el endpoint síncrono y el async.
+/// Devuelve la respuesta serializable; el caller decide el status HTTP.
+async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecutionResponse {
     let task_type = payload
         .task_type
         .clone()
@@ -259,7 +280,7 @@ async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpRespons
     TOTAL_REQUESTS.fetch_add(1, Ordering::Relaxed);
     TOTAL_EXECUTION_TIME_MS.fetch_add(result.execution_time_ms, Ordering::Relaxed);
 
-    let response = AgentExecutionResponse {
+    AgentExecutionResponse {
         success: result.success,
         task_id: result.task_id,
         agent_name: result.agent_name,
@@ -273,17 +294,7 @@ async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpRespons
         } else {
             Some("EXECUTION_FAILED")
         },
-    };
-
-    let status = if result.success {
-        actix_web::http::StatusCode::OK
-    } else if agent_not_registered {
-        actix_web::http::StatusCode::NOT_FOUND
-    } else {
-        actix_web::http::StatusCode::INTERNAL_SERVER_ERROR
-    };
-
-    HttpResponse::build(status).json(response)
+    }
 }
 
 // ─── Canonical Dataset Refresh (training loop wiring) ─────────────────
@@ -429,6 +440,232 @@ async fn execute_engine(
     execute_agent(payload).await
 }
 
+// ─── Async Agent Tasks (fire-and-forget + polling) ────────────────────
+//
+// Los agentes RAG pueden tardar minutos en CPU. En vez de mantener el
+// request HTTP abierto, POST .../tasks devuelve 202 + task_id al instante
+// y el resultado se consulta con GET .../tasks/{id}. En memoria (no
+// persistente): los resultados se conservan hasta reinicio del proceso.
+
+const MAX_ASYNC_TASKS: usize = 256;
+const MAX_LISTED_TASKS: usize = 50;
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum AsyncTaskStatus {
+    Running,
+    Completed,
+    Failed,
+}
+
+#[derive(Clone, Serialize)]
+struct AsyncTaskRecord {
+    task_id: String,
+    status: AsyncTaskStatus,
+    agent_name: Option<String>,
+    response: Option<AgentExecutionResponse>,
+    created_at: String,
+    completed_at: Option<String>,
+}
+
+fn async_tasks() -> &'static RwLock<HashMap<String, AsyncTaskRecord>> {
+    static TASKS: OnceLock<RwLock<HashMap<String, AsyncTaskRecord>>> = OnceLock::new();
+    TASKS.get_or_init(|| RwLock::new(HashMap::new()))
+}
+
+fn prune_async_tasks(map: &mut HashMap<String, AsyncTaskRecord>) {
+    if map.len() <= MAX_ASYNC_TASKS {
+        return;
+    }
+    let mut completed: Vec<(String, String)> = map
+        .iter()
+        .filter(|(_, t)| !matches!(t.status, AsyncTaskStatus::Running))
+        .map(|(id, t)| {
+            (
+                id.clone(),
+                t.completed_at.clone().unwrap_or_else(|| t.created_at.clone()),
+            )
+        })
+        .collect();
+    completed.sort_by(|a, b| b.1.cmp(&a.1)); // más recientes primero
+    for (id, _) in completed.into_iter().skip(MAX_ASYNC_TASKS / 2) {
+        map.remove(&id);
+    }
+    // Si aún excede (muchos running), eliminar los running más viejos.
+    while map.len() > MAX_ASYNC_TASKS {
+        if let Some(oldest) = map
+            .iter()
+            .min_by(|a, b| a.1.created_at.cmp(&b.1.created_at))
+            .map(|(id, _)| id.clone())
+        {
+            map.remove(&oldest);
+        } else {
+            break;
+        }
+    }
+}
+
+fn submit_async_task(mut payload: AgentExecutionRequest) -> (String, Option<String>) {
+    let task_id = payload
+        .task_id
+        .clone()
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    payload.task_id = Some(task_id.clone());
+    let agent_name = payload.agent_name.clone();
+
+    {
+        let mut map = async_tasks().write().unwrap();
+        map.insert(
+            task_id.clone(),
+            AsyncTaskRecord {
+                task_id: task_id.clone(),
+                status: AsyncTaskStatus::Running,
+                agent_name: agent_name.clone(),
+                response: None,
+                created_at: chrono::Utc::now().to_rfc3339(),
+                completed_at: None,
+            },
+        );
+        prune_async_tasks(&mut map);
+    }
+
+    let spawned_id = task_id.clone();
+    tokio::spawn(async move {
+        let response = execute_agent_request(payload).await;
+        let status = if response.success {
+            AsyncTaskStatus::Completed
+        } else {
+            AsyncTaskStatus::Failed
+        };
+        let mut map = async_tasks().write().unwrap();
+        if let Some(record) = map.get_mut(&spawned_id) {
+            record.status = status;
+            record.response = Some(response);
+            record.completed_at = Some(chrono::Utc::now().to_rfc3339());
+        }
+    });
+
+    (task_id, agent_name)
+}
+
+async fn execute_agent_async(payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
+    let (task_id, agent_name) = submit_async_task(payload.into_inner());
+    HttpResponse::Accepted().json(serde_json::json!({
+        "accepted": true,
+        "task_id": task_id,
+        "agent_name": agent_name,
+        "status": "running",
+        "poll": format!("/api/v1/subagents/tasks/{}", task_id),
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+async fn execute_engine_async(
+    engine: web::Path<String>,
+    mut payload: web::Json<AgentExecutionRequest>,
+) -> HttpResponse {
+    let Some(agent) = engine_agent_name(&engine) else {
+        return HttpResponse::NotFound().json(serde_json::json!({
+            "success": false,
+            "error": format!("Engine '{}' desconocido. Válidos: diana, spark, omni-test, nexus, chronos, guardian", engine),
+            "error_code": "ENGINE_NOT_FOUND",
+        }));
+    };
+    if payload.agent_name.is_none() {
+        payload.agent_name = Some(agent.to_string());
+    }
+    if payload.task_type.is_none() && payload.task.is_none() {
+        payload.task_type = Some(engine.to_string());
+    }
+    let (task_id, agent_name) = submit_async_task(payload.into_inner());
+    HttpResponse::Accepted().json(serde_json::json!({
+        "accepted": true,
+        "task_id": task_id,
+        "engine": engine.to_string(),
+        "agent_name": agent_name,
+        "status": "running",
+        "poll": format!("/api/v1/subagents/tasks/{}", task_id),
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+async fn get_async_task(task_id: web::Path<String>) -> HttpResponse {
+    let map = async_tasks().read().unwrap();
+    match map.get(task_id.as_str()) {
+        Some(record) => HttpResponse::Ok().json(record),
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "task not found",
+            "task_id": task_id.as_str(),
+        })),
+    }
+}
+
+async fn list_async_tasks() -> HttpResponse {
+    let map = async_tasks().read().unwrap();
+    let mut tasks: Vec<&AsyncTaskRecord> = map.values().collect();
+    tasks.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    let running = tasks
+        .iter()
+        .filter(|t| matches!(t.status, AsyncTaskStatus::Running))
+        .count();
+    HttpResponse::Ok().json(serde_json::json!({
+        "count": tasks.len().min(MAX_LISTED_TASKS),
+        "running": running,
+        "tasks": tasks.iter().take(MAX_LISTED_TASKS).collect::<Vec<_>>(),
+    }))
+}
+
+// ─── Dependency Health (aggregated) ───────────────────────────────────
+//
+// GET /api/health/dependencies — estado de Ollama + sidecars + dataset.
+// Timeouts cortos para no bloquear el health check.
+
+async fn probe_url(client: &reqwest::Client, url: &str) -> bool {
+    client
+        .get(url)
+        .send()
+        .await
+        .map(|r| r.status().is_success())
+        .unwrap_or(false)
+}
+
+async fn dependency_health() -> HttpResponse {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_millis(1500))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
+
+    let ollama_url = env::var("OLLAMA_URL").unwrap_or_else(|_| "http://localhost:11434".to_string());
+    let ollama_ok = probe_url(&client, &format!("{}/api/tags", ollama_url)).await;
+
+    let sidecars = [
+        ("media", env::var("MEDIA_SIDECAR_URL").unwrap_or_else(|_| "http://127.0.0.1:8083".to_string())),
+        ("prediction", env::var("PREDICTION_SIDECAR_URL").unwrap_or_else(|_| "http://127.0.0.1:8087".to_string())),
+        ("dev-gateway", env::var("DEV_GATEWAY_URL").unwrap_or_else(|_| "http://127.0.0.1:4040".to_string())),
+    ];
+
+    let mut sidecar_status = serde_json::Map::new();
+    for (name, base) in sidecars {
+        let ok = probe_url(&client, &format!("{}/health", base)).await
+            || probe_url(&client, &format!("{}/live", base)).await;
+        sidecar_status.insert(name.to_string(), serde_json::json!({ "url": base, "healthy": ok }));
+    }
+
+    let start_time = *START_TIME.get_or_init(|| chrono::Utc::now().timestamp());
+    HttpResponse::Ok().json(serde_json::json!({
+        "service": "rust-autonomous-sidecar",
+        "status": "healthy",
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+        "uptime_seconds": (chrono::Utc::now().timestamp() - start_time).max(0) as u64,
+        "dependencies": {
+            "ollama": { "url": ollama_url, "healthy": ollama_ok, "model": "byebut-mistral:latest" },
+            "sidecars": sidecar_status,
+        },
+        "dataset_examples": rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len(),
+        "agents_registered": SubagentOrchestrator::new().list_agents().len(),
+    }))
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────
 
 #[actix_web::main]
@@ -513,6 +750,22 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/autonomous/engine/{engine}/execute",
                 web::post().to(execute_engine),
             )
+            .route(
+                "/api/v1/autonomous/tasks",
+                web::post().to(execute_agent_async),
+            )
+            .route(
+                "/api/v1/autonomous/tasks",
+                web::get().to(list_async_tasks),
+            )
+            .route(
+                "/api/v1/autonomous/tasks/{task_id}",
+                web::get().to(get_async_task),
+            )
+            .route(
+                "/api/v1/autonomous/engine/{engine}/tasks",
+                web::post().to(execute_engine_async),
+            )
             // Alias de subagentes para Gateway proxy (/api/v1/subagents/*)
             .route("/api/v1/subagents/agents", web::get().to(list_agents))
             .route("/api/v1/subagents/execute", web::post().to(execute_agent))
@@ -537,9 +790,26 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/subagents/engine/{engine}/execute",
                 web::post().to(execute_engine),
             )
+            .route(
+                "/api/v1/subagents/tasks",
+                web::post().to(execute_agent_async),
+            )
+            .route(
+                "/api/v1/subagents/tasks",
+                web::get().to(list_async_tasks),
+            )
+            .route(
+                "/api/v1/subagents/tasks/{task_id}",
+                web::get().to(get_async_task),
+            )
+            .route(
+                "/api/v1/subagents/engine/{engine}/tasks",
+                web::post().to(execute_engine_async),
+            )
             // Compatibilidad legacy
             .route("/api/agent/capabilities", web::get().to(get_capabilities))
             .route("/metrics", web::get().to(get_metrics)) // Fase 3: Performance metrics
+            .route("/api/health/dependencies", web::get().to(dependency_health))
             .route("/carbon", web::get().to(get_carbon_metrics)) // Fase 4: Carbon footprint
     })
     .workers(threads) // Fase 2: Scalability - Configurar workers de Actix
@@ -724,5 +994,84 @@ mod tests {
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["agent_name"], "WorkflowAgent");
         assert_eq!(json["error_code"], "AGENT_NOT_REGISTERED");
+    }
+
+    #[actix_web::test]
+    async fn async_tasks_submit_poll_and_report_unregistered_agent() {
+        let app = test::init_service(
+            App::new()
+                .route("/api/v1/subagents/tasks", web::post().to(execute_agent_async))
+                .route("/api/v1/subagents/tasks", web::get().to(list_async_tasks))
+                .route("/api/v1/subagents/tasks/{task_id}", web::get().to(get_async_task)),
+        )
+        .await;
+
+        // Agente no registrado → la tarea async debe terminar en Failed rápido.
+        let response = test::call_service(
+            &app,
+            test::TestRequest::post()
+                .uri("/api/v1/subagents/tasks")
+                .set_json(serde_json::json!({
+                    "task_id": "async-unknown-agent",
+                    "task_type": "security audit",
+                    "agent_name": "WorkflowAgent",
+                }))
+                .to_request(),
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::ACCEPTED);
+
+        let body = to_bytes(response.into_body()).await.unwrap();
+        let submit: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(submit["accepted"], true);
+        assert_eq!(submit["task_id"], "async-unknown-agent");
+        assert_eq!(submit["status"], "running");
+
+        // Poll hasta que termine (máx ~5s).
+        let mut final_status = String::new();
+        for _ in 0..50 {
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            let resp = test::call_service(
+                &app,
+                test::TestRequest::get()
+                    .uri("/api/v1/subagents/tasks/async-unknown-agent")
+                    .to_request(),
+            )
+            .await;
+            assert_eq!(resp.status(), StatusCode::OK);
+            let b = to_bytes(resp.into_body()).await.unwrap();
+            let rec: serde_json::Value = serde_json::from_slice(&b).unwrap();
+            final_status = rec["status"].as_str().unwrap_or_default().to_string();
+            if final_status != "running" {
+                assert_eq!(rec["response"]["error_code"], "AGENT_NOT_REGISTERED");
+                break;
+            }
+        }
+        assert_eq!(final_status, "failed");
+
+        // Task inexistente → 404.
+        let resp = test::call_service(
+            &app,
+            test::TestRequest::get()
+                .uri("/api/v1/subagents/tasks/no-existe")
+                .to_request(),
+        )
+        .await;
+        assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+
+        // List incluye la tarea completada.
+        let resp = test::call_service(
+            &app,
+            test::TestRequest::get().uri("/api/v1/subagents/tasks").to_request(),
+        )
+        .await;
+        assert_eq!(resp.status(), StatusCode::OK);
+        let b = to_bytes(resp.into_body()).await.unwrap();
+        let list: serde_json::Value = serde_json::from_slice(&b).unwrap();
+        assert!(list["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["task_id"] == "async-unknown-agent"));
     }
 }

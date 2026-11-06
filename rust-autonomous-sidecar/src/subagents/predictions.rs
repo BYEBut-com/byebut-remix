@@ -31,11 +31,45 @@ use std::time::Duration;
 use walkdir::WalkDir;
 
 /// Cliente Ollama apuntando al modelo domain-adapted de ByeBut.
+/// `BYEBUT_LLM_MODEL` permite cambiar el modelo global sin recompilar.
 pub(crate) fn byebut_llm_client() -> OllamaClient {
+    let model = std::env::var("BYEBUT_LLM_MODEL")
+        .unwrap_or_else(|_| "byebut-mistral:latest".to_string());
+    byebut_llm_client_with_model(&model)
+}
+
+fn byebut_llm_client_with_model(model: &str) -> OllamaClient {
     let mut config = OllamaConfig::default();
-    config.model = "byebut-mistral:latest".to_string();
+    config.model = model.to_string();
     config.timeout = Duration::from_secs(300);
     OllamaClient::new(config)
+}
+
+/// Model tiering: elige el modelo LLM por tarea.
+/// - `parameters.model` (string) → modelo explícito para esta ejecución.
+/// - `parameters.fast == true` o `parameters.speed == "fast"` →
+///   `BYEBUT_FAST_MODEL` (default `qwen2.5:1.5b-instruct`, ~10x más rápido
+///   en CPU; usar para routing/clasificación/tareas simples).
+/// - resto → `BYEBUT_LLM_MODEL` (default `byebut-mistral:latest`).
+fn model_for_task(task: &Task) -> String {
+    if let Some(m) = task.parameters.get("model").and_then(|v| v.as_str()) {
+        let m = m.trim();
+        if !m.is_empty() {
+            return m.to_string();
+        }
+    }
+    let fast = task
+        .parameters
+        .get("fast")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+        || task.parameters.get("speed").and_then(|v| v.as_str()) == Some("fast");
+    if fast {
+        return std::env::var("BYEBUT_FAST_MODEL")
+            .unwrap_or_else(|_| "qwen2.5:1.5b-instruct".to_string());
+    }
+    std::env::var("BYEBUT_LLM_MODEL")
+        .unwrap_or_else(|_| "byebut-mistral:latest".to_string())
 }
 
 /// Dataset canónico + docs del repo, recargable en caliente.
@@ -171,13 +205,24 @@ async fn execute_rag_agent(
     };
     let query = rag_query(task, focus);
 
-    match ollama.generate_with_rag(&dataset, &query, 3, 512).await {
+    // Model tiering: si la tarea pide otro modelo (parameters.model/fast),
+    // construir un cliente dedicado; si no, reusar el del agente.
+    let model = model_for_task(task);
+    let fast_client;
+    let client = if ollama.model_name() == model {
+        ollama
+    } else {
+        fast_client = byebut_llm_client_with_model(&model);
+        &fast_client
+    };
+
+    match client.generate_with_rag(&dataset, &query, 3, 512).await {
         Ok(text) => SubagentResult::success(
             task.task_id.clone(),
             agent_name.to_string(),
             serde_json::json!({
                 "simulated": false,
-                "model": "byebut-mistral:latest",
+                "model": model,
                 "rag_examples": 3,
                 output_key: text,
             }),

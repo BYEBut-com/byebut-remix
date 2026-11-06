@@ -48,7 +48,7 @@ use uuid::Uuid;
 
 use super::unified_prediction_engine::{OptimizationPrediction, PredictionCategory, UnifiedPrediction};
 use super::meta_orchestrator::{MetaOrchestrator, MetaOrchestratorRequest, MetaOrchestratorResponse};
-use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus};
+use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus, PredictionDomain};
 use super::prediction_tracking::PredictionTrackingSystem;
 use super::blockchain::layer1_token_engine::ProofOfImpact;
 
@@ -388,7 +388,7 @@ impl LegislativePredictionEngine {
         chamber: LegislativeChamber,
         legislators: Vec<Legislator>,
     ) -> Result<LegislativeVotePrediction, String> {
-        let validator = PredictionValidator::new();
+        let validator = PredictionValidator::for_domain(PredictionDomain::Legislative);
 
         // Crear fuentes de datos
         let data_sources = vec![

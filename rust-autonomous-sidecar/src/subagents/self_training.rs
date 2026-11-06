@@ -133,6 +133,24 @@ pub fn recent_examples(limit: usize) -> Result<Vec<serde_json::Value>, String> {
     Ok(records)
 }
 
+/// Queries ya persistidas en self_training.jsonl (para dedup de auto-ingesta).
+pub fn existing_queries() -> std::collections::HashSet<String> {
+    let path = self_file();
+    let Ok(content) = std::fs::read_to_string(path) else {
+        return std::collections::HashSet::new();
+    };
+    content
+        .lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .filter_map(|v| {
+            v.get("input")
+                .and_then(|i| i.get("query"))
+                .and_then(|q| q.as_str())
+                .map(String::from)
+        })
+        .collect()
+}
+
 /// Total de ejemplos self-generated persistidos.
 pub fn self_generated_count() -> usize {
     let path = self_file();
