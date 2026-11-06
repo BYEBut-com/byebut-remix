@@ -5,6 +5,7 @@
 
 pub mod autodiscovery;
 pub mod auto_repair_agent;
+pub mod chronos_agent;
 pub mod debt_tracker;
 pub mod investigation;
 pub mod nexus_agent;
@@ -12,6 +13,7 @@ pub mod planning_agent;
 pub mod prediction_validation_agent;
 pub mod predictions;
 pub mod security_agent;
+pub mod self_training;
 pub mod test_execution_agent;
 pub mod testing;
 
@@ -127,6 +129,10 @@ impl AgentRegistry {
             "PredictionValidationAgent".to_string(),
             vec!["validate_predictors".to_string(), "prediction_validation".to_string(), "no_speculation".to_string()],
         );
+        agents.insert(
+            "ChronosAgent".to_string(),
+            vec!["chronos".to_string(), "build".to_string(), "dag".to_string(), "dependency_resolution".to_string(), "orchestrate_build".to_string()],
+        );
         Self { agents }
     }
 
@@ -159,6 +165,12 @@ impl AgentRegistry {
         }
         if normalized.contains("validate_predictors") || normalized.contains("prediction_validation") || normalized.contains("no_speculation") {
             return "PredictionValidationAgent".to_string();
+        }
+        if normalized.contains("chronos") || normalized.contains("orchestrate_build") || normalized.contains("dependency_resolution") {
+            return "ChronosAgent".to_string();
+        }
+        if normalized.contains("build") || normalized.contains("dag") {
+            return "ChronosAgent".to_string();
         }
 
         if normalized.contains("security") || normalized.contains("vulnerability") || normalized.contains("audit") {
@@ -232,6 +244,8 @@ impl SubagentOrchestrator {
         agents.insert("PlanningAgent".to_string(), Box::new(planning_agent::PlanningAgent::new()));
         // Prediction Validation Agent - NO ESPECULACIÓN policy
         agents.insert("PredictionValidationAgent".to_string(), Box::new(prediction_validation_agent::PredictionValidationAgent::new()));
+        // CHRONOS - orquestación de builds (resolution + conflictos + DAG + BICC)
+        agents.insert("ChronosAgent".to_string(), Box::new(chronos_agent::ChronosAgent::new()));
 
         Self {
             registry: AgentRegistry::new(),

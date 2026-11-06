@@ -13,7 +13,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 > - **`rust-sidecar/` es LEGACY**: excluido del workspace de Cargo (`exclude` en `Cargo.toml`), no compila en CI, 1,800+ `unwrap()` pendientes. Código nuevo va en crates del workspace (`rust-sidecar-core`, `rust-shared-modules`, sidecars dedicados).
 > - **Motores de fusión**: los 4 core (DPG, RDF, EPS, CAG) viven en `rust-shared-modules/src/fusion/`; `rust-sidecar/src/modules/fusion/` solo tiene stubs de tiers y re-exports.
 > - **`hybrid_rag*` fue ELIMINADO** del código (2026-11); cualquier referencia a él en este archivo es histórica.
-> - **Subagents reales**: `rust-autonomous-sidecar` registra **11 agentes, TODOS REALES** (2026-11-06): los 7 del panel de predicciones (`predictions.rs`) usan Ollama `byebut-mistral` + RAG canónico con dataset recargable en caliente (`POST /api/v1/subagents/reload-dataset`, refresh periódico por fingerprint); TestExecutionAgent = OMNI-TEST + ejecución real de tests con `target_path`. Los `[SIMULATED]` restantes no están registrados — ver `docs/SUBAGENT_REGISTRY.md`.
+> - **Subagents reales**: `rust-autonomous-sidecar` registra **12 agentes, TODOS REALES** (2026-11-06): los 7 del panel de predicciones (`predictions.rs`) usan Ollama `byebut-mistral` + RAG canónico con dataset recargable en caliente (`POST /api/v1/subagents/reload-dataset`, refresh periódico por fingerprint); TestExecutionAgent = OMNI-TEST + ejecución real de tests con `target_path`. Los `[SIMULATED]` restantes no están registrados — ver `docs/SUBAGENT_REGISTRY.md`.
 > - **Training data canónico**: `.agents/training/canonical/` (ver su `MANIFEST.md`).
 > - Si una sección contradice al disco, gana el disco — corregí este archivo al detectarlo.
 
@@ -650,11 +650,11 @@ rust-media-sidecar/   Rust media sidecar (OFFLINE), puerto 8083
   Startup rápido      <1 segundo, sin subagentes
 
 rust-autonomous-sidecar/ Rust autonomous sidecar (LIVE en :8084, verificado 2026-11-06), puerto 8084
-  11 agentes          AgentRegistry real — TODOS REALES (AutoDiscovery, Security,
+  12 agentes          AgentRegistry real — TODOS REALES (AutoDiscovery, Security,
                       TestExecution[OMNI-TEST + runner real], Documentation,
                       Insights/Technology/Predictions/Workflow/Creativity/Market
                       [panel: Ollama+RAG], Nexus, DebtTracker/DIANA, AutoRepair/SPARK,
-                      Planning, PredictionValidation)
+                      Planning, PredictionValidation, Chronos[build orchestration])
   Orchestration       SubagentOrchestrator con predictor + PredictionBridge + Redis cache opcional
 
 rust-prediction-sidecar/ Rust prediction sidecar (OFFLINE), puerto 8087

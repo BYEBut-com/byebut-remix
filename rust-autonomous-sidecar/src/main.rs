@@ -313,9 +313,49 @@ async fn reload_dataset() -> HttpResponse {
 async fn dataset_info() -> HttpResponse {
     HttpResponse::Ok().json(serde_json::json!({
         "examples": rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len(),
+        "self_generated": rust_autonomous_sidecar::subagents::self_training::self_generated_count(),
         "source_fingerprint": rust_autonomous_sidecar::subagents::predictions::canonical_source_fingerprint(),
         "timestamp": chrono::Utc::now().to_rfc3339(),
     }))
+}
+
+/// POST /dataset/examples — self-training: los agentes persisten outputs
+/// validados (no simulados) como ejemplos SFT en el dataset canónico.
+async fn add_dataset_example(
+    payload: web::Json<rust_autonomous_sidecar::subagents::self_training::NewExampleRequest>,
+) -> HttpResponse {
+    let req = payload.into_inner();
+    match rust_autonomous_sidecar::subagents::self_training::append_example(&req) {
+        Ok((task_id, total)) => HttpResponse::Ok().json(serde_json::json!({
+            "added": true,
+            "task_id": task_id,
+            "dataset_examples": total,
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+        })),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "added": false,
+            "error": e,
+        })),
+    }
+}
+
+/// GET /dataset/examples?limit=N — últimos ejemplos self-generated.
+async fn list_dataset_examples(
+    query: web::Query<std::collections::HashMap<String, String>>,
+) -> HttpResponse {
+    let limit = query
+        .get("limit")
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(20);
+    match rust_autonomous_sidecar::subagents::self_training::recent_examples(limit) {
+        Ok(examples) => HttpResponse::Ok().json(serde_json::json!({
+            "count": examples.len(),
+            "examples": examples,
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e,
+        })),
+    }
 }
 
 /// Tarea periódica de fine-tune (CPU-friendly): vigila el fingerprint del
@@ -347,6 +387,46 @@ fn spawn_dataset_refresher() {
             }
         }
     });
+}
+
+// ─── Innovation Engines Endpoint ─────────────────────────────────────
+//
+// POST /api/v1/subagents/engine/{engine}/execute
+// Engine → agente registrado: diana→DebtTrackerAgent, spark→AutoRepairAgent,
+// omni-test→TestExecutionAgent, nexus→NexusAgent, chronos→ChronosAgent,
+// guardian→SecurityAgent. El body es AgentExecutionRequest; agent_name se
+// fuerza al del engine salvo que se pida explícitamente otro registrado.
+
+fn engine_agent_name(engine: &str) -> Option<&'static str> {
+    match engine.to_ascii_lowercase().as_str() {
+        "diana" | "debt" | "debt-tracker" | "debtracker" => Some("DebtTrackerAgent"),
+        "spark" | "auto-repair" | "autorepair" => Some("AutoRepairAgent"),
+        "omni-test" | "omni_test" | "omnitest" => Some("TestExecutionAgent"),
+        "nexus" => Some("NexusAgent"),
+        "chronos" => Some("ChronosAgent"),
+        "guardian" | "security" => Some("SecurityAgent"),
+        _ => None,
+    }
+}
+
+async fn execute_engine(
+    engine: web::Path<String>,
+    mut payload: web::Json<AgentExecutionRequest>,
+) -> HttpResponse {
+    let Some(agent) = engine_agent_name(&engine) else {
+        return HttpResponse::NotFound().json(serde_json::json!({
+            "success": false,
+            "error": format!("Engine '{}' desconocido. Válidos: diana, spark, omni-test, nexus, chronos, guardian", engine),
+            "error_code": "ENGINE_NOT_FOUND",
+        }));
+    };
+    if payload.agent_name.is_none() {
+        payload.agent_name = Some(agent.to_string());
+    }
+    if payload.task_type.is_none() && payload.task.is_none() {
+        payload.task_type = Some(engine.to_string());
+    }
+    execute_agent(payload).await
 }
 
 // ─── Main ─────────────────────────────────────────────────────────────
@@ -418,8 +498,20 @@ async fn main() -> std::io::Result<()> {
             )
             .route("/api/v1/autonomous/dataset", web::get().to(dataset_info))
             .route(
+                "/api/v1/autonomous/dataset/examples",
+                web::get().to(list_dataset_examples),
+            )
+            .route(
+                "/api/v1/autonomous/dataset/examples",
+                web::post().to(add_dataset_example),
+            )
+            .route(
                 "/api/v1/autonomous/reload-dataset",
                 web::post().to(reload_dataset),
+            )
+            .route(
+                "/api/v1/autonomous/engine/{engine}/execute",
+                web::post().to(execute_engine),
             )
             // Alias de subagentes para Gateway proxy (/api/v1/subagents/*)
             .route("/api/v1/subagents/agents", web::get().to(list_agents))
@@ -430,8 +522,20 @@ async fn main() -> std::io::Result<()> {
             )
             .route("/api/v1/subagents/dataset", web::get().to(dataset_info))
             .route(
+                "/api/v1/subagents/dataset/examples",
+                web::get().to(list_dataset_examples),
+            )
+            .route(
+                "/api/v1/subagents/dataset/examples",
+                web::post().to(add_dataset_example),
+            )
+            .route(
                 "/api/v1/subagents/reload-dataset",
                 web::post().to(reload_dataset),
+            )
+            .route(
+                "/api/v1/subagents/engine/{engine}/execute",
+                web::post().to(execute_engine),
             )
             // Compatibilidad legacy
             .route("/api/agent/capabilities", web::get().to(get_capabilities))
@@ -479,7 +583,7 @@ mod tests {
         assert!(capabilities_json["capabilities"]
             .get("prediction")
             .is_none());
-        assert_eq!(registered_agents.len(), 11);
+        assert_eq!(registered_agents.len(), 12);
         assert!(registered_agents
             .iter()
             .any(|name| name == "AutoDiscoveryAgent"));

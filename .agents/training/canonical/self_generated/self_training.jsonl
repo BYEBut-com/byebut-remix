@@ -1,0 +1,2 @@
+{"domain":"repo:ports","expected_output":"El rust-prediction-sidecar corre en el puerto 8087 y aloja el Prediction Engine con learning por dominio.","input":{"query":"¿Qué puerto usa el rust-prediction-sidecar y qué motor aloja?"},"source_agent":"self_test","task_id":"st_1793974053987544800"}
+{"domain":"repo:agents","expected_output":{"agent":"TestExecutionAgent","answer":"TestExecutionAgent runs real cargo test/npm test via target_path"},"input":{"query":"Which agent executes real workspace tests?"},"source_agent":"devin_verify","task_id":"st_1793974101301903500"}

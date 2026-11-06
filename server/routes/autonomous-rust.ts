@@ -127,6 +127,58 @@ router.post('/agents/planning/generate-plan', async (req: Request, res: Response
   await proxyToSidecar('/agents/planning/generate-plan', req, res, 'POST');
 });
 
+// ============ INNOVATION ENGINES ============
+
+/**
+ * POST /api/v1/autonomous-rust/engine/:engine/execute
+ * Engines válidos: diana, spark, omni-test, nexus, chronos, guardian.
+ * Mapea al subagente registrado correspondiente en el sidecar Rust.
+ */
+router.post('/engine/:engine/execute', async (req: Request, res: Response) => {
+  await proxyToSidecar(
+    `/api/v1/subagents/engine/${encodeURIComponent(req.params.engine)}/execute`,
+    req,
+    res,
+    'POST'
+  );
+});
+
+// ============ CANONICAL DATASET / SELF-TRAINING ============
+// Proxy al sidecar Rust (:8084). Paths completos /api/v1/subagents/*.
+
+/**
+ * GET /api/v1/autonomous-rust/dataset
+ * Estado del CanonicalDataset en memoria (examples, self_generated, fingerprint)
+ */
+router.get('/dataset', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/dataset', req, res);
+});
+
+/**
+ * GET /api/v1/autonomous-rust/dataset/examples?limit=N
+ * Últimos ejemplos self-generated del dataset canónico
+ */
+router.get('/dataset/examples', async (req: Request, res: Response) => {
+  const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  await proxyToSidecar(`/api/v1/subagents/dataset/examples${qs}`, req, res);
+});
+
+/**
+ * POST /api/v1/autonomous-rust/dataset/examples
+ * Self-training: persistir un ejemplo SFT validado (no simulado) al dataset canónico
+ */
+router.post('/dataset/examples', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/dataset/examples', req, res, 'POST');
+});
+
+/**
+ * POST /api/v1/autonomous-rust/reload-dataset
+ * Recarga manual del CanonicalDataset en memoria
+ */
+router.post('/reload-dataset', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/reload-dataset', req, res, 'POST');
+});
+
 // ============ EXECUTOR ============
 
 /**
