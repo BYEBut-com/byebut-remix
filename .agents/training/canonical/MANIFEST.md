@@ -17,8 +17,11 @@
 | `research/`       | `monetization_research_context.jsonl`         | Monetization market context (legal-tech India etc.)              | 15    |
 | `codebase/`       | `codebase_facts.jsonl`                        | Repo facts SFT (workspace, ports, pipeline, rules)               | 16    |
 | `self_generated/` | `self_training.jsonl`                         | Ejemplos SFT auto-generados por agentes (append-only, validados) | N     |
+| `operations/`     | `agent_operations.jsonl`                      | How-tos operativos: endpoints, engines, self-training, dataset API | 18    |
+| `pricing/`        | `pricing_calculations.jsonl`                  | Fórmulas SSOT: corporate tiers, ROI, calculatePerformanceBill, ESG share | 6     |
+| `fusion/`         | `fusion_calculations.jsonl`                   | Lógica matemática de DPG, CAG, CO2 loss y motores de fusión      | 4     |
 
-**Total canonical**: 10 files (9 curados + `self_generated/` append-only).
+**Total canonical**: 13 files (12 curados + `self_generated/` append-only).
 
 ## NOT included here (by design)
 

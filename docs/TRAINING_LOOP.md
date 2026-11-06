@@ -76,6 +76,7 @@ El path de peso real (QLoRA/unsloth) requiere GPU y queda como trabajo separado.
 
 ## Estado conocido
 
-- Dataset canónico actual: 9 archivos / 199 ejemplos (`MANIFEST.md`), de los cuales ~226 son indexados por `CanonicalDataset::load_repo` (SFT + knowledge + chunks de docs).
+- Dataset canónico actual: 11 archivos / ~217 ejemplos curados + `self_generated/` append-only (`MANIFEST.md`); `CanonicalDataset::load_repo` indexa ~249 (SFT + knowledge + chunks de docs + self-generated).
+- Nuevo dir `operations/agent_operations.jsonl`: 18 how-tos operativos (engine endpoints, ChronosAgent params, self-training contract, dataset API, panel agents, TestExecutionAgent, health, schemas) — conocimiento destilado por LLM para los agentes.
 - Modelo existente: `byebut-mistral:latest` (4.4 GB, Mistral 7B Q4_K_M + SYSTEM prompt de dominio en `ai_predictor/Modelfile`).
 - El fine-tune periódico queda cubierto por la recarga en caliente del dataset + `build_training_dataset.sh` para regenerar `byebut_canonical_merged.jsonl`. El self-training loop ya permite que los agentes aporten ejemplos validados (`self_generated/`). Pendiente separado: fine-tune de pesos (QLoRA, requiere GPU) y curación automática de qué outputs de agentes son lo bastante confiables para auto-ingestarse (hoy la ingesta es explícita vía endpoint).

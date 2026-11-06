@@ -136,7 +136,7 @@ router.post('/agents/planning/generate-plan', async (req: Request, res: Response
  */
 router.post('/engine/:engine/execute', async (req: Request, res: Response) => {
   await proxyToSidecar(
-    `/api/v1/subagents/engine/${encodeURIComponent(req.params.engine)}/execute`,
+    `/api/v1/subagents/engine/${encodeURIComponent(String(req.params.engine))}/execute`,
     req,
     res,
     'POST'

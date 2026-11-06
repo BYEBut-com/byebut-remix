@@ -51,9 +51,10 @@ fn main() {
 fn collect_codebase() -> Vec<(String, String)> {
     let mut codebase = Vec::new();
 
-    // Recolectar TODO el proyecto - búsqueda recursiva
+    // Recolectar proyectos del workspace - búsqueda recursiva.
+    // NOTA: rust-sidecar/ es LEGACY (excluido del workspace Cargo, no compila
+    // en CI) — entrenar con él ensucia el dataset con código muerto.
     let dirs = vec![
-        "../rust-sidecar",
         "../rust-media-sidecar",
         "../rust-shared-modules",
         "../rust-autonomous-sidecar",

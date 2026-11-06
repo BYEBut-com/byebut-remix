@@ -5,19 +5,19 @@ Health endpoint: `GET /health` → `subagents_count: 12` (puerto default 8084).
 
 ## Los 12 agentes registrados
 
-| #   | Agente                    | Archivo                                    | Estado                                                                                                                                            |
-| --- | ------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | AutoDiscoveryAgent        | `subagents/autodiscovery.rs`               | REAL — escanea deps/tests/config/security/debt; excluye node_modules/target/dirs ocultos (fix Ola 3)                                              |
-| 2   | SecurityAgent             | `subagents/security_agent.rs`              | REAL — wrapper GUARDIAN                                                                                                                           |
-| 3   | TestExecutionAgent        | `subagents/test_execution_agent.rs`        | REAL (2026-11-06) — OMNI-TEST (análisis impacto/flaky) + ejecución real de tests con `target_path` (cargo/npm/pytest/go, timeout, exit code real) |
-| 4   | DocumentationAgent        | `subagents/documentation_agent.rs`         | REAL                                                                                                                                              |
-| 5   | InsightsAgent             | `subagents/predictions.rs`                 | REAL — Ollama `byebut-mistral` + RAG canónico (`generate_with_rag`)                                                                               |
-| 6   | TechnologyAgent           | `subagents/predictions.rs`                 | REAL — Ollama `byebut-mistral` + RAG canónico                                                                                                     |
-| 7   | NexusAgent                | `subagents/nexus_agent.rs`                 | REAL — routing/mesh                                                                                                                               |
-| 8   | DebtTrackerAgent          | `subagents/debt_tracker.rs`                | REAL — wrapper DIANA (`rust-shared-modules::diana`)                                                                                               |
-| 9   | AutoRepairAgent           | `subagents/auto_repair_agent.rs`           | REAL — findings estilo SPARK                                                                                                                      |
-| 10  | PlanningAgent             | `subagents/planning_agent.rs`              | REAL — realineado al registry; mapea asignaciones aspiracionales a agentes reales                                                                 |
-| 11  | PredictionValidationAgent | `subagents/prediction_validation_agent.rs` | REAL — valida predictores, política NO ESPECULACIÓN                                                                                               |
+| #   | Agente                    | Archivo                                    | Estado                                                                                                                                                          |
+| --- | ------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | AutoDiscoveryAgent        | `subagents/autodiscovery.rs`               | REAL — escanea deps/tests/config/security/debt; excluye node_modules/target/dirs ocultos (fix Ola 3)                                                            |
+| 2   | SecurityAgent             | `subagents/security_agent.rs`              | REAL — wrapper GUARDIAN                                                                                                                                         |
+| 3   | TestExecutionAgent        | `subagents/test_execution_agent.rs`        | REAL (2026-11-06) — OMNI-TEST (análisis impacto/flaky) + ejecución real de tests con `target_path` (cargo/npm/pytest/go, timeout, exit code real)               |
+| 4   | DocumentationAgent        | `subagents/documentation_agent.rs`         | REAL                                                                                                                                                            |
+| 5   | InsightsAgent             | `subagents/predictions.rs`                 | REAL — Ollama `byebut-mistral` + RAG canónico (`generate_with_rag`)                                                                                             |
+| 6   | TechnologyAgent           | `subagents/predictions.rs`                 | REAL — Ollama `byebut-mistral` + RAG canónico                                                                                                                   |
+| 7   | NexusAgent                | `subagents/nexus_agent.rs`                 | REAL — routing/mesh                                                                                                                                             |
+| 8   | DebtTrackerAgent          | `subagents/debt_tracker.rs`                | REAL — wrapper DIANA (`rust-shared-modules::diana`)                                                                                                             |
+| 9   | AutoRepairAgent           | `subagents/auto_repair_agent.rs`           | REAL — findings estilo SPARK                                                                                                                                    |
+| 10  | PlanningAgent             | `subagents/planning_agent.rs`              | REAL — realineado al registry; mapea asignaciones aspiracionales a agentes reales                                                                               |
+| 11  | PredictionValidationAgent | `subagents/prediction_validation_agent.rs` | REAL — valida predictores, política NO ESPECULACIÓN                                                                                                             |
 | 12  | ChronosAgent              | `subagents/chronos_agent.rs`               | REAL — orquestación de builds CHRONOS (DependencyResolver, ConflictDetector, BuildOptimizer, manifest BICC); `auto_workspace` deriva inputs del Cargo.toml raíz |
 
 ## Reglas para consumidores del registry
@@ -33,3 +33,7 @@ Health endpoint: `GET /health` → `subagents_count: 12` (puerto default 8084).
 - Endpoints dataset: `GET /api/v1/subagents/dataset` (examples + self_generated + fingerprint), `POST /api/v1/subagents/reload-dataset`, `GET/POST /api/v1/subagents/dataset/examples` (self-training, ver `subagents/self_training.rs`). Aliases `/api/v1/autonomous/*` y proxy Express `/api/v1/autonomous-rust/dataset*`.
 - `main.rs` precarga el dataset al startup y `spawn_dataset_refresher()` lo recarga automáticamente cuando cambia el fingerprint del corpus (intervalo `DATASET_REFRESH_SECS`, default 600s).
 - `/health` ahora reporta `dataset_examples`.
+
+## Innovation Engines endpoint (2026-11-06)
+
+`POST /api/v1/subagents/engine/{engine}/execute` (alias `/api/v1/autonomous/engine/{engine}/execute`) mapea los 6 engines a agentes registrados: `diana`→DebtTrackerAgent, `spark`→AutoRepairAgent, `omni-test`→TestExecutionAgent, `nexus`→NexusAgent, `chronos`→ChronosAgent, `guardian`→SecurityAgent. Body = `AgentExecutionRequest` (`task_type`, `parameters`, `context`, `task_id`); `agent_name` se fuerza al del engine salvo override explícito. Engine desconocido → 404 `ENGINE_NOT_FOUND`. Proxy Express: `POST /api/v1/autonomous-rust/engine/:engine/execute`.
