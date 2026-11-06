@@ -39,7 +39,7 @@ interface SidecarHealth {
 const sidecarHealthMap = new Map<string, SidecarHealth>();
 
 // Inicializar health tracking
-SUBAGENT_SIDECAR_URLS.forEach(url => {
+SUBAGENT_SIDECAR_URLS.forEach((url) => {
   sidecarHealthMap.set(url, {
     url,
     healthy: true,
@@ -91,7 +91,7 @@ async function proxySubagentRequest<T = any>(
 
   // Fase 2: Scalability - Load balancing inteligente con health checks
   const healthySidecars = Array.from(sidecarHealthMap.values())
-    .filter(h => h.healthy || h.consecutiveFailures < 3) // Permitir 3 fallos consecutivos antes de marcar como unhealthy
+    .filter((h) => h.healthy || h.consecutiveFailures < 3) // Permitir 3 fallos consecutivos antes de marcar como unhealthy
     .sort((a, b) => a.consecutiveFailures - b.consecutiveFailures); // Priorizar sidecars con menos fallos
 
   for (const sidecar of healthySidecars) {
@@ -467,7 +467,7 @@ router.get('/supervisor/status', (_req, res) => {
  * Fase 2: Scalability - Retorna el estado del load balancing de sidecars
  */
 router.get('/load-balancer/status', (_req, res) => {
-  const sidecars = Array.from(sidecarHealthMap.values()).map(h => ({
+  const sidecars = Array.from(sidecarHealthMap.values()).map((h) => ({
     url: h.url,
     healthy: h.healthy,
     consecutiveFailures: h.consecutiveFailures,
@@ -476,7 +476,7 @@ router.get('/load-balancer/status', (_req, res) => {
 
   res.status(200).json({
     totalSidecars: sidecars.length,
-    healthySidecars: sidecars.filter(s => s.healthy).length,
+    healthySidecars: sidecars.filter((s) => s.healthy).length,
     sidecars,
   });
 });

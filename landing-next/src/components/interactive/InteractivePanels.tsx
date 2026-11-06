@@ -3,7 +3,7 @@
 /**
  * InteractivePanels - Paneles que se pueden reorganizar
  * Basado en Purist Design Library - Draggable panels pattern
- * 
+ *
  * - Paneles reorganizables con drag & drop
  * - Smooth transitions
  * - Visual feedback durante reorganización
@@ -26,12 +26,12 @@ interface InteractivePanelsProps {
 
 export function InteractivePanels({ items, onReorder, className = '' }: InteractivePanelsProps) {
   const [orderedItems, setOrderedItems] = useState(items);
-  
+
   const handleReorder = (newOrder: PanelItem[]) => {
     setOrderedItems(newOrder);
     onReorder?.(newOrder);
   };
-  
+
   return (
     <Reorder.Group axis="y" values={orderedItems} onReorder={handleReorder}>
       <div className={`space-y-4 ${className}`}>
@@ -46,7 +46,12 @@ export function InteractivePanels({ items, onReorder, className = '' }: Interact
                 <div className="flex gap-2">
                   <button className="text-slate-400 hover:text-white transition-colors">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M4 8h16M4 16h16"
+                      />
                     </svg>
                   </button>
                 </div>

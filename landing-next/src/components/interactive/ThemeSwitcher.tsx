@@ -3,7 +3,7 @@
 /**
  * ThemeSwitcher - Switch de tema con micro-interacción
  * Basado en Purist Design Library - Toggle pattern
- * 
+ *
  * - Switch con overshoot y settle
  * - Animación suave
  * - Visual feedback
@@ -19,13 +19,13 @@ interface ThemeSwitcherProps {
 
 export function ThemeSwitcher({ className = '', onThemeChange }: ThemeSwitcherProps) {
   const [isDark, setIsDark] = useState(true);
-  
+
   const handleToggle = () => {
     const newTheme = !isDark ? 'dark' : 'light';
     setIsDark(newTheme === 'dark');
     onThemeChange?.(newTheme);
   };
-  
+
   return (
     <motion.button
       onClick={handleToggle}
@@ -39,9 +39,7 @@ export function ThemeSwitcher({ className = '', onThemeChange }: ThemeSwitcherPr
           x: isDark ? 32 : 0,
         }}
         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-        className={`w-6 h-6 rounded-full ${
-          isDark ? 'bg-emerald-500' : 'bg-yellow-400'
-        }`}
+        className={`w-6 h-6 rounded-full ${isDark ? 'bg-emerald-500' : 'bg-yellow-400'}`}
       >
         <motion.div
           initial={false}

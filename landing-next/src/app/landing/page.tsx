@@ -26,20 +26,24 @@ export default function LandingPage() {
   const [activeBranch, setActiveBranch] = useState('vision');
   const [portalOpen, setPortalOpen] = useState(false);
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
-  const [swarmParticles, setSwarmParticles] = useState(Array.from({ length: 50 }, () => ({
-    x: Math.random() * 100,
-    y: Math.random() * 100,
-    vx: (Math.random() - 0.5) * 0.5,
-    vy: (Math.random() - 0.5) * 0.5,
-  })));
+  const [swarmParticles, setSwarmParticles] = useState(
+    Array.from({ length: 50 }, () => ({
+      x: Math.random() * 100,
+      y: Math.random() * 100,
+      vx: (Math.random() - 0.5) * 0.5,
+      vy: (Math.random() - 0.5) * 0.5,
+    }))
+  );
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setSwarmParticles(prev => prev.map(p => ({
-        ...p,
-        x: (p.x + p.vx + 100) % 100,
-        y: (p.y + p.vy + 100) % 100,
-      })));
+      setSwarmParticles((prev) =>
+        prev.map((p) => ({
+          ...p,
+          x: (p.x + p.vx + 100) % 100,
+          y: (p.y + p.vy + 100) % 100,
+        }))
+      );
     }, 50);
     return () => clearInterval(interval);
   }, []);
@@ -86,9 +90,7 @@ export default function LandingPage() {
                 key={branch.id}
                 onClick={() => setActiveBranch(branch.id)}
                 className={`relative px-4 py-2 rounded-full transition-all duration-300 ${
-                  activeBranch === branch.id
-                    ? 'text-white'
-                    : 'text-slate-400 hover:text-white'
+                  activeBranch === branch.id ? 'text-white' : 'text-slate-400 hover:text-white'
                 }`}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
@@ -134,9 +136,7 @@ export default function LandingPage() {
               <h2 className="text-4xl font-bold mb-6 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
                 Experience Convergence
               </h2>
-              <p className="text-xl text-slate-300 mb-8">
-                Your journey awaits. Choose your path.
-              </p>
+              <p className="text-xl text-slate-300 mb-8">Your journey awaits. Choose your path.</p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {REALITY_BRANCHES.map((branch) => (
                   <motion.button
@@ -174,8 +174,8 @@ export default function LandingPage() {
               Experiences that transcend boundaries
             </p>
             <p className="text-lg md:text-xl max-w-3xl mx-auto text-slate-400 mb-12">
-              We create solutions that adapt, evolve, and resonate with your intent.
-              Every interaction makes the experience better.
+              We create solutions that adapt, evolve, and resonate with your intent. Every
+              interaction makes the experience better.
             </p>
           </motion.div>
 
@@ -234,17 +234,20 @@ export default function LandingPage() {
             {[
               {
                 title: 'Intuitive Adaptation',
-                description: 'The experience learns from every interaction, becoming more personalized over time.',
+                description:
+                  'The experience learns from every interaction, becoming more personalized over time.',
                 icon: '🎯',
               },
               {
                 title: 'Seamless Flow',
-                description: 'Multiple paths converge into your optimal solution, guided by your intent.',
+                description:
+                  'Multiple paths converge into your optimal solution, guided by your intent.',
                 icon: '🌊',
               },
               {
                 title: 'Instant Response',
-                description: 'Your actions shape the experience in real-time, creating immediate impact.',
+                description:
+                  'Your actions shape the experience in real-time, creating immediate impact.',
                 icon: '⚡',
               },
               {
@@ -279,9 +282,7 @@ export default function LandingPage() {
               <h4 className="text-2xl font-bold mb-4 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
                 ByeBut
               </h4>
-              <p className="text-slate-400">
-                Excellence beyond boundaries.
-              </p>
+              <p className="text-slate-400">Excellence beyond boundaries.</p>
             </div>
             {[
               { title: 'Vision', links: ['About', 'Mission', 'Future'] },

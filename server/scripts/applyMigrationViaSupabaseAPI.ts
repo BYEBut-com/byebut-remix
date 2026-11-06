@@ -36,7 +36,10 @@ if (!projectRef) {
 console.log('📋 Project Ref:', projectRef);
 
 // Leer el archivo de migración
-const migrationPath = join(__dirname, '../../supabase/migrations/20261102000001_fix_auth_profiles_table.sql');
+const migrationPath = join(
+  __dirname,
+  '../../supabase/migrations/20261102000001_fix_auth_profiles_table.sql'
+);
 const sql = readFileSync(migrationPath, 'utf-8');
 
 console.log('📋 Archivo de migración leído:', migrationPath);
@@ -53,7 +56,7 @@ async function applyMigration() {
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${serviceRoleKey}`,
+        Authorization: `Bearer ${serviceRoleKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

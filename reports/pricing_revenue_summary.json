@@ -36,9 +36,24 @@
       "pricing_discount_vs_competitors": 0.33,
       "feature_score": 9,
       "recommended_tiers": [
-        { "tier": "Basic", "price": "$4.99/mo", "features": "Basic filtering, 5 devices", "target_share": 0.2 },
-        { "tier": "Pro", "price": "$9.99/mo", "features": "Full features, 15 devices, offline", "target_share": 0.6 },
-        { "tier": "Premium", "price": "$19.99/mo", "features": "+ Blockchain audit, coaching", "target_share": 0.2 }
+        {
+          "tier": "Basic",
+          "price": "$4.99/mo",
+          "features": "Basic filtering, 5 devices",
+          "target_share": 0.2
+        },
+        {
+          "tier": "Pro",
+          "price": "$9.99/mo",
+          "features": "Full features, 15 devices, offline",
+          "target_share": 0.6
+        },
+        {
+          "tier": "Premium",
+          "price": "$19.99/mo",
+          "features": "+ Blockchain audit, coaching",
+          "target_share": 0.2
+        }
       ],
       "expected_arpu": "$8.50/mo",
       "price_elasticity": -1.2,
@@ -67,9 +82,24 @@
       "pricing_discount_vs_competitors": 0.38,
       "feature_score": 8,
       "recommended_tiers": [
-        { "tier": "Basic", "price": "$5/employee", "features": "Basic burnout tracking", "target_share": 0.15 },
-        { "tier": "Pro", "price": "$8/employee", "features": "Full features, real-time monitoring", "target_share": 0.7 },
-        { "tier": "Enterprise", "price": "$15/employee", "features": "+ Custom integrations, SLA", "target_share": 0.15 }
+        {
+          "tier": "Basic",
+          "price": "$5/employee",
+          "features": "Basic burnout tracking",
+          "target_share": 0.15
+        },
+        {
+          "tier": "Pro",
+          "price": "$8/employee",
+          "features": "Full features, real-time monitoring",
+          "target_share": 0.7
+        },
+        {
+          "tier": "Enterprise",
+          "price": "$15/employee",
+          "features": "+ Custom integrations, SLA",
+          "target_share": 0.15
+        }
       ],
       "expected_arpu": "$8.35/employee",
       "price_elasticity": -0.8,
@@ -98,9 +128,24 @@
       "feature_score": 8,
       "recommended_tiers": [
         { "tier": "Free", "price": "$0", "features": "Basic carbon tracking", "target_share": 0.6 },
-        { "tier": "Pro", "price": "$49.99/mo", "features": "Real-time metrics, blockchain audit", "target_share": 0.3 },
-        { "tier": "Enterprise", "price": "$500/mo", "features": "+ Multi-region, compliance", "target_share": 0.08 },
-        { "tier": "Government", "price": "$2,000/mo", "features": "+ Regulatory integration", "target_share": 0.02 }
+        {
+          "tier": "Pro",
+          "price": "$49.99/mo",
+          "features": "Real-time metrics, blockchain audit",
+          "target_share": 0.3
+        },
+        {
+          "tier": "Enterprise",
+          "price": "$500/mo",
+          "features": "+ Multi-region, compliance",
+          "target_share": 0.08
+        },
+        {
+          "tier": "Government",
+          "price": "$2,000/mo",
+          "features": "+ Regulatory integration",
+          "target_share": 0.02
+        }
       ],
       "expected_arpu": "$185/mo",
       "price_elasticity": -0.5,
@@ -129,11 +174,36 @@
       "pricing_discount_vs_competitors": 0.88,
       "feature_score": 9,
       "recommended_tiers": [
-        { "tier": "Free", "price": "$0", "features": "Basic asset generation", "target_share": 0.7 },
-        { "tier": "Indie", "price": "$29.99/mo", "features": "Full features, 5 projects", "target_share": 0.2 },
-        { "tier": "Pro", "price": "$99.99/mo", "features": "+ Unlimited projects, support", "target_share": 0.07 },
-        { "tier": "Enterprise", "price": "$499/mo", "features": "+ Custom integrations", "target_share": 0.02 },
-        { "tier": "Revenue Share", "price": "3% royalty", "features": "Alternative to monthly", "target_share": 0.01 }
+        {
+          "tier": "Free",
+          "price": "$0",
+          "features": "Basic asset generation",
+          "target_share": 0.7
+        },
+        {
+          "tier": "Indie",
+          "price": "$29.99/mo",
+          "features": "Full features, 5 projects",
+          "target_share": 0.2
+        },
+        {
+          "tier": "Pro",
+          "price": "$99.99/mo",
+          "features": "+ Unlimited projects, support",
+          "target_share": 0.07
+        },
+        {
+          "tier": "Enterprise",
+          "price": "$499/mo",
+          "features": "+ Custom integrations",
+          "target_share": 0.02
+        },
+        {
+          "tier": "Revenue Share",
+          "price": "3% royalty",
+          "features": "Alternative to monthly",
+          "target_share": 0.01
+        }
       ],
       "expected_arpu": "$35/mo",
       "price_elasticity": -1.5,
@@ -162,10 +232,30 @@
       "pricing_discount_vs_competitors": 0.7,
       "feature_score": 10,
       "recommended_tiers": [
-        { "tier": "Starter", "price": "$25,000/year", "features": "Basic agents, 50 users", "target_share": 0.2 },
-        { "tier": "Pro", "price": "$50,000/year", "features": "Full features, 200 users", "target_share": 0.6 },
-        { "tier": "Enterprise", "price": "$150,000/year", "features": "+ Custom integrations, SLA", "target_share": 0.15 },
-        { "tier": "Unlimited", "price": "$500,000/year", "features": "+ Source code access", "target_share": 0.05 }
+        {
+          "tier": "Starter",
+          "price": "$25,000/year",
+          "features": "Basic agents, 50 users",
+          "target_share": 0.2
+        },
+        {
+          "tier": "Pro",
+          "price": "$50,000/year",
+          "features": "Full features, 200 users",
+          "target_share": 0.6
+        },
+        {
+          "tier": "Enterprise",
+          "price": "$150,000/year",
+          "features": "+ Custom integrations, SLA",
+          "target_share": 0.15
+        },
+        {
+          "tier": "Unlimited",
+          "price": "$500,000/year",
+          "features": "+ Source code access",
+          "target_share": 0.05
+        }
       ],
       "expected_arpu": "$65,000/year",
       "price_elasticity": -0.6,
@@ -226,25 +316,135 @@
   },
   "revenue_projections_by_year": {
     "conservative": {
-      "year_1": { "parental_control": 2500000, "digital_wellness": 1800000, "carbon_esg": 3200000, "game_development": 6500000, "enterprise": 8500000, "total": 22500000 },
-      "year_2": { "parental_control": 2800000, "digital_wellness": 2100000, "carbon_esg": 3800000, "game_development": 7500000, "enterprise": 9400000, "total": 25600000 },
-      "year_3": { "parental_control": 3200000, "digital_wellness": 2400000, "carbon_esg": 4500000, "game_development": 8700000, "enterprise": 10300000, "total": 29100000 },
-      "year_4": { "parental_control": 3600000, "digital_wellness": 2800000, "carbon_esg": 5300000, "game_development": 10000000, "enterprise": 11300000, "total": 33000000 },
-      "year_5": { "parental_control": 4000000, "digital_wellness": 3200000, "carbon_esg": 6300000, "game_development": 11600000, "enterprise": 12500000, "total": 37600000 }
+      "year_1": {
+        "parental_control": 2500000,
+        "digital_wellness": 1800000,
+        "carbon_esg": 3200000,
+        "game_development": 6500000,
+        "enterprise": 8500000,
+        "total": 22500000
+      },
+      "year_2": {
+        "parental_control": 2800000,
+        "digital_wellness": 2100000,
+        "carbon_esg": 3800000,
+        "game_development": 7500000,
+        "enterprise": 9400000,
+        "total": 25600000
+      },
+      "year_3": {
+        "parental_control": 3200000,
+        "digital_wellness": 2400000,
+        "carbon_esg": 4500000,
+        "game_development": 8700000,
+        "enterprise": 10300000,
+        "total": 29100000
+      },
+      "year_4": {
+        "parental_control": 3600000,
+        "digital_wellness": 2800000,
+        "carbon_esg": 5300000,
+        "game_development": 10000000,
+        "enterprise": 11300000,
+        "total": 33000000
+      },
+      "year_5": {
+        "parental_control": 4000000,
+        "digital_wellness": 3200000,
+        "carbon_esg": 6300000,
+        "game_development": 11600000,
+        "enterprise": 12500000,
+        "total": 37600000
+      }
     },
     "base": {
-      "year_1": { "parental_control": 12500000, "digital_wellness": 9000000, "carbon_esg": 16000000, "game_development": 32500000, "enterprise": 42500000, "total": 112500000 },
-      "year_2": { "parental_control": 14100000, "digital_wellness": 10400000, "carbon_esg": 19000000, "game_development": 37600000, "enterprise": 46800000, "total": 127900000 },
-      "year_3": { "parental_control": 15800000, "digital_wellness": 11900000, "carbon_esg": 22500000, "game_development": 43400000, "enterprise": 51400000, "total": 145000000 },
-      "year_4": { "parental_control": 17800000, "digital_wellness": 13700000, "carbon_esg": 26700000, "game_development": 50200000, "enterprise": 56600000, "total": 165000000 },
-      "year_5": { "parental_control": 20000000, "digital_wellness": 15800000, "carbon_esg": 31700000, "game_development": 58000000, "enterprise": 62200000, "total": 187700000 }
+      "year_1": {
+        "parental_control": 12500000,
+        "digital_wellness": 9000000,
+        "carbon_esg": 16000000,
+        "game_development": 32500000,
+        "enterprise": 42500000,
+        "total": 112500000
+      },
+      "year_2": {
+        "parental_control": 14100000,
+        "digital_wellness": 10400000,
+        "carbon_esg": 19000000,
+        "game_development": 37600000,
+        "enterprise": 46800000,
+        "total": 127900000
+      },
+      "year_3": {
+        "parental_control": 15800000,
+        "digital_wellness": 11900000,
+        "carbon_esg": 22500000,
+        "game_development": 43400000,
+        "enterprise": 51400000,
+        "total": 145000000
+      },
+      "year_4": {
+        "parental_control": 17800000,
+        "digital_wellness": 13700000,
+        "carbon_esg": 26700000,
+        "game_development": 50200000,
+        "enterprise": 56600000,
+        "total": 165000000
+      },
+      "year_5": {
+        "parental_control": 20000000,
+        "digital_wellness": 15800000,
+        "carbon_esg": 31700000,
+        "game_development": 58000000,
+        "enterprise": 62200000,
+        "total": 187700000
+      }
     },
     "optimized": {
-      "year_1": { "parental_control": 15600000, "digital_wellness": 11300000, "carbon_esg": 20000000, "game_development": 40600000, "enterprise": 53100000, "partnerships": 2000000, "total": 142600000 },
-      "year_2": { "parental_control": 17600000, "digital_wellness": 13000000, "carbon_esg": 23800000, "game_development": 47000000, "enterprise": 58500000, "partnerships": 4000000, "total": 163900000 },
-      "year_3": { "parental_control": 19800000, "digital_wellness": 14900000, "carbon_esg": 28100000, "game_development": 54300000, "enterprise": 64300000, "partnerships": 6000000, "total": 187400000 },
-      "year_4": { "parental_control": 22300000, "digital_wellness": 17200000, "carbon_esg": 33400000, "game_development": 62700000, "enterprise": 70800000, "partnerships": 8000000, "total": 214400000 },
-      "year_5": { "parental_control": 25000000, "digital_wellness": 19800000, "carbon_esg": 39600000, "game_development": 72500000, "enterprise": 77800000, "partnerships": 10000000, "total": 244700000 }
+      "year_1": {
+        "parental_control": 15600000,
+        "digital_wellness": 11300000,
+        "carbon_esg": 20000000,
+        "game_development": 40600000,
+        "enterprise": 53100000,
+        "partnerships": 2000000,
+        "total": 142600000
+      },
+      "year_2": {
+        "parental_control": 17600000,
+        "digital_wellness": 13000000,
+        "carbon_esg": 23800000,
+        "game_development": 47000000,
+        "enterprise": 58500000,
+        "partnerships": 4000000,
+        "total": 163900000
+      },
+      "year_3": {
+        "parental_control": 19800000,
+        "digital_wellness": 14900000,
+        "carbon_esg": 28100000,
+        "game_development": 54300000,
+        "enterprise": 64300000,
+        "partnerships": 6000000,
+        "total": 187400000
+      },
+      "year_4": {
+        "parental_control": 22300000,
+        "digital_wellness": 17200000,
+        "carbon_esg": 33400000,
+        "game_development": 62700000,
+        "enterprise": 70800000,
+        "partnerships": 8000000,
+        "total": 214400000
+      },
+      "year_5": {
+        "parental_control": 25000000,
+        "digital_wellness": 19800000,
+        "carbon_esg": 39600000,
+        "game_development": 72500000,
+        "enterprise": 77800000,
+        "partnerships": 10000000,
+        "total": 244700000
+      }
     }
   },
   "pricing_opportunities": {
@@ -332,7 +532,11 @@
     ],
     "kpi_targets": {
       "arpu_parental": { "current": "$8.50/mo", "q1_2027": "$9.50/mo", "q4_2027": "$11/mo" },
-      "arpu_wellness": { "current": "$8.35/employee", "q1_2027": "$9/employee", "q4_2027": "$10/employee" },
+      "arpu_wellness": {
+        "current": "$8.35/employee",
+        "q1_2027": "$9/employee",
+        "q4_2027": "$10/employee"
+      },
       "arpu_carbon": { "current": "$185/mo", "q1_2027": "$220/mo", "q4_2027": "$280/mo" },
       "arpu_game": { "current": "$35/mo", "q1_2027": "$45/mo", "q4_2027": "$60/mo" },
       "arpu_enterprise": { "current": "$65K/year", "q1_2027": "$75K/year", "q4_2027": "$90K/year" },

@@ -31,11 +31,10 @@ export class AutoRouterService {
    */
   async routeTask(taskId: string, capability: string): Promise<TaskRoutingDecision | null> {
     try {
-      const result = await this.rustBridge.proxyRequest(
-        'POST',
-        '/api/v1/predictions/nexus/route',
-        { task_id: taskId, required_capability: capability }
-      );
+      const result = await this.rustBridge.proxyRequest('POST', '/api/v1/predictions/nexus/route', {
+        task_id: taskId,
+        required_capability: capability,
+      });
 
       return result as TaskRoutingDecision;
     } catch (error) {
@@ -49,10 +48,7 @@ export class AutoRouterService {
    */
   async getMeshStatus(): Promise<NexusMeshReport | null> {
     try {
-      const result = await this.rustBridge.proxyRequest(
-        'GET',
-        '/api/v1/predictions/nexus/mesh'
-      );
+      const result = await this.rustBridge.proxyRequest('GET', '/api/v1/predictions/nexus/mesh');
 
       return result as NexusMeshReport;
     } catch (error) {
@@ -68,11 +64,7 @@ export class AutoRouterService {
     try {
       // This would call a new endpoint in rust-sidecar
       // For now, we'll use the prediction sidecar's feedback endpoint
-      await this.rustBridge.proxyRequest(
-        'POST',
-        '/api/v1/predictions/feedback',
-        feedback
-      );
+      await this.rustBridge.proxyRequest('POST', '/api/v1/predictions/feedback', feedback);
 
       return true;
     } catch (error) {
@@ -105,7 +97,7 @@ export class AutoRouterService {
 
       // For now, we'll extract metrics from mesh status
       // In the full implementation, this would be a dedicated endpoint
-      return meshStatus.active_nodes.map(node => ({
+      return meshStatus.active_nodes.map((node) => ({
         agent_id: node.agent_id,
         total_tasks: 0, // Would come from feedback loop
         successful_tasks: 0,
@@ -145,7 +137,9 @@ export class AutoRouterService {
     return {
       total_routed: meshStatus?.feedback_stats.total_decisions || 0,
       successful_routes: meshStatus?.feedback_stats.successful_feedback || 0,
-      failed_routes: (meshStatus?.feedback_stats.total_feedback || 0) - (meshStatus?.feedback_stats.successful_feedback || 0),
+      failed_routes:
+        (meshStatus?.feedback_stats.total_feedback || 0) -
+        (meshStatus?.feedback_stats.successful_feedback || 0),
       avg_routing_latency_ms: 0, // Would be tracked internally
       feedback_received: meshStatus?.feedback_stats.total_feedback || 0,
       learning_adjustments: 0, // Would be tracked internally

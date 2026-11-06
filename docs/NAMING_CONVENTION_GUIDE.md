@@ -24,12 +24,14 @@ Este documento define convenciones de naming para el codebase de ByeBut Remix, a
 - Nombres de constantes: `SCREAMING_SNAKE_CASE` — `MAX_RETRIES`, `DEFAULT_TIMEOUT`, `API_VERSION`
 
 **Motor Naming**:
+
 - **Suffixes**:
   - `...Engine` para motores generales: `UnifiedPredictionEngine`, `IntelligenceEngine`, `CompressionEngine`
   - `...Predictor` para motores especializados en predicción: `TimingPredictor`, `FatiguePredictor`, `OomPredictor`
   - `...Orchestrator` para orquestadores: `MetaOrchestrator`, `TaskOrchestrator`, `ServiceOrchestrator`
 
 **Métodos Estándar**:
+
 - `new()` — Constructor principal
 - `execute()` — Ejecutar lógica principal
 - `get_*()` — Obtener valor/recurso
@@ -50,6 +52,7 @@ Este documento define convenciones de naming para el codebase de ByeBut Remix, a
 - Nombres de interfaces: `PascalCase` con prefijo `I` (opcional): `IUserService`, `IPaymentProcessor`
 
 **Motor Naming**:
+
 - Usar sufijos `...Engine` y `...Predictor` como en Rust
 - Hooks: `use{Feature}()` — `useUserAuth()`, `usePredictions()`, `usePaymentProcessor()`
 
@@ -108,6 +111,7 @@ Los siguientes módulos son críticos y requieren cobertura mínima del **80% de
 - `storage*` — Almacenamiento de datos
 
 Si un módulo crítico tiene:
+
 - **Sin pruebas**: Marcar como `SIN_COBERTURA_CRITICA`
 - **Cobertura <80%**: Marcar como `COBERTURA_INSUFICIENTE`
 
@@ -157,6 +161,7 @@ Los linters y scripts de validación ejecutan estas reglas:
 - **Pre-commit hooks**: Validan naming antes de commit
 
 **Ejecución**:
+
 ```bash
 # TypeScript
 npm run lint -- --fix

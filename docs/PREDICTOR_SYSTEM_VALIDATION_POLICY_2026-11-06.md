@@ -39,6 +39,7 @@ If a prediction cannot be made with validated data, the system must return "INSU
 ### 1.3 Evidence Requirements
 
 Every prediction MUST include:
+
 - Data source(s) with URL/database reference
 - Formula used (with mathematical justification)
 - Confidence interval (statistical, not hardcoded)
@@ -84,11 +85,13 @@ Every prediction MUST include:
 **Example**: Predicting if eggs will stretch over 10 years
 
 **WRONG**:
+
 ```
 "Eggs will stretch because I think they will" (speculation)
 ```
 
 **CORRECT**:
+
 ```
 Data source: Food chemistry database (CODATA)
 Formula: Protein denaturation rate (Arrhenius equation)
@@ -102,6 +105,7 @@ Calculation:
 ```
 
 **Rule**: Physical predictions MUST use:
+
 - CODATA constants (NIST)
 - Proven physical formulas (Arrhenius, Newton, etc.)
 - Measurable input parameters
@@ -112,11 +116,13 @@ Calculation:
 ### 3.2 Market Predictions
 
 **WRONG**:
+
 ```
 "This market is worth $X because it sounds like a good opportunity"
 ```
 
 **CORRECT**:
+
 ```
 Data source: Grand View Research (https://www.grandviewresearch.com/)
 - Market size 2024: $166.6B
@@ -130,6 +136,7 @@ Confidence: 90% (CI: $580B-$682B)
 ```
 
 **Rule**: Market predictions MUST use:
+
 - Multiple sources (minimum 3)
 - Cross-validation between sources
 - Standard financial formulas (CAGR, DCF, CAPM)
@@ -140,11 +147,13 @@ Confidence: 90% (CI: $580B-$682B)
 ### 3.3 Technology Predictions
 
 **WRONG**:
+
 ```
 "This technology will be huge because it combines AI and blockchain"
 ```
 
 **CORRECT**:
+
 ```
 Data source: Patent database (USPTO), GitHub repository stats
 - Similar patents: 127 (search: "AI + blockchain" + "government")
@@ -160,6 +169,7 @@ Confidence: 85% (CI: 65%-81%)
 ```
 
 **Rule**: Technology predictions MUST use:
+
 - Patent database searches
 - GitHub/adoption statistics
 - Diffusion models (Bass, Rogers)
@@ -170,11 +180,13 @@ Confidence: 85% (CI: 65%-81%)
 ### 3.4 Financial Predictions
 
 **WRONG**:
+
 ```
 "This company is worth $1T because it's the next Google"
 ```
 
 **CORRECT**:
+
 ```
 Data source: 10-K filing, Yahoo Finance, comparables
 - Revenue: $74B (Accenture 2026 10-K)
@@ -190,6 +202,7 @@ Confidence: 95% (CI: $900M-$1.3B)
 ```
 
 **Rule**: Financial predictions MUST use:
+
 - WIPO valuation methodology (Cost, Market, Income)
 - Comparable transactions (USAspending, SEC filings)
 - DCF with validated discount rates
@@ -227,7 +240,7 @@ Every prediction output MUST include:
   ],
   "confidence": {
     "value": 0.95,
-    "interval": [0.90, 0.98],
+    "interval": [0.9, 0.98],
     "sample_size": 100,
     "method": "statistical_confidence_interval"
   },
@@ -238,7 +251,7 @@ Every prediction output MUST include:
   ],
   "error_margin": {
     "absolute": 12.34,
-    "relative": 0.10,
+    "relative": 0.1,
     "unit": "USD"
   },
   "validation_status": "VALIDATED"
@@ -304,6 +317,7 @@ If predictions consistently deviate from actual results:
 5. Reduce error margin
 
 **Formula**:
+
 ```
 MAE = (1/n) × Σ|predicted - actual|
 RMSE = sqrt((1/n) × Σ(predicted - actual)^2)
@@ -347,8 +361,8 @@ If confidence interval is too wide (> 50% of predicted value):
   "status": "HIGH_UNCERTAINTY",
   "reason": "Confidence interval [X, Y] is too wide (Δ = Z)",
   "suggested_action": "Collect more data or narrow scope",
-  "current_confidence": 0.60,
-  "target_confidence": 0.90
+  "current_confidence": 0.6,
+  "target_confidence": 0.9
 }
 ```
 
@@ -394,6 +408,7 @@ Required data sources to integrate:
 ### 8.3 Continuous Monitoring
 
 Monitor for:
+
 - Prediction accuracy (MAE, RMSE)
 - Data source freshness (retrieval date < 6 months)
 - Confidence interval calibration (actual confidence ≈ predicted confidence)
@@ -443,6 +458,7 @@ fn test_error_margin_quantified() {
 ### 9.3 Manual Review
 
 Every complex prediction MUST be manually reviewed by:
+
 - Senior engineer (code review)
 - Domain expert (if available)
 - Data scientist (statistical validation)
@@ -456,6 +472,7 @@ Every complex prediction MUST be manually reviewed by:
 **Question**: "Will this bridge collapse in 10 years?"
 
 **Answer**:
+
 ```json
 {
   "prediction": {
@@ -506,6 +523,7 @@ Every complex prediction MUST be manually reviewed by:
 **Question**: "What is the market size for AI in government in 2030?"
 
 **Answer**:
+
 ```json
 {
   "prediction": {
@@ -561,12 +579,22 @@ Every complex prediction MUST be manually reviewed by:
 **Question**: "What will the stock price of Company X be in 5 years?"
 
 **Answer**:
+
 ```json
 {
   "status": "INSUFFICIENT_DATA",
   "reason": "Company X is a private company with no publicly available financial data",
-  "suggested_data_sources": ["Company financial statements", "Comparable public companies", "Industry growth rates"],
-  "minimum_data_required": ["Revenue history", "Profit margin", "Growth rate", "Comparable multiples"]
+  "suggested_data_sources": [
+    "Company financial statements",
+    "Comparable public companies",
+    "Industry growth rates"
+  ],
+  "minimum_data_required": [
+    "Revenue history",
+    "Profit margin",
+    "Growth rate",
+    "Comparable multiples"
+  ]
 }
 ```
 
@@ -579,6 +607,7 @@ Every complex prediction MUST be manually reviewed by:
 If data is not available, return INSUFFICIENT_DATA.
 
 This policy applies to ALL ByeBut predictors:
+
 - Unified Prediction Engine
 - Market Research Engine
 - Technology Fusion Engine

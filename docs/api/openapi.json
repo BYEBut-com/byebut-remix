@@ -54,10 +54,7 @@
     "schemas": {
       "Error": {
         "type": "object",
-        "required": [
-          "error",
-          "message"
-        ],
+        "required": ["error", "message"],
         "properties": {
           "error": {
             "type": "string",
@@ -88,10 +85,7 @@
       },
       "LoginRequest": {
         "type": "object",
-        "required": [
-          "email",
-          "password"
-        ],
+        "required": ["email", "password"],
         "properties": {
           "email": {
             "type": "string",
@@ -124,11 +118,7 @@
               },
               "role": {
                 "type": "string",
-                "enum": [
-                  "user",
-                  "admin",
-                  "owner"
-                ]
+                "enum": ["user", "admin", "owner"]
               }
             }
           }
@@ -151,11 +141,7 @@
           },
           "plan_tier": {
             "type": "string",
-            "enum": [
-              "free",
-              "family",
-              "enterprise"
-            ]
+            "enum": ["free", "family", "enterprise"]
           },
           "industry": {
             "type": "string",
@@ -184,10 +170,7 @@
       },
       "CreateOrganizationRequest": {
         "type": "object",
-        "required": [
-          "name",
-          "slug"
-        ],
+        "required": ["name", "slug"],
         "properties": {
           "name": {
             "type": "string",
@@ -201,10 +184,7 @@
           },
           "plan_tier": {
             "type": "string",
-            "enum": [
-              "free",
-              "enterprise"
-            ],
+            "enum": ["free", "enterprise"],
             "default": "free"
           },
           "industry": {
@@ -241,23 +221,14 @@
           },
           "device_type": {
             "type": "string",
-            "enum": [
-              "android",
-              "ios",
-              "web",
-              "desktop"
-            ]
+            "enum": ["android", "ios", "web", "desktop"]
           },
           "is_active": {
             "type": "boolean"
           },
           "enforcement_status": {
             "type": "string",
-            "enum": [
-              "unlocked",
-              "locked",
-              "pending"
-            ]
+            "enum": ["unlocked", "locked", "pending"]
           },
           "last_seen_at": {
             "type": "string",
@@ -283,13 +254,7 @@
           },
           "device_type": {
             "type": "string",
-            "enum": [
-              "laptop",
-              "tv",
-              "tablet",
-              "phone",
-              "other"
-            ],
+            "enum": ["laptop", "tv", "tablet", "phone", "other"],
             "example": "phone"
           },
           "device_name": {
@@ -298,11 +263,7 @@
           },
           "storage_mode": {
             "type": "string",
-            "enum": [
-              "local",
-              "cloud",
-              "hybrid"
-            ],
+            "enum": ["local", "cloud", "hybrid"],
             "default": "cloud"
           },
           "agent_version": {
@@ -318,11 +279,7 @@
           },
           "enforcement_status": {
             "type": "string",
-            "enum": [
-              "unlocked",
-              "locked",
-              "pending"
-            ]
+            "enum": ["unlocked", "locked", "pending"]
           },
           "last_heartbeat": {
             "type": "string",
@@ -345,10 +302,7 @@
       },
       "DeviceRegisterRequest": {
         "type": "object",
-        "required": [
-          "device_id",
-          "device_type"
-        ],
+        "required": ["device_id", "device_type"],
         "properties": {
           "device_id": {
             "type": "string",
@@ -357,13 +311,7 @@
           },
           "device_type": {
             "type": "string",
-            "enum": [
-              "laptop",
-              "tv",
-              "tablet",
-              "phone",
-              "other"
-            ],
+            "enum": ["laptop", "tv", "tablet", "phone", "other"],
             "example": "phone"
           },
           "device_name": {
@@ -372,11 +320,7 @@
           },
           "storage_mode": {
             "type": "string",
-            "enum": [
-              "local",
-              "cloud",
-              "hybrid"
-            ],
+            "enum": ["local", "cloud", "hybrid"],
             "default": "cloud"
           },
           "agent_version": {
@@ -418,11 +362,7 @@
           },
           "plan": {
             "type": "string",
-            "enum": [
-              "pilot",
-              "basic",
-              "pro"
-            ],
+            "enum": ["pilot", "basic", "pro"],
             "example": "basic"
           },
           "admin_user_id": {
@@ -445,11 +385,7 @@
       },
       "SchoolInstitutionRequest": {
         "type": "object",
-        "required": [
-          "name",
-          "country",
-          "contactEmail"
-        ],
+        "required": ["name", "country", "contactEmail"],
         "properties": {
           "name": {
             "type": "string",
@@ -465,11 +401,7 @@
           },
           "plan": {
             "type": "string",
-            "enum": [
-              "pilot",
-              "basic",
-              "pro"
-            ],
+            "enum": ["pilot", "basic", "pro"],
             "default": "pilot"
           },
           "contactEmail": {
@@ -542,10 +474,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "active",
-              "ended"
-            ]
+            "enum": ["active", "ended"]
           }
         }
       },
@@ -557,11 +486,7 @@
           },
           "enforcement_status": {
             "type": "string",
-            "enum": [
-              "unlocked",
-              "locked",
-              "pending"
-            ]
+            "enum": ["unlocked", "locked", "pending"]
           },
           "active_session_id": {
             "type": "string",
@@ -637,19 +562,13 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "pending",
-              "issued",
-              "revoked"
-            ]
+            "enum": ["pending", "issued", "revoked"]
           }
         }
       },
       "ESGCertificateClaimRequest": {
         "type": "object",
-        "required": [
-          "region"
-        ],
+        "required": ["region"],
         "properties": {
           "region": {
             "type": "string",
@@ -702,11 +621,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "open",
-              "closed",
-              "resolved"
-            ]
+            "enum": ["open", "closed", "resolved"]
           },
           "initial_odds": {
             "type": "number",
@@ -729,10 +644,7 @@
       },
       "PredictionMarketRequest": {
         "type": "object",
-        "required": [
-          "title",
-          "category"
-        ],
+        "required": ["title", "category"],
         "properties": {
           "title": {
             "type": "string",
@@ -760,10 +672,7 @@
       },
       "BetRequest": {
         "type": "object",
-        "required": [
-          "amount",
-          "position"
-        ],
+        "required": ["amount", "position"],
         "properties": {
           "amount": {
             "type": "number",
@@ -772,21 +681,14 @@
           },
           "position": {
             "type": "string",
-            "enum": [
-              "yes",
-              "no"
-            ],
+            "enum": ["yes", "no"],
             "example": "yes"
           }
         }
       },
       "DLocalCheckoutRequest": {
         "type": "object",
-        "required": [
-          "amount",
-          "payer",
-          "orderId"
-        ],
+        "required": ["amount", "payer", "orderId"],
         "properties": {
           "amount": {
             "type": "number",
@@ -805,10 +707,7 @@
           },
           "payer": {
             "type": "object",
-            "required": [
-              "name",
-              "email"
-            ],
+            "required": ["name", "email"],
             "properties": {
               "name": {
                 "type": "string",
@@ -857,10 +756,7 @@
           },
           "paymentMethodId": {
             "type": "string",
-            "enum": [
-              "CARD",
-              "TICKET"
-            ],
+            "enum": ["CARD", "TICKET"],
             "example": "CARD"
           },
           "description": {
@@ -882,31 +778,17 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "pending",
-              "paid",
-              "rejected"
-            ]
+            "enum": ["pending", "paid", "rejected"]
           }
         }
       },
       "SubagentRequest": {
         "type": "object",
-        "required": [
-          "agent",
-          "action"
-        ],
+        "required": ["agent", "action"],
         "properties": {
           "agent": {
             "type": "string",
-            "enum": [
-              "DIANA",
-              "SPARK",
-              "OMNI-TEST",
-              "NEXUS",
-              "CHRONOS",
-              "GUARDIAN"
-            ],
+            "enum": ["DIANA", "SPARK", "OMNI-TEST", "NEXUS", "CHRONOS", "GUARDIAN"],
             "example": "DIANA"
           },
           "action": {
@@ -921,10 +803,7 @@
       },
       "VCIssueRequest": {
         "type": "object",
-        "required": [
-          "vc_type",
-          "credential_subject"
-        ],
+        "required": ["vc_type", "credential_subject"],
         "properties": {
           "organization_id": {
             "type": "string",
@@ -974,11 +853,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "active",
-              "revoked",
-              "expired"
-            ]
+            "enum": ["active", "revoked", "expired"]
           },
           "issued_at": {
             "type": "string",
@@ -993,12 +868,7 @@
       },
       "SubscriptionPlanRequest": {
         "type": "object",
-        "required": [
-          "payerEmail",
-          "seats",
-          "totalAmount",
-          "currency"
-        ],
+        "required": ["payerEmail", "seats", "totalAmount", "currency"],
         "properties": {
           "reason": {
             "type": "string",
@@ -1024,23 +894,11 @@
           },
           "currency": {
             "type": "string",
-            "enum": [
-              "ARS",
-              "BRL",
-              "MXN",
-              "USD",
-              "COP",
-              "CLP",
-              "PEN",
-              "UYU"
-            ]
+            "enum": ["ARS", "BRL", "MXN", "USD", "COP", "CLP", "PEN", "UYU"]
           },
           "billingCycle": {
             "type": "string",
-            "enum": [
-              "monthly",
-              "annual"
-            ],
+            "enum": ["monthly", "annual"],
             "default": "monthly"
           },
           "clientName": {
@@ -1049,13 +907,7 @@
           },
           "segment": {
             "type": "string",
-            "enum": [
-              "enterprise",
-              "hospital",
-              "government",
-              "office",
-              "family"
-            ]
+            "enum": ["enterprise", "hospital", "government", "office", "family"]
           },
           "taxId": {
             "type": "string",
@@ -1065,10 +917,7 @@
       },
       "StripeCheckoutRequest": {
         "type": "object",
-        "required": [
-          "customerName",
-          "seats"
-        ],
+        "required": ["customerName", "seats"],
         "properties": {
           "customerName": {
             "type": "string"
@@ -1079,10 +928,7 @@
           },
           "billingCycle": {
             "type": "string",
-            "enum": [
-              "monthly",
-              "annual"
-            ],
+            "enum": ["monthly", "annual"],
             "default": "monthly"
           }
         }
@@ -1095,12 +941,7 @@
           },
           "registry": {
             "type": "string",
-            "enum": [
-              "verra",
-              "gold_standard",
-              "climatetrade",
-              "puro_earth"
-            ]
+            "enum": ["verra", "gold_standard", "climatetrade", "puro_earth"]
           },
           "projectId": {
             "type": "string"
@@ -1122,11 +963,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "available",
-              "retired",
-              "pending"
-            ]
+            "enum": ["available", "retired", "pending"]
           },
           "certificationUrl": {
             "type": "string",
@@ -1190,9 +1027,7 @@
   "paths": {
     "/api/health": {
       "get": {
-        "tags": [
-          "Health"
-        ],
+        "tags": ["Health"],
         "summary": "Service health check",
         "security": [],
         "responses": {
@@ -1205,11 +1040,7 @@
                   "properties": {
                     "status": {
                       "type": "string",
-                      "enum": [
-                        "healthy",
-                        "degraded",
-                        "unhealthy"
-                      ]
+                      "enum": ["healthy", "degraded", "unhealthy"]
                     },
                     "timestamp": {
                       "type": "string",
@@ -1220,10 +1051,7 @@
                     },
                     "sidecar": {
                       "type": "string",
-                      "enum": [
-                        "up",
-                        "down"
-                      ]
+                      "enum": ["up", "down"]
                     }
                   }
                 }
@@ -1238,9 +1066,7 @@
     },
     "/api/ping": {
       "get": {
-        "tags": [
-          "Health"
-        ],
+        "tags": ["Health"],
         "summary": "Liveness ping",
         "security": [],
         "responses": {
@@ -1264,9 +1090,7 @@
     },
     "/api/auth/login": {
       "post": {
-        "tags": [
-          "Authentication"
-        ],
+        "tags": ["Authentication"],
         "summary": "Login with email & password",
         "security": [],
         "requestBody": {
@@ -1325,9 +1149,7 @@
     },
     "/api/auth/register": {
       "post": {
-        "tags": [
-          "Authentication"
-        ],
+        "tags": ["Authentication"],
         "summary": "Register a new account",
         "security": [],
         "requestBody": {
@@ -1369,9 +1191,7 @@
     },
     "/api/organizations": {
       "get": {
-        "tags": [
-          "Organizations"
-        ],
+        "tags": ["Organizations"],
         "summary": "List organizations for authenticated user",
         "responses": {
           "200": {
@@ -1435,9 +1255,7 @@
         }
       },
       "post": {
-        "tags": [
-          "Organizations"
-        ],
+        "tags": ["Organizations"],
         "summary": "Create a new organization",
         "requestBody": {
           "required": true,
@@ -1516,9 +1334,7 @@
         }
       ],
       "get": {
-        "tags": [
-          "Organizations"
-        ],
+        "tags": ["Organizations"],
         "summary": "Get organization by ID",
         "responses": {
           "200": {
@@ -1577,9 +1393,7 @@
         }
       },
       "put": {
-        "tags": [
-          "Organizations"
-        ],
+        "tags": ["Organizations"],
         "summary": "Update organization",
         "requestBody": {
           "required": true,
@@ -1641,9 +1455,7 @@
         }
       },
       "delete": {
-        "tags": [
-          "Organizations"
-        ],
+        "tags": ["Organizations"],
         "summary": "Delete organization",
         "responses": {
           "200": {
@@ -1697,9 +1509,7 @@
     },
     "/api/devices": {
       "get": {
-        "tags": [
-          "Devices"
-        ],
+        "tags": ["Devices"],
         "summary": "List managed devices (legacy)",
         "responses": {
           "200": {
@@ -1775,9 +1585,7 @@
         }
       ],
       "post": {
-        "tags": [
-          "Devices"
-        ],
+        "tags": ["Devices"],
         "summary": "Pause device (enforce screen-time lock)",
         "responses": {
           "200": {
@@ -1841,9 +1649,7 @@
         }
       ],
       "post": {
-        "tags": [
-          "Devices"
-        ],
+        "tags": ["Devices"],
         "summary": "Resume device (unlock)",
         "responses": {
           "200": {
@@ -1897,9 +1703,7 @@
     },
     "/api/v1/devices/register": {
       "post": {
-        "tags": [
-          "Devices (Unified)"
-        ],
+        "tags": ["Devices (Unified)"],
         "summary": "Register or update a device (upsert)",
         "description": "Registers a new device or updates an existing one by `device_id`. Returns 201 for new devices and 200 for updates.\n\nAccepts both **Bearer JWT** and **X-API-Key** authentication.",
         "security": [
@@ -2004,9 +1808,7 @@
     },
     "/api/v1/devices/heartbeat": {
       "post": {
-        "tags": [
-          "Devices (Unified)"
-        ],
+        "tags": ["Devices (Unified)"],
         "summary": "Device heartbeat (update last_heartbeat timestamp)",
         "description": "Called by device agents every 30 seconds. Updates `last_heartbeat` and returns the current enforcement state for the device.",
         "security": [
@@ -2023,9 +1825,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "device_id"
-                ],
+                "required": ["device_id"],
                 "properties": {
                   "device_id": {
                     "type": "string",
@@ -2054,11 +1854,7 @@
                     },
                     "enforcement_status": {
                       "type": "string",
-                      "enum": [
-                        "unlocked",
-                        "locked",
-                        "pending"
-                      ]
+                      "enum": ["unlocked", "locked", "pending"]
                     },
                     "last_heartbeat": {
                       "type": "string",
@@ -2114,9 +1910,7 @@
     },
     "/api/v1/devices/list": {
       "get": {
-        "tags": [
-          "Devices (Unified)"
-        ],
+        "tags": ["Devices (Unified)"],
         "summary": "List the authenticated user's devices",
         "parameters": [
           {
@@ -2124,13 +1918,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "laptop",
-                "tv",
-                "tablet",
-                "phone",
-                "other"
-              ]
+              "enum": ["laptop", "tv", "tablet", "phone", "other"]
             }
           },
           {
@@ -2138,10 +1926,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "active",
-                "inactive"
-              ]
+              "enum": ["active", "inactive"]
             }
           },
           {
@@ -2239,9 +2024,7 @@
         }
       ],
       "get": {
-        "tags": [
-          "Devices (Unified)"
-        ],
+        "tags": ["Devices (Unified)"],
         "summary": "Get a single device by ID",
         "responses": {
           "200": {
@@ -2302,9 +2085,7 @@
     },
     "/api/schools/institutions": {
       "post": {
-        "tags": [
-          "Schools (Vertical)"
-        ],
+        "tags": ["Schools (Vertical)"],
         "summary": "Create an educational institution",
         "requestBody": {
           "required": true,
@@ -2383,9 +2164,7 @@
         }
       ],
       "get": {
-        "tags": [
-          "Schools (Vertical)"
-        ],
+        "tags": ["Schools (Vertical)"],
         "summary": "Get institution by ID",
         "responses": {
           "200": {
@@ -2457,9 +2236,7 @@
         }
       ],
       "get": {
-        "tags": [
-          "Schools (Vertical)"
-        ],
+        "tags": ["Schools (Vertical)"],
         "summary": "Administrative dashboard — enrollment, sessions, enforcement metrics",
         "responses": {
           "200": {
@@ -2537,9 +2314,7 @@
     },
     "/api/schools/classrooms": {
       "post": {
-        "tags": [
-          "Schools (Vertical)"
-        ],
+        "tags": ["Schools (Vertical)"],
         "summary": "Create a classroom",
         "requestBody": {
           "required": true,
@@ -2547,10 +2322,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "institution_id",
-                  "name"
-                ],
+                "required": ["institution_id", "name"],
                 "properties": {
                   "institution_id": {
                     "type": "string",
@@ -2640,9 +2412,7 @@
         }
       ],
       "get": {
-        "tags": [
-          "Schools (Vertical)"
-        ],
+        "tags": ["Schools (Vertical)"],
         "summary": "List devices enrolled in a classroom",
         "responses": {
           "200": {
@@ -2706,9 +2476,7 @@
     },
     "/api/schools/sessions": {
       "post": {
-        "tags": [
-          "Schools (Vertical)"
-        ],
+        "tags": ["Schools (Vertical)"],
         "summary": "Start a class session (locks enrolled devices)",
         "requestBody": {
           "required": true,
@@ -2716,9 +2484,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "classroom_id"
-                ],
+                "required": ["classroom_id"],
                 "properties": {
                   "classroom_id": {
                     "type": "string",
@@ -2804,9 +2570,7 @@
         }
       ],
       "delete": {
-        "tags": [
-          "Schools (Vertical)"
-        ],
+        "tags": ["Schools (Vertical)"],
         "summary": "End a class session (unlocks devices)",
         "responses": {
           "200": {
@@ -2870,9 +2634,7 @@
         }
       ],
       "get": {
-        "tags": [
-          "Schools (Vertical)"
-        ],
+        "tags": ["Schools (Vertical)"],
         "summary": "Device enforcement polling (public — called by device agent)",
         "description": "Long-polled by device agents every 15–30s to retrieve current enforcement state. Does **not** require authentication — identified by device_id.",
         "security": [],
@@ -2925,9 +2687,7 @@
         }
       ],
       "get": {
-        "tags": [
-          "Schools (Vertical)"
-        ],
+        "tags": ["Schools (Vertical)"],
         "summary": "Weekly enforcement & screen-time report for an institution",
         "responses": {
           "200": {
@@ -3016,9 +2776,7 @@
     },
     "/api/v1/esg/certificate-claim": {
       "post": {
-        "tags": [
-          "ESG Certificates"
-        ],
+        "tags": ["ESG Certificates"],
         "summary": "Generate ESG certificate from CO2 savings (Merkle-authenticated)",
         "description": "Calculates CO2 savings for the given user/period using IPCC 2023 data, generates a Merkle-authenticated certificate, and optionally uploads it to R2 storage.",
         "requestBody": {
@@ -3077,9 +2835,7 @@
     },
     "/api/v1/esg/certificates": {
       "get": {
-        "tags": [
-          "ESG Certificates"
-        ],
+        "tags": ["ESG Certificates"],
         "summary": "List the authenticated user's ESG certificates",
         "parameters": [
           {
@@ -3178,9 +2934,7 @@
         }
       ],
       "get": {
-        "tags": [
-          "ESG Certificates"
-        ],
+        "tags": ["ESG Certificates"],
         "summary": "Get ESG certificate details with Merkle proof",
         "responses": {
           "200": {
@@ -3257,9 +3011,7 @@
     },
     "/api/predictions/markets": {
       "get": {
-        "tags": [
-          "Predictions"
-        ],
+        "tags": ["Predictions"],
         "summary": "List active prediction markets",
         "parameters": [
           {
@@ -3337,9 +3089,7 @@
         }
       },
       "post": {
-        "tags": [
-          "Predictions"
-        ],
+        "tags": ["Predictions"],
         "summary": "Create a new prediction market",
         "requestBody": {
           "required": true,
@@ -3418,9 +3168,7 @@
         }
       ],
       "get": {
-        "tags": [
-          "Predictions"
-        ],
+        "tags": ["Predictions"],
         "summary": "Get prediction market details",
         "responses": {
           "200": {
@@ -3492,9 +3240,7 @@
         }
       ],
       "post": {
-        "tags": [
-          "Predictions"
-        ],
+        "tags": ["Predictions"],
         "summary": "Place a bet on a prediction market",
         "requestBody": {
           "required": true,
@@ -3527,10 +3273,7 @@
                     },
                     "position": {
                       "type": "string",
-                      "enum": [
-                        "yes",
-                        "no"
-                      ]
+                      "enum": ["yes", "no"]
                     },
                     "odds": {
                       "type": "number"
@@ -3589,9 +3332,7 @@
     },
     "/api/payments/config": {
       "get": {
-        "tags": [
-          "Payments — MercadoPago (LATAM)"
-        ],
+        "tags": ["Payments — MercadoPago (LATAM)"],
         "summary": "Get MercadoPago config and pricing tiers",
         "security": [],
         "responses": {
@@ -3603,9 +3344,7 @@
     },
     "/api/payments/subscription-plan": {
       "post": {
-        "tags": [
-          "Payments — MercadoPago (LATAM)"
-        ],
+        "tags": ["Payments — MercadoPago (LATAM)"],
         "summary": "Create a recurring MercadoPago subscription plan",
         "requestBody": {
           "required": true,
@@ -3666,9 +3405,7 @@
     },
     "/api/payments/webhook": {
       "post": {
-        "tags": [
-          "Payments — MercadoPago (LATAM)"
-        ],
+        "tags": ["Payments — MercadoPago (LATAM)"],
         "summary": "MercadoPago webhook receiver",
         "security": [],
         "description": "MercadoPago signs requests with X-Signature header. Do not call this directly.",
@@ -3681,9 +3418,7 @@
     },
     "/api/stripe/config": {
       "get": {
-        "tags": [
-          "Payments — Stripe (International / USD)"
-        ],
+        "tags": ["Payments — Stripe (International / USD)"],
         "summary": "Get Stripe public config and pricing tiers",
         "security": [],
         "responses": {
@@ -3695,9 +3430,7 @@
     },
     "/api/stripe/checkout": {
       "post": {
-        "tags": [
-          "Payments — Stripe (International / USD)"
-        ],
+        "tags": ["Payments — Stripe (International / USD)"],
         "summary": "Create a Stripe Checkout Session (USD subscription)",
         "requestBody": {
           "required": true,
@@ -3758,9 +3491,7 @@
     },
     "/api/stripe/portal": {
       "post": {
-        "tags": [
-          "Payments — Stripe (International / USD)"
-        ],
+        "tags": ["Payments — Stripe (International / USD)"],
         "summary": "Open Stripe Customer Portal (self-serve billing)",
         "responses": {
           "200": {
@@ -3811,9 +3542,7 @@
     },
     "/api/stripe/webhook": {
       "post": {
-        "tags": [
-          "Payments — Stripe (International / USD)"
-        ],
+        "tags": ["Payments — Stripe (International / USD)"],
         "summary": "Stripe webhook receiver",
         "security": [],
         "description": "Stripe signs requests with Stripe-Signature header. Do not call this directly.",
@@ -3826,9 +3555,7 @@
     },
     "/api/dlocal/config": {
       "get": {
-        "tags": [
-          "Payments — dLocal (UY)"
-        ],
+        "tags": ["Payments — dLocal (UY)"],
         "summary": "Get dLocal public config and pricing (Uruguay — Visa, OCA, Abitab, Redpagos)",
         "security": [],
         "responses": {
@@ -3871,9 +3598,7 @@
     },
     "/api/dlocal/checkout": {
       "post": {
-        "tags": [
-          "Payments — dLocal (UY)"
-        ],
+        "tags": ["Payments — dLocal (UY)"],
         "summary": "Create a dLocal Checkout Session",
         "description": "Supports CARD (Visa, Mastercard, OCA, Lider, Amex) and TICKET (Abitab, Redpagos) payment methods.",
         "requestBody": {
@@ -3952,9 +3677,7 @@
         }
       ],
       "get": {
-        "tags": [
-          "Payments — dLocal (UY)"
-        ],
+        "tags": ["Payments — dLocal (UY)"],
         "summary": "Get dLocal payment details by ID",
         "responses": {
           "200": {
@@ -4015,9 +3738,7 @@
     },
     "/api/dlocal/webhook": {
       "post": {
-        "tags": [
-          "Payments — dLocal (UY)"
-        ],
+        "tags": ["Payments — dLocal (UY)"],
         "summary": "dLocal webhook receiver",
         "security": [],
         "description": "dLocal signs requests with X-dLocal-Signature. Do not call this directly.",
@@ -4030,9 +3751,7 @@
     },
     "/api/carbon/credits/search": {
       "get": {
-        "tags": [
-          "Carbon Credits"
-        ],
+        "tags": ["Carbon Credits"],
         "summary": "Search available carbon credits (Verra, Gold Standard, ClimateTrade)",
         "parameters": [
           {
@@ -4132,9 +3851,7 @@
     },
     "/api/carbon/credits/purchase": {
       "post": {
-        "tags": [
-          "Carbon Credits"
-        ],
+        "tags": ["Carbon Credits"],
         "summary": "Purchase carbon credits for an organization",
         "requestBody": {
           "required": true,
@@ -4142,10 +3859,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "organizationId",
-                  "credits"
-                ],
+                "required": ["organizationId", "credits"],
                 "properties": {
                   "organizationId": {
                     "type": "string",
@@ -4211,9 +3925,7 @@
     },
     "/api/carbon/savings/calculate": {
       "get": {
-        "tags": [
-          "Carbon Credits"
-        ],
+        "tags": ["Carbon Credits"],
         "summary": "Calculate carbon savings for a device/period",
         "parameters": [
           {
@@ -4298,9 +4010,7 @@
     },
     "/api/subagents/list": {
       "get": {
-        "tags": [
-          "Subagents"
-        ],
+        "tags": ["Subagents"],
         "summary": "List available autonomous subagents (Rust Autonomous Sidecar)",
         "responses": {
           "200": {
@@ -4317,22 +4027,11 @@
                         "properties": {
                           "name": {
                             "type": "string",
-                            "enum": [
-                              "DIANA",
-                              "SPARK",
-                              "OMNI-TEST",
-                              "NEXUS",
-                              "CHRONOS",
-                              "GUARDIAN"
-                            ]
+                            "enum": ["DIANA", "SPARK", "OMNI-TEST", "NEXUS", "CHRONOS", "GUARDIAN"]
                           },
                           "status": {
                             "type": "string",
-                            "enum": [
-                              "online",
-                              "offline",
-                              "busy"
-                            ]
+                            "enum": ["online", "offline", "busy"]
                           },
                           "description": {
                             "type": "string"
@@ -4393,9 +4092,7 @@
     },
     "/api/subagents/execute": {
       "post": {
-        "tags": [
-          "Subagents"
-        ],
+        "tags": ["Subagents"],
         "summary": "Execute an autonomous subagent task",
         "description": "Proxies the request to the Rust Autonomous Sidecar (port 8084). Available agents: DIANA (security scan), SPARK (innovation), OMNI-TEST (quality), NEXUS (routing), CHRONOS (scheduling), GUARDIAN (compliance).",
         "requestBody": {
@@ -4485,9 +4182,7 @@
     },
     "/api/vc/issue": {
       "post": {
-        "tags": [
-          "Verifiable Credentials"
-        ],
+        "tags": ["Verifiable Credentials"],
         "summary": "Issue a W3C Verifiable Credential via Rust VC engine",
         "description": "Creates a signed W3C VC, stores it in Supabase, and returns the full credential payload. Supported types: ScreenTimeCompliance, ESGAchievement, DigitalWellness, SchoolAttendance.",
         "requestBody": {
@@ -4567,9 +4262,7 @@
         }
       ],
       "get": {
-        "tags": [
-          "Verifiable Credentials"
-        ],
+        "tags": ["Verifiable Credentials"],
         "summary": "Get a Verifiable Credential by ID",
         "responses": {
           "200": {
@@ -4630,9 +4323,7 @@
     },
     "/api/vc/verify": {
       "post": {
-        "tags": [
-          "Verifiable Credentials"
-        ],
+        "tags": ["Verifiable Credentials"],
         "summary": "Verify the signature and status of a Verifiable Credential",
         "security": [],
         "requestBody": {
@@ -4641,9 +4332,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "credential"
-                ],
+                "required": ["credential"],
                 "properties": {
                   "credential": {
                     "type": "object",
@@ -4668,11 +4357,7 @@
                     },
                     "status": {
                       "type": "string",
-                      "enum": [
-                        "active",
-                        "revoked",
-                        "expired"
-                      ]
+                      "enum": ["active", "revoked", "expired"]
                     },
                     "errors": {
                       "type": "array",
@@ -4710,9 +4395,7 @@
     },
     "/api/white-label/config": {
       "get": {
-        "tags": [
-          "White Label"
-        ],
+        "tags": ["White Label"],
         "summary": "Get white-label brand config for the current tenant",
         "parameters": [
           {
@@ -4778,9 +4461,7 @@
         }
       },
       "put": {
-        "tags": [
-          "White Label"
-        ],
+        "tags": ["White Label"],
         "summary": "Update white-label brand config (admin only)",
         "requestBody": {
           "required": true,
@@ -4841,9 +4522,7 @@
     },
     "/api/analytics/event": {
       "post": {
-        "tags": [
-          "Analytics"
-        ],
+        "tags": ["Analytics"],
         "summary": "Retired: external event telemetry is disabled",
         "security": [],
         "responses": {
@@ -4855,9 +4534,7 @@
     },
     "/api/analytics/conversion": {
       "get": {
-        "tags": [
-          "Analytics"
-        ],
+        "tags": ["Analytics"],
         "summary": "Get conversion funnel metrics (administrator only)",
         "responses": {
           "200": {

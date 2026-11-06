@@ -11,12 +11,14 @@
 ### 1.1 "Data Controller" (Controlador)
 
 "Data Controller" se refiere a la entidad que determina los propósitos y medios del procesamiento de datos personales. En el contexto de ByeBut Chain, el Data Controller es típicamente:
+
 - El cliente enterprise que usa ByeBut Chain para procesar datos de sus propios usuarios
 - ByeBut Remix cuando procesa datos directos de usuarios finales
 
 ### 1.2 "Data Processor" (Encargado)
 
 "Data Processor" se refiere a la entidad que procesa datos personales en nombre del Data Controller. ByeBut Remix actúa como Data Processor cuando:
+
 - Procesa datos personales en nombre de clientes enterprise
 - Proporciona servicios de blockchain que involucran datos personales
 
@@ -33,10 +35,12 @@
 ## 2. Objeto del Acuerdo
 
 Este DPA regula el procesamiento de datos personales entre:
+
 - **Data Controller:** [Nombre del Cliente]
 - **Data Processor:** ByeBut Remix
 
 El propósito es garantizar el cumplimiento con:
+
 - **GDPR** (Reglamento (UE) 2016/679)
 - **CCPA** (California Consumer Privacy Act)
 - **Otras leyes de protección de datos aplicables**
@@ -49,13 +53,13 @@ El propósito es garantizar el cumplimiento con:
 
 ByeBut puede procesar las siguientes categorías de datos personales:
 
-| Categoría | Descripción | Base Legal |
-|-----------|-------------|------------|
-| Datos de identidad | Nombre, email, dirección, documento de identidad | Ejecución de contrato, obligaciones legales |
-| Datos de contacto | Email, teléfono, dirección postal | Ejecución de contrato |
-| Datos de transacción | Historial de transacciones blockchain, wallet addresses | Ejecución de contrato |
-| Datos técnicos | IP address, user agent, device information | Intereses legítimos (seguridad) |
-| Datos KYC (si aplica) | Documento de identidad, selfie, dirección física | Obligaciones legales (AML/CFT) |
+| Categoría             | Descripción                                             | Base Legal                                  |
+| --------------------- | ------------------------------------------------------- | ------------------------------------------- |
+| Datos de identidad    | Nombre, email, dirección, documento de identidad        | Ejecución de contrato, obligaciones legales |
+| Datos de contacto     | Email, teléfono, dirección postal                       | Ejecución de contrato                       |
+| Datos de transacción  | Historial de transacciones blockchain, wallet addresses | Ejecución de contrato                       |
+| Datos técnicos        | IP address, user agent, device information              | Intereses legítimos (seguridad)             |
+| Datos KYC (si aplica) | Documento de identidad, selfie, dirección física        | Obligaciones legales (AML/CFT)              |
 
 ### 3.2 Categorías de Data Subjects
 
@@ -88,6 +92,7 @@ El procesamiento de datos personales se realiza para los siguientes propósitos:
 ### 4.1 Procesamiento Solo por Instrucciones
 
 ByeBut (Data Processor) se compromete a:
+
 - Procesar datos personales **solo** según instrucciones documentadas del Data Controller
 - No procesar datos para propósitos adicionales sin autorización
 - Notificar al Data Controller si una instrucción viola leyes de protección de datos
@@ -95,6 +100,7 @@ ByeBut (Data Processor) se compromete a:
 ### 4.2 Confidencialidad
 
 ByeBut se compromete a:
+
 - Mantener todos los datos personales en confidencialidad
 - No revelar datos a terceros sin autorización
 - Implementar medidas de confidencialidad para todo el personal con acceso a datos
@@ -104,6 +110,7 @@ ByeBut se compromete a:
 ByeBut implementa medidas de seguridad técnicas y organizacionales:
 
 **Medidas Técnicas:**
+
 - Encriptación AES-256 en reposo
 - TLS 1.3 en tránsito
 - Autenticación multifactor (MFA)
@@ -111,6 +118,7 @@ ByeBut implementa medidas de seguridad técnicas y organizacionales:
 - Monitoreo y detección de intrusiones 24/7
 
 **Medidas Organizacionales:**
+
 - Training de seguridad para todo el personal
 - Background checks para empleados con acceso a datos
 - Políticas de seguridad documentadas
@@ -126,6 +134,7 @@ ByeBut puede usar sub-procesadores (third-party vendors) bajo las siguientes con
 - **Responsabilidad:** ByeBut permanece responsable ante el Data Controller
 
 **Sub-procesadores actuales:**
+
 - AWS (Infraestructura cloud)
 - Google Cloud (Infraestructura cloud)
 - Cloudflare (CDN y seguridad)
@@ -151,6 +160,7 @@ ByeBut puede transferir datos personales a países fuera del EEE bajo:
 - **Derogaciones:** Excepciones bajo GDPR Art. 49 (si es necesario)
 
 ByeBut proporcionará al Data Controller:
+
 - Cópia de SCCs firmados
 - Información sobre medidas de seguridad en el país de destino
 - Asistencia en compliance con requisitos de transferencia
@@ -164,6 +174,7 @@ ByeBut proporcionará al Data Controller:
 ByeBut asistirá al Data Controller en responder a solicitudes de Data Subjects:
 
 **Derechos bajo GDPR:**
+
 - **Right to access:** Derecho de acceso
 - **Right to rectification:** Derecho de rectificación
 - **Right to erasure (Right to be forgotten):** Derecho de borrado
@@ -173,6 +184,7 @@ ByeBut asistirá al Data Controller en responder a solicitudes de Data Subjects:
 - **Right to not be subject to automated decision-making:** Derecho a no ser sujeto a decisiones automatizadas
 
 **Derechos bajo CCPA:**
+
 - **Right to know:** Derecho a saber qué datos son recolectados
 - **Right to delete:** Derecho a borrado
 - **Right to opt-out:** Derecho a opt-out de venta de datos
@@ -251,13 +263,13 @@ ByeBut asistirá al Data Controller en DPIAs cuando:
 
 ByeBut retiene datos personales según:
 
-| Tipo de Dato | Período de Retención | Base Legal |
-|--------------|----------------------|------------|
-| Datos KYC | 5 años post-cierre de cuenta | Obligaciones AML/CFT |
-| Logs de transacciones | 7 años | Obligaciones fiscales |
-| Metadata técnica | 1 año | Intereses legítimos |
-| Audit logs | 90 días | Security |
-| Datos de ecosistema | Mientras activo + 2 años | Ejecución de contrato |
+| Tipo de Dato          | Período de Retención         | Base Legal            |
+| --------------------- | ---------------------------- | --------------------- |
+| Datos KYC             | 5 años post-cierre de cuenta | Obligaciones AML/CFT  |
+| Logs de transacciones | 7 años                       | Obligaciones fiscales |
+| Metadata técnica      | 1 año                        | Intereses legítimos   |
+| Audit logs            | 90 días                      | Security              |
+| Datos de ecosistema   | Mientras activo + 2 años     | Ejecución de contrato |
 
 ### 8.2 Borrado de Datos
 

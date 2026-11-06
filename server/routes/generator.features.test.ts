@@ -61,25 +61,31 @@ describe('Generator features persistence', () => {
   it.each([
     { description: 'non-empty feature arrays', features: ['screen_time_limits'] },
     { description: 'empty feature arrays', features: [] },
-  ])('passes $description to GeneratorEngine correctly (testing mode - no DB persistence)', async ({ features }) => {
-    const response = await request(app).post('/api/v1/generator/create-app').send({
-      template: 'wellness',
-      app_name: 'Test App',
-      description: 'A test app',
-      features,
-      run_predictions: false,
-      advanced_generation: false,
-    });
+  ])(
+    'passes $description to GeneratorEngine correctly (testing mode - no DB persistence)',
+    async ({ features }) => {
+      const response = await request(app).post('/api/v1/generator/create-app').send({
+        template: 'wellness',
+        app_name: 'Test App',
+        description: 'A test app',
+        features,
+        run_predictions: false,
+        advanced_generation: false,
+      });
 
-    expect(response.status).toBe(200);
-    // In testing mode, DB persistence is skipped
-    expect(mocks.poolQuery).toHaveBeenCalledTimes(0);
-    // Verify that generateApp was called with the correct features
-    expect(mocks.generateApp).toHaveBeenCalledWith('wellness', expect.objectContaining({
-      features,
-    }));
-    expect(response.body.feature_generation.unsupported).toEqual(features);
-  });
+      expect(response.status).toBe(200);
+      // In testing mode, DB persistence is skipped
+      expect(mocks.poolQuery).toHaveBeenCalledTimes(0);
+      // Verify that generateApp was called with the correct features
+      expect(mocks.generateApp).toHaveBeenCalledWith(
+        'wellness',
+        expect.objectContaining({
+          features,
+        })
+      );
+      expect(response.body.feature_generation.unsupported).toEqual(features);
+    }
+  );
 
   it('includes a truthful 15-stage workflow report in generated project output', async () => {
     const response = await request(app)

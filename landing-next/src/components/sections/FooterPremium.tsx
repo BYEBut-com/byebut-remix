@@ -76,12 +76,18 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
-                <Link href="/dashboard/healthcare" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  href="/dashboard/healthcare"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Healthcare
                 </Link>
               </li>
               <li>
-                <Link href="/dashboard/government" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  href="/dashboard/government"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Gobierno
                 </Link>
               </li>
@@ -124,9 +130,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
 
           {/* Recursos */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-200">
-              Recursos
-            </h4>
+            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-200">Recursos</h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
                 <Link href="/docs" className="hover:text-emerald-400 transition-colors">
@@ -158,27 +162,37 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
 
           {/* Legal */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-200">
-              Legal
-            </h4>
+            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-200">Legal</h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
-                <Link href="/legal/terms-of-service" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  href="/legal/terms-of-service"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Términos de Servicio
                 </Link>
               </li>
               <li>
-                <Link href="/legal/privacy-policy" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  href="/legal/privacy-policy"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Política de Privacidad
                 </Link>
               </li>
               <li>
-                <Link href="/legal/cookie-policy" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  href="/legal/cookie-policy"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Política de Cookies
                 </Link>
               </li>
               <li>
-                <Link href="/legal/refund-policy" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  href="/legal/refund-policy"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Política de Reembolso
                 </Link>
               </li>
@@ -188,7 +202,10 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
-                <Link href="/legal/security-policy" className="hover:text-emerald-400 transition-colors">
+                <Link
+                  href="/legal/security-policy"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   Política de Seguridad
                 </Link>
               </li>
@@ -213,19 +230,44 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
           </div>
           {/* Social Media Links */}
           <div className="flex items-center justify-center gap-6 text-sm text-slate-400">
-            <a href="https://twitter.com/byebut" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">
+            <a
+              href="https://twitter.com/byebut"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-emerald-400 transition-colors"
+            >
               Twitter
             </a>
-            <a href="https://linkedin.com/company/byebut" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">
+            <a
+              href="https://linkedin.com/company/byebut"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-emerald-400 transition-colors"
+            >
               LinkedIn
             </a>
-            <a href="https://github.com/byebut" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">
+            <a
+              href="https://github.com/byebut"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-emerald-400 transition-colors"
+            >
               GitHub
             </a>
-            <a href="https://discord.gg/byebut" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">
+            <a
+              href="https://discord.gg/byebut"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-emerald-400 transition-colors"
+            >
               Discord
             </a>
-            <a href="https://youtube.com/@byebut" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">
+            <a
+              href="https://youtube.com/@byebut"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-emerald-400 transition-colors"
+            >
               YouTube
             </a>
           </div>

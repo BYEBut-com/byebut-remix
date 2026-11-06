@@ -13,14 +13,14 @@
         "files": 1134,
         "lines": 307424,
         "sectors": {
-          "rust_sidecar": {"files": 977, "lines": 284232, "completeness": 0.95},
-          "autonomous_agents": {"files": 58, "lines": 10487, "completeness": 0.90},
-          "blockchain": {"files": 6, "lines": 1217, "completeness": 0.40},
-          "media_generation": {"files": 2, "lines": 907, "completeness": 0.60},
-          "swarm": {"files": 8, "lines": 899, "completeness": 0.75},
-          "ai_prediction": {"files": 2, "lines": 248, "completeness": 0.80},
-          "backend": {"files": 16, "lines": 4085, "completeness": 0.70},
-          "other": {"files": 65, "lines": 5349, "completeness": 0.50}
+          "rust_sidecar": { "files": 977, "lines": 284232, "completeness": 0.95 },
+          "autonomous_agents": { "files": 58, "lines": 10487, "completeness": 0.9 },
+          "blockchain": { "files": 6, "lines": 1217, "completeness": 0.4 },
+          "media_generation": { "files": 2, "lines": 907, "completeness": 0.6 },
+          "swarm": { "files": 8, "lines": 899, "completeness": 0.75 },
+          "ai_prediction": { "files": 2, "lines": 248, "completeness": 0.8 },
+          "backend": { "files": 16, "lines": 4085, "completeness": 0.7 },
+          "other": { "files": 65, "lines": 5349, "completeness": 0.5 }
         }
       },
       "typescript": {
@@ -41,19 +41,19 @@
     "min_team_size": 11,
     "years_per_person": 11.8,
     "by_component": {
-      "rust": {"hours": 9069, "cost_usd": 685556},
-      "typescript": {"hours": 8285, "cost_usd": 530212},
-      "overhead": {"hours": 3470, "cost_usd": 243153}
+      "rust": { "hours": 9069, "cost_usd": 685556 },
+      "typescript": { "hours": 8285, "cost_usd": 530212 },
+      "overhead": { "hours": 3470, "cost_usd": 243153 }
     },
     "team_composition": [
-      {"role": "Senior Rust Engineer", "count": 2, "hourly_rate": 120, "hours": 4000},
-      {"role": "Senior TypeScript Engineer", "count": 2, "hourly_rate": 100, "hours": 3500},
-      {"role": "Full-stack Engineer", "count": 2, "hourly_rate": 90, "hours": 3000},
-      {"role": "DevOps Engineer", "count": 1, "hourly_rate": 95, "hours": 2000},
-      {"role": "ML Engineer", "count": 1, "hourly_rate": 130, "hours": 1500},
-      {"role": "Blockchain Engineer", "count": 1, "hourly_rate": 140, "hours": 1000},
-      {"role": "QA Engineer", "count": 1, "hourly_rate": 70, "hours": 2000},
-      {"role": "Technical Writer", "count": 1, "hourly_rate": 75, "hours": 500}
+      { "role": "Senior Rust Engineer", "count": 2, "hourly_rate": 120, "hours": 4000 },
+      { "role": "Senior TypeScript Engineer", "count": 2, "hourly_rate": 100, "hours": 3500 },
+      { "role": "Full-stack Engineer", "count": 2, "hourly_rate": 90, "hours": 3000 },
+      { "role": "DevOps Engineer", "count": 1, "hourly_rate": 95, "hours": 2000 },
+      { "role": "ML Engineer", "count": 1, "hourly_rate": 130, "hours": 1500 },
+      { "role": "Blockchain Engineer", "count": 1, "hourly_rate": 140, "hours": 1000 },
+      { "role": "QA Engineer", "count": 1, "hourly_rate": 70, "hours": 2000 },
+      { "role": "Technical Writer", "count": 1, "hourly_rate": 75, "hours": 500 }
     ],
     "replication_timeline_months": 24
   },
@@ -164,18 +164,18 @@
       }
     ],
     "medium_value_patents": [
-      {"title": "Differentiable Procedural Generation (DPG) Engine", "value_usd": 600000},
-      {"title": "Entity-Process-Simulation (EPS) Engine", "value_usd": 500000},
-      {"title": "Context-Aware Generation (CAG) Engine", "value_usd": 500000},
-      {"title": "AI-Powered Asset Generation for Game Development", "value_usd": 450000},
-      {"title": "Cross-Platform Code Translation for Game Engines", "value_usd": 450000}
+      { "title": "Differentiable Procedural Generation (DPG) Engine", "value_usd": 600000 },
+      { "title": "Entity-Process-Simulation (EPS) Engine", "value_usd": 500000 },
+      { "title": "Context-Aware Generation (CAG) Engine", "value_usd": 500000 },
+      { "title": "AI-Powered Asset Generation for Game Development", "value_usd": 450000 },
+      { "title": "Cross-Platform Code Translation for Game Engines", "value_usd": 450000 }
     ],
     "low_value_patents": [
-      {"title": "Gamification System with XP and Carbon Rewards", "value_usd": 300000},
-      {"title": "Predictive Burnout Detection Engine", "value_usd": 300000},
-      {"title": "Multi-Dashboard Architecture for Enterprise/Family/School", "value_usd": 250000},
-      {"title": "Device Agent with Local-First Architecture", "value_usd": 250000},
-      {"title": "Parental Control with Sovereign Edge Computing", "value_usd": 400000}
+      { "title": "Gamification System with XP and Carbon Rewards", "value_usd": 300000 },
+      { "title": "Predictive Burnout Detection Engine", "value_usd": 300000 },
+      { "title": "Multi-Dashboard Architecture for Enterprise/Family/School", "value_usd": 250000 },
+      { "title": "Device Agent with Local-First Architecture", "value_usd": 250000 },
+      { "title": "Parental Control with Sovereign Edge Computing", "value_usd": 400000 }
     ]
   },
   "partnership_opportunities": [
@@ -252,11 +252,16 @@
     "traction_revenue_usd": 500000,
     "team_value_usd": 1000000,
     "components": [
-      {"name": "Desarrollo", "value_usd": 2200000, "weight": 0.15, "weighted_value": 330000},
-      {"name": "IP/Patentes", "value_usd": 10500000, "weight": 0.35, "weighted_value": 3675000},
-      {"name": "TAM (1% capture)", "value_usd": 524000000, "weight": 0.40, "weighted_value": 209600000},
-      {"name": "Traction/Revenue", "value_usd": 500000, "weight": 0.05, "weighted_value": 25000},
-      {"name": "Team/Execution", "value_usd": 1000000, "weight": 0.05, "weighted_value": 50000}
+      { "name": "Desarrollo", "value_usd": 2200000, "weight": 0.15, "weighted_value": 330000 },
+      { "name": "IP/Patentes", "value_usd": 10500000, "weight": 0.35, "weighted_value": 3675000 },
+      {
+        "name": "TAM (1% capture)",
+        "value_usd": 524000000,
+        "weight": 0.4,
+        "weighted_value": 209600000
+      },
+      { "name": "Traction/Revenue", "value_usd": 500000, "weight": 0.05, "weighted_value": 25000 },
+      { "name": "Team/Execution", "value_usd": 1000000, "weight": 0.05, "weighted_value": 50000 }
     ],
     "total_valuation_usd": 213680000,
     "optimistic_valuation_usd": 427360000,
@@ -305,10 +310,10 @@
       "Blockchain: Partnership con Ethereum/Solana para carbon credits"
     ],
     "completeness_roadmap": [
-      {"quarter": "Q1 2027", "target": "Blockchain L1", "from": 0.4, "to": 0.9},
-      {"quarter": "Q2 2027", "target": "Media Generation", "from": 0.6, "to": 0.85},
-      {"quarter": "Q3 2027", "target": "Backend", "from": 0.7, "to": 0.95},
-      {"quarter": "Q4 2027", "target": "Frontend", "from": 0.85, "to": 0.95}
+      { "quarter": "Q1 2027", "target": "Blockchain L1", "from": 0.4, "to": 0.9 },
+      { "quarter": "Q2 2027", "target": "Media Generation", "from": 0.6, "to": 0.85 },
+      { "quarter": "Q3 2027", "target": "Backend", "from": 0.7, "to": 0.95 },
+      { "quarter": "Q4 2027", "target": "Frontend", "from": 0.85, "to": 0.95 }
     ],
     "monetization_strategy": [
       "SaaS B2B: $99/mo por empresa (10,000 empresas = $1.2M/mo)",

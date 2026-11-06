@@ -81,7 +81,7 @@ describe('SwarmCoordinator', () => {
     coordinator.updateOrchestratorStatus('ai', 'degraded', 5);
 
     const statuses = coordinator.getOrchestratorStatuses();
-    const aiStatus = statuses.find(s => s.type === 'ai');
+    const aiStatus = statuses.find((s) => s.type === 'ai');
 
     expect(aiStatus?.status).toBe('degraded');
     expect(aiStatus?.active_tasks).toBe(5);

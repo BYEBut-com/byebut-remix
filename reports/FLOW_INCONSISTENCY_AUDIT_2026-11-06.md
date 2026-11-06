@@ -21,15 +21,15 @@ El repo creció de una app Remix única a un **monorepo multi-producto con ~11 c
 
 ## 2. Línea de tiempo del flujo (git log, 683 commits)
 
-| Fase | Período | Commits aprox | Qué pasó |
-|------|---------|---------------|----------|
-| F0 — Remix app | 2026-08-03 → 09-02 | ~300 | App Remix + Express server + Supabase. Spike del 09-02 (128 commits en un día). |
-| F1 — Deploy/ staging | 2026-09 | ~80 | Railway, Vercel, tests e2e, Playwright, k6, Grafana/Prometheus. |
-| F2 — Dominios verticales | 2026-10-08 → 10-21 | ~200 | Biological healing (8 fases), Blockchain L1, NFT, media generation, IDE panels. |
-| F3 — Microservices Rust | 2026-10-26 | ~10 | **Big bang**: split a sidecars dedicados (media, prediction, game-dev, dev-core-gateway). |
-| F4 — Reorg | 2026-10-29 | ~6 | Consolidación de specs/configs. |
-| F5 — Fusion engines + hardening | 2026-11-02 → 11-03 | ~6 | Ultimate Fusion Engine, erradicación de unwraps (solo workspace), PredictionValidationAgent. |
-| F6 — UDLP | 2026-11-06 | actual | Uruguay Digital Legislative Protocol + este audit. |
+| Fase                            | Período            | Commits aprox | Qué pasó                                                                                     |
+| ------------------------------- | ------------------ | ------------- | -------------------------------------------------------------------------------------------- |
+| F0 — Remix app                  | 2026-08-03 → 09-02 | ~300          | App Remix + Express server + Supabase. Spike del 09-02 (128 commits en un día).              |
+| F1 — Deploy/ staging            | 2026-09            | ~80           | Railway, Vercel, tests e2e, Playwright, k6, Grafana/Prometheus.                              |
+| F2 — Dominios verticales        | 2026-10-08 → 10-21 | ~200          | Biological healing (8 fases), Blockchain L1, NFT, media generation, IDE panels.              |
+| F3 — Microservices Rust         | 2026-10-26         | ~10           | **Big bang**: split a sidecars dedicados (media, prediction, game-dev, dev-core-gateway).    |
+| F4 — Reorg                      | 2026-10-29         | ~6            | Consolidación de specs/configs.                                                              |
+| F5 — Fusion engines + hardening | 2026-11-02 → 11-03 | ~6            | Ultimate Fusion Engine, erradicación de unwraps (solo workspace), PredictionValidationAgent. |
+| F6 — UDLP                       | 2026-11-06         | actual        | Uruguay Digital Legislative Protocol + este audit.                                           |
 
 **Patrón observado**: cada fase agrega un subsistema nuevo sin retirar el anterior. La velocidad de generación (especialmente 128 commits/día y los "big bangs" del 10-26 y 11-02) supera la capacidad de consolidación — de ahí la inconsistencia acumulada.
 
@@ -49,18 +49,18 @@ El repo creció de una app Remix única a un **monorepo multi-producto con ~11 c
 
 Del `SubagentOrchestrator` (11 agentes registrados), estos devuelven **JSON hardcodeado sin analizar nada**:
 
-| Agente | Archivo | Problema |
-|--------|---------|----------|
-| InsightsAgent | `subagents/predictions.rs:293` | insights y patterns fijos ("Repository pattern detected") |
-| TechnologyAgent | `subagents/predictions.rs:431` | recomendaciones hardcodeadas ("PostgreSQL", "Redis") |
-| PredictionsAgent | `subagents/predictions.rs:247` | probabilidades fijas (bug_probability: 0.23) |
-| WorkflowAgent | `subagents/predictions.rs:339` | speedup "2.3x" fijo |
-| CreativityAgent, MarketAgent | `predictions.rs` | ídem (no registrados pero en registry keys) |
-| TestExecutionAgent (UnitTestAgent, etc.) | `subagents/testing.rs` | coverage 87%/82% fijo, framework "Jest" fijo — el repo usa Vitest |
+| Agente                                   | Archivo                        | Problema                                                          |
+| ---------------------------------------- | ------------------------------ | ----------------------------------------------------------------- |
+| InsightsAgent                            | `subagents/predictions.rs:293` | insights y patterns fijos ("Repository pattern detected")         |
+| TechnologyAgent                          | `subagents/predictions.rs:431` | recomendaciones hardcodeadas ("PostgreSQL", "Redis")              |
+| PredictionsAgent                         | `subagents/predictions.rs:247` | probabilidades fijas (bug_probability: 0.23)                      |
+| WorkflowAgent                            | `subagents/predictions.rs:339` | speedup "2.3x" fijo                                               |
+| CreativityAgent, MarketAgent             | `predictions.rs`               | ídem (no registrados pero en registry keys)                       |
+| TestExecutionAgent (UnitTestAgent, etc.) | `subagents/testing.rs`         | coverage 87%/82% fijo, framework "Jest" fijo — el repo usa Vitest |
 
 Además `PlanningAgent` genera **planes plantilla genéricos de 4 pasos** y asigna agentes que **no están registrados** (`CodeGenerationAgent`, `CodeAnalysisAgent`, `PredictionsAgent`, `DataVizAgent`, `DocumentWriterAgent` — de los 10 que lista en `agent_registry`, solo DebtTracker/AutoRepair/TestExecution/DependencyFix/Security existen parcialmente; DependencyFixAgent ni siquiera está en el orchestrator activo).
 
-**Contradicción interna**: `mod.rs` dice "42 Autonomous Development Agents" y "MVP - not yet integrated"; el registry real tiene 11; AGENTS.md habla de DIANA/SPARK/OMNI-TEST/NEXUS/CHRONOS/GUARDIAN como si fueran 6 agentes separados — en realidad son *integraciones* dentro de 3-4 agentes.
+**Contradicción interna**: `mod.rs` dice "42 Autonomous Development Agents" y "MVP - not yet integrated"; el registry real tiene 11; AGENTS.md habla de DIANA/SPARK/OMNI-TEST/NEXUS/CHRONOS/GUARDIAN como si fueran 6 agentes separados — en realidad son _integraciones_ dentro de 3-4 agentes.
 
 **Agentes que SÍ hacen trabajo real**: AutoDiscoveryAgent (scans fs), DebtTrackerAgent (DIANA engine), SecurityAgent (GUARDIAN, pero solo audita contenido que le pases — no escanea disco), AutoRepairAgent (SPARK sobre contenido provisto), PredictionValidationAgent (lee archivos reales), NexusAgent (routing real).
 
@@ -101,20 +101,20 @@ Verificado contra disco:
 
 - AGENTS.md documenta `fusion/dpg_engine.rs`, `rdf_engine.rs`, `eps_engine.rs`, `cag_engine.rs` → **borrados**; el dir `fusion/` ahora contiene `arg, bnf, bvg, cq?, dqg, epq, evm, iaf, qsp, ufe` engines distintos.
 - AGENTS.md documenta `hybrid_rag.rs`, `hybrid_rag_metrics.rs` → **borrados** (untracked-deleted en working tree).
-- AGENTS.md: "Unified Knowledge Engine reemplaza hybrid_rag" — pero hybrid_rag fue borrado *después*, dejando hueco.
+- AGENTS.md: "Unified Knowledge Engine reemplaza hybrid_rag" — pero hybrid_rag fue borrado _después_, dejando hueco.
 - AGENTS.md declara módulos UDLP/nuclear/etc. que sí existen — la mayoría OK, pero el archivo no distingue "existe en rust-sidecar (no compila)" vs "existe en workspace (compila)".
 
 ### 3.9 Resultados de los agentes delegados
 
-| Agente | Target | Resultado |
-|--------|--------|-----------|
-| DebtTrackerAgent (DIANA) | `.` repo completo | **8,460 hallazgos**: 11 critical, 2,409 high, 5,477 maintainability; debt score 14.7; ~4,381 h estimadas de remediación; top = unwrap_panic en blockchain de rust-sidecar; 50 auto_patches (45 aplicables). Por módulo: General 4,041 / Sovereign Rust Core 2,423 / Express API 926 / Tests 405. |
-| AutoDiscoveryAgent | `src` | 8 needs (7 archivos >100 líneas, 1 "missing tsconfig" — falso positivo de contexto). |
-| AutoDiscoveryAgent | `server` | **584 needs**: 9 "critical security" — **mayoría falsos positivos** (fixtures de test, `server/node_modules/jwa` — el walker no respeta .gitignore). 1 real a verificar: `server/services/generatorEngine.ts` (resultó ser strings de doc/`process.env`, FP también). 495 archivos >100 líneas. |
-| AutoDiscoveryAgent | `rust-sidecar/src` | **627 needs**, casi todos ruido ">100 líneas". |
-| PlanningAgent | goal cleanup | Plan genérico de 4 pasos (Analyze→Design→Implement→Test) asignando agentes **inexistentes** — útil como placeholder, no como plan real. |
+| Agente                   | Target             | Resultado                                                                                                                                                                                                                                                                                        |
+| ------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| DebtTrackerAgent (DIANA) | `.` repo completo  | **8,460 hallazgos**: 11 critical, 2,409 high, 5,477 maintainability; debt score 14.7; ~4,381 h estimadas de remediación; top = unwrap_panic en blockchain de rust-sidecar; 50 auto_patches (45 aplicables). Por módulo: General 4,041 / Sovereign Rust Core 2,423 / Express API 926 / Tests 405. |
+| AutoDiscoveryAgent       | `src`              | 8 needs (7 archivos >100 líneas, 1 "missing tsconfig" — falso positivo de contexto).                                                                                                                                                                                                             |
+| AutoDiscoveryAgent       | `server`           | **584 needs**: 9 "critical security" — **mayoría falsos positivos** (fixtures de test, `server/node_modules/jwa` — el walker no respeta .gitignore). 1 real a verificar: `server/services/generatorEngine.ts` (resultó ser strings de doc/`process.env`, FP también). 495 archivos >100 líneas.  |
+| AutoDiscoveryAgent       | `rust-sidecar/src` | **627 needs**, casi todos ruido ">100 líneas".                                                                                                                                                                                                                                                   |
+| PlanningAgent            | goal cleanup       | Plan genérico de 4 pasos (Analyze→Design→Implement→Test) asignando agentes **inexistentes** — útil como placeholder, no como plan real.                                                                                                                                                          |
 
-**Conclusión sobre delegación**: los agentes actuales sirven para *señalar zonas*, no para *resolver*. Son scanners de profundidad 3 sin exclusiones de node_modules, sin LLM, y con agents mock mezclados en el mismo registry — cualquier orquestación automática que confíe en ellos sin verificación va a propagar errores (peor: los mocks devuelven "success": true con datos inventados).
+**Conclusión sobre delegación**: los agentes actuales sirven para _señalar zonas_, no para _resolver_. Son scanners de profundidad 3 sin exclusiones de node_modules, sin LLM, y con agents mock mezclados en el mismo registry — cualquier orquestación automática que confíe en ellos sin verificación va a propagar errores (peor: los mocks devuelven "success": true con datos inventados).
 
 ---
 
@@ -135,18 +135,21 @@ Fase aditiva sin consolidación
 ## 5. Plan de orquestación propuesto (para ejecutar con agentes + LLM)
 
 ### Ola 1 — Detener la hemorragia (bajo riesgo, alto valor)
+
 1. **Decidir el destino de `rust-sidecar`**: (a) reintegrarlo al workspace, o (b) declararlo legacy congelado y mover lo vivo a `rust-sidecar-core`/sidecars. Mientras tanto, **commitear los 129 untracked** o moverlos a `.harness/` — ahora mismo hay código que solo existe en un working tree sucio.
 2. **Commitear o revertir los 565 cambios pendientes** por subsistema (landing-next, server, rust-*). Un working tree sucio de esta magnitud hace imposible razonar sobre regresiones.
 3. **Poda de raíz**: mover los ~26 reportes .md de raíz a `reports/`, los ~60 artefactos de test/scratch (`test-*.log`, `scratch_*`, `*.pdb`, `nul`, `80%`) a `_attic/` o borrarlos, y los 4 `landing-next_backup_*` a un solo backup fechado o fuera del repo.
-4. **Etiquetar mocks**: agregar `[SIMULATED]`/flag `"simulated": true` en las respuestas de InsightsAgent/TechnologyAgent/PredictionsAgent/WorkflowAgent/CreativityAgent/MarketAgent/TestExecutionAgent, o sacarlos del registry hasta implementarlos. *Esto es prerequisito para cualquier "entrenamiento" — si el sistema aprende de outputs mock, aprende ficción.*
+4. **Etiquetar mocks**: agregar `[SIMULATED]`/flag `"simulated": true` en las respuestas de InsightsAgent/TechnologyAgent/PredictionsAgent/WorkflowAgent/CreativityAgent/MarketAgent/TestExecutionAgent, o sacarlos del registry hasta implementarlos. _Esto es prerequisito para cualquier "entrenamiento" — si el sistema aprende de outputs mock, aprende ficción._
 
 ### Ola 2 — Consolidación estructural
+
 5. **Unificar datasets de training**: fusionar los ~30 JSONL en `.agents/training/canonical/` con schema versionado; deduplicar `docs/training/` vs `.agents/training/`.
-6. **Reconciliar AGENTS.md**: generar la sección de inventario de módulos *desde el código* (script que liste `mod.rs` reales) en vez de mantenerla a mano; archivar las secciones de fusion engines viejas.
+6. **Reconciliar AGENTS.md**: generar la sección de inventario de módulos _desde el código_ (script que liste `mod.rs` reales) en vez de mantenerla a mano; archivar las secciones de fusion engines viejas.
 7. **Elegir UN path de deploy** y archivar el resto en `deploy/attic/`.
 8. **Resolver duplicación Rust**: para cada uno de los 26 módulos duplicados, decidir canónico (probablemente `rust-shared-modules`) y borrar el del monolito.
 
 ### Ola 3 — Endurecimiento del sistema de agentes
+
 9. **Fix AutoDiscoveryAgent**: respetar `.gitignore` (walkdir `filter_entry` con `ignore` crate o leer exclusiones), subir `max_depth` selectivo, y filtrar falsos positivos de secrets (excluir `*.test.*`, `node_modules`, fixtures).
 10. **Realinear PlanningAgent**: que lea el `AgentRegistry` real del orchestrator en vez del array hardcodeado de 10 agentes.
 11. **Training loop real**: usar `PredictionValidationAgent` + los JSONL canónicos para fine-tune de `byebut-mistral` — pero solo después de Ola 1.4 (sin mocks en las salidas).

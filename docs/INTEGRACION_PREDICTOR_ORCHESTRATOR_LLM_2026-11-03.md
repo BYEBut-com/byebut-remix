@@ -15,6 +15,7 @@
 **API**: `/api/v1/predictions/analyze`
 
 **Componentes**:
+
 - PredictionEngine: Motor general
 - DomainPredictionEngines: Predicciones por dominio
 - MultiDomainEngine: Multi-dominio académico
@@ -35,6 +36,7 @@
 **API**: Pendiente de endpoint
 
 **Capacidades**:
+
 - MarketResearchResult: Análisis de mercado
 - MarketOpportunity: Oportunidades con TAM, ROI, tiempo a mercado
 - CompetitorAnalysis: Análisis de competidores
@@ -51,6 +53,7 @@
 **API**: `/api/v1/content_generation/generate`
 
 **Capacidades**:
+
 - ContentIdea: Ideas de contenido optimizadas
 - Plataformas: LinkedIn, Twitter, TikTok, Instagram, etc.
 - ContentTone: Professional, Casual, Educational, Inspirational
@@ -68,6 +71,7 @@
 **API**: `/api/v1/orchestrator/extraordinary/execute`
 
 **Plugins**:
+
 - UserFlowOrchestrator: Onboarding y estados
 - ExtraordinaryOrchestrator: Ejecución autónoma
 - AIOrchestrator: Motor de inteligencia unificado
@@ -85,6 +89,7 @@
 **API**: `/api/v1/learning/metrics`
 
 **Componentes**:
+
 - LearningEngine: Feedback loop & model updates
 - NeuralLearningBridge: Orquestador multi-modal
 - RoadmapAutoLearner: Learning especializado en roadmaps
@@ -118,13 +123,13 @@
 
 ### Endpoints Disponibles
 
-| Engine | Endpoint | Estado |
-|--------|----------|--------|
-| Unified Prediction Engine | `POST /api/v1/predictions/analyze` | ✅ Funcionando |
-| Content Generation Engine | `POST /api/v1/content_generation/generate` | ✅ Funcionando |
-| Meta-Orchestrator | `POST /api/v1/orchestrator/extraordinary/execute` | ✅ Funcionando |
-| Meta-Learning Engine | `POST /api/v1/learning/metrics` | ✅ Funcionando |
-| Market Research Engine | ⚠️ Pendiente | ❌ Pendiente |
+| Engine                    | Endpoint                                          | Estado         |
+| ------------------------- | ------------------------------------------------- | -------------- |
+| Unified Prediction Engine | `POST /api/v1/predictions/analyze`                | ✅ Funcionando |
+| Content Generation Engine | `POST /api/v1/content_generation/generate`        | ✅ Funcionando |
+| Meta-Orchestrator         | `POST /api/v1/orchestrator/extraordinary/execute` | ✅ Funcionando |
+| Meta-Learning Engine      | `POST /api/v1/learning/metrics`                   | ✅ Funcionando |
+| Market Research Engine    | ⚠️ Pendiente                                      | ❌ Pendiente   |
 
 ---
 
@@ -133,16 +138,19 @@
 ### 1. Gobiernos (Digital Transformation)
 
 **Workflow**:
+
 ```
 PlanningAgent → Prediction Engine → Market Research → Content Generation
 ```
 
 **Value Proposition**:
+
 - "Automatice la transformación digital con IA predictiva"
 - "Garantice compliance regulatorio con blockchain inmutable"
 - "Reduzca costos en 40% con optimización predictiva"
 
 **Pricing**:
+
 - Subscription tiered por tamaño de gobierno
 - Pay-per-use para análisis predictivos
 - Enterprise SLA con soporte dedicado
@@ -150,16 +158,19 @@ PlanningAgent → Prediction Engine → Market Research → Content Generation
 ### 2. Empresas (ESG Compliance)
 
 **Workflow**:
+
 ```
 InsightsAgent → Prediction Engine → Content Generation → Social Media
 ```
 
 **Value Proposition**:
+
 - "Cumpla ESG de forma automatizada y verificable"
 - "Compense carbono con créditos en blockchain"
 - "Reporte impacto social con métricas reales"
 
 **Pricing**:
+
 - SaaS subscription por empleados
 - Carbon credits como servicio
 - Enterprise custom pricing
@@ -167,16 +178,19 @@ InsightsAgent → Prediction Engine → Content Generation → Social Media
 ### 3. Tech Industry (Innovation)
 
 **Workflow**:
+
 ```
 DebtTrackerAgent → Prediction Engine → Code Generation → Developer Marketing
 ```
 
 **Value Proposition**:
+
 - "Desarrollo de software 3x más rápido con agentes autónomos"
 - "Elimine debt técnico con DIANA"
 - "Innovación continua con Fusion Engines"
 
 **Pricing**:
+
 - Per-seat pricing para equipos
 - API usage-based pricing
 - Enterprise tier con custom features
@@ -184,16 +198,19 @@ DebtTrackerAgent → Prediction Engine → Code Generation → Developer Marketi
 ### 4. Healthcare (Mental Health)
 
 **Workflow**:
+
 ```
 WellnessEngine → Prediction Engine → Content Generation → Patient Engagement
 ```
 
 **Value Proposition**:
+
 - "Monitoreo predictivo de salud mental en tiempo real"
 - "Intervención temprana basada en patrones"
 - "Integración completa con sistemas de salud"
 
 **Pricing**:
+
 - Per-patient subscription
 - Enterprise licensing para hospitales
 - API integration pricing
@@ -205,16 +222,19 @@ WellnessEngine → Prediction Engine → Content Generation → Patient Engageme
 ### Plataformas Sociales
 
 **LinkedIn** (Gobiernos & Empresas):
+
 - Content Generation Engine → Posts profesionales
 - TargetAudience: Governments, Enterprises
 - ContentTone: Professional, Educational
 
 **Twitter/X** (Tech Community):
+
 - Content Generation Engine → Threads y updates
 - TargetAudience: Developers, Investors
 - ContentTone: Inspirational, Urgent
 
 **TikTok** (Gen Z & Millennials):
+
 - Content Generation Engine → Videos cortos
 - TargetAudience: General, Healthcare
 - ContentTone: Casual, Humorous
@@ -222,11 +242,13 @@ WellnessEngine → Prediction Engine → Content Generation → Patient Engageme
 ### Psychological Triggers
 
 **Patterns Detectados**:
+
 - Repository pattern → Consistency builds trust
 - Factory pattern → Scalability appeals to enterprises
 - Observer pattern → Transparency attracts users
 
 **Triggers**:
+
 - Urgency: "Transformación digital ahora o caer atrás"
 - Social Proof: "Usado por gobiernos y empresas líderes"
 - Authority: "Tecnología blockchain inmutable auditada"
@@ -242,6 +264,7 @@ WellnessEngine → Prediction Engine → Content Generation → Patient Engageme
 **Revenue**: $1M ARR con 1000 clientes
 
 **Pricing**:
+
 - Starter: $999/mes (50 predictions)
 - Growth: $2,999/mes (500 predictions)
 - Enterprise: Custom (unlimited)
@@ -253,6 +276,7 @@ WellnessEngine → Prediction Engine → Content Generation → Patient Engageme
 **Revenue**: $10M ARR con 1000 empresas
 
 **Pricing**:
+
 - Spread en trades (2-5%)
 - Subscription premium (10%)
 - Verification fees
@@ -264,6 +288,7 @@ WellnessEngine → Prediction Engine → Content Generation → Patient Engageme
 **Revenue**: $5M ARR con 5000 developers
 
 **Pricing**:
+
 - Per-developer seat: $99/mes
 - Per-prediction: $0.01
 - Enterprise: Custom
@@ -277,6 +302,7 @@ WellnessEngine → Prediction Engine → Content Generation → Patient Engageme
 **Ubicación**: `rust-sidecar/src/api/mod.rs`
 
 **Código necesario**:
+
 ```rust
 pub mod market_research; // Nuevo módulo
 ```
@@ -288,6 +314,7 @@ pub mod market_research; // Nuevo módulo
 **Plugin**: AIOrchestrator
 
 **Integración**:
+
 - Unified Prediction Engine → Market Research Engine
 - Market Research → Content Generation Engine
 - Content Generation → NeuralLearningBridge
@@ -297,6 +324,7 @@ pub mod market_research; // Nuevo módulo
 **Endpoint**: `POST /api/v1/learning/metrics`
 
 **Feedback**:
+
 - Market research results → Prediction Engine
 - Content engagement → Content Generation Engine
 - Neuromarketing insights → NeuralLearningBridge
@@ -312,6 +340,7 @@ pub mod market_research; // Nuevo módulo
 **APIs Funcionando**: 4 (Prediction, Content, Orchestrator, Learning)
 
 **Pendientes**:
+
 - Endpoint de Market Research Engine
 - Integración completa en Meta-Orchestrator
 - Learning loop automatizado

@@ -3,7 +3,7 @@
 /**
  * AdaptiveGrid - Grid que se ajusta al tamaño de pantalla
  * Basado en Purist Design Library - Responsive grid patterns
- * 
+ *
  * - Grid columns adaptan al tamaño de pantalla
  * - Responsive breakpoints
  * - Smooth transitions entre layouts
@@ -24,14 +24,14 @@ interface AdaptiveGridProps {
   className?: string;
 }
 
-export function AdaptiveGrid({ 
-  children, 
+export function AdaptiveGrid({
+  children,
   cols = { mobile: 1, tablet: 2, desktop: 3, wide: 4 },
   gap = 4,
-  className = '' 
+  className = '',
 }: AdaptiveGridProps) {
   const [currentCols, setCurrentCols] = useState(cols.desktop);
-  
+
   useEffect(() => {
     const updateCols = () => {
       const width = window.innerWidth;
@@ -40,12 +40,12 @@ export function AdaptiveGrid({
       else if (width < 1280) setCurrentCols(cols.desktop || 3);
       else setCurrentCols(cols.wide || 4);
     };
-    
+
     updateCols();
     window.addEventListener('resize', updateCols);
     return () => window.removeEventListener('resize', updateCols);
   }, [cols]);
-  
+
   return (
     <motion.div
       initial={{ opacity: 0 }}

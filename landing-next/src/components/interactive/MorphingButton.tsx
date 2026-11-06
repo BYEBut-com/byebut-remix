@@ -3,7 +3,7 @@
 /**
  * MorphingButton - Botón que se transforma en menú
  * Basado en Purist Design Library - Menu Morph pattern
- * 
+ *
  * - El botón se convierte en el menú que abre
  * - Transición fluida con framer-motion
  * - Diseño para confirmaciones y acciones contextuales

@@ -27,7 +27,7 @@
         },
         {
           "name": "Technology Fusion Engine",
-          "maturity": 0.90,
+          "maturity": 0.9,
           "complexity": "EXTREME",
           "disruptiveness": "EXTREME",
           "completion_cost_usd": 50000,
@@ -57,7 +57,7 @@
         },
         {
           "name": "Omniscient Tester",
-          "maturity": 0.90,
+          "maturity": 0.9,
           "complexity": "HIGH",
           "disruptiveness": "VERY_HIGH",
           "completion_cost_usd": 35000,
@@ -70,7 +70,7 @@
     "tier_2": {
       "description": "Technologies 70-89% maturity",
       "count": 8,
-      "average_maturity": 0.80,
+      "average_maturity": 0.8,
       "completion_cost_usd": 660000,
       "ip_value_usd": 8200000,
       "technologies": [
@@ -86,7 +86,7 @@
         },
         {
           "name": "Quantum Performance Optimizer",
-          "maturity": 0.90,
+          "maturity": 0.9,
           "complexity": "EXTREME",
           "disruptiveness": "EXTREME",
           "completion_cost_usd": 75000,
@@ -96,7 +96,7 @@
         },
         {
           "name": "Central Nervous System",
-          "maturity": 0.80,
+          "maturity": 0.8,
           "complexity": "EXTREME",
           "disruptiveness": "EXTREME",
           "completion_cost_usd": 100000,
@@ -136,7 +136,7 @@
         },
         {
           "name": "Predictive Debugger",
-          "maturity": 0.70,
+          "maturity": 0.7,
           "complexity": "HIGH",
           "disruptiveness": "HIGH",
           "completion_cost_usd": 60000,
@@ -165,7 +165,7 @@
       "technologies": [
         {
           "name": "Blockchain L1 (ByeBut Chain)",
-          "maturity": 0.40,
+          "maturity": 0.4,
           "complexity": "EXTREME",
           "disruptiveness": "HIGH",
           "completion_cost_usd": 450000,
@@ -175,7 +175,7 @@
         },
         {
           "name": "SDF Ray Marching Engine",
-          "maturity": 0.70,
+          "maturity": 0.7,
           "complexity": "VERY_HIGH",
           "disruptiveness": "VERY_HIGH",
           "completion_cost_usd": 120000,
@@ -185,7 +185,7 @@
         },
         {
           "name": "Swarm Mesh Networking",
-          "maturity": 0.80,
+          "maturity": 0.8,
           "complexity": "VERY_HIGH",
           "disruptiveness": "VERY_HIGH",
           "completion_cost_usd": 90000,
@@ -195,7 +195,7 @@
         },
         {
           "name": "Presentation Agent Engines (4 motors)",
-          "maturity": 0.70,
+          "maturity": 0.7,
           "complexity": "HIGH",
           "disruptiveness": "HIGH",
           "completion_cost_usd": 90000,
@@ -205,7 +205,7 @@
         },
         {
           "name": "IAEA Nuclear Integration (6 modules)",
-          "maturity": 0.60,
+          "maturity": 0.6,
           "complexity": "VERY_HIGH",
           "disruptiveness": "HIGH",
           "completion_cost_usd": 120000,
@@ -215,7 +215,7 @@
         },
         {
           "name": "Layer 1 Token Engine",
-          "maturity": 0.40,
+          "maturity": 0.4,
           "complexity": "VERY_HIGH",
           "disruptiveness": "HIGH",
           "completion_cost_usd": 50000,
@@ -228,13 +228,13 @@
     "tier_4": {
       "description": "Technologies 0-39% maturity (Future)",
       "count": 6,
-      "average_maturity": 0.00,
+      "average_maturity": 0.0,
       "completion_cost_usd": 630000,
       "ip_value_usd": 4100000,
       "technologies": [
         {
           "name": "GPU Acceleration (wgpu)",
-          "maturity": 0.00,
+          "maturity": 0.0,
           "complexity": "HIGH",
           "disruptiveness": "HIGH",
           "completion_cost_usd": 50000,
@@ -244,7 +244,7 @@
         },
         {
           "name": "SIMD Optimization (packed_simd)",
-          "maturity": 0.00,
+          "maturity": 0.0,
           "complexity": "MEDIUM",
           "disruptiveness": "HIGH",
           "completion_cost_usd": 30000,
@@ -254,7 +254,7 @@
         },
         {
           "name": "Post-Quantum Cryptography",
-          "maturity": 0.00,
+          "maturity": 0.0,
           "complexity": "EXTREME",
           "disruptiveness": "EXTREME",
           "completion_cost_usd": 100000,
@@ -264,7 +264,7 @@
         },
         {
           "name": "Neural Interface Integration",
-          "maturity": 0.00,
+          "maturity": 0.0,
           "complexity": "EXTREME",
           "disruptiveness": "EXTREME",
           "completion_cost_usd": 150000,
@@ -274,7 +274,7 @@
         },
         {
           "name": "Spatial Computing Engine",
-          "maturity": 0.00,
+          "maturity": 0.0,
           "complexity": "VERY_HIGH",
           "disruptiveness": "VERY_HIGH",
           "completion_cost_usd": 120000,
@@ -284,7 +284,7 @@
         },
         {
           "name": "Predictive Engineering",
-          "maturity": 0.00,
+          "maturity": 0.0,
           "complexity": "EXTREME",
           "disruptiveness": "EXTREME",
           "completion_cost_usd": 180000,

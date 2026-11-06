@@ -9,6 +9,7 @@ Este documento explica cómo migrar de OllamaClient a Candle Mistral para infere
 **Problema**: Dependencia de Ollama que no tiene conocimiento específico ByeBut.
 
 **Solución**:
+
 1. Usar Candle para inferencia local directa (Mistral 7B GGUF)
 2. Potenciar Cohesion Bridge para RAG real con AGENTS.md + código
 3. Usar los 19 sistemas de training con datos reales
@@ -46,6 +47,7 @@ Este documento explica cómo migrar de OllamaClient a Candle Mistral para infere
 ### Paso 1: Reemplazar OllamaClient con LlmAdapter
 
 **Antes (Ollama)**:
+
 ```rust
 use byebut_sidecar::modules::ollama_client::{OllamaClient, OllamaConfig};
 
@@ -55,6 +57,7 @@ let response = client.generate(prompt).await?;
 ```
 
 **Después (Candle Mistral)**:
+
 ```rust
 use byebut_sidecar::modules::llm_adapter::{LlmAdapter, LlmAdapterConfig};
 
@@ -151,17 +154,20 @@ Los siguientes archivos usan OllamaClient y deberían migrarse a LlmAdapter:
 ## Estrategia de Migración
 
 ### Fase 1: Non-Breaking (Recommended)
+
 - Crear LlmAdapter como wrapper compatible
 - Dejar OllamaClient como dependencia legacy
 - Configurar Candle Mistral como default para nuevos endpoints
 - Permitir switch runtime entre backends
 
 ### Fase 2: Gradual Migration
+
 - Migrar endpoints uno por uno
 - Validar cada migración con tests
 - Monitorear métricas de latencia y calidad
 
 ### Fase 3: Cleanup
+
 - Remover OllamaClient cuando todos los endpoints estén migrados
 - Deprecar código Ollama legacy
 - Actualizar documentación
@@ -176,6 +182,7 @@ cargo run --bin test_candle_mistral
 ```
 
 Este test verifica:
+
 1. ✅ Candle Mistral: Inferencia local sin Ollama
 2. ✅ RAG Enhanced: Knowledge específico ByeBut (AGENTS.md + código)
 3. ✅ Meta-Learning: Datos de ejecuciones reales integrados

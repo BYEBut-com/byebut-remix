@@ -125,7 +125,9 @@ router.get('/coordinator/status', async (_req: Request, res: Response) => {
       uptime_ms: swarmCoordinator.getUptimeMs(),
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message || 'Error getting coordinator status' });
+    res
+      .status(500)
+      .json({ success: false, error: error.message || 'Error getting coordinator status' });
   }
 });
 
@@ -143,7 +145,9 @@ router.get('/coordinator/history', async (req: Request, res: Response) => {
       history,
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message || 'Error getting coordination history' });
+    res
+      .status(500)
+      .json({ success: false, error: error.message || 'Error getting coordination history' });
   }
 });
 
@@ -159,7 +163,9 @@ router.get('/approval-queue/stats', async (_req: Request, res: Response) => {
       stats,
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, error: error.message || 'Error getting approval queue stats' });
+    res
+      .status(500)
+      .json({ success: false, error: error.message || 'Error getting approval queue stats' });
   }
 });
 

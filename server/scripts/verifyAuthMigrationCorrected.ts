@@ -33,10 +33,7 @@ async function verifyMigration() {
   // 1. Intentar consultar la tabla profiles
   console.log('📋 1. Verificando tabla profiles...');
   try {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .limit(1);
+    const { data, error } = await supabase.from('profiles').select('*').limit(1);
 
     if (error) {
       console.error('❌ Error consultando tabla profiles:', error.message);

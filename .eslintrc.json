@@ -8,7 +8,10 @@
   "parser": "@typescript-eslint/parser",
   "parserOptions": {
     "ecmaVersion": "latest",
-    "sourceType": "module"
+    "sourceType": "module",
+    "ecmaFeatures": {
+      "jsx": true
+    }
   },
   "plugins": ["@typescript-eslint"],
   "rules": {
@@ -30,16 +33,42 @@
     "coverage",
     "*.config.js",
     "*.config.ts",
-    "landing-next",
     "rust-sidecar",
     "device-agent",
-    "scripts/*.js",
+    "scripts",
+    ".devin",
+    "Candle",
+    "vcpkg",
+    "specs",
     "**/*.json",
     "**/*.md",
     "test*.js",
     "test*.ts",
     "SWARM_HARNESS",
-    "supabase/test_*.js",
-    "verify-*.js"
+    "supabase",
+    "verify-*.js",
+    ".next",
+    "out",
+    "packages"
+  ],
+  "overrides": [
+    {
+      "files": ["landing-next/**/*.{ts,tsx}"],
+      "env": {
+        "browser": true,
+        "es2021": true
+      },
+      "parserOptions": {
+        "ecmaVersion": "latest",
+        "sourceType": "module",
+        "ecmaFeatures": {
+          "jsx": true
+        }
+      },
+      "rules": {
+        "@typescript-eslint/no-explicit-any": "warn",
+        "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }]
+      }
+    }
   ]
 }

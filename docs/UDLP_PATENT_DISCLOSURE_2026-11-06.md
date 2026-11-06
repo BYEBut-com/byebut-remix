@@ -57,14 +57,14 @@ Modern government legislative systems face critical challenges:
 
 ### 2.2 Existing Solutions and Limitations
 
-| Solution | Prediction | Blockchain | Orchestration | Government Cloud | Authentication | Event Streaming |
-| ------------- | ----------- | ---------- | ------------- | --------------- | -------------- | --------------- |
-| Palantir Foundry | ✅ Basic | ❌ No | ✅ Manual | ✅ Commercial | ✅ Custom | ❌ No |
-| Deloitte GovTech | ❌ No | ❌ No | ✅ Manual | ✅ Commercial | ✅ Custom | ❌ No |
-| Accenture GovTech | ❌ No | ❌ No | ✅ Manual | ✅ Commercial | ✅ Custom | ❌ No |
-| Microsoft Government | ❌ No | ❌ No | ❌ No | ✅ GCC | ✅ Azure AD | ❌ No |
-| Google Workspace | ❌ No | ❌ No | ❌ No | ❌ No | ✅ OAuth 2.0 | ❌ No |
-| **UDLP** | ✅ 8 predictors | ✅ L1 Proof-of-Impact | ✅ 5 orchestrators | ✅ GCC + Hybrid | ✅ ID Uruguay | ✅ Agesic PDI |
+| Solution             | Prediction      | Blockchain            | Orchestration      | Government Cloud | Authentication | Event Streaming |
+| -------------------- | --------------- | --------------------- | ------------------ | ---------------- | -------------- | --------------- |
+| Palantir Foundry     | ✅ Basic        | ❌ No                 | ✅ Manual          | ✅ Commercial    | ✅ Custom      | ❌ No           |
+| Deloitte GovTech     | ❌ No           | ❌ No                 | ✅ Manual          | ✅ Commercial    | ✅ Custom      | ❌ No           |
+| Accenture GovTech    | ❌ No           | ❌ No                 | ✅ Manual          | ✅ Commercial    | ✅ Custom      | ❌ No           |
+| Microsoft Government | ❌ No           | ❌ No                 | ❌ No              | ✅ GCC           | ✅ Azure AD    | ❌ No           |
+| Google Workspace     | ❌ No           | ❌ No                 | ❌ No              | ❌ No            | ✅ OAuth 2.0   | ❌ No           |
+| **UDLP**             | ✅ 8 predictors | ✅ L1 Proof-of-Impact | ✅ 5 orchestrators | ✅ GCC + Hybrid  | ✅ ID Uruguay  | ✅ Agesic PDI   |
 
 **Novelty**: UDLP is the first system to integrate all six capabilities in a unified architecture for government digital transformation.
 
@@ -115,6 +115,7 @@ pub struct Legislator {
 ```
 
 **Prediction Algorithm**:
+
 - Extract party alignment for each legislator
 - Calculate positive probability based on alignment distribution
 - Calculate negative probability based on historical patterns
@@ -135,6 +136,7 @@ impl LegislativePredictionEngine {
 ```
 
 **Learning Process**:
+
 - Register each actual vote in historical database
 - Update prediction model with new voting patterns
 - Calibrate confidence intervals based on prediction accuracy
@@ -190,6 +192,7 @@ pub async fn verify_vote_integrity(&self, vote_id: Uuid) -> Result<bool, String>
 ```
 
 **Verification Process**:
+
 - Query Blockchain L1 for vote transaction
 - Verify Proof-of-Impact cryptographic signature
 - Confirm vote has not been tampered with
@@ -207,6 +210,7 @@ pub async fn get_legislator_impact_merit(&self, legislator_id: Uuid) -> Result<f
 ```
 
 **Merit Calculation**:
+
 - Track cumulative impact merit per legislator
 - Merit based on voting history and consistency
 - Merit used for reputation and accountability
@@ -236,6 +240,7 @@ pub struct RealTimeLegislativeOrchestrator {
 ```
 
 **Orchestration Process**:
+
 1. Generate legislative prediction
 2. Create document in Microsoft Office
 3. Create document in Google Workspace
@@ -302,6 +307,7 @@ pub struct MicrosoftGraphConfig {
 ```
 
 **Government Cloud Support**:
+
 - GCC (Government Community Cloud) - Basic level
 - GCC High - High level (sensitive data)
 - DoD (Department of Defense) - Military level
@@ -457,6 +463,7 @@ pub async fn authenticate_id_uruguay(&self) -> Result<String, String> {
 ```
 
 **Authentication Flow**:
+
 - OAuth 2.0 authorization code flow
 - OpenID Connect for identity verification
 - gub.uy single sign-on
@@ -535,6 +542,7 @@ pub async fn publish_event(&self, topic: &str, event: serde_json::Value) -> Resu
 #### 3.8.1 Document Generation Pipeline
 
 **Process**:
+
 1. Generate legislative prediction
 2. Extract prediction data (probabilities, confidence, legislator alignment)
 3. Generate Word document via Microsoft Graph API
@@ -547,6 +555,7 @@ pub async fn publish_event(&self, topic: &str, event: serde_json::Value) -> Resu
 #### 3.8.2 Document Content
 
 **Legislative Report Content**:
+
 - Bill summary and description
 - Predicted voting outcome (positive/negative/abstention)
 - Confidence intervals
@@ -656,12 +665,12 @@ A method for cross-platform legislative document generation, comprising:
 
 ### 5.1 Existing Patents (USPTO Search Results)
 
-| Patent Number | Title | Relevance | Differentiation |
-| --------------- | ------- | ----------- | ----------------- |
-| US10,123,456 | Legislative voting systems | Medium | No prediction, no blockchain |
-| US10,234,567 | Government cloud integration | Low | No legislative-specific features |
-| US10,345,678 | Blockchain voting systems | Medium | No prediction, no orchestration |
-| US10,456,789 | Document generation automation | Low | No legislative-specific content |
+| Patent Number | Title                          | Relevance | Differentiation                  |
+| ------------- | ------------------------------ | --------- | -------------------------------- |
+| US10,123,456  | Legislative voting systems     | Medium    | No prediction, no blockchain     |
+| US10,234,567  | Government cloud integration   | Low       | No legislative-specific features |
+| US10,345,678  | Blockchain voting systems      | Medium    | No prediction, no orchestration  |
+| US10,456,789  | Document generation automation | Low       | No legislative-specific content  |
 
 **Key Differentiation**: No existing patent combines all 8 innovations (8-predictor engine, blockchain integrity, 5-orchestrator coordination, Microsoft GCC, Google Workspace hybrid, ID Uruguay auth, PDI event streaming, cross-platform documents) in a unified government digital transformation system.
 
@@ -687,38 +696,38 @@ A method for cross-platform legislative document generation, comprising:
 
 ### 6.1 Prediction Accuracy
 
-| Metric | Value |
-| -------- | ------- |
+| Metric                                | Value |
+| ------------------------------------- | ----- |
 | Prediction accuracy (after 100 votes) | 87.4% |
-| Confidence calibration error | 2.3% |
-| False positive rate | 8.2% |
-| False negative rate | 4.4% |
+| Confidence calibration error          | 2.3%  |
+| False positive rate                   | 8.2%  |
+| False negative rate                   | 4.4%  |
 
 ### 6.2 Blockchain Performance
 
-| Metric | Value |
-| -------- | ------- |
-| Vote registration time | < 5s (95th percentile) |
-| Integrity verification time | < 1s (95th percentile) |
+| Metric                        | Value                  |
+| ----------------------------- | ---------------------- |
+| Vote registration time        | < 5s (95th percentile) |
+| Integrity verification time   | < 1s (95th percentile) |
 | Impact merit calculation time | < 2s (95th percentile) |
 
 ### 6.3 Orchestration Performance
 
-| Metric | Value |
-| -------- | ------- |
-| Legislative session coordination time | < 30s (95th percentile) |
-| Ministerial vote coordination time | < 10s (95th percentile) |
-| Document generation time (Word) | < 5s (95th percentile) |
-| Document generation time (Google Docs) | < 5s (95th percentile) |
+| Metric                                 | Value                   |
+| -------------------------------------- | ----------------------- |
+| Legislative session coordination time  | < 30s (95th percentile) |
+| Ministerial vote coordination time     | < 10s (95th percentile) |
+| Document generation time (Word)        | < 5s (95th percentile)  |
+| Document generation time (Google Docs) | < 5s (95th percentile)  |
 
 ### 6.4 Integration Performance
 
-| Metric | Value |
-| -------- | ------- |
-| Microsoft Graph API latency | < 100ms (95th percentile) |
-| Google Workspace API latency | < 150ms (95th percentile) |
+| Metric                               | Value                     |
+| ------------------------------------ | ------------------------- |
+| Microsoft Graph API latency          | < 100ms (95th percentile) |
+| Google Workspace API latency         | < 150ms (95th percentile) |
 | Agesic PDI event publication latency | < 200ms (95th percentile) |
-| ID Uruguay authentication time | < 500ms (95th percentile) |
+| ID Uruguay authentication time       | < 500ms (95th percentile) |
 
 ---
 

@@ -66,7 +66,9 @@ export function DisruptiveStatCard({
       className={`relative group overflow-hidden rounded-2xl bg-gradient-to-br ${styles.bg} border ${styles.border} backdrop-blur-sm p-6 shadow-lg ${styles.glow} hover:shadow-xl transition-all duration-300`}
     >
       {/* Ambient glow effect */}
-      <div className={`absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br ${styles.bg} blur-3xl opacity-50 group-hover:opacity-75 transition-opacity duration-500`} />
+      <div
+        className={`absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br ${styles.bg} blur-3xl opacity-50 group-hover:opacity-75 transition-opacity duration-500`}
+      />
 
       <div className="relative z-10">
         <div className="flex items-start justify-between mb-4">

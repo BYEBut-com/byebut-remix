@@ -326,7 +326,21 @@ X-Tenant-ID: org_xxxxxxxxxxxx
           period_end: { type: 'string', format: 'date' },
           region: {
             type: 'string',
-            enum: ['ES', 'PT', 'FR', 'DE', 'UK', 'US', 'CA', 'AU', 'BR', 'EU', 'LATAM', 'APAC', 'global'],
+            enum: [
+              'ES',
+              'PT',
+              'FR',
+              'DE',
+              'UK',
+              'US',
+              'CA',
+              'AU',
+              'BR',
+              'EU',
+              'LATAM',
+              'APAC',
+              'global',
+            ],
           },
           merkle_root: { type: 'string', description: 'SHA-256 Merkle root for authenticity' },
           certificate_url: { type: 'string', format: 'uri', nullable: true },
@@ -340,7 +354,21 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         properties: {
           region: {
             type: 'string',
-            enum: ['ES', 'PT', 'FR', 'DE', 'UK', 'US', 'CA', 'AU', 'BR', 'EU', 'LATAM', 'APAC', 'global'],
+            enum: [
+              'ES',
+              'PT',
+              'FR',
+              'DE',
+              'UK',
+              'US',
+              'CA',
+              'AU',
+              'BR',
+              'EU',
+              'LATAM',
+              'APAC',
+              'global',
+            ],
             example: 'LATAM',
           },
           year: { type: 'integer', example: 2026 },
@@ -897,9 +925,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       },
     },
     '/api/v1/devices/{device_id}': {
-      parameters: [
-        { name: 'device_id', in: 'path', required: true, schema: { type: 'string' } },
-      ],
+      parameters: [{ name: 'device_id', in: 'path', required: true, schema: { type: 'string' } }],
       get: {
         tags: ['Devices (Unified)'],
         summary: 'Get a single device by ID',
@@ -1091,9 +1117,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       },
     },
     '/api/schools/enforcement/{deviceId}': {
-      parameters: [
-        { name: 'deviceId', in: 'path', required: true, schema: { type: 'string' } },
-      ],
+      parameters: [{ name: 'deviceId', in: 'path', required: true, schema: { type: 'string' } }],
       get: {
         tags: ['Schools (Vertical)'],
         summary: 'Device enforcement polling (public — called by device agent)',
@@ -1281,7 +1305,9 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         requestBody: {
           required: true,
           content: {
-            'application/json': { schema: { $ref: '#/components/schemas/PredictionMarketRequest' } },
+            'application/json': {
+              schema: { $ref: '#/components/schemas/PredictionMarketRequest' },
+            },
           },
         },
         responses: {
@@ -1479,7 +1505,9 @@ X-Tenant-ID: org_xxxxxxxxxxxx
           '201': {
             description: 'Checkout session created',
             content: {
-              'application/json': { schema: { $ref: '#/components/schemas/DLocalCheckoutResponse' } },
+              'application/json': {
+                schema: { $ref: '#/components/schemas/DLocalCheckoutResponse' },
+              },
             },
           },
           ...commonErrors,
@@ -1487,9 +1515,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       },
     },
     '/api/dlocal/payment/{id}': {
-      parameters: [
-        { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
-      ],
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
       get: {
         tags: ['Payments — dLocal (UY)'],
         summary: 'Get dLocal payment details by ID',
@@ -1497,7 +1523,9 @@ X-Tenant-ID: org_xxxxxxxxxxxx
           '200': {
             description: 'Payment details',
             content: {
-              'application/json': { schema: { $ref: '#/components/schemas/DLocalCheckoutResponse' } },
+              'application/json': {
+                schema: { $ref: '#/components/schemas/DLocalCheckoutResponse' },
+              },
             },
           },
           '404': { description: 'Payment not found' },
@@ -1723,7 +1751,11 @@ X-Tenant-ID: org_xxxxxxxxxxxx
                 type: 'object',
                 required: ['credential'],
                 properties: {
-                  credential: { type: 'object', additionalProperties: true, description: 'Full W3C VC payload' },
+                  credential: {
+                    type: 'object',
+                    additionalProperties: true,
+                    description: 'Full W3C VC payload',
+                  },
                 },
               },
             },
@@ -1856,7 +1888,8 @@ X-Tenant-ID: org_xxxxxxxxxxxx
     },
     {
       name: 'Verifiable Credentials',
-      description: 'W3C Verifiable Credentials — issuance, retrieval and verification via Rust VC engine.',
+      description:
+        'W3C Verifiable Credentials — issuance, retrieval and verification via Rust VC engine.',
     },
     { name: 'White Label', description: 'Brand configuration and theming for ISP/telco resellers' },
     { name: 'Analytics', description: 'Administrator-only conversion metrics; no event telemetry' },

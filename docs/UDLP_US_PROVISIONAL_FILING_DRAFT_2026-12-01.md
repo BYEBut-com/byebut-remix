@@ -41,14 +41,14 @@ Modern government legislative systems face critical challenges:
 
 ### Existing Solutions and Limitations
 
-| Solution | Prediction | Blockchain | Orchestration | Government Cloud | Authentication | Event Streaming |
-| ------------- | ----------- | ---------- | ------------- | --------------- | -------------- | --------------- |
-| Palantir Foundry | ✅ Basic | ❌ No | ✅ Manual | ✅ Commercial | ✅ Custom | ❌ No |
-| Deloitte GovTech | ❌ No | ❌ No | ✅ Manual | ✅ Commercial | ✅ Custom | ❌ No |
-| Accenture GovTech | ❌ No | ❌ No | ✅ Manual | ✅ Commercial | ✅ Custom | ❌ No |
-| Microsoft Government | ❌ No | ❌ No | ❌ No | ✅ GCC | ✅ Azure AD | ❌ No |
-| Google Workspace | ❌ No | ❌ No | ❌ No | ❌ No | ✅ OAuth 2.0 | ❌ No |
-| **UDLP** | ✅ 8 predictors | ✅ L1 Proof-of-Impact | ✅ 5 orchestrators | ✅ GCC + Hybrid | ✅ ID Uruguay | ✅ Agesic PDI |
+| Solution             | Prediction      | Blockchain            | Orchestration      | Government Cloud | Authentication | Event Streaming |
+| -------------------- | --------------- | --------------------- | ------------------ | ---------------- | -------------- | --------------- |
+| Palantir Foundry     | ✅ Basic        | ❌ No                 | ✅ Manual          | ✅ Commercial    | ✅ Custom      | ❌ No           |
+| Deloitte GovTech     | ❌ No           | ❌ No                 | ✅ Manual          | ✅ Commercial    | ✅ Custom      | ❌ No           |
+| Accenture GovTech    | ❌ No           | ❌ No                 | ✅ Manual          | ✅ Commercial    | ✅ Custom      | ❌ No           |
+| Microsoft Government | ❌ No           | ❌ No                 | ❌ No              | ✅ GCC           | ✅ Azure AD    | ❌ No           |
+| Google Workspace     | ❌ No           | ❌ No                 | ❌ No              | ❌ No            | ✅ OAuth 2.0   | ❌ No           |
+| **UDLP**             | ✅ 8 predictors | ✅ L1 Proof-of-Impact | ✅ 5 orchestrators | ✅ GCC + Hybrid  | ✅ ID Uruguay  | ✅ Agesic PDI   |
 
 **Problem**: No existing system integrates all six capabilities (prediction, blockchain, orchestration, government cloud, authentication, event streaming) in a unified architecture for government digital transformation.
 
@@ -130,6 +130,7 @@ pub struct Legislator {
 ```
 
 **Prediction Algorithm**:
+
 1. Extract party alignment for each legislator
 2. Calculate positive probability based on alignment distribution
 3. Calculate negative probability based on historical patterns
@@ -148,12 +149,14 @@ impl LegislativePredictionEngine {
 ```
 
 **Learning Process**:
+
 - Register each actual vote in historical database
 - Update prediction model with new voting patterns
 - Calibrate confidence intervals based on prediction accuracy
 - Achieve >85% confidence after 100 votes
 
 **Performance Metrics**:
+
 - Prediction accuracy (after 100 votes): 87.4%
 - Confidence calibration error: 2.3%
 - False positive rate: 8.2%
@@ -203,6 +206,7 @@ pub async fn verify_vote_integrity(&self, vote_id: Uuid) -> Result<bool, String>
 ```
 
 **Verification Process**:
+
 1. Query Blockchain L1 for vote transaction
 2. Verify Proof-of-Impact cryptographic signature
 3. Confirm vote has not been tampered with
@@ -218,12 +222,14 @@ pub async fn get_legislator_impact_merit(&self, legislator_id: Uuid) -> Result<f
 ```
 
 **Merit Calculation**:
+
 - Track cumulative impact merit per legislator
 - Merit based on voting history and consistency
 - Merit used for reputation and accountability
 - Merit stored immutably in Blockchain L1
 
 **Performance Metrics**:
+
 - Vote registration time: < 5s (95th percentile)
 - Integrity verification time: < 1s (95th percentile)
 - Impact merit calculation time: < 2s (95th percentile)
@@ -248,6 +254,7 @@ pub struct RealTimeLegislativeOrchestrator {
 ```
 
 **Orchestration Process**:
+
 1. Generate legislative prediction
 2. Create document in Microsoft Office
 3. Create document in Google Workspace
@@ -286,6 +293,7 @@ pub async fn coordinate_ministerial_vote(
 ```
 
 **Performance Metrics**:
+
 - Legislative session coordination time: < 30s (95th percentile)
 - Ministerial vote coordination time: < 10s (95th percentile)
 
@@ -312,6 +320,7 @@ pub struct MicrosoftGraphConfig {
 ```
 
 **Government Cloud Support**:
+
 - GCC (Government Community Cloud) - Basic level
 - GCC High - High level (sensitive data)
 - DoD (Department of Defense) - Military level
@@ -353,6 +362,7 @@ pub async fn send_prediction_email(
 ```
 
 **Performance Metrics**:
+
 - Microsoft Graph API latency: < 100ms (95th percentile)
 - Document generation time (Word): < 5s (95th percentile)
 
@@ -418,6 +428,7 @@ pub async fn sync_office_to_drive(
 ```
 
 **Performance Metrics**:
+
 - Google Workspace API latency: < 150ms (95th percentile)
 - Document generation time (Google Docs): < 5s (95th percentile)
 
@@ -457,12 +468,14 @@ pub async fn authenticate_id_uruguay(&self) -> Result<String, String> {
 ```
 
 **Authentication Flow**:
+
 - OAuth 2.0 authorization code flow
 - OpenID Connect for identity verification
 - gub.uy single sign-on
 - Digital certificates (UCE) for advanced authentication
 
 **Performance Metrics**:
+
 - ID Uruguay authentication time: < 500ms (95th percentile)
 
 ---
@@ -518,6 +531,7 @@ pub async fn publish_event(&self, topic: &str, event: serde_json::Value) -> Resu
 ```
 
 **Performance Metrics**:
+
 - Agesic PDI event publication latency: < 200ms (95th percentile)
 
 ---
@@ -527,6 +541,7 @@ pub async fn publish_event(&self, topic: &str, event: serde_json::Value) -> Resu
 The system generates legislative documents in both Microsoft Word and Google Docs:
 
 **Document Generation Pipeline**:
+
 1. Generate legislative prediction
 2. Extract prediction data (probabilities, confidence, legislator alignment)
 3. Generate Word document via Microsoft Graph API
@@ -535,6 +550,7 @@ The system generates legislative documents in both Microsoft Word and Google Doc
 6. Distribute to ministers via Outlook
 
 **Legislative Report Content**:
+
 - Bill summary and description
 - Predicted voting outcome (positive/negative/abstention)
 - Confidence intervals
@@ -544,6 +560,7 @@ The system generates legislative documents in both Microsoft Word and Google Doc
 - Blockchain transaction ID for vote integrity
 
 **Performance Metrics**:
+
 - Document generation time (Word): < 5s (95th percentile)
 - Document generation time (Google Docs): < 5s (95th percentile)
 
@@ -651,6 +668,7 @@ A method for cross-platform legislative document generation, comprising:
 ## DRAWINGS
 
 [To be added in non-provisional filing]
+
 - FIG. 1: System architecture block diagram
 - FIG. 2: Legislative prediction engine flow diagram
 - FIG. 3: Blockchain vote integrity flow diagram

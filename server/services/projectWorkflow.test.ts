@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createProjectWorkflowReport,
-  ProjectBriefSchema,
-} from './projectWorkflow.js';
+import { createProjectWorkflowReport, ProjectBriefSchema } from './projectWorkflow.js';
 
 const brief = ProjectBriefSchema.parse({
   industry: 'Education',
@@ -21,8 +18,9 @@ const brief = ProjectBriefSchema.parse({
 describe('Project workflow report', () => {
   it('rejects invalid and excessive project briefs', () => {
     expect(ProjectBriefSchema.safeParse({ ...brief, unexpected: true }).success).toBe(false);
-    expect(ProjectBriefSchema.safeParse({ ...brief, requirements: Array(31).fill('item') }).success)
-      .toBe(false);
+    expect(
+      ProjectBriefSchema.safeParse({ ...brief, requirements: Array(31).fill('item') }).success
+    ).toBe(false);
   });
 
   it('reports generated outputs without claiming unimplemented stages', () => {
@@ -52,6 +50,8 @@ describe('Project workflow report', () => {
     expect(report.markdown).toContain('Unsupported by a built-in emitter (not generated)');
     expect(report.markdown).toContain('per-owner CRUD data scoping');
     expect(report.markdown).toContain('penetration testing was not performed');
-    expect(report.markdown).toContain('does not execute the SubagentOrchestrator or 43-agent autonomous swarm');
+    expect(report.markdown).toContain(
+      'does not execute the SubagentOrchestrator or 43-agent autonomous swarm'
+    );
   });
 });

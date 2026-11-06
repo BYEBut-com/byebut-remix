@@ -61,6 +61,7 @@ This guide provides the complete workflow for code signing using both EV (Extend
 **Use Case**: Production releases distributed to end users
 
 **Providers**:
+
 - DigiCert
 - Sectigo (formerly Comodo)
 - GlobalSign
@@ -69,6 +70,7 @@ This guide provides the complete workflow for code signing using both EV (Extend
 **Cost**: $300-500/year
 
 **Requirements**:
+
 - Business registration documents
 - Proof of identity (passport, driver's license)
 - Phone verification
@@ -77,6 +79,7 @@ This guide provides the complete workflow for code signing using both EV (Extend
 **Validity**: 1-3 years
 
 **Example DigiCert EV Code Signing Certificate**:
+
 ```
 Issuer: DigiCert EV Code Signing CA (SHA2)
 Subject: ByeBut Inc.
@@ -94,6 +97,7 @@ Valid: 2026-11-02 to 2027-11-02
 **Validity**: Custom (recommended 1 year for development)
 
 **Limitations**:
+
 - Not trusted by default on end-user systems
 - Requires manual certificate installation
 - Windows SmartScreen will still warn
@@ -223,6 +227,7 @@ $signTool = "C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\signtoo
 ```
 
 **Parameters Explained**:
+
 - `/f`: Certificate file path
 - `/p`: Certificate password
 - `/fd SHA256`: Use SHA-256 hash algorithm
@@ -245,6 +250,7 @@ python sign_release.py dist/ByeButAgent.exe \
 ```
 
 This creates `version_info_1.2.0.json` with:
+
 - SHA-256 checksum
 - Ed25519 signature
 - Version metadata
@@ -414,6 +420,7 @@ gpg --verify dist/ByeButAgent.asc dist/ByeButAgent
 #### Step 4: Distribute Public Key
 
 Upload `byebut_public_key.asc` to:
+
 - https://byebut.com/gpg-key
 - GitHub Releases
 - Package repository (if using .deb/.rpm)
@@ -495,29 +502,29 @@ jobs:
     strategy:
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
-    
+
     steps:
       - uses: actions/checkout@v3
-      
+
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
           python-version: '3.11'
-      
+
       - name: Install dependencies
         run: |
           pip install -r requirements.txt
           pip install pyinstaller
-      
+
       - name: Build with PyInstaller
         run: pyinstaller ByeButAgent.spec
-      
+
       - name: Import certificate (Windows)
         if: matrix.os == 'windows-latest'
         run: |
           echo "${{ secrets.CERTIFICATE_PFX }}" | base64 -d > cert.pfx
           certutil -importpfx cert.pfx AT_KEYEXCHANGE
-      
+
       - name: Sign with SignTool (Windows)
         if: matrix.os == 'windows-latest'
         run: |
@@ -525,26 +532,26 @@ jobs:
             /fd SHA256 /td SHA256 /tr "http://timestamp.digicert.com" \
             /d "ByeBut Device Agent" /du "https://byebut.com" \
             dist/ByeButAgent.exe
-      
+
       - name: Sign with codesign (macOS)
         if: matrix.os == 'macos-latest'
         run: |
           codesign --force --deep --sign "${{ secrets.APPLE_CERT_ID }}" \
             dist/ByeButAgent.app
-      
+
       - name: Sign with GPG (Linux)
         if: matrix.os == 'ubuntu-latest'
         run: |
           echo "${{ secrets.GPG_PRIVATE_KEY }}" | gpg --import
           gpg --default-key "releases@byebut.com" \
             --armor --detach-sign dist/ByeButAgent
-      
+
       - name: Apply ByeBut signature
         run: |
           python sign_release.py "dist/ByeButAgent${{ matrix.exe_ext }}" \
             --private-key-file ${{ secrets.BYEBUT_PRIVATE_KEY }} \
             --version ${{ github.ref_name }}
-      
+
       - name: Upload artifact
         uses: actions/upload-artifact@v3
         with:
@@ -635,6 +642,7 @@ The ByeBut Agent includes built-in anti-tampering:
 #### Issue: "SignTool Error: No certificates were found"
 
 **Solution**:
+
 ```powershell
 # Check installed certificates
 certutil -store MY
@@ -646,6 +654,7 @@ certutil -importpfx certificate.pfx AT_KEYEXCHANGE
 #### Issue: "SignTool Error: The file is being used by another process"
 
 **Solution**:
+
 ```powershell
 # Kill any running instances
 taskkill /F /IM ByeButAgent.exe
@@ -656,6 +665,7 @@ taskkill /F /IM ByeButAgent.exe
 #### Issue: Antivirus flags signed executable
 
 **Solution**:
+
 1. Submit to Microsoft SmartScreen for whitelisting
 2. Submit to VirusTotal for analysis
 3. Contact antivirus vendor for false positive report
@@ -665,6 +675,7 @@ taskkill /F /IM ByeButAgent.exe
 #### Issue: "codesign: code object is not signed at all"
 
 **Solution**:
+
 ```bash
 # Remove extended attributes
 xattr -cr dist/ByeButAgent.app
@@ -677,6 +688,7 @@ codesign --force --deep --sign "Developer ID Application: ByeBut (TEAM_ID)" \
 #### Issue: Notarization fails
 
 **Solution**:
+
 ```bash
 # Check notarization status
 xcrun notarytool history
@@ -690,6 +702,7 @@ xcrun notarytool log <REQUEST_ID>
 #### Issue: GPG signature verification fails
 
 **Solution**:
+
 ```bash
 # Import public key
 gpg --import byebut_public_key.asc

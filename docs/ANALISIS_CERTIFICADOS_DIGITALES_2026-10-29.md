@@ -312,17 +312,17 @@ use jsonwebtoken::{encode, decode, Header, Validation};
 
 ### Costos de Certificados (Comerciales)
 
-| Tipo          | Costo Anual | Proveedor Ejemplo                |
-|---------------|-------------|----------------------------------|
-| SSL Wildcard  | $100-200    | DigiCert, Let's Encrypt (gratis) |
-| Code Signing  | $200-500    | DigiCert, Sectigo               |
-| S/MIME Email  | $20-100     | DigiCert                         |
-| EV SSL        | $150-300    | DigiCert                         |
+| Tipo         | Costo Anual | Proveedor Ejemplo                |
+| ------------ | ----------- | -------------------------------- |
+| SSL Wildcard | $100-200    | DigiCert, Let's Encrypt (gratis) |
+| Code Signing | $200-500    | DigiCert, Sectigo                |
+| S/MIME Email | $20-100     | DigiCert                         |
+| EV SSL       | $150-300    | DigiCert                         |
 
 ### Costos de Self-Hosting (Own CA)
 
 | Tipo            | Costo | Recursos             |
-|-----------------|-------|----------------------|
+| --------------- | ----- | -------------------- |
 | Root CA propia  | $0    | openssl, CFSSL       |
 | mTLS interna    | $0    | rustls, tokio-rustls |
 | Device Identity | $0    | x509-parser          |
@@ -330,7 +330,7 @@ use jsonwebtoken::{encode, decode, Header, Validation};
 ### Revenue Potencial
 
 | Producto             | Modelo       | Pricing Estimado       |
-|----------------------|--------------|------------------------|
+| -------------------- | ------------ | ---------------------- |
 | Device Identity Cert | $BYE + USD   | $1-10/dispositivo/año  |
 | Post-Quantum Cert    | Subscription | $50-200/mes enterprise |
 | API Access Tiers     | Usage-based  | $50-500/mes            |

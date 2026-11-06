@@ -65,10 +65,7 @@ router.post(
 
     try {
       const validated = RouteTaskSchema.parse(req.body);
-      const decision = await autoRouterService.routeTask(
-        validated.task_id,
-        validated.capability
-      );
+      const decision = await autoRouterService.routeTask(validated.task_id, validated.capability);
 
       if (!decision) {
         return res.status(503).json({

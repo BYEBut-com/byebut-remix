@@ -3,7 +3,7 @@
 /**
  * SlidingTabs - Tabs con highlight deslizante
  * Basado en Purist Design Library - Sliding Tabs pattern
- * 
+ *
  * - El highlight se desliza al tab activo
  * - Transición suave con spring physics
  * - Similar a Pinky UI morphing nav
@@ -19,13 +19,18 @@ interface SlidingTabsProps {
   className?: string;
 }
 
-export function SlidingTabs({ tabs, defaultTab = 0, onTabChange, className = '' }: SlidingTabsProps) {
+export function SlidingTabs({
+  tabs,
+  defaultTab = 0,
+  onTabChange,
+  className = '',
+}: SlidingTabsProps) {
   const [activeTab, setActiveTab] = useState(defaultTab);
   const [tabRects, setTabRects] = useState<DOMRect[]>([]);
 
   useEffect(() => {
     const elements = document.querySelectorAll('[data-tab]');
-    setTabRects(Array.from(elements).map(el => el.getBoundingClientRect()));
+    setTabRects(Array.from(elements).map((el) => el.getBoundingClientRect()));
   }, [tabs]);
 
   const handleTabClick = (index: number) => {

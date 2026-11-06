@@ -1,10 +1,10 @@
 # media_subagent
 
-Media Generation Sub-Agent Sub-agente Rust delegable desde `SevenStepExecutor`, `ExtraordinaryOrchestrator` y `CohesionBridge`. Implementa la interfaz de los agentes autónomos del sistema. ## Flujo de delegación ``` SevenStepExecutor::run_workflow(goal="generate cosmic video") │ ▼  step1_understand → detecta intent MediaGeneration ▼  step2_plan       → crea MediaSubAgentTask ▼  step3_execute    → MediaGenerationSubAgent::run(task) │                            │ │                            ▼ │                    SovereignRenderEngine │                    (sin LLM, sin API externa) │                            │ ▼  step4_verify    ← MediaSubAgentResult
+Media Generation Sub-Agent Sub-agente Rust delegable desde `SevenStepExecutor`, `ExtraordinaryOrchestrator` y `CohesionBridge`. Implementa la interfaz de los agentes autónomos del sistema. ## Flujo de delegación ``` SevenStepExecutor::run_workflow(goal="generate cosmic video") │ ▼ step1_understand → detecta intent MediaGeneration ▼ step2_plan → crea MediaSubAgentTask ▼ step3_execute → MediaGenerationSubAgent::run(task) │ │ │ ▼ │ SovereignRenderEngine │ (sin LLM, sin API externa) │ │ ▼ step4_verify ← MediaSubAgentResult
 
 ## Description
 
-Media Generation Sub-Agent Sub-agente Rust delegable desde `SevenStepExecutor`, `ExtraordinaryOrchestrator` y `CohesionBridge`. Implementa la interfaz de los agentes autónomos del sistema. ## Flujo de delegación ``` SevenStepExecutor::run_workflow(goal="generate cosmic video") │ ▼  step1_understand → detecta intent MediaGeneration ▼  step2_plan       → crea MediaSubAgentTask ▼  step3_execute    → MediaGenerationSubAgent::run(task) │                            │ │                            ▼ │                    SovereignRenderEngine │                    (sin LLM, sin API externa) │                            │ ▼  step4_verify    ← MediaSubAgentResult
+Media Generation Sub-Agent Sub-agente Rust delegable desde `SevenStepExecutor`, `ExtraordinaryOrchestrator` y `CohesionBridge`. Implementa la interfaz de los agentes autónomos del sistema. ## Flujo de delegación ``` SevenStepExecutor::run_workflow(goal="generate cosmic video") │ ▼ step1_understand → detecta intent MediaGeneration ▼ step2_plan → crea MediaSubAgentTask ▼ step3_execute → MediaGenerationSubAgent::run(task) │ │ │ ▼ │ SovereignRenderEngine │ (sin LLM, sin API externa) │ │ ▼ step4_verify ← MediaSubAgentResult
 
 ## Features
 

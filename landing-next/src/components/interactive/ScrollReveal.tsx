@@ -19,10 +19,7 @@ export function ScrollReveal({ children, className = '' }: ScrollRevealProps) {
   const y = useTransform(scrollYProgress, [0, 0.2], [50, 0]);
 
   return (
-    <motion.div
-      style={{ opacity, y }}
-      className={className}
-    >
+    <motion.div style={{ opacity, y }} className={className}>
       {children}
     </motion.div>
   );

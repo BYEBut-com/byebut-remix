@@ -100,8 +100,7 @@ export function createProjectWorkflowReport({
       step: 3,
       title: 'Technical architecture',
       status: 'captured',
-      details:
-        `Template: ${template}. Generated stack: Next.js 14/React 18, Express, PostgreSQL, REST and a Rust feature stub. ${brief.architecture_notes || 'No extra architecture constraints.'}`,
+      details: `Template: ${template}. Generated stack: Next.js 14/React 18, Express, PostgreSQL, REST and a Rust feature stub. ${brief.architecture_notes || 'No extra architecture constraints.'}`,
     },
     {
       step: 4,
@@ -130,9 +129,7 @@ export function createProjectWorkflowReport({
     {
       step: 7,
       title: 'Database design',
-      status: has('backend/migrations/001_initial_schema.sql')
-        ? 'generated_not_run'
-        : 'partial',
+      status: has('backend/migrations/001_initial_schema.sql') ? 'generated_not_run' : 'partial',
       details: has('backend/migrations/001_initial_schema.sql')
         ? 'PostgreSQL schema migration generated; it has not been applied to a database.'
         : 'Database schema migration was not generated.',
@@ -141,7 +138,8 @@ export function createProjectWorkflowReport({
       step: 8,
       title: 'API development',
       status: 'generated',
-      details: 'REST route scaffolds generated; review and connect each operation to domain logic before launch.',
+      details:
+        'REST route scaffolds generated; review and connect each operation to domain logic before launch.',
     },
     {
       step: 9,
@@ -225,7 +223,9 @@ export function createProjectWorkflowReport({
     status: engine_status,
   }));
   const supportedFeatureIds = new Set(supportedFeatures);
-  const unsupportedFeatureIds = requestedFeatures.filter((feature) => !supportedFeatureIds.has(feature));
+  const unsupportedFeatureIds = requestedFeatures.filter(
+    (feature) => !supportedFeatureIds.has(feature)
+  );
   const predictionSection =
     predictionResults.length > 0
       ? predictionResults.map(({ name, status }) => `- ${name}: ${status}`).join('\n')

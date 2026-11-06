@@ -3,7 +3,7 @@
 /**
  * FluidCards - Cards que crecen al recibir contenido
  * Basado en Purist Design Library - Card Resize pattern
- * 
+ *
  * - Cards crecen al recibir nuevo contenido
  * - Animación suave sin saltos
  * - Transición fluida

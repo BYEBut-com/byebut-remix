@@ -9,10 +9,10 @@
 ### 1. Tipos de Miners Existentes (carbonCalculator.ts)
 
 | Tipo       | Precio | Hashrate (TH) | Yield Diario (kg CO₂) | ROI Días (Hardcodeado) |
-|------------|-------|--------------|---------------------|---------------------|
-| Basic      | $15   | 1.0 TH       | 0.05 kg (50g)       | 30 días             |
-| Premium    | $60   | 5.0 TH       | 0.3 kg (300g)       | 25 días             |
-| Enterprise | $200  | 20.0 TH      | 1.5 kg              | 20 días             |
+| ---------- | ------ | ------------- | --------------------- | ---------------------- |
+| Basic      | $15    | 1.0 TH        | 0.05 kg (50g)         | 30 días                |
+| Premium    | $60    | 5.0 TH        | 0.3 kg (300g)         | 25 días                |
+| Enterprise | $200   | 20.0 TH       | 1.5 kg                | 20 días                |
 
 ### 2. Verificación de Realidad Matemática
 
@@ -54,7 +54,7 @@ yieldRateBps["Genesis"] = 15;    // 0.15% por día por gramo
 ### 4. Potencia de Dispositivos del CO2 Tracker (co2_tracker.rs)
 
 | Tipo de Dispositivo | Potencia (kWh/h) | Watts |
-|---------------------|------------------|-------|
+| ------------------- | ---------------- | ----- |
 | Smartphone          | 0.005 kWh/h      | 5W    |
 | Tablet              | 0.012 kWh/h      | 12W   |
 | Laptop              | 0.045 kWh/h      | 45W   |
@@ -124,15 +124,15 @@ dailyUSD = dailyKg * $0.05/kg
 
 ```typescript
 interface MinerConfig {
-  hashrateTH: number;        // Cualquier valor de 0.1 a 10,000+ TH
-  pricePerTH: number;        // Pricing dinámico basado en volumen
-  wattsEfficiency: number;   // Rating de eficiencia (kWh/TH)
-  rarityBoost: number;       // Multiplicador basado en rareza
+  hashrateTH: number; // Cualquier valor de 0.1 a 10,000+ TH
+  pricePerTH: number; // Pricing dinámico basado en volumen
+  wattsEfficiency: number; // Rating de eficiencia (kWh/TH)
+  rarityBoost: number; // Multiplicador basado en rareza
 }
 
 // Modelo de pricing (descuento por volumen)
 function calculateMinerPrice(hashrateTH: number): number {
-  const basePricePerTH = 15;  // $15 por TH para miners pequeños
+  const basePricePerTH = 15; // $15 por TH para miners pequeños
   const bulkDiscount = Math.min(0.3, Math.log10(hashrateTH) * 0.1);
   const pricePerTH = basePricePerTH * (1 - bulkDiscount);
   return pricePerTH * hashrateTH;
@@ -154,8 +154,8 @@ function calculateMinerPrice(hashrateTH: number): number {
 ```typescript
 interface EfficiencyTier {
   name: string;
-  wattsPerTH: number;      // kWh por TH/día
-  multiplier: number;      // Multiplicador de yield por eficiencia
+  wattsPerTH: number; // kWh por TH/día
+  multiplier: number; // Multiplicador de yield por eficiencia
 }
 
 const EFFICIENCY_TIERS: EfficiencyTier[] = [
@@ -167,10 +167,10 @@ const EFFICIENCY_TIERS: EfficiencyTier[] = [
 
 // Calcular tier de eficiencia
 function getEfficiencyTier(wattsPerTH: number): EfficiencyTier {
-  if (wattsPerTH <= 0.05) return EFFICIENCY_TIERS[3];  // Quantum-Grade
-  if (wattsPerTH <= 0.15) return EFFICIENCY_TIERS[2];  // Ultra-Efficient
-  if (wattsPerTH <= 0.3) return EFFICIENCY_TIERS[1];   // Efficient
-  return EFFICIENCY_TIERS[0];  // Basic
+  if (wattsPerTH <= 0.05) return EFFICIENCY_TIERS[3]; // Quantum-Grade
+  if (wattsPerTH <= 0.15) return EFFICIENCY_TIERS[2]; // Ultra-Efficient
+  if (wattsPerTH <= 0.3) return EFFICIENCY_TIERS[1]; // Efficient
+  return EFFICIENCY_TIERS[0]; // Basic
 }
 ```
 
@@ -185,7 +185,7 @@ interface MinerROI {
   initialInvestmentUSD: number;
   dailyYieldUSD: number;
   annualYieldUSD: number;
-  apy: number;              // Annual Percentage Yield
+  apy: number; // Annual Percentage Yield
   paybackPeriodYears: number;
   paybackPeriodDays: number;
 }
@@ -198,20 +198,20 @@ function calculateMinerROI(
 ): MinerROI {
   // Yield base: 0.1 kg CO₂ por TH por día
   const baseDailyYieldKg = hashrateTH * 0.1;
-  
+
   // Aplicar multiplicadores
   const dailyYieldKg = baseDailyYieldKg * efficiencyMultiplier * rarityBoost;
   const dailyYieldUSD = dailyYieldKg * carbonPricePerKg;
-  
+
   // Calcular inversión
   const investmentUSD = calculateMinerPrice(hashrateTH);
-  
+
   // Cálculos anuales
   const annualYieldUSD = dailyYieldUSD * 365;
   const apy = (annualYieldUSD / investmentUSD) * 100;
   const paybackPeriodYears = investmentUSD / annualYieldUSD;
   const paybackPeriodDays = paybackPeriodYears * 365;
-  
+
   return {
     initialInvestmentUSD: investmentUSD,
     dailyYieldUSD,
@@ -243,7 +243,7 @@ function calculateMinerROI(
 interface GriddyMachine {
   baseHashrateTH: number;
   wattsPerTH: number;
-  gridEfficiencyBonus: number;  // Bonus basado en región
+  gridEfficiencyBonus: number; // Bonus basado en región
   region: RegionalGridIntensity;
 }
 
@@ -251,14 +251,14 @@ interface GriddyMachine {
 function calculateGridEfficiencyBonus(region: RegionalGridIntensity): number {
   // Menor intensidad de carbono = mayor bonus
   switch (region) {
-    case RegionalGridIntensity.Europe:    // 0.25 kg/kWh (más limpio)
-      return 1.3;  // 30% bonus
-    case RegionalGridIntensity.Latam:    // 0.28 kg/kWh
-      return 1.2;  // 20% bonus
-    case RegionalGridIntensity.NorthAmerica:  // 0.38 kg/kWh
-      return 1.1;  // 10% bonus
-    case RegionalGridIntensity.GlobalAverage:  // 0.45 kg/kWh (más sucio)
-      return 1.0;  // Sin bonus
+    case RegionalGridIntensity.Europe: // 0.25 kg/kWh (más limpio)
+      return 1.3; // 30% bonus
+    case RegionalGridIntensity.Latam: // 0.28 kg/kWh
+      return 1.2; // 20% bonus
+    case RegionalGridIntensity.NorthAmerica: // 0.38 kg/kWh
+      return 1.1; // 10% bonus
+    case RegionalGridIntensity.GlobalAverage: // 0.45 kg/kWh (más sucio)
+      return 1.0; // Sin bonus
   }
 }
 
@@ -283,27 +283,27 @@ interface SuperpoderBoost {
 const SUPERPODER_BOOSTS: SuperpoderBoost[] = [
   {
     superpoder: 'Intelligence Engine',
-    boost: 1.05,  // 5% boost
+    boost: 1.05, // 5% boost
     condition: 'Características de seguridad infantil activadas',
   },
   {
     superpoder: 'Crypto Envelope',
-    boost: 1.1,   // 10% boost
+    boost: 1.1, // 10% boost
     condition: 'Encriptación ZK activa',
   },
   {
     superpoder: 'CO2 Tracker',
-    boost: 1.15,  // 15% boost
+    boost: 1.15, // 15% boost
     condition: 'Certificado ESG Merkle emitido',
   },
   {
     superpoder: 'Security Sentry',
-    boost: 1.08,  // 8% boost
+    boost: 1.08, // 8% boost
     condition: 'Kill-switch armado',
   },
   {
     superpoder: 'Energy Discovery v2',
-    boost: 1.2,   // 20% boost
+    boost: 1.2, // 20% boost
     condition: 'Simulación cuántica optimizada',
   },
 ];
@@ -311,7 +311,7 @@ const SUPERPODER_BOOSTS: SuperpoderBoost[] = [
 function calculateSuperpoderMultiplier(activeSuperpoderes: string[]): number {
   let multiplier = 1.0;
   for (const superpoder of activeSuperpoderes) {
-    const boost = SUPERPODER_BOOSTS.find(b => b.superpoder === superpoder);
+    const boost = SUPERPODER_BOOSTS.find((b) => b.superpoder === superpoder);
     if (boost) multiplier *= boost.boost;
   }
   return multiplier;

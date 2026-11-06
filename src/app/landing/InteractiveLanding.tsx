@@ -8,7 +8,15 @@ import * as THREE from 'three';
 // 3D INTERACTIVE PARTICLE EXPLOSION SYSTEM
 // ========================================
 
-function ParticleExplosion({ position, color, onExplode }: { position: [number, number, number], color: string, onExplode: () => void }) {
+function ParticleExplosion({
+  position,
+  color,
+  onExplode,
+}: {
+  position: [number, number, number];
+  color: string;
+  onExplode: () => void;
+}) {
   const meshRef = useRef<THREE.Mesh>(null);
   const [exploded, setExploded] = useState(false);
   const particlesRef = useRef<THREE.Points>(null);
@@ -80,7 +88,7 @@ function ParticleExplosion({ position, color, onExplode }: { position: [number, 
 // FUTURISTIC GLOWING SPHERE
 // ========================================
 
-function GlowingSphere({ position, color }: { position: [number, number, number], color: string }) {
+function GlowingSphere({ position, color }: { position: [number, number, number]; color: string }) {
   const meshRef = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
@@ -165,7 +173,9 @@ export default function InteractiveLanding() {
           </span>
         </h1>
         <p className="text-xl text-gray-300 mb-2">The Future of Autonomous Development</p>
-        <p className="text-sm text-gray-400">Click the sphere to explode particles • Click the cube to change colors</p>
+        <p className="text-sm text-gray-400">
+          Click the sphere to explode particles • Click the cube to change colors
+        </p>
         <p className="text-sm text-cyan-400 mt-2">Explosions: {explosionCount}</p>
       </motion.div>
 

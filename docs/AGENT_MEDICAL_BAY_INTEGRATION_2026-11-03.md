@@ -1,4 +1,5 @@
 # Agent Medical Bay Integration - Sanidad Médica para Agentes
+
 **Date**: 2026-11-03
 **Objective**: Unificar todos los sistemas de auto-curación en CohesionBridge
 
@@ -9,6 +10,7 @@
 ### Sistemas de Auto-Curación Identificados
 
 #### 1. **SelfHealingOrchestrator** (rust-sidecar/src/autonomous/self_healing_orchestrator.rs)
+
 - **Función**: Auto-reparación de deployments
 - **Failure Types**: Build, Deploy, Runtime, HealthCheck, Performance, Security
 - **Loop**: Detectar → Diagnosticar → Generar Fix → Aplicar → Retry → Rollback
@@ -16,20 +18,24 @@
 - **Integración**: ConsoleAlertSystem
 
 #### 2. **AutoRepairAgent** (rust-autonomous-sidecar/src/subagents/auto_repair_agent.rs)
+
 - **Función**: Auto-reparación con SPARK Engine
 - **Capacidades**: Optimización, leak detection, OOM prevention, circuit breaking
 - **Integración**: SPARKIntegration
 
 #### 3. **AutoRepairLoopPipeline** (rust-autonomous-sidecar/src/pipelines/auto_repair_loop.rs)
+
 - **Función**: Pipeline combinado (SPARK + CHRONOS + OMNI-TEST)
 - **Flujo**: Repair → Dependency Fix → Test Execution
 
 #### 4. **BiologicalRecoveryOrchestrator** (rust-sidecar/src/modules/biological/recovery_orchestrator.rs)
+
 - **Función**: Recovery policies biológicas
 - **Actions**: Checkpoint, apoptosis, throttle, restart, scale, rollback
 - **Feature Flag**: ENABLE_AUTO_RECOVERY
 
 #### 5. **CohesionBridge** (rust-sidecar/src/modules/cohesion_bridge.rs)
+
 - **Función**: Capa de cohesión que conecta todos los subsistemas
 - **Conexiones**: Swarm↔Autonomous, Biological↔Autonomous, Blockchain↔Swarm, CodeGen↔KG, RAG↔KG
 - **Estado**: Ya existe y operativo
@@ -39,14 +45,18 @@
 ## 🔗 DECISIÓN DE FUSIÓN
 
 ### **GAP IDENTIFICADO**
+
 Los sistemas están **fragmentados**:
+
 - SelfHealingOrchestrator (rust-sidecar) → Solo deployments
 - AutoRepairAgent (autonomous-sidecar) → Solo código con SPARK
 - BiologicalRecoveryOrchestrator (rust-sidecar) → Solo biológico
 - **NO HAY PUENTE** para que agentes "lesionados" vayan a la "sanidad médica"
 
 ### **SOLUCIÓN ELEGIDA**
+
 Fusionar en **CohesionBridge** (Opción 1) porque:
+
 - ✅ CohesionBridge ya existe
 - ✅ Ya conecta todos los sistemas
 - ✅ No requiere nuevo archivo
@@ -58,9 +68,11 @@ Fusionar en **CohesionBridge** (Opción 1) porque:
 ## 🏥 AGENT MEDICAL BAY IMPLEMENTADO
 
 ### Ubicación
+
 `rust-sidecar/src/modules/cohesion_bridge.rs` - método `agent_medical_bay()`
 
 ### Funcionalidad
+
 ```rust
 pub async fn agent_medical_bay(
     &self,
@@ -72,6 +84,7 @@ pub async fn agent_medical_bay(
 ```
 
 ### Fases de Cura
+
 1. **Diagnóstico**: `diagnose_agent_injury()` - usa lógica de SelfHealingOrchestrator
 2. **Tratamiento**: `determine_treatment()` - decide según diagnóstico
 3. **Aplicación**: `apply_treatment()` - en implementación real usa SPARK + BiologicalRecovery
@@ -79,6 +92,7 @@ pub async fn agent_medical_bay(
 5. **Captura**: CapturedEvent para tracking
 
 ### Resultado
+
 ```rust
 pub struct MedicalBayResult {
     pub agent_name: String,
@@ -96,12 +110,14 @@ pub struct MedicalBayResult {
 ## 🎯 SELF-PLAY TRAINING (El que itera, practica, jugó al ajedrez y ganó)
 
 ### Estado Actual
+
 - **Archivo**: `rust-sidecar/src/modules/self_play_training.rs`
 - **Estado**: ⚠️ DESHABILITADO
 - **Causa**: `enabled = false` por defecto
 - **Requisito**: `ENABLE_SELF_PLAY_TRAINING=true`
 
 ### Cambio Aplicado
+
 ```rust
 // ANTES: enabled = false (por defecto)
 // AHORA: enabled = true (activado para máxima excelencia)
@@ -111,6 +127,7 @@ let enabled = std::env::var("ENABLE_SELF_PLAY_TRAINING")
 ```
 
 ### Capacidades
+
 - ✅ Genera tareas sintéticas aleatorias en background
 - ✅ Ejecuta predicciones con TimingPredictor
 - ✅ Compara predicción vs resultado real
@@ -118,6 +135,7 @@ let enabled = std::env::var("ENABLE_SELF_PLAY_TRAINING")
 - ✅ Sin intervención humana (AlphaGo Zero style)
 
 ### Tipos de Tareas
+
 1. code_generation (5s)
 2. image_generation (3s)
 3. video_generation (10s)
@@ -127,6 +145,7 @@ let enabled = std::env::var("ENABLE_SELF_PLAY_TRAINING")
 7. **adversarial_shield_counterplay** (3.5s - MCTS Clause Counterplay)
 
 ### Configuración
+
 - Intervalo: 60s (1 minuto entre sesiones)
 - Tareas por sesión: 10
 - Variación: ±20% en tiempos
@@ -148,11 +167,13 @@ let enabled = std::env::var("ENABLE_SELF_PLAY_TRAINING")
 ## 📊 MÉTRICAS ESPERADAS
 
 ### Self-Play Training
+
 - **Objetivo**: 70% accuracy en predicciones (actual: 0%)
 - **Tiempo**: 24-48 horas de entrenamiento continuo
 - **Mejora**: Reducción de error de predicción
 
 ### Agent Medical Bay
+
 - **Objetivo**: 80% tasa de recuperación de agentes
 - **Tiempo**: <5 minutos por curación
 - **Mejora**: Menos intervención humana

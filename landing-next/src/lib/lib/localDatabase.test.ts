@@ -23,4 +23,3 @@ describe('localDatabase (PWA Offline Storage)', () => {
     expect(typeof localDB.getSyncQueue).toBe('function');
   });
 });
-

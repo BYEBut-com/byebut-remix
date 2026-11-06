@@ -162,14 +162,21 @@ router.post(
             type: 'device_policy_update',
             data: {
               childDeviceId: child_device_id,
-              action: rule_type === 'curfew' ? 'bedtime_mode' : rule_type === 'screen_time_limit' ? 'screen_time_limit' : 'policy_updated',
+              action:
+                rule_type === 'curfew'
+                  ? 'bedtime_mode'
+                  : rule_type === 'screen_time_limit'
+                    ? 'screen_time_limit'
+                    : 'policy_updated',
               rule,
               timestamp: new Date().toISOString(),
             },
           });
         }
       } catch (wsErr) {
-        logger.warn('[DeviceRules] Failed to send WS notification on rule creation', { error: wsErr });
+        logger.warn('[DeviceRules] Failed to send WS notification on rule creation', {
+          error: wsErr,
+        });
       }
 
       res.status(201).json({

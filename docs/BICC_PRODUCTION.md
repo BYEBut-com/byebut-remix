@@ -46,6 +46,7 @@ Anomaly detection rules identify unusual patterns:
 - **Operation rate spike**: > 5x 1h average
 
 These help identify:
+
 - Sudden traffic changes
 - DDoS attacks
 - Configuration errors
@@ -160,14 +161,14 @@ spec:
         app: jaeger
     spec:
       containers:
-      - name: jaeger
-        image: jaegertracing/all-in-one:latest
-        ports:
-        - containerPort: 16686
-        - containerPort: 4318
-        env:
-        - name: COLLECTOR_OTLP_ENABLED
-          value: "true"
+        - name: jaeger
+          image: jaegertracing/all-in-one:latest
+          ports:
+            - containerPort: 16686
+            - containerPort: 4318
+          env:
+            - name: COLLECTOR_OTLP_ENABLED
+              value: 'true'
 ---
 apiVersion: v1
 kind: Service
@@ -176,10 +177,10 @@ metadata:
   namespace: observability
 spec:
   ports:
-  - port: 16686
-    name: ui
-  - port: 4318
-    name: otlp
+    - port: 16686
+      name: ui
+    - port: 4318
+      name: otlp
   selector:
     app: jaeger
 ```
@@ -189,12 +190,14 @@ spec:
 Access Jaeger UI: `http://jaeger:16686`
 
 Search for:
+
 - Service: `bicc-http-service`
 - Operation: `cache_get`, `cache_put`, `compression`, `storage`
 
 ### Span Attributes
 
 Traces include:
+
 - `cache.key` - Cache key being accessed
 - `compression.level` - Compression level used
 - `storage.tier` - Storage tier (hot/warm/cold)
@@ -225,20 +228,23 @@ Use DNS-based routing:
 ```yaml
 # Route53 example
 {
-  "Comment": "BICC multi-region routing",
-  "Changes": [
-    {
-      "Action": "CREATE",
-      "ResourceRecordSet": {
-        "Name": "bicc.byebut.com",
-        "Type": "A",
-        "AliasTarget": {
-          "DNSName": "bicc-http-service-global.bicc-prod.svc.cluster.local",
-          "EvaluateTargetHealth": true
-        }
-      }
-    }
-  ]
+  'Comment': 'BICC multi-region routing',
+  'Changes':
+    [
+      {
+        'Action': 'CREATE',
+        'ResourceRecordSet':
+          {
+            'Name': 'bicc.byebut.com',
+            'Type': 'A',
+            'AliasTarget':
+              {
+                'DNSName': 'bicc-http-service-global.bicc-prod.svc.cluster.local',
+                'EvaluateTargetHealth': true,
+              },
+          },
+      },
+    ],
 }
 ```
 
@@ -249,11 +255,11 @@ Each region can have different settings:
 ```yaml
 env:
   - name: REGION
-    value: "us-east"
+    value: 'us-east'
   - name: ROLE
-    value: "primary"
+    value: 'primary'
   - name: BICC_HOT_TIER_SIZE
-    value: "5368709120"  # 5GB for primary
+    value: '5368709120' # 5GB for primary
 ```
 
 ### Cross-Region Replication
@@ -291,16 +297,19 @@ Automated backups to S3:
 ### Restore Procedure
 
 1. Identify backup:
+
    ```bash
    ./scripts/bicc-disaster-recovery.sh list
    ```
 
 2. Verify backup integrity:
+
    ```bash
    ./scripts/bicc-disaster-recovery.sh verify bicc-backup-us-east-20261102_120000
    ```
 
 3. Restore to region:
+
    ```bash
    ./scripts/bicc-disaster-recovery.sh restore bicc-backup-us-east-20261102_120000 us-east
    ```
@@ -342,15 +351,15 @@ kind: CronJob
 metadata:
   name: bicc-backup-verify
 spec:
-  schedule: "0 2 * * *"  # Daily at 2 AM
+  schedule: '0 2 * * *' # Daily at 2 AM
   jobTemplate:
     spec:
       template:
         spec:
           containers:
-          - name: verify
-            image: byebut/bicc-disaster-recovery:latest
-            command: ["/scripts/bicc-disaster-recovery.sh", "verify", "latest"]
+            - name: verify
+              image: byebut/bicc-disaster-recovery:latest
+              command: ['/scripts/bicc-disaster-recovery.sh', 'verify', 'latest']
 ```
 
 ## Performance Optimization
@@ -399,7 +408,7 @@ prediction_accuracy_threshold: 0.7  // Standard threshold
 Use fast storage for hot/warm tiers:
 
 ```yaml
-storageClassName: "fast-ssd"  # NVMe SSD for hot/warm
+storageClassName: 'fast-ssd' # NVMe SSD for hot/warm
 # cold tier can use standard SSD
 ```
 
@@ -425,16 +434,16 @@ spec:
     matchLabels:
       app: bicc-http-service
   policyTypes:
-  - Ingress
-  - Egress
+    - Ingress
+    - Egress
   ingress:
-  - from:
-    - namespaceSelector:
-        matchLabels:
-          name: production
-    ports:
-    - protocol: TCP
-      port: 8080
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: production
+      ports:
+        - protocol: TCP
+          port: 8080
 ```
 
 ### RBAC
@@ -447,12 +456,12 @@ kind: Role
 metadata:
   namespace: bicc-prod
 rules:
-- apiGroups: [""]
-  resources: ["configmaps", "secrets"]
-  verbs: ["get", "list"]
-- apiGroups: [""]
-  resources: ["persistentvolumeclaims"]
-  verbs: ["get"]
+  - apiGroups: ['']
+    resources: ['configmaps', 'secrets']
+    verbs: ['get', 'list']
+  - apiGroups: ['']
+    resources: ['persistentvolumeclaims']
+    verbs: ['get']
 ```
 
 ### Secrets Management
@@ -498,6 +507,7 @@ kubectl create secret generic bicc-secrets \
 ## Support
 
 For production issues:
+
 - Check Prometheus alerts
 - Review Jaeger traces
 - Check disaster recovery logs

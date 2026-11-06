@@ -23,6 +23,7 @@ El sistema integra los motores existentes de ByeBut para proporcionar monitoreo 
 ## 🎯 Objetivos
 
 ### 1. Gestión de Talento (Key-Man Risk)
+
 - **Problema**: Si uno de los 6 expertos se va a mitad del año 2, el proyecto puede retrasarse un año completo o morir.
 - **Solución**:
   - Tracking de vesting de acciones (4-5 años)
@@ -31,6 +32,7 @@ El sistema integra los motores existentes de ByeBut para proporcionar monitoreo 
   - Métricas de desempeño de expertos
 
 ### 2. Financiamiento y Runway
+
 - **Problema**: $2.7M para 4 años = $675K/año. Los salarios de expertos raros pueden absorber la mayor parte del presupuesto.
 - **Solución**:
   - Burn rate tracking mensual
@@ -39,6 +41,7 @@ El sistema integra los motores existentes de ByeBut para proporcionar monitoreo 
   - Alertas de agotamiento de runway
 
 ### 3. Validación de Mercado
+
 - **Problema**: En 4 años, las condiciones del mercado pueden cambiar radicalmente.
 - **Solución**:
   - MVPs técnicos intermedios (año 1-2)
@@ -83,12 +86,12 @@ strategic_risk_orchestrator/
 
 ### Integraciones con Motores ByeBut
 
-| Motor ByeBut | Integración | Función |
-|--------------|-------------|---------|
-| **Anticipation Engine** | Detección de amenazas competitivas | Analiza patrones de mercado y predice riesgos antes de que ocurran |
-| **Unified Prediction Engine** | Proyecciones financieras | Predice burn rate, runway, timeline de milestones |
-| **Meta Orchestrator** | Coordinación de respuestas | Orquesta acciones automáticas ante riesgos detectados |
-| **Cohesion Bridge** | Transferencia de aprendizaje | Comparte datos de riesgo entre agentes |
+| Motor ByeBut                  | Integración                        | Función                                                            |
+| ----------------------------- | ---------------------------------- | ------------------------------------------------------------------ |
+| **Anticipation Engine**       | Detección de amenazas competitivas | Analiza patrones de mercado y predice riesgos antes de que ocurran |
+| **Unified Prediction Engine** | Proyecciones financieras           | Predice burn rate, runway, timeline de milestones                  |
+| **Meta Orchestrator**         | Coordinación de respuestas         | Orquesta acciones automáticas ante riesgos detectados              |
+| **Cohesion Bridge**           | Transferencia de aprendizaje       | Comparte datos de riesgo entre agentes                             |
 
 ---
 
@@ -109,6 +112,7 @@ Dashboard de Estado
 ```
 
 **Criterios de Alerta**:
+
 - **Critical**: 3+ áreas críticas sin delegación de conocimiento
 - **High**: Año 3 sin validación de conocimiento
 - **Medium**: 14+ días sin actividad
@@ -128,6 +132,7 @@ Alertas de Riesgo Financiero
 ```
 
 **Criterios de Alerta**:
+
 - **Critical**: Variación > 50% de burn rate
 - **High**: Variación > 20% de burn rate
 - **Medium**: Milestone en < 30 días sin progreso
@@ -147,6 +152,7 @@ Recomendación de Respuesta
 ```
 
 **Tipos de Señales**:
+
 - New Competitor
 - Competitor Funding
 - Competitor Launch
@@ -162,9 +168,11 @@ Recomendación de Respuesta
 ### Gestión de Proyecto
 
 #### POST `/api/v1/strategic-risk/project`
+
 Crear nuevo proyecto de deep tech.
 
 **Request**:
+
 ```json
 {
   "project_name": "Quantum Computing Platform",
@@ -176,6 +184,7 @@ Crear nuevo proyecto de deep tech.
 ```
 
 **Response**:
+
 ```json
 {
   "success": true,
@@ -191,9 +200,11 @@ Crear nuevo proyecto de deep tech.
 ### Gestión de Expertos
 
 #### POST `/api/v1/strategic-risk/experts`
+
 Registrar experto raro.
 
 **Request**:
+
 ```json
 {
   "name": "Dr. Sarah Chen",
@@ -201,18 +212,16 @@ Registrar experto raro.
   "role": "Lead Engineer",
   "total_equity_pct": 5.0,
   "vesting_months": 48,
-  "key_dependency_areas": [
-    "core_algorithms",
-    "hardware_integration",
-    "performance_optimization"
-  ]
+  "key_dependency_areas": ["core_algorithms", "hardware_integration", "performance_optimization"]
 }
 ```
 
 #### GET `/api/v1/strategic-risk/experts/risks`
+
 Evaluar riesgos de key-man dependency.
 
 **Response**:
+
 ```json
 {
   "success": true,
@@ -234,9 +243,11 @@ Evaluar riesgos de key-man dependency.
 ### Monitoreo Financiero
 
 #### GET `/api/v1/strategic-risk/runway`
+
 Obtener proyección de runway.
 
 **Response**:
+
 ```json
 {
   "success": true,
@@ -245,32 +256,30 @@ Obtener proyección de runway.
     "runway_months": 38.5,
     "runway_exhaustion_date": "2030-01-15T00:00:00Z",
     "confidence": 0.85,
-    "assumptions": [
-      "Current burn rate: $56,250/month",
-      "No major technical blockers"
-    ]
+    "assumptions": ["Current burn rate: $56,250/month", "No major technical blockers"]
   }
 }
 ```
 
 #### POST `/api/v1/strategic-risk/financial/burn-rate`
+
 Actualizar burn rate mensual.
 
 **Request**:
+
 ```json
 {
   "actual_burn_usd": 58000.0,
-  "reasons": [
-    "New equipment purchase",
-    "Consulting fees"
-  ]
+  "reasons": ["New equipment purchase", "Consulting fees"]
 }
 ```
 
 #### GET `/api/v1/strategic-risk/financial/milestones`
+
 Verificar milestones financieros.
 
 **Response**:
+
 ```json
 {
   "success": true,
@@ -291,9 +300,11 @@ Verificar milestones financieros.
 ### Inteligencia de Mercado
 
 #### POST `/api/v1/strategic-risk/market/signals`
+
 Agregar señal de mercado/competencia.
 
 **Request**:
+
 ```json
 {
   "signal_type": "NewCompetitor",
@@ -308,9 +319,11 @@ Agregar señal de mercado/competencia.
 ### MVPs Técnicos
 
 #### POST `/api/v1/strategic-risk/mvp`
+
 Crear MVP técnico para validación temprana.
 
 **Request**:
+
 ```json
 {
   "name": "Compression Algorithm",
@@ -324,9 +337,11 @@ Crear MVP técnico para validación temprana.
 ### Dashboard
 
 #### GET `/api/v1/strategic-risk/dashboard`
+
 Obtener dashboard de estado estratégico.
 
 **Response**:
+
 ```json
 {
   "success": true,
@@ -357,12 +372,14 @@ Obtener dashboard de estado estratégico.
 **Escenario**: Un experto de semiconductores amenaza con renunciar en el año 2.
 
 **Flujo**:
+
 1. Sistema detecta baja actividad (14+ días)
 2. Genera alerta `ResignationRisk`
 3. Dashboard muestra `experts_with_low_delegation = 1`
 4. Recomendación: "Relleno inmediato con shadowing de 2 senior engineers"
 
 **Respuesta Automática**:
+
 - Escalar a stakeholders vía Meta Orchestrator
 - Activar plan de contingencia de reclutamiento
 - Iniciar transferencia de conocimiento acelerada
@@ -372,12 +389,14 @@ Obtener dashboard de estado estratégico.
 **Escenario**: Burn rate aumenta 40% debido a equipos especializados.
 
 **Flujo**:
+
 1. Actualización mensual de burn rate ($56K → $78K)
 2. Variación > 20% genera alerta `BurnRateIncrease`
 3. Runway se reduce de 38 a 27 meses
 4. Dashboard actualiza `runway_months = 27`
 
 **Respuesta Automática**:
+
 - Generar riesgo estratégico `RunwayExhaustion`
 - Recomendar: interrumpir contrataciones, optimizar costos
 - Considerar revenue intermedio (consultoría, licencias)
@@ -387,12 +406,14 @@ Obtener dashboard de estado estratégico.
 **Escenario**: Competidor lanza producto similar en año 3.
 
 **Flujo**:
+
 1. Scrapeo de noticias detecta anuncio
 2. Clasifica como `CompetitorLaunch` (High severity)
 3. Genera riesgo estratégico `CompetitorThreat`
 4. Recomendación: "Accelerate timeline by 6 months"
 
 **Respuesta Automática**:
+
 - Anticipation Engine analiza impacto
 - Meta Orchestrator prioriza milestones críticos
 - Alerta a equipo de producto y legal (patentes)
@@ -402,18 +423,21 @@ Obtener dashboard de estado estratégico.
 ## 📈 Métricas y KPIs
 
 ### KPIs de Talento
+
 - **Expert Retention Rate**: % de expertos retenidos vs. total
 - **Knowledge Delegation Score**: Promedio de nivel de delegación
 - **Vesting Progress**: % de equity vested por experto
 - **Performance Index**: Proyectos entregados / expected
 
 ### KPIs Financieros
+
 - **Runway Months**: Meses restantes al burn rate actual
 - **Burn Rate Variance**: % de variación vs. proyectado
 - **Milestone Hit Rate**: % de milestones completados a tiempo
 - **Funding Gap**: Diferencia entre gasto actual y proyectado
 
 ### KPIs de Mercado
+
 - **Market Signal Velocity**: Señales detectadas por semana
 - **Competitor Response Time**: Días para responder a amenaza
 - **MVP Validation Rate**: % de MVPs con tracción validada
@@ -424,18 +448,21 @@ Obtener dashboard de estado estratégico.
 ## 🔒 Seguridad y Privacidad
 
 ### Datos Sensibles
+
 - Salarios de expertos (encriptados en reposo)
 - Vesting schedules (acceso restringido)
 - Proyecciones financieras (RBAC)
 - Nombres de expertos (pseudonimizados en logs)
 
 ### Controles de Acceso
+
 - **Admin**: Acceso completo a dashboard y configuración
 - **Manager**: Acceso a datos de equipo propio
 - **Expert**: Acceso solo a métricas propias
 - **Investor**: Solo métricas agregadas (sin datos individuales)
 
 ### Auditoría
+
 - Todos los cambios logueados con timestamp
 - Rastreabilidad de decisiones automáticas
 - Logs de alertas y respuestas
@@ -446,6 +473,7 @@ Obtener dashboard de estado estratégico.
 ## 🚀 Roadmap de Implementación
 
 ### Fase 1: Core (Completado ✅)
+
 - [x] StrategicRiskOrchestrator módulo central
 - [x] Sistema de tracking de expertos raros
 - [x] Sistema de tracking financiero
@@ -453,18 +481,21 @@ Obtener dashboard de estado estratégico.
 - [x] API endpoints para dashboard
 
 ### Fase 2: Inteligencia (Próximo)
+
 - [ ] Scraping automatizado de noticias
 - [ ] Monitoreo de patentes (USPTO, EPO)
 - [ ] Análisis de funding de competidores
 - [ ] Detección de cambios regulatorios
 
 ### Fase 3: Autonomía (Futuro)
+
 - [ ] Respuestas automáticas via Meta Orchestrator
 - [ ] Predicción de riesgo de renuncia (ML)
 - [ ] Optimización de vesting schedules
 - [ ] Simulación de escenarios de riesgo
 
 ### Fase 4: Integración Avanzada (Futuro)
+
 - [ ] Integración con LinkedIn (monitoreo de expertos)
 - [ ] Integración con Crunchbase (competitors)
 - [ ] Integración con Google Scholar (publicaciones)
@@ -475,12 +506,14 @@ Obtener dashboard de estado estratégico.
 ## 📚 Referencias
 
 ### Documentación ByeBut
+
 - **AGENTS.md**: Manual operativo de agente
 - **Anticipation Engine**: Detección predictiva de riesgos
 - **Unified Prediction Engine**: Motor de predicciones unificado
 - **Meta Orchestrator**: Sistema unificado de orquestación
 
 ### Externas
+
 - **Venture Capital Best Practices**: Milestone-based funding
 - **Equity Vesting Standards**: 4-year vesting con 1-year cliff
 - **Key-Man Risk Management**: Estrategias de retención de talento
@@ -491,6 +524,7 @@ Obtener dashboard de estado estratégico.
 ## 📞 Soporte
 
 Para preguntas o issues, contactar:
+
 - **Engineering**: `engineering@byebut.com`
 - **Product**: `product@byebut.com`
 - **Strategic**: `strategic@byebut.com`

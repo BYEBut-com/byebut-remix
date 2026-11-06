@@ -28,6 +28,7 @@ bicc save --path <DIR> --key <CACHE_KEY> [OPTIONS]
 ```
 
 **Parameters:**
+
 - `--path, -p <DIR>`: Target directory to scan and archive.
 - `--key, -k <CACHE_KEY>`: Semantic identifier for the cache entry.
 - `--compression-level, -l <1-21>`: (Optional, default: `19`) Compression strength.
@@ -47,6 +48,7 @@ bicc restore --key <CACHE_KEY> --path <DIR> [OPTIONS]
 ```
 
 **Parameters:**
+
 - `--key, -k <CACHE_KEY>`: Cache key to locate.
 - `--path, -p <DIR>`: Destination directory for restored files.
 - `--remote, -r <URL>`: (Optional) Remote endpoint fallback on local miss.
@@ -64,9 +66,10 @@ bicc stats [--cache-dir <PATH>] [--json]
 ```
 
 **Example Output:**
+
 ```text
 ============================================================
-       BICC Intelligent Compression Cache Statistics        
+       BICC Intelligent Compression Cache Statistics
 ============================================================
  Raw Uncompressed Volume:         512.40 MB
  Stored Compressed Volume:         64.20 MB
@@ -177,7 +180,7 @@ stages:
   - build
 
 variables:
-  BICC_CACHE_DIR: "$CI_PROJECT_DIR/.bicc_cache"
+  BICC_CACHE_DIR: '$CI_PROJECT_DIR/.bicc_cache'
 
 build_job:
   stage: build

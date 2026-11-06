@@ -95,13 +95,13 @@
 
 ## Métricas de Éxito Objetivo
 
-| Métrica | Current | Target | Medición |
-|---------|---------|--------|----------|
-| Generator functions >200 lines | 1 | 0 | Line count |
-| Agent selection accuracy | 65% | 85% | Learning metrics |
-| SidecarMesh health check success | 0% | 100% | HTTP 200 count |
-| Learning endpoint test coverage | 0% | 80% | Test coverage % |
-| SidecarMesh avg latency | N/A | <100ms | Response time |
+| Métrica                          | Current | Target | Medición         |
+| -------------------------------- | ------- | ------ | ---------------- |
+| Generator functions >200 lines   | 1       | 0      | Line count       |
+| Agent selection accuracy         | 65%     | 85%    | Learning metrics |
+| SidecarMesh health check success | 0%      | 100%   | HTTP 200 count   |
+| Learning endpoint test coverage  | 0%      | 80%    | Test coverage %  |
+| SidecarMesh avg latency          | N/A     | <100ms | Response time    |
 
 ## Próximos Pasos Delegados
 
@@ -115,11 +115,13 @@
 **"Measure first, implement later"** - Solo implementamos si los números avalan el beneficio neto.
 
 **Criterios de Decisión**:
+
 - Refactor: función >200 lines OR avg >150 lines
 - Integración: net benefit > 0 (benefit - cost)
 - Testing: coverage < 50% OR failure_prob > 10%
 
 **Decisiones Tomadas**:
+
 - ✅ Refactor generator.rs (1 función >200 lines)
 - ✅ Autonomous-Prediction Fusion (net benefit 125ms)
 - ✅ Learning endpoints testing (coverage 0%)

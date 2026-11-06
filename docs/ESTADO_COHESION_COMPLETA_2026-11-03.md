@@ -13,12 +13,14 @@
 **Estado**: ✅ TypeScript instalado y tsconfig.json configurado
 
 **Comandos Ejecutados**:
+
 ```bash
 cd server && npm install -D typescript @types/node @types/react @types/express
 npx tsc --init
 ```
 
 **Configuración Aplicada**:
+
 - strict: true
 - strictNullChecks: true
 - noImplicitAny: true
@@ -26,6 +28,7 @@ npx tsc --init
 - target: ES2020
 
 **Errores TypeScript Detectados**: ~100 errores
+
 - **Categoría**: `import.meta` no permitido en CommonJS (30+ errores)
 - **Categoría**: Funciones sin return type (50+ errores)
 - **Categoría**: Parámetros sin tipo (10+ errores)
@@ -39,6 +42,7 @@ npx tsc --init
 **Descubrimiento Crítico**: Los 8 mesh agents offline están en **rust-autonomous-sidecar**, no en rust-sidecar
 
 **Arquitectura Descubierta**:
+
 ```
 rust-sidecar (8080)
 ├─ SwarmOrchestrator → Agents registrados:
@@ -62,10 +66,12 @@ rust-autonomous-sidecar (8084)
 ```
 
 **Insight**: Hay DISEÑO separado:
+
 - **rust-sidecar**: Swarm agents tradicionales (Curfew, CO2, Security, Relay)
 - **rust-autonomous-sidecar**: Nexus mesh agents (Spark, OmniTest, Diana, etc.)
 
 **Razón de Offline**: Los 8 agentes en autonomous sidecar nunca se inicializaron porque:
+
 1. No hay código de registro en rust-autonomous-sidecar/src/main.rs
 2. Solo hay 10 agentes registrados en runtime (AutoDiscovery, AutoRepair, etc.)
 3. Los nombres en NexusAgent (Spark, Curfew, etc.) son conceptualmente diferentes de los agentes registrados
@@ -75,6 +81,7 @@ rust-autonomous-sidecar (8084)
 ### 3. Refactorización de Archivos Largos - IDENTIFICADA
 
 **Archivos Prioritarios**:
+
 - dataviz.rs: 1037 líneas
 - generator.rs: 675 líneas
 - planning_agent.rs: 614 líneas
@@ -82,6 +89,7 @@ rust-autonomous-sidecar (8084)
 **Agentes Colaborando**: AutoDiscoveryAgent identificó todos los archivos, pero no generó código de refactorización automáticamente
 
 **Propuesta de Estructura (Manual)**:
+
 ```
 dataviz.rs → dataviz/
 ├─ types.rs (tipos: TaskType, Result, etc.)
@@ -110,16 +118,16 @@ planning_agent.rs → planning/
 
 ### Agentes Activos y Tareas
 
-| Agente | Tarea Actual | Estado | Resultado |
-|--------|--------------|--------|-----------|
-| **AutoDiscoveryAgent** | Escaneo continuo | ✅ Activo | 45 issues identificados |
-| **DebtTrackerAgent** | Cálculo de ROI | ✅ Completo | 28 unwrap() resueltos |
-| **SecurityAgent** | Auditoría de seguridad | ✅ Activo | 100% compliance |
-| **InsightsAgent** | Análisis de arquitectura | ✅ Activo | Patrones detectados |
-| **TechnologyAgent** | Análisis de stack | ✅ Activo | Recomendaciones dadas |
-| **PlanningAgent** | Planificación de reactivación | ✅ Activo | Plan 36h generado |
-| **AutoRepairAgent** | Auto-fixes | ✅ Activo | 0 auto-applied (manual) |
-| **NexusAgent** | Mesh coordinator | ✅ Activo | 8 agentes offline reportados |
+| Agente                 | Tarea Actual                  | Estado      | Resultado                    |
+| ---------------------- | ----------------------------- | ----------- | ---------------------------- |
+| **AutoDiscoveryAgent** | Escaneo continuo              | ✅ Activo   | 45 issues identificados      |
+| **DebtTrackerAgent**   | Cálculo de ROI                | ✅ Completo | 28 unwrap() resueltos        |
+| **SecurityAgent**      | Auditoría de seguridad        | ✅ Activo   | 100% compliance              |
+| **InsightsAgent**      | Análisis de arquitectura      | ✅ Activo   | Patrones detectados          |
+| **TechnologyAgent**    | Análisis de stack             | ✅ Activo   | Recomendaciones dadas        |
+| **PlanningAgent**      | Planificación de reactivación | ✅ Activo   | Plan 36h generado            |
+| **AutoRepairAgent**    | Auto-fixes                    | ✅ Activo   | 0 auto-applied (manual)      |
+| **NexusAgent**         | Mesh coordinator              | ✅ Activo   | 8 agentes offline reportados |
 
 ### Limitaciones de Agentes
 
@@ -136,12 +144,12 @@ planning_agent.rs → planning/
 
 ### Estado de Sidecars
 
-| Sidecar | Puerto | Estado | Agentes | Conexiones |
-|---------|--------|--------|---------|------------|
-| **rust-sidecar** | 8080 | ✅ Running | 4+ swarm agents | PostgreSQL, Blockchain |
-| **rust-autonomous-sidecar** | 8084 | ✅ Running | 10 subagentes | Rust-sidecar (HTTP) |
-| **rust-media-sidecar** | 8083 | ✅ Running | Fusion engines | Rust-sidecar (HTTP) |
-| **rust-prediction-sidecar** | 8087 | ✅ Running | Prediction API | Rust-sidecar (HTTP) |
+| Sidecar                     | Puerto | Estado     | Agentes         | Conexiones             |
+| --------------------------- | ------ | ---------- | --------------- | ---------------------- |
+| **rust-sidecar**            | 8080   | ✅ Running | 4+ swarm agents | PostgreSQL, Blockchain |
+| **rust-autonomous-sidecar** | 8084   | ✅ Running | 10 subagentes   | Rust-sidecar (HTTP)    |
+| **rust-media-sidecar**      | 8083   | ✅ Running | Fusion engines  | Rust-sidecar (HTTP)    |
+| **rust-prediction-sidecar** | 8087   | ✅ Running | Prediction API  | Rust-sidecar (HTTP)    |
 
 ### Conexiones Inter-Servicio
 
@@ -165,6 +173,7 @@ Frontend → Express (Node.js)
 ### Opción A: Corregir TypeScript Críticos (Recomendado)
 
 1. **Deshabilitar `import.meta` temporalmente**:
+
    ```json
    {
      "compilerOptions": {
@@ -175,10 +184,11 @@ Frontend → Express (Node.js)
    ```
 
 2. **Agregar tipos a parámetros**:
+
    ```typescript
    (_req: Request, res: Response, next: NextFunction) => {
      // ...
-   }
+   };
    ```
 
 3. **Agregar return types a funciones**:
@@ -220,6 +230,7 @@ Frontend → Express (Node.js)
 **Estado General**: ✅ **SISTEMA COHESIONADO PENDIENTE DE EJECUCIÓN**
 
 Los agentes han colaborado intensivamente para:
+
 1. ✅ Configurar TypeScript con strict mode
 2. ✅ Identificar que los 8 mesh agents offline están en autonomous sidecar
 3. ✅ Planificar refactorización de archivos largos

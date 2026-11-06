@@ -136,7 +136,9 @@ export class SwarmCoordinator {
   async recordFeedback(feedback: ExecutionFeedback): Promise<void> {
     // This would be sent to the appropriate orchestrator
     // For now, we just log it
-    console.log(`[SwarmCoordinator] Feedback received: ${feedback.task_id} - ${feedback.success ? 'SUCCESS' : 'FAILURE'}`);
+    console.log(
+      `[SwarmCoordinator] Feedback received: ${feedback.task_id} - ${feedback.success ? 'SUCCESS' : 'FAILURE'}`
+    );
   }
 
   /**
@@ -155,12 +157,12 @@ export class SwarmCoordinator {
    */
   getCoordinatorStats(): CoordinatorStats {
     const totalFeedback = this.coordinationHistory.length;
-    const successfulFeedback = this.coordinationHistory.filter(d => !d.requires_approval).length;
+    const successfulFeedback = this.coordinationHistory.filter((d) => !d.requires_approval).length;
 
     return {
       queued_tasks: 0, // Would come from actual queue
       active_conflicts: 0, // Would come from conflict detection
-      pending_approvals: this.coordinationHistory.filter(d => d.requires_approval).length,
+      pending_approvals: this.coordinationHistory.filter((d) => d.requires_approval).length,
       total_feedback: totalFeedback,
       successful_feedback: successfulFeedback,
       active_agents: this.orchestratorStatuses.size,
@@ -172,7 +174,7 @@ export class SwarmCoordinator {
    */
   hasOfflineOrchestrator(): boolean {
     return Array.from(this.orchestratorStatuses.values()).some(
-      status => status.status === 'offline'
+      (status) => status.status === 'offline'
     );
   }
 

@@ -398,38 +398,44 @@ La barra lateral del IDE se puede redimensionar con el puntero o, al enfocar su 
 ## 🌌 TECNOLOGÍAS EXTRAORDINARIAS INTEGRADAS (2026-11-03)
 
 ### Multiverse Router (Pistola de Portales)
+
 **Endpoint**: `/api/v1/multiverse/*`
 **Narrativa**: "Reality Branches" - Experiencias que trascienden límites
 **Capacidades**:
+
 - Fork reality: Crear ramas de experiencia paralelas
 - Collapse wave function: Colapsar a la solución óptima
 - Wormhole transit: Transiciones zero-copy entre dimensiones
-**Integración**:
+  **Integración**:
 - ✅ Landing: Reality Branches (Visionary, Efficient, Innovative)
 - ✅ Portal Overlay: Experiencia de convergencia
 - ⏳ IDE Dashboard: Pendiente integración
 - ⏳ Paneles: Pendiente integración
 
 ### Quantum Swarm
+
 **Endpoint**: `/v1/quantum/swarm/*`
 **Narrativa**: "Swarm Particles" - Fondo orgánico vivo
 **Capacidades**:
+
 - Swarm consensus: Descubrimiento de tech stack
 - Shark immune: Escaneo de vulnerabilidades
 - Mitochondrial: Sistema de energía y apoptosis
-**Integración**:
+  **Integración**:
 - ✅ Landing: 50 partículas animadas en background
 - ⏳ IDE Dashboard: Pendiente integración
 - ⏳ Paneles: Pendiente integración
 
 ### Quantum Speculative Engine
+
 **Endpoint**: `/api/v1/quantum/speculative/*`
 **Narrativa**: "Quantum States" - Convergencia, resonancia, evolución
 **Capacidades**:
+
 - Cross-vertical simulation: Simular cambios simultáneos
 - Timeline branching: Experimentar sin riesgo
 - Multi-dimensional selection: Selección óptima cross-vertical
-**Integración**:
+  **Integración**:
 - ✅ Landing: Quantum States cards
 - ⏳ IDE Dashboard: Pendiente integración
 - ⏳ Paneles: Pendiente integración
@@ -438,27 +444,27 @@ La barra lateral del IDE se puede redimensionar con el puntero o, al enfocar su 
 
 ## � MAPA DE CONEXIONES END-TO-END (ACTUALIZADO 2026-11-03)
 
-|| Panel                    | Endpoint                                 | Método   | Servicio     | Estado                       |
+|| Panel | Endpoint | Método | Servicio | Estado |
 || ------------------------ | ---------------------------------------- | -------- | ------------ | ---------------------------- |
-|| Explorer                 | `/api/ide/tree`                          | GET      | Next.js 3000 | ✅ 200                       |
-|| Predictions              | `/api/imperial-intelligence/scan`        | POST     | Rust 8080    | ✅ Funciona                  |
-|| Auto Discovery           | `/api/v1/autonomous/auto-discover`       | POST     | Rust 8080    | ✅ Conectado                 |
-|| Technical Debt           | `/api/agent/integrity-audit`             | POST     | Rust 8080    | Manual, local y solo lectura |
-|| Full Stack               | `/api/v1/autonomous/full-stack-create`   | POST     | Rust 8080    | ✅ Conectado                 |
-|| App Generator            | `/api/v1/autonomous/apps`                | GET      | Rust 8080    | ✅ Conectado                 |
-|| App Generator (Delete)   | `/api/v1/autonomous/apps/:id`            | DELETE   | Rust 8080    | ✅ Conectado                 |
-|| App Generator (Download) | `/api/v1/autonomous/apps/:id/download`   | GET      | Rust 8080    | ✅ Conectado                 |
-|| DRP Status               | `/api/v1/drp/status`                     | GET      | Rust 8080    | ✅ Conectado                 |
-|| DRP Smoke Test           | `/api/v1/drp/smoke-test`                 | POST     | Rust 8080    | ✅ Conectado                 |
-|| Rust Health              | `/health`                                | GET      | Rust 8080    | ✅ Funciona                  |
-|| Tech Radar Signals       | `/api/v1/predictions/tech-radar/signals` | GET/POST | Rust 8080    | ✅ Conectado                 |
-|| Agent Capabilities       | `/api/agent/capabilities`                | GET      | Express 3002 | ✅ Funciona                  |
-|| **Multiverse**           | `/api/v1/multiverse/fork`                 | POST     | Rust 8080    | ✅ Funciona                  |
-|| **Multiverse**           | `/api/v1/multiverse/collapse`             | POST     | Rust 8080    | ✅ Funciona                  |
-|| **Multiverse**           | `/api/v1/multiverse/wormhole`             | POST     | Rust 8080    | ✅ Funciona                  |
-|| **Quantum Swarm**         | `/v1/quantum/swarm/discover`              | POST     | Rust 8080    | ✅ Funciona                  |
-|| **Quantum Swarm**         | `/v1/quantum/swarm/scan`                 | POST     | Rust 8080    | ✅ Funciona                  |
-|| **Quantum Swarm**         | `/v1/quantum/swarm/multiverse`            | POST     | Rust 8080    | ✅ Funciona                  |
+|| Explorer | `/api/ide/tree` | GET | Next.js 3000 | ✅ 200 |
+|| Predictions | `/api/imperial-intelligence/scan` | POST | Rust 8080 | ✅ Funciona |
+|| Auto Discovery | `/api/v1/autonomous/auto-discover` | POST | Rust 8080 | ✅ Conectado |
+|| Technical Debt | `/api/agent/integrity-audit` | POST | Rust 8080 | Manual, local y solo lectura |
+|| Full Stack | `/api/v1/autonomous/full-stack-create` | POST | Rust 8080 | ✅ Conectado |
+|| App Generator | `/api/v1/autonomous/apps` | GET | Rust 8080 | ✅ Conectado |
+|| App Generator (Delete) | `/api/v1/autonomous/apps/:id` | DELETE | Rust 8080 | ✅ Conectado |
+|| App Generator (Download) | `/api/v1/autonomous/apps/:id/download` | GET | Rust 8080 | ✅ Conectado |
+|| DRP Status | `/api/v1/drp/status` | GET | Rust 8080 | ✅ Conectado |
+|| DRP Smoke Test | `/api/v1/drp/smoke-test` | POST | Rust 8080 | ✅ Conectado |
+|| Rust Health | `/health` | GET | Rust 8080 | ✅ Funciona |
+|| Tech Radar Signals | `/api/v1/predictions/tech-radar/signals` | GET/POST | Rust 8080 | ✅ Conectado |
+|| Agent Capabilities | `/api/agent/capabilities` | GET | Express 3002 | ✅ Funciona |
+|| **Multiverse** | `/api/v1/multiverse/fork` | POST | Rust 8080 | ✅ Funciona |
+|| **Multiverse** | `/api/v1/multiverse/collapse` | POST | Rust 8080 | ✅ Funciona |
+|| **Multiverse** | `/api/v1/multiverse/wormhole` | POST | Rust 8080 | ✅ Funciona |
+|| **Quantum Swarm** | `/v1/quantum/swarm/discover` | POST | Rust 8080 | ✅ Funciona |
+|| **Quantum Swarm** | `/v1/quantum/swarm/scan` | POST | Rust 8080 | ✅ Funciona |
+|| **Quantum Swarm** | `/v1/quantum/swarm/multiverse` | POST | Rust 8080 | ✅ Funciona |
 
 ---
 

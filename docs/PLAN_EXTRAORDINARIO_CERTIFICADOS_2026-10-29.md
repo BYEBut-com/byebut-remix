@@ -467,26 +467,26 @@ ByeBut se convertirá en el **líder mundial de certificados post-cuánticos**, 
 
 ### Personal (4 semanas, Noviembre 2026)
 
-| Rol        | Cantidad | Costo | Justificación                  |
-|-----------|----------|-------|-------------------------------|
-| Senior Dev (Rust)       | 2        | $20K  | CA, Post-Quantum, L1 integration |
-| Mid Dev (Full-stack)    | 1        | $10K  | Dashboard, API endpoints       |
-| Enterprise AE            | 1        | $15K  | Sales, pilot execution         |
-| Content Marketer        | 1        | $8K   | Brand, content, launch         |
-| Growth Marketer         | 1        | $8K   | Paid acquisition, SEO          |
-| Legal Counsel           | 1        | $10K  | IP, compliance, contracts      |
-| Paralegal               | 1        | $5K   | Documentation, filings        |
-| **TOTAL**               | **8**    | **$76K** | **CAPEX adicional**          |
+| Rol                  | Cantidad | Costo    | Justificación                    |
+| -------------------- | -------- | -------- | -------------------------------- |
+| Senior Dev (Rust)    | 2        | $20K     | CA, Post-Quantum, L1 integration |
+| Mid Dev (Full-stack) | 1        | $10K     | Dashboard, API endpoints         |
+| Enterprise AE        | 1        | $15K     | Sales, pilot execution           |
+| Content Marketer     | 1        | $8K      | Brand, content, launch           |
+| Growth Marketer      | 1        | $8K      | Paid acquisition, SEO            |
+| Legal Counsel        | 1        | $10K     | IP, compliance, contracts        |
+| Paralegal            | 1        | $5K      | Documentation, filings           |
+| **TOTAL**            | **8**    | **$76K** | **CAPEX adicional**              |
 
 ### Infraestructura
 
-| Item                       | Costo  | Justificación                   |
-|----------------------------|--------|--------------------------------|
-| HSM (Hardware Security Module) | $15K | Root CA security (offline)      |
-| Load balancer (HAProxy)    | $2K    | Certificate request scaling     |
-| Monitoring (Datadog)       | $1K    | Certificate ops monitoring      |
-| Backup (offsite)           | $1K    | CA backup, disaster recovery     |
-| **TOTAL**                  | **$19K** | **OPEX adicional**            |
+| Item                           | Costo    | Justificación                |
+| ------------------------------ | -------- | ---------------------------- |
+| HSM (Hardware Security Module) | $15K     | Root CA security (offline)   |
+| Load balancer (HAProxy)        | $2K      | Certificate request scaling  |
+| Monitoring (Datadog)           | $1K      | Certificate ops monitoring   |
+| Backup (offsite)               | $1K      | CA backup, disaster recovery |
+| **TOTAL**                      | **$19K** | **OPEX adicional**           |
 
 ### TOTAL INVESTMENT (Noviembre 2026)
 
@@ -502,40 +502,40 @@ ByeBut se convertirá en el **líder mundial de certificados post-cuánticos**, 
 
 ### Diciembre 2026 (Go-Live)
 
-| Métrica                   | Target         | Actual |
-|---------------------------|----------------|--------|
-| Enterprises signed        | 2              | TBD    |
-| Devices certified         | 100            | TBD    |
-| Revenue/mes               | $20K-$100K     | TBD    |
-| Certificates issued       | 1,000          | TBD    |
-| Landing page traffic      | 50K            | TBD    |
-| Demo requests             | 100            | TBD    |
-| Blog posts published      | 4              | TBD    |
-| Patent filed              | 1              | TBD    |
+| Métrica              | Target     | Actual |
+| -------------------- | ---------- | ------ |
+| Enterprises signed   | 2          | TBD    |
+| Devices certified    | 100        | TBD    |
+| Revenue/mes          | $20K-$100K | TBD    |
+| Certificates issued  | 1,000      | TBD    |
+| Landing page traffic | 50K        | TBD    |
+| Demo requests        | 100        | TBD    |
+| Blog posts published | 4          | TBD    |
+| Patent filed         | 1          | TBD    |
 
 ### Q1 2027 (Traction)
 
-| Métrica                   | Target  | Actual |
-|---------------------------|---------|--------|
-| Enterprises signed        | 10      | TBD    |
-| Devices certified         | 1,000   | TBD    |
-| Revenue/Q1                | $500K   | TBD    |
-| Certificates issued       | 10,000  | TBD    |
-| Marketing qualified leads | 500     | TBD    |
-| Blog posts published      | 24      | TBD    |
-| Social impressions        | 100K    | TBD    |
+| Métrica                   | Target | Actual |
+| ------------------------- | ------ | ------ |
+| Enterprises signed        | 10     | TBD    |
+| Devices certified         | 1,000  | TBD    |
+| Revenue/Q1                | $500K  | TBD    |
+| Certificates issued       | 10,000 | TBD    |
+| Marketing qualified leads | 500    | TBD    |
+| Blog posts published      | 24     | TBD    |
+| Social impressions        | 100K   | TBD    |
 
 ### Año 1 2027 (Scale)
 
-| Métrica                   | Target    | Actual |
-|---------------------------|-----------|--------|
-| Enterprises signed        | 50        | TBD    |
-| Devices certified         | 10,000    | TBD    |
-| Revenue/Año 1             | $1.447M   | TBD    |
-| Certificates issued       | 100,000   | TBD    |
-| Marketing qualified leads | 2,000     | TBD    |
-| Blog posts published      | 100       | TBD    |
-| Social impressions        | 1M        | TBD    |
+| Métrica                   | Target  | Actual |
+| ------------------------- | ------- | ------ |
+| Enterprises signed        | 50      | TBD    |
+| Devices certified         | 10,000  | TBD    |
+| Revenue/Año 1             | $1.447M | TBD    |
+| Certificates issued       | 100,000 | TBD    |
+| Marketing qualified leads | 2,000   | TBD    |
+| Blog posts published      | 100     | TBD    |
+| Social impressions        | 1M      | TBD    |
 
 ---
 

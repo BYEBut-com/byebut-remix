@@ -178,11 +178,11 @@ describe('Token Routes - Unit Tests', () => {
     });
 
     it('should handle fractional token amounts', () => {
-      const usdAmount = 50.50;
+      const usdAmount = 50.5;
       const byePrice = 1.0;
       const byeTokens = usdAmount / byePrice;
 
-      expect(byeTokens).toBe(50.50);
+      expect(byeTokens).toBe(50.5);
     });
 
     it('should handle different pricing models', () => {

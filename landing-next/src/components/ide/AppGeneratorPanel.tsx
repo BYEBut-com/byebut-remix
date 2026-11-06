@@ -142,9 +142,12 @@ export default function AppGeneratorPanel() {
     if (!confirm('Are you sure you want to delete this app?')) return;
 
     try {
-      const response = await authenticatedFetch(`/api/v1/generator/apps/${encodeURIComponent(appId)}`, {
-        method: 'DELETE',
-      });
+      const response = await authenticatedFetch(
+        `/api/v1/generator/apps/${encodeURIComponent(appId)}`,
+        {
+          method: 'DELETE',
+        }
+      );
 
       if (!response.ok) throw new Error('Delete failed');
       setApps(apps.filter((app) => app.id !== appId));
@@ -258,7 +261,8 @@ export default function AppGeneratorPanel() {
               ))}
             </ol>
             <p className="mt-4 text-sm text-gray-400">
-              Prediction engines: {workflowReport.prediction_engines.length > 0
+              Prediction engines:{' '}
+              {workflowReport.prediction_engines.length > 0
                 ? workflowReport.prediction_engines
                     .map((engine) => `${engine.name} (${engine.status})`)
                     .join(', ')
@@ -338,9 +342,9 @@ export default function AppGeneratorPanel() {
             <label className="grid gap-1 text-sm text-gray-300 sm:col-span-2">
               Generated capability IDs (one per line)
               <span className="text-xs text-gray-500">
-                Built-in IDs: auth_system, crud_api, realtime, search, notifications, export_reports,
-                sentiment_tracking, screen_time_analytics, data_visualization, rule_engine,
-                co2_tracking, media_generation
+                Built-in IDs: auth_system, crud_api, realtime, search, notifications,
+                export_reports, sentiment_tracking, screen_time_analytics, data_visualization,
+                rule_engine, co2_tracking, media_generation
               </span>
               <textarea
                 value={featureIds}

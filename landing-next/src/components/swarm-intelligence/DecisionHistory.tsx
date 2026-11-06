@@ -28,7 +28,7 @@ export function DecisionHistory({ agentMetrics, loading }: DecisionHistoryProps)
     );
   }
 
-  const filteredMetrics = agentMetrics.filter(metric => {
+  const filteredMetrics = agentMetrics.filter((metric) => {
     if (filter === 'high') return metric.success_rate >= 0.8;
     if (filter === 'low') return metric.success_rate < 0.8;
     return true;
@@ -40,7 +40,7 @@ export function DecisionHistory({ agentMetrics, loading }: DecisionHistoryProps)
         <h3 className="text-lg font-semibold">Agent Performance History</h3>
         <select
           value={filter}
-          onChange={e => setFilter(e.target.value as 'all' | 'high' | 'low')}
+          onChange={(e) => setFilter(e.target.value as 'all' | 'high' | 'low')}
           className="px-3 py-1 border rounded-lg text-sm"
         >
           <option value="all">All Agents</option>
@@ -53,7 +53,7 @@ export function DecisionHistory({ agentMetrics, loading }: DecisionHistoryProps)
         {filteredMetrics.length === 0 ? (
           <p className="text-gray-500 text-sm">No agents match the filter</p>
         ) : (
-          filteredMetrics.map(metric => (
+          filteredMetrics.map((metric) => (
             <div
               key={metric.agent_id}
               className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"

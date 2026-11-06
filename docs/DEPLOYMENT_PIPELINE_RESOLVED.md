@@ -3,7 +3,7 @@
 > **Estado**: Activo / Producción y Staging  
 > **Workflow**: [`.github/workflows/deploy-production.yml`](../.github/workflows/deploy-production.yml)  
 > **Fecha de Unificación**: 2026-11-02  
-> **Rol Responsable**: Principal DevOps Engineer  
+> **Rol Responsable**: Principal DevOps Engineer
 
 ---
 
@@ -69,32 +69,35 @@ flowchart TD
 Para que el pipeline funcione de forma desatendida y segura, deben configurarse los siguientes secretos en el repositorio GitHub (**Settings > Secrets and variables > Actions**):
 
 ### Vercel (Frontend Next.js)
-| Secreto | Descripción | Obligatorio |
-| :--- | :--- | :--- |
-| `VERCEL_TOKEN` | Token de acceso generado en Vercel Dashboard (Account Settings > Tokens). | Sí |
-| `VERCEL_ORG_ID` | Identificador de organización o equipo en Vercel. | Sí |
-| `VERCEL_PROJECT_ID` | ID del proyecto de producción en Vercel para `landing-next`. | Sí |
-| `VERCEL_PROJECT_ID_STAGING` | (Opcional) ID del proyecto de staging en Vercel. Si no se provee, usa preview sobre el proyecto principal. | No |
+
+| Secreto                     | Descripción                                                                                                | Obligatorio |
+| :-------------------------- | :--------------------------------------------------------------------------------------------------------- | :---------- |
+| `VERCEL_TOKEN`              | Token de acceso generado en Vercel Dashboard (Account Settings > Tokens).                                  | Sí          |
+| `VERCEL_ORG_ID`             | Identificador de organización o equipo en Vercel.                                                          | Sí          |
+| `VERCEL_PROJECT_ID`         | ID del proyecto de producción en Vercel para `landing-next`.                                               | Sí          |
+| `VERCEL_PROJECT_ID_STAGING` | (Opcional) ID del proyecto de staging en Vercel. Si no se provee, usa preview sobre el proyecto principal. | No          |
 
 ### Railway (Backend Express & Sidecars Rust)
-| Secreto | Descripción | Obligatorio |
-| :--- | :--- | :--- |
-| `RAILWAY_TOKEN` | Token de cuenta o de proyecto generado en Railway (`railway login`). | Sí |
-| `RAILWAY_PROJECT_ID` | ID del proyecto de producción en Railway. | Sí |
-| `RAILWAY_PROJECT_ID_STAGING` | ID del proyecto de staging en Railway. | No |
-| `RAILWAY_BACKEND_SERVICE_ID` | Nombre o ID del servicio para el backend Express (default: `backend`). | No |
-| `RAILWAY_BACKEND_URL` | URL pública canónica del backend (fallback para comprobaciones). | No |
-| `RAILWAY_RUST_SIDECAR_CORE_URL` | URL del servicio `rust-sidecar-core`. | No |
-| `RAILWAY_RUST_PREDICTION_URL` | URL del servicio `rust-prediction-sidecar`. | No |
-| `RAILWAY_RUST_GATEWAY_URL` | URL del servicio `rust-dev-core-gateway`. | No |
+
+| Secreto                         | Descripción                                                            | Obligatorio |
+| :------------------------------ | :--------------------------------------------------------------------- | :---------- |
+| `RAILWAY_TOKEN`                 | Token de cuenta o de proyecto generado en Railway (`railway login`).   | Sí          |
+| `RAILWAY_PROJECT_ID`            | ID del proyecto de producción en Railway.                              | Sí          |
+| `RAILWAY_PROJECT_ID_STAGING`    | ID del proyecto de staging en Railway.                                 | No          |
+| `RAILWAY_BACKEND_SERVICE_ID`    | Nombre o ID del servicio para el backend Express (default: `backend`). | No          |
+| `RAILWAY_BACKEND_URL`           | URL pública canónica del backend (fallback para comprobaciones).       | No          |
+| `RAILWAY_RUST_SIDECAR_CORE_URL` | URL del servicio `rust-sidecar-core`.                                  | No          |
+| `RAILWAY_RUST_PREDICTION_URL`   | URL del servicio `rust-prediction-sidecar`.                            | No          |
+| `RAILWAY_RUST_GATEWAY_URL`      | URL del servicio `rust-dev-core-gateway`.                              | No          |
 
 ### Supabase (Base de Datos & Auth)
-| Secreto | Descripción | Obligatorio |
-| :--- | :--- | :--- |
-| `SUPABASE_ACCESS_TOKEN` | Personal Access Token de Supabase para CLI (`supabase link` / `supabase db push`). | Sí (para migraciones CLI) |
-| `SUPABASE_PROJECT_ID` | Reference ID del proyecto (`bcnlkieshcjseyyqnrwx`). | Sí |
-| `SUPABASE_DB_PASSWORD` | Contraseña del usuario Postgres en Supabase. | Sí |
-| `DATABASE_URL` | Cadena de conexión Postgres directa (`postgres://postgres:...@...pooler.supabase.com:6543/postgres`). | Sí (para scripts de fallback) |
+
+| Secreto                 | Descripción                                                                                           | Obligatorio                   |
+| :---------------------- | :---------------------------------------------------------------------------------------------------- | :---------------------------- |
+| `SUPABASE_ACCESS_TOKEN` | Personal Access Token de Supabase para CLI (`supabase link` / `supabase db push`).                    | Sí (para migraciones CLI)     |
+| `SUPABASE_PROJECT_ID`   | Reference ID del proyecto (`bcnlkieshcjseyyqnrwx`).                                                   | Sí                            |
+| `SUPABASE_DB_PASSWORD`  | Contraseña del usuario Postgres en Supabase.                                                          | Sí                            |
+| `DATABASE_URL`          | Cadena de conexión Postgres directa (`postgres://postgres:...@...pooler.supabase.com:6543/postgres`). | Sí (para scripts de fallback) |
 
 ---
 

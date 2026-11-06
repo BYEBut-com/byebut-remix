@@ -40,7 +40,7 @@ describe('useSwarmIntelligence Hook', () => {
     const { result } = renderHook(() => useSwarmIntelligence());
 
     await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
     expect(result.current.meshStatus).not.toBeNull();
@@ -53,7 +53,7 @@ describe('useSwarmIntelligence Hook', () => {
     const { result } = renderHook(() => useSwarmIntelligence());
 
     await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
     expect(result.current.error).toBe('Network error');

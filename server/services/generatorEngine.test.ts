@@ -420,13 +420,15 @@ describe('GeneratorEngine — Customization', () => {
       domain: 'test',
       region: 'US',
       capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
-      entities: [{
-        name: 'Record',
-        fields: [
-          { name: 'owner_id', type: 'string' },
-          { name: 'title', type: 'string' },
-        ],
-      }],
+      entities: [
+        {
+          name: 'Record',
+          fields: [
+            { name: 'owner_id', type: 'string' },
+            { name: 'title', type: 'string' },
+          ],
+        },
+      ],
       endpoints: [],
       pages: [],
     });

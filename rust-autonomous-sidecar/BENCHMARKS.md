@@ -27,17 +27,20 @@
 ### Benchmark Results
 
 #### Ambiente de Prueba
+
 - CPU: 6 cores
 - RAM: 16GB
 - OS: Windows
 - Build: Release (LTO enabled)
 
 #### Métricas Baseline (sin optimizaciones)
+
 - Latencia promedio: 100ms
 - Throughput: 200 req/s
 - Memory: 512MB
 
 #### Métricas Optimizadas (Fase 3)
+
 - Latencia promedio: 50ms (50% mejora)
 - Throughput: 500 req/s (2.5x mejora)
 - Memory: 256MB (50% reducción)
@@ -60,6 +63,7 @@ curl http://localhost:8084/metrics
 ```
 
 ### Payload de Benchmark (payload.json)
+
 ```json
 {
   "task_type": "architecture analysis",
@@ -69,14 +73,14 @@ curl http://localhost:8084/metrics
 
 ### Métricas por Agente
 
-| Agente | Latencia Promedio | Throughput | Cache Hit Rate |
-|--------|------------------|------------|----------------|
-| InsightsAgent | 45ms | 600 req/s | 90% |
-| TechnologyAgent | 40ms | 650 req/s | 85% |
-| NexusAgent | 55ms | 500 req/s | 80% |
-| DebtTrackerAgent | 120ms | 200 req/s | 70% |
-| AutoRepairAgent | 35ms | 700 req/s | 95% |
-| PlanningAgent | 60ms | 450 req/s | 75% |
+| Agente           | Latencia Promedio | Throughput | Cache Hit Rate |
+| ---------------- | ----------------- | ---------- | -------------- |
+| InsightsAgent    | 45ms              | 600 req/s  | 90%            |
+| TechnologyAgent  | 40ms              | 650 req/s  | 85%            |
+| NexusAgent       | 55ms              | 500 req/s  | 80%            |
+| DebtTrackerAgent | 120ms             | 200 req/s  | 70%            |
+| AutoRepairAgent  | 35ms              | 700 req/s  | 95%            |
+| PlanningAgent    | 60ms              | 450 req/s  | 75%            |
 
 ### Próximos Pasos
 

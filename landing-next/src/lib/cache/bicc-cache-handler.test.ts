@@ -165,9 +165,7 @@ describe('BICC Cache Handler', () => {
         status: 404,
       } as Response);
 
-      await expect(handler.get('test-key')).rejects.toThrow(
-        'Web Crypto API is not available'
-      );
+      await expect(handler.get('test-key')).rejects.toThrow('Web Crypto API is not available');
 
       globalThis.crypto = originalCrypto;
       vi.restoreAllMocks();

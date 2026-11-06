@@ -125,7 +125,9 @@ const QuantumSwarmPanel = dynamic(() => import('./QuantumSwarmPanel'), {
 
 const QuantumSpeculativePanel = dynamic(() => import('./QuantumSpeculativePanel'), {
   loading: () => (
-    <div className="p-4 text-xs font-mono text-slate-400">Inicializando Quantum Speculative Engine...</div>
+    <div className="p-4 text-xs font-mono text-slate-400">
+      Inicializando Quantum Speculative Engine...
+    </div>
   ),
   ssr: false,
 });

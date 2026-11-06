@@ -32,12 +32,8 @@ export default function SwarmIntelligenceDashboard() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">
-            AI Sovereign Orchestrator
-          </h1>
-          <p className="mt-2 text-gray-600">
-            Multi-Agent Swarm Intelligence Dashboard
-          </p>
+          <h1 className="text-3xl font-bold text-gray-900">AI Sovereign Orchestrator</h1>
+          <p className="mt-2 text-gray-600">Multi-Agent Swarm Intelligence Dashboard</p>
         </div>
 
         {/* Error State */}
@@ -77,8 +73,8 @@ export default function SwarmIntelligenceDashboard() {
                   routerStatus.status === 'healthy'
                     ? 'text-green-600'
                     : routerStatus.status === 'degraded'
-                    ? 'text-yellow-600'
-                    : 'text-red-600'
+                      ? 'text-yellow-600'
+                      : 'text-red-600'
                 }`}
               >
                 {routerStatus.status.toUpperCase()}
@@ -148,9 +144,7 @@ export default function SwarmIntelligenceDashboard() {
               </div>
               <div>
                 <p className="text-sm text-gray-600">Failed Routes</p>
-                <p className="text-xl font-semibold text-red-600">
-                  {routerMetrics.failed_routes}
-                </p>
+                <p className="text-xl font-semibold text-red-600">{routerMetrics.failed_routes}</p>
               </div>
               <div>
                 <p className="text-sm text-gray-600">Avg Latency</p>
@@ -164,9 +158,7 @@ export default function SwarmIntelligenceDashboard() {
               </div>
               <div>
                 <p className="text-sm text-gray-600">Learning Adjustments</p>
-                <p className="text-xl font-semibold">
-                  {routerMetrics.learning_adjustments}
-                </p>
+                <p className="text-xl font-semibold">{routerMetrics.learning_adjustments}</p>
               </div>
             </div>
           </div>

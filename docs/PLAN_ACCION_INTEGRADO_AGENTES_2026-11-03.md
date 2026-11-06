@@ -10,16 +10,16 @@
 
 ### Descubrimientos por Agente
 
-| Agente | Descubrimientos | Aplicados | Pendientes | ROI |
-|--------|----------------|-----------|------------|-----|
-| **AutoDiscoveryAgent** | 45 issues | 1 (.env.example) | 44 (tsconfig, archivos largos) | Variable |
-| **DebtTrackerAgent** | 28 unwrap() risks | 14 (50%) | 14 (50%) | 4.75x |
-| **SecurityAgent** | 0 vulnerabilidades | N/A | N/A | N/A |
-| **InsightsAgent** | 3 patrones | 0 | 0 (documentado) | High |
-| **TechnologyAgent** | Stack analysis | 0 | 0 (recomendaciones) | Medium |
-| **PlanningAgent** | Plan 36h | 0 | 0 (planificado) | High |
-| **AutoRepairAgent** | 0 auto-applied | 14 (manual) | 0 | High |
-| **NexusAgent** | 8 mesh agents offline | 0 | 8 (crítico) | Critical |
+| Agente                 | Descubrimientos       | Aplicados        | Pendientes                     | ROI      |
+| ---------------------- | --------------------- | ---------------- | ------------------------------ | -------- |
+| **AutoDiscoveryAgent** | 45 issues             | 1 (.env.example) | 44 (tsconfig, archivos largos) | Variable |
+| **DebtTrackerAgent**   | 28 unwrap() risks     | 14 (50%)         | 14 (50%)                       | 4.75x    |
+| **SecurityAgent**      | 0 vulnerabilidades    | N/A              | N/A                            | N/A      |
+| **InsightsAgent**      | 3 patrones            | 0                | 0 (documentado)                | High     |
+| **TechnologyAgent**    | Stack analysis        | 0                | 0 (recomendaciones)            | Medium   |
+| **PlanningAgent**      | Plan 36h              | 0                | 0 (planificado)                | High     |
+| **AutoRepairAgent**    | 0 auto-applied        | 14 (manual)      | 0                              | High     |
+| **NexusAgent**         | 8 mesh agents offline | 0                | 8 (crítico)                    | Critical |
 
 ### Prioridad Consolidada
 
@@ -69,10 +69,12 @@
 **Agentes Coordinados**: DebtTrackerAgent, AutoRepairAgent
 
 **Archivos**:
+
 - rust-autonomous-sidecar/src/cache.rs: línea 190
 - rust-autonomous-sidecar/src/main.rs: líneas restantes
 
 **Acción**:
+
 ```rust
 // Línea 190 cache.rs
 assert!(!cache.exists("ttl_key").await.expect("Failed to check cache existence"));
@@ -85,6 +87,7 @@ assert!(!cache.exists("ttl_key").await.expect("Failed to check cache existence")
 **Agentes Coordinados**: AutoDiscoveryAgent, DependencyFixAgent
 
 **Acción**:
+
 ```bash
 cd server
 npm install -D typescript @types/node @types/react @types/express
@@ -92,6 +95,7 @@ npx tsc --init
 ```
 
 **Config tsconfig.json**:
+
 ```json
 {
   "compilerOptions": {
@@ -116,6 +120,7 @@ npx tsc --init
 **Ubicación**: rust-sidecar/src/swarm/orchestrator.rs
 
 **Pasos**:
+
 1. Encontrar código de registro de agentes
 2. Identificar por qué Spark, Curfew, OmniTest, Diana, SecuritySentry, Prediction, Relay, CO2 no se registran
 3. Agregar código de inicialización faltante
@@ -125,6 +130,7 @@ npx tsc --init
 **Agentes Coordinados**: CodeGenerationAgent
 
 **Pasos**:
+
 1. Agregar `agent.register()` para cada agente offline
 2. Configurar health checks
 3. Configurar heartbeat intervals
@@ -134,6 +140,7 @@ npx tsc --init
 **Agentes Coordinados**: TestExecutionAgent
 
 **Pasos**:
+
 1. Verificar que cada agente se registre
 2. Verificar health checks
 3. Verificar mesh communication
@@ -145,6 +152,7 @@ npx tsc --init
 **Agentes Coordinados**: CodeGenerationAgent, CodeAnalysisAgent
 
 **Módulos Propuestos**:
+
 - dataviz/charts.rs (generación de charts)
 - dataviz/dashboard.rs (dashboards)
 - dataviz/metrics.rs (métricas)
@@ -154,6 +162,7 @@ npx tsc --init
 #### 3.2 generator.rs (675 líneas) → 4 módulos
 
 **Módulos Propuestos**:
+
 - generator/code.rs (generación de código)
 - generator/config.rs (configuración)
 - generator/templates.rs (templates)
@@ -162,6 +171,7 @@ npx tsc --init
 #### 3.3 planning_agent.rs (614 líneas) → 3 módulos
 
 **Módulos Propuestos**:
+
 - planning/strategy.rs (estrategia)
 - planning/execution.rs (ejecución)
 - planning/monitoring.rs (monitoreo)

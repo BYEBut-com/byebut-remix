@@ -33,10 +33,9 @@ async function verifyMigration() {
   // 1. Verificar tabla profiles existe
   console.log('📋 1. Verificando tabla profiles...');
   try {
-    const { data: tables, error } = await supabase
-      .rpc('exec_sql', {
-        sql: `SELECT table_name FROM information_schema.tables WHERE table_name = 'profiles' AND table_schema = 'public'`,
-      });
+    const { data: tables, error } = await supabase.rpc('exec_sql', {
+      sql: `SELECT table_name FROM information_schema.tables WHERE table_name = 'profiles' AND table_schema = 'public'`,
+    });
 
     if (error) {
       console.error('❌ Error verificando tabla:', error.message);
@@ -52,10 +51,9 @@ async function verifyMigration() {
   // 2. Verificar trigger existe
   console.log('\n📋 2. Verificando trigger on_auth_user_created...');
   try {
-    const { data: triggers, error } = await supabase
-      .rpc('exec_sql', {
-        sql: `SELECT trigger_name FROM information_schema.triggers WHERE trigger_name = 'on_auth_user_created'`,
-      });
+    const { data: triggers, error } = await supabase.rpc('exec_sql', {
+      sql: `SELECT trigger_name FROM information_schema.triggers WHERE trigger_name = 'on_auth_user_created'`,
+    });
 
     if (error) {
       console.error('❌ Error verificando trigger:', error.message);
@@ -71,10 +69,9 @@ async function verifyMigration() {
   // 3. Verificar función handle_new_user existe
   console.log('\n📋 3. Verificando función handle_new_user...');
   try {
-    const { data: functions, error } = await supabase
-      .rpc('exec_sql', {
-        sql: `SELECT proname FROM pg_proc WHERE proname = 'handle_new_user'`,
-      });
+    const { data: functions, error } = await supabase.rpc('exec_sql', {
+      sql: `SELECT proname FROM pg_proc WHERE proname = 'handle_new_user'`,
+    });
 
     if (error) {
       console.error('❌ Error verificando función:', error.message);
@@ -90,10 +87,9 @@ async function verifyMigration() {
   // 4. Verificar RLS habilitado en profiles
   console.log('\n📋 4. Verificando RLS en tabla profiles...');
   try {
-    const { data: rls, error } = await supabase
-      .rpc('exec_sql', {
-        sql: `SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public' AND tablename = 'profiles'`,
-      });
+    const { data: rls, error } = await supabase.rpc('exec_sql', {
+      sql: `SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public' AND tablename = 'profiles'`,
+    });
 
     if (error) {
       console.error('❌ Error verificando RLS:', error.message);
@@ -109,10 +105,9 @@ async function verifyMigration() {
   // 5. Verificar índices
   console.log('\n📋 5. Verificando índices en profiles...');
   try {
-    const { data: indexes, error } = await supabase
-      .rpc('exec_sql', {
-        sql: `SELECT indexname FROM pg_indexes WHERE tablename = 'profiles' AND schemaname = 'public'`,
-      });
+    const { data: indexes, error } = await supabase.rpc('exec_sql', {
+      sql: `SELECT indexname FROM pg_indexes WHERE tablename = 'profiles' AND schemaname = 'public'`,
+    });
 
     if (error) {
       console.error('❌ Error verificando índices:', error.message);

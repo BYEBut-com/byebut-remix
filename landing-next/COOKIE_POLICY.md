@@ -110,15 +110,19 @@ Puedes cambiar tus preferencias de cookies en cualquier momento:
 También puedes gestionar cookies desde tu navegador:
 
 **Chrome:**
+
 - Configuración → Privacidad y seguridad → Cookies y otros datos del sitio
 
 **Firefox:**
+
 - Opciones → Privacidad y seguridad → Cookies y datos del sitio
 
 **Safari:**
+
 - Preferencias → Privacidad → Bloquear cookies
 
 **Edge:**
+
 - Configuración → Cookies y permisos del sitio
 
 ---

@@ -1,0 +1,62 @@
+# ==============================================================================
+# Dockerfile Multi-Service para Rust Sidecars - ByeBut Remix
+# Soporta targets: rust-sidecar-core, rust-prediction-sidecar, rust-dev-core-gateway
+# ==============================================================================
+
+ARG SERVICE_NAME=rust-sidecar-core
+
+# ------------------------------------------------------------------------------
+# 1. Build Stage
+# ------------------------------------------------------------------------------
+FROM rust:1.82-bookworm AS builder
+
+ARG SERVICE_NAME
+WORKDIR /workspace
+
+# Instalar dependencias de compilación para C/C++ y libssl/pkg-config
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    pkg-config \
+    libssl-dev \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copiar configuración de workspace raíz y crates compartidos
+COPY Cargo.toml Cargo.lock ./
+COPY rust-shared-modules/ ./rust-shared-modules/
+
+# Copiar sidecars relevantes para resolución de dependencias relativas
+COPY rust-sidecar-core/ ./rust-sidecar-core/
+COPY rust-prediction-sidecar/ ./rust-prediction-sidecar/
+COPY rust-dev-core-gateway/ ./rust-dev-core-gateway/
+
+# Compilar en modo release el binario especificado
+RUN cargo build --release --manifest-path ${SERVICE_NAME}/Cargo.toml
+
+# Mover el binario resultante a una ubicación estándar
+RUN cp ${SERVICE_NAME}/target/release/${SERVICE_NAME} /workspace/service-binary
+
+# ------------------------------------------------------------------------------
+# 2. Runtime Stage
+# ------------------------------------------------------------------------------
+FROM debian:bookworm-slim AS runner
+
+ARG SERVICE_NAME
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    libssl3 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /workspace/service-binary /usr/local/bin/sidecar-service
+
+ENV HOST=0.0.0.0
+ENV RUST_LOG=info
+
+# Healthcheck dinámico según puerto configurado o fallback común
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl --fail --silent http://127.0.0.1:${PORT:-8080}/health || exit 1
+
+ENTRYPOINT ["sidecar-service"]

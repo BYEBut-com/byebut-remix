@@ -1,18 +1,32 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { 
-  Bot, Play, Sparkles, Compass, Layers, ShieldCheck, 
-  TrendingUp, Activity, Check, ChevronRight, ChevronLeft, 
-  Search, SlidersHorizontal, RefreshCw, Zap, Cpu, Rocket
+import {
+  Bot,
+  Play,
+  Sparkles,
+  Compass,
+  Layers,
+  ShieldCheck,
+  TrendingUp,
+  Activity,
+  Check,
+  ChevronRight,
+  ChevronLeft,
+  Search,
+  SlidersHorizontal,
+  RefreshCw,
+  Zap,
+  Cpu,
+  Rocket,
 } from 'lucide-react';
-import { 
-  INDUSTRIES_TAXONOMY, 
-  MARKETS_TAXONOMY, 
+import {
+  INDUSTRIES_TAXONOMY,
+  MARKETS_TAXONOMY,
   BUSINESS_TYPES_TAXONOMY,
   IndustryDefinition,
   MarketDefinition,
-  BusinessModelDefinition
+  BusinessModelDefinition,
 } from '@/lib/app-generator-taxonomy';
 import { authenticatedFetch } from '@/lib/api';
 
@@ -21,12 +35,18 @@ export default function DisruptiveAppGenerator() {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
 
   // Selections
-  const [selectedIndustry, setSelectedIndustry] = useState<IndustryDefinition>(INDUSTRIES_TAXONOMY[0]);
+  const [selectedIndustry, setSelectedIndustry] = useState<IndustryDefinition>(
+    INDUSTRIES_TAXONOMY[0]
+  );
   const [selectedMarkets, setSelectedMarkets] = useState<string[]>(['b2b', 'saas']);
-  const [selectedBusinessType, setSelectedBusinessType] = useState<BusinessModelDefinition>(BUSINESS_TYPES_TAXONOMY[0]);
+  const [selectedBusinessType, setSelectedBusinessType] = useState<BusinessModelDefinition>(
+    BUSINESS_TYPES_TAXONOMY[0]
+  );
   const [appName, setAppName] = useState('');
   const [appDescription, setAppDescription] = useState('');
-  const [quantumReality, setQuantumReality] = useState<'alpha-growth' | 'gamma-stability' | 'omega-disruption'>('omega-disruption');
+  const [quantumReality, setQuantumReality] = useState<
+    'alpha-growth' | 'gamma-stability' | 'omega-disruption'
+  >('omega-disruption');
 
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState('');
@@ -39,14 +59,15 @@ export default function DisruptiveAppGenerator() {
 
   // Categories list
   const categories = useMemo(() => {
-    return ['All', ...Array.from(new Set(INDUSTRIES_TAXONOMY.map(i => i.category)))];
+    return ['All', ...Array.from(new Set(INDUSTRIES_TAXONOMY.map((i) => i.category)))];
   }, []);
 
   // Filtered industries
   const filteredIndustries = useMemo(() => {
-    return INDUSTRIES_TAXONOMY.filter(ind => {
-      const matchesSearch = ind.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                            ind.techStackTags.some(t => t.toLowerCase().includes(searchQuery.toLowerCase()));
+    return INDUSTRIES_TAXONOMY.filter((ind) => {
+      const matchesSearch =
+        ind.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        ind.techStackTags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
       const matchesCategory = selectedCategory === 'All' || ind.category === selectedCategory;
       return matchesSearch && matchesCategory;
     });
@@ -54,28 +75,40 @@ export default function DisruptiveAppGenerator() {
 
   // Market toggle helper
   const toggleMarket = (marketId: string) => {
-    setSelectedMarkets(prev => 
-      prev.includes(marketId) 
-        ? (prev.length > 1 ? prev.filter(m => m !== marketId) : prev)
+    setSelectedMarkets((prev) =>
+      prev.includes(marketId)
+        ? prev.length > 1
+          ? prev.filter((m) => m !== marketId)
+          : prev
         : [...prev, marketId]
     );
   };
 
   // Quantum Speculative Engine Calculations
   const calculatedPredictions = useMemo(() => {
-    const complexityFactor = selectedIndustry.complexity === 'Extreme' ? 1.4 : (selectedIndustry.complexity === 'High' ? 1.15 : 0.9);
+    const complexityFactor =
+      selectedIndustry.complexity === 'Extreme'
+        ? 1.4
+        : selectedIndustry.complexity === 'High'
+          ? 1.15
+          : 0.9;
     const marketReach = selectedMarkets.length * 18;
     const baseRoi = Math.round(280 * complexityFactor + marketReach);
     const devDays = Math.max(3, Math.round(14 * (complexityFactor * 0.75)));
     const estimatedCost = Math.round(450 * devDays * 0.4);
-    const successConfidence = Math.min(99, Math.round(82 + (selectedMarkets.length * 2.5) + (selectedIndustry.category === 'Tech & Digital' ? 5 : 2)));
+    const successConfidence = Math.min(
+      99,
+      Math.round(
+        82 + selectedMarkets.length * 2.5 + (selectedIndustry.category === 'Tech & Digital' ? 5 : 2)
+      )
+    );
 
     return {
       roiMultiplier: `${baseRoi}%`,
       estimatedDays: `${devDays} días`,
       estimatedCost: `$${estimatedCost.toLocaleString()} USD`,
       confidence: `${successConfidence}%`,
-      quantumAdvantage: selectedIndustry.quantumSpeed
+      quantumAdvantage: selectedIndustry.quantumSpeed,
     };
   }, [selectedIndustry, selectedMarkets]);
 
@@ -153,7 +186,6 @@ export default function DisruptiveAppGenerator() {
       </div>
 
       <div className="relative max-w-7xl mx-auto space-y-8 z-10">
-        
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
           <div>
@@ -170,7 +202,8 @@ export default function DisruptiveAppGenerator() {
               Disruptive App Generator
             </h1>
             <p className="text-slate-400 text-sm md:text-base mt-1">
-              Plataforma de generación autónoma con Multiverse Router, Quantum Swarm y Unified Prediction Engine.
+              Plataforma de generación autónoma con Multiverse Router, Quantum Swarm y Unified
+              Prediction Engine.
             </p>
           </div>
 
@@ -178,12 +211,16 @@ export default function DisruptiveAppGenerator() {
           <div className="flex items-center gap-4 bg-slate-900/80 p-3 rounded-2xl border border-slate-800 backdrop-blur-xl">
             <div className="text-right">
               <div className="text-xs text-slate-400 font-mono">Quantum Confidence</div>
-              <div className="text-lg font-bold text-emerald-400">{calculatedPredictions.confidence}</div>
+              <div className="text-lg font-bold text-emerald-400">
+                {calculatedPredictions.confidence}
+              </div>
             </div>
             <div className="w-[1px] h-8 bg-slate-800" />
             <div className="text-right">
               <div className="text-xs text-slate-400 font-mono">Predicted Velocity</div>
-              <div className="text-lg font-bold text-purple-400">{calculatedPredictions.quantumAdvantage}</div>
+              <div className="text-lg font-bold text-purple-400">
+                {calculatedPredictions.quantumAdvantage}
+              </div>
             </div>
           </div>
         </div>
@@ -196,7 +233,7 @@ export default function DisruptiveAppGenerator() {
             { step: 3, title: '3. Modelo Negocio', desc: '15 Estructuras' },
             { step: 4, title: '4. Multiverse Setup', desc: 'Configuración' },
             { step: 5, title: '5. Síntesis y Deploy', desc: 'Generación IA' },
-          ].map(item => (
+          ].map((item) => (
             <button
               key={item.step}
               onClick={() => setCurrentStep(item.step as any)}
@@ -204,8 +241,8 @@ export default function DisruptiveAppGenerator() {
                 currentStep === item.step
                   ? 'border-purple-500 bg-purple-950/30 text-white shadow-lg shadow-purple-950/50'
                   : currentStep > item.step
-                  ? 'border-emerald-500/40 bg-emerald-950/20 text-slate-300'
-                  : 'border-slate-800/80 bg-slate-900/40 text-slate-500 hover:text-slate-400'
+                    ? 'border-emerald-500/40 bg-emerald-950/20 text-slate-300'
+                    : 'border-slate-800/80 bg-slate-900/40 text-slate-500 hover:text-slate-400'
               }`}
             >
               <div className="text-xs font-bold uppercase tracking-wider flex items-center justify-between">
@@ -223,7 +260,10 @@ export default function DisruptiveAppGenerator() {
             {/* Search and Filters */}
             <div className="flex flex-col md:flex-row gap-4 justify-between items-center bg-slate-900/60 p-4 rounded-2xl border border-slate-800">
               <div className="relative w-full md:w-96">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                <Search
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  size={18}
+                />
                 <input
                   type="text"
                   placeholder="Buscar industria, tecnología o tag..."
@@ -235,7 +275,7 @@ export default function DisruptiveAppGenerator() {
 
               {/* Category Pills */}
               <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 scrollbar-none">
-                {categories.map(cat => (
+                {categories.map((cat) => (
                   <button
                     key={cat}
                     onClick={() => setSelectedCategory(cat)}
@@ -253,7 +293,7 @@ export default function DisruptiveAppGenerator() {
 
             {/* Grid of 40 Industries */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
-              {filteredIndustries.map(ind => {
+              {filteredIndustries.map((ind) => {
                 const isSelected = selectedIndustry.id === ind.id;
                 return (
                   <div
@@ -288,8 +328,11 @@ export default function DisruptiveAppGenerator() {
 
                     <div className="mt-4 pt-3 border-t border-slate-800/80">
                       <div className="flex flex-wrap gap-1">
-                        {ind.techStackTags.slice(0, 3).map(tag => (
-                          <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-slate-950 text-slate-400 border border-slate-800">
+                        {ind.techStackTags.slice(0, 3).map((tag) => (
+                          <span
+                            key={tag}
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-slate-950 text-slate-400 border border-slate-800"
+                          >
                             {tag}
                           </span>
                         ))}
@@ -307,8 +350,12 @@ export default function DisruptiveAppGenerator() {
           <div className="space-y-6">
             <div className="bg-slate-900/40 p-4 rounded-2xl border border-slate-800 flex justify-between items-center">
               <div>
-                <h3 className="text-lg font-bold text-white">Selecciona las Dinámicas de Mercado</h3>
-                <p className="text-xs text-slate-400">Puedes combinar múltiples mercados (ej. B2B + SaaS + API Economy).</p>
+                <h3 className="text-lg font-bold text-white">
+                  Selecciona las Dinámicas de Mercado
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Puedes combinar múltiples mercados (ej. B2B + SaaS + API Economy).
+                </p>
               </div>
               <div className="text-xs text-purple-400 font-mono">
                 {selectedMarkets.length} mercados seleccionados
@@ -316,7 +363,7 @@ export default function DisruptiveAppGenerator() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {MARKETS_TAXONOMY.map(m => {
+              {MARKETS_TAXONOMY.map((m) => {
                 const isSelected = selectedMarkets.includes(m.id);
                 return (
                   <div
@@ -331,9 +378,13 @@ export default function DisruptiveAppGenerator() {
                     <div>
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-bold text-white text-sm">{m.name}</span>
-                        <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-                          isSelected ? 'border-emerald-400 bg-emerald-500 text-slate-950' : 'border-slate-700'
-                        }`}>
+                        <div
+                          className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                            isSelected
+                              ? 'border-emerald-400 bg-emerald-500 text-slate-950'
+                              : 'border-slate-700'
+                          }`}
+                        >
                           {isSelected && <Check size={12} strokeWidth={3} />}
                         </div>
                       </div>
@@ -341,7 +392,9 @@ export default function DisruptiveAppGenerator() {
                     </div>
 
                     <div className="pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px]">
-                      <span className="text-slate-500">Riesgo: <strong className="text-slate-300">{m.riskFactor}</strong></span>
+                      <span className="text-slate-500">
+                        Riesgo: <strong className="text-slate-300">{m.riskFactor}</strong>
+                      </span>
                       <span className="text-emerald-400 font-medium">Escalabilidad Alta</span>
                     </div>
                   </div>
@@ -356,11 +409,14 @@ export default function DisruptiveAppGenerator() {
           <div className="space-y-6">
             <div className="bg-slate-900/40 p-4 rounded-2xl border border-slate-800">
               <h3 className="text-lg font-bold text-white">Estructura y Tipo de Negocio</h3>
-              <p className="text-xs text-slate-400">Determina los márgenes objetivos, la velocidad de despliegue y los flujos financieros.</p>
+              <p className="text-xs text-slate-400">
+                Determina los márgenes objetivos, la velocidad de despliegue y los flujos
+                financieros.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
-              {BUSINESS_TYPES_TAXONOMY.map(b => {
+              {BUSINESS_TYPES_TAXONOMY.map((b) => {
                 const isSelected = selectedBusinessType.id === b.id;
                 return (
                   <div
@@ -437,10 +493,25 @@ export default function DisruptiveAppGenerator() {
                 </label>
                 <div className="grid grid-cols-3 gap-3">
                   {[
-                    { id: 'alpha-growth', name: 'Alpha Growth', desc: 'Hiper-escalamiento agresivo', color: 'border-pink-500 text-pink-400' },
-                    { id: 'gamma-stability', name: 'Gamma Stability', desc: 'Enterprise y cero fallo', color: 'border-blue-500 text-blue-400' },
-                    { id: 'omega-disruption', name: 'Omega Disruption', desc: 'Innovación radical con IA', color: 'border-purple-500 text-purple-400' },
-                  ].map(branch => (
+                    {
+                      id: 'alpha-growth',
+                      name: 'Alpha Growth',
+                      desc: 'Hiper-escalamiento agresivo',
+                      color: 'border-pink-500 text-pink-400',
+                    },
+                    {
+                      id: 'gamma-stability',
+                      name: 'Gamma Stability',
+                      desc: 'Enterprise y cero fallo',
+                      color: 'border-blue-500 text-blue-400',
+                    },
+                    {
+                      id: 'omega-disruption',
+                      name: 'Omega Disruption',
+                      desc: 'Innovación radical con IA',
+                      color: 'border-purple-500 text-purple-400',
+                    },
+                  ].map((branch) => (
                     <div
                       key={branch.id}
                       onClick={() => setQuantumReality(branch.id as any)}
@@ -517,21 +588,27 @@ export default function DisruptiveAppGenerator() {
                   ¿Listo para instanciar tu aplicación?
                 </h3>
                 <p className="text-sm text-slate-400 max-w-lg mx-auto">
-                  La síntesis orquestará DIANA (análisis de deuda), SPARK (generación), OMNI-TEST (verificación) y el Sidecar de predicción para compilar una arquitectura production-ready.
+                  La síntesis orquestará DIANA (análisis de deuda), SPARK (generación), OMNI-TEST
+                  (verificación) y el Sidecar de predicción para compilar una arquitectura
+                  production-ready.
                 </p>
 
                 <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-left max-w-md mx-auto space-y-2 text-xs">
                   <div className="flex justify-between text-slate-400">
-                    <span>Industria:</span> <strong className="text-white">{selectedIndustry.name}</strong>
+                    <span>Industria:</span>{' '}
+                    <strong className="text-white">{selectedIndustry.name}</strong>
                   </div>
                   <div className="flex justify-between text-slate-400">
-                    <span>Mercados:</span> <strong className="text-white">{selectedMarkets.join(', ')}</strong>
+                    <span>Mercados:</span>{' '}
+                    <strong className="text-white">{selectedMarkets.join(', ')}</strong>
                   </div>
                   <div className="flex justify-between text-slate-400">
-                    <span>Modelo:</span> <strong className="text-white">{selectedBusinessType.name}</strong>
+                    <span>Modelo:</span>{' '}
+                    <strong className="text-white">{selectedBusinessType.name}</strong>
                   </div>
                   <div className="flex justify-between text-slate-400">
-                    <span>Realidad:</span> <strong className="text-purple-400">{quantumReality}</strong>
+                    <span>Realidad:</span>{' '}
+                    <strong className="text-purple-400">{quantumReality}</strong>
                   </div>
                 </div>
 
@@ -547,11 +624,15 @@ export default function DisruptiveAppGenerator() {
             {isSimulating && (
               <div className="py-12 space-y-4">
                 <div className="w-16 h-16 mx-auto rounded-full border-4 border-purple-500/20 border-t-purple-500 animate-spin" />
-                <h4 className="text-xl font-bold text-white">Sintetizando Arquitectura Cuántica...</h4>
-                <p className="text-xs text-slate-400">Ejecutando orquestador autónomo ({simulationProgress}%)</p>
+                <h4 className="text-xl font-bold text-white">
+                  Sintetizando Arquitectura Cuántica...
+                </h4>
+                <p className="text-xs text-slate-400">
+                  Ejecutando orquestador autónomo ({simulationProgress}%)
+                </p>
                 <div className="w-full max-w-md mx-auto bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
-                  <div 
-                    className="bg-gradient-to-r from-purple-500 to-pink-500 h-full transition-all duration-150" 
+                  <div
+                    className="bg-gradient-to-r from-purple-500 to-pink-500 h-full transition-all duration-150"
                     style={{ width: `${simulationProgress}%` }}
                   />
                 </div>
@@ -561,10 +642,15 @@ export default function DisruptiveAppGenerator() {
             {generationManifest && (
               <div className="space-y-6 text-left bg-slate-950 p-6 rounded-2xl border border-emerald-500/40 shadow-xl">
                 <div className="flex items-center gap-3 text-emerald-400">
-                  <Check size={24} className="p-1 rounded-full bg-emerald-500/20 border border-emerald-500/40" />
-                  <h4 className="text-lg font-bold text-white">¡Aplicación Sintetizada con Éxito!</h4>
+                  <Check
+                    size={24}
+                    className="p-1 rounded-full bg-emerald-500/20 border border-emerald-500/40"
+                  />
+                  <h4 className="text-lg font-bold text-white">
+                    ¡Aplicación Sintetizada con Éxito!
+                  </h4>
                 </div>
-                
+
                 <div className="grid grid-cols-2 gap-4 text-xs">
                   <div className="p-3 bg-slate-900 rounded-xl border border-slate-800">
                     <span className="text-slate-500">ID de Aplicación</span>
@@ -572,7 +658,9 @@ export default function DisruptiveAppGenerator() {
                   </div>
                   <div className="p-3 bg-slate-900 rounded-xl border border-slate-800">
                     <span className="text-slate-500">Stack Configurado</span>
-                    <div className="font-mono text-purple-400 mt-1">{generationManifest.stack.join(', ')}</div>
+                    <div className="font-mono text-purple-400 mt-1">
+                      {generationManifest.stack.join(', ')}
+                    </div>
                   </div>
                 </div>
 
@@ -601,7 +689,7 @@ export default function DisruptiveAppGenerator() {
         {/* Wizard Footer Controls */}
         <div className="flex justify-between items-center pt-6 border-t border-slate-800">
           <button
-            onClick={() => setCurrentStep(prev => Math.max(1, prev - 1) as any)}
+            onClick={() => setCurrentStep((prev) => Math.max(1, prev - 1) as any)}
             disabled={currentStep === 1}
             className={`px-5 py-2.5 rounded-xl border text-sm font-semibold flex items-center gap-2 transition-all ${
               currentStep === 1
@@ -618,7 +706,7 @@ export default function DisruptiveAppGenerator() {
           </div>
 
           <button
-            onClick={() => setCurrentStep(prev => Math.min(5, prev + 1) as any)}
+            onClick={() => setCurrentStep((prev) => Math.min(5, prev + 1) as any)}
             disabled={currentStep === 5}
             className={`px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${
               currentStep === 5
@@ -630,9 +718,7 @@ export default function DisruptiveAppGenerator() {
             <ChevronRight size={16} />
           </button>
         </div>
-
       </div>
     </div>
   );
 }
-

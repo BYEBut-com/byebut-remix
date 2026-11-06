@@ -133,7 +133,11 @@ generatorRouter.post('/create-app', requireAdmin, async (req: Request, res: Resp
     if (!Array.isArray(features)) {
       return res.status(400).json({ error: 'features must be an array' });
     }
-    if (features.some((feature: unknown) => typeof feature !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(feature))) {
+    if (
+      features.some(
+        (feature: unknown) => typeof feature !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(feature)
+      )
+    ) {
       return res.status(400).json({
         error: 'features must contain valid capability identifiers',
       });

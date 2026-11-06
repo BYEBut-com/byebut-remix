@@ -9,6 +9,7 @@
 ## 1. Visión General de Seguridad
 
 ByeBut Chain implementa un enfoque de seguridad en capas (defense-in-depth) para proteger:
+
 - Datos de usuarios
 - Activos blockchain
 - Infraestructura crítica
@@ -22,6 +23,7 @@ ByeBut Chain implementa un enfoque de seguridad en capas (defense-in-depth) para
 ### 2.1 Zero Trust
 
 Adoptamos el modelo Zero Trust:
+
 - **Never trust, always verify:** Todas las solicitudes son verificadas
 - **Least privilege:** Acceso mínimo necesario
 - **Assume breach:** Monitoreo continuo para detectar compromisos
@@ -30,6 +32,7 @@ Adoptamos el modelo Zero Trust:
 ### 2.2 Defense in Depth
 
 Múltiples capas de seguridad:
+
 - **Network:** Firewalls, WAF, DDoS protection
 - **Application:** Input validation, authentication, authorization
 - **Data:** Encriptación, backups, access controls
@@ -51,18 +54,21 @@ Múltiples capas de seguridad:
 ### 3.1 Encriptación
 
 **En Reposito (At Rest):**
+
 - **Algoritmo:** AES-256-GCM
 - **Key management:** AWS KMS / Google Cloud KMS
 - **Key rotation:** Cada 90 días
 - **Scope:** Todos los datos sensibles
 
 **En Tránsito:**
+
 - **Protocolo:** TLS 1.3
 - **Cipher suites:** Solo suites aprobadas por NIST
 - **Certificate management:** Auto-renewal con Let's Encrypt
 - **HSTS:** Habilitado en todos los dominios
 
 **Blockchain:**
+
 - **Algoritmo:** secp256k1 (Elliptic Curve)
 - **Signature schemes:** ECDSA
 - **Hash functions:** SHA-256, Keccak-256
@@ -97,6 +103,7 @@ Múltiples capas de seguridad:
 ### 4.2 Authentication & Authorization
 
 **Authentication:**
+
 - **MFA:** Multi-factor authentication obligatorio para staff
 - **Password policies:** Mínimo 12 caracteres, complexity requirements
 - **Session management:** Secure cookies, CSRF tokens
@@ -104,6 +111,7 @@ Múltiples capas de seguridad:
 - **WebAuthn:** Soporte para hardware keys (YubiKey, etc.)
 
 **Authorization:**
+
 - **RBAC:** Role-Based Access Control
 - **ABAC:** Attribute-Based Access Control para casos complejos
 - **Principle of least privilege:** Mínimo acceso necesario
@@ -132,12 +140,14 @@ Múltiples capas de seguridad:
 ### 5.1 Cloud Security
 
 **Infrastructure as Code (IaC):**
+
 - **Terraform:** Para provisioning de infraestructura
 - **IaC scanning:** Security scanning de Terraform configs
 - **Immutable infrastructure:** No changes en producción sin redeploy
 - **Blue-green deployments:** Zero-downtime deployments
 
 **Network Security:**
+
 - **VPC isolation:** Redes privadas virtuales
 - **Security groups:** Rules de firewall estrictas
 - **Private endpoints:** Para servicios internos
@@ -165,12 +175,14 @@ Múltiples capas de seguridad:
 ### 6.1 Smart Contract Security
 
 **Audits:**
+
 - **Third-party audits:** Audits por firmas externas (CertiK, Trail of Bits, etc.)
 - **Internal audits:** Revisión por equipo de seguridad interno
 - **Bug bounty:** Bug bounty program para smart contracts
 - **Formal verification:** Verificación formal cuando sea posible
 
 **Best Practices:**
+
 - **Open source:** Código open source para transparencia
 - **Upgradability:** Patrones de proxy para upgrades seguros
 - **Access control:** Role-based access en smart contracts
@@ -200,12 +212,14 @@ Múltiples capas de seguridad:
 ### 7.1 Security Monitoring
 
 **SIEM (Security Information and Event Management):**
+
 - **Tool:** Datadog Security / Splunk / Elasticsearch
 - **Log aggregation:** Centralizado desde todos los servicios
 - **Alerting:** Real-time alerts para eventos sospechosos
 - **Retention:** 90 días de logs de seguridad
 
 **Types of Events Monitored:**
+
 - Failed authentication attempts
 - Unusual access patterns
 - Privilege escalation attempts
@@ -234,6 +248,7 @@ Múltiples capas de seguridad:
 ### 8.1 Incident Response Plan
 
 **Phases:**
+
 1. **Detection:** Identificación del incidente
 2. **Containment:** Contención del incidente
 3. **Eradication:** Eliminación de la causa raíz
@@ -243,11 +258,11 @@ Múltiples capas de seguridad:
 ### 8.2 Response Times
 
 | Severidad | Tiempo de Respuesta | Tiempo de Resolución |
-|-----------|---------------------|----------------------|
-| Critical | 15 minutos | 4 horas |
-| High | 1 hora | 8 horas |
-| Medium | 4 horas | 24 horas |
-| Low | 24 horas | 72 horas |
+| --------- | ------------------- | -------------------- |
+| Critical  | 15 minutos          | 4 horas              |
+| High      | 1 hora              | 8 horas              |
+| Medium    | 4 horas             | 24 horas             |
+| Low       | 24 horas            | 72 horas             |
 
 ### 8.3 Communication
 

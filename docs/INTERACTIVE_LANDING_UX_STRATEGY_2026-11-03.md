@@ -1,4 +1,5 @@
 # Plan Estratégico UI/UX Innovador - Landing Page Interactiva
+
 **Fecha**: 2026-11-03
 **Generado por**: ByeBut Excellence Orchestrator + LLM Analysis
 **Referencias**: Pinky UI, Karl Koch, Purist, Plnty
@@ -10,16 +11,19 @@
 ### 1.1 Patrones de Micro-Interacciones Identificados
 
 **De Pinky UI**:
+
 - **Hover Expand Navigation**: Menús que expanden espacio para contexto mientras vecinos ceden espacio
 - **Mega Menus**: Superficies contextuales abren al lado del trigger
 - **Feedback Rail**: Confirmaciones se despliegan desde la navegación
 
 **De Karl Koch (Unfurling Interfaces)**:
+
 - **Regla**: Una superficie debe desplegarse desde el borde/control que la causó
 - **Tipos**: Feedback rail, anchored menu, card detail
 - **Aplicación**: Menús, paneles de acción, confirmaciones inline, detalles de cards
 
 **De Purist Design Library**:
+
 - **Morphing Nav**: Solo el item activo lleva su label, una pill se desliza entre items
 - **Card Tilt**: Card se inclina hacia el pointer con glare
 - **Menu Morph**: El botón se convierte en el menú que abre
@@ -27,6 +31,7 @@
 - **Text Swap**: Un glyph se disuelve en otro en el mismo slot
 
 **De Plnty (Canvas Interactivo)**:
+
 - **Hover Oval**: Cursor entra en un óvalo alrededor de letras, cambiando símbolos
 - **Physics-based**: Cursor tiene física propia (inclinación con velocidad horizontal)
 - **Sequential Animation**: Cada letra espera hasta 70ms antes de cambiar
@@ -40,26 +45,28 @@
 **Objetivo**: Reemplazar header blanco con menús desplegables al hover
 
 **Componentes**:
+
 1. **UnfoldingHeader** - Header con menús que se despliegan desde el trigger
 2. **MegaMenu** - Menú contextual con grid de opciones
 3. **HoverExpandNav** - Navegación que expande al hover
 4. **BlogMenu** - Menú dedicado para blog
 
 **Implementación**:
+
 ```typescript
 // UnfoldingHeader con framer-motion
 import { motion, AnimatePresence } from 'framer-motion';
 
 const UnfoldingHeader = () => {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  
+
   return (
     <header className="fixed top-0 w-full z-50 bg-gradient-to-r from-slate-900 to-slate-800">
       <nav className="max-w-7xl mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
           {/* Logo */}
           <div className="text-2xl font-bold text-white">ByeBut</div>
-          
+
           {/* Navigation with hover expand */}
           <div className="flex gap-1">
             {menuItems.map((item) => (
@@ -76,7 +83,7 @@ const UnfoldingHeader = () => {
                 >
                   {item.label}
                 </motion.button>
-                
+
                 <AnimatePresence>
                   {activeMenu === item.id && (
                     <motion.div
@@ -100,6 +107,7 @@ const UnfoldingHeader = () => {
 ```
 
 **Menús Desplegables**:
+
 - **Productos**: Familias, Empresas, Escuelas, Gobierno, Healthcare
 - **Blog**: Artículos, Casos de Uso, Innovación, ESG
 - **Ecosistema**: Blockchain, Marketplace, NFT, CO2, Wellness
@@ -112,6 +120,7 @@ const UnfoldingHeader = () => {
 **Objetivo**: Implementar micro-interacciones contextuales (hover, scroll, wheel, position)
 
 **Componentes**:
+
 1. **HoverCardTilt** - Cards que se inclinan hacia el pointer
 2. **ScrollReveal** - Secciones que se revelan al scroll
 3. **WheelPhysics** - Scroll con física suave
@@ -119,22 +128,23 @@ const UnfoldingHeader = () => {
 5. **MorphingButton** - Botones que se transforman en menús
 
 **Implementación - HoverCardTilt**:
+
 ```typescript
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 
 const HoverCardTilt = ({ children }: { children: React.ReactNode }) => {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  
+
   const rotateX = useTransform(y, [-100, 100], [30, -30]);
   const rotateY = useTransform(x, [-100, 100], [-30, 30]);
-  
+
   const handleMouseMove = (e: React.MouseEvent) => {
     const rect = e.currentTarget.getBoundingClientRect();
     x.set(e.clientX - rect.left - rect.width / 2);
     y.set(e.clientY - rect.top - rect.height / 2);
   };
-  
+
   return (
     <motion.div
       onMouseMove={handleMouseMove}
@@ -153,6 +163,7 @@ const HoverCardTilt = ({ children }: { children: React.ReactNode }) => {
 ```
 
 **Implementación - ScrollReveal**:
+
 ```typescript
 import { motion, useScroll, useTransform } from 'framer-motion';
 
@@ -160,7 +171,7 @@ const ScrollReveal = ({ children }: { children: React.ReactNode }) => {
   const { scrollYProgress } = useScroll();
   const opacity = useTransform(scrollYProgress, [0, 0.2], [0, 1]);
   const y = useTransform(scrollYProgress, [0, 0.2], [50, 0]);
-  
+
   return (
     <motion.div
       style={{ opacity, y }}
@@ -173,10 +184,11 @@ const ScrollReveal = ({ children }: { children: React.ReactNode }) => {
 ```
 
 **Implementación - MorphingButton**:
+
 ```typescript
 const MorphingButton = ({ label, menu }: { label: string; menu: string[] }) => {
   const [isOpen, setIsOpen] = useState(false);
-  
+
   return (
     <motion.button
       onClick={() => setIsOpen(!isOpen)}
@@ -222,6 +234,7 @@ const MorphingButton = ({ label, menu }: { label: string; menu: string[] }) => {
 **Objetivo**: Dashboard ajustable y adaptable con UX intuitiva
 
 **Componentes**:
+
 1. **AdaptiveGrid** - Grid que se ajusta al tamaño de pantalla
 2. **FluidCards** - Cards que crecen al recibir contenido
 3. **SlidingTabs** - Tabs con highlight deslizante
@@ -229,16 +242,17 @@ const MorphingButton = ({ label, menu }: { label: string; menu: string[] }) => {
 5. **ThemeSwitcher** - Switch de tema con micro-interacción
 
 **Implementación - SlidingTabs**:
+
 ```typescript
 const SlidingTabs = ({ tabs }: { tabs: string[] }) => {
   const [activeTab, setActiveTab] = useState(0);
   const [tabRects, setTabRects] = useState<DOMRect[]>([]);
-  
+
   useEffect(() => {
     const elements = document.querySelectorAll('[data-tab]');
     setTabRects(Array.from(elements).map(el => el.getBoundingClientRect()));
   }, [tabs]);
-  
+
   return (
     <div className="relative">
       <motion.div
@@ -266,10 +280,11 @@ const SlidingTabs = ({ tabs }: { tabs: string[] }) => {
 ```
 
 **Implementación - FluidCards**:
+
 ```typescript
 const FluidCard = ({ children }: { children: React.ReactNode }) => {
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
-  
+
   return (
     <motion.div
       layout
@@ -332,13 +347,13 @@ export const useScrollReveal = () => {
 export const useCursorPhysics = () => {
   const cursor = useMotionValue({ x: 0, y: 0 });
   const velocity = useMotionValue({ x: 0, y: 0 });
-  
+
   // Physics-based cursor movement
   const updateCursor = (x: number, y: number) => {
     cursor.set({ x, y });
     // Calculate velocity for tilt effect
   };
-  
+
   return { cursor, velocity, updateCursor };
 };
 ```
@@ -359,17 +374,17 @@ export default function LandingPageClient() {
   return (
     <div className="min-h-screen bg-slate-900">
       <UnfoldingHeader />
-      
+
       <ScrollReveal>
         <HeroPremium />
       </ScrollReveal>
-      
+
       <ScrollReveal>
         <HoverCardTilt>
           <SegmentSelector />
         </HoverCardTilt>
       </ScrollReveal>
-      
+
       {/* Rest of sections with micro-interactions */}
     </div>
   );
@@ -381,6 +396,7 @@ export default function LandingPageClient() {
 ## 5. HERRAMIENTAS RECOMENDADAS
 
 **Librerías**:
+
 - **framer-motion**: Animaciones fluidas y micro-interacciones
 - **@radix-ui/react-accordion**: Accesible accordions
 - **@radix-ui/react-dropdown-menu**: Menús desplegables accesibles
@@ -388,6 +404,7 @@ export default function LandingPageClient() {
 - **lenis**: Scroll suave con física
 
 **Patrones a seguir**:
+
 - **Unfurling surfaces**: Desplegar desde el trigger (Karl Koch)
 - **Contextual menus**: Menús que se abren al lado del trigger (Pinky UI)
 - **Morphing transforms**: Botones que se transforman en menús (Purist)

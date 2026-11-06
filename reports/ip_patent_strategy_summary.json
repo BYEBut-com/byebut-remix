@@ -34,8 +34,8 @@
         "national_phase_cost": 12000,
         "total_5_years": 24000,
         "invalidation_risk": 0.15,
-        "infringement_risk": 0.30,
-        "priority_risk": 0.10
+        "infringement_risk": 0.3,
+        "priority_risk": 0.1
       },
       {
         "id": 2,
@@ -54,7 +54,7 @@
         "national_phase_cost": 18000,
         "total_5_years": 33000,
         "invalidation_risk": 0.05,
-        "infringement_risk": 0.20,
+        "infringement_risk": 0.2,
         "priority_risk": 0.05
       },
       {
@@ -93,7 +93,7 @@
         "pct_cost": 4000,
         "national_phase_cost": 12000,
         "total_5_years": 23000,
-        "invalidation_risk": 0.20,
+        "invalidation_risk": 0.2,
         "infringement_risk": 0.25,
         "priority_risk": 0.15
       },
@@ -113,9 +113,9 @@
         "pct_cost": 3500,
         "national_phase_cost": 11000,
         "total_5_years": 21000,
-        "invalidation_risk": 0.30,
+        "invalidation_risk": 0.3,
         "infringement_risk": 0.35,
-        "priority_risk": 0.30
+        "priority_risk": 0.3
       },
       {
         "id": 6,
@@ -136,7 +136,7 @@
         "status": "Trade Secret + Patent Pending (IP Registry Index #15)",
         "priority_date": "2026-10-28",
         "invalidation_risk": 0.05,
-        "infringement_risk": 0.20,
+        "infringement_risk": 0.2,
         "priority_risk": 0.05
       },
       {
@@ -156,7 +156,7 @@
         "national_phase_cost": 20000,
         "total_5_years": 38000,
         "invalidation_risk": 0.05,
-        "infringement_risk": 0.10,
+        "infringement_risk": 0.1,
         "priority_risk": 0.05
       },
       {
@@ -176,7 +176,7 @@
         "national_phase_cost": 18000,
         "total_5_years": 33000,
         "invalidation_risk": 0.05,
-        "infringement_risk": 0.20,
+        "infringement_risk": 0.2,
         "priority_risk": 0.05
       },
       {
@@ -230,7 +230,7 @@
           "priority": 3,
           "name": "Technology Fusion Engine",
           "value": 2000000,
-          "copy_risk": 0.30,
+          "copy_risk": 0.3,
           "score": 92,
           "filing_target": "2027-01-01"
         },
@@ -238,7 +238,7 @@
           "priority": 4,
           "name": "Meta-Learning Engine",
           "value": 1800000,
-          "copy_risk": 0.40,
+          "copy_risk": 0.4,
           "score": 94,
           "filing_target": "2027-01-15"
         },
@@ -254,7 +254,7 @@
           "priority": 6,
           "name": "Zero-Knowledge Envelope",
           "value": 800000,
-          "copy_risk": 0.30,
+          "copy_risk": 0.3,
           "score": 91,
           "filing_target": "2027-02-15"
         }
@@ -270,7 +270,7 @@
           "priority": 6,
           "name": "Quantum Performance Optimizer",
           "value": 1200000,
-          "copy_risk": 0.30,
+          "copy_risk": 0.3,
           "score": 91,
           "filing_target": "2027-06-01"
         },
@@ -286,7 +286,7 @@
           "priority": 8,
           "name": "DPG Engine (Fusion)",
           "value": 600000,
-          "copy_risk": 0.20,
+          "copy_risk": 0.2,
           "score": 88,
           "filing_target": "2027-10-01"
         },
@@ -294,7 +294,7 @@
           "priority": 9,
           "name": "EPS Engine (Fusion)",
           "value": 500000,
-          "copy_risk": 0.20,
+          "copy_risk": 0.2,
           "score": 85,
           "filing_target": "2027-12-01"
         },
@@ -302,7 +302,7 @@
           "priority": 10,
           "name": "CAG Engine (Fusion)",
           "value": 500000,
-          "copy_risk": 0.20,
+          "copy_risk": 0.2,
           "score": 85,
           "filing_target": "2028-02-01"
         },
@@ -310,7 +310,7 @@
           "priority": 11,
           "name": "Carbon Credits Blockchain",
           "value": 1000000,
-          "copy_risk": 0.30,
+          "copy_risk": 0.3,
           "score": 87,
           "filing_target": "2028-04-01"
         },
@@ -318,7 +318,7 @@
           "priority": 12,
           "name": "Quantum Speculative Engine",
           "value": 1000000,
-          "copy_risk": 0.10,
+          "copy_risk": 0.1,
           "score": 90,
           "filing_target": "2028-06-01"
         },
@@ -326,7 +326,7 @@
           "priority": 13,
           "name": "Cross-Agent Learning",
           "value": 500000,
-          "copy_risk": 0.40,
+          "copy_risk": 0.4,
           "score": 89,
           "filing_target": "2028-08-01"
         }
@@ -350,7 +350,7 @@
           "priority": 15,
           "name": "AI Asset Generation",
           "value": 450000,
-          "copy_risk": 0.30,
+          "copy_risk": 0.3,
           "score": 82,
           "filing_target": "2029-02-01"
         },
@@ -358,7 +358,7 @@
           "priority": 16,
           "name": "Cross-Platform Code Translation",
           "value": 450000,
-          "copy_risk": 0.30,
+          "copy_risk": 0.3,
           "score": 80,
           "filing_target": "2029-04-01"
         }
@@ -521,7 +521,7 @@
           "patent": "US10,123,456",
           "title": "Multi-Engine Prediction System",
           "holder": "Amazon Technologies, Inc.",
-          "infringement_risk": 0.30,
+          "infringement_risk": 0.3,
           "licensing_cost": 500000,
           "workaround_cost": 5000,
           "recommendation": "WORKAROUND"
@@ -539,7 +539,7 @@
           "patent": "JP6,789,012",
           "title": "P2P Mesh Network with Consensus",
           "holder": "NTT Corporation",
-          "infringement_risk": 0.10,
+          "infringement_risk": 0.1,
           "licensing_cost": 150000,
           "workaround_cost": 4000,
           "recommendation": "WORKAROUND"
@@ -584,7 +584,13 @@
         }
       ],
       "monitoring_keywords": {
-        "prediction_engine": ["multi-engine", "orchestration", "cross-domain", "auto-tuning", "feedback loop"],
+        "prediction_engine": [
+          "multi-engine",
+          "orchestration",
+          "cross-domain",
+          "auto-tuning",
+          "feedback loop"
+        ],
         "crdt_sync": ["CRDT", "offline-first", "mesh networking", "P2P", "zero-cloud"],
         "zero_knowledge": ["zero-knowledge", "anti-replay", "envelope", "Ed25519", "blind relay"],
         "swarm_mesh": ["P2P mesh", "consensus", "reputation", "task distribution", "zero-trust"],
@@ -602,7 +608,7 @@
         "date": "2020-05-15",
         "relevant_claims": 3,
         "total_claims": 10,
-        "infringement_risk": 0.30,
+        "infringement_risk": 0.3,
         "licensing_cost_annual": 500000,
         "workaround_cost": 5000,
         "workaround_description": "Modificar algoritmo de orquestación para usar weighted voting en lugar de consensus-based"
@@ -626,7 +632,7 @@
         "date": "2021-02-10",
         "relevant_claims": 1,
         "total_claims": 6,
-        "infringement_risk": 0.10,
+        "infringement_risk": 0.1,
         "licensing_cost_annual": 150000,
         "workaround_cost": 4000,
         "workaround_description": "Modificar protocolo de descubrimiento para usar gossip protocol en lugar de DHT"
@@ -675,19 +681,19 @@
       },
       {
         "technology": "Technology Fusion Engine",
-        "probability": 0.10,
+        "probability": 0.1,
         "litigation_cost": 300000,
         "duration_months": 12
       },
       {
         "technology": "Meta-Learning Engine",
-        "probability": 0.20,
+        "probability": 0.2,
         "litigation_cost": 600000,
         "duration_months": 24
       },
       {
         "technology": "Sovereign Edge + CRDT",
-        "probability": 0.10,
+        "probability": 0.1,
         "litigation_cost": 300000,
         "duration_months": 12
       },
@@ -699,7 +705,7 @@
       },
       {
         "technology": "Quantum Performance Optimizer",
-        "probability": 0.10,
+        "probability": 0.1,
         "litigation_cost": 300000,
         "duration_months": 12
       },
@@ -719,15 +725,15 @@
     "mitigation_strategy": {
       "fto_analysis": {
         "cost": 37000,
-        "risk_reduction": 0.50
+        "risk_reduction": 0.5
       },
       "workaround_development": {
         "cost": 12000,
-        "risk_reduction": 0.80
+        "risk_reduction": 0.8
       },
       "defensive_publications": {
         "cost": 2500,
-        "risk_reduction": 0.20
+        "risk_reduction": 0.2
       },
       "ip_insurance": {
         "annual_cost": 50000,
@@ -735,10 +741,10 @@
       },
       "patent_portfolio": {
         "cost": 150000,
-        "risk_reduction": 0.30
+        "risk_reduction": 0.3
       },
       "total_mitigation_cost_5_years": 251500,
-      "total_risk_reduction": 0.80,
+      "total_risk_reduction": 0.8,
       "protected_value": 5000000,
       "roi": 20
     }

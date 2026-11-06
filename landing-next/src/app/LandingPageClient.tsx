@@ -329,13 +329,13 @@ export default function LandingPageClient() {
       <CursorGlow>
         <ScrollReveal>
           <HeroInnovation
-        segment={selectedSegment}
-        predictorSuggestion={landingRecommendations[0]?.action}
-        predictorBasis={recommendationBasis}
-        predictorLoading={predictorLoading}
-        predictorFallback={predictorFallback}
-      />
-      </ScrollReveal>
+            segment={selectedSegment}
+            predictorSuggestion={landingRecommendations[0]?.action}
+            predictorBasis={recommendationBasis}
+            predictorLoading={predictorLoading}
+            predictorFallback={predictorFallback}
+          />
+        </ScrollReveal>
       </CursorGlow>
       <ScrollReveal>
         <HoverCardTilt>

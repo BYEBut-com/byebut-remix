@@ -70,7 +70,7 @@ services:
   rust-autonomous-sidecar-1:
     build: ./rust-autonomous-sidecar
     ports:
-      - "8084:8084"
+      - '8084:8084'
     environment:
       - RUST_AUTONOMOUS_SIDECAR_PORT=8084
       - REDIS_URL=redis://redis:6379
@@ -80,7 +80,7 @@ services:
   rust-autonomous-sidecar-2:
     build: ./rust-autonomous-sidecar
     ports:
-      - "8085:8084"
+      - '8085:8084'
     environment:
       - RUST_AUTONOMOUS_SIDECAR_PORT=8084
       - REDIS_URL=redis://redis:6379
@@ -90,7 +90,7 @@ services:
   rust-autonomous-sidecar-3:
     build: ./rust-autonomous-sidecar
     ports:
-      - "8086:8084"
+      - '8086:8084'
     environment:
       - RUST_AUTONOMOUS_SIDECAR_PORT=8084
       - REDIS_URL=redis://redis:6379
@@ -100,12 +100,12 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - '6379:6379'
 
   express-backend:
     build: ./server
     ports:
-      - "3002:3002"
+      - '3002:3002'
     environment:
       - RUST_AUTONOMOUS_SIDECAR_URL=http://rust-autonomous-sidecar-1:8084
       - RUST_AUTONOMOUS_SIDECAR_URL_2=http://rust-autonomous-sidecar-2:8084
@@ -144,24 +144,24 @@ spec:
         app: rust-autonomous-sidecar
     spec:
       containers:
-      - name: sidecar
-        image: rust-autonomous-sidecar:latest
-        ports:
-        - containerPort: 8084
-        env:
-        - name: RUST_AUTONOMOUS_SIDECAR_PORT
-          value: "8084"
-        - name: REDIS_URL
-          value: "redis://redis-service:6379"
-        - name: TOKIO_WORKER_THREADS
-          value: "4"
-        resources:
-          requests:
-            memory: "256Mi"
-            cpu: "500m"
-          limits:
-            memory: "512Mi"
-            cpu: "1000m"
+        - name: sidecar
+          image: rust-autonomous-sidecar:latest
+          ports:
+            - containerPort: 8084
+          env:
+            - name: RUST_AUTONOMOUS_SIDECAR_PORT
+              value: '8084'
+            - name: REDIS_URL
+              value: 'redis://redis-service:6379'
+            - name: TOKIO_WORKER_THREADS
+              value: '4'
+          resources:
+            requests:
+              memory: '256Mi'
+              cpu: '500m'
+            limits:
+              memory: '512Mi'
+              cpu: '1000m'
 ---
 apiVersion: v1
 kind: Service
@@ -171,9 +171,9 @@ spec:
   selector:
     app: rust-autonomous-sidecar
   ports:
-  - protocol: TCP
-    port: 8084
-    targetPort: 8084
+    - protocol: TCP
+      port: 8084
+      targetPort: 8084
   type: ClusterIP
 ```
 
@@ -181,20 +181,20 @@ spec:
 
 ### Rust Autonomous Sidecar
 
-| Variable | Default | Descripción |
-|----------|---------|-------------|
-| `RUST_AUTONOMOUS_SIDECAR_PORT` | 8084 | Puerto del sidecar |
-| `REDIS_URL` | redis://127.0.0.1:6379 | URL de Redis para caché |
-| `TOKIO_WORKER_THREADS` | num_cpus::get() | Número de workers Tokio |
-| `HOST` | 127.0.0.1 | Host de bind |
+| Variable                       | Default                | Descripción             |
+| ------------------------------ | ---------------------- | ----------------------- |
+| `RUST_AUTONOMOUS_SIDECAR_PORT` | 8084                   | Puerto del sidecar      |
+| `REDIS_URL`                    | redis://127.0.0.1:6379 | URL de Redis para caché |
+| `TOKIO_WORKER_THREADS`         | num_cpus::get()        | Número de workers Tokio |
+| `HOST`                         | 127.0.0.1              | Host de bind            |
 
 ### Express Backend
 
-| Variable | Default | Descripción |
-|----------|---------|-------------|
-| `RUST_AUTONOMOUS_SIDECAR_URL` | http://127.0.0.1:8084 | URL primaria del sidecar |
-| `RUST_AUTONOMOUS_SIDECAR_URL_2` | - | URL secundaria del sidecar |
-| `RUST_AUTONOMOUS_SIDECAR_URL_3` | - | URL terciaria del sidecar |
+| Variable                        | Default               | Descripción                |
+| ------------------------------- | --------------------- | -------------------------- |
+| `RUST_AUTONOMOUS_SIDECAR_URL`   | http://127.0.0.1:8084 | URL primaria del sidecar   |
+| `RUST_AUTONOMOUS_SIDECAR_URL_2` | -                     | URL secundaria del sidecar |
+| `RUST_AUTONOMOUS_SIDECAR_URL_3` | -                     | URL terciaria del sidecar  |
 
 ## Health Checks
 

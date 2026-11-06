@@ -40,7 +40,10 @@ async function applyMigration() {
   console.log('🚀 Aplicando migración de tabla profiles...');
 
   // Leer el archivo de migración
-  const migrationPath = join(__dirname, '../../supabase/migrations/20261102000001_fix_auth_profiles_table.sql');
+  const migrationPath = join(
+    __dirname,
+    '../../supabase/migrations/20261102000001_fix_auth_profiles_table.sql'
+  );
   const sql = readFileSync(migrationPath, 'utf-8');
 
   console.log('📋 Archivo de migración leído:', migrationPath);
@@ -73,8 +76,8 @@ async function applyMigration() {
       // Dividir el SQL en statements individuales por -- comentarios
       const statements = sql
         .split(/-- [^\n]*\n/)
-        .map(s => s.trim())
-        .filter(s => s.length > 0 && !s.startsWith('--'));
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0 && !s.startsWith('--'));
 
       console.log(`📊 Ejecutando ${statements.length} statements...`);
 

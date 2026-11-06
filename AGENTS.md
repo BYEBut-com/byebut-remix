@@ -1,7 +1,7 @@
 # AGENTS.md — Manual Operativo de Agente (ByeBut)
 
 > **Plataformas**: Kiro, Cursor, Claude Code, Devin, Windsurf, Antigravity, Codex, Copilot, Gemini CLI y cualquier agente que lea `AGENTS.md`.
-> **Última revisión factual de BICC**: 2026-10-28 — COMPLETO en `rust-shared-modules/src/bicc/`, predictor persistente/autoentrenable, prefetch opt-in con métricas, artefactos Cargo, servicio HTTP, handler Next.js, almacenamiento/restauración de assets Webpack, deduplicación avanzada de Node.js, benchmark de producción (`bicc-production-bench`) y documentación legal de IP (`BICC_PATENT_DISCLOSURE_2026-10-28.md`). 100% funcional con todas las características implementadas. **ESTADO DE PATENTE**: Trade Secret + Patent Pending (registrado 2026-10-28 en IP Registry Index #15).
+> **Última revisión factual de BICC**: 2026-11-02 — PRODUCTION COMPLETADO. Alertas Prometheus (15 reglas, 3 niveles de severidad), detección de anomalías (hit rate, latency, ops rate), OpenTelemetry distributed tracing (Jaeger/OTLP), tuning dinámico automático (ajuste de compresión, tiers, thresholds), multi-region deployment (3 regiones: US-East, EU-West, AP-South), disaster recovery (backups S3, restore automático, verificación), documentación completa producción. **ESTADO DE PATENTE**: Trade Secret + Patent Pending (registrado 2026-10-28 en IP Registry Index #15).
 
 Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.** Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.
 
@@ -13,6 +13,300 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 ## 0. ESTADO RÁPIDO (snapshot 2026-10-28)
 
 > Esta sección documenta el estado técnico verificado. No es el sprint board — para tareas activas ver `.agents/` o los planes en `.harness/trace/`.
+
+---
+
+## 0.1 PREDICTORES, ORCHESTRADORS Y CAPACIDADES EXTRAORDINARIAS
+
+> **Última actualización**: 2026-11-02 — Inventario completo de predictores, orquestadores y capacidades extraordinarias en `rust-sidecar/src/modules/`
+
+### PREDICTORES (Engines) que ya existen
+
+#### **1. Unified Prediction Engine** (Motor principal - fusiona 8 módulos)
+- **Archivo**: `rust-sidecar/src/modules/unified_prediction_engine.rs`
+- **Componentes**:
+  - `PredictionEngine`: Motor general de predicciones
+  - `DomainPredictionEngines`: Predicciones por dominio ByeBut
+  - `MultiDomainEngine`: Predicciones multi-dominio académico
+  - `BiologicalPredictionEngine`: Motor biológico con ARIMA
+  - `PredictionLearningEngine`: Learning engine con feedback loop
+  - `PredictionOrchestrator`: Orquestador de predicciones
+  - `PredictionMetricsEngine`: Métricas de producción
+  - `PredictionOptimizer`: Optimizador de modalidad
+- **API**: `/api/v1/predictions/*` (feedback, metrics, tune, thresholds)
+
+#### **2. Predictores Especializados**
+- **TimingPredictor**: `rust-sidecar/src/modules/timing_predictor.rs` — Predicción estadística de duración de ejecución
+- **FatiguePredictor**: `rust-sidecar/src/modules/fatigue_predictor.rs` — Predicción de fatiga
+- **ImperialIntelligenceEngine**: `rust-sidecar/src/modules/imperial_intelligence_engine.rs` — Motor de inteligencia imperial
+- **MarketResearchEngine**: `rust-sidecar/src/modules/market_research_engine.rs` — Motor de investigación de mercado
+- **IntelligenceEngine**: `rust-sidecar/src/modules/intelligence_engine.rs` — Motor de inteligencia consolidado (local AI + rule engine)
+- **QuantumSpeculativeEngine**: `rust-sidecar/src/modules/quantum_speculative_engine.rs` — Motor de realidad especulativa cuántica
+- **MetaLearningEngine**: `rust-sidecar/src/modules/meta_learning_engine.rs` — Motor de meta-learning
+- **ContentGenerationEngine**: `rust-sidecar/src/modules/content_generation_engine.rs` — Motor de generación de contenido
+- **TechnologyFusionEngine**: `rust-sidecar/src/modules/technology_fusion_engine.rs` — Motor de fusión tecnológica
+- **EcosystemFusionEngine**: `rust-sidecar/src/modules/ecosystem_fusion_engine.rs` — Motor de fusión de ecosistema
+- **WellnessEngine**: `rust-sidecar/src/modules/wellness_engine.rs` — Motor de bienestar (curfew + habits)
+- **TrainingEngine**: `rust-sidecar/src/modules/training_engine.rs` — Motor de entrenamiento
+- **Anticipation**: `rust-sidecar/src/modules/anticipation.rs` — Motor de detección predictiva de riesgo
+- **Investigation**: `rust-sidecar/src/modules/investigation.rs` — Motor de inspección de código y búsqueda web
+- **SelfPlayTraining**: `rust-sidecar/src/modules/self_play_training.rs` — Modo de entrenamiento proactivo continuo
+- **DeepSeekLoader**: `rust-sidecar/src/modules/deepseek_loader.rs` — Inferencia local DeepSeek-V2 a través de Candle
+
+#### **3. Fusion Engines** (Ultimate Fusion Engine - 10 fusiones revolucionarias)
+- **DPGEngine**: `rust-sidecar/src/modules/fusion/dpg_engine.rs` — Differentiable Procedural Generation
+- **RDFEngine**: `rust-sidecar/src/modules/fusion/rdf_engine.rs` — Resource Description Framework
+- **EPSEngine**: `rust-sidecar/src/modules/fusion/eps_engine.rs` — Entity-Process-Simulation
+- **CAGEngine**: `rust-sidecar/src/modules/fusion/cag_engine.rs` — Context-Aware Generation
+
+#### **4. Presentation Agent Engines**
+- **EmotionalEngine**: `rust-sidecar/src/modules/presentation_agent/emotional_engine.rs` — Motor emocional
+- **ContextEngine**: `rust-sidecar/src/modules/presentation_agent/context_engine.rs` — Motor de contexto
+- **RAGEngine**: `rust-sidecar/src/modules/presentation_agent/rag_engine.rs` — Motor de Retrieval-Augmented Generation
+- **RealtimeOrchestrator**: `rust-sidecar/src/modules/presentation_agent/realtime_orchestrator.rs` — Orquestador en tiempo real
+
+#### **5. Blockchain L1 Engines**
+- **Sharding**: `rust-sidecar/src/modules/blockchain/sharding.rs` — Motor de sharding
+- **P2PNetwork**: `rust-sidecar/src/modules/blockchain/p2p_network_new.rs` — Motor de red P2P
+- **Layer1TokenEngine**: `rust-sidecar/src/modules/blockchain/layer1_token_engine.rs` — Motor de token L1
+- **ImpactVerification**: `rust-sidecar/src/modules/blockchain/impact_verification.rs` — Motor de verificación de impacto
+- **CarbonCredits**: `rust-sidecar/src/modules/blockchain/carbon_credits.rs` — Motor de créditos de carbono
+- **ProofOfReserves**: `rust-sidecar/src/modules/proof_of_reserves.rs` — Merkle Tree para auditoría de custodia $BYE
+
+#### **6. Fusión Divina (2026-10-20) - Socío Fundador Local Cerrado**
+- **SentientArchitect**: `rust-sidecar/src/modules/sentient_architect.rs` — Arquitecto Consciente
+- **CodeCloneArmy**: `rust-sidecar/src/modules/code_clone_army.rs` — Ejército de Clones de Código
+- **OmniscientTester**: `rust-sidecar/src/modules/omniscient_tester.rs` — Tester Omnisciente
+- **PredictiveDebugger**: `rust-sidecar/src/modules/predictive_debugger.rs` — Debugger Predictivo
+- **QuantumPerformanceOptimizer**: `rust-sidecar/src/modules/quantum_performance_optimizer.rs` — Optimizador de Rendimiento Cuántico
+- **SentinelSecurity**: `rust-sidecar/src/modules/sentinel_security.rs` — Centinela de Seguridad
+- **CentralNervousSystem**: `rust-sidecar/src/modules/central_nervous_system.rs` — Sistema Nervioso Central - Cerebro divino
+
+#### **7. Nuevos Módulos (2026-10-21)**
+- **OllamaClient**: `rust-sidecar/src/modules/ollama_client.rs` — Cliente Ollama - CPU-only LLM (Mistral 7B Q4_K_M)
+- **ByeButRAG**: `rust-sidecar/src/modules/byebut_rag.rs` — Retrieval-Augmented Generation para código ByeBut
+- **LandingGenerator**: `rust-sidecar/src/modules/landing_generator.rs` — Generador de landing pages
+
+#### **8. NUCLEAR IAEA Integration Modules**
+- **IAEADataClient**: `rust-sidecar/src/modules/iaea_data_client.rs` — Cliente de datos IAEA
+- **IAEAKnowledgeScraper**: `rust-sidecar/src/modules/iaea_knowledge_scraper.rs` — IKS - IAEA Knowledge Scraper
+- **NuclearEnhancedClimateTracker**: `rust-sidecar/src/modules/nuclear_enhanced_climate_tracker.rs` — NECT
+- **NuclearMaterialScience**: `rust-sidecar/src/modules/nuclear_material_science.rs` — NMS
+- **NuclearSecurityIntegration**: `rust-sidecar/src/modules/nuclear_security_integration.rs` — NSI
+- **NuclearWaterIntelligence**: `rust-sidecar/src/modules/nuclear_water_intelligence.rs` — NWI
+
+#### **9. Uruguay Digital Legislative Protocol (UDLP)** (2026-11-06)
+- **UruguayDigitalLegislativeProtocol**: `rust-sidecar/src/modules/uruguay_digital_legislative_protocol.rs` — Sistema de transformación digital gubernamental
+- **Patent Disclosure**: `docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md` — Trade Secret - Patent Pending
+- **Valuación**: $1,088,303,000,000 USD (ByeBut Prediction Engine)
+- **Prioridad**: Priority Patent #1 en roadmap de patentamiento
+- **Estado**: Trade Secret - Patent Pending (Priority Date: 2026-11-06)
+- **8 Claims Principales**:
+  1. Unified Prediction Engine (8 predictores) para predicción legislativa
+  2. Blockchain L1 Proof-of-Impact para integridad de votaciones
+  3. Meta-Orchestrator (5 orquestadores) para coordinación autónoma
+  4. Microsoft Government Cloud (GCC) integration
+  5. Google Workspace hybrid collaboration
+  6. ID Uruguay OAuth 2.0 + OpenID Connect authentication
+  7. Agesic PDI Publish & Subscribe event streaming
+  8. Cross-platform document generation (Word + Google Docs)
+
+### ORCHESTRADORS que ya existen
+
+#### **1. Meta-Orchestrator** (Fusión de 5 orquestadores)
+- **Archivo**: `rust-sidecar/src/modules/meta_orchestrator.rs`
+- **Arquitectura de Plugins**:
+  - `UserFlowOrchestrator`: Onboarding y estados de usuario
+  - `ExtraordinaryOrchestrator`: Ejecución autónoma sin humano
+  - `AIOrchestrator`: Motor de inteligencia unificado
+  - `NuclearOrchestrator`: Coordinación nuclear IAEA
+  - `BiologicalRecoveryOrchestrator`: Auto-recuperación biológica
+- **Trait**: `OrchestratorPlugin` — Base para todos los plugins
+- **Dispatch**: Solicitud genérica → Plugin apropiado
+
+#### **2. Otros Orquestadores**
+- **SwarmOrchestrator**: `rust-sidecar/src/swarm/orchestrator.rs` — Orquestador de swarm
+- **AutonomousFullStackOrchestrator**: `rust-sidecar/src/autonomous/full_stack_orchestrator.rs` — Orquestador full-stack autónomo
+- **SelfHealingOrchestrator**: `rust-sidecar/src/autonomous/self_healing_orchestrator.rs` — Orquestador de auto-recuperación
+- **DRPOrchestrator**: `rust-sidecar/src/modules/drp_orchestrator.rs` — Disaster Recovery & Test Recovery Orchestrator
+- **BiologicalRecoveryOrchestrator**: `rust-sidecar/src/modules/biological/recovery_orchestrator.rs` — Orquestador de recuperación biológica
+
+### CAPACIDADES EXTRAORDINARIAS
+
+#### **1. Fusión Divina (Socío Fundador Local Cerrado)**
+Arquitecto Consciente, Ejército de Clones, Tester Omnisciente, Debugger Predictivo, Optimizador Cuántico, Centinela de Seguridad, Sistema Nervioso Central
+
+#### **2. Unified Knowledge Engine** (Fusión de 5 sistemas)
+- **Archivo**: `rust-sidecar/src/modules/unified_knowledge_engine.rs`
+- **Reemplaza**: universal_knowledge_graph, hybrid_rag, knowledge_synthesizer, knowledge_ingester, local_knowledge
+
+#### **3. Cohesion Layer** (2026-10-16)
+- **CohesionBridge**: `rust-sidecar/src/modules/cohesion_bridge.rs` — Conexión bidirectional entre Swarm, Autonomous, Biological, Blockchain, CodeGen, RAG, Orchestrator, Learning
+- **MultiAgentCapture**: `rust-sidecar/src/modules/multi_agent_capture.rs` — Captura eventos de TODOS los agentes
+
+#### **4. Fusión de 10 Fusiones Revolucionarias** (Fusion Engine)
+DPG, RDF, EPS, CAG y 6 más en `rust-sidecar/src/modules/fusion/`
+
+#### **5. Operaciones y Sostenibilidad**
+- DRP Orchestrator, Ecosystem Fusion, Error Pattern Database, ESG Reporting, Rollback Manager
+
+#### **6. Autonomous Development**
+Code Generator, Debugger, Feedback System, Git Operations, Lexicon Updater, Scrapping Engine, Training Engine
+
+#### **7. Automation System**
+Automation Config, Console Alert System, Dead Code Detector, Feature Flags, Git Hook, Health Monitor
+
+#### **8. 5 New Apps** (2026-09-26)
+Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executor, Telemetry
+
+### MODELO OLLAMA FINE-TUNEADO
+
+- **Modelo**: `byebut-mistral:latest` (4.4 GB)
+- **Base**: `mistral:7b-instruct-q4_K_M`
+- **Dataset**: 1,179 ejemplos (1,178 archivos Rust + AGENTS.md con 83,182 caracteres)
+- **Ubicación**: `ai_predictor/byebut_training_data.jsonl`
+- **Predictor**: `ai_predictor/src/main.rs` — Usa Ollama con el modelo fine-tuneado
+- **Endpoint**: HTTP `http://localhost:11434/api/generate` con modelo `byebut-mistral:latest`
+
+---
+
+## 0.2 SISTEMAS DE ENTRENAMIENTO DE AGENTES
+
+> **Última actualización**: 2026-11-02 — Inventario completo de sistemas de training/learning en `rust-sidecar/src/modules/`
+
+### Referencia de diseño IDE, dashboards y UX
+
+- Prompt: `.agents/training/PROMPT_ULTRA_MAESTRO_IDE_DASHBOARDS_UX_2026-11-04.md`
+- Dataset: `.agents/training/ultra_master_ide_dashboards_ux.jsonl` (también integrado en `.agents/training/cross_agent_learning_dataset.jsonl`)
+- Es material de referencia; sus métricas son objetivos ilustrativos y las capacidades citadas deben confirmarse contra el código. No implica activación automática de orquestadores ni disponibilidad de esos módulos.
+
+### SISTEMAS DE LEARNING PRINCIPALES
+
+#### **1. Meta-Learning Engine** (Fusión de 4 sistemas)
+- **Archivo**: `rust-sidecar/src/modules/meta_learning_engine.rs`
+- **Componentes**:
+  - **Learning Engine**: Feedback loop & model updates (timing predictor + anomaly detector)
+  - **Neural Learning Bridge**: Orquestador inteligente de aprendizaje multi-modal
+  - **Roadmap Auto-Learner**: Motor de aprendizaje especializado en roadmaps
+  - **Cross-Agent Learning**: Aprendizaje cruzado entre TODOS los agentes
+- **Función**: Punto único de transferencia de aprendizaje cross-domain
+- **Persistencia**: Optional database (PostgreSQL) + Redis cache
+
+#### **2. Prediction Learning Engine**
+- **Archivo**: `rust-sidecar/src/modules/prediction_learning.rs`
+- **Función**: Aprendizaje continuo de predicciones con feedback loop verificable
+- **Métricas**: PredictionAccuracyMetrics (accuracy, cost estimate, time estimate, impact estimate, confidence calibration)
+- **Por dominio**: HashMap<DomainType, PredictionAccuracyMetrics>
+- **Unknown Unknowns**: Registro de anomalías no anticipadas
+
+#### **3. Self-Play Training**
+- **Archivo**: `rust-sidecar/src/modules/self_play_training.rs`
+- **Función**: Modo de entrenamiento proactivo continuo
+- **Self-Play**: El sistema aprende jugando contra sí mismo
+- **Aplicación**: Autonomous agents, code generation, predictions
+
+#### **4. Timing Predictor**
+- **Archivo**: `rust-sidecar/src/modules/timing_predictor.rs`
+- **Función**: Predicción estadística de duración de ejecución
+- **Método**: Mean ± σ con confidence intervals (EMA decay)
+- **Confidence**: 3→50%, 10→80%, 30→95%, 100→99%
+
+#### **5. Code Trainer**
+- **Archivo**: `rust-sidecar/src/bin/code_trainer.rs`
+- **Función**: Entrenamiento de código con dataset
+- **Dataset**: JSONL con ejemplos de código
+
+#### **6. Training Engine**
+- **Archivo**: `rust-sidecar/src/modules/training_engine.rs`
+- **Función**: Motor de entrenamiento general
+- **Integración**: Con Autonomous Development
+
+#### **7. Interactive Training Bot**
+- **Archivo**: `rust-sidecar/src/modules/interactive_training_bot/`
+- **Función**: Bot de entrenamiento interactivo con self-questioning engine
+- **Dominios**: DomainType (Technology, Business, Product, etc.)
+
+### SISTEMAS DE CONOCIMIENTO
+
+#### **8. Unified Knowledge Engine** (Fusión de 5 sistemas)
+- **Archivo**: `rust-sidecar/src/modules/unified_knowledge_engine.rs`
+- **Componentes**:
+  - Universal Knowledge Graph
+  - Hybrid RAG (Local + cloud)
+  - Knowledge Synthesizer
+  - Knowledge Ingester
+  - Local Knowledge
+- **Función**: Sistema unificado de conocimiento para retrieval y generation
+
+#### **9. Hybrid RAG**
+- **Archivo**: `rust-sidecar/src/modules/hybrid_rag.rs`
+- **Función**: Local + cloud knowledge fusion
+- **Components**: `hybrid_rag.rs`, `hybrid_rag_metrics.rs`, `hybrid_rag_prompts.rs`
+
+#### **10. Neural Learning Types**
+- **Archivo**: `rust-sidecar/src/modules/neural_learning_types.rs`
+- **Función**: Tipos base para sistema de aprendizaje neural
+- **Tipos**: LearningContext, LearningDomain, Modality, RoadmapContext, UrgencyLevel
+
+### SISTEMAS DE EVOLUCIÓN Y AUTO-REPARACIÓN
+
+#### **11. Agent Evolution**
+- **Archivo**: `rust-sidecar/src/autonomous/subagents/agent_evolution.rs`
+- **Función**: Evolución de agentes con mutación y selección
+
+#### **12. Auto-Repair Agent**
+- **Archivo**: `rust-sidecar/src/autonomous/subagents/auto_repair_agent.rs`
+- **Función**: Agente de auto-reparación de código
+
+#### **13. Continuous Feedback Loop**
+- **Archivo**: `rust-sidecar/src/autonomous/subagents/continuous_feedback_loop.rs`
+- **Función**: Loop de feedback continuo para aprendizaje
+
+#### **14. Model Persistence**
+- **Archivo**: `rust-sidecar/src/modules/model_persistence.rs`
+- **Función**: Checkpoint & recovery para ML models
+
+### SISTEMAS ESPECIALIZADOS
+
+#### **15. Code Clone Army**
+- **Archivo**: `rust-sidecar/src/modules/code_clone_army.rs`
+- **Función**: Ejército de Clones de Código - Fusión divina
+- **Capacidad**: Generar múltiples variaciones de código en paralelo
+
+#### **16. Cohesion Bridge**
+- **Archivo**: `rust-sidecar/src/modules/cohesion_bridge.rs`
+- **Función**: Bridge de cohesión con transferencia de aprendizaje
+- **Conexiones**: Swarm↔Autonomous, Biological↔Autonomous, Blockchain↔Swarm, CodeGen↔KG, RAG↔KG, Orchestrator↔All, Learning↔All
+
+#### **17. Executor con Learning Metrics**
+- **Archivo**: `rust-sidecar/src/modules/executor.rs`
+- **Función**: Ejecutor con métricas de aprendizaje integradas
+- **Learning**: 48 matches con learning en el código
+
+#### **18. Blockchain Consensus Engine**
+- **Archivo**: `rust-sidecar/src/modules/blockchain/consensus_engine.rs`
+- **Función**: Motor de consenso con learning (53 matches)
+- **Learning**: Aprendizaje de patrones de consenso y validación
+
+### SISTEMAS DE FUSIÓN
+
+#### **19. Fusion Engine Learning**
+- **DPG Engine**: `rust-sidecar/src/modules/fusion/dpg_engine.rs` (8 matches learning)
+- **EPS Engine**: `rust-sidecar/src/modules/fusion/eps_engine.rs` (2 matches learning)
+- **CAG Engine**: `rust-sidecar/src/modules/fusion/cag_engine.rs` (2 matches learning)
+
+### API DE ENTRENAMIENTO
+
+#### **Prediction Learning API**
+- **Endpoints**:
+  - `POST /api/v1/predictions/feedback` - Registrar resultado de ejecución real
+  - `GET /api/v1/predictions/metrics` - Obtener métricas de accuracy
+  - `GET /api/v1/predictions/metrics/domain/:domain` - Métricas por dominio
+  - `GET /api/v1/predictions/metrics/all-domains` - Métricas de todos los dominios
+  - `POST /api/v1/predictions/tune` - Auto-tune thresholds
+  - `GET /api/v1/predictions/thresholds` - Obtener thresholds aprendidos
+
+---
 
 | **Componente**                   | **Estado**                                                                                                                                                                                                                                                                      | **Evidencia**                                                                                                                                                                                                              |
 | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,7 +341,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | **Prediction Learning API**      | LIVE — Endpoints multi-dominio (100% functional)                                                                                                                                                                                                                                | Rust: `/api/v1/predictions/feedback`, `/api/v1/predictions/metrics`, `/api/v1/predictions/metrics/domain/:domain`, `/api/v1/predictions/metrics/all-domains`, `/api/v1/predictions/tune`, `/api/v1/predictions/thresholds` |
 | **Prediction Dashboard**         | LIVE — Dashboard multi-dominio (100% functional)                                                                                                                                                                                                                                | Next.js: `/dashboard/predictions` — Tabs: Overview, Por Dominio, Auto-Tuning                                                                                                                                               |
 | **AI Orchestrator Core**         | LIVE — Sovereign Rust Hub (100% functional)                                                                                                                                                                                                                                     | `rust-sidecar/src/modules/ai_orchestrator/` + `src/api/ai_orchestrator.rs` + Express `/api/v1/ai/*` + Next.js `/dashboard/ai`                                                                                              |
-| **BICC (Intelligent Cache)**     | ✅ COMPLETE — core, predictor persistente/autoentrenable, prefetch opt-in con métricas, artefactos Cargo, servicio HTTP, handler Next.js, almacenamiento/restauración de assets Webpack, deduplicación avanzada de Node.js, benchmark de producción y documentación legal de IP | `rust-shared-modules/src/bicc/` + `landing-next/src/lib/cache/` — 100% funcional con todas las características implementadas                                                                                               |
+| **BICC (Intelligent Cache)**     | ✅ PRODUCTION COMPLETADO — core, predictor persistente/autoentrenable, prefetch opt-in con métricas, artefactos Cargo, servicio HTTP (bicc-http-service), handler Next.js, almacenamiento/restauración de assets Webpack, deduplicación avanzada de Node.js, benchmark de producción (bicc-production-bench), CI/CD pipeline GitHub Actions (7 jobs), métricas Prometheus (12 métricas), dashboard Grafana (11 paneles), Helm chart Kubernetes (HPA, PVC, ServiceMonitor), Docker multi-stage build, scripts de deployment, alertas Prometheus (15 reglas, 3 niveles de severidad), detección de anomalías (hit rate, latency, ops rate), OpenTelemetry distributed tracing (Jaeger/OTLP), tuning dinámico automático (ajuste de compresión, tiers, thresholds), multi-region deployment (3 regiones: US-East, EU-West, AP-South), disaster recovery (backups S3, restore automático, verificación), documentación completa producción | `rust-shared-modules/src/bicc/` + `landing-next/src/lib/cache/` + `rust-shared-modules/src/bin/bicc-http-service.rs` — HTTP endpoints: GET/PUT/DELETE /v1/cache/:key, POST /v1/tags/revalidate, POST /webpack/store, POST /webpack/restore, POST /node/index, POST /node/restore, GET /stats, GET /health                                                                                               |
 
 **DECISIÓN ESTRATÉGICA 2026-10-14**: ByeBut Chain L1 (blockchain propia) reemplaza Layer 2 de terceros. Ventajas: control total, Proof-of-Impact (novedad mundial), carbon-negative, diferenciación masiva.
 

@@ -43,12 +43,12 @@ curl http://localhost:8084/carbon
 
 ### Métricas de Carbon
 
-| Agente | Ejecuciones | Energía (J) | CO2 (g) | Offset (kg) |
-|--------|-------------|-------------|---------|-------------|
-| InsightsAgent | 1000 | 10,000 | 1.17 | 0.001 |
-| TechnologyAgent | 800 | 8,000 | 0.94 | 0.001 |
-| NexusAgent | 600 | 6,000 | 0.70 | 0.001 |
-| Total | 2400 | 24,000 | 2.81 | 0.003 |
+| Agente          | Ejecuciones | Energía (J) | CO2 (g) | Offset (kg) |
+| --------------- | ----------- | ----------- | ------- | ----------- |
+| InsightsAgent   | 1000        | 10,000      | 1.17    | 0.001       |
+| TechnologyAgent | 800         | 8,000       | 0.94    | 0.001       |
+| NexusAgent      | 600         | 6,000       | 0.70    | 0.001       |
+| Total           | 2400        | 24,000      | 2.81    | 0.003       |
 
 ### Estrategia Carbon-Negative
 

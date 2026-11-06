@@ -242,7 +242,9 @@ class LocalDatabase {
   /**
    * Obtiene un snapshot de estado CRDT almacenado en IndexedDB
    */
-  async getCRDTSnapshot<T = Record<string, unknown>>(key: string): Promise<{ key: string; state: T; savedAt: string } | null> {
+  async getCRDTSnapshot<T = Record<string, unknown>>(
+    key: string
+  ): Promise<{ key: string; state: T; savedAt: string } | null> {
     return this.get('crdtSnapshots', key);
   }
 
@@ -261,7 +263,10 @@ class LocalDatabase {
    * Recupera métricas cacheadas en caso de pérdida de conexión
    */
   async getCachedMetrics<T = Record<string, unknown>>(verticalKey: string): Promise<T | null> {
-    const res = await this.get<{ key: string; metrics: T; cachedAt: string }>('telemetryCache', verticalKey);
+    const res = await this.get<{ key: string; metrics: T; cachedAt: string }>(
+      'telemetryCache',
+      verticalKey
+    );
     return res ? res.metrics : null;
   }
 }

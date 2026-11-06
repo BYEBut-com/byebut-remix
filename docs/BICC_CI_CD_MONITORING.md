@@ -185,7 +185,7 @@ Persistent storage is configured for the cache:
 persistence:
   enabled: true
   size: 100Gi
-  storageClass: "fast-ssd"
+  storageClass: 'fast-ssd'
 ```
 
 ## Troubleshooting
@@ -280,16 +280,16 @@ spec:
     matchLabels:
       app: bicc-http-service
   policyTypes:
-  - Ingress
-  - Egress
+    - Ingress
+    - Egress
   ingress:
-  - from:
-    - namespaceSelector:
-        matchLabels:
-          name: <allowed-namespace>
-    ports:
-    - protocol: TCP
-      port: 8080
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: <allowed-namespace>
+      ports:
+        - protocol: TCP
+          port: 8080
 ```
 
 ### Secrets
@@ -305,6 +305,7 @@ kubectl create secret generic bicc-secrets \
 ## Support
 
 For issues or questions:
+
 - Check [AGENTS.md](../AGENTS.md) for project status
 - Review GitHub issues
 - Contact the ByeBut team

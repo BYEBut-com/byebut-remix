@@ -7,17 +7,20 @@ This document describes the architecture of ecosystem_fusion_engine.
 ## System Components
 
 ### Frontend
+
 - Framework: rust
 - State Management: Local state + Context API
 - UI Components: Custom components
 
 ### Backend
+
 - Runtime: Node.js
 - Framework: Express
 - Database: PostgreSQL (optional)
 - Cache: Redis (optional)
 
 ### API Layer
+
 - RESTful API design
 - JSON request/response format
 - JWT authentication

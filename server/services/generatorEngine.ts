@@ -2659,10 +2659,7 @@ function generateBackendIndex(bp: AppBlueprint): string {
   ];
   const uniqueRoutes = [...new Map(routeSpecs.map((route) => [route.file, route])).values()];
   const routeImports = uniqueRoutes
-    .map(
-      ({ file }, index) =>
-        `import route${index}Router from './routes/${file}.js';`
-    )
+    .map(({ file }, index) => `import route${index}Router from './routes/${file}.js';`)
     .join('\n');
   const routeMounts = uniqueRoutes
     .map(({ path }, index) => `app.use('${path}', route${index}Router);`)
@@ -2760,8 +2757,8 @@ function generatePostgresMigration(blueprint: AppBlueprint): string {
       ...entity.fields
         .filter((field) => !['id', 'owner_id', 'created_at', 'updated_at'].includes(field.name))
         .map(
-        (field) =>
-          `  ${quoteSqlIdentifier(field.name)} ${postgresType(field)}${field.optional ? '' : ' NOT NULL'}`
+          (field) =>
+            `  ${quoteSqlIdentifier(field.name)} ${postgresType(field)}${field.optional ? '' : ' NOT NULL'}`
         ),
       `  ${quoteSqlIdentifier('created_at')} TIMESTAMPTZ NOT NULL DEFAULT NOW()`,
       `  ${quoteSqlIdentifier('updated_at')} TIMESTAMPTZ NOT NULL DEFAULT NOW()`,
@@ -2885,7 +2882,11 @@ function generateEntityCrudRoute(entity: EntitySpec): string {
     .map((field, index) => `${quoteSqlIdentifier(field.name)} = $${index + 1}`)
     .concat(`${quoteSqlIdentifier('updated_at')} = NOW()`)
     .join(', ');
-  const updateValues = [...fields.map((field) => `body.${field.name}`), 'req.params.id', 'ownerId'].join(', ');
+  const updateValues = [
+    ...fields.map((field) => `body.${field.name}`),
+    'req.params.id',
+    'ownerId',
+  ].join(', ');
 
   return `import express from 'express';
 import type { Request, Response, NextFunction } from 'express';

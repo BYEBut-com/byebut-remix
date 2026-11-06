@@ -26,6 +26,7 @@ Se ha creado exitosamente el **PredictionValidationAgent** en el autonomous side
 **Archivo**: `rust-autonomous-sidecar/src/subagents/prediction_validation_agent.rs`
 
 **Funcionalidades**:
+
 - `validate_predictors`: Ejecuta validación completa de predictores
 - `integrate_validation_layer`: Analiza un predictor específico y determina cambios necesarios
 - `compile_rust_sidecar`: Verifica que la integración compile correctamente
@@ -33,6 +34,7 @@ Se ha creado exitosamente el **PredictionValidationAgent** en el autonomous side
 - `write_file`: Escribe archivos (para futuras modificaciones automáticas)
 
 **Estructuras de Datos**:
+
 ```rust
 pub struct ValidationResult {
     pub predictor_name: String,
@@ -53,6 +55,7 @@ pub struct PredictionValidationTask {
 ### 2. Integración en el Orchestrator
 
 **Cambios en `rust-autonomous-sidecar/src/subagents/mod.rs`**:
+
 - Agregado `pub mod prediction_validation_agent;`
 - Registrado en `AgentRegistry` con capabilities:
   - `validate_predictors`
@@ -64,18 +67,21 @@ pub struct PredictionValidationTask {
 ### 3. Scripts de Ejecución
 
 **Bash Script**: `run_prediction_validation.sh`
+
 - Inicia autonomous sidecar en background
 - Espera 10 segundos para que el servicio inicie
 - Invoca al PredictionValidationAgent via HTTP API
 - Matar el sidecar al finalizar
 
 **PowerShell Script**: `run_prediction_validation.ps1`
+
 - Equivalente en PowerShell para Windows
 - Misma funcionalidad que el script Bash
 
 ### 4. Tests Unitarios
 
 **Tests agregados en `prediction_validation_agent.rs`**:
+
 - `test_agent_name`: Verifica nombre del agente
 - `test_agent_capabilities`: Verifica capabilities
 - `test_agent_priority`: Verifica prioridad (90)
@@ -90,6 +96,7 @@ pub struct PredictionValidationTask {
 ### Autonomous Sidecar
 
 ✅ **Compilación exitosa**
+
 - `cargo check` pasó sin errores
 - Solo warnings de dead code (método `write_file` no usado aún)
 - Agente integrado correctamente en el orchestrator
@@ -97,6 +104,7 @@ pub struct PredictionValidationTask {
 ### Compilación de Rust-Sidecar
 
 ⏳ **Pendiente** (delegado al agente)
+
 - El agente tiene método `compile_rust_sidecar()` para verificar
 - Se espera que falle debido al workspace issue conocido
 - Documentado en el plan de implementación
@@ -132,31 +140,37 @@ El agente `integrate_validation_layer()` verifica los siguientes cambios:
 ### Para cada predictor, debe agregar:
 
 1. **Importación de validation layer**
+
    ```rust
    use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin};
    ```
 
 2. **Campo `validation_result`**
+
    ```rust
    pub validation_result: Option<ValidationResult>,
    ```
 
 3. **Campo `data_sources`**
+
    ```rust
    pub data_sources: Vec<DataSource>,
    ```
 
 4. **Campo `methodology`**
+
    ```rust
    pub methodology: Option<Methodology>,
    ```
 
 5. **Campo `confidence_interval`**
+
    ```rust
    pub confidence_interval: Option<ConfidenceInterval>,
    ```
 
 6. **Campo `error_margin`**
+
    ```rust
    pub error_margin: Option<ErrorMargin>,
    ```
@@ -225,6 +239,7 @@ cargo test prediction_validation_agent
 El agente implementa los siguientes principios de la política:
 
 ### ✅ Permite
+
 - Datos de fuentes validadas (CODATA, NIST, arXiv, etc.)
 - Fórmulas matemáticas probadas con referencias
 - Intervalos de confianza calculados estadísticamente
@@ -232,6 +247,7 @@ El agente implementa los siguientes principios de la política:
 - Múltiples fuentes de datos cross-validadas
 
 ### ❌ Rechaza
+
 - Coeficientes arbitrarios sin justificación matemática
 - Valores de confianza hardcoded
 - Estimaciones sin fuentes de datos
@@ -288,6 +304,7 @@ El agente implementa los siguientes principios de la política:
 **Problema**: `rust-sidecar` cree que está en un workspace cuando no lo está
 
 **Mitigación**:
+
 - Documentado en plan de implementación
 - Workaround: usar `rust-prediction-sidecar` (que sí está en workspace)
 - Solución permanente: agregar `rust-sidecar` a `workspace.members` o `workspace.exclude`
@@ -297,6 +314,7 @@ El agente implementa los siguientes principios de la política:
 **Problema**: APIs externas pueden estar caídas
 
 **Mitigación**:
+
 - Múltiples fallback sources (mínimo 3)
 - Local cache para offline operation
 - Graceful degradation (return INSUFFICIENT_DATA)
@@ -306,6 +324,7 @@ El agente implementa los siguientes principios de la política:
 **Problema**: Ajuste excesivo a datos históricos
 
 **Mitigación**:
+
 - Minimum sample size (n > 100)
 - Learning rate lento (0.01)
 - Regularization (L2 penalty)
@@ -315,18 +334,21 @@ El agente implementa los siguientes principios de la política:
 ## Métricas de Éxito
 
 ### Validación Metrics
+
 - % de predicciones con fuentes validadas: Target 100%
 - % de predicciones con fórmulas probadas: Target 100%
 - % de predicciones con confianza calculada: Target 100%
 - % de predicciones con margen de error cuantificado: Target 100%
 
 ### Accuracy Metrics
+
 - Initial MAE: Baseline actual
 - Target MAE después de 6 meses: < 5% del valor predicho
 - Initial RMSE: Baseline actual
 - Target RMSE después de 6 meses: < 7% del valor predicho
 
 ### Data Freshness Metrics
+
 - % de fuentes < 6 meses: Target 95%
 - % de fuentes < 1 año: Target 100%
 
@@ -339,6 +361,7 @@ El agente implementa los siguientes principios de la política:
 ⏳ **Pendiente ejecución**: El agente debe ser invocado para analizar los predictores y reportar los cambios necesarios.
 
 📋 **Estado**:
+
 - Agente creado y compilado: ✅
 - Integrado en orchestrator: ✅
 - Tests unitarios agregados: ✅

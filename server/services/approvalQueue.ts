@@ -104,7 +104,7 @@ export class ApprovalQueue {
     const pending = this.pendingApprovals.get(approval_id);
     if (pending) return pending;
 
-    const history = this.history.find(a => a.approval_id === approval_id);
+    const history = this.history.find((a) => a.approval_id === approval_id);
     return history || null;
   }
 
@@ -144,9 +144,9 @@ export class ApprovalQueue {
   getStats() {
     return {
       pending: this.pendingApprovals.size,
-      approved: this.history.filter(a => a.status === 'approved').length,
-      rejected: this.history.filter(a => a.status === 'rejected').length,
-      expired: this.history.filter(a => a.status === 'expired').length,
+      approved: this.history.filter((a) => a.status === 'approved').length,
+      rejected: this.history.filter((a) => a.status === 'rejected').length,
+      expired: this.history.filter((a) => a.status === 'expired').length,
       total: this.history.length,
     };
   }

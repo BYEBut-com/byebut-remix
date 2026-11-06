@@ -40,10 +40,10 @@ export function AgentMeshVisualizer({ meshStatus, loading }: AgentMeshVisualizer
   }
 
   const healthyNodes = meshStatus.active_nodes.filter(
-    node => node.status === 'Healthy' || node.status === 'Busy'
+    (node) => node.status === 'Healthy' || node.status === 'Busy'
   );
-  const degradedNodes = meshStatus.active_nodes.filter(node => node.status === 'Degraded');
-  const offlineNodes = meshStatus.active_nodes.filter(node => node.status === 'Offline');
+  const degradedNodes = meshStatus.active_nodes.filter((node) => node.status === 'Degraded');
+  const offlineNodes = meshStatus.active_nodes.filter((node) => node.status === 'Offline');
 
   return (
     <div className="p-6 bg-white rounded-lg shadow">
@@ -66,7 +66,7 @@ export function AgentMeshVisualizer({ meshStatus, loading }: AgentMeshVisualizer
 
       <div className="space-y-2">
         <h4 className="text-sm font-medium text-gray-700">Active Nodes</h4>
-        {meshStatus.active_nodes.map(node => (
+        {meshStatus.active_nodes.map((node) => (
           <div
             key={node.agent_id}
             className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
@@ -77,8 +77,8 @@ export function AgentMeshVisualizer({ meshStatus, loading }: AgentMeshVisualizer
                   node.status === 'Healthy'
                     ? 'bg-green-500'
                     : node.status === 'Degraded'
-                    ? 'bg-yellow-500'
-                    : 'bg-red-500'
+                      ? 'bg-yellow-500'
+                      : 'bg-red-500'
                 }`}
               />
               <div>
@@ -107,9 +107,7 @@ export function AgentMeshVisualizer({ meshStatus, loading }: AgentMeshVisualizer
           <span className="text-gray-600">Rebalance Recommended:</span>
           <span
             className={`font-medium ${
-              meshStatus.load_summary.is_rebalance_recommended
-                ? 'text-red-600'
-                : 'text-green-600'
+              meshStatus.load_summary.is_rebalance_recommended ? 'text-red-600' : 'text-green-600'
             }`}
           >
             {meshStatus.load_summary.is_rebalance_recommended ? 'Yes' : 'No'}

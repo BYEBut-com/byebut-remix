@@ -3,7 +3,7 @@
 /**
  * HoverCardTilt - Cards que se inclinan hacia el pointer con efecto 3D
  * Basado en Purist Design Library - Card Tilt pattern
- * 
+ *
  * - Card se inclina hacia la posición del cursor
  * - Efecto glare suave
  * - Transición fluida
@@ -29,10 +29,10 @@ export function HoverCardTilt({ children, className = '' }: HoverCardTiltProps) 
     const rect = e.currentTarget.getBoundingClientRect();
     const width = rect.width;
     const height = rect.height;
-    
+
     const mouseX = e.clientX - rect.left - width / 2;
     const mouseY = e.clientY - rect.top - height / 2;
-    
+
     x.set(mouseX);
     y.set(mouseY);
   };

@@ -3,7 +3,7 @@
 /**
  * UnfoldingHeader - Header con menús desplegables al hover
  * Basado en patrones de Karl Koch (Unfurling Interfaces) y Pinky UI
- * 
+ *
  * - Menús se despliegan desde el trigger (no dropdowns tradicionales)
  * - Hover expand navigation con mega menus
  * - Header con gradiente oscuro (no blanco)

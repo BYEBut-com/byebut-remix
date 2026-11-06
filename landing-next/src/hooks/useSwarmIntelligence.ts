@@ -72,7 +72,7 @@ export function useSwarmIntelligence() {
     try {
       // For now, extract from mesh status
       if (meshStatus) {
-        const metrics = meshStatus.active_nodes.map(node => ({
+        const metrics = meshStatus.active_nodes.map((node) => ({
           agent_id: node.agent_id,
           total_tasks: 0,
           successful_tasks: 0,
@@ -123,24 +123,27 @@ export function useSwarmIntelligence() {
     return () => clearInterval(interval);
   }, [fetchAllData]);
 
-  const recordFeedback = useCallback(async (feedback: ExecutionFeedback) => {
-    try {
-      const response = await fetch('/api/v1/autorouter/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(feedback),
-      });
+  const recordFeedback = useCallback(
+    async (feedback: ExecutionFeedback) => {
+      try {
+        const response = await fetch('/api/v1/autorouter/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(feedback),
+        });
 
-      if (!response.ok) throw new Error('Failed to record feedback');
+        if (!response.ok) throw new Error('Failed to record feedback');
 
-      // Refresh data after recording feedback
-      await fetchAllData();
-      return true;
-    } catch (err) {
-      console.error('Error recording feedback:', err);
-      return false;
-    }
-  }, [fetchAllData]);
+        // Refresh data after recording feedback
+        await fetchAllData();
+        return true;
+      } catch (err) {
+        console.error('Error recording feedback:', err);
+        return false;
+      }
+    },
+    [fetchAllData]
+  );
 
   const applyLearning = useCallback(async () => {
     try {

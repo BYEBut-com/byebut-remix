@@ -1,4 +1,5 @@
 # Sovereign Media Generation - Rust Architecture
+
 **Fecha**: 2026-11-02
 **Repositorio**: rust-media-sidecar (puerto 8083)
 **Arquitectura**: Modular, plugin-based, multi-engine
@@ -1138,10 +1139,7 @@ const MEDIA_SIDECAR_URL = process.env.RUST_MEDIA_SIDECAR_URL || 'http://127.0.0.
 // Generate image
 router.post('/generate-image', async (req, res) => {
   try {
-    const response = await axios.post(
-      `${MEDIA_SIDECAR_URL}/api/v1/media/generate-image`,
-      req.body
-    );
+    const response = await axios.post(`${MEDIA_SIDECAR_URL}/api/v1/media/generate-image`, req.body);
     res.json(response.data);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -1151,10 +1149,7 @@ router.post('/generate-image', async (req, res) => {
 // Generate video
 router.post('/generate-video', async (req, res) => {
   try {
-    const response = await axios.post(
-      `${MEDIA_SIDECAR_URL}/api/v1/media/generate-video`,
-      req.body
-    );
+    const response = await axios.post(`${MEDIA_SIDECAR_URL}/api/v1/media/generate-video`, req.body);
     res.json(response.data);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -1164,9 +1159,7 @@ router.post('/generate-video', async (req, res) => {
 // Get job status
 router.get('/jobs/:id', async (req, res) => {
   try {
-    const response = await axios.get(
-      `${MEDIA_SIDECAR_URL}/api/v1/media/jobs/${req.params.id}`
-    );
+    const response = await axios.get(`${MEDIA_SIDECAR_URL}/api/v1/media/jobs/${req.params.id}`);
     res.json(response.data);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -1176,10 +1169,7 @@ router.get('/jobs/:id', async (req, res) => {
 // Render 3D
 router.post('/3dgs/render', async (req, res) => {
   try {
-    const response = await axios.post(
-      `${MEDIA_SIDECAR_URL}/api/v1/media/3dgs/render`,
-      req.body
-    );
+    const response = await axios.post(`${MEDIA_SIDECAR_URL}/api/v1/media/3dgs/render`, req.body);
     res.json(response.data);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -1189,9 +1179,7 @@ router.post('/3dgs/render', async (req, res) => {
 // Health check
 router.get('/health', async (req, res) => {
   try {
-    const response = await axios.get(
-      `${MEDIA_SIDECAR_URL}/api/v1/media/health`
-    );
+    const response = await axios.get(`${MEDIA_SIDECAR_URL}/api/v1/media/health`);
     res.json(response.data);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -1208,18 +1196,21 @@ export default router;
 ### 10.1 System Requirements
 
 **Minimum (BSRE only)**:
+
 - CPU: 4 cores
 - RAM: 8 GB
 - Storage: 20 GB
 - GPU: Not required
 
 **Recommended (Quartz SD1.5)**:
+
 - CPU: 8 cores
 - RAM: 16 GB
 - Storage: 50 GB
 - GPU: NVIDIA RTX 3060 (6 GB VRAM) or equivalent
 
 **High-End (Quartz SDXL + 3DGS)**:
+
 - CPU: 16 cores
 - RAM: 32 GB
 - Storage: 100 GB
@@ -1228,6 +1219,7 @@ export default router;
 ### 10.2 Model Storage
 
 Models should be stored in:
+
 - Local filesystem: `/models/` (fast access)
 - Supabase Storage: Backup and CDN distribution
 - Optional: Object storage (S3-compatible) for scaling
@@ -1235,6 +1227,7 @@ Models should be stored in:
 ### 10.3 GPU Backend Selection
 
 Priority order:
+
 1. **CUDA** (NVIDIA GPUs) - Best performance
 2. **Vulkan** (Cross-platform) - Good performance, broad support
 3. **Metal** (Apple Silicon) - Native macOS support
