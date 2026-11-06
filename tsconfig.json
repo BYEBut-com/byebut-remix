@@ -16,12 +16,6 @@
     "baseUrl": ".",
     "ignoreDeprecations": "5.0",
     "paths": {
-      "@/*": ["./landing-next/src/*"],
-      "@server/*": ["./server/*"],
-      "@sdk/*": ["./sdk/*"],
-      "@landing/*": ["./landing-next/*"],
-      "@device/*": ["./device-agent/*"],
-      "@rust/*": ["./rust-sidecar/*"],
       "@byebut/pricing": ["./packages/pricing/src/index.ts"]
     },
     "allowImportingTsExtensions": true,

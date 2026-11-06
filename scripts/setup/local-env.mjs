@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 
 function mercadoPagoMode(environment) {
   const mode = environment.BYEBUT_MERCADOPAGO_MODE || 'simulation';
@@ -100,8 +101,15 @@ export function prepareLocalEnvironment(environment = process.env) {
       'VERRA_API_KEY',
     ].map((name) => [name, ''])
   );
-  const localSupabaseUrl = 'http://127.0.0.1:54321';
-  const localSupabaseAnonKey = randomBytes(32).toString('hex');
+  // Supabase local (CLI) credentials. Random hex strings are NOT valid Supabase
+  // keys — GoTrue/PostgREST reject them. Read the real keys from
+  // `supabase status -o env`; fall back to the well-known local demo JWTs
+  // (deterministic for the default local JWT secret, safe for dev only).
+  const localSupabase = resolveLocalSupabaseCredentials(environment);
+  const localSupabaseUrl = localSupabase.apiUrl;
+  const localSupabaseAnonKey = localSupabase.anonKey;
+  const localSupabaseServiceKey = localSupabase.serviceRoleKey;
+  const localSupabaseDbUrl = localSupabase.dbUrl;
 
   return {
     ...prepared,
@@ -112,21 +120,23 @@ export function prepareLocalEnvironment(environment = process.env) {
     DEEPSEEK_LOCAL_ENABLED: 'false',
     DEEPSEEK_LOCAL_DOWNLOAD: 'false',
     JWT_SECRET: randomBytes(32).toString('base64url'),
-    DATABASE_URL: `postgresql://postgres:${databasePassword}@127.0.0.1:5432/byebut_staging`,
+    // Single data source: the Supabase local Postgres (:54322). The compose
+    // `db` service (:5433) is only for the containerized path, not host dev.
+    DATABASE_URL: localSupabaseDbUrl,
     DB_HOST: '127.0.0.1',
-    DB_PORT: '5432',
-    DB_NAME: 'byebut_staging',
+    DB_PORT: '54322',
+    DB_NAME: 'postgres',
     DB_USER: 'postgres',
-    DB_PASSWORD: databasePassword,
+    DB_PASSWORD: 'postgres',
     SUPABASE_URL: localSupabaseUrl,
     SUPABASE_ANON_KEY: localSupabaseAnonKey,
-    SUPABASE_SERVICE_ROLE_KEY: randomBytes(32).toString('hex'),
+    SUPABASE_SERVICE_ROLE_KEY: localSupabaseServiceKey,
     NEXT_PUBLIC_SUPABASE_URL: localSupabaseUrl,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: localSupabaseAnonKey,
-    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: localSupabaseAnonKey,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: localSupabase.publishableKey,
     VITE_SUPABASE_URL: localSupabaseUrl,
     VITE_SUPABASE_ANON_KEY: localSupabaseAnonKey,
-    VITE_SUPABASE_PUBLISHABLE_KEY: localSupabaseAnonKey,
+    VITE_SUPABASE_PUBLISHABLE_KEY: localSupabase.publishableKey,
     NEXT_PUBLIC_API_URL: 'http://127.0.0.1:3002',
     NEXT_PUBLIC_BACKEND_URL: 'http://127.0.0.1:3002',
     BACKEND_URL: 'http://127.0.0.1:3002',
@@ -169,4 +179,56 @@ export function prepareLocalEnvironment(environment = process.env) {
     SOLANA_RPC_URL: 'http://127.0.0.1:8899',
     SWARM_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
   };
+}
+
+// Well-known Supabase CLI local dev credentials (public demo values, only
+// valid against `supabase start` local stacks — never against hosted projects).
+const LOCAL_SUPABASE_FALLBACK = {
+  apiUrl: 'http://127.0.0.1:54321',
+  dbUrl: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
+  anonKey:
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0',
+  serviceRoleKey:
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU',
+  publishableKey: 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH',
+};
+
+/**
+ * Resolve real credentials of the running local Supabase CLI stack.
+ * Runs `npx supabase status -o env` (same output consumed by developers) and
+ * parses KEY="value" lines. Falls back to the standard local demo keys when
+ * the CLI is unavailable — those are deterministic per local install.
+ */
+let cachedLocalSupabase = null;
+
+function resolveLocalSupabaseCredentials() {
+  if (cachedLocalSupabase) return cachedLocalSupabase;
+  try {
+    const isWindows = process.platform === 'win32';
+    const result = spawnSync(isWindows ? 'npx.cmd' : 'npx', ['supabase', 'status', '-o', 'env'], {
+      encoding: 'utf8',
+      timeout: 30000,
+    });
+    if (result.status === 0 && result.stdout) {
+      const vars = {};
+      for (const line of result.stdout.split(/\r?\n/)) {
+        const match = line.match(/^([A-Z_]+)="?(.*?)"?\s*$/);
+        if (match) vars[match[1]] = match[2];
+      }
+      if (vars.API_URL && vars.ANON_KEY && vars.SERVICE_ROLE_KEY) {
+        cachedLocalSupabase = {
+          apiUrl: vars.API_URL,
+          dbUrl: vars.DB_URL || LOCAL_SUPABASE_FALLBACK.dbUrl,
+          anonKey: vars.ANON_KEY,
+          serviceRoleKey: vars.SERVICE_ROLE_KEY,
+          publishableKey: vars.PUBLISHABLE_KEY || vars.ANON_KEY,
+        };
+        return cachedLocalSupabase;
+      }
+    }
+  } catch {
+    // CLI not available — use fallback demo credentials below.
+  }
+  cachedLocalSupabase = { ...LOCAL_SUPABASE_FALLBACK };
+  return cachedLocalSupabase;
 }

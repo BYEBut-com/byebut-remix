@@ -43,20 +43,20 @@ test('uses ephemeral local-only credentials by default', () => {
 
   assert.equal(
     environment.DATABASE_URL,
-    'postgresql://postgres:local-test-password@127.0.0.1:5432/byebut_staging'
+    'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
   );
   assert.equal(environment.DB_HOST, '127.0.0.1');
-  assert.equal(environment.DB_PORT, '5432');
-  assert.equal(environment.DB_NAME, 'byebut_staging');
+  assert.equal(environment.DB_PORT, '54322');
+  assert.equal(environment.DB_NAME, 'postgres');
   assert.equal(environment.DB_USER, 'postgres');
-  assert.equal(environment.DB_PASSWORD, 'local-test-password');
+  assert.equal(environment.DB_PASSWORD, 'postgres');
   assert.equal(environment.SUPABASE_URL, 'http://127.0.0.1:54321');
   assert.equal(environment.NEXT_PUBLIC_SUPABASE_URL, 'http://127.0.0.1:54321');
+  // Keys must be real Supabase credentials (JWT or sb_*), never random hex.
+  assert.match(environment.SUPABASE_ANON_KEY, /^(eyJ|sb_publishable_)/);
+  assert.match(environment.SUPABASE_SERVICE_ROLE_KEY, /^(eyJ|sb_secret_)/);
   assert.equal(environment.NEXT_PUBLIC_SUPABASE_ANON_KEY, environment.SUPABASE_ANON_KEY);
-  assert.equal(
-    environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-    environment.SUPABASE_ANON_KEY
-  );
+  assert.ok(environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.length > 0);
   assert.equal(environment.NEXT_PUBLIC_API_URL, 'http://127.0.0.1:3002');
   assert.equal(environment.NEXT_PUBLIC_RUST_SIDECAR_URL, 'http://127.0.0.1:8080');
   assert.equal(environment.NEXT_PUBLIC_AGENT_URL, '');
@@ -115,7 +115,7 @@ test('allows Mercado Pago test mode only with test credentials', () => {
   assert.equal(environment.USE_DYNAMIC_MERCADOPAGO_TOKEN, 'false');
   assert.equal(
     environment.DATABASE_URL,
-    'postgresql://postgres:local-test-password@127.0.0.1:5432/byebut_staging'
+    'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
   );
 });
 
@@ -187,7 +187,7 @@ test('keeps data services on loopback while Mercado Pago remains simulated by de
 
   assert.equal(
     environment.DATABASE_URL,
-    'postgresql://postgres:local-test-password@127.0.0.1:5432/byebut_staging'
+    'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
   );
   assert.equal(environment.SUPABASE_URL, 'http://127.0.0.1:54321');
   assert.equal(environment.FORCE_SIMULATION_MODE, 'true');

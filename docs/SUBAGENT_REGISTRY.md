@@ -11,8 +11,8 @@ Health endpoint: `GET /health` → `subagents_count: 11` (puerto default 8084).
 | 2   | SecurityAgent             | `subagents/security_agent.rs`              | REAL — wrapper GUARDIAN                                                                                                                           |
 | 3   | TestExecutionAgent        | `subagents/test_execution_agent.rs`        | REAL (2026-11-06) — OMNI-TEST (análisis impacto/flaky) + ejecución real de tests con `target_path` (cargo/npm/pytest/go, timeout, exit code real) |
 | 4   | DocumentationAgent        | `subagents/documentation_agent.rs`         | REAL                                                                                                                                              |
-| 5   | InsightsAgent             | `subagents/predictions.rs`                 | REAL (2026-11-06) — Ollama `byebut-mistral` + RAG canónico; antes `[SIMULATED]`                                                                   |
-| 6   | TechnologyAgent           | `subagents/predictions.rs`                 | REAL (2026-11-06) — Ollama `byebut-mistral` + RAG canónico; antes `[SIMULATED]`                                                                   |
+| 5   | InsightsAgent             | `subagents/predictions.rs`                 | REAL — Ollama `byebut-mistral` + RAG canónico (`generate_with_rag`)                                                                            |
+| 6   | TechnologyAgent           | `subagents/predictions.rs`                 | REAL — Ollama `byebut-mistral` + RAG canónico                                                                                                   |
 | 7   | NexusAgent                | `subagents/nexus_agent.rs`                 | REAL — routing/mesh                                                                                                                               |
 | 8   | DebtTrackerAgent          | `subagents/debt_tracker.rs`                | REAL — wrapper DIANA (`rust-shared-modules::diana`)                                                                                               |
 | 9   | AutoRepairAgent           | `subagents/auto_repair_agent.rs`           | REAL — findings estilo SPARK                                                                                                                      |
@@ -21,7 +21,14 @@ Health endpoint: `GET /health` → `subagents_count: 11` (puerto default 8084).
 
 ## Reglas para consumidores del registry
 
-- **NO existen** `PredictionsAgent`, `CodeGenerationAgent`, `CodeAnalysisAgent`, `DocumentWriterAgent`, `DataVizAgent` como agentes ejecutables del sidecar — son nombres aspiracionales del metadata registry (`agent_registry.rs`) o de crates legacy (`rust-sidecar`).
-- **Los 11 agentes registrados son REALES** (2026-11-06): InsightsAgent y TechnologyAgent migrados a Ollama `byebut-mistral` + RAG canónico; TestExecutionAgent ejecuta tests reales vía `target_path`.
-- Siguen `[SIMULATED]` (NO registrados en `SubagentOrchestrator`): `PredictionsAgent`, `WorkflowAgent`, `CreativityAgent`, `MarketAgent` (`predictions.rs`), `UnitTestAgent` e `IntegrationTestAgent`/`E2ETestAgent`/etc (`testing.rs`). Sus outputs llevan `"simulated": true` — no citarlos como resultados reales ni alimentar datasets.
+- **NO están registrados** en `SubagentOrchestrator` los structs del panel de predicciones `PredictionsAgent`, `WorkflowAgent`, `CreativityAgent`, `MarketAgent` (`predictions.rs`) — son agentes del PredictionsPanel, no del orchestrator. Desde 2026-11-06 son **REALES** (Ollama `byebut-mistral` + RAG canónico, `"simulated": false`); antes devolvían placeholders.
+- **Los 11 agentes registrados son REALES**: InsightsAgent y TechnologyAgent usan Ollama + RAG canónico; TestExecutionAgent ejecuta análisis OMNI-TEST real (`test_execution_agent.rs`).
+- `testing.rs`: `UnitTestAgent` es REAL (ejecuta el test runner del ecosistema: cargo/npm/pytest/go, timeout, exit code, output tail) pero **no está registrado** — sus helpers `detect_test_command`/`run_test_command`/`parse_test_summary` son usados por `TestExecutionAgent`. Siguen `[SIMULATED]` y no registrados: `IntegrationTestAgent`, `E2ETestAgent`, `PerformanceTestAgent`, `SecurityTestAgent`, `AccessibilityTestAgent`. Sus outputs llevan `"simulated": true` — no citarlos como resultados reales ni alimentar datasets.
 - `CodeQualityAgent` está deshabilitado (dependencias faltantes) — `DebtTrackerAgent` cubre deuda técnica vía DIANA.
+
+## Canonical dataset wiring (2026-11-06)
+
+- `predictions.rs` expone `canonical_dataset()` (cache `RwLock<Arc<CanonicalDataset>>`), `reload_canonical_dataset()`, `canonical_dataset_len()` y `canonical_source_fingerprint()`.
+- Endpoints: `GET /api/v1/subagents/dataset` (examples + fingerprint), `POST /api/v1/subagents/reload-dataset` (aliases `/api/v1/autonomous/*`).
+- `main.rs` precarga el dataset al startup y `spawn_dataset_refresher()` lo recarga automáticamente cuando cambia el fingerprint del corpus (intervalo `DATASET_REFRESH_SECS`, default 600s).
+- `/health` ahora reporta `dataset_examples`.

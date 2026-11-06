@@ -11,6 +11,7 @@ use std::sync::{Arc, RwLock};
 use uuid::Uuid;
 
 use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus, ValidationResult};
+use super::prediction_tracking::PredictionTrackingSystem;
 
 // ============================================================================
 // STATIC LOOKUP TABLES — feature strings keyed by Debug repr of enum variants
@@ -245,6 +246,8 @@ pub struct TechnologyFusion {
     // NEW: Validation fields
     pub validation_result: ValidationResult,
     pub data_sources: Vec<DataSource>,
+    // NEW: Tracking field
+    pub prediction_id: Option<Uuid>,
 }
 
 /// Tecnología involucrada
@@ -885,12 +888,19 @@ pub struct TechnologyFusionEngine {
     niche_insights: Arc<RwLock<HashMap<Niche, NicheInsight>>>,
     fusion_patterns: Arc<RwLock<Vec<FusionPattern>>>,
     generated_fusions: Arc<RwLock<Vec<TechnologyFusion>>>,
+    tracking_system: Arc<PredictionTrackingSystem>,
 }
 
 impl TechnologyFusionEngine {
     pub fn new() -> Self {
         Self {
             known_technologies: Arc::new(RwLock::new(build_known_technologies())),
+            niche_insights: Arc::new(RwLock::new(build_niche_insights())),
+            fusion_patterns: Arc::new(RwLock::new(build_fusion_patterns())),
+            generated_fusions: Arc::new(RwLock::new(Vec::new())),
+            tracking_system: Arc::new(PredictionTrackingSystem::new()),
+        }
+    }
             niche_insights: Arc::new(RwLock::new(build_niche_insights())),
             fusion_patterns: Arc::new(RwLock::new(build_fusion_patterns())),
             generated_fusions: Arc::new(RwLock::new(Vec::new())),
@@ -1033,6 +1043,14 @@ impl TechnologyFusionEngine {
             ));
         }
 
+        // Registrar predicción en tracking system
+        let prediction_id = self.tracking_system.record_prediction(
+            "TechnologyFusionEngine".to_string(),
+            format!("fusion_score_{}", pattern.pattern_name),
+            innovation_score,
+            confidence_interval.value,
+        );
+
         let fusion = TechnologyFusion {
             id: Uuid::new_v4(),
             timestamp: Utc::now(),
@@ -1056,6 +1074,7 @@ impl TechnologyFusionEngine {
             competitive_advantage,
             validation_result,
             data_sources,
+            prediction_id: Some(prediction_id),
         };
 
         Ok(Some(fusion))
@@ -1078,6 +1097,16 @@ impl TechnologyFusionEngine {
             .collect();
 
         Ok(technologies)
+    }
+
+    /// Actualizar predicción con resultado real (cuando se conozca el innovation score real)
+    pub fn actualize_prediction(&self, prediction_id: Uuid, actual_innovation_score: f64) -> Result<(), String> {
+        self.tracking_system.actualize_prediction(prediction_id, actual_innovation_score)
+    }
+
+    /// Obtener métricas del predictor Technology Fusion Engine
+    pub fn get_metrics(&self) -> Option<PredictorMetrics> {
+        self.tracking_system.get_metrics("TechnologyFusionEngine")
     }
 
     /// Calcular score de innovación

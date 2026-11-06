@@ -19,7 +19,7 @@
  */
 
 import 'dotenv/config';
-import express, { Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
@@ -486,7 +486,7 @@ app.use(
 // Serves Swagger UI at the canonical public path with relaxed CSP for UI assets
 app.use(
   SWAGGER_PATH, // '/api-docs'
-  (_req, res, next) => {
+  (_req: Request, res: Response, next: NextFunction) => {
     // Swagger UI loads scripts/styles from its own bundle — override Helmet's
     // restrictive CSP only for this path so the UI renders correctly.
     res.setHeader(

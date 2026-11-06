@@ -171,9 +171,8 @@ router.post('/calculator', (req: Request, res: Response) => {
  * Returns current tenant storage consumption, transfer, and invoice preview
  */
 router.get('/usage/:tenantId', (req: Request, res: Response) => {
-  const tenantId = Array.isArray(req.params.tenantId)
-    ? req.params.tenantId[0]
-    : req.params.tenantId;
+  const tenantId =
+    (Array.isArray(req.params.tenantId) ? req.params.tenantId[0] : req.params.tenantId) ?? '';
   const tenant = tenantLedger.get(tenantId);
 
   if (!tenant) {

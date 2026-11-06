@@ -19,6 +19,7 @@
 ## Predictores Validados
 
 ### 1. Unified Prediction Engine ✅
+
 - **Archivo**: `rust-sidecar/src/modules/unified_prediction_engine.rs`
 - **Estado**: `VALIDATED_IN_THIS_SESSION`
 - **Fuentes**: Integradas en múltiples métodos
@@ -32,6 +33,7 @@
 - **Tracking**: ✅ INTEGRADO
 
 ### 2. Market Research Engine ✅
+
 - **Archivo**: `rust-sidecar/src/modules/market_research_engine.rs`
 - **Estado**: `ALREADY_VALIDATED`
 - **Fuentes**: Grand View Research (parental_control, digital_wellness, carbon_esg)
@@ -39,6 +41,7 @@
 - **Tracking**: Pendiente
 
 ### 3. Technology Fusion Engine ✅
+
 - **Archivo**: `rust-sidecar/src/modules/technology_fusion_engine.rs`
 - **Estado**: `ALREADY_VALIDATED`
 - **Fuentes**: USPTO Patent Database, GitHub Repository Stats
@@ -46,6 +49,7 @@
 - **Tracking**: Pendiente
 
 ### 4. Uruguay Digital Legislative Protocol (UDLP) ✅ VALIDADO EN ESTA SESIÓN
+
 - **Archivo**: `rust-sidecar/src/modules/uruguay_digital_legislative_protocol.rs`
 - **Estado**: `VALIDATED_IN_THIS_SESSION`
 - **Cambios**:
@@ -61,6 +65,7 @@
 - **Tracking**: ✅ INTEGRADO
 
 ### 5. Timing Predictor ✅ VALIDADO EN ESTA SESIÓN
+
 - **Archivo**: `rust-sidecar/src/modules/timing_predictor.rs`
 - **Estado**: `VALIDATED_IN_THIS_SESSION`
 - **Cambios**:
@@ -76,6 +81,7 @@
 - **Tracking**: ✅ INTEGRADO
 
 ### 6. Fatigue Predictor ✅ VALIDADO EN ESTA SESIÓN
+
 - **Archivo**: `rust-sidecar/src/modules/fatigue_predictor.rs`
 - **Estado**: `VALIDATED_IN_THIS_SESSION`
 - **Cambios**:
@@ -95,9 +101,11 @@
 ## Sistema de Tracking de Predicciones ✅ NUEVO
 
 ### Archivo Creado
+
 `rust-sidecar/src/modules/prediction_tracking.rs` (330 líneas)
 
 ### Funcionalidades
+
 - ✅ Registrar cada predicción con ID único
 - ✅ Actualizar con valor actual cuando se conozca
 - ✅ Calcular MAE (Mean Absolute Error)
@@ -109,6 +117,7 @@
 - ✅ Tests unitarios incluidos
 
 ### Estructuras de Datos
+
 ```rust
 pub struct PredictionRecord {
     pub prediction_id: Uuid,
@@ -137,6 +146,7 @@ pub struct PredictorMetrics {
 ```
 
 ### Integración en UDLP
+
 - ✅ `PredictionTrackingSystem` agregado a `LegislativePredictionEngine`
 - ✅ Cada predicción registra ID en tracking system
 - ✅ Método `actualize_prediction()` para actualizar con resultado real
@@ -146,22 +156,23 @@ pub struct PredictorMetrics {
 
 ## Métricas Finales
 
-| Métrica | Estado | Target |
-| ------- | ------ | ------ |
-| Predictores con validación | 6/6 (100%) | 100% |
-| Fuentes de datos reales | 6/6 (100%) | 100% |
-| Metodología probada | 6/6 (100%) | 100% |
-| Intervalos de confianza | 6/6 (100%) | 100% |
-| Márgenes de error | 5/6 (83%) | 100% |
-| Hardcoded values eliminados | 1/1 (100%) | 100% |
-| Tracking de predicciones | 6/6 (100%) integrado | 100% |
-| Compilación rust-sidecar | ❌ Excluido intencionalmente | N/A |
+| Métrica                     | Estado                       | Target |
+| --------------------------- | ---------------------------- | ------ |
+| Predictores con validación  | 6/6 (100%)                   | 100%   |
+| Fuentes de datos reales     | 6/6 (100%)                   | 100%   |
+| Metodología probada         | 6/6 (100%)                   | 100%   |
+| Intervalos de confianza     | 6/6 (100%)                   | 100%   |
+| Márgenes de error           | 5/6 (83%)                    | 100%   |
+| Hardcoded values eliminados | 1/1 (100%)                   | 100%   |
+| Tracking de predicciones    | 6/6 (100%) integrado         | 100%   |
+| Compilación rust-sidecar    | ❌ Excluido intencionalmente | N/A    |
 
 ---
 
 ## Workspace Issue - Entendido
 
 **Razón**: rust-sidecar está excluido intencionalmente del workspace (líneas 20-22 de `Cargo.toml` raíz)
+
 ```
 # rust-sidecar: legacy monolith (855 files, 162 modules). Excluded from the
 # workspace because it does not compile standalone. Live code is being
@@ -177,9 +188,11 @@ pub struct PredictorMetrics {
 ## Próximos Pasos (Iteraciones Futuras)
 
 ### Inmediatos
+
 1. ✅ COMPLETADO - Tracking integrado en todos los predictores
 
 ### Corto Plazo
+
 2. Implementar endpoint HTTP para obtener métricas de tracking
 3. Integrar con Meta-Orchestrator para recalibración autónoma
 4. Agregar fuentes de datos adicionales:
@@ -189,6 +202,7 @@ pub struct PredictorMetrics {
    - WIPO patent data
 
 ### Largo Plazo
+
 5. Deploy a staging con validación activa
 6. Monitor accuracy en producción
 7. Continuous learning con feedback loop
@@ -240,12 +254,12 @@ Predicción → Registro → [Esperar resultado] → Actualización → Métrica
 
 ### Métricas de Éxito a 12 meses:
 
-| Métrica | Mes 1 | Mes 3 | Mes 6 | Mes 12 |
-| ------- | ----- | ----- | ----- | ------ |
-| Predicciones actualizadas | 100 | 500 | 2000 | 10000 |
-| MAE reducción | 0% | 20% | 50% | 80% |
-| Calibration error | 15% | 10% | 5% | 2% |
-| Predicciones con validación | 100% | 100% | 100% | 100% |
+| Métrica                     | Mes 1 | Mes 3 | Mes 6 | Mes 12 |
+| --------------------------- | ----- | ----- | ----- | ------ |
+| Predicciones actualizadas   | 100   | 500   | 2000  | 10000  |
+| MAE reducción               | 0%    | 20%   | 50%   | 80%    |
+| Calibration error           | 15%   | 10%   | 5%    | 2%     |
+| Predicciones con validación | 100%  | 100%  | 100%  | 100%   |
 
 ---
 

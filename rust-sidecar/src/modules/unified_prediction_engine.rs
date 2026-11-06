@@ -34,6 +34,7 @@ use super::interactive_training_bot::self_questioning_engine::DomainType;
 use super::market_research_engine::{CompetitionLevel, DemandLevel, MarketOpportunity};
 use super::neural_learning_types::{LearningContext, LearningDomain, Modality};
 use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus};
+use super::prediction_tracking::PredictionTrackingSystem;
 
 // ============================================================================
 // TIPOS COMUNES DE PREDICCIÓN (Core Prediction Engine)
@@ -427,25 +428,29 @@ pub struct PredictionEngine {
     learning_engine: Arc<PredictionLearningEngine>,
     feedback_loop: Arc<PredictionFeedbackLoop>,
     tuner: Arc<RwLock<PredictionTuner>>,
+    tracking_system: Arc<PredictionTrackingSystem>,
 }
 
 impl PredictionEngine {
     pub fn new() -> Self {
         let learning_engine = Arc::new(PredictionLearningEngine::new());
+        let tracking_system = Arc::new(PredictionTrackingSystem::new());
         Self {
             predictions: Arc::new(RwLock::new(HashMap::new())),
-            execution_history: Arc::new(RwLock::new(HashMap::new())),
+            execution_history: Arc<RwLock::new(HashMap::new())),
             batches: Arc::new(RwLock::new(HashMap::new())),
             general_knowledge: Arc::new(GeneralKnowledgeEngine::new()),
             business_context: None,
             feedback_loop: Arc::new(PredictionFeedbackLoop::new(learning_engine.clone())),
             learning_engine,
             tuner: Arc::new(RwLock::new(PredictionTuner::default())),
+            tracking_system,
         }
     }
 
     pub fn with_knowledge_integration(business_context: Option<BusinessContext>) -> Self {
         let learning_engine = Arc::new(PredictionLearningEngine::new());
+        let tracking_system = Arc::new(PredictionTrackingSystem::new());
         Self {
             predictions: Arc::new(RwLock::new(HashMap::new())),
             execution_history: Arc::new(RwLock::new(HashMap::new())),
@@ -455,6 +460,7 @@ impl PredictionEngine {
             feedback_loop: Arc::new(PredictionFeedbackLoop::new(learning_engine.clone())),
             learning_engine,
             tuner: Arc::new(RwLock::new(PredictionTuner::default())),
+            tracking_system,
         }
     }
 
@@ -1603,6 +1609,16 @@ impl ParentalControlPredictor {
         };
 
         vec![prediction1, prediction2].into_iter().flatten().collect()
+    }
+
+    /// Actualizar predicción con resultado real
+    pub fn actualize_prediction(&self, prediction_id: Uuid, actual_impact_score: f64) -> Result<(), String> {
+        self.tracking_system.actualize_prediction(prediction_id, actual_impact_score)
+    }
+
+    /// Obtener métricas del predictor Unified Prediction Engine
+    pub fn get_metrics(&self) -> Option<PredictorMetrics> {
+        self.tracking_system.get_metrics("UnifiedPredictionEngine")
     }
 }
 

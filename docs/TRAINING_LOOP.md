@@ -64,8 +64,17 @@ let answer = client
 Esto es **domain adaptation por contexto**, no fine-tuning de pesos.
 El path de peso real (QLoRA/unsloth) requiere GPU y queda como trabajo separado.
 
+## Consumo por agentes (wiring 2026-11-06)
+
+`rust-autonomous-sidecar` ya consume el dataset canónico en inferencia:
+
+- `subagents/predictions.rs` — los 7 agentes del panel (CodeAnalysisAgent + 6 RAG: Insights, Technology, Predictions, Workflow, Creativity, Market) usan `OllamaClient::generate_with_rag` sobre un `CanonicalDataset` cacheado en `RwLock<Arc<..>>`.
+- `subagents/debt_tracker.rs` — `llm_remediation_brief` (opt-in `llm_summary: true`) usa el mismo dataset.
+- Recarga en caliente: `POST /api/v1/subagents/reload-dataset` y tarea periódica `spawn_dataset_refresher()` en `main.rs` (fingerprint de mtimes, intervalo `DATASET_REFRESH_SECS`, default 600s). `GET /api/v1/subagents/dataset` reporta examples + fingerprint; `/health` incluye `dataset_examples`.
+- `TestExecutionAgent` registrado = `test_execution_agent.rs` (OMNI-TEST + ejecución real de tests con `target_path`). `testing::UnitTestAgent` también es real pero no registrado; el resto de `testing.rs` sigue `[SIMULATED]` y no registrado.
+
 ## Estado conocido
 
-- Dataset canónico actual: 8 archivos / 183 ejemplos (`MANIFEST.md`), de los cuales 143 son recuperables por `CanonicalDataset` (81 SFT + 62 knowledge).
+- Dataset canónico actual: 9 archivos / 199 ejemplos (`MANIFEST.md`), de los cuales ~226 son indexados por `CanonicalDataset::load_repo` (SFT + knowledge + chunks de docs).
 - Modelo existente: `byebut-mistral:latest` (4.4 GB, Mistral 7B Q4_K_M + SYSTEM prompt de dominio en `ai_predictor/Modelfile`).
-- Los agentes del sidecar **no** consumen este dataset automáticamente — el loop de feedback está en `PredictionValidationAgent` + `prediction_learning.rs` (rust-sidecar, legacy). Pendiente: wiring del canonical dataset al pipeline de fine-tune periódico.
+- El fine-tune periódico queda cubierto por la recarga en caliente del dataset + `build_training_dataset.sh` para regenerar `byebut_canonical_merged.jsonl`. Pendiente separado: fine-tune de pesos (QLoRA, requiere GPU) y auto-generación de nuevos ejemplos SFT desde outputs validados.

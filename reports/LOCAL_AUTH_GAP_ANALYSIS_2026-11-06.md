@@ -9,12 +9,12 @@
 **Todo el auth converge en Supabase Auth (GoTrue). No existe auth propio con
 bcrypt en runtime.** Cuatro entry points, todos terminan en Supabase:
 
-| Entry point | Archivo | Mecanismo |
-|---|---|---|
-| Browser (registro/login UI) | `landing-next/src/contexts/AuthContext.tsx:142-169` | `supabase.auth.signUp/signInWithPassword` directo a `NEXT_PUBLIC_SUPABASE_URL` |
-| Browser (auth-store, versión alternativa) | `landing-next/src/contexts/auth-store.ts:185-243` | `fetch(NEXT_PUBLIC_API_URL + /api/auth/register)` → Express :3002, luego `supabase.auth.setSession` |
-| Next.js API routes | `landing-next/src/app/api/auth/{register,login,logout,session,reset-password}/route.ts` | supabase-js con service/anon key |
-| Express backend | `server/routes/auth.ts` | `supabaseAdmin.auth.admin.createUser` / `signInWithPassword` / `refreshSession` |
+| Entry point                               | Archivo                                                                                 | Mecanismo                                                                                           |
+| ----------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Browser (registro/login UI)               | `landing-next/src/contexts/AuthContext.tsx:142-169`                                     | `supabase.auth.signUp/signInWithPassword` directo a `NEXT_PUBLIC_SUPABASE_URL`                      |
+| Browser (auth-store, versión alternativa) | `landing-next/src/contexts/auth-store.ts:185-243`                                       | `fetch(NEXT_PUBLIC_API_URL + /api/auth/register)` → Express :3002, luego `supabase.auth.setSession` |
+| Next.js API routes                        | `landing-next/src/app/api/auth/{register,login,logout,session,reset-password}/route.ts` | supabase-js con service/anon key                                                                    |
+| Express backend                           | `server/routes/auth.ts`                                                                 | `supabaseAdmin.auth.admin.createUser` / `signInWithPassword` / `refreshSession`                     |
 
 Verificación de token: `server/middleware/auth.ts` → `verifySupabaseToken()` →
 `supabaseAdmin.auth.getUser(token)` (`server/services/supabaseClient.ts:79-89`).
@@ -33,6 +33,7 @@ Supabase CLI ya corre (`127.0.0.1:54321` API / `54322` Postgres / `54324`
 Mailpit), pero hoy está roto en tres puntos:
 
 ### Bug A — Keys Supabase aleatorias en el arranque local
+
 `scripts/setup/local-env.mjs:103-105, 122-126` genera
 `SUPABASE_ANON_KEY`/`SUPABASE_SERVICE_ROLE_KEY` como
 `randomBytes(32).toString('hex')` — strings hex aleatorios que **no son
@@ -41,6 +42,7 @@ responde 401. Debe usar las keys reales que imprime `npx supabase status`
 (`ANON_KEY`, `SERVICE_ROLE_KEY` JWT demo, o `PUBLISHABLE_KEY`/`SECRET_KEY`).
 
 ### Bug B — DATABASE_URL apunta al Postgres equivocado
+
 `local-env.mjs:115-120` fija `DATABASE_URL=...@127.0.0.1:5432/byebut_staging`,
 pero `docker-compose.yml:13` publica Postgres en **`127.0.0.1:5433`**. El
 puerto 5432 lo ocupa un **PostgreSQL nativo de Windows** (PID 4116, servicio
@@ -49,6 +51,7 @@ local) — o sea, el backend se conecta a una base distinta de la del compose
 compose :5433, Supabase :54322.
 
 ### Bug C — Supabase local sin esquema de aplicación
+
 `GET /rest/v1/profiles` contra `127.0.0.1:54321` → `PGRST205: Could not find
 the table 'public.profiles'`. Las migraciones de `supabase/migrations/`
 nunca se aplicaron al stack local. Además **no existe `supabase/config.toml`**

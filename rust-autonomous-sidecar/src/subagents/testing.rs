@@ -84,7 +84,11 @@ pub(crate) fn detect_test_command(dir: &Path, test_filter: Option<&str>) -> Opti
 /// Ejecuta el comando de tests con timeout, stdout+stderr a archivos temp.
 pub(crate) fn run_test_command(dir: &Path, prog: &str, args: &[String], timeout: Duration) -> Result<TestRunOutput, String> {
     let nonce = std::process::id();
-    let out_path = std::env::temp_dir().join(format!("byebut_test_{}_{}.log", nonce, Instant::now().elapsed().as_nanos()));
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let out_path = std::env::temp_dir().join(format!("byebut_test_{}_{}.log", nonce, nanos));
     let log_file = std::fs::File::create(&out_path)
         .map_err(|e| format!("No se pudo crear log temporal: {e}"))?;
 

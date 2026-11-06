@@ -82,7 +82,7 @@ async function applyMigration() {
       console.log(`📊 Ejecutando ${statements.length} statements...`);
 
       for (let i = 0; i < statements.length; i++) {
-        const statement = statements[i].trim();
+        const statement = statements[i]?.trim();
         if (!statement) continue;
 
         try {

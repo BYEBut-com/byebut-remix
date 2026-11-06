@@ -2,10 +2,18 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "paths": {
-      "@/*": ["./landing-next/*"],
-      "@landing/*": ["./landing-next/*"]
+      "@/*": ["./landing-next/src/*"],
+      "@byebut/pricing": ["./packages/pricing/src/index.ts"]
     },
     "jsx": "react-jsx"
   },
-  "include": ["landing-next/src"]
+  "include": ["landing-next/src"],
+  "exclude": [
+    "landing-next/node_modules",
+    "landing-next/.next",
+    "landing-next/.next-*",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/__tests__/**"
+  ]
 }

@@ -172,9 +172,8 @@ router.post('/query', async (req: Request, res: Response) => {
  * Current subscription billing preview and accuracy compliance
  */
 router.get('/billing/:tenantId', (req: Request, res: Response) => {
-  const tenantId = Array.isArray(req.params.tenantId)
-    ? req.params.tenantId[0]
-    : req.params.tenantId;
+  const tenantId =
+    (Array.isArray(req.params.tenantId) ? req.params.tenantId[0] : req.params.tenantId) ?? '';
   const record = predictionTenants.get(tenantId);
 
   if (!record) {

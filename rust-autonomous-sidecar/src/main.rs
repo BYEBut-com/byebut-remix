@@ -393,6 +393,11 @@ async fn main() -> std::io::Result<()> {
 
     // Loop de fine-tune periódico: recarga el CanonicalDataset en memoria
     // cuando cambian los datasets canónicos o los docs indexados.
+    // Precarga inicial para que /health reporte dataset_examples de inmediato.
+    match rust_autonomous_sidecar::subagents::predictions::reload_canonical_dataset() {
+        Ok(n) => tracing::info!("Canonical dataset loaded at startup: {} examples", n),
+        Err(e) => tracing::warn!("Canonical dataset preload failed (se reintentará en el primer tick): {}", e),
+    }
     spawn_dataset_refresher();
 
     HttpServer::new(|| {
@@ -474,7 +479,7 @@ mod tests {
         assert!(capabilities_json["capabilities"]
             .get("prediction")
             .is_none());
-        assert_eq!(registered_agents.len(), 10);
+        assert_eq!(registered_agents.len(), 11);
         assert!(registered_agents
             .iter()
             .any(|name| name == "AutoDiscoveryAgent"));

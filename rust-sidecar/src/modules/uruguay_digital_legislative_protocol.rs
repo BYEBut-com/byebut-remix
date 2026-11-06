@@ -49,6 +49,7 @@ use uuid::Uuid;
 use super::unified_prediction_engine::{OptimizationPrediction, PredictionCategory, UnifiedPrediction};
 use super::meta_orchestrator::{MetaOrchestrator, MetaOrchestratorRequest, MetaOrchestratorResponse};
 use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus};
+use super::prediction_tracking::PredictionTrackingSystem;
 use super::blockchain::layer1_token_engine::ProofOfImpact;
 
 // ============================================================================
@@ -368,6 +369,7 @@ impl AgesicPdiGateway {
 pub struct LegislativePredictionEngine {
     unified_engine: Arc<super::unified_prediction_engine::PredictionEngine>,
     historical_votes: Arc<RwLock<HashMap<Uuid, LegislativeVote>>>,
+    tracking_system: Arc<PredictionTrackingSystem>,
 }
 
 impl LegislativePredictionEngine {
@@ -375,6 +377,7 @@ impl LegislativePredictionEngine {
         Self {
             unified_engine,
             historical_votes: Arc::new(RwLock::new(HashMap::new())),
+            tracking_system: Arc::new(PredictionTrackingSystem::new()),
         }
     }
 
@@ -449,7 +452,15 @@ impl LegislativePredictionEngine {
         let negative_prob = self.calculate_negative_probability(&legislators);
         let abstention_prob = 1.0 - positive_prob - negative_prob;
 
-        Ok(LegislativeVotePrediction {
+        // Registrar predicción en tracking system
+        let prediction_id = self.tracking_system.record_prediction(
+            "UDLP_LegislativePredictionEngine".to_string(),
+            format!("vote_outcome_{}", bill_id),
+            positive_prob,
+            confidence_interval.value,
+        );
+
+        let result = LegislativeVotePrediction {
             bill_id,
             chamber,
             predicted_positive_votes: (legislators.len() as f64 * positive_prob) as u32,
@@ -460,7 +471,10 @@ impl LegislativePredictionEngine {
             abstention_probability: abstention_prob,
             confidence_pct: confidence_interval.value * 100.0, // Usar valor calculado, no hardcoded
             timestamp: Utc::now(),
-        })
+            prediction_id: Some(prediction_id),
+        };
+
+        Ok(result)
     }
 
     fn calculate_positive_probability(&self, legislators: &[Legislator]) -> f64 {
@@ -478,6 +492,16 @@ impl LegislativePredictionEngine {
     pub fn register_vote(&self, vote: LegislativeVote) {
         let mut votes = self.historical_votes.write().unwrap();
         votes.insert(vote.vote_id, vote);
+    }
+
+    /// Actualizar predicción con resultado real (cuando se conozca)
+    pub fn actualize_prediction(&self, prediction_id: Uuid, actual_positive_prob: f64) -> Result<(), String> {
+        self.tracking_system.actualize_prediction(prediction_id, actual_positive_prob)
+    }
+
+    /// Obtener métricas del predictor UDLP
+    pub fn get_metrics(&self) -> Option<super::prediction_tracking::PredictorMetrics> {
+        self.tracking_system.get_metrics("UDLP_LegislativePredictionEngine")
     }
 }
 
@@ -511,6 +535,7 @@ pub struct LegislativeVotePrediction {
     pub abstention_probability: f64,
     pub confidence_pct: f64,
     pub timestamp: DateTime<Utc>,
+    pub prediction_id: Option<Uuid>, // ID para tracking de predicciones
 }
 
 // ============================================================================

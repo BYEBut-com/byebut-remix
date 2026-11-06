@@ -50,6 +50,7 @@ pub mod central_nervous_system; // NEW: Sistema Nervioso Central - Cerebro divin
 pub mod presentation_agent; // NEW: Agente de Presentaciones "Messi Level" - Socio Fundador Local Cerrado (2026-10-21)
 pub mod ollama_client; // NEW: Ollama Client - CPU-only LLM (Mistral 7B Q4_K_M) - Innovación sin GPU (2026-10-21)
 pub mod prediction_validation_layer; // NEW: Capa de Validación de Predicciones - NO especulación, solo datos reales (2026-11-06)
+pub mod prediction_tracking; // NEW: Sistema de Tracking de Predicciones - MAE, RMSE, recalibración continua (2026-11-06)
 pub mod byebut_rag; // NEW: ByeBut RAG - Retrieval-Augmented Generation para código ByeBut (2026-10-21)
 pub mod landing_generator;
 pub mod landing_generator_v2; // NEW: Landing page spec generator from AppBlueprint (Unicorn Phase 3, 2026-10-20)

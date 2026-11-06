@@ -9,6 +9,7 @@ use std::sync::{Arc, RwLock};
 use uuid::Uuid;
 
 use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus, ValidationResult};
+use super::prediction_tracking::PredictionTrackingSystem;
 
 /// Resultado de investigación de mercado
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -24,6 +25,8 @@ pub struct MarketResearchResult {
     // NEW: Validation fields
     pub validation_result: ValidationResult,
     pub data_sources: Vec<DataSource>,
+    // NEW: Tracking field
+    pub prediction_id: Option<Uuid>,
 }
 
 /// Oportunidad de mercado
@@ -122,6 +125,7 @@ pub struct MarketResearchEngine {
     competitors: Arc<RwLock<HashMap<Uuid, CompetitorAnalysis>>>,
     opportunities: Arc<RwLock<HashMap<Uuid, MarketOpportunity>>>,
     trends: Arc<RwLock<HashMap<Uuid, MarketTrend>>>,
+    tracking_system: Arc<PredictionTrackingSystem>,
 }
 
 impl MarketResearchEngine {
@@ -179,6 +183,7 @@ impl MarketResearchEngine {
             competitors: Arc::new(RwLock::new(HashMap::new())),
             opportunities: Arc::new(RwLock::new(HashMap::new())),
             trends: Arc::new(RwLock::new(HashMap::new())),
+            tracking_system: Arc::new(PredictionTrackingSystem::new()),
         }
     }
 
@@ -437,6 +442,14 @@ impl MarketResearchEngine {
             ));
         }
 
+        // Registrar predicción en tracking system
+        let prediction_id = self.tracking_system.record_prediction(
+            "MarketResearchEngine".to_string(),
+            format!("market_size_{}", niche),
+            market_size,
+            confidence_interval.value,
+        );
+
         let result = MarketResearchResult {
             research_id,
             timestamp,
@@ -448,6 +461,7 @@ impl MarketResearchEngine {
             emerging_trends: trends,
             validation_result,
             data_sources,
+            prediction_id: Some(prediction_id),
         };
 
         // Guardar en historial
@@ -541,6 +555,16 @@ impl MarketResearchEngine {
             .read()
             .map_err(|e| format!("Lock error: {}", e))?;
         Ok(trends.values().cloned().collect())
+    }
+
+    /// Actualizar predicción con resultado real (cuando se conozca el market size real)
+    pub fn actualize_prediction(&self, prediction_id: Uuid, actual_market_size: f64) -> Result<(), String> {
+        self.tracking_system.actualize_prediction(prediction_id, actual_market_size)
+    }
+
+    /// Obtener métricas del predictor Market Research Engine
+    pub fn get_metrics(&self) -> Option<PredictorMetrics> {
+        self.tracking_system.get_metrics("MarketResearchEngine")
     }
 }
 
