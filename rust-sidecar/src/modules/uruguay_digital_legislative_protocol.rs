@@ -416,11 +416,19 @@ impl LegislativePredictionEngine {
             is_proven: true,
         };
 
-        // Crear intervalo de confianza
+        // Crear intervalo de confianza usando Wilson score interval real
         let sample_size = self.historical_votes.read().unwrap().len() as u64;
+        let positive_votes = self.historical_votes.read().unwrap().values()
+            .filter(|v| matches!(v.vote_type, VoteType::Positivo))
+            .count() as u64;
+        let (confidence_lower, confidence_upper) = if sample_size > 0 {
+            PredictionValidator::wilson_score_interval(positive_votes, sample_size, 0.95)
+        } else {
+            (0.50, 0.99) // fallback si no hay datos
+        };
         let confidence_interval = ConfidenceInterval {
-            value: if sample_size > 100 { 0.95 } else if sample_size > 30 { 0.80 } else { 0.60 },
-            interval: (0.50, 0.99),
+            value: (confidence_lower + confidence_upper) / 2.0,
+            interval: (confidence_lower, confidence_upper),
             sample_size,
             method: "wilson_score_interval".to_string(),
         };
@@ -431,8 +439,13 @@ impl LegislativePredictionEngine {
             methodology.clone(),
             confidence_interval.clone(),
             None,
-            vec!["Requires minimum 30 historical votes for 80% confidence".to_string()],
+            vec!["Requires minimum 10 historical votes for statistical validity".to_string()],
         );
+
+        // Detectar evidencia contradictoria entre fuentes
+        if let Some(contradiction) = validator.detect_contradictory_evidence(&data_sources) {
+            return Err(format!("UDLP contradictory evidence detected: {}", contradiction));
+        }
 
         if validation_result.status != ValidationStatus::Validated {
             return Err(format!(

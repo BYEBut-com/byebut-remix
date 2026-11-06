@@ -234,6 +234,53 @@ router.post('/guardian/remediate', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/guardian/remediate', req, res, 'POST');
 });
 
+// ============ PREDICTION VALIDATION (tracking/ensemble/backtest) ============
+// Proxy a /api/v1/validation/* del rust-prediction-sidecar (puerto 8087).
+
+router.post('/validation/track', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/validation/track', req, res, 'POST');
+});
+
+router.post('/validation/actualize', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/validation/actualize', req, res, 'POST');
+});
+
+router.get('/validation/pending', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/validation/pending', req, res);
+});
+
+router.get('/validation/metrics', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/validation/metrics', req, res);
+});
+
+router.get('/validation/metrics/:name', async (req: Request, res: Response) => {
+  await proxyToSidecar(`/api/v1/validation/metrics/${encodeURIComponent(String(req.params.name))}`, req, res);
+});
+
+router.get('/validation/drift/:name', async (req: Request, res: Response) => {
+  await proxyToSidecar(`/api/v1/validation/drift/${encodeURIComponent(String(req.params.name))}`, req, res);
+});
+
+router.post('/validation/calibrate/:name', async (req: Request, res: Response) => {
+  await proxyToSidecar(`/api/v1/validation/calibrate/${encodeURIComponent(String(req.params.name))}`, req, res, 'POST');
+});
+
+router.post('/validation/validate', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/validation/validate', req, res, 'POST');
+});
+
+router.post('/validation/ensemble', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/validation/ensemble', req, res, 'POST');
+});
+
+router.post('/validation/backtest', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/validation/backtest', req, res, 'POST');
+});
+
+router.get('/validation/status', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/validation/status', req, res);
+});
+
 // ============ STRATEGIC QUERIES (AD-HOC) ============
 
 /**

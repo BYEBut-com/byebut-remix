@@ -280,7 +280,7 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
     TOTAL_REQUESTS.fetch_add(1, Ordering::Relaxed);
     TOTAL_EXECUTION_TIME_MS.fetch_add(result.execution_time_ms, Ordering::Relaxed);
 
-    AgentExecutionResponse {
+    let response = AgentExecutionResponse {
         success: result.success,
         task_id: result.task_id,
         agent_name: result.agent_name,
@@ -294,7 +294,73 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
         } else {
             Some("EXECUTION_FAILED")
         },
-    }
+    };
+
+    // Event backbone: publicar agent.completed al stream Redis (si REDIS_URL).
+    // Cubre sync + async + engine (todos pasan por execute_agent_request).
+    publish_agent_event(
+        &response.task_id,
+        &response.agent_name,
+        &task_type,
+        response.success,
+        response.execution_time_ms,
+    );
+    response
+}
+
+/// XADD fire-and-forget a `byebut:agent_events`. No bloquea ni propaga errores:
+/// Redis es un sink de observabilidad, nunca una dependencia del path crítico.
+fn publish_agent_event(
+    task_id: &str,
+    agent_name: &str,
+    task_type: &str,
+    success: bool,
+    execution_time_ms: u64,
+) {
+    let Ok(redis_url) = env::var("REDIS_URL") else {
+        return;
+    };
+    let (tid, agent, ttype) = (
+        task_id.to_string(),
+        agent_name.to_string(),
+        task_type.to_string(),
+    );
+    tokio::spawn(async move {
+        // Timeout global: si 6379 no es Redis real, no dejar el task colgado.
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            let client = match redis::Client::open(redis_url) {
+                Ok(c) => c,
+                Err(_) => return,
+            };
+            let mut con = match client.get_multiplexed_async_connection().await {
+                Ok(c) => c,
+                Err(_) => return,
+            };
+        let fields: Vec<String> = vec![
+            "event".into(),
+            "agent.completed".into(),
+            "task_id".into(),
+            tid,
+            "agent_name".into(),
+            agent,
+            "task_type".into(),
+            ttype,
+            "success".into(),
+            success.to_string(),
+            "execution_time_ms".into(),
+            execution_time_ms.to_string(),
+            "timestamp".into(),
+            chrono::Utc::now().to_rfc3339(),
+        ];
+            let _: Result<String, _> = redis::cmd("XADD")
+                .arg("byebut:agent_events")
+                .arg("*")
+                .arg(fields)
+                .query_async(&mut con)
+                .await;
+        })
+        .await;
+    });
 }
 
 // ─── Canonical Dataset Refresh (training loop wiring) ─────────────────
@@ -615,6 +681,57 @@ async fn list_async_tasks() -> HttpResponse {
     }))
 }
 
+/// GET /tasks/{id}/stream — SSE: empuja el estado de la tarea cada ~1.5s
+/// hasta completed/failed (o ~15min). El cliente puede cerrar cuando quiera;
+/// al dropear el stream se libera el future sin trabajo extra.
+async fn stream_async_task(task_id: web::Path<String>) -> HttpResponse {
+    let tid = task_id.into_inner();
+    {
+        let map = async_tasks().read().unwrap();
+        if !map.contains_key(&tid) {
+            return HttpResponse::NotFound().json(serde_json::json!({
+                "error": "task not found",
+                "task_id": tid,
+            }));
+        }
+    }
+
+    let stream = futures_util::stream::unfold((tid, 0u32), |(tid, ticks)| async move {
+        const MAX_TICKS: u32 = 600; // ~15 min a 1.5s/tick
+        if ticks >= MAX_TICKS {
+            return None;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+
+        let map = async_tasks().read().unwrap();
+        let rec = map.get(&tid)?;
+        let terminal = !matches!(rec.status, AsyncTaskStatus::Running);
+        let payload = serde_json::json!({
+            "task_id": rec.task_id,
+            "status": rec.status,
+            "agent_name": rec.agent_name,
+            "created_at": rec.created_at,
+            "completed_at": rec.completed_at,
+            "response": if terminal { rec.response.clone() } else { None },
+        });
+        let data = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
+        let item = Ok::<actix_web::web::Bytes, actix_web::Error>(
+            actix_web::web::Bytes::from(format!("event: task\ndata: {}\n\n", data)),
+        );
+        // Tras emitir el estado terminal, la siguiente iteración devuelve None
+        // y el stream termina limpio.
+        let next_ticks = if terminal { MAX_TICKS } else { ticks + 1 };
+        Some((item, (tid, next_ticks)))
+    });
+
+    HttpResponse::Ok()
+        .insert_header(("Content-Type", "text/event-stream"))
+        .insert_header(("Cache-Control", "no-cache"))
+        .insert_header(("Connection", "keep-alive"))
+        .insert_header(("X-Accel-Buffering", "no"))
+        .streaming(stream)
+}
+
 // ─── Dependency Health (aggregated) ───────────────────────────────────
 //
 // GET /api/health/dependencies — estado de Ollama + sidecars + dataset.
@@ -716,6 +833,7 @@ async fn main() -> std::io::Result<()> {
         Err(e) => tracing::warn!("Canonical dataset preload failed (se reintentará en el primer tick): {}", e),
     }
     spawn_dataset_refresher();
+    rust_autonomous_sidecar::calibration_monitor::spawn();
 
     HttpServer::new(|| {
         let cors = Cors::permissive();
@@ -763,6 +881,10 @@ async fn main() -> std::io::Result<()> {
                 web::get().to(get_async_task),
             )
             .route(
+                "/api/v1/autonomous/tasks/{task_id}/stream",
+                web::get().to(stream_async_task),
+            )
+            .route(
                 "/api/v1/autonomous/engine/{engine}/tasks",
                 web::post().to(execute_engine_async),
             )
@@ -801,6 +923,10 @@ async fn main() -> std::io::Result<()> {
             .route(
                 "/api/v1/subagents/tasks/{task_id}",
                 web::get().to(get_async_task),
+            )
+            .route(
+                "/api/v1/subagents/tasks/{task_id}/stream",
+                web::get().to(stream_async_task),
             )
             .route(
                 "/api/v1/subagents/engine/{engine}/tasks",

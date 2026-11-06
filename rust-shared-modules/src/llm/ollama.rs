@@ -394,6 +394,48 @@ impl OllamaClient {
         .await
     }
 
+    /// Generar con RAG híbrido: retrieval keyword + semántico (embeddings
+    /// Ollama, modelo `BYEBUT_EMBED_MODEL`, default `nomic-embed-text`).
+    ///
+    /// - Si el índice semántico está stale y `semantic_rebuild_due`, lo
+    ///   reconstruye (best-effort; en fallo cae a keyword).
+    /// - Si no hay índice/vector de query, `retrieve_hybrid` degrada a
+    ///   keyword — nunca falla por embeddings.
+    pub async fn generate_with_rag_semantic(
+        &self,
+        dataset: &crate::llm::canonical_rag::CanonicalDataset,
+        query: &str,
+        k: usize,
+        max_tokens: usize,
+    ) -> Result<String, String> {
+        use crate::llm::canonical_rag as rag;
+        let embed_model = std::env::var("BYEBUT_EMBED_MODEL")
+            .unwrap_or_else(|_| "nomic-embed-text".to_string());
+
+        // El índice se reconstruye en background tras reload del dataset
+        // (spawn_semantic_rebuild en el sidecar). Aquí solo se embebe la
+        // query; si el índice aún no está listo, retrieve_hybrid degrada
+        // a keyword — nunca bloquea la inferencia por embeddings.
+        let qv = rag::ollama_embed(
+            &self.config.base_url,
+            &embed_model,
+            &[query.to_string()],
+        )
+        .await
+        .ok()
+        .and_then(|mut v| v.pop());
+
+        let examples = dataset.retrieve_hybrid(query, k, qv.as_deref());
+        let few_shot = dataset.format_few_shot(&examples);
+        let prompt = format!("{}Pregunta: {}", few_shot, query);
+        self.generate_with_system(
+            rag::BYEBUT_SYSTEM_PROMPT,
+            &prompt,
+            max_tokens,
+        )
+        .await
+    }
+
     /// Generar con context window optimizado (para presentaciones largas)
     pub async fn generate_with_context(
         &self,

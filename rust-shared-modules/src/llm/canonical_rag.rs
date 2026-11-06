@@ -14,6 +14,8 @@ use serde::Deserialize;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{OnceLock, RwLock};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// System prompt de dominio ByeBut — mantener sincronizado con
 /// `ai_predictor/Modelfile` (SYSTEM directive).
@@ -253,6 +255,102 @@ impl CanonicalDataset {
         scored.into_iter().map(|(_, ex)| ex).collect()
     }
 
+    /// ¿El índice semántico en memoria cubre todos los ejemplos actuales?
+    pub fn semantic_index_ready(&self) -> bool {
+        semantic_slot()
+            .read()
+            .map(|g| g.as_ref().is_some_and(|(len, _)| *len == self.examples.len()))
+            .unwrap_or(false)
+    }
+
+    /// Retrieve híbrido keyword + semántico.
+    /// `query_vec`: embedding de la query (Ollama /api/embed). Si no hay
+    /// índice válido o no hay vector, cae al retrieve por keywords.
+    /// Score final = 0.65·coseno(normalizado) + 0.35·keyword(normalizado).
+    pub fn retrieve_hybrid(
+        &self,
+        query: &str,
+        k: usize,
+        query_vec: Option<&[f32]>,
+    ) -> Vec<&CanonicalExample> {
+        let Some(qv) = query_vec else {
+            return self.retrieve(query, k);
+        };
+        let index = semantic_slot().read().ok().and_then(|g| {
+            g.as_ref()
+                .filter(|(len, _)| *len == self.examples.len())
+                .map(|(_, idx)| idx.vectors.clone())
+        });
+        let Some(vectors) = index else {
+            return self.retrieve(query, k);
+        };
+        if vectors.len() != self.examples.len() {
+            return self.retrieve(query, k);
+        }
+
+        // Keyword scores (misma lógica que retrieve) para normalizar 0..1.
+        let query_terms = tokenize(query);
+        let kw_scores: Vec<usize> = self
+            .examples
+            .iter()
+            .map(|ex| {
+                let doc_terms = tokenize(&format!("{} {}", ex.domain, ex.query));
+                query_terms
+                    .iter()
+                    .filter(|qt| {
+                        doc_terms.iter().any(|dt| {
+                            qt.as_str() == dt.as_str()
+                                || (qt.len().min(dt.len()) >= 5
+                                    && (qt.starts_with(dt.as_str())
+                                        || dt.starts_with(qt.as_str())))
+                        })
+                    })
+                    .count()
+            })
+            .collect();
+        let max_kw = kw_scores.iter().copied().max().unwrap_or(1).max(1) as f32;
+
+        let mut scored: Vec<(f32, &CanonicalExample)> = self
+            .examples
+            .iter()
+            .zip(vectors.iter())
+            .zip(kw_scores.iter())
+            .map(|((ex, vec), kw)| {
+                let cos = cosine(qv, vec);
+                let cos_norm = ((cos + 1.0) / 2.0).clamp(0.0, 1.0);
+                let kw_norm = *kw as f32 / max_kw;
+                (0.65 * cos_norm + 0.35 * kw_norm, ex)
+            })
+            .collect();
+        scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+        scored.truncate(k);
+        scored.into_iter().map(|(_, ex)| ex).collect()
+    }
+
+    /// Reconstruye el índice semántico (embeddings de todos los ejemplos).
+    /// Llamar tras reload del dataset. Batches de 32 contra /api/embed.
+    /// Best-effort: devuelve Err si Ollama o el modelo de embeddings fallan.
+    pub async fn rebuild_semantic_index(
+        &self,
+        base_url: &str,
+        model: &str,
+    ) -> Result<usize, String> {
+        let texts: Vec<String> = self
+            .examples
+            .iter()
+            .map(|e| format!("{} {}", e.domain, e.query))
+            .collect();
+        let mut vectors: Vec<Vec<f32>> = Vec::with_capacity(texts.len());
+        for chunk in texts.chunks(32) {
+            let mut emb = ollama_embed(base_url, model, chunk).await?;
+            vectors.append(&mut emb);
+        }
+        let n = vectors.len();
+        *semantic_slot().write().map_err(|e| e.to_string())? =
+            Some((self.examples.len(), SemanticIndex { model: model.to_string(), vectors }));
+        Ok(n)
+    }
+
     /// Formatear ejemplos como bloque few-shot para el prompt.
     pub fn format_few_shot(&self, examples: &[&CanonicalExample]) -> String {
         if examples.is_empty() {
@@ -275,6 +373,114 @@ impl CanonicalDataset {
     pub fn is_empty(&self) -> bool {
         self.examples.is_empty()
     }
+}
+
+// ─── Semantic retrieval (Ollama embeddings) ────────────────────────────
+
+#[derive(Debug)]
+struct SemanticIndex {
+    #[allow(dead_code)]
+    model: String,
+    vectors: Vec<Vec<f32>>,
+}
+
+/// Índice semántico global: (len del dataset al construir, vectores).
+/// Se invalida solo comparando len — el caller reconstruye tras reload.
+fn semantic_slot() -> &'static RwLock<Option<(usize, SemanticIndex)>> {
+    static SLOT: OnceLock<RwLock<Option<(usize, SemanticIndex)>>> = OnceLock::new();
+    SLOT.get_or_init(|| RwLock::new(None))
+}
+
+/// Último intento de rebuild (epoch secs) — evita reintentar en cada
+/// inferencia si el modelo de embeddings no está disponible.
+fn last_rebuild_attempt() -> &'static RwLock<u64> {
+    static T: OnceLock<RwLock<u64>> = OnceLock::new();
+    T.get_or_init(|| RwLock::new(0))
+}
+
+/// Segundos mínimos entre intentos de rebuild fallidos.
+const REBUILD_RETRY_SECS: u64 = 120;
+
+/// ¿Conviene intentar rebuild ahora? (índice inválido + throttle)
+pub fn semantic_rebuild_due(dataset_len: usize) -> bool {
+    let ready = semantic_slot()
+        .read()
+        .map(|g| g.as_ref().is_some_and(|(len, _)| *len == dataset_len))
+        .unwrap_or(false);
+    if ready {
+        return false;
+    }
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let last = *last_rebuild_attempt().read().unwrap_or_else(|e| e.into_inner());
+    now.saturating_sub(last) >= REBUILD_RETRY_SECS
+}
+
+/// Marca un intento de rebuild (éxito o fallo) para el throttle.
+pub fn mark_rebuild_attempt() {
+    if let Ok(mut g) = last_rebuild_attempt().write() {
+        *g = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+    }
+}
+
+/// Embed batch vía Ollama `POST /api/embed` (modelo tipo nomic-embed-text).
+pub async fn ollama_embed(
+    base_url: &str,
+    model: &str,
+    texts: &[String],
+) -> Result<Vec<Vec<f32>>, String> {
+    #[derive(serde::Serialize)]
+    struct EmbedReq<'a> {
+        model: &'a str,
+        input: &'a [String],
+    }
+    #[derive(serde::Deserialize)]
+    struct EmbedResp {
+        embeddings: Vec<Vec<f32>>,
+    }
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(300))
+        .build()
+        .map_err(|e| format!("HTTP client: {e}"))?;
+    let resp: EmbedResp = client
+        .post(format!("{}/api/embed", base_url.trim_end_matches('/')))
+        .json(&EmbedReq { model, input: texts })
+        .send()
+        .await
+        .map_err(|e| format!("Ollama embed request: {e}"))?
+        .json()
+        .await
+        .map_err(|e| format!("Ollama embed parse: {e}"))?;
+    if resp.embeddings.len() != texts.len() {
+        return Err(format!(
+            "embed count mismatch: {} texts → {} embeddings",
+            texts.len(),
+            resp.embeddings.len()
+        ));
+    }
+    Ok(resp.embeddings)
+}
+
+fn cosine(a: &[f32], b: &[f32]) -> f32 {
+    let n = a.len().min(b.len());
+    if n == 0 {
+        return 0.0;
+    }
+    let (mut dot, mut na, mut nb) = (0.0f32, 0.0f32, 0.0f32);
+    for i in 0..n {
+        dot += a[i] * b[i];
+        na += a[i] * a[i];
+        nb += b[i] * b[i];
+    }
+    if na == 0.0 || nb == 0.0 {
+        return 0.0;
+    }
+    dot / (na.sqrt() * nb.sqrt())
 }
 
 fn collect_jsonl(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {

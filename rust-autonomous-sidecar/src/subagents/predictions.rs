@@ -41,7 +41,9 @@ pub(crate) fn byebut_llm_client() -> OllamaClient {
 fn byebut_llm_client_with_model(model: &str) -> OllamaClient {
     let mut config = OllamaConfig::default();
     config.model = model.to_string();
-    config.timeout = Duration::from_secs(300);
+    // CPU inference medida: hasta ~300s/generación con 7B + index semántico.
+    // 600s da margen; las tasks async hacen el tiempo de espera tolerable.
+    config.timeout = Duration::from_secs(600);
     OllamaClient::new(config)
 }
 
@@ -106,10 +108,35 @@ pub(crate) fn canonical_dataset() -> Result<Arc<CanonicalDataset>, String> {
 pub fn reload_canonical_dataset() -> Result<usize, String> {
     let ds = CanonicalDataset::load_repo(repo_root())?;
     let len = ds.len();
+    let arc = Arc::new(ds);
     *DATASET
         .write()
-        .map_err(|e| format!("Dataset lock envenenado: {e}"))? = Some(Arc::new(ds));
+        .map_err(|e| format!("Dataset lock envenenado: {e}"))? = Some(Arc::clone(&arc));
+    spawn_semantic_rebuild(arc);
     Ok(len)
+}
+
+/// Reconstruye el índice semántico (embeddings nomic-embed-text) en
+/// background tras cada reload del dataset — la primera inferencia no
+/// paga el costo de embeddear ~270 ejemplos. Best-effort con throttle.
+fn spawn_semantic_rebuild(dataset: Arc<CanonicalDataset>) {
+    let Ok(_guard) = tokio::runtime::Handle::try_current() else {
+        return; // sin runtime (tests sync) — se omite silenciosamente
+    };
+    let base = std::env::var("OLLAMA_URL")
+        .unwrap_or_else(|_| "http://localhost:11434".to_string());
+    let model = std::env::var("BYEBUT_EMBED_MODEL")
+        .unwrap_or_else(|_| "nomic-embed-text".to_string());
+    tokio::spawn(async move {
+        if !rust_shared_modules::llm::canonical_rag::semantic_rebuild_due(dataset.len()) {
+            return;
+        }
+        rust_shared_modules::llm::canonical_rag::mark_rebuild_attempt();
+        match dataset.rebuild_semantic_index(&base, &model).await {
+            Ok(n) => tracing::info!("Semantic RAG index rebuilt: {} vectors", n),
+            Err(e) => tracing::warn!("Semantic index rebuild failed (keyword fallback): {}", e),
+        }
+    });
 }
 
 /// Cantidad de ejemplos actualmente indexados (0 si no cargado aún).
@@ -205,6 +232,22 @@ async fn execute_rag_agent(
     };
     let query = rag_query(task, focus);
 
+    // Proveedor externo opt-in: parameters.provider="external" o
+    // BYEBUT_LLM_PROVIDER=external. Requiere EXTERNAL_LLM_URL + API_KEY.
+    // Los errores se reportan — nunca fallback silencioso a Ollama.
+    let use_external = task
+        .parameters
+        .get("provider")
+        .and_then(|v| v.as_str())
+        .map(|p| p.eq_ignore_ascii_case("external"))
+        .unwrap_or(false)
+        || std::env::var("BYEBUT_LLM_PROVIDER")
+            .map(|v| v.eq_ignore_ascii_case("external"))
+            .unwrap_or(false);
+    if use_external {
+        return execute_external_agent(&dataset, task, agent_name, output_key, &query, start).await;
+    }
+
     // Model tiering: si la tarea pide otro modelo (parameters.model/fast),
     // construir un cliente dedicado; si no, reusar el del agente.
     let model = model_for_task(task);
@@ -216,7 +259,20 @@ async fn execute_rag_agent(
         &fast_client
     };
 
-    match client.generate_with_rag(&dataset, &query, 3, 512).await {
+    // Semantic RAG híbrido (embeddings nomic-embed-text + keyword).
+    // Opt-out: RAG_SEMANTIC=0. Degrada a keyword si embeddings fallan.
+    let semantic = std::env::var("RAG_SEMANTIC")
+        .map(|v| v != "0")
+        .unwrap_or(true);
+    let gen = if semantic {
+        client
+            .generate_with_rag_semantic(&dataset, &query, 3, 512)
+            .await
+    } else {
+        client.generate_with_rag(&dataset, &query, 3, 512).await
+    };
+
+    match gen {
         Ok(text) => SubagentResult::success(
             task.task_id.clone(),
             agent_name.to_string(),
@@ -224,6 +280,7 @@ async fn execute_rag_agent(
                 "simulated": false,
                 "model": model,
                 "rag_examples": 3,
+                "semantic_rag": semantic && dataset.semantic_index_ready(),
                 output_key: text,
             }),
             start.elapsed().as_millis() as u64,
@@ -232,6 +289,57 @@ async fn execute_rag_agent(
             task.task_id.clone(),
             agent_name.to_string(),
             format!("Generación LLM falló: {e}"),
+            start.elapsed().as_millis() as u64,
+        ),
+    }
+}
+
+/// Path con proveedor LLM externo (API OpenAI-compatible).
+/// Mismo RAG canónico (retrieve por keywords — sin dependencia del índice
+/// semántico de Ollama) pero la generación va al endpoint externo.
+async fn execute_external_agent(
+    dataset: &CanonicalDataset,
+    task: &Task,
+    agent_name: &str,
+    output_key: &str,
+    query: &str,
+    start: std::time::Instant,
+) -> SubagentResult {
+    let Some(client) = rust_shared_modules::llm::ExternalLlmClient::from_env() else {
+        return SubagentResult::failure(
+            task.task_id.clone(),
+            agent_name.to_string(),
+            "provider=external pero EXTERNAL_LLM_URL/EXTERNAL_LLM_API_KEY no están configuradas"
+                .to_string(),
+            start.elapsed().as_millis() as u64,
+        );
+    };
+
+    let examples = dataset.retrieve(query, 3);
+    let few_shot = dataset.format_few_shot(&examples);
+    let prompt = format!("{}Pregunta: {}", few_shot, query);
+    let model_label = client.model_name().to_string();
+
+    match client
+        .generate(rust_shared_modules::llm::BYEBUT_SYSTEM_PROMPT, &prompt, 512)
+        .await
+    {
+        Ok(text) => SubagentResult::success(
+            task.task_id.clone(),
+            agent_name.to_string(),
+            serde_json::json!({
+                "simulated": false,
+                "provider": "external",
+                "model": model_label,
+                "rag_examples": examples.len(),
+                output_key: text,
+            }),
+            start.elapsed().as_millis() as u64,
+        ),
+        Err(e) => SubagentResult::failure(
+            task.task_id.clone(),
+            agent_name.to_string(),
+            format!("Generación LLM externa falló: {e}"),
             start.elapsed().as_millis() as u64,
         ),
     }

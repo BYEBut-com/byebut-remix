@@ -38,9 +38,16 @@ impl RedisCache {
         Ok(cache)
     }
 
-    /// Get async connection
+    /// Get async connection (con timeout: un listener TCP que no habla RESP
+    /// — p.ej. puerto ocupado por otro servicio — colgaba la ejecución).
     async fn get_conn(&self) -> Result<redis::aio::MultiplexedConnection, anyhow::Error> {
-        Ok(self.client.get_multiplexed_async_connection().await?)
+        let conn = tokio::time::timeout(
+            Duration::from_secs(2),
+            self.client.get_multiplexed_async_connection(),
+        )
+        .await
+        .map_err(|_| anyhow::anyhow!("Redis connect timeout"))??;
+        Ok(conn)
     }
 
     /// Store a value with default TTL
@@ -78,7 +85,9 @@ impl RedisCache {
         key: &str,
     ) -> Result<Option<T>, anyhow::Error> {
         let mut conn = self.get_conn().await?;
-        let value: Option<String> = conn.get(key).await?;
+        let value: Option<String> = tokio::time::timeout(Duration::from_secs(2), conn.get(key))
+            .await
+            .map_err(|_| anyhow::anyhow!("Redis GET timeout"))??;
 
         match value {
             Some(v) => {

@@ -4,7 +4,6 @@
 //! Propósito: Motor de predicciones separado del monolito
 
 use actix_web::{middleware::Logger, App, HttpResponse, HttpServer};
-use rust_prediction_sidecar::api::predictions::configure_predictions;
 use rust_prediction_sidecar::services::ServiceBridge;
 use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.4: Meta-Orchestrator integration
 use tracing::info;
@@ -57,18 +56,31 @@ async fn main() -> std::io::Result<()> {
     };
 
     let meta_orchestrator_clone = meta_orchestrator.clone(); // Wave 4 Task 6.4
+
+    // Prediction validation API: tracking + ensemble + backtest.
+    // Persiste en PostgreSQL si DATABASE_URL está configurada.
+    let validation_state = std::sync::Arc::new(
+        rust_prediction_sidecar::api::validation::ValidationApiState::from_env().await,
+    );
+    // MISMA instancia de tracking para engine + validation API:
+    // las predicciones emitidas alimentan métricas/drift/calibración.
+    let shared_tracker = validation_state.tracker.clone();
+
     HttpServer::new(move || {
         let msg_state = messaging_state.clone();
         let st_store = shared_state.clone();
         let mkt_state = marketplace_state.clone();
         let meta_orchestrator_data = meta_orchestrator_clone.clone(); // Wave 4 Task 6.4
+        let val_state = validation_state.clone();
+        let tracker = shared_tracker.clone();
 
         App::new()
             .wrap(Logger::default())
             .route("/live", actix_web::web::get().to(liveness_check))
-            .configure(configure_predictions)
+            .configure(|cfg| rust_prediction_sidecar::api::predictions::configure_predictions_with_tracker(cfg, tracker))
             .configure(|cfg| rust_prediction_sidecar::api::messaging::configure_messaging(cfg, msg_state))
             .configure(|cfg| rust_prediction_sidecar::api::state::configure_state(cfg, st_store))
+            .configure(|cfg| rust_prediction_sidecar::api::validation::configure_validation(cfg, val_state))
             .app_data(actix_web::web::Data::from(mkt_state))
             .app_data(actix_web::web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.4: Meta-Orchestrator registration
             .configure(rust_prediction_sidecar::api::configure_marketplace)

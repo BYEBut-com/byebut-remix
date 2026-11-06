@@ -425,14 +425,43 @@ impl PredictionValidator {
     }
 }
 
-/// Helper para parsear valores numéricos de strings
+/// Helper para parsear valores numéricos de strings.
+/// Soporta strings puramente numéricos y texto con número embebido
+/// (ej. `"market_size: $166.6B"` → 166.6).
 fn parse_numeric_values(data_points: &[String]) -> Vec<f64> {
     data_points
         .iter()
         .filter_map(|s| {
-            // Extraer números de strings como "market_size: $166.6B" o "confidence: 87%"
             let cleaned = s.replace(['$', '%', ',', 'B', 'M', 'K'], "");
-            cleaned.parse::<f64>().ok()
+            let trimmed = cleaned.trim();
+            if let Ok(v) = trimmed.parse::<f64>() {
+                return Some(v);
+            }
+            // Extraer primer número embebido: debe iniciar con dígito o
+            // signo seguido de dígito (evita falsos positivos con 'e' en texto).
+            let chars: Vec<char> = trimmed.chars().collect();
+            let mut start_idx = None;
+            for (i, &c) in chars.iter().enumerate() {
+                if c.is_ascii_digit()
+                    || ((c == '-' || c == '+')
+                        && chars.get(i + 1).is_some_and(|n| n.is_ascii_digit()))
+                {
+                    start_idx = Some(i);
+                    break;
+                }
+            }
+            let Some(start) = start_idx else {
+                return None;
+            };
+            let mut num = String::new();
+            for &c in &chars[start..] {
+                if c.is_ascii_digit() || matches!(c, '.' | '-' | '+' | 'e' | 'E') {
+                    num.push(c);
+                } else {
+                    break;
+                }
+            }
+            num.parse::<f64>().ok().filter(|v| v.is_finite())
         })
         .collect()
 }

@@ -4,7 +4,9 @@
 //! sin requerir GPU.
 
 pub mod canonical_rag;
+pub mod external;
 pub mod ollama;
 
 pub use canonical_rag::{CanonicalDataset, CanonicalExample, BYEBUT_SYSTEM_PROMPT};
+pub use external::ExternalLlmClient;
 pub use ollama::{ModelInfo, OllamaClient, OllamaConfig, MAX_GENERATION_TOKENS};

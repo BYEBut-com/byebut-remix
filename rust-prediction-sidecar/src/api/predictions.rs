@@ -8,6 +8,7 @@ use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, RwLock};
 use tracing::{debug, info};
+use uuid::Uuid;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct DomainMetrics {
@@ -209,6 +210,9 @@ struct RiskAssessmentResponse {
 /// Estado global del Prediction Engine
 pub struct PredictionState {
     engine: Arc<PredictionEngine>,
+    /// Tracking system compartido con la validation API: cada predicción
+    /// emitida se registra (impact/cost/time) y el feedback la actualiza.
+    tracker: Arc<crate::prediction_modules::validation::PredictionTrackingSystem>,
     learning: Arc<RwLock<LearningState>>,
     diana: Arc<rust_shared_modules::DianaEngine>,
     spark: Arc<RwLock<rust_shared_modules::SparkEngine>>,
@@ -220,8 +224,25 @@ pub struct PredictionState {
 
 impl PredictionState {
     pub fn new() -> Self {
+        Self::build(std::sync::Arc::new(
+            crate::prediction_modules::validation::PredictionTrackingSystem::new(),
+        ))
+    }
+
+    /// Estado con tracking compartido (misma instancia que sirve la
+    /// validation API) — una sola fuente de métricas para todo el sistema.
+    pub fn with_tracker(
+        tracker: Arc<crate::prediction_modules::validation::PredictionTrackingSystem>,
+    ) -> Self {
+        Self::build(tracker)
+    }
+
+    fn build(
+        tracker: Arc<crate::prediction_modules::validation::PredictionTrackingSystem>,
+    ) -> Self {
         Self {
             engine: Arc::new(PredictionEngine::new()),
+            tracker,
             learning: Arc::new(RwLock::new(LearningState::new())),
             diana: Arc::new(rust_shared_modules::DianaEngine::default()),
             spark: Arc::new(RwLock::new(rust_shared_modules::SparkEngine::new("rust-prediction-sidecar"))),
@@ -237,6 +258,7 @@ impl Clone for PredictionState {
     fn clone(&self) -> Self {
         Self {
             engine: Arc::clone(&self.engine),
+            tracker: Arc::clone(&self.tracker),
             learning: Arc::clone(&self.learning),
             diana: Arc::clone(&self.diana),
             spark: Arc::clone(&self.spark),
@@ -246,6 +268,78 @@ impl Clone for PredictionState {
             guardian: Arc::clone(&self.guardian),
         }
     }
+}
+
+/// Registra una predicción emitida en el tracking system (dimensiones
+/// impact/cost/time) y aplica el factor de auto-calibración vigente al
+/// confidence reportado. Alimenta métricas, drift y calibración.
+fn track_prediction(state: &PredictionState, prediction: &mut OptimizationPrediction) {
+    let factor = state
+        .tracker
+        .auto_calibrate("prediction_engine:impact")
+        .map(|a| a.confidence_factor)
+        .unwrap_or(1.0);
+    prediction.confidence_pct = (prediction.confidence_pct * factor).clamp(0.0, 100.0);
+
+    let category = serde_json::to_value(&prediction.category)
+        .ok()
+        .and_then(|v| v.as_str().map(String::from))
+        .unwrap_or_else(|| "unknown".to_string());
+
+    let dims = [
+        ("impact", prediction.impact_score),
+        ("cost", prediction.estimated_cost_usd),
+        ("time", prediction.estimated_time_hours),
+    ];
+    let mut ids = Vec::with_capacity(dims.len());
+    for (dim, value) in dims {
+        // predictor_name por dimensión: impact/cost/time tienen unidades
+        // incomparables — métricas separadas por dimensión.
+        ids.push(state.tracker.record_prediction(
+            format!("prediction_engine:{}", dim),
+            format!("{}:{}", category, dim),
+            value,
+            (prediction.confidence_pct / 100.0).clamp(0.0, 1.0),
+        ));
+    }
+    if let Ok(mut map) =
+        crate::prediction_modules::validation::dimension_registry().write()
+    {
+        map.insert(prediction.id, ids);
+    }
+}
+
+/// Actualiza las dimensiones trackeadas de una predicción con valores reales.
+/// Orden de `actuals`: [impact, cost, time] — igual que en track_prediction.
+fn actualize_tracked(
+    state: &PredictionState,
+    prediction_id: Uuid,
+    actual_impact: Option<f64>,
+    actual_cost: Option<f64>,
+    actual_time_hours: Option<f64>,
+) -> usize {
+    let ids = {
+        let map = match
+            crate::prediction_modules::validation::dimension_registry().read()
+        {
+            Ok(m) => m,
+            Err(_) => return 0,
+        };
+        match map.get(&prediction_id) {
+            Some(v) => v.clone(),
+            None => return 0,
+        }
+    };
+    let actuals = [actual_impact, actual_cost, actual_time_hours];
+    let mut updated = 0usize;
+    for (i, actual) in actuals.iter().enumerate() {
+        if let (Some(a), Some(&tid)) = (actual, ids.get(i)) {
+            if state.tracker.actualize_prediction(tid, *a).is_ok() {
+                updated += 1;
+            }
+        }
+    }
+    updated
 }
 
 /// GET /health - Health check
@@ -332,7 +426,8 @@ async fn generate_prediction(
     );
 
     match state.engine.generate_prediction(req.into_inner()) {
-        Ok(prediction) => {
+        Ok(mut prediction) => {
+            track_prediction(&state, &mut prediction);
             info!("[Predictions API] Generated prediction {}", prediction.id);
             HttpResponse::Ok().json(prediction)
         }
@@ -358,7 +453,10 @@ async fn generate_batch(
     );
 
     match state.engine.generate_batch(requests) {
-        Ok(batch) => {
+        Ok(mut batch) => {
+            for prediction in &mut batch.predictions {
+                track_prediction(&state, prediction);
+            }
             info!("[Predictions API] Generated batch {}", batch.batch_id);
             HttpResponse::Ok().json(batch)
         }
@@ -1524,6 +1622,25 @@ async fn register_feedback(
         learning.register_feedback(record.clone())
     };
 
+    // Tracking: si prediction_id es el UUID de una predicción del engine,
+    // actualizar las dimensiones reportadas (impact/cost/time) en el
+    // PredictionTrackingSystem compartido → alimenta métricas, drift y
+    // auto-calibración.
+    let tracking_actualized = req
+        .prediction_id
+        .as_deref()
+        .and_then(|s| uuid::Uuid::parse_str(s.trim()).ok())
+        .map(|pid| {
+            actualize_tracked(
+                &state,
+                pid,
+                req.actual_impact,
+                req.actual_cost,
+                req.actual_time_hours,
+            )
+        })
+        .unwrap_or(0);
+
     let domain = record
         .domain
         .clone()
@@ -1534,6 +1651,7 @@ async fn register_feedback(
         "accuracy": accuracy_opt,
         "has_sufficient_data": accuracy_opt.is_some(),
         "domain": domain,
+        "tracking_actualized": tracking_actualized,
         "timestamp": Utc::now().to_rfc3339(),
     }))
 }
@@ -2657,8 +2775,19 @@ async fn guardian_remediate_handler(
 
 /// Configurar rutas de predictions
 pub fn configure_predictions(cfg: &mut web::ServiceConfig) {
-    let state = Arc::new(PredictionState::new());
+    configure_predictions_with_state(cfg, Arc::new(PredictionState::new()));
+}
 
+/// Configurar rutas con tracking compartido (validation module):
+/// cada predicción emitida se registra para métricas/drift/calibración.
+pub fn configure_predictions_with_tracker(
+    cfg: &mut web::ServiceConfig,
+    tracker: Arc<crate::prediction_modules::validation::PredictionTrackingSystem>,
+) {
+    configure_predictions_with_state(cfg, Arc::new(PredictionState::with_tracker(tracker)));
+}
+
+fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc<PredictionState>) {
     info!("[Predictions API] Configuring prediction endpoints");
 
     cfg.app_data(web::Data::new(state))

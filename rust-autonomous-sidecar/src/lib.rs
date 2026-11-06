@@ -11,6 +11,7 @@
 //! - Learning Loop & Feedback System
 
 pub mod cache;
+pub mod calibration_monitor;
 pub mod carbon;
 pub mod error;
 pub mod learning;

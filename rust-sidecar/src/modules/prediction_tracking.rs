@@ -107,8 +107,12 @@ impl PredictionTrackingSystem {
         record.actual_value = Some(actual_value);
         record.actual_timestamp = Some(Utc::now());
 
-        let error = (predicted_value - actual_value).abs();
-        let error_pct = error / predicted_value * 100.0;
+        let error = (record.predicted_value - actual_value).abs();
+        let error_pct = if record.predicted_value != 0.0 {
+            error / record.predicted_value.abs() * 100.0
+        } else {
+            0.0
+        };
 
         record.error = Some(error);
         record.error_pct = Some(error_pct);
