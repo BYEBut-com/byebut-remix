@@ -205,7 +205,7 @@ impl CanonicalDataset {
                         domain: format!("doc:{}", rel),
                         source_file: rel.to_string(),
                         query: format!("{} {} {}", heading, rel, snippet),
-                        output: body.chars().take(1200).collect(),
+                        output: body.chars().take(2200).collect(),
                     });
                 }
             };
@@ -231,7 +231,19 @@ impl CanonicalDataset {
             .iter()
             .map(|ex| {
                 let doc_terms = tokenize(&format!("{} {}", ex.domain, ex.query));
-                let score = query_terms.intersection(&doc_terms).count();
+                // Match exacto + por prefijo (>=5 chars) para variantes
+                // singular/plural: subagent/subagentes, ejecutable/ejecutables.
+                let score = query_terms
+                    .iter()
+                    .filter(|qt| {
+                        doc_terms.iter().any(|dt| {
+                            qt.as_str() == dt.as_str()
+                                || (qt.len().min(dt.len()) >= 5
+                                    && (qt.starts_with(dt.as_str())
+                                        || dt.starts_with(qt.as_str())))
+                        })
+                    })
+                    .count();
                 (score, ex)
             })
             .filter(|(score, _)| *score > 0)

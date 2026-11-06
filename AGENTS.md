@@ -188,14 +188,15 @@ Automation Config, Console Alert System, Dead Code Detector, Feature Flags, Git 
 
 Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executor, Telemetry
 
-### MODELO OLLAMA FINE-TUNEADO
+### MODELO OLLAMA — byebut-mistral (verificado 2026-11-06)
 
-- **Modelo**: `byebut-mistral:latest` (4.4 GB)
-- **Base**: `mistral:7b-instruct-q4_K_M`
-- **Dataset**: 1,179 ejemplos (1,178 archivos Rust + AGENTS.md con 83,182 caracteres)
-- **Ubicación**: `ai_predictor/byebut_training_data.jsonl`
-- **Predictor**: `ai_predictor/src/main.rs` — Usa Ollama con el modelo fine-tuneado
+- **Modelo**: `byebut-mistral:latest` (4.4 GB) — `ollama create` desde `ai_predictor/Modelfile`
+- **Base**: `mistral:7b-instruct-q4_K_M` + **SYSTEM prompt de dominio baked** (NO es fine-tuning de pesos — es domain adaptation por prompt)
+- **Dataset canónico**: `.agents/training/canonical/` — 8 archivos / 183 ejemplos (`MANIFEST.md`); merge vía `scripts/build_training_dataset.sh`
+- **RAG en inferencia**: `rust-shared-modules::llm::canonical_rag` — `OllamaClient::generate_with_rag()` recupera ejemplos + docs canónicos como few-shot. Ver `docs/TRAINING_LOOP.md`
+- **Predictor**: `ai_predictor/src/main.rs` — Usa Ollama con el modelo
 - **Endpoint**: HTTP `http://localhost:11434/api/generate` con modelo `byebut-mistral:latest`
+- **Dataset legacy** (pre-canonical, NO usar para training nuevo): `ai_predictor/byebut_training_data.jsonl` (1,179 ejemplos)
 
 ---
 

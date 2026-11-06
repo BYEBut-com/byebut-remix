@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OLLAMA = process.env.OLLAMA_URL || 'http://localhost:11434';
 const QUICK = process.argv.includes('--quick');
+const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').replace('--only=', '').split(',').filter(Boolean);
 const MAX_TOKENS = 220;
 const TOP_K = 3;
 
@@ -136,7 +137,7 @@ function loadDocs() {
         examples.push({
           domain: `doc:${rel}`,
           query: `${heading} ${rel} ${body.slice(0, 400)}`,
-          output: body.slice(0, 1200),
+          output: body.slice(0, 2200),
         });
       }
       buf = [];
@@ -154,13 +155,19 @@ function loadDocs() {
   return examples;
 }
 
+function termMatch(a, b) {
+  if (a === b) return true;
+  // match por prefijo para variantes singular/plural (subagent/subagentes)
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  return s.length >= 5 && l.startsWith(s);
+}
 function retrieve(examples, query, k) {
-  const qt = tokenize(query);
+  const qt = [...tokenize(query)];
   return examples
     .map(ex => {
       const dt = tokenize(`${ex.domain} ${ex.query}`);
       let score = 0;
-      for (const w of qt) if (dt.has(w)) score++;
+      for (const w of qt) for (const d of dt) if (termMatch(w, d)) { score++; break; }
       return { score, ex };
     })
     .filter(x => x.score > 0)
@@ -196,7 +203,7 @@ function score(text, spec) {
 }
 
 async function main() {
-  const prompts = QUICK ? PROMPTS.slice(0, 4) : PROMPTS;
+  const prompts = (QUICK ? PROMPTS.slice(0, 4) : PROMPTS).filter(p => ONLY.length === 0 || ONLY.includes(p.id));
   const configs = QUICK
     ? [{ name: 'C:rag', model: 'byebut-mistral:latest', rag: true }]
     : [
