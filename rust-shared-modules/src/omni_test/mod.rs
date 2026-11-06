@@ -81,7 +81,7 @@ impl OmniTestEngine {
 
         OmniTestAnalysis {
             engine_version: "1.0.0-alpha".to_string(),
-            timestamp: "2026-10-26T08:17:00Z".to_string(),
+            timestamp: chrono::Utc::now().to_rfc3339(),
             generation,
             impact,
             flaky_summary,

@@ -8,14 +8,155 @@
 //! - SecurityTestAgent: OWASP ZAP, dependency check
 //! - AccessibilityTestAgent: axe-core, lighthouse
 //!
-//! NOTE (2026-11-06): ALL agents in this file return [SIMULATED] placeholder
-//! results (`"simulated": true`) - they do not execute real test frameworks.
-//! Do not train on or present these outputs as real test results.
+//! NOTE (2026-11-06): UnitTestAgent (= TestExecutionAgent registrado) es REAL:
+//! ejecuta el test runner del ecosistema detectado (cargo/npm/pytest/go) con
+//! timeout, captura exit code y output tail. Los demás agentes del archivo
+//! siguen [SIMULATED] — no presentar sus outputs como resultados reales.
 
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
-/// Subagente para tests unitarios
+const MAX_OUTPUT_TAIL_BYTES: usize = 16 * 1024;
+const DEFAULT_TIMEOUT_SECS: u64 = 300;
+const MAX_TIMEOUT_SECS: u64 = 900;
+
+/// Resultado de una ejecución real de tests.
+pub(crate) struct TestRunOutput {
+    pub(crate) exit_code: Option<i32>,
+    pub(crate) timed_out: bool,
+    pub(crate) duration_ms: u64,
+    pub(crate) combined_tail: String,
+}
+
+/// Detecta el ecosistema de tests en `dir` y devuelve (programa, args).
+pub(crate) fn detect_test_command(dir: &Path, test_filter: Option<&str>) -> Option<(String, Vec<String>)> {
+    if dir.join("Cargo.toml").exists() {
+        let mut args = vec!["test".to_string()];
+        if let Some(f) = test_filter {
+            args.push("--".to_string());
+            args.push(f.to_string());
+        }
+        return Some(("cargo".to_string(), args));
+    }
+    if dir.join("go.mod").exists() {
+        let mut args = vec!["test".to_string(), "./...".to_string()];
+        if let Some(f) = test_filter {
+            args.push("-run".to_string());
+            args.push(f.to_string());
+        }
+        return Some(("go".to_string(), args));
+    }
+    let has_pytest = dir.join("pytest.ini").exists()
+        || dir.join("pyproject.toml").exists()
+        || dir.join("tests").exists()
+        || dir.join("test").exists();
+    if has_pytest && !dir.join("package.json").exists() {
+        let mut args = vec!["-m".to_string(), "pytest".to_string()];
+        if let Some(f) = test_filter {
+            args.push(f.to_string());
+        }
+        let py = if cfg!(windows) { "python" } else { "python3" };
+        return Some((py.to_string(), args));
+    }
+    if dir.join("package.json").exists() {
+        // npm test -- --watchAll=false (Vitest/Jest); en Windows npm es .cmd
+        let (prog, prefix): (String, Vec<String>) = if cfg!(windows) {
+            ("cmd".to_string(), vec!["/c".to_string(), "npm".to_string()])
+        } else {
+            ("npm".to_string(), vec![])
+        };
+        let mut args = prefix;
+        args.push("test".to_string());
+        args.push("--".to_string());
+        args.push("--watchAll=false".to_string());
+        if let Some(f) = test_filter {
+            args.push(f.to_string());
+        }
+        return Some((prog, args));
+    }
+    None
+}
+
+/// Ejecuta el comando de tests con timeout, stdout+stderr a archivos temp.
+pub(crate) fn run_test_command(dir: &Path, prog: &str, args: &[String], timeout: Duration) -> Result<TestRunOutput, String> {
+    let nonce = std::process::id();
+    let out_path = std::env::temp_dir().join(format!("byebut_test_{}_{}.log", nonce, Instant::now().elapsed().as_nanos()));
+    let log_file = std::fs::File::create(&out_path)
+        .map_err(|e| format!("No se pudo crear log temporal: {e}"))?;
+
+    let mut child = Command::new(prog)
+        .args(args)
+        .current_dir(dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(log_file.try_clone().map_err(|e| e.to_string())?))
+        .stderr(Stdio::from(log_file))
+        .spawn()
+        .map_err(|e| format!("No se pudo ejecutar '{prog}': {e}"))?;
+
+    let start = Instant::now();
+    let deadline = start + timeout;
+    let (status, timed_out) = loop {
+        match child.try_wait().map_err(|e| format!("Error esperando test: {e}"))? {
+            Some(s) => break (Some(s), false),
+            None if Instant::now() >= deadline => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break (None, true);
+            }
+            None => std::thread::sleep(Duration::from_millis(200)),
+        }
+    };
+
+    // Leer tail del log (últimos MAX_OUTPUT_TAIL_BYTES)
+    let combined_tail = std::fs::File::open(&out_path)
+        .and_then(|mut f| {
+            let len = f.metadata().map(|m| m.len()).unwrap_or(0) as usize;
+            let skip = len.saturating_sub(MAX_OUTPUT_TAIL_BYTES);
+            f.seek(SeekFrom::Start(skip as u64))?;
+            let mut buf = Vec::new();
+            f.read_to_end(&mut buf)?;
+            Ok(String::from_utf8_lossy(&buf).to_string())
+        })
+        .unwrap_or_default();
+    let _ = std::fs::remove_file(&out_path);
+
+    Ok(TestRunOutput {
+        exit_code: status.and_then(|s| s.code()),
+        timed_out,
+        duration_ms: start.elapsed().as_millis() as u64,
+        combined_tail,
+    })
+}
+
+/// Extrae métricas básicas del output de test (cargo test / jest / pytest).
+pub(crate) fn parse_test_summary(output: &str) -> serde_json::Value {
+    // cargo: "test result: ok. 12 passed; 0 failed; ..."
+    if let Some(idx) = output.rfind("test result:") {
+        let line = output[idx..].lines().next().unwrap_or("");
+        return serde_json::json!({ "raw_summary": line.trim() });
+    }
+    // jest/vitest: "Tests:  X passed, Y failed"
+    for line in output.lines().rev().take(60) {
+        let l = line.trim();
+        if l.starts_with("Tests:") || l.starts_with("Test Suites:") {
+            return serde_json::json!({ "raw_summary": l });
+        }
+    }
+    // pytest: "=== N passed, M failed ==="
+    for line in output.lines().rev().take(60) {
+        let l = line.trim();
+        if l.starts_with("=") && (l.contains("passed") || l.contains("failed") || l.contains("error")) {
+            return serde_json::json!({ "raw_summary": l });
+        }
+    }
+    serde_json::Value::Null
+}
+
+/// Subagente para tests unitarios — REAL: ejecuta el runner del ecosistema.
 pub struct UnitTestAgent;
 
 #[async_trait]
@@ -23,30 +164,73 @@ impl Subagent for UnitTestAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        // [SIMULATED] Static placeholder response - does not execute real tests.
-        // Tracked as mock per Mock Transparency policy; replace with real test-runner integration.
-        let result = serde_json::json!({
-            "simulated": true,
-            "framework": "Jest",
-            "test_files": [
-                "src/__tests__/utils.test.ts",
-                "src/__tests__/hooks.test.ts",
-                "src/__tests__/components.test.tsx"
-            ],
-            "coverage": {
-                "statements": 0.87,
-                "branches": 0.82,
-                "functions": 0.91,
-                "lines": 0.89
-            }
-        });
+        let target_path = task
+            .parameters
+            .get("target_path")
+            .and_then(|v| v.as_str())
+            .unwrap_or(".");
+        let test_filter = task
+            .parameters
+            .get("test_filter")
+            .and_then(|v| v.as_str());
+        let timeout_secs = task
+            .parameters
+            .get("timeout_secs")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(DEFAULT_TIMEOUT_SECS)
+            .clamp(10, MAX_TIMEOUT_SECS);
 
-        SubagentResult::success(
-            task.task_id.clone(),
-            self.name(),
-            result,
-            start.elapsed().as_millis() as u64,
-        )
+        let dir = PathBuf::from(target_path);
+        let dir = if dir.is_absolute() { dir } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(&dir) };
+        let dir = dir.canonicalize().unwrap_or(dir);
+
+        let Some((prog, args)) = detect_test_command(&dir, test_filter) else {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                self.name(),
+                format!("No se detectó ecosistema de tests en {}", dir.display()),
+                start.elapsed().as_millis() as u64,
+            );
+        };
+
+        let command_display = format!("{} {}", prog, args.join(" "));
+        match run_test_command(&dir, &prog, &args, Duration::from_secs(timeout_secs)) {
+            Ok(run) => {
+                let passed = run.exit_code == Some(0) && !run.timed_out;
+                let result = serde_json::json!({
+                    "simulated": false,
+                    "ecosystem_command": command_display,
+                    "working_dir": dir.display().to_string(),
+                    "exit_code": run.exit_code,
+                    "timed_out": run.timed_out,
+                    "passed": passed,
+                    "duration_ms": run.duration_ms,
+                    "summary": parse_test_summary(&run.combined_tail),
+                    "output_tail": run.combined_tail,
+                });
+                if passed {
+                    SubagentResult::success(
+                        task.task_id.clone(),
+                        self.name(),
+                        result,
+                        start.elapsed().as_millis() as u64,
+                    )
+                } else {
+                    SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        format!("Tests fallaron o timeout (exit={:?}, timed_out={})", run.exit_code, run.timed_out),
+                        start.elapsed().as_millis() as u64,
+                    )
+                }
+            }
+            Err(e) => SubagentResult::failure(
+                task.task_id.clone(),
+                self.name(),
+                e,
+                start.elapsed().as_millis() as u64,
+            ),
+        }
     }
 
     fn name(&self) -> String {
@@ -55,9 +239,10 @@ impl Subagent for UnitTestAgent {
 
     fn capabilities(&self) -> Vec<String> {
         vec![
-            "jest_tests".to_string(),
-            "vitest_tests".to_string(),
-            "pytest_tests".to_string(),
+            "cargo_test".to_string(),
+            "npm_test".to_string(),
+            "pytest".to_string(),
+            "go_test".to_string(),
         ]
     }
 

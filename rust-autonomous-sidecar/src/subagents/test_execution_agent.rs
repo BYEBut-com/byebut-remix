@@ -7,10 +7,13 @@
 //! - Detección de flaky tests
 //! - Planificación de ejecución concurrente
 
+use super::testing::{detect_test_command, parse_test_summary, run_test_command};
 use super::{Subagent, SubagentResult, Task};
 use crate::modules::omni_test_integration::OmniTestIntegration;
 use async_trait::async_trait;
+use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 pub struct TestExecutionAgent {
     omni_test: Arc<OmniTestIntegration>,
@@ -77,9 +80,69 @@ impl Subagent for TestExecutionAgent {
 
         let analysis = self.omni_test.evaluate_change(&modified_files, inspect_pair);
 
+        // Ejecución REAL de tests cuando se provee `target_path`:
+        // detecta ecosistema (cargo/npm/pytest/go) y corre el test runner
+        // con timeout. Sin target_path solo devuelve el análisis OMNI-TEST
+        // (heurístico de impacto/planificación, no ejecución).
+        let real_run = match task
+            .parameters
+            .get("target_path")
+            .and_then(|v| v.as_str())
+        {
+            Some(target) => {
+                let dir = {
+                    let p = PathBuf::from(target);
+                    let p = if p.is_absolute() {
+                        p
+                    } else {
+                        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(&p)
+                    };
+                    p.canonicalize().unwrap_or(p)
+                };
+                let test_filter = task
+                    .parameters
+                    .get("test_filter")
+                    .and_then(|v| v.as_str());
+                let timeout_secs = task
+                    .parameters
+                    .get("timeout_secs")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(300)
+                    .clamp(10, 900);
+                match detect_test_command(&dir, test_filter) {
+                    Some((prog, args)) => {
+                        let command_display = format!("{} {}", prog, args.join(" "));
+                        match run_test_command(&dir, &prog, &args, Duration::from_secs(timeout_secs)) {
+                            Ok(run) => serde_json::json!({
+                                "simulated": false,
+                                "ecosystem_command": command_display,
+                                "working_dir": dir.display().to_string(),
+                                "exit_code": run.exit_code,
+                                "timed_out": run.timed_out,
+                                "passed": run.exit_code == Some(0) && !run.timed_out,
+                                "duration_ms": run.duration_ms,
+                                "summary": parse_test_summary(&run.combined_tail),
+                                "output_tail": run.combined_tail,
+                            }),
+                            Err(e) => serde_json::json!({
+                                "simulated": false,
+                                "error": e,
+                            }),
+                        }
+                    }
+                    None => serde_json::json!({
+                        "simulated": false,
+                        "error": format!("No se detectó ecosistema de tests en {}", dir.display()),
+                    }),
+                }
+            }
+            None => serde_json::Value::Null,
+        };
+
         let result = serde_json::json!({
             "testing_framework": "omni_test_integrated",
             "analysis": analysis,
+            "real_test_run": real_run,
             "modified_files": modified_files,
             "success": true,
             "executed_at": chrono::Utc::now().to_rfc3339()
