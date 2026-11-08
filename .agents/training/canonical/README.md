@@ -12,6 +12,7 @@
 The canonical training dataset is the **single source of truth** for all agent training, fine-tuning, and retrieval-augmented generation (RAG) in ByeBut.
 
 ### Key Facts
+
 - **Location**: `.agents/training/canonical/`
 - **Format**: JSONL (JSON Lines, one record per line)
 - **Schema**: Multi-format (see `SCHEMA.json`)
@@ -52,16 +53,17 @@ canonical/
 ```
 
 ### Domain Distribution
-| Domain | Count | Purpose |
-|--------|-------|---------|
-| Codebase | 20 | Repo facts, module ownership, subagent registry |
-| Cross-Agent | 68 | Task execution, market research, learning |
-| Fusion | 4 | Mathematical formulas for fusion engines |
-| Operations | 18 | API endpoints, how-to guides, troubleshooting |
-| Pricing | 6 | Revenue models, billing calculations |
-| Prompts | 20 | Code excellence, design principles |
-| Research | 65 | ESG, construction, monetization, market context |
-| Self-Generated | 19 | Agent-validated examples (append-only) |
+
+| Domain         | Count | Purpose                                         |
+| -------------- | ----- | ----------------------------------------------- |
+| Codebase       | 20    | Repo facts, module ownership, subagent registry |
+| Cross-Agent    | 68    | Task execution, market research, learning       |
+| Fusion         | 4     | Mathematical formulas for fusion engines        |
+| Operations     | 18    | API endpoints, how-to guides, troubleshooting   |
+| Pricing        | 6     | Revenue models, billing calculations            |
+| Prompts        | 20    | Code excellence, design principles              |
+| Research       | 65    | ESG, construction, monetization, market context |
+| Self-Generated | 19    | Agent-validated examples (append-only)          |
 
 ---
 
@@ -98,6 +100,7 @@ curl -X POST http://localhost:8084/api/v1/autonomous/reload-dataset \
 ```
 
 **Response**:
+
 ```json
 {
   "status": "success",
@@ -126,6 +129,7 @@ ollama run byebut-mistral "How do we handle autonomous agent failures?"
 ## Schema Formats
 
 ### Format 1: SFT (Supervised Fine-Tuning)
+
 Used for direct prompt→response training.
 
 ```json
@@ -144,6 +148,7 @@ Used for direct prompt→response training.
 ```
 
 ### Format 2: Knowledge Records
+
 Used for market research and contextual retrieval.
 
 ```json
@@ -158,6 +163,7 @@ Used for market research and contextual retrieval.
 ```
 
 ### Format 3: Repository Facts
+
 Used for codebase-grounded answers.
 
 ```json
@@ -208,18 +214,18 @@ sha256sum <(cat canonical/*/*.jsonl | sort) > canonical.fingerprint
 
 ### Rust Modules
 
-| Module | Usage |
-|--------|-------|
-| `rust-shared-modules::llm::canonical_rag` | Loads & retrieves examples |
-| `rust-shared-modules::llm::ollama` | Generates embeddings for semantic retrieval |
-| `rust-autonomous-sidecar` | Reloads dataset, appends self-training |
+| Module                                    | Usage                                       |
+| ----------------------------------------- | ------------------------------------------- |
+| `rust-shared-modules::llm::canonical_rag` | Loads & retrieves examples                  |
+| `rust-shared-modules::llm::ollama`        | Generates embeddings for semantic retrieval |
+| `rust-autonomous-sidecar`                 | Reloads dataset, appends self-training      |
 
 ### Express Routes
 
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/api/v1/autonomous/reload-dataset` | POST | Reload canonical dataset at runtime |
-| `/api/v1/subagents/dataset/examples` | POST | Append validated examples to self_training.jsonl |
+| Endpoint                             | Method | Purpose                                          |
+| ------------------------------------ | ------ | ------------------------------------------------ |
+| `/api/v1/autonomous/reload-dataset`  | POST   | Reload canonical dataset at runtime              |
+| `/api/v1/subagents/dataset/examples` | POST   | Append validated examples to self_training.jsonl |
 
 ### Ollama
 
@@ -231,13 +237,13 @@ sha256sum <(cat canonical/*/*.jsonl | sort) > canonical.fingerprint
 
 ## Performance
 
-| Operation | Latency | Notes |
-|-----------|---------|-------|
-| Load dataset | ~50ms | 210 examples, JSONL parsing |
-| Retrieve (keyword) | ~5ms | HashSet tokenize + score |
-| Retrieve (semantic) | ~20ms | Cosine similarity, 210 embeddings |
-| Rebuild semantic index | ~2s | Batch embed via Ollama, 32 at a time |
-| Reload endpoint | <500ms | In-memory refresh, no I/O |
+| Operation              | Latency | Notes                                |
+| ---------------------- | ------- | ------------------------------------ |
+| Load dataset           | ~50ms   | 210 examples, JSONL parsing          |
+| Retrieve (keyword)     | ~5ms    | HashSet tokenize + score             |
+| Retrieve (semantic)    | ~20ms   | Cosine similarity, 210 embeddings    |
+| Rebuild semantic index | ~2s     | Batch embed via Ollama, 32 at a time |
+| Reload endpoint        | <500ms  | In-memory refresh, no I/O            |
 
 **Optimization**: Semantic index built on-demand with throttle (120s between retries on failure).
 
@@ -267,6 +273,7 @@ Error: "Directorio canónico no encontrado: .agents/training/canonical"
 ```
 
 **Solution**: Run from workspace root. Or use absolute path:
+
 ```rust
 let ds = CanonicalDataset::load("/full/path/to/.agents/training/canonical")?;
 ```
@@ -278,6 +285,7 @@ curl: (7) Failed to connect to localhost port 8084
 ```
 
 **Solution**: Verify `rust-autonomous-sidecar` is running:
+
 ```bash
 cargo run -p rust-autonomous-sidecar --release
 # Port 8084 must be listening
@@ -286,6 +294,7 @@ cargo run -p rust-autonomous-sidecar --release
 ### Low Semantic Index Quality
 
 **Solution**: Rebuild index after dataset changes:
+
 ```rust
 dataset.rebuild_semantic_index("http://localhost:11434", "nomic-embed-text").await?;
 ```

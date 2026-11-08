@@ -1,6 +1,6 @@
 /**
  * Rust Bridge Latency Tests (FASE 1.5)
- * 
+ *
  * Verifies that Rust sidecar communication meets latency SLOs:
  * - Local: <10ms for health check
  * - Production: <50ms for health check
@@ -38,7 +38,7 @@ describe('Rust Bridge Latency Tests', () => {
     // Print summary
     if (measurements.length > 0) {
       console.log('\n=== Latency Measurements ===');
-      measurements.forEach(m => {
+      measurements.forEach((m) => {
         console.log(`${m.operation}: ${m.latency_ms}ms (${m.status_code})`);
       });
       const avgLatency = measurements.reduce((a, b) => a + b.latency_ms, 0) / measurements.length;
@@ -66,7 +66,7 @@ describe('Rust Bridge Latency Tests', () => {
 
     it('should return valid health response', async () => {
       const response = await axios.get(`${BACKEND_URL}/api/v1/health`, { timeout: 1000 });
-      
+
       expect(response.data).toHaveProperty('status');
       expect(['ok', 'healthy', 'up']).toContain(response.data.status?.toLowerCase());
     });
@@ -75,14 +75,14 @@ describe('Rust Bridge Latency Tests', () => {
   describe('Circuit Breaker Integration', () => {
     it('should expose circuit breaker metrics', async () => {
       const response = await axios.get(`${BACKEND_URL}/api/metrics`, { timeout: 1000 });
-      
+
       expect(response.status).toBe(200);
       expect(response.data).toHaveProperty('rust_bridge_circuit_breaker_state');
     });
 
     it('circuit breaker should be CLOSED during normal operation', async () => {
       const response = await axios.get(`${BACKEND_URL}/api/metrics`, { timeout: 1000 });
-      
+
       // Expected: 0 = CLOSED, 1 = OPEN, 2 = HALF_OPEN
       expect([0, 1, 2]).toContain(response.data.rust_bridge_circuit_breaker_state);
     });
@@ -108,7 +108,7 @@ describe('Rust Bridge Latency Tests', () => {
     it('should eventually succeed or timeout', async () => {
       // This is a smoke test; actual retry behavior verified in rustBridge.test.ts
       const start = Date.now();
-      
+
       try {
         const response = await axios.get(`${BACKEND_URL}/api/v1/health`, {
           timeout: 35000, // Enough for 3 retries
@@ -128,7 +128,7 @@ describe('Rust Bridge Latency Tests', () => {
   describe('Metrics Collection', () => {
     it('should track request count', async () => {
       const response = await axios.get(`${BACKEND_URL}/api/metrics`, { timeout: 1000 });
-      
+
       expect(response.data).toHaveProperty('rust_bridge_requests_total');
       expect(typeof response.data.rust_bridge_requests_total).toBe('number');
       expect(response.data.rust_bridge_requests_total).toBeGreaterThan(0);
@@ -136,7 +136,7 @@ describe('Rust Bridge Latency Tests', () => {
 
     it('should track success rate', async () => {
       const response = await axios.get(`${BACKEND_URL}/api/metrics`, { timeout: 1000 });
-      
+
       expect(response.data).toHaveProperty('rust_bridge_success_rate');
       const rate = response.data.rust_bridge_success_rate;
       expect(typeof rate).toBe('number');
@@ -146,15 +146,15 @@ describe('Rust Bridge Latency Tests', () => {
 
     it('should track latency percentiles (P50/P95/P99)', async () => {
       const response = await axios.get(`${BACKEND_URL}/api/metrics`, { timeout: 1000 });
-      
+
       expect(response.data).toHaveProperty('rust_bridge_latency_p50_ms');
       expect(response.data).toHaveProperty('rust_bridge_latency_p95_ms');
       expect(response.data).toHaveProperty('rust_bridge_latency_p99_ms');
-      
+
       const p50 = response.data.rust_bridge_latency_p50_ms;
       const p95 = response.data.rust_bridge_latency_p95_ms;
       const p99 = response.data.rust_bridge_latency_p99_ms;
-      
+
       expect(p50).toBeLessThanOrEqual(p95);
       expect(p95).toBeLessThanOrEqual(p99);
     });
@@ -163,7 +163,7 @@ describe('Rust Bridge Latency Tests', () => {
 
 /**
  * Integration Test: Full Request Flow
- * 
+ *
  * This verifies the complete path:
  * Express Route → RustBridge → Rust Sidecar → Response
  */
@@ -185,10 +185,10 @@ describe('Full Request Flow (Integration)', () => {
     if (latencies.length > 0) {
       const avg = latencies.reduce((a, b) => a + b, 0) / latencies.length;
       const p95 = latencies.sort((a, b) => a - b)[Math.floor(latencies.length * 0.95)];
-      
+
       console.log(`Average latency: ${avg.toFixed(2)}ms`);
       console.log(`P95 latency: ${p95}ms`);
-      
+
       // P95 should be reasonable (not hitting timeout)
       expect(p95).toBeLessThan(5000);
     }

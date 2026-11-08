@@ -63,6 +63,7 @@ The **Rust Bridge** is a TypeScript/Express proxy layer that safely integrates R
 ### Why Rust Sidecars?
 
 Rust handles compute-intensive tasks:
+
 - **CO₂ calculations** with dynamic device profiles
 - **Sentiment analysis** for child safety
 - **Prediction engines** for autonomous agents
@@ -70,23 +71,23 @@ Rust handles compute-intensive tasks:
 
 ### Key Features
 
-| Feature | Benefit |
-|---------|---------|
-| **Circuit Breaker** | Fail gracefully if sidecar is down (CLOSED → OPEN → HALF_OPEN) |
-| **Exponential Backoff** | Retry with increasing delays + jitter to avoid thundering herd |
-| **Comprehensive Logging** | Every call logged with latency, status, retries |
-| **Prometheus Metrics** | Monitor `rust_bridge_*` metrics at `/api/metrics` |
-| **Timeout Protection** | Default 30s, configurable per endpoint |
+| Feature                   | Benefit                                                        |
+| ------------------------- | -------------------------------------------------------------- |
+| **Circuit Breaker**       | Fail gracefully if sidecar is down (CLOSED → OPEN → HALF_OPEN) |
+| **Exponential Backoff**   | Retry with increasing delays + jitter to avoid thundering herd |
+| **Comprehensive Logging** | Every call logged with latency, status, retries                |
+| **Prometheus Metrics**    | Monitor `rust_bridge_*` metrics at `/api/metrics`              |
+| **Timeout Protection**    | Default 30s, configurable per endpoint                         |
 
 ### Sidecar Services
 
-| Service | Port | Purpose | Timeout |
-|---------|------|---------|---------|
-| **Prediction** | 8087 | Code analysis, risk assessment, ML predictions | 500ms |
-| **Autonomous** | 8084 | Autonomous agent execution, dataset reload | 30s |
-| **Media** | 8083 | Image/video/audio generation | 120s |
-| **Core** | 8080 | Health checks, system status | 10s |
-| **Dev** | 4040 | Admin/debug endpoints | 30s |
+| Service        | Port | Purpose                                        | Timeout |
+| -------------- | ---- | ---------------------------------------------- | ------- |
+| **Prediction** | 8087 | Code analysis, risk assessment, ML predictions | 500ms   |
+| **Autonomous** | 8084 | Autonomous agent execution, dataset reload     | 30s     |
+| **Media**      | 8083 | Image/video/audio generation                   | 120s    |
+| **Core**       | 8080 | Health checks, system status                   | 10s     |
+| **Dev**        | 4040 | Admin/debug endpoints                          | 30s     |
 
 ### Circuit Breaker States
 
@@ -120,12 +121,14 @@ try {
 ### Monitoring
 
 **Live Metrics**:
+
 ```bash
 # Check Rust Bridge health
 curl http://localhost:3002/api/metrics | grep rust_bridge
 ```
 
 **Expected Output**:
+
 ```json
 {
   "rust_bridge_requests_total": 12345,
@@ -136,6 +139,7 @@ curl http://localhost:3002/api/metrics | grep rust_bridge
 ```
 
 **Troubleshooting**:
+
 - Circuit OPEN? Restart the affected sidecar
 - Timeouts? Check CPU/memory usage
 - Metrics missing? Verify `/metrics` endpoint is live
@@ -143,6 +147,7 @@ curl http://localhost:3002/api/metrics | grep rust_bridge
 ### Detailed Documentation
 
 See [`docs/RUST_BRIDGE_ARCHITECTURE.md`](./docs/RUST_BRIDGE_ARCHITECTURE.md) for:
+
 - Complete endpoint mapping
 - Latency SLOs (local vs production)
 - Retry logic (exponential backoff + jitter)

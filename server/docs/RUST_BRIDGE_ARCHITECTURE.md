@@ -54,17 +54,18 @@ The **Rust Bridge** is a TypeScript/Express proxy layer that mediates all commun
 
 ### By Service
 
-| Service | Port | Base Path | Endpoints |
-|---------|------|-----------|-----------|
-| **Prediction Sidecar** | 8087 | `/api/v1/predictions/` | analyze, feedback, metrics, tune, thresholds |
-| **Autonomous Sidecar** | 8084 | `/api/v1/autonomous/` | execute, status, reload-dataset, subagents |
-| **Media Sidecar** | 8083 | `/api/v1/media/` | generate, upload, analyze |
-| **Core Gateway** | 8080 | `/api/v1/health`, `/api/v1/status` | health, version, metrics |
-| **Dev Gateway** | 4040 | `/api/gateway/` | admin, debug endpoints |
+| Service                | Port | Base Path                          | Endpoints                                    |
+| ---------------------- | ---- | ---------------------------------- | -------------------------------------------- |
+| **Prediction Sidecar** | 8087 | `/api/v1/predictions/`             | analyze, feedback, metrics, tune, thresholds |
+| **Autonomous Sidecar** | 8084 | `/api/v1/autonomous/`              | execute, status, reload-dataset, subagents   |
+| **Media Sidecar**      | 8083 | `/api/v1/media/`                   | generate, upload, analyze                    |
+| **Core Gateway**       | 8080 | `/api/v1/health`, `/api/v1/status` | health, version, metrics                     |
+| **Dev Gateway**        | 4040 | `/api/gateway/`                    | admin, debug endpoints                       |
 
 ### Endpoint Categories
 
 #### Predictions (→ 8087)
+
 ```
 POST   /api/v1/predictions/analyze           Analyze code proposal
 POST   /api/v1/predictions/feedback          Record execution feedback
@@ -75,6 +76,7 @@ GET    /api/v1/predictions/thresholds        Get current thresholds
 ```
 
 #### Autonomous (→ 8084)
+
 ```
 POST   /api/v1/autonomous/execute            Execute task autonomously
 GET    /api/v1/autonomous/status             Agent status
@@ -84,6 +86,7 @@ POST   /api/v1/autonomous/subagents/test     Run subagent tests
 ```
 
 #### Media (→ 8083)
+
 ```
 POST   /api/v1/media/generate               Generate media (image/video/audio)
 POST   /api/v1/media/upload                 Upload reference media
@@ -92,6 +95,7 @@ GET    /api/v1/media/status                 Media engine status
 ```
 
 #### Health (→ 8080 fallback)
+
 ```
 GET    /api/v1/health                       System health check
 GET    /api/v1/status                       Detailed status
@@ -118,20 +122,20 @@ HALF_OPEN (Testing recovery)
 
 ```typescript
 const CIRCUIT_BREAKER_CONFIG = {
-  failureThreshold: 5,          // Fail 5 times → OPEN
-  successThreshold: 2,          // Succeed 2 times → CLOSED
-  timeoutMs: 60000,             // 60s before HALF_OPEN
-  halfOpenMaxCalls: 3           // Max 3 test calls in HALF_OPEN
+  failureThreshold: 5, // Fail 5 times → OPEN
+  successThreshold: 2, // Succeed 2 times → CLOSED
+  timeoutMs: 60000, // 60s before HALF_OPEN
+  halfOpenMaxCalls: 3, // Max 3 test calls in HALF_OPEN
 };
 ```
 
 ### Behavior
 
-| State | Behavior | Metrics |
-|-------|----------|---------|
-| **CLOSED** | ✅ All calls allowed; failures tracked | failureCount++, reset on success |
-| **OPEN** | 🚫 All calls rejected immediately (throws `CircuitBreakerOpenError`) | Fails fast; no timeout/retry overhead |
-| **HALF_OPEN** | 🧪 Limited calls (3 max) allowed to test recovery | successCount++; resets on failures |
+| State         | Behavior                                                             | Metrics                               |
+| ------------- | -------------------------------------------------------------------- | ------------------------------------- |
+| **CLOSED**    | ✅ All calls allowed; failures tracked                               | failureCount++, reset on success      |
+| **OPEN**      | 🚫 All calls rejected immediately (throws `CircuitBreakerOpenError`) | Fails fast; no timeout/retry overhead |
+| **HALF_OPEN** | 🧪 Limited calls (3 max) allowed to test recovery                    | successCount++; resets on failures    |
 
 ### Error Example
 
@@ -156,11 +160,13 @@ try {
 ### Exponential Backoff with Jitter
 
 **Formula**:
+
 ```
 delay = min(baseDelay * 2^attempt + random_jitter, maxDelay)
 ```
 
 **Configuration**:
+
 ```typescript
 const RETRY_CONFIG = {
   maxRetries: 3,        // Attempt up to 4 times (0, 1, 2, 3)
@@ -171,6 +177,7 @@ const RETRY_CONFIG = {
 ```
 
 **Sequence** (example):
+
 ```
 Attempt 0: immediate
 Attempt 1: 1000ms + jitter = ~1050ms
@@ -203,28 +210,28 @@ Request → Try (0)
 
 ### Local Development (Same Machine)
 
-| Operation | Target | Actual (Measured) | Notes |
-|-----------|--------|-------------------|-------|
-| Health check | <10ms | ~5ms | Minimal I/O |
-| Prediction analyze | <500ms | ~200ms | Local model |
-| Media generate | 2-5s | 3-4s | GPU-accelerated |
-| Dataset reload | <1s | ~800ms | In-memory |
+| Operation          | Target | Actual (Measured) | Notes           |
+| ------------------ | ------ | ----------------- | --------------- |
+| Health check       | <10ms  | ~5ms              | Minimal I/O     |
+| Prediction analyze | <500ms | ~200ms            | Local model     |
+| Media generate     | 2-5s   | 3-4s              | GPU-accelerated |
+| Dataset reload     | <1s    | ~800ms            | In-memory       |
 
 ### Production (Container Network)
 
-| Operation | Target | Realistic | Notes |
-|-----------|--------|-----------|-------|
-| Health check | <50ms | ~20ms | Same network |
-| Prediction analyze | <1s | ~500ms | Local model + network |
-| Media generate | 5-10s | 6-8s | GPU + network overhead |
-| Dataset reload | <2s | ~1.5s | In-memory + network |
+| Operation          | Target | Realistic | Notes                  |
+| ------------------ | ------ | --------- | ---------------------- |
+| Health check       | <50ms  | ~20ms     | Same network           |
+| Prediction analyze | <1s    | ~500ms    | Local model + network  |
+| Media generate     | 5-10s  | 6-8s      | GPU + network overhead |
+| Dataset reload     | <2s    | ~1.5s     | In-memory + network    |
 
 ### Timeout Settings
 
 ```typescript
-const DEFAULT_TIMEOUT = 30000;              // 30s general
-const LONG_OPERATION_TIMEOUT = 120000;      // 2m for media generation
-const PREDICTION_TIMEOUT = 500;             // 500ms (graceful fallback)
+const DEFAULT_TIMEOUT = 30000; // 30s general
+const LONG_OPERATION_TIMEOUT = 120000; // 2m for media generation
+const PREDICTION_TIMEOUT = 500; // 500ms (graceful fallback)
 ```
 
 ---
@@ -328,7 +335,7 @@ const response = await requestPredictionSidecar(
   'post',
   '/api/v1/predictions/analyze',
   { code, context },
-  PREDICTOR_TIMEOUT_MS  // 500ms
+  PREDICTOR_TIMEOUT_MS // 500ms
 );
 ```
 
@@ -341,6 +348,7 @@ const response = await requestPredictionSidecar(
 **Cause**: Rust sidecar unreachable or crashing repeatedly
 
 **Solution**:
+
 ```bash
 # Check sidecar status
 curl -v http://localhost:8087/api/v1/health
@@ -360,6 +368,7 @@ curl http://localhost:3002/metrics | grep circuit_breaker
 **Cause**: Rust sidecar is slow or stuck
 
 **Solution**:
+
 ```bash
 # Check CPU/memory
 top -p $(pgrep -f "rust-.*-sidecar")
@@ -376,6 +385,7 @@ rustBridge.timeout = 60000  // 60s
 **Cause**: Sidecar offline or network issue
 
 **Solution**:
+
 ```bash
 # Verify network connectivity
 ping 127.0.0.1
@@ -393,6 +403,7 @@ cargo run -p rust-prediction-sidecar --release
 **Cause**: Metrics collection not initialized
 
 **Solution**:
+
 ```bash
 # Verify metrics endpoint responds
 curl -s http://localhost:3002/metrics | head -20

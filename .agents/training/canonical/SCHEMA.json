@@ -47,45 +47,21 @@
     },
     "source": {
       "type": "enum",
-      "values": [
-        "user",
-        "agent",
-        "automated",
-        "verified",
-        "doc",
-        "codebase"
-      ],
+      "values": ["user", "agent", "automated", "verified", "doc", "codebase"],
       "description": "Origin of the example"
     }
   },
   "alternative_schemas": {
     "knowledge_record": {
-      "fields": [
-        "domain",
-        "pain_point",
-        "solution",
-        "capability_byebut",
-        "region",
-        "vertical"
-      ],
+      "fields": ["domain", "pain_point", "solution", "capability_byebut", "region", "vertical"],
       "description": "For cross-agent learning and market research examples"
     },
     "sft_record": {
-      "fields": [
-        "input.query",
-        "expected_output",
-        "domain",
-        "confidence"
-      ],
+      "fields": ["input.query", "expected_output", "domain", "confidence"],
       "description": "Standard supervised fine-tuning format"
     },
     "doc_chunk": {
-      "fields": [
-        "domain",
-        "source_file",
-        "query",
-        "output"
-      ],
+      "fields": ["domain", "source_file", "query", "output"],
       "description": "Markdown docs chunked by headers (repo canonical facts)"
     }
   },
