@@ -214,11 +214,13 @@ pub async fn fetch_predictions_for_domain(
     client: &PredictionClient,
     domain: &str,
 ) -> Result<PredictionResult, String> {
-    let request = ForecastRequest {
-        domain: domain.to_string(),
-        lookback_days: 30,
-        confidence_level: 0.95,
-    };
+    // API endpoint for prediction-sidecar is /api/v1/predictions/generate
+    let request = serde_json::json!({
+        "domain": domain,
+        "lookback_days": 30,
+        "confidence_level": 0.95,
+        "scenario": "production"
+    });
 
     let timeout_secs: u64 = std::env::var("PREDICTION_TIMEOUT_SECS")
         .ok()
@@ -228,7 +230,7 @@ pub async fn fetch_predictions_for_domain(
     let start = Instant::now();
     let response = client
         .client
-        .post(format!("{}/api/v1/predictions/forecast", client.base_url))
+        .post(format!("{}/api/v1/predictions/generate", client.base_url))
         .json(&request)
         .timeout(Duration::from_secs(timeout_secs))
         .send()
@@ -266,7 +268,6 @@ pub async fn fetch_with_retry(
     metrics: Option<&Arc<PredictionBridgeMetrics>>,
 ) -> Result<PredictionResult, String> {
     let mut retries = 0;
-    let mut last_error = String::new();
 
     loop {
         match fetch_predictions_for_domain(client, domain).await {
@@ -277,7 +278,6 @@ pub async fn fetch_with_retry(
                 return Ok(result);
             }
             Err(e) => {
-                last_error = e.clone();
                 if retries < max_retries {
                     retries += 1;
                     let backoff_ms = 100 * 2_u64.pow(retries - 1);
@@ -294,7 +294,7 @@ pub async fn fetch_with_retry(
                     if let Some(m) = metrics {
                         m.record_failure();
                     }
-                    return Err(last_error);
+                    return Err(e);
                 }
             }
         }
@@ -305,7 +305,7 @@ pub async fn fetch_with_retry(
 // DEFAULT PREDICTIONS (Fallback)
 // ============================================================================
 
-pub fn default_predictions(domain: &str) -> PredictionResult {
+pub fn default_predictions(_domain: &str) -> PredictionResult {
     // Fallback a predicciones conservadoras si el sidecar falla
     PredictionResult {
         bug_probability: 0.15,
