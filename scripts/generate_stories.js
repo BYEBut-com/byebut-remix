@@ -169,6 +169,11 @@ Generate ONLY the complete story file code, no explanations.`;
       code = codeBlockMatch[1];
     }
 
+    // Post-process: Fix Windows backslashes in imports
+    code = code.replace(/from '@\/components\\/g, "from '@/components/");
+    code = code.replace(/\.tsx'''\.ts'/g, ".tsx'");
+    code = code.replace(/\.tsx'''\.tsx'/g, ".tsx'");
+
     return code;
   } catch (error) {
     console.error(`Error generating story for ${componentInfo.componentName}:`, error.message);
