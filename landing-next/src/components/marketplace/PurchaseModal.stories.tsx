@@ -1,0 +1,29 @@
+import type { Meta, StoryObj } from '@storybook/react';
+import { PurchaseModal } from '@/components/marketplace\PurchaseModal.tsx';
+
+const meta: Meta<typeof PurchaseModal> = {
+  title: 'Components/PurchaseModal',
+  component: PurchaseModal,
+  tags: ['autodocs'],
+  parameters: {
+    layout: 'centered',
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof PurchaseModal>;
+
+export const Default: Story = {
+  args: {
+    nft: undefined,
+    balance: undefined,
+    onConfirm: undefined,
+    onClose: undefined,
+  },
+};
+
+export const Interactive: Story = {
+  args: {
+    ...Default.args,
+  },
+};
