@@ -416,6 +416,7 @@ Persistencia: `ValidationApiState::from_env()` conecta a `DATABASE_URL` (timeout
 - **`prediction_types.rs`** extendido con los tipos restantes (DebtAccumulation, DependencyRisk, RiskLevel, FeatureImpact, CapacityPlanning, UserBehavior, ComplianceRisk, SecurityVulnerability, PerformanceDegradation, PredictionExecutionResult, ExecutionStatus, PredictionTuner) + **`LearnedThresholds` definido por primera vez** (el legacy lo referenciaba en `auto_tune`/`get_thresholds` sin declararlo — bug latente).
 
 **Bugs del legacy corregidos en el port**:
+
 1. `LearnedThresholds` inexistente → definido.
 2. `sample_size: u32` vs `u64` en ConfidenceInterval → `u64::from(...)`.
 3. `OptimizationPrediction` sin los 6 campos de validación → agregados en 4 literales.
@@ -423,14 +424,17 @@ Persistencia: `ValidationApiState::from_env()` conecta a `DATABASE_URL` (timeout
 5. `MarketResearchEngine::with_shared_tracking()` — antes usaba tracker propio en memoria; ahora comparte el Postgres-backed (verificado: `market_size_edtech` aparece en `/validation/pending`).
 
 **Endpoints nuevos** (proxies Express incluidos):
+
 - `POST /api/v1/predictions/unified/predict` `{scope, context}` → `ComprehensivePredictionBatch` (orquestador: code+knowledge+dominio+métricas, calibración del learning engine aplicada).
 - `POST /api/v1/predictions/unified/market-research` `{niche}` → `MarketResearchResult` con `validation_result` + `prediction_id` trackeado.
 
 **Verificado en vivo** (:8087, Postgres activo, 17 records persistidos):
+
 - `unified/predict` Comprehensive → 3 predicciones, `sources_used=[code_analysis, general_knowledge, production_metrics]`.
 - `market-research` edtech → `validation_status=insufficient_data` (honesto: 1 fuente, n=1) + `prediction_id` en tracker compartido.
 
 **Limitaciones documentadas**:
+
 - ~~`PredictionEngine.tracking_system` del core es campo muerto~~ → **RESUELTO**: `track_prediction()` registra impact/cost/time bajo `unified_engine:{dim}` en el tracker compartido + `dimension_registry` (actualizable vía `/predictions/feedback`). Los 4 caminos de emisión (knowledge, ollama, opportunities, market) trackean. Verificado con test `track_prediction_registers_three_dimensions`.
 - ~~`PredictionOrchestrator` usa `PredictionLearningEngine` propio~~ → **RESUELTO**: `PredictionOrchestrator::with_shared_systems` + `PredictionEngine::with_shared_systems` comparten tracker Postgres y el MISMO `Arc<PredictionLearningEngine>` que los endpoints `/learning/*`. Verificado en vivo: 4 feedbacks fallidos (calibration=0.176) → `/unified/predict` bajó confianzas 90→81, 85→76.5, 80→72.
 - `PredictionMetricsEngine::generate_metrics_based_predictions` emite 3 predicciones **estáticas hardcodeadas** ("Detected 15 queries >500ms") — NO se trackean a propósito: registrar datos fabricados corrompería las métricas Postgres. Es placeholder legacy; reemplazar por métricas reales es trabajo pendiente.

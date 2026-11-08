@@ -53,22 +53,26 @@
 ## Integración con Nuevas Capacidades del Sistema
 
 ### Semantic RAG Híbrido (2026-11-06)
+
 - UDLP puede usar `OllamaClient::generate_with_rag_semantic()` para predicciones
 - Modelo: `nomic-embed-text` para embeddings + keyword retrieval
 - Score: 0.65·coseno + 0.35·keyword
 
 ### External LLM Provider (2026-11-06)
+
 - UDLP puede usar `ExternalLlmClient` para predicciones
 - Configuración: `EXTERNAL_LLM_URL`, `EXTERNAL_LLM_API_KEY`, `EXTERNAL_LLM_MODEL`
 - Opt-in por task: `parameters.provider="external"`
 
 ### Calibration Monitor (2026-11-06)
+
 - Monitoreo automático de calibración de predictors
 - Intervalo: `CALIBRATION_MONITOR_SECS` (default 300s)
 - Ingesta ejemplos SFT en `.agents/training/canonical/self_generated/`
 - Domain: `repo:predictor_calibration`
 
 ### Redis Streams (2026-11-06)
+
 - Publicación de eventos de agentes en Redis
 - Stream: `byebut:agent_events`
 - Eventos: `agent.completed` con task_id, agent_name, success, execution_time_ms
@@ -77,33 +81,34 @@
 
 ## Estado Final de UDLP
 
-| Componente | Estado | Mejoras Aplicadas |
-| ---------- | ------ | ----------------- |
-| Validación de datos | ✅ 100% | Wilson score interval real |
-| Configuración dominio | ✅ 100% | Legislative (3 fuentes, 180d, 85%) |
-| Detección contradicción | ✅ 100% | CV > 30% real |
-| Auto-calibración | ✅ 100% | calibration_error ± 0.15 |
-| Drift detection | ✅ 100% | MAPE > 10% Moderate, > 20% Severe |
-| Tracking persistente | ⏳ Pendiente | Necesita PostgreSQL |
-| Semantic RAG | ⏳ Disponible | Disponible para usar |
-| External LLM | ⏳ Disponible | Disponible para usar |
+| Componente              | Estado        | Mejoras Aplicadas                  |
+| ----------------------- | ------------- | ---------------------------------- |
+| Validación de datos     | ✅ 100%       | Wilson score interval real         |
+| Configuración dominio   | ✅ 100%       | Legislative (3 fuentes, 180d, 85%) |
+| Detección contradicción | ✅ 100%       | CV > 30% real                      |
+| Auto-calibración        | ✅ 100%       | calibration_error ± 0.15           |
+| Drift detection         | ✅ 100%       | MAPE > 10% Moderate, > 20% Severe  |
+| Tracking persistente    | ⏳ Pendiente  | Necesita PostgreSQL                |
+| Semantic RAG            | ⏳ Disponible | Disponible para usar               |
+| External LLM            | ⏳ Disponible | Disponible para usar               |
 
 ---
 
 ## Métricas de Éxito
 
-| Métrica | Antes | Después | Mejora |
-| ------- | ----- | ------- | ------ |
-| Precisión matemática | 60% (umbrales arbitrarios) | 100% (Wilson real) | +67% |
-| Detección inconsistencias | 0% (siempre None) | 100% (CV > 30%) | +100% |
-| Auto-calibración | 0% (no implementado) | 100% (calibration_error) | +100% |
-| Drift detection | 0% (no implementado) | 100% (MAPE) | +100% |
+| Métrica                   | Antes                      | Después                  | Mejora |
+| ------------------------- | -------------------------- | ------------------------ | ------ |
+| Precisión matemática      | 60% (umbrales arbitrarios) | 100% (Wilson real)       | +67%   |
+| Detección inconsistencias | 0% (siempre None)          | 100% (CV > 30%)          | +100%  |
+| Auto-calibración          | 0% (no implementado)       | 100% (calibration_error) | +100%  |
+| Drift detection           | 0% (no implementado)       | 100% (MAPE)              | +100%  |
 
 ---
 
 ## Conclusión
 
 ✅ **UDLP reanalizado y mejorado YA MISMO**
+
 - Wilson score interval real implementado
 - Configuración por dominio aplicada
 - Detección de evidencia contradictoria real
@@ -112,6 +117,7 @@
 - Integración con nuevas capacidades del sistema disponible
 
 ⏳ **Pendiente**:
+
 - Persistencia PostgreSQL (tracking en memoria actualmente)
 - Migración a rust-prediction-sidecar (crate vivo del workspace)
 

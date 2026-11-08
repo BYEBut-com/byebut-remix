@@ -307,8 +307,8 @@ export default function PredictionValidationPage() {
           </div>
           {calibrationExamples.length === 0 ? (
             <p className="text-sm text-slate-500">
-              Ningún predictor descalibrado detectado todavía — el monitor ingesta un ejemplo
-              cuando calibration_error &gt; 0.15, MAPE &gt; 10% o hay drift.
+              Ningún predictor descalibrado detectado todavía — el monitor ingesta un ejemplo cuando
+              calibration_error &gt; 0.15, MAPE &gt; 10% o hay drift.
             </p>
           ) : (
             <div className="space-y-2">

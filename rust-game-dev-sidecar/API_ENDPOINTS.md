@@ -21,6 +21,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 **Endpoint**: `GET /health`
 
 **Response** (200 OK):
+
 ```json
 {
   "status": "healthy",
@@ -42,6 +43,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 **Description**: Generate game assets for Unity using DPG engine from media-sidecar
 
 **Request Body**:
+
 ```json
 {
   "prompt": "procedural castle with towers",
@@ -54,6 +56,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 ```
 
 **Request Fields**:
+
 - `prompt` (string, required): Text description of the asset to generate
 - `output_type` (string): Either "image" or "video"
 - `format` (string): "square", "hd", "portrait", "story"
@@ -62,6 +65,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 - `custom_height` (integer, optional): Custom height in pixels (default: 1024)
 
 **Response** (200 OK):
+
 ```json
 {
   "success": true,
@@ -76,6 +80,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 ```
 
 **Response Fields**:
+
 - `success` (boolean): Whether generation succeeded
 - `asset_id` (string): Unique identifier for the asset
 - `asset_data` (string): Base64-encoded image data
@@ -83,6 +88,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 - `generation_time_ms` (integer): Time taken in milliseconds
 
 **Error Response** (500 Internal Server Error):
+
 ```json
 {
   "success": false,
@@ -101,6 +107,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 **Endpoint**: `GET /api/v1/unity/status`
 
 **Response** (200 OK):
+
 ```json
 {
   "status": "ready",
@@ -122,6 +129,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 **Description**: Generate blueprints and assets for Unreal Engine
 
 **Request Body**:
+
 ```json
 {
   "prompt": "sci-fi robot character",
@@ -134,6 +142,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 ```
 
 **Response** (200 OK):
+
 ```json
 {
   "success": true,
@@ -152,6 +161,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 **Endpoint**: `GET /api/v1/unreal/status`
 
 **Response** (200 OK):
+
 ```json
 {
   "status": "ready",
@@ -173,6 +183,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 **Description**: Generate scenes and assets for Godot Engine
 
 **Request Body**:
+
 ```json
 {
   "prompt": "fantasy tavern environment",
@@ -185,6 +196,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 ```
 
 **Response** (200 OK):
+
 ```json
 {
   "success": true,
@@ -203,6 +215,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 **Endpoint**: `GET /api/v1/godot/status`
 
 **Response** (200 OK):
+
 ```json
 {
   "status": "ready",
@@ -221,6 +234,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 **Endpoint**: `GET /api/v1/game-dev/learning/metrics`
 
 **Response** (200 OK):
+
 ```json
 {
   "metrics": {
@@ -238,6 +252,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 **Endpoint**: `GET /api/v1/game-dev/learning/insights`
 
 **Response** (200 OK):
+
 ```json
 {
   "insights": [
@@ -257,6 +272,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 **Endpoint**: `POST /api/v1/game-dev/learning/sync`
 
 **Response** (200 OK):
+
 ```json
 {
   "status": "synced",
@@ -269,6 +285,7 @@ The Game Dev Sidecar provides HTTP endpoints for asset generation and integratio
 ## cURL Examples
 
 ### Generate Unity Asset
+
 ```bash
 curl -X POST http://127.0.0.1:8090/api/v1/unity/generate \
   -H "Content-Type: application/json" \
@@ -283,6 +300,7 @@ curl -X POST http://127.0.0.1:8090/api/v1/unity/generate \
 ```
 
 ### Generate Unreal Blueprint
+
 ```bash
 curl -X POST http://127.0.0.1:8090/api/v1/unreal/generate \
   -H "Content-Type: application/json" \
@@ -295,6 +313,7 @@ curl -X POST http://127.0.0.1:8090/api/v1/unreal/generate \
 ```
 
 ### Get Health Status
+
 ```bash
 curl http://127.0.0.1:8090/health
 ```
@@ -306,9 +325,11 @@ curl http://127.0.0.1:8090/health
 The Game Dev Sidecar automatically routes asset generation requests to `rust-media-sidecar:8083` using the DPG (Differentiable Procedural Generation) engine.
 
 **Media Sidecar Endpoint** (internal):
+
 - `POST /api/v1/fusion/dpg/generate`
 
 **Circuit Breaker Pattern**:
+
 - If media-sidecar is unavailable, the sidecar returns a fallback response with `success: false`
 - Clients should retry requests or use draft quality for faster responses
 
@@ -319,6 +340,7 @@ The Game Dev Sidecar automatically routes asset generation requests to `rust-med
 ### Common Error Scenarios
 
 #### 500 - Media Sidecar Unavailable
+
 ```json
 {
   "success": false,
@@ -329,6 +351,7 @@ The Game Dev Sidecar automatically routes asset generation requests to `rust-med
 **Resolution**: Ensure rust-media-sidecar is running on port 8083
 
 #### 400 - Invalid Request
+
 ```json
 {
   "success": false,
@@ -343,11 +366,13 @@ The Game Dev Sidecar automatically routes asset generation requests to `rust-med
 ## Performance Metrics
 
 ### Typical Response Times
+
 - **Draft quality**: 500-1000ms
 - **Standard quality**: 1500-2500ms
 - **Cinematic quality**: 2500-5000ms
 
 ### Carbon Footprint
+
 - **Draft**: ~0.10g CO2
 - **Standard**: ~0.30g CO2
 - **Cinematic**: ~0.50g CO2

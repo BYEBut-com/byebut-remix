@@ -570,9 +570,11 @@ async fn analyze_codebase_real(target_path: &str) -> CodeAnalysisResult {
     }
 }
 
-/// Subagente para predicciones — REAL: Ollama + RAG canónico.
-/// Antes [SIMULATED]; ahora fundamenta predicciones en el corpus canónico
-/// y declara fuentes/metodología (política NO ESPECULACIÓN vía system prompt).
+/// Subagente para predicciones — REAL: Ollama + RAG canónico + PredictionService Bridge.
+/// Antes [SIMULATED]; ahora:
+/// 1. Intenta fetch real desde rust-prediction-sidecar:8087 con retry + circuit breaker
+/// 2. Si falla, fallback a RAG canónico local (Ollama)
+/// 3. Declara fuente (real vs fallback) en el resultado
 pub struct PredictionsAgent {
     ollama: OllamaClient,
 }
@@ -596,15 +598,75 @@ impl Subagent for PredictionsAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        execute_rag_agent(
-            &self.ollama,
-            task,
-            "PredictionsAgent",
-            "Generá predicciones de bugs, regresiones e impacto de performance para este contexto del repo ByeBut, declarando fuentes de datos, metodología y margen de error.",
-            "predictions_markdown",
-            start,
+        // Intentar fetch real desde prediction-sidecar:8087
+        let prediction_result = match crate::services::init_prediction_client().await {
+            Ok(client) => {
+                let domain = task
+                    .parameters
+                    .get("domain")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Technology");
+
+                match crate::services::fetch_with_retry(&client, domain, 3, None).await {
+                    Ok(pred) => {
+                        tracing::info!(
+                            "[PredictionsAgent] Fetched REAL predictions from 8087 for domain '{}'",
+                            domain
+                        );
+                        serde_json::json!({
+                            "source": "rust-prediction-sidecar:8087",
+                            "bug_probability": pred.bug_probability,
+                            "performance_risk": pred.performance_risk,
+                            "confidence": pred.confidence,
+                            "model_version": pred.model_version,
+                            "timestamp": pred.timestamp,
+                            "simulated": false,
+                        })
+                    }
+                    Err(e) => {
+                        tracing::warn!(
+                            "[PredictionsAgent] Real predictions failed, falling back to RAG: {}",
+                            e
+                        );
+                        // Fallback a RAG + Ollama
+                        let rag_result = execute_rag_agent(
+                            &self.ollama,
+                            task,
+                            "PredictionsAgent",
+                            "Generá predicciones de bugs, regresiones e impacto de performance para este contexto del repo ByeBut, declarando fuentes de datos, metodología y margen de error.",
+                            "predictions_markdown",
+                            start,
+                        )
+                        .await;
+
+                        return rag_result;
+                    }
+                }
+            }
+            Err(e) => {
+                tracing::warn!(
+                    "[PredictionsAgent] Could not initialize prediction client: {}. Falling back to RAG.",
+                    e
+                );
+                // Fallback a RAG + Ollama
+                return execute_rag_agent(
+                    &self.ollama,
+                    task,
+                    "PredictionsAgent",
+                    "Generá predicciones de bugs, regresiones e impacto de performance para este contexto del repo ByeBut, declarando fuentes de datos, metodología y margen de error.",
+                    "predictions_markdown",
+                    start,
+                )
+                .await;
+            }
+        };
+
+        SubagentResult::success(
+            task.task_id.clone(),
+            "PredictionsAgent".to_string(),
+            prediction_result,
+            start.elapsed().as_millis() as u64,
         )
-        .await
     }
 
     fn name(&self) -> String {
@@ -616,6 +678,7 @@ impl Subagent for PredictionsAgent {
             "bug_prediction".to_string(),
             "regression_prediction".to_string(),
             "performance_prediction".to_string(),
+            "real_service_prediction".to_string(),
         ]
     }
 

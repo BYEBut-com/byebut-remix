@@ -1,13 +1,13 @@
 /**
  * Training Feedback Loops — Phase 2 Endpoints
- * 
+ *
  * API endpoints para:
  * 1. Prediction feedback en tiempo real (predicción → feedback real → métrica actualizada)
  * 2. Broadcast de insights cross-agent de alto valor
  * 3. Extracto de unknown unknowns y conversión a training data
  * 4. Training orchestrator auto-training de agentes
  * 5. Coherence metrics dashboard
- * 
+ *
  * Integración:
  * - Llama a rust-autonomous-sidecar (/api/v1/training/*)
  * - Almacena estado en Supabase (training_feedback, cross_agent_insights, unknown_unknowns)
@@ -74,9 +74,9 @@ interface CoherenceMetricsResponse {
 
 /**
  * POST /api/v1/training/prediction-feedback
- * 
+ *
  * Registra feedback real de una predicción ejecutada.
- * 
+ *
  * Flow:
  * 1. Recibe prediction_id, predicted_value, actual_value
  * 2. Calcula accuracy_delta
@@ -96,22 +96,18 @@ router.post('/prediction-feedback', async (req: Request, res: Response) => {
 
     // 1. Calcular delta
     const accuracy_delta = feedback.actual_value - feedback.predicted_value;
-    const abs_error_pct =
-      (Math.abs(accuracy_delta) / Math.max(1, feedback.predicted_value)) * 100;
+    const abs_error_pct = (Math.abs(accuracy_delta) / Math.max(1, feedback.predicted_value)) * 100;
 
     // 2. Llamar a Rust backend para actualizar metrics
     const rustResponse = await axios
-      .post(
-        `${process.env.RUST_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/feedback`,
-        {
-          prediction_id: feedback.prediction_id,
-          domain: feedback.domain,
-          predicted_value: feedback.predicted_value,
-          actual_value: feedback.actual_value,
-          confidence_pct: feedback.confidence_pct,
-          was_successful: feedback.was_successful,
-        }
-      )
+      .post(`${process.env.RUST_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/feedback`, {
+        prediction_id: feedback.prediction_id,
+        domain: feedback.domain,
+        predicted_value: feedback.predicted_value,
+        actual_value: feedback.actual_value,
+        confidence_pct: feedback.confidence_pct,
+        was_successful: feedback.was_successful,
+      })
       .catch((err) => {
         console.warn(`[TrainingFeedbackLoop] Rust backend unavailable:`, err.message);
         return null;
@@ -222,10 +218,10 @@ router.post('/prediction-feedback', async (req: Request, res: Response) => {
 
 /**
  * POST /api/v1/training/broadcast-insight
- * 
+ *
  * Cuando CrossAgentLearning detecta un insight de alto valor (confidence > 0.85),
  * multibroadcast a agentes interesados.
- * 
+ *
  * Flow:
  * 1. Recibe insight + source_agent + confidence + applicable_agents
  * 2. Valida que confidence > 0.75
@@ -238,9 +234,7 @@ router.post('/broadcast-insight', async (req: Request, res: Response) => {
     const insight: CrossAgentInsightRequest = req.body;
 
     if (insight.confidence < 0.75) {
-      return res
-        .status(400)
-        .json({ error: 'Confidence must be ≥ 0.75 for broadcast' });
+      return res.status(400).json({ error: 'Confidence must be ≥ 0.75 for broadcast' });
     }
 
     console.log(
@@ -319,7 +313,7 @@ router.post('/broadcast-insight', async (req: Request, res: Response) => {
 
 /**
  * POST /api/v1/training/extract-unknown-unknowns
- * 
+ *
  * Ejecutado periódicamente (cada 6 horas):
  * 1. Consultar tabla `unknown_unknowns` con status='detected'
  * 2. Para cada anomalía, generar una "investigación" task
@@ -396,9 +390,7 @@ router.post('/extract-unknown-unknowns', async (req: Request, res: Response) => 
 
         // 5. (Stub) Append a canonical/self_generated/unknown_unknowns_learned.jsonl
         // En implementación real, escribiría a disco o a API de ingesta
-        console.log(
-          `[ExtractUnknownUnknowns] Created SFT entry from anomaly ${anomaly.id}`
-        );
+        console.log(`[ExtractUnknownUnknowns] Created SFT entry from anomaly ${anomaly.id}`);
 
         extracted++;
       } catch (err) {
@@ -408,7 +400,9 @@ router.post('/extract-unknown-unknowns', async (req: Request, res: Response) => 
 
     // 6. (Stub) Reload dataset
     // curl -X POST http://localhost:8084/api/v1/subagents/reload-dataset
-    console.log(`[ExtractUnknownUnknowns] Extracted ${extracted} anomalies. Triggering dataset reload...`);
+    console.log(
+      `[ExtractUnknownUnknowns] Extracted ${extracted} anomalies. Triggering dataset reload...`
+    );
 
     res.json({
       extracted,
@@ -426,9 +420,9 @@ router.post('/extract-unknown-unknowns', async (req: Request, res: Response) => 
 
 /**
  * POST /api/v1/training/train-agent
- * 
+ *
  * Entrenar un agente específico en su dominio especializado.
- * 
+ *
  * Body:
  * {
  *   "agent_name": "AutoRepairAgent",
@@ -459,9 +453,7 @@ router.post('/train-agent', async (req: Request, res: Response) => {
       });
 
     if (!rustResponse) {
-      return res
-        .status(500)
-        .json({ error: 'Rust sidecar unavailable or timeout' });
+      return res.status(500).json({ error: 'Rust sidecar unavailable or timeout' });
     }
 
     const trainingResult = rustResponse.data;
@@ -521,7 +513,7 @@ router.post('/train-agent', async (req: Request, res: Response) => {
 
 /**
  * GET /api/v1/training/coherence-metrics
- * 
+ *
  * Devuelve métricas de coherencia actual del sistema.
  */
 router.get('/coherence-metrics', async (req: Request, res: Response) => {
@@ -558,7 +550,7 @@ router.get('/coherence-metrics', async (req: Request, res: Response) => {
 
 /**
  * POST /api/v1/training/consolidate-metrics
- * 
+ *
  * Ejecutado por CI job diariamente para consolidar métricas.
  * Calcula coherence score, alignment, etc. y persiste en Supabase.
  */
@@ -568,19 +560,16 @@ router.post('/consolidate-metrics', async (req: Request, res: Response) => {
 
     // (Stub) Llamar a Rust backend para computar métricas
     const rustResponse = await axios
-      .get(
-        `${process.env.RUST_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/metrics`,
-        { timeout: 60000 }
-      )
+      .get(`${process.env.RUST_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/metrics`, {
+        timeout: 60000,
+      })
       .catch((err) => {
         console.warn('[ConsolidateMetrics] Rust backend unavailable:', err.message);
         return null;
       });
 
     if (!rustResponse) {
-      return res
-        .status(500)
-        .json({ error: 'Rust sidecar unavailable' });
+      return res.status(500).json({ error: 'Rust sidecar unavailable' });
     }
 
     const metrics = rustResponse.data;
@@ -613,7 +602,7 @@ router.post('/consolidate-metrics', async (req: Request, res: Response) => {
 
 /**
  * POST /api/v1/training/cross-validate-example
- * 
+ *
  * Todos los 12 agentes procesan el mismo ejemplo.
  * Mide consenso y detecta divergencias.
  */

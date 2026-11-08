@@ -109,9 +109,7 @@ export function useValidationData() {
         ]);
         setDatasetTotal(dsInfo.examples);
         setCalibrationExamples(
-          (dsExamples.examples || []).filter(
-            (e) => e.domain === 'repo:predictor_calibration'
-          )
+          (dsExamples.examples || []).filter((e) => e.domain === 'repo:predictor_calibration')
         );
       } catch {
         // Sidecar autónomo no disponible — sección queda vacía.

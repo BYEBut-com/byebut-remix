@@ -5,6 +5,12 @@
 
 pub mod predictor_service;
 pub mod service_bridge;
+pub mod prediction_bridge;
 
 pub use predictor_service::{PredictorConfig, PredictorService, PredictionRequest, PredictionResponse};
 pub use service_bridge::{ServiceBridge, ServiceBridgeError, ServiceHealth, ServiceRegistry};
+pub use prediction_bridge::{
+    PredictionClient, PredictionResult, PredictionBridgeMetrics, CircuitBreaker, CircuitState,
+    ForecastRequest, init_prediction_client, fetch_predictions_for_domain, fetch_with_retry,
+    default_predictions,
+};

@@ -27,6 +27,7 @@
 ## Reglas de Validación
 
 ### 1. Campo `domain`
+
 - **Valores válidos**: Enumeración fija (ver DOMAIN_MAPPING abajo)
 - **No permitido**: valores ad-hoc — TODO nuevo dominio debe declararse en AGENTS.md + DOMAIN_MAPPING
 - **Ejemplos**:
@@ -39,6 +40,7 @@
   - `repairs:fixes` — autorepair output, code generation
 
 ### 2. Campo `input.query`
+
 - **Min length**: 20 caracteres
 - **No permitido**: queries vacías, triviales ("test", "x", "hello")
 - **Debe contener**: contexto suficiente para que un agente lo entienda sin docs externas
@@ -46,6 +48,7 @@
 - **Ejemplo INVÁLIDO**: "test"
 
 ### 3. Campo `expected_output`
+
 - **Regla DIAMANTE**: NO puede contener:
   - `"simulated": true` o `"simulated": "true"`
   - Substring `[SIMULATED]`
@@ -55,6 +58,7 @@
 - **Longitud**: 50–5000 caracteres (respetar balance entre concisión y completitud)
 
 ### 4. Campo `confidence`
+
 - **Rango**: 0.6–1.0 (nunca < 0.6 — si es tan bajo, rechazar entrada)
 - **Interpretación**:
   - 0.6–0.7: LOW — puede contener errores, requiere validación manual
@@ -62,16 +66,19 @@
   - 0.85–1.0: HIGH — validado exhaustivamente, puede usarse como ground truth
 
 ### 5. Campos `source_agent` y `verified_by`
+
 - **source_agent**: Nombre del agente que generó la entrada (ej: "AutoRepairAgent", "InsightsAgent"). Null si entrada manual.
 - **verified_by**: REQUERIDO si confidence ≥ 0.8. Nombre del agente que validó (DEBE ser diferente de source_agent). Null si confidence < 0.8.
 - **Regla**: Si confidence ≥ 0.8 pero verified_by está vacío → RECHAZO automático en ingesta
 
 ### 6. Campo `ingested_at`
+
 - **Formato**: ISO 8601 (ej: "2026-11-06T14:32:00Z")
 - **Auto-populated**: Sistema relleña esto en `POST /api/v1/subagents/dataset/examples`
 - **No mutable**: Una vez ingestionado, no se puede cambiar
 
 ### 7. Campo `audit_log` (array)
+
 - **Cada evento**: `{ "action": "created|validated|tagged|...", "actor": "agent|system", "timestamp": "ISO", "details": {...} }`
 - **Inicial**: entrada creada
   - `{ "action": "created", "actor": "<source_agent o 'manual'>", "timestamp": "...", "details": { ... } }`
@@ -81,6 +88,7 @@
   - `{ "action": "added_to_canonical", "actor": "system", "timestamp": "...", "details": { "ingestion_batch": "...", "canonical_url": "..." } }`
 
 ### 8. Campos Derivados (Read-only, actualizados por sistema)
+
 - **training_pass_count**: Cantidad de veces que fue usado en training
 - **avg_accuracy_when_used**: Accuracy promedio en esas pasadas
 - **last_used_at**: Timestamp de última vez que un agente lo utilizó
@@ -89,24 +97,24 @@
 
 ## Domain Mapping (Definitivo)
 
-| Domain | Agentes Asignados | Dataset Primario | Propósito |
-|--------|------------------|-----------------|-----------|
-| `repo:discovery` | AutoDiscoveryAgent | `codebase_facts.jsonl` | Workspace, deps, config |
-| `repo:code_quality` | DebtTrackerAgent | TBD — crear | Debt markers, metrics |
-| `security:scanning` | SecurityAgent, GUARDIAN | TBD — crear | Vuln detection |
-| `testing:omni-test` | TestExecutionAgent | TBD — crear | Test impact, execution |
-| `docs:generation` | DocumentationAgent | `ultra_master_ide_dashboards_ux.jsonl` | API docs, README |
-| `insights:patterns` | InsightsAgent | `cross_agent_learning_dataset.jsonl` | Architecture, patterns |
-| `tech:recommendations` | TechnologyAgent | `ultra_maestro_rust_excellence.jsonl` | Stack, tools |
-| `ops:routing` | NexusAgent | `agent_operations.jsonl` | Mesh, paths |
-| `ops:builds` | ChronosAgent | `agent_operations.jsonl` | Builds, optimization |
-| `repairs:fixes` | AutoRepairAgent | TBD — crear | Code generation |
-| `planning:tasks` | PlanningAgent | TBD — crear | Task scheduling |
-| `validation:predictions` | PredictionValidationAgent | TBD — crear | Predictor validation |
-| `knowledge:ESG` | Custom agents | `esg_unified_dataset.jsonl` | Compliance, ESG |
-| `knowledge:emergingmarkets` | Custom agents | `cross_agent_learning_emerging_markets.jsonl` | Market context |
-| `pricing:calculations` | Custom agents | `pricing_calculations.jsonl` | Billing formulas |
-| `fusion:calculations` | Custom agents | `fusion_calculations.jsonl` | Fusion math |
+| Domain                      | Agentes Asignados         | Dataset Primario                              | Propósito               |
+| --------------------------- | ------------------------- | --------------------------------------------- | ----------------------- |
+| `repo:discovery`            | AutoDiscoveryAgent        | `codebase_facts.jsonl`                        | Workspace, deps, config |
+| `repo:code_quality`         | DebtTrackerAgent          | TBD — crear                                   | Debt markers, metrics   |
+| `security:scanning`         | SecurityAgent, GUARDIAN   | TBD — crear                                   | Vuln detection          |
+| `testing:omni-test`         | TestExecutionAgent        | TBD — crear                                   | Test impact, execution  |
+| `docs:generation`           | DocumentationAgent        | `ultra_master_ide_dashboards_ux.jsonl`        | API docs, README        |
+| `insights:patterns`         | InsightsAgent             | `cross_agent_learning_dataset.jsonl`          | Architecture, patterns  |
+| `tech:recommendations`      | TechnologyAgent           | `ultra_maestro_rust_excellence.jsonl`         | Stack, tools            |
+| `ops:routing`               | NexusAgent                | `agent_operations.jsonl`                      | Mesh, paths             |
+| `ops:builds`                | ChronosAgent              | `agent_operations.jsonl`                      | Builds, optimization    |
+| `repairs:fixes`             | AutoRepairAgent           | TBD — crear                                   | Code generation         |
+| `planning:tasks`            | PlanningAgent             | TBD — crear                                   | Task scheduling         |
+| `validation:predictions`    | PredictionValidationAgent | TBD — crear                                   | Predictor validation    |
+| `knowledge:ESG`             | Custom agents             | `esg_unified_dataset.jsonl`                   | Compliance, ESG         |
+| `knowledge:emergingmarkets` | Custom agents             | `cross_agent_learning_emerging_markets.jsonl` | Market context          |
+| `pricing:calculations`      | Custom agents             | `pricing_calculations.jsonl`                  | Billing formulas        |
+| `fusion:calculations`       | Custom agents             | `fusion_calculations.jsonl`                   | Fusion math             |
 
 ---
 
@@ -128,32 +136,42 @@ Entrada será RECHAZADA (sin ingesta) si:
 ## Conversión de Formatos Legacy
 
 ### Formato 1: SFT tradicional (2026-10-28 style)
+
 ```json
 {"task_id": "...", "domain": "...", "input": {"query": "..."}, "expected_output": {...}}
 ```
 
 → Migrar a:
+
 ```json
 {
   "entry_id": "uuid(task_id)",
   "domain": "...",
-  "input": {"query": "..."},
+  "input": { "query": "..." },
   "expected_output": "...",
   "confidence": 0.75,
   "source_agent": null,
   "verified_by": null,
   "ingested_at": "2026-11-06T00:00:00Z",
   "tags": ["legacy_sft"],
-  "audit_log": [{"action": "migrated", "actor": "system", "timestamp": "..."}]
+  "audit_log": [{ "action": "migrated", "actor": "system", "timestamp": "..." }]
 }
 ```
 
 ### Formato 2: Knowledge records (pain_point + solution)
+
 ```json
-{"pain_point": "...", "solution": "...", "capability_byebut": "...", "region": "...", "vertical": "..."}
+{
+  "pain_point": "...",
+  "solution": "...",
+  "capability_byebut": "...",
+  "region": "...",
+  "vertical": "..."
+}
 ```
 
 → Convertir a SFT:
+
 ```json
 {
   "entry_id": "uuid",
@@ -175,6 +193,7 @@ Entrada será RECHAZADA (sin ingesta) si:
 
 1. **Agent genera output** (ej: AutoRepairAgent genera fix)
 2. **POST `/api/v1/subagents/dataset/examples`** with:
+
    ```json
    {
      "query": "Cómo refactorizar este módulo de auth",
@@ -210,16 +229,19 @@ Entrada será RECHAZADA (sin ingesta) si:
 ## Políticas de Coherencia
 
 ### No Contradiction Rule
+
 Dos ejemplos en el mismo `domain` no pueden contener outputs contradictorios.
 **Detección**: Agente 1 dice "X es malo", Agente 2 dice "X es bueno" para el mismo input.
 **Resolución**: Flag como DIVERGENCE, hold ambos, requiere humano o LLM arbitration.
 
 ### Currency Policy
+
 Ejemplos > 30 días sin ser usados en training pueden ser archivados (pero no eliminados).
 **Objetivo**: Mantener dataset fresco, reflejar cambios en codebase.
 **Refresh**: `POST /api/v1/training/refresh-dataset-currency` cada semana (compara contra AGENTS.md fingerprint).
 
 ### Unknown Unknowns Policy
+
 Toda anomalía detectada (predicción errónea) DEBE convertirse en nuevo ejemplo SFT.
 **Pipeline**: PredictionFeedbackLoop → unknown_unknowns list → extract_training_data() → ingesta automática.
 
@@ -228,6 +250,7 @@ Toda anomalía detectada (predicción errónea) DEBE convertirse en nuevo ejempl
 ## Ejemplos Válidos e Inválidos
 
 ### ✅ VÁLIDO
+
 ```json
 {
   "entry_id": "550e8400-e29b-41d4-a716-446655440000",
@@ -242,14 +265,20 @@ Toda anomalía detectada (predicción errónea) DEBE convertirse en nuevo ejempl
   "ingested_at": "2026-11-06T14:32:00Z",
   "tags": ["impact_analysis", "rust-sidecar"],
   "audit_log": [
-    {"action": "created", "actor": "TestExecutionAgent", "timestamp": "2026-11-06T14:25:00Z"},
-    {"action": "validated", "actor": "AutoDiscoveryAgent", "timestamp": "2026-11-06T14:31:00Z", "details": {"checks_passed": ["no_simulation", "sourced", "coherent"]}},
-    {"action": "added_to_canonical", "actor": "system", "timestamp": "2026-11-06T14:32:00Z"}
+    { "action": "created", "actor": "TestExecutionAgent", "timestamp": "2026-11-06T14:25:00Z" },
+    {
+      "action": "validated",
+      "actor": "AutoDiscoveryAgent",
+      "timestamp": "2026-11-06T14:31:00Z",
+      "details": { "checks_passed": ["no_simulation", "sourced", "coherent"] }
+    },
+    { "action": "added_to_canonical", "actor": "system", "timestamp": "2026-11-06T14:32:00Z" }
   ]
 }
 ```
 
 ### ❌ INVÁLIDO (rechazo automático)
+
 ```json
 {
   "entry_id": "...",
