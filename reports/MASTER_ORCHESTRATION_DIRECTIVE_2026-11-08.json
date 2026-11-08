@@ -1,0 +1,342 @@
+{
+  "version": "1.0",
+  "created": "2026-11-08T00:00:00Z",
+  "priority": "CRITICAL",
+  "scope": "COMPLETE_SYSTEM_REMEDIATION",
+  "delegation_context": {
+    "source": "Kiro IDE (Human Operator)",
+    "target_executor": "rust-autonomous-sidecar (NexusAgent + SubAgents)",
+    "execution_mode": "END_TO_END_AUTONOMOUS",
+    "verification_required": true,
+    "rollback_capability": "ENABLED"
+  },
+  "phases": {
+    "phase_1": {
+      "id": "CLEANUP_AND_STABILIZATION",
+      "duration_hours": 30,
+      "description": "Limpieza, decisiones críticas, commiteo de cambios",
+      "tasks": [
+        {
+          "id": "1.1",
+          "task": "Audit rust-sidecar status",
+          "agent": "DebtTrackerAgent (DIANA)",
+          "input": {
+            "scan_path": "rust-sidecar/",
+            "metrics": ["unwrap_count", "untracked_modules", "compilability"]
+          },
+          "expected_output": {
+            "critical_unwraps": "integer",
+            "untracked_files": "list[string]",
+            "compile_status": "enum(COMPILES|LEGACY_EXCLUDED)",
+            "recommendation": "REINTEGRATE|FREEZE_LEGACY"
+          },
+          "success_criteria": "Report generated + decision made within 2 hours"
+        },
+        {
+          "id": "1.2",
+          "task": "Decide rust-sidecar destiny",
+          "agent": "NexusAgent (Orchestrator)",
+          "input": {
+            "audit_report": "task_1.1_output",
+            "options": ["REINTEGRATE_TO_WORKSPACE", "FREEZE_AS_LEGACY", "ARCHIVE_TO_ATTIC"],
+            "constraint": "Minimize compilation risk"
+          },
+          "expected_output": {
+            "decision": "enum",
+            "rationale": "string",
+            "implementation_plan": "string",
+            "estimated_effort": "float (hours)"
+          },
+          "success_criteria": "Decision + plan documented + approved (implicit: operator sees it in task stream)"
+        },
+        {
+          "id": "1.3",
+          "task": "Commitear/revertir pending changes (565)",
+          "agent": "AutoRepairAgent (SPARK) or git script",
+          "input": {
+            "working_tree_status": "git status",
+            "strategy": "COMMIT_BY_SUBSYSTEM",
+            "subsystems": [
+              "landing-next",
+              "server",
+              "rust-sidecar-core",
+              "rust-autonomous-sidecar",
+              "rust-prediction-sidecar",
+              "rust-shared-modules"
+            ]
+          },
+          "expected_output": {
+            "commits_created": "integer >= 5",
+            "clean_working_tree": true,
+            "verification": "git status == clean"
+          },
+          "success_criteria": "Working tree clean, commits traceable by subsystem"
+        },
+        {
+          "id": "1.4",
+          "task": "Tag mock agents as [SIMULATED] in registry",
+          "agent": "AutoRepairAgent (SPARK)",
+          "input": {
+            "mock_agents": [
+              "InsightsAgent",
+              "TechnologyAgent",
+              "PredictionsAgent",
+              "WorkflowAgent",
+              "CreativityAgent",
+              "MarketAgent"
+            ],
+            "action": "ADD_FLAG | REMOVE_FROM_REGISTRY",
+            "flag_name": "simulated"
+          },
+          "expected_output": {
+            "registry_updated": true,
+            "agents_tagged": "integer == 6",
+            "or_removed": "integer >= 0"
+          },
+          "success_criteria": "Mock transparency achieved: no mock agent can be mistaken for real"
+        },
+        {
+          "id": "1.5",
+          "task": "Poda de raíz (cleanup artifacts)",
+          "agent": "AutoDiscoveryAgent",
+          "input": {
+            "cleanup_patterns": [
+              "landing-next_backup_*",
+              "test-*.log",
+              "test-*.html",
+              "scratch_*",
+              "*.pdb",
+              "nul"
+            ],
+            "target_archive": "_attic/cleanup_2026-11-08/",
+            "action": "MOVE_OR_DELETE"
+          },
+          "expected_output": {
+            "files_archived": "integer",
+            "space_freed_mb": "float",
+            "root_cleanliness": "float (percent clean)"
+          },
+          "success_criteria": "Root has <50 non-config files, backups archived"
+        }
+      ]
+    },
+    "phase_2": {
+      "id": "CONSOLIDATION_AND_UNIFICATION",
+      "duration_hours": 60,
+      "description": "Reconciliación, deduplicación, unificación de datasets",
+      "tasks": [
+        {
+          "id": "2.1",
+          "task": "Reconciliar 26 módulos duplicados",
+          "agent": "DebtTrackerAgent (DIANA) + AutoRepairAgent (SPARK)",
+          "input": {
+            "duplicated_modules": [
+              {
+                "module": "prediction_engine",
+                "locations": ["rust-sidecar/src/modules/", "rust-prediction-sidecar/src/"],
+                "canonical": "rust-shared-modules/src/prediction/"
+              },
+              {
+                "module": "drp_orchestrator",
+                "locations": ["rust-sidecar/src/modules/", "rust-autonomous-sidecar/src/"],
+                "canonical": "rust-shared-modules/src/meta_orchestrator/"
+              },
+              {
+                "module": "iaea_data_client",
+                "locations": ["rust-sidecar/src/modules/", "rust-shared-modules/src/"],
+                "canonical": "rust-shared-modules/src/"
+              },
+              "... (22 more)"
+            ],
+            "action": "IDENTIFY_CANONICAL_THEN_DEDUPLICATE"
+          },
+          "expected_output": {
+            "canonical_mapping": "dict[module_name, canonical_path]",
+            "duplicates_removed": "integer == 26",
+            "imports_updated": true
+          },
+          "success_criteria": "All 26 duplicates consolidated to canonical; imports verified"
+        },
+        {
+          "id": "2.2",
+          "task": "Unificar ~30 JSONL datasets → canonical",
+          "agent": "AutoDiscoveryAgent + custom script",
+          "input": {
+            "dataset_paths": [
+              ".agents/training/",
+              "docs/training/",
+              "ai_predictor/",
+              ".harness/trace/sessions/",
+              ".nervio/",
+              "rust-sidecar/.nervio/"
+            ],
+            "action": "MERGE_DEDUPLICATE_VERSIÓN"
+          },
+          "expected_output": {
+            "canonical_dataset": ".agents/training/canonical/unified_2026-11-08.jsonl",
+            "examples_merged": "integer >= 183",
+            "schema_version": "string",
+            "manifest": ".agents/training/canonical/MANIFEST.md"
+          },
+          "success_criteria": "Single canonical dataset, deduplicated, with versioning"
+        },
+        {
+          "id": "2.3",
+          "task": "Generar AGENTS.md desde código (auto-inventory)",
+          "agent": "AutoDiscoveryAgent + DebtTrackerAgent",
+          "input": {
+            "source_paths": ["rust-shared-modules/src/", "rust-autonomous-sidecar/src/"],
+            "scan_for": ["mod.rs", "*.rs files", "pub struct/enum/fn", "attributes #[derive]"],
+            "output_format": "AGENTS.md sections (with links to source)"
+          },
+          "expected_output": {
+            "inventory_md": "AGENTS.md (regenerated, not maintained by hand)",
+            "accuracy": "100% match with actual code",
+            "staleness": "ZERO (auto-generated per CI)"
+          },
+          "success_criteria": "AGENTS.md auto-generated, CI enforces sync"
+        }
+      ]
+    },
+    "phase_3": {
+      "id": "PRODUCTION_HARDENING_AND_INTEGRATION",
+      "duration_hours": 180,
+      "description": "Erradicación de deuda, implementación real de agentes, blockchain L1 + UDLP",
+      "tasks": [
+        {
+          "id": "3.1",
+          "task": "Erradicar 1,823 unwraps (critical path: blockchain)",
+          "agent": "AutoRepairAgent (SPARK) + SecurityAgent (GUARDIAN)",
+          "input": {
+            "target": "rust-sidecar/src/modules/blockchain/",
+            "pattern": "unwrap|expect|panic",
+            "replacement_strategy": "Result<T, E> | Option<T> with proper error handling",
+            "validation": "COMPILE_AND_TEST"
+          },
+          "expected_output": {
+            "unwraps_removed": "integer >= 1500",
+            "compile_status": "SUCCESS",
+            "test_coverage": "float >= 0.80",
+            "critical_path_fixed": true
+          },
+          "success_criteria": "rust-sidecar compiles, no panics in critical paths, tests pass"
+        },
+        {
+          "id": "3.2",
+          "task": "Implementar agentes reales (reemplazar 5 mocks)",
+          "agent": "CodeCloneArmy (Divine Fusion) or AutoRepairAgent",
+          "input": {
+            "mocks_to_implement": [
+              {
+                "agent": "InsightsAgent",
+                "logic": "AST analysis + pattern detection from actual repo"
+              },
+              { "agent": "TechnologyAgent", "logic": "Dependency tree + version scanning" },
+              {
+                "agent": "PredictionsAgent",
+                "logic": "ML-based bug probability from training data"
+              },
+              {
+                "agent": "WorkflowAgent",
+                "logic": "Actual profiling data + optimization recommendations"
+              },
+              { "agent": "CreativityAgent", "logic": "Brainstorm engine from canonical dataset" }
+            ]
+          },
+          "expected_output": {
+            "agents_implemented": "integer == 5",
+            "verify_not_mock": true,
+            "endpoints_tested": true
+          },
+          "success_criteria": "All 5 agents produce real outputs, not hardcoded JSON"
+        },
+        {
+          "id": "3.3",
+          "task": "Blockchain L1 + UDLP integration",
+          "agent": "NexusAgent (meta-orchestrator) + CodeCloneArmy",
+          "input": {
+            "target_crate": "crates/byebut-chain-node/",
+            "features": [
+              "Proof-of-Impact consensus",
+              "Sharding protocol",
+              "P2P network stack",
+              "$BYE native token",
+              "UDLP governance layer"
+            ],
+            "integration_points": [
+              "Supabase RLS for data layer",
+              "Device Agent for hardware validation",
+              "Prediction Engine for impact scoring"
+            ]
+          },
+          "expected_output": {
+            "crate_compiles": true,
+            "consensus_tests_pass": true,
+            "udlp_endpoints_live": true,
+            "patent_status": "IMPLEMENTATION_VERIFIED"
+          },
+          "success_criteria": "Blockchain L1 live on testnet, UDLP integration passing E2E tests"
+        }
+      ]
+    }
+  },
+  "execution_strategy": {
+    "parallelization": {
+      "phase_1": "SEQUENTIAL (decisions must precede action)",
+      "phase_2": "PARALLEL (2.1 and 2.2 can run in parallel after 1.x complete)",
+      "phase_3": "SEQUENTIAL_WITH_PARALLEL_SUBTASKS (3.1 critical path; 3.2-3.3 after 3.1 done)"
+    },
+    "checkpoints": {
+      "after_phase_1": "GATE: Operator reviews decision on rust-sidecar destiny; continues or halts",
+      "after_phase_2": "AUTO: Verify all deduplication; auto-merge if tests pass",
+      "after_phase_3": "GATE: Blockchain L1 testnet verification; manual audit of UDLP claims"
+    },
+    "fallback": {
+      "on_failure": "ROLLBACK_TO_LAST_GOOD_COMMIT",
+      "on_decision_gate_reject": "HALT_AND_REPORT_FINDINGS",
+      "on_test_failure": "AUTO_RETRY_WITH_ALTERNATIVE_STRATEGY"
+    }
+  },
+  "agent_dispatch_map": {
+    "DebtTrackerAgent (DIANA)": ["1.1", "2.1", "2.3"],
+    "AutoDiscoveryAgent": ["1.5", "2.2", "2.3"],
+    "AutoRepairAgent (SPARK)": ["1.3", "1.4", "2.1", "3.1", "3.2"],
+    "SecurityAgent (GUARDIAN)": ["3.1"],
+    "NexusAgent (Orchestrator)": ["1.2", "3.3"],
+    "CodeCloneArmy (Divine Fusion)": ["3.2", "3.3"],
+    "TestExecutionAgent (OMNI-TEST)": ["3.1", "3.3"]
+  },
+  "expected_outcomes": {
+    "phase_1": {
+      "working_tree_status": "CLEAN",
+      "mock_transparency": "ENFORCED",
+      "decision_on_legacy_sidecar": "DOCUMENTED"
+    },
+    "phase_2": {
+      "module_deduplication": "COMPLETE (26/26)",
+      "dataset_unification": "COMPLETE (~30 → 1 canonical)",
+      "code_documentation": "AUTO_GENERATED + IN_SYNC"
+    },
+    "phase_3": {
+      "unwraps_eliminated": "1,823 → <100",
+      "mock_agents_real": "5/5 implemented",
+      "blockchain_l1_status": "LIVE_ON_TESTNET",
+      "udlp_integration": "FUNCTIONAL"
+    }
+  },
+  "success_metrics": {
+    "overall_completion": "100%",
+    "quality_gate_pass": true,
+    "test_coverage": ">= 0.80",
+    "compilation_status": "ALL_CRATES_COMPILE",
+    "production_readiness": "READY_FOR_DEPLOYMENT"
+  },
+  "estimated_timeline": {
+    "phase_1_duration": "30 hours",
+    "phase_2_duration": "60 hours (parallelized: ~45 hours)",
+    "phase_3_duration": "180 hours",
+    "total_wall_clock_time": "~7-10 days (with parallel execution + overnight builds)",
+    "start_date": "2026-11-08",
+    "target_completion": "2026-11-15"
+  }
+}

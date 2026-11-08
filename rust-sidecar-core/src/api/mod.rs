@@ -2,12 +2,12 @@
 //!
 //! This module provides REST API endpoints for core features.
 
-pub mod blockchain;
 pub mod blind_relay;
 pub mod co2;
 pub mod esg_drp;
 pub mod imperial_intelligence;
 pub mod wellness;
 pub mod zkp;
-// Temporarily disabled due to pqcrypto compilation issues on Windows
-// pub mod certificates;
+// DEPRECATED: Certificates and Blockchain APIs moved to specialized services
+// - Certificates: See rust-sidecar/src/modules/crypto_envelope.rs
+// - Blockchain: See rust-sidecar/src/modules/blockchain/ or dedicated L1 implementation

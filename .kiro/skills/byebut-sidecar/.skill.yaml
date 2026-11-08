@@ -1,0 +1,33 @@
+name: ByeBut Autonomous Sidecar
+description: Orchestrate parallel task execution and agent training via rust-autonomous-sidecar
+version: 1.0.0
+author: ByeBut Development Team
+keywords:
+  - delegation
+  - orchestration
+  - agents
+  - rust-sidecar
+  - parallel-execution
+  - training
+
+capabilities:
+  - Submit tasks to autonomous agents
+  - Monitor task execution and progress
+  - List available agents and capabilities
+  - Stream task output in real-time
+  - Execute tests with delegation
+  - Deploy to staging/production
+  - Concurrent agent training during execution
+
+usage: |
+  Use this skill to delegate work to your rust-autonomous-sidecar system.
+
+  Examples:
+  - Submit parallel test execution
+  - Monitor agent task progress
+  - Stream real-time output
+  - Check agent capabilities
+
+  All commands communicate via HTTP to http://localhost:8084/api/v1/
+
+mcp-servers: []

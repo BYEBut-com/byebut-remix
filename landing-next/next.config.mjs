@@ -193,29 +193,51 @@ const nextConfig = {
         source: '/api/v1/subagents/:path*',
         destination: `${backendUrl}/api/v1/subagents/:path*`,
       },
+      // Explicit Rust Sidecar-Core routes (CO2, ESG, BlindRelay, ZKP, Auth)
+      {
+        source: '/api/v1/co2/:path*',
+        destination: `${rustSidecarUrl}/api/v1/co2/:path*`,
+      },
+      {
+        source: '/api/v1/esg/:path*',
+        destination: `${rustSidecarUrl}/api/v1/esg/:path*`,
+      },
+      {
+        source: '/api/v1/blind-relay/:path*',
+        destination: `${rustSidecarUrl}/api/v1/blind-relay/:path*`,
+      },
+      {
+        source: '/api/v1/zkp/:path*',
+        destination: `${rustSidecarUrl}/api/v1/zkp/:path*`,
+      },
+      {
+        source: '/api/v1/auth/:path*',
+        destination: `${rustSidecarUrl}/api/v1/auth/:path*`,
+      },
+      // All other /api/v1/* routes → Express backend (media, video, nft, speech, screen, etc)
       {
         source: '/api/v1/:path*',
-        destination: `${rustSidecarUrl}/api/v1/:path*`,
+        destination: `${backendUrl}/api/v1/:path*`,
       },
       {
         source: '/api/speech/:path*',
-        destination: `${rustSidecarUrl}/api/speech/:path*`,
+        destination: `${backendUrl}/api/speech/:path*`,
       },
       {
         source: '/api/media/:path*',
-        destination: `${rustSidecarUrl}/api/v1/media/:path*`,
+        destination: `${backendUrl}/api/v1/media/:path*`,
       },
       {
         source: '/api/analyze/:path*',
-        destination: `${rustSidecarUrl}/api/v1/analyze/:path*`,
+        destination: `${backendUrl}/api/v1/analyze/:path*`,
       },
       {
         source: '/api/screen/:path*',
-        destination: `${rustSidecarUrl}/api/v1/screen/:path*`,
+        destination: `${backendUrl}/api/v1/screen/:path*`,
       },
       {
         source: '/health',
-        destination: `${rustSidecarUrl}/health`,
+        destination: `${backendUrl}/health`,
       },
     ];
   },

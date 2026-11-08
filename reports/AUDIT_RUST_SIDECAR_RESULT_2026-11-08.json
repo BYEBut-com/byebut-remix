@@ -1,0 +1,1287 @@
+{
+  "diana_report": {
+    "auto_patches": [
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-88e13a7139046918",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 583,
+        "original_content": "        let mut map = async_tasks().write().unwrap();",
+        "patch_id": "patch-debt-88e13a7139046918",
+        "patched_content": "        let mut map = async_tasks().write().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:03696bf69681cf550b4e74dfd82f034b78565367c6833b9da3f07757fd2caaf6",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -583,1 +583,1 @@\n-         let mut map = async_tasks().write().unwrap();\n+         let mut map = async_tasks().write().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-7994d62914bf8ff5",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 606,
+        "original_content": "        let mut map = async_tasks().write().unwrap();",
+        "patch_id": "patch-debt-7994d62914bf8ff5",
+        "patched_content": "        let mut map = async_tasks().write().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:03696bf69681cf550b4e74dfd82f034b78565367c6833b9da3f07757fd2caaf6",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -606,1 +606,1 @@\n-         let mut map = async_tasks().write().unwrap();\n+         let mut map = async_tasks().write().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-4f8b4c7ccb649f4c",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 659,
+        "original_content": "    let map = async_tasks().read().unwrap();",
+        "patch_id": "patch-debt-4f8b4c7ccb649f4c",
+        "patched_content": "    let map = async_tasks().read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:6961c5e67bc771351db848123ee1dc32c5e0c83e7c7aabef90fc33fe162c9862",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -659,1 +659,1 @@\n-     let map = async_tasks().read().unwrap();\n+     let map = async_tasks().read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-0d42f663de2bbeff",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 670,
+        "original_content": "    let map = async_tasks().read().unwrap();",
+        "patch_id": "patch-debt-0d42f663de2bbeff",
+        "patched_content": "    let map = async_tasks().read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:6961c5e67bc771351db848123ee1dc32c5e0c83e7c7aabef90fc33fe162c9862",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -670,1 +670,1 @@\n-     let map = async_tasks().read().unwrap();\n+     let map = async_tasks().read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-06c475ff34acd62e",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 690,
+        "original_content": "        let map = async_tasks().read().unwrap();",
+        "patch_id": "patch-debt-06c475ff34acd62e",
+        "patched_content": "        let map = async_tasks().read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:500353414e6a8686e138cf63d9e76986c028c073f595463ee51494b2e9755900",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -690,1 +690,1 @@\n-         let map = async_tasks().read().unwrap();\n+         let map = async_tasks().read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-b4bc1ebcc06dcfce",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 706,
+        "original_content": "        let map = async_tasks().read().unwrap();",
+        "patch_id": "patch-debt-b4bc1ebcc06dcfce",
+        "patched_content": "        let map = async_tasks().read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:500353414e6a8686e138cf63d9e76986c028c073f595463ee51494b2e9755900",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -706,1 +706,1 @@\n-         let map = async_tasks().read().unwrap();\n+         let map = async_tasks().read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-d424c7bfd09593c4",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 957,
+        "original_content": "        let health_body = to_bytes(health.into_body()).await.unwrap();",
+        "patch_id": "patch-debt-d424c7bfd09593c4",
+        "patched_content": "        let health_body = to_bytes(health.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:1e466eb29bfc2de31a5584eec856bdde9d4d71a8ab588077769809e386f4c086",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -957,1 +957,1 @@\n-         let health_body = to_bytes(health.into_body()).await.unwrap();\n+         let health_body = to_bytes(health.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-3e635b82b9403835",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 958,
+        "original_content": "        let health_json: serde_json::Value = serde_json::from_slice(&health_body).unwrap();",
+        "patch_id": "patch-debt-3e635b82b9403835",
+        "patched_content": "        let health_json: serde_json::Value = serde_json::from_slice(&health_body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:3957cb859068d08690fef8175f6983b9045e10d79c7bf07e1b5e33f0c1bde0a8",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -958,1 +958,1 @@\n-         let health_json: serde_json::Value = serde_json::from_slice(&health_body).unwrap();\n+         let health_json: serde_json::Value = serde_json::from_slice(&health_body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-b9d8b0d993703774",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 961,
+        "original_content": "        let agents_body = to_bytes(agents.into_body()).await.unwrap();",
+        "patch_id": "patch-debt-b9d8b0d993703774",
+        "patched_content": "        let agents_body = to_bytes(agents.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:9679f714c58a37dcde5340fb2c5eab96dccf6f60e4bca60c5dba43b3c923d632",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -961,1 +961,1 @@\n-         let agents_body = to_bytes(agents.into_body()).await.unwrap();\n+         let agents_body = to_bytes(agents.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-7fa946e4df6aeab2",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 962,
+        "original_content": "        let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).unwrap();",
+        "patch_id": "patch-debt-7fa946e4df6aeab2",
+        "patched_content": "        let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:968513cb66974a753bd48a843fd9edbcfc2ad47fbf764c8a61a296dc9f9e0150",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -962,1 +962,1 @@\n-         let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).unwrap();\n+         let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-9b77a9bde907de61",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 963,
+        "original_content": "        let registered_agents = agents_json[\"agents\"].as_array().unwrap();",
+        "patch_id": "patch-debt-9b77a9bde907de61",
+        "patched_content": "        let registered_agents = agents_json[\"agents\"].as_array().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:e389bb217b13a860bd49e9013f99727bd229c83bfcff35dc562c7884933a9fe9",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -963,1 +963,1 @@\n-         let registered_agents = agents_json[\"agents\"].as_array().unwrap();\n+         let registered_agents = agents_json[\"agents\"].as_array().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-ca2172dd7dd49d1c",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 966,
+        "original_content": "        let capabilities_body = to_bytes(capabilities.into_body()).await.unwrap();",
+        "patch_id": "patch-debt-ca2172dd7dd49d1c",
+        "patched_content": "        let capabilities_body = to_bytes(capabilities.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:1128abd7a6dededed0313db2c3d7b5a65e5603cc47d1dc052b12512ddcdd030d",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -966,1 +966,1 @@\n-         let capabilities_body = to_bytes(capabilities.into_body()).await.unwrap();\n+         let capabilities_body = to_bytes(capabilities.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-3f3fbc9a22d9b8b2",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 968,
+        "original_content": "            serde_json::from_slice(&capabilities_body).unwrap();",
+        "patch_id": "patch-debt-3f3fbc9a22d9b8b2",
+        "patched_content": "            serde_json::from_slice(&capabilities_body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:2eda9aa94fdc3e4350c9d6422c88927ff7f1ef057e22774ea4700a498c687653",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -968,1 +968,1 @@\n-             serde_json::from_slice(&capabilities_body).unwrap();\n+             serde_json::from_slice(&capabilities_body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-d95f5e384f30b614",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 994,
+        "original_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+        "patch_id": "patch-debt-d95f5e384f30b614",
+        "patched_content": "        let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:c44d5a6ec1fe72d6bc303c395cd876f59b36779f0aaed7c6361e1af1f1962ad0",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -994,1 +994,1 @@\n-         let body = to_bytes(response.into_body()).await.unwrap();\n+         let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-77fd6883068bf1a5",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 995,
+        "original_content": "        let liveness: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+        "patch_id": "patch-debt-77fd6883068bf1a5",
+        "patched_content": "        let liveness: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:bcbcc7b011ba21f4b378c2082cb1847ad9642807bd913317d98041e4ccb9e96d",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -995,1 +995,1 @@\n-         let liveness: serde_json::Value = serde_json::from_slice(&body).unwrap();\n+         let liveness: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-b02362ab51c86e8b",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1038,
+        "original_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+        "patch_id": "patch-debt-b02362ab51c86e8b",
+        "patched_content": "        let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:c44d5a6ec1fe72d6bc303c395cd876f59b36779f0aaed7c6361e1af1f1962ad0",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1038,1 +1038,1 @@\n-         let body = to_bytes(response.into_body()).await.unwrap();\n+         let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-c3c0433055e15882",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1039,
+        "original_content": "        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+        "patch_id": "patch-debt-c3c0433055e15882",
+        "patched_content": "        let json: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:00c2ab26f11ee898efc41a8d3de3cbd282be87c19ad3f90411caa59170864d82",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1039,1 +1039,1 @@\n-         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n+         let json: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-24f9d324d726ae0b",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1059,
+        "original_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+        "patch_id": "patch-debt-24f9d324d726ae0b",
+        "patched_content": "        let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:c44d5a6ec1fe72d6bc303c395cd876f59b36779f0aaed7c6361e1af1f1962ad0",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1059,1 +1059,1 @@\n-         let body = to_bytes(response.into_body()).await.unwrap();\n+         let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-5a4f366dec2ea8e2",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1060,
+        "original_content": "        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+        "patch_id": "patch-debt-5a4f366dec2ea8e2",
+        "patched_content": "        let json: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:00c2ab26f11ee898efc41a8d3de3cbd282be87c19ad3f90411caa59170864d82",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1060,1 +1060,1 @@\n-         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n+         let json: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-698903d71bb81d87",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1067,
+        "original_content": "            .unwrap()",
+        "patch_id": "patch-debt-698903d71bb81d87",
+        "patched_content": "            .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")",
+        "rollback_hash": "sha256:7ddacb1be99980eaa484dcc4637c0b4a1fa592fee8f94011c8cc118e933dfdae",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1067,1 +1067,1 @@\n-             .unwrap()\n+             .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-8a6dd2fbb0685de1",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1092,
+        "original_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+        "patch_id": "patch-debt-8a6dd2fbb0685de1",
+        "patched_content": "        let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:c44d5a6ec1fe72d6bc303c395cd876f59b36779f0aaed7c6361e1af1f1962ad0",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1092,1 +1092,1 @@\n-         let body = to_bytes(response.into_body()).await.unwrap();\n+         let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-98e0c946f551877e",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1093,
+        "original_content": "        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+        "patch_id": "patch-debt-98e0c946f551877e",
+        "patched_content": "        let json: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:00c2ab26f11ee898efc41a8d3de3cbd282be87c19ad3f90411caa59170864d82",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1093,1 +1093,1 @@\n-         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n+         let json: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-aa9a269edd680419",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1119,
+        "original_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+        "patch_id": "patch-debt-aa9a269edd680419",
+        "patched_content": "        let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:c44d5a6ec1fe72d6bc303c395cd876f59b36779f0aaed7c6361e1af1f1962ad0",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1119,1 +1119,1 @@\n-         let body = to_bytes(response.into_body()).await.unwrap();\n+         let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-8555c6c2a12ee72c",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1120,
+        "original_content": "        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+        "patch_id": "patch-debt-8555c6c2a12ee72c",
+        "patched_content": "        let json: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:00c2ab26f11ee898efc41a8d3de3cbd282be87c19ad3f90411caa59170864d82",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1120,1 +1120,1 @@\n-         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n+         let json: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-5809315af867dbff",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1150,
+        "original_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+        "patch_id": "patch-debt-5809315af867dbff",
+        "patched_content": "        let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:c44d5a6ec1fe72d6bc303c395cd876f59b36779f0aaed7c6361e1af1f1962ad0",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1150,1 +1150,1 @@\n-         let body = to_bytes(response.into_body()).await.unwrap();\n+         let body = to_bytes(response.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-838e98c8dcce21b9",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1151,
+        "original_content": "        let submit: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+        "patch_id": "patch-debt-838e98c8dcce21b9",
+        "patched_content": "        let submit: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:424ddf5a0c3aa36860227d224e8e2b81fce76def8e432d8b09c3e00c62702f57",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1151,1 +1151,1 @@\n-         let submit: serde_json::Value = serde_json::from_slice(&body).unwrap();\n+         let submit: serde_json::Value = serde_json::from_slice(&body).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-6825d7e2da59fe4f",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1168,
+        "original_content": "            let b = to_bytes(resp.into_body()).await.unwrap();",
+        "patch_id": "patch-debt-6825d7e2da59fe4f",
+        "patched_content": "            let b = to_bytes(resp.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:b9c2d51e736e71a8becb468de25e4d9ad13f3a0a7aee2e7fd7fdf20fad79aab9",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1168,1 +1168,1 @@\n-             let b = to_bytes(resp.into_body()).await.unwrap();\n+             let b = to_bytes(resp.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-819748d5a3d00f6d",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1169,
+        "original_content": "            let rec: serde_json::Value = serde_json::from_slice(&b).unwrap();",
+        "patch_id": "patch-debt-819748d5a3d00f6d",
+        "patched_content": "            let rec: serde_json::Value = serde_json::from_slice(&b).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:e96955f68b09b015d0e7fb641df25e8fb93df9e0d20502ecb29305016b632ccc",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1169,1 +1169,1 @@\n-             let rec: serde_json::Value = serde_json::from_slice(&b).unwrap();\n+             let rec: serde_json::Value = serde_json::from_slice(&b).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-8bba316027f1c50c",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1195,
+        "original_content": "        let b = to_bytes(resp.into_body()).await.unwrap();",
+        "patch_id": "patch-debt-8bba316027f1c50c",
+        "patched_content": "        let b = to_bytes(resp.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:0ef5f3165291b75c52454ef8fe70f11b894090d2e6d764fe2c4f6b67f7d48be9",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1195,1 +1195,1 @@\n-         let b = to_bytes(resp.into_body()).await.unwrap();\n+         let b = to_bytes(resp.into_body()).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-0d6f8f78292fdbb1",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1196,
+        "original_content": "        let list: serde_json::Value = serde_json::from_slice(&b).unwrap();",
+        "patch_id": "patch-debt-0d6f8f78292fdbb1",
+        "patched_content": "        let list: serde_json::Value = serde_json::from_slice(&b).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:63ede5fbeb1309218e0f06c856f2e2c2dd9fa623fc1b2f1420db9febb8f1ae3f",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1196,1 +1196,1 @@\n-         let list: serde_json::Value = serde_json::from_slice(&b).unwrap();\n+         let list: serde_json::Value = serde_json::from_slice(&b).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-abbb7a0381dfabe5",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/main.rs",
+        "line_number": 1199,
+        "original_content": "            .unwrap()",
+        "patch_id": "patch-debt-abbb7a0381dfabe5",
+        "patched_content": "            .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")",
+        "rollback_hash": "sha256:7ddacb1be99980eaa484dcc4637c0b4a1fa592fee8f94011c8cc118e933dfdae",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/main.rs\n+++ b/./src/main.rs\n@@ -1199,1 +1199,1 @@\n-             .unwrap()\n+             .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-c0ec5f41fc64b50f",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/subagents/prediction_validation_agent.rs",
+        "line_number": 438,
+        "original_content": "        let content = result.unwrap();",
+        "patch_id": "patch-debt-c0ec5f41fc64b50f",
+        "patched_content": "        let content = result.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:15a77c4c712cc4be7db8e840b366fa69f539c924b6f41f53f7bbdecfebd9cae2",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/subagents/prediction_validation_agent.rs\n+++ b/./src/subagents/prediction_validation_agent.rs\n@@ -438,1 +438,1 @@\n-         let content = result.unwrap();\n+         let content = result.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      },
+      {
+        "can_auto_apply": true,
+        "debt_id": "debt-14c5e3142211f0f0",
+        "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+        "file_path": "./src/subagents/prediction_validation_agent.rs",
+        "line_number": 458,
+        "original_content": "        let changes = result.unwrap();",
+        "patch_id": "patch-debt-14c5e3142211f0f0",
+        "patched_content": "        let changes = result.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+        "rollback_hash": "sha256:e6be68d1ab798c2460987281a76921f7cb6d0cb4d53479d579d8166903243515",
+        "strategy": "automated_patch",
+        "unified_diff": "--- a/./src/subagents/prediction_validation_agent.rs\n+++ b/./src/subagents/prediction_validation_agent.rs\n@@ -458,1 +458,1 @@\n-         let changes = result.unwrap();\n+         let changes = result.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+      }
+    ],
+    "available_auto_patches": 33,
+    "engine_version": "1.0.0-diana-alpha",
+    "summary": {
+      "architecture_count": 0,
+      "business_hours_at_risk": 49.5,
+      "crash_risk_count": 33,
+      "critical_count": 0,
+      "debt_by_module": {
+        "General Codebase": 33
+      },
+      "high_count": 0,
+      "low_count": 0,
+      "maintainability_count": 0,
+      "medium_count": 33,
+      "overall_debt_score": 11.879999999999997,
+      "performance_count": 0,
+      "security_count": 0,
+      "total_items": 33,
+      "total_remediation_hours": 8.25
+    },
+    "timestamp": "2026-11-08T08:32:34.386598600Z",
+    "top_priorities": [
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-88e13a7139046918",
+            "language": "rust",
+            "line_content": "        let mut map = async_tasks().write().unwrap();",
+            "line_number": 583,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "\n    {\n        let mut map = async_tasks().write().unwrap();\n        map.insert(\n            task_id.clone(),"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 1,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-7994d62914bf8ff5",
+            "language": "rust",
+            "line_content": "        let mut map = async_tasks().write().unwrap();",
+            "line_number": 606,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "            AsyncTaskStatus::Failed\n        };\n        let mut map = async_tasks().write().unwrap();\n        if let Some(record) = map.get_mut(&spawned_id) {\n            record.status = status;"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 2,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 5,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-4f8b4c7ccb649f4c",
+            "language": "rust",
+            "line_content": "    let map = async_tasks().read().unwrap();",
+            "line_number": 659,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "\nasync fn get_async_task(task_id: web::Path<String>) -> HttpResponse {\n    let map = async_tasks().read().unwrap();\n    match map.get(task_id.as_str()) {\n        Some(record) => HttpResponse::Ok().json(record),"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 3,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 5,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-0d42f663de2bbeff",
+            "language": "rust",
+            "line_content": "    let map = async_tasks().read().unwrap();",
+            "line_number": 670,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "\nasync fn list_async_tasks() -> HttpResponse {\n    let map = async_tasks().read().unwrap();\n    let mut tasks: Vec<&AsyncTaskRecord> = map.values().collect();\n    tasks.sort_by(|a, b| b.created_at.cmp(&a.created_at));"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 4,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-06c475ff34acd62e",
+            "language": "rust",
+            "line_content": "        let map = async_tasks().read().unwrap();",
+            "line_number": 690,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "    let tid = task_id.into_inner();\n    {\n        let map = async_tasks().read().unwrap();\n        if !map.contains_key(&tid) {\n            return HttpResponse::NotFound().json(serde_json::json!({"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 5,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-b4bc1ebcc06dcfce",
+            "language": "rust",
+            "line_content": "        let map = async_tasks().read().unwrap();",
+            "line_number": 706,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;\n\n        let map = async_tasks().read().unwrap();\n        let rec = map.get(&tid)?;\n        let terminal = !matches!(rec.status, AsyncTaskStatus::Running);"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 6,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-d424c7bfd09593c4",
+            "language": "rust",
+            "line_content": "        let health_body = to_bytes(health.into_body()).await.unwrap();",
+            "line_number": 957,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "    async fn health_and_agent_registry_report_only_executable_agents() {\n        let health = health_check().await;\n        let health_body = to_bytes(health.into_body()).await.unwrap();\n        let health_json: serde_json::Value = serde_json::from_slice(&health_body).unwrap();\n"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 7,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-3e635b82b9403835",
+            "language": "rust",
+            "line_content": "        let health_json: serde_json::Value = serde_json::from_slice(&health_body).unwrap();",
+            "line_number": 958,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        let health = health_check().await;\n        let health_body = to_bytes(health.into_body()).await.unwrap();\n        let health_json: serde_json::Value = serde_json::from_slice(&health_body).unwrap();\n\n        let agents = list_agents().await;"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 8,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-b9d8b0d993703774",
+            "language": "rust",
+            "line_content": "        let agents_body = to_bytes(agents.into_body()).await.unwrap();",
+            "line_number": 961,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "\n        let agents = list_agents().await;\n        let agents_body = to_bytes(agents.into_body()).await.unwrap();\n        let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).unwrap();\n        let registered_agents = agents_json[\"agents\"].as_array().unwrap();"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 9,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-7fa946e4df6aeab2",
+            "language": "rust",
+            "line_content": "        let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).unwrap();",
+            "line_number": 962,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        let agents = list_agents().await;\n        let agents_body = to_bytes(agents.into_body()).await.unwrap();\n        let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).unwrap();\n        let registered_agents = agents_json[\"agents\"].as_array().unwrap();\n"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 10,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-9b77a9bde907de61",
+            "language": "rust",
+            "line_content": "        let registered_agents = agents_json[\"agents\"].as_array().unwrap();",
+            "line_number": 963,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        let agents_body = to_bytes(agents.into_body()).await.unwrap();\n        let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).unwrap();\n        let registered_agents = agents_json[\"agents\"].as_array().unwrap();\n\n        let capabilities = get_capabilities().await;"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 11,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-ca2172dd7dd49d1c",
+            "language": "rust",
+            "line_content": "        let capabilities_body = to_bytes(capabilities.into_body()).await.unwrap();",
+            "line_number": 966,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "\n        let capabilities = get_capabilities().await;\n        let capabilities_body = to_bytes(capabilities.into_body()).await.unwrap();\n        let capabilities_json: serde_json::Value =\n            serde_json::from_slice(&capabilities_body).unwrap();"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 12,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 13,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-3f3fbc9a22d9b8b2",
+            "language": "rust",
+            "line_content": "            serde_json::from_slice(&capabilities_body).unwrap();",
+            "line_number": 968,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        let capabilities_body = to_bytes(capabilities.into_body()).await.unwrap();\n        let capabilities_json: serde_json::Value =\n            serde_json::from_slice(&capabilities_body).unwrap();\n\n        assert_eq!(health_json[\"subagents_count\"], registered_agents.len());"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 13,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-d95f5e384f30b614",
+            "language": "rust",
+            "line_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+            "line_number": 994,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        assert_eq!(response.status(), StatusCode::OK);\n\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let liveness: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(liveness[\"status\"], \"alive\");"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 14,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-77fd6883068bf1a5",
+            "language": "rust",
+            "line_content": "        let liveness: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+            "line_number": 995,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let liveness: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(liveness[\"status\"], \"alive\");\n        assert_eq!(liveness[\"service\"], \"rust-autonomous-sidecar\");"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 15,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-b02362ab51c86e8b",
+            "language": "rust",
+            "line_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+            "line_number": 1038,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        assert_eq!(response.status(), StatusCode::OK);\n\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(json[\"success\"], true);"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 16,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-c3c0433055e15882",
+            "language": "rust",
+            "line_content": "        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+            "line_number": 1039,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(json[\"success\"], true);\n        assert_eq!(json[\"task_id\"], \"known-task\");"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 17,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-24f9d324d726ae0b",
+            "language": "rust",
+            "line_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+            "line_number": 1059,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        assert_eq!(response.status(), StatusCode::NOT_FOUND);\n\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(json[\"success\"], false);"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 18,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-5a4f366dec2ea8e2",
+            "language": "rust",
+            "line_content": "        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+            "line_number": 1060,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(json[\"success\"], false);\n        assert_eq!(json[\"task_id\"], \"unknown-task\");"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 19,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 13,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-698903d71bb81d87",
+            "language": "rust",
+            "line_content": "            .unwrap()",
+            "line_number": 1067,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        assert!(json[\"error\"]\n            .as_str()\n            .unwrap()\n            .contains(\"not registered in orchestrator\"));\n    }"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 20,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-8a6dd2fbb0685de1",
+            "language": "rust",
+            "line_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+            "line_number": 1092,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        assert_eq!(response.status(), StatusCode::OK);\n\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(json[\"agent_name\"], \"SecurityAgent\");"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 21,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-98e0c946f551877e",
+            "language": "rust",
+            "line_content": "        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+            "line_number": 1093,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(json[\"agent_name\"], \"SecurityAgent\");\n        assert_eq!(json[\"success\"], true);"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 22,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-aa9a269edd680419",
+            "language": "rust",
+            "line_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+            "line_number": 1119,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        assert_eq!(response.status(), StatusCode::NOT_FOUND);\n\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(json[\"agent_name\"], \"WorkflowAgent\");"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 23,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-8555c6c2a12ee72c",
+            "language": "rust",
+            "line_content": "        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+            "line_number": 1120,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(json[\"agent_name\"], \"WorkflowAgent\");\n        assert_eq!(json[\"error_code\"], \"AGENT_NOT_REGISTERED\");"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 24,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-5809315af867dbff",
+            "language": "rust",
+            "line_content": "        let body = to_bytes(response.into_body()).await.unwrap();",
+            "line_number": 1150,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        assert_eq!(response.status(), StatusCode::ACCEPTED);\n\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let submit: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(submit[\"accepted\"], true);"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 25,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-838e98c8dcce21b9",
+            "language": "rust",
+            "line_content": "        let submit: serde_json::Value = serde_json::from_slice(&body).unwrap();",
+            "line_number": 1151,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "\n        let body = to_bytes(response.into_body()).await.unwrap();\n        let submit: serde_json::Value = serde_json::from_slice(&body).unwrap();\n        assert_eq!(submit[\"accepted\"], true);\n        assert_eq!(submit[\"task_id\"], \"async-unknown-agent\");"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 26,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 13,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-6825d7e2da59fe4f",
+            "language": "rust",
+            "line_content": "            let b = to_bytes(resp.into_body()).await.unwrap();",
+            "line_number": 1168,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "            .await;\n            assert_eq!(resp.status(), StatusCode::OK);\n            let b = to_bytes(resp.into_body()).await.unwrap();\n            let rec: serde_json::Value = serde_json::from_slice(&b).unwrap();\n            final_status = rec[\"status\"].as_str().unwrap_or_default().to_string();"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 27,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 13,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-819748d5a3d00f6d",
+            "language": "rust",
+            "line_content": "            let rec: serde_json::Value = serde_json::from_slice(&b).unwrap();",
+            "line_number": 1169,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "            assert_eq!(resp.status(), StatusCode::OK);\n            let b = to_bytes(resp.into_body()).await.unwrap();\n            let rec: serde_json::Value = serde_json::from_slice(&b).unwrap();\n            final_status = rec[\"status\"].as_str().unwrap_or_default().to_string();\n            if final_status != \"running\" {"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 28,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-8bba316027f1c50c",
+            "language": "rust",
+            "line_content": "        let b = to_bytes(resp.into_body()).await.unwrap();",
+            "line_number": 1195,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        .await;\n        assert_eq!(resp.status(), StatusCode::OK);\n        let b = to_bytes(resp.into_body()).await.unwrap();\n        let list: serde_json::Value = serde_json::from_slice(&b).unwrap();\n        assert!(list[\"tasks\"]"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 29,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-0d6f8f78292fdbb1",
+            "language": "rust",
+            "line_content": "        let list: serde_json::Value = serde_json::from_slice(&b).unwrap();",
+            "line_number": 1196,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        assert_eq!(resp.status(), StatusCode::OK);\n        let b = to_bytes(resp.into_body()).await.unwrap();\n        let list: serde_json::Value = serde_json::from_slice(&b).unwrap();\n        assert!(list[\"tasks\"]\n            .as_array()"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 30,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 13,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/main.rs",
+            "id": "debt-abbb7a0381dfabe5",
+            "language": "rust",
+            "line_content": "            .unwrap()",
+            "line_number": 1199,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        assert!(list[\"tasks\"]\n            .as_array()\n            .unwrap()\n            .iter()\n            .any(|t| t[\"task_id\"] == \"async-unknown-agent\"));"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 31,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/subagents/prediction_validation_agent.rs",
+            "id": "debt-c0ec5f41fc64b50f",
+            "language": "rust",
+            "line_content": "        let content = result.unwrap();",
+            "line_number": 438,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        let result = agent.read_file(\"C:\\\\Users\\\\byebu\\\\Desktop\\\\ByeBut Remix\\\\docs\\\\PREDICTOR_SYSTEM_VALIDATION_POLICY_2026-11-06.md\");\n        assert!(result.is_ok());\n        let content = result.unwrap();\n        assert!(content.contains(\"NO SPECULATION\"));\n    }"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 32,
+        "roi_ratio": 4.752000000000001
+      },
+      {
+        "business_value_score": 11.880000000000003,
+        "classified": {
+          "category": "crash_risk",
+          "confidence": 0.88,
+          "is_critical_path": false,
+          "item": {
+            "column": 9,
+            "debt_type": "unwrap_panic",
+            "file_path": "./src/subagents/prediction_validation_agent.rs",
+            "id": "debt-14c5e3142211f0f0",
+            "language": "rust",
+            "line_content": "        let changes = result.unwrap();",
+            "line_number": 458,
+            "message": "Direct unwrap() can trigger runtime panic in production",
+            "snippet": "        assert!(result.is_ok());\n\n        let changes = result.unwrap();\n        // El resultado debe indicar qué cambios son necesarios\n        println!(\"Changes needed: {:?}\", changes);"
+          },
+          "rationale": "Unwrap without fallback can cause unexpected panics in production",
+          "severity": "MEDIUM"
+        },
+        "domain_name": "General Codebase",
+        "effort_hours": 0.25,
+        "priority_rank": 33,
+        "roi_ratio": 4.752000000000001
+      }
+    ],
+    "total_scanned_items": 33
+  },
+  "target_path": ".",
+  "tracked_at": "2026-11-08T08:32:34.387621200+00:00",
+  "tracking_type": "technical_debt_with_diana"
+}

@@ -1,0 +1,47 @@
+{
+  "version": "1.0",
+  "delegation_id": "PHASE_1_TASK_1_1",
+  "agent": "DebtTrackerAgent",
+  "task": "Comprehensive audit of rust-sidecar directory status",
+  "priority": "CRITICAL",
+  "input": {
+    "scan_path": "rust-sidecar/",
+    "scan_depth": "ALL",
+    "metrics": [
+      "unwrap_count",
+      "expect_count",
+      "panic_macro_count",
+      "untracked_modules",
+      "file_count",
+      "code_lines",
+      "compilability_status",
+      "critical_path_modules"
+    ]
+  },
+  "expected_output": {
+    "summary": {
+      "critical_unwraps": "integer (target: identify all)",
+      "untracked_files": "list of file paths",
+      "compile_status": "enum(COMPILES_IN_CI | LEGACY_EXCLUDED | BROKEN)",
+      "critical_modules": "list of high-risk modules"
+    },
+    "detailed_findings": {
+      "by_module": "dict[module_name, metric_dict]",
+      "by_severity": "dict[severity_level, count]"
+    },
+    "recommendation": {
+      "action": "enum(REINTEGRATE_TO_WORKSPACE | FREEZE_AS_LEGACY | ARCHIVE_TO_ATTIC)",
+      "rationale": "string explaining choice",
+      "implementation_effort": "float (estimated hours)",
+      "risk_level": "enum(LOW | MEDIUM | HIGH | CRITICAL)"
+    }
+  },
+  "success_criteria": [
+    "Report contains exact count of unwraps >= 1000",
+    "Untracked modules identified",
+    "Compilability status determined",
+    "Recommendation provided with rationale"
+  ],
+  "output_file": "reports/AUDIT_RUST_SIDECAR_RESULT_2026-11-08.json",
+  "notify_on_completion": true
+}

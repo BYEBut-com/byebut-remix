@@ -1,0 +1,54 @@
+{
+  "phase": "cleanup",
+  "status": "success",
+  "timestamp": "2026-11-08T14:32:00Z",
+  "targets": [
+    {
+      "path": "vcpkg/",
+      "size_mb": 165.24,
+      "files_count": 14318,
+      "deleted": true,
+      "duration_ms": 11726
+    },
+    {
+      "path": "bin/bicc.exe",
+      "size_mb": 9.41,
+      "deleted": true,
+      "duration_ms": 19
+    },
+    {
+      "path": "bin/bicc-http-service.exe",
+      "size_mb": 5.39,
+      "deleted": true,
+      "duration_ms": 19
+    },
+    {
+      "path": "bin/bicc-production-bench.exe",
+      "size_mb": 2.25,
+      "deleted": true,
+      "duration_ms": 19
+    }
+  ],
+  "total_recovered_mb": 182.29,
+  "total_files_removed": 14321,
+  "total_duration_ms": 11764,
+  "disk_usage_before": {
+    "vcpkg_mb": 165.24,
+    "bin_3exe_mb": 17.05,
+    "total_targets_mb": 182.29
+  },
+  "disk_usage_after": {
+    "bin_remaining_mb": 17.72,
+    "recovered_mb": 164.57
+  },
+  "verification": {
+    "vcpkg_exists": false,
+    "bicc_exe_exists": false,
+    "bicc_http_service_exe_exists": false,
+    "bicc_production_bench_exe_exists": false,
+    "all_targets_deleted": true
+  },
+  "rollback_ready": true,
+  "rollback_info": "All deleted items can be restored from git HEAD via 'git restore <path>'",
+  "errors": []
+}

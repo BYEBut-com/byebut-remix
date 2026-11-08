@@ -90,6 +90,7 @@ md5 = "0.7"
 sysinfo = { workspace = true }
 hostname = "0.4"
 dirs = "5.0"
+num_cpus = "1.16"
 
 # Force compatible hashbrown version
 hashbrown = "0.15"

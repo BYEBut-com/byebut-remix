@@ -1,0 +1,3205 @@
+{
+  "task_id": "6b98e3d8-25ef-40fb-91bf-7fc100da0d82",
+  "status": "completed",
+  "agent_name": "DebtTrackerAgent",
+  "response": {
+    "success": true,
+    "task_id": "6b98e3d8-25ef-40fb-91bf-7fc100da0d82",
+    "agent_name": "DebtTrackerAgent",
+    "result": {
+      "diana_report": {
+        "auto_patches": [
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-5429ac7f6ed3aebc",
+            "description": "Review and remediate BUG: race in token balance\".into(),",
+            "file_path": "./rust-shared-modules/src/diana/prioritizer.rs",
+            "line_number": 236,
+            "original_content": "                line_content: \"// BUG: race in token balance\".into(),",
+            "patch_id": "patch-debt-5429ac7f6ed3aebc",
+            "patched_content": "                line_content: \"// BUG: race in token balance\".into(),",
+            "rollback_hash": "sha256:9c7a42a63b4ab1c4b33d57eb744949a38dd72e67bda70ff958891dfab1b99c88",
+            "strategy": "manual_review",
+            "unified_diff": "--- a/./rust-shared-modules/src/diana/prioritizer.rs\n+++ b/./rust-shared-modules/src/diana/prioritizer.rs\n@@ -236,1 +236,1 @@\n-                 line_content: \"// BUG: race in token balance\".into(),\n+                 line_content: \"// BUG: race in token balance\".into(),"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-d429c68fdb7b705f",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./generated_apps/parental_control_lite/shared/src/crypto_envelope.rs",
+            "line_number": 145,
+            "original_content": "            let mut nonces = self.seen_nonces.lock().unwrap();",
+            "patch_id": "patch-debt-d429c68fdb7b705f",
+            "patched_content": "            let mut nonces = self.seen_nonces.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:ed560b107a4a4dacad59fcacd31f780c911d79167c908344806760a8fffcc6fe",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./generated_apps/parental_control_lite/shared/src/crypto_envelope.rs\n+++ b/./generated_apps/parental_control_lite/shared/src/crypto_envelope.rs\n@@ -145,1 +145,1 @@\n-             let mut nonces = self.seen_nonces.lock().unwrap();\n+             let mut nonces = self.seen_nonces.lock().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-11c081eb09eabeb0",
+            "description": "Replace panic!/unwrap with Result propagation using ? operator",
+            "file_path": "./rust-device-agent/src/crypto.rs",
+            "line_number": 46,
+            "original_content": "                panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY is missing! Cannot start in production without a valid encryption key.\");",
+            "patch_id": "patch-debt-11c081eb09eabeb0",
+            "patched_content": "                panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY is missing! Cannot start in production without a valid encryption key.\");",
+            "rollback_hash": "sha256:1b286ac4ce0a4b6038634375d51061a53b4db19938f44039f1ec898435ac9ec1",
+            "strategy": "suggested_refactor",
+            "unified_diff": "--- a/./rust-device-agent/src/crypto.rs\n+++ b/./rust-device-agent/src/crypto.rs\n@@ -46,1 +46,1 @@\n-                 panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY is missing! Cannot start in production without a valid encryption key.\");\n+                 panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY is missing! Cannot start in production without a valid encryption key.\");"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-1cc8973361540bb6",
+            "description": "Replace panic!/unwrap with Result propagation using ? operator",
+            "file_path": "./rust-device-agent/src/crypto.rs",
+            "line_number": 52,
+            "original_content": "            panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY must be exactly 32 bytes (found {}).\", bytes.len());",
+            "patch_id": "patch-debt-1cc8973361540bb6",
+            "patched_content": "            panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY must be exactly 32 bytes (found {}).\", bytes.len());",
+            "rollback_hash": "sha256:787e322018dad3d719b29d4679d21ce0799b780b86bca6dd6955cc84b8488b09",
+            "strategy": "suggested_refactor",
+            "unified_diff": "--- a/./rust-device-agent/src/crypto.rs\n+++ b/./rust-device-agent/src/crypto.rs\n@@ -52,1 +52,1 @@\n-             panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY must be exactly 32 bytes (found {}).\", bytes.len());\n+             panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY must be exactly 32 bytes (found {}).\", bytes.len());"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-b7b9bfa532a855f8",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-device-agent/src/crypto.rs",
+            "line_number": 201,
+            "original_content": "        let encrypted = crypto.encrypt_state(plaintext).unwrap();",
+            "patch_id": "patch-debt-b7b9bfa532a855f8",
+            "patched_content": "        let encrypted = crypto.encrypt_state(plaintext).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:2df0a7bbac14f2de4e12081c70dda935117b4f7c86d55474337f0828b2cacbfe",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-device-agent/src/crypto.rs\n+++ b/./rust-device-agent/src/crypto.rs\n@@ -201,1 +201,1 @@\n-         let encrypted = crypto.encrypt_state(plaintext).unwrap();\n+         let encrypted = crypto.encrypt_state(plaintext).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-71958ad8e7ed467e",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-device-agent/src/crypto.rs",
+            "line_number": 202,
+            "original_content": "        let decrypted = crypto.decrypt_state(&encrypted).unwrap();",
+            "patch_id": "patch-debt-71958ad8e7ed467e",
+            "patched_content": "        let decrypted = crypto.decrypt_state(&encrypted).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:e273d029d2d63d28263ef1a38d8ad1c45c285000fa7f0401fa70ee34e97cb60f",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-device-agent/src/crypto.rs\n+++ b/./rust-device-agent/src/crypto.rs\n@@ -202,1 +202,1 @@\n-         let decrypted = crypto.decrypt_state(&encrypted).unwrap();\n+         let decrypted = crypto.decrypt_state(&encrypted).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-137305bf094ca7ff",
+            "description": "Replace bare except with 'except Exception' to preserve SystemExit and KeyboardInterrupt",
+            "file_path": "./device-agent/.venv/Lib/site-packages/win32/Demos/security/sspi/socket_server.py",
+            "line_number": 195,
+            "original_content": "        except:",
+            "patch_id": "patch-debt-137305bf094ca7ff",
+            "patched_content": "        except Exception as exc:  # DIANA auto-guard",
+            "rollback_hash": "sha256:46d21c1f37f7f4140bfe0075f0e7c5fa43edebe1e93b269f71fa8061e117d886",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./device-agent/.venv/Lib/site-packages/win32/Demos/security/sspi/socket_server.py\n+++ b/./device-agent/.venv/Lib/site-packages/win32/Demos/security/sspi/socket_server.py\n@@ -195,1 +195,1 @@\n-         except:\n+         except Exception as exc:  # DIANA auto-guard"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-c7cd941ec2cb5b16",
+            "description": "Refactor dynamic eval() to a deterministic parser or lookup dictionary",
+            "file_path": "./Candle/src/candleplugins/usercommands/script.js",
+            "line_number": 337,
+            "original_content": "        eval(code);",
+            "patch_id": "patch-debt-c7cd941ec2cb5b16",
+            "patched_content": "        eval(code);",
+            "rollback_hash": "sha256:de749b46a1e93a23772bfd140ac57004ec8ce93d380335f079db8c8c4fcb080f",
+            "strategy": "architectural_design",
+            "unified_diff": "--- a/./Candle/src/candleplugins/usercommands/script.js\n+++ b/./Candle/src/candleplugins/usercommands/script.js\n@@ -337,1 +337,1 @@\n-         eval(code);\n+         eval(code);"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-1f86d28a06cb5c42",
+            "description": "Refactor dynamic eval() to a deterministic parser or lookup dictionary",
+            "file_path": "./landing-next/.next-local-3000/dev/server/chunks/ssr/0ek4_next_dist_compiled_1mxcnqnlxytwt._.js",
+            "line_number": 428,
+            "original_content": "                    'eval() is not supported in this environment. This can happen if you started the Node.js process with --disallow-code-generation-from-strings, or if `eval` was patched by other means. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'",
+            "patch_id": "patch-debt-1f86d28a06cb5c42",
+            "patched_content": "                    'eval() is not supported in this environment. This can happen if you started the Node.js process with --disallow-code-generation-from-strings, or if `eval` was patched by other means. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'",
+            "rollback_hash": "sha256:3f001b511f1a99686a01cd776904c9ae1f0e2a97a02217372d66298b96472833",
+            "strategy": "architectural_design",
+            "unified_diff": "--- a/./landing-next/.next-local-3000/dev/server/chunks/ssr/0ek4_next_dist_compiled_1mxcnqnlxytwt._.js\n+++ b/./landing-next/.next-local-3000/dev/server/chunks/ssr/0ek4_next_dist_compiled_1mxcnqnlxytwt._.js\n@@ -428,1 +428,1 @@\n-                     'eval() is not supported in this environment. This can happen if you started the Node.js process with --disallow-code-generation-from-strings, or if `eval` was patched by other means. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'\n+                     'eval() is not supported in this environment. This can happen if you started the Node.js process with --disallow-code-generation-from-strings, or if `eval` was patched by other means. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-0efad6401c45cec1",
+            "description": "Refactor dynamic eval() to a deterministic parser or lookup dictionary",
+            "file_path": "./landing-next/.next-local-3000/dev/static/chunks/0ek4_next_dist_compiled_react-server-dom-turbopack_0vz0s4enddwqe._.js",
+            "line_number": 36,
+            "original_content": "                  'eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'",
+            "patch_id": "patch-debt-0efad6401c45cec1",
+            "patched_content": "                  'eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'",
+            "rollback_hash": "sha256:a490e8d19c4d14e02095785089bd8abc569b3df9bbb2fa83dfb79d59326ea4e5",
+            "strategy": "architectural_design",
+            "unified_diff": "--- a/./landing-next/.next-local-3000/dev/static/chunks/0ek4_next_dist_compiled_react-server-dom-turbopack_0vz0s4enddwqe._.js\n+++ b/./landing-next/.next-local-3000/dev/static/chunks/0ek4_next_dist_compiled_react-server-dom-turbopack_0vz0s4enddwqe._.js\n@@ -36,1 +36,1 @@\n-                   'eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'\n+                   'eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-47c53993ec209e52",
+            "description": "Refactor dynamic eval() to a deterministic parser or lookup dictionary",
+            "file_path": "./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_css_css_worker_03vs0g7rm58te.js",
+            "line_number": 2808,
+            "original_content": "    return eval(code);",
+            "patch_id": "patch-debt-47c53993ec209e52",
+            "patched_content": "    return eval(code);",
+            "rollback_hash": "sha256:be90c86db5673eaa74ef6509ba4b7a41de1a0291c4ca12534c42050f513b9d70",
+            "strategy": "architectural_design",
+            "unified_diff": "--- a/./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_css_css_worker_03vs0g7rm58te.js\n+++ b/./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_css_css_worker_03vs0g7rm58te.js\n@@ -2808,1 +2808,1 @@\n-     return eval(code);\n+     return eval(code);"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-e85415be2ceb4ba4",
+            "description": "Refactor dynamic eval() to a deterministic parser or lookup dictionary",
+            "file_path": "./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_html_html_worker_08ymv83g1x0ge.js",
+            "line_number": 2804,
+            "original_content": "    return eval(code);",
+            "patch_id": "patch-debt-e85415be2ceb4ba4",
+            "patched_content": "    return eval(code);",
+            "rollback_hash": "sha256:be90c86db5673eaa74ef6509ba4b7a41de1a0291c4ca12534c42050f513b9d70",
+            "strategy": "architectural_design",
+            "unified_diff": "--- a/./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_html_html_worker_08ymv83g1x0ge.js\n+++ b/./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_html_html_worker_08ymv83g1x0ge.js\n@@ -2804,1 +2804,1 @@\n-     return eval(code);\n+     return eval(code);"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-d60a8ff0cddce996",
+            "description": "Refactor dynamic eval() to a deterministic parser or lookup dictionary",
+            "file_path": "./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_json_json_worker_0e_9e3lhzg8wc.js",
+            "line_number": 2804,
+            "original_content": "    return eval(code);",
+            "patch_id": "patch-debt-d60a8ff0cddce996",
+            "patched_content": "    return eval(code);",
+            "rollback_hash": "sha256:be90c86db5673eaa74ef6509ba4b7a41de1a0291c4ca12534c42050f513b9d70",
+            "strategy": "architectural_design",
+            "unified_diff": "--- a/./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_json_json_worker_0e_9e3lhzg8wc.js\n+++ b/./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_json_json_worker_0e_9e3lhzg8wc.js\n@@ -2804,1 +2804,1 @@\n-     return eval(code);\n+     return eval(code);"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-11099289ca34a94a",
+            "description": "Refactor dynamic eval() to a deterministic parser or lookup dictionary",
+            "file_path": "./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_typescript_ts_worker_1oo_j6d3a_je8.js",
+            "line_number": 2806,
+            "original_content": "    return eval(code);",
+            "patch_id": "patch-debt-11099289ca34a94a",
+            "patched_content": "    return eval(code);",
+            "rollback_hash": "sha256:be90c86db5673eaa74ef6509ba4b7a41de1a0291c4ca12534c42050f513b9d70",
+            "strategy": "architectural_design",
+            "unified_diff": "--- a/./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_typescript_ts_worker_1oo_j6d3a_je8.js\n+++ b/./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_typescript_ts_worker_1oo_j6d3a_je8.js\n@@ -2806,1 +2806,1 @@\n-     return eval(code);\n+     return eval(code);"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-f53f78117e0a853e",
+            "description": "Refactor dynamic eval() to a deterministic parser or lookup dictionary",
+            "file_path": "./landing-next/.next-local-3000/dev/static/chunks/turbopack-landing-next_21bvyhcgokv_k._.js",
+            "line_number": 2810,
+            "original_content": "    return eval(code);",
+            "patch_id": "patch-debt-f53f78117e0a853e",
+            "patched_content": "    return eval(code);",
+            "rollback_hash": "sha256:be90c86db5673eaa74ef6509ba4b7a41de1a0291c4ca12534c42050f513b9d70",
+            "strategy": "architectural_design",
+            "unified_diff": "--- a/./landing-next/.next-local-3000/dev/static/chunks/turbopack-landing-next_21bvyhcgokv_k._.js\n+++ b/./landing-next/.next-local-3000/dev/static/chunks/turbopack-landing-next_21bvyhcgokv_k._.js\n@@ -2810,1 +2810,1 @@\n-     return eval(code);\n+     return eval(code);"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-69b7f02c2a81419e",
+            "description": "Review and remediate UNSAFE_BLOCK: Unsafe block requires memory safety verification and isolation",
+            "file_path": "./rust-sidecar-core/src/swarm_integration.rs",
+            "line_number": 201,
+            "original_content": "    unsafe {",
+            "patch_id": "patch-debt-69b7f02c2a81419e",
+            "patched_content": "    unsafe {",
+            "rollback_hash": "sha256:a67b5fc39d60b8f23faa420d359b1e392126285018c6c61463c3224d5e01024e",
+            "strategy": "manual_review",
+            "unified_diff": "--- a/./rust-sidecar-core/src/swarm_integration.rs\n+++ b/./rust-sidecar-core/src/swarm_integration.rs\n@@ -201,1 +201,1 @@\n-     unsafe {\n+     unsafe {"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-7fb21d0e48c1f2c3",
+            "description": "Review and remediate UNSAFE_BLOCK: Unsafe block requires memory safety verification and isolation",
+            "file_path": "./rust-sidecar-core/src/swarm_integration.rs",
+            "line_number": 212,
+            "original_content": "    unsafe { GLOBAL_HARNESS.as_mut() }",
+            "patch_id": "patch-debt-7fb21d0e48c1f2c3",
+            "patched_content": "    unsafe { GLOBAL_HARNESS.as_mut() }",
+            "rollback_hash": "sha256:72521bd8ce2858ea101835a01423093758786d9587c09009272049e89e41a722",
+            "strategy": "manual_review",
+            "unified_diff": "--- a/./rust-sidecar-core/src/swarm_integration.rs\n+++ b/./rust-sidecar-core/src/swarm_integration.rs\n@@ -212,1 +212,1 @@\n-     unsafe { GLOBAL_HARNESS.as_mut() }\n+     unsafe { GLOBAL_HARNESS.as_mut() }"
+          },
+          {
+            "can_auto_apply": false,
+            "debt_id": "debt-5826652d74045ebd",
+            "description": "Review and remediate UNSAFE_BLOCK: Unsafe block requires memory safety verification and isolation",
+            "file_path": "./rust-sidecar-core/src/swarm_integration.rs",
+            "line_number": 217,
+            "original_content": "    unsafe { GLOBAL_SINK.as_mut() }",
+            "patch_id": "patch-debt-5826652d74045ebd",
+            "patched_content": "    unsafe { GLOBAL_SINK.as_mut() }",
+            "rollback_hash": "sha256:2318cda7f46cb2975aef04c24ba8c6d0c1f290ab68329e30f8c2d8ddfa42b52d",
+            "strategy": "manual_review",
+            "unified_diff": "--- a/./rust-sidecar-core/src/swarm_integration.rs\n+++ b/./rust-sidecar-core/src/swarm_integration.rs\n@@ -217,1 +217,1 @@\n-     unsafe { GLOBAL_SINK.as_mut() }\n+     unsafe { GLOBAL_SINK.as_mut() }"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-2ed24f5e16c6aa24",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-game-dev-sidecar/src/modules/game_learning_engine.rs",
+            "line_number": 324,
+            "original_content": "        assert_eq!(metrics.unwrap().total_events, 1);",
+            "patch_id": "patch-debt-2ed24f5e16c6aa24",
+            "patched_content": "        assert_eq!(metrics.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").total_events, 1);",
+            "rollback_hash": "sha256:2aa94ce8f0adee7b696af739365e45729d89dc6b91d2e79453ed74729cfdeb97",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-game-dev-sidecar/src/modules/game_learning_engine.rs\n+++ b/./rust-game-dev-sidecar/src/modules/game_learning_engine.rs\n@@ -324,1 +324,1 @@\n-         assert_eq!(metrics.unwrap().total_events, 1);\n+         assert_eq!(metrics.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").total_events, 1);"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-72993087f640ad8d",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-media-sidecar/src/modules/media_learning_engine.rs",
+            "line_number": 355,
+            "original_content": "        assert_eq!(metrics.unwrap().total_events, 1);",
+            "patch_id": "patch-debt-72993087f640ad8d",
+            "patched_content": "        assert_eq!(metrics.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").total_events, 1);",
+            "rollback_hash": "sha256:2aa94ce8f0adee7b696af739365e45729d89dc6b91d2e79453ed74729cfdeb97",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-media-sidecar/src/modules/media_learning_engine.rs\n+++ b/./rust-media-sidecar/src/modules/media_learning_engine.rs\n@@ -355,1 +355,1 @@\n-         assert_eq!(metrics.unwrap().total_events, 1);\n+         assert_eq!(metrics.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").total_events, 1);"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-3ad420a99ccf2579",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 356,
+            "original_content": "        .unwrap(),",
+            "patch_id": "patch-debt-3ad420a99ccf2579",
+            "patched_content": "        .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),",
+            "rollback_hash": "sha256:bd0aa6b75be5475908a5e2db1a5b59446ea93e2deac85c6a27fe9469f5ee38dc",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -356,1 +356,1 @@\n-         .unwrap(),\n+         .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-09edcb3a0e0d3c4d",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 357,
+            "original_content": "        sql_injection: Regex::new(r\"(?i)(select|insert|update|delete).*\\+.*where\").unwrap(),",
+            "patch_id": "patch-debt-09edcb3a0e0d3c4d",
+            "patched_content": "        sql_injection: Regex::new(r\"(?i)(select|insert|update|delete).*\\+.*where\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),",
+            "rollback_hash": "sha256:e94211440d446a8d94d1219011e1f909ce519180cde4c89c3fb0ec501d4d468f",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -357,1 +357,1 @@\n-         sql_injection: Regex::new(r\"(?i)(select|insert|update|delete).*\\+.*where\").unwrap(),\n+         sql_injection: Regex::new(r\"(?i)(select|insert|update|delete).*\\+.*where\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-1b1ed98ff2a6819e",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 358,
+            "original_content": "        eval_usage: Regex::new(r\"(?i)eval\\s*\\(\").unwrap(),",
+            "patch_id": "patch-debt-1b1ed98ff2a6819e",
+            "patched_content": "        eval_usage: Regex::new(r\"(?i)eval\\s*\\(\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),",
+            "rollback_hash": "sha256:e25b4bc4df8f5c624f48645d951b2bb4273bec877522e75f1a021503ec828e23",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -358,1 +358,1 @@\n-         eval_usage: Regex::new(r\"(?i)eval\\s*\\(\").unwrap(),\n+         eval_usage: Regex::new(r\"(?i)eval\\s*\\(\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-2f7d92487b09d70d",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 360,
+            "original_content": "        nested_loops: Regex::new(r\"for\\s*\\([^)]*\\)\\s*\\{[^}]*for\\s*\\(\").unwrap(),",
+            "patch_id": "patch-debt-2f7d92487b09d70d",
+            "patched_content": "        nested_loops: Regex::new(r\"for\\s*\\([^)]*\\)\\s*\\{[^}]*for\\s*\\(\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),",
+            "rollback_hash": "sha256:6323a071239d0f0d6055e51f779afaa2316eae56827c93faba66ed638bf7c4c3",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -360,1 +360,1 @@\n-         nested_loops: Regex::new(r\"for\\s*\\([^)]*\\)\\s*\\{[^}]*for\\s*\\(\").unwrap(),\n+         nested_loops: Regex::new(r\"for\\s*\\([^)]*\\)\\s*\\{[^}]*for\\s*\\(\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-6688d6a5f7173aa0",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 361,
+            "original_content": "        large_functions: Regex::new(r\"fn\\s+\\w+\\([^)]*\\)\\s*\\{[^}]{500,}\").unwrap(),",
+            "patch_id": "patch-debt-6688d6a5f7173aa0",
+            "patched_content": "        large_functions: Regex::new(r\"fn\\s+\\w+\\([^)]*\\)\\s*\\{[^}]{500,}\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),",
+            "rollback_hash": "sha256:23e9b2d72bf642759750eef8e459122b9e9ef9460f2e5d7a3379ea95603c2f1f",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -361,1 +361,1 @@\n-         large_functions: Regex::new(r\"fn\\s+\\w+\\([^)]*\\)\\s*\\{[^}]{500,}\").unwrap(),\n+         large_functions: Regex::new(r\"fn\\s+\\w+\\([^)]*\\)\\s*\\{[^}]{500,}\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-d0101ad76f705fec",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 362,
+            "original_content": "        inefficient_string_ops: Regex::new(r#\"\\+\\s*['\"][^'\"]*['\"]\"#).unwrap(),",
+            "patch_id": "patch-debt-d0101ad76f705fec",
+            "patched_content": "        inefficient_string_ops: Regex::new(r#\"\\+\\s*['\"][^'\"]*['\"]\"#).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),",
+            "rollback_hash": "sha256:ab1853b1db03b62c63b104743302d6628687e9e121f9a4171babbc6e8c223242",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -362,1 +362,1 @@\n-         inefficient_string_ops: Regex::new(r#\"\\+\\s*['\"][^'\"]*['\"]\"#).unwrap(),\n+         inefficient_string_ops: Regex::new(r#\"\\+\\s*['\"][^'\"]*['\"]\"#).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-05a78210528a48ca",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 364,
+            "original_content": "        long_lines: Regex::new(r\".{120,}\").unwrap(),",
+            "patch_id": "patch-debt-05a78210528a48ca",
+            "patched_content": "        long_lines: Regex::new(r\".{120,}\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),",
+            "rollback_hash": "sha256:6eb708d77817584846f0f91147a61d598b27ddaf56595a254703123e7deaf03b",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -364,1 +364,1 @@\n-         long_lines: Regex::new(r\".{120,}\").unwrap(),\n+         long_lines: Regex::new(r\".{120,}\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-2788016eee51814b",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 365,
+            "original_content": "        magic_numbers: Regex::new(r\"\\b\\d{3,}\\b\").unwrap(),",
+            "patch_id": "patch-debt-2788016eee51814b",
+            "patched_content": "        magic_numbers: Regex::new(r\"\\b\\d{3,}\\b\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),",
+            "rollback_hash": "sha256:c6bff8c727bb26722f99b0acc472aa5f96bcd68ea4062205a52245aa0b2549f7",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -365,1 +365,1 @@\n-         magic_numbers: Regex::new(r\"\\b\\d{3,}\\b\").unwrap(),\n+         magic_numbers: Regex::new(r\"\\b\\d{3,}\\b\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-a9057f8c4febc603",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 366,
+            "original_content": "        unused_imports: Regex::new(r\"use\\s+\\w+\").unwrap(),",
+            "patch_id": "patch-debt-a9057f8c4febc603",
+            "patched_content": "        unused_imports: Regex::new(r\"use\\s+\\w+\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),",
+            "rollback_hash": "sha256:da3a9506f6685f8eca51780e8f621c32fa9f6a7da9d5f45d2719bd3dffbe6a90",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -366,1 +366,1 @@\n-         unused_imports: Regex::new(r\"use\\s+\\w+\").unwrap(),\n+         unused_imports: Regex::new(r\"use\\s+\\w+\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-0932ac855baa8ec0",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 367,
+            "original_content": "        duplicate_code: Regex::new(r\"(function|fn|const)\\s+\\w+\").unwrap(),",
+            "patch_id": "patch-debt-0932ac855baa8ec0",
+            "patched_content": "        duplicate_code: Regex::new(r\"(function|fn|const)\\s+\\w+\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),",
+            "rollback_hash": "sha256:76141b7f9a92fcecfe62aa675e5392e901f481c6955c912609bb2fdd8eb9f65e",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -367,1 +367,1 @@\n-         duplicate_code: Regex::new(r\"(function|fn|const)\\s+\\w+\").unwrap(),\n+         duplicate_code: Regex::new(r\"(function|fn|const)\\s+\\w+\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"),"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-2e2002dff37f1616",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 1008,
+            "original_content": "        vulns.sort_by(|a, b| b.risk_score.partial_cmp(&a.risk_score).unwrap());",
+            "patch_id": "patch-debt-2e2002dff37f1616",
+            "patched_content": "        vulns.sort_by(|a, b| b.risk_score.partial_cmp(&a.risk_score).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"));",
+            "rollback_hash": "sha256:53a3db4e011f3cea2681aad63491b0908467d9167903330d61f18649e4382bc2",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -1008,1 +1008,1 @@\n-         vulns.sort_by(|a, b| b.risk_score.partial_cmp(&a.risk_score).unwrap());\n+         vulns.sort_by(|a, b| b.risk_score.partial_cmp(&a.risk_score).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"));"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-e9217c0d81d8878c",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 1762,
+            "original_content": "        let result = engine.scan_codebase().unwrap();",
+            "patch_id": "patch-debt-e9217c0d81d8878c",
+            "patched_content": "        let result = engine.scan_codebase().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:4c9c65bf6e742bb957d76a6f847da072e838c6f05eeee6aa90326d842f048261",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -1762,1 +1762,1 @@\n-         let result = engine.scan_codebase().unwrap();\n+         let result = engine.scan_codebase().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-4cf3f440d6bcf8ca",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 1774,
+            "original_content": "        engine.scan_codebase().unwrap();",
+            "patch_id": "patch-debt-4cf3f440d6bcf8ca",
+            "patched_content": "        engine.scan_codebase().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:95181be9dac70f2fbef4bef15809961d31835aecbb63c6c3899f67262b987d5a",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -1774,1 +1774,1 @@\n-         engine.scan_codebase().unwrap();\n+         engine.scan_codebase().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-f510d34178f38c73",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 1775,
+            "original_content": "        engine.scan_codebase().unwrap();",
+            "patch_id": "patch-debt-f510d34178f38c73",
+            "patched_content": "        engine.scan_codebase().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:95181be9dac70f2fbef4bef15809961d31835aecbb63c6c3899f67262b987d5a",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -1775,1 +1775,1 @@\n-         engine.scan_codebase().unwrap();\n+         engine.scan_codebase().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-affc47f6f7fbc889",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 1777,
+            "original_content": "        let history = engine.get_scan_history().unwrap();",
+            "patch_id": "patch-debt-affc47f6f7fbc889",
+            "patched_content": "        let history = engine.get_scan_history().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:c919f5e29f90230eb30f02c87c595ab595d16d60526ddcd73503f636c34b8534",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -1777,1 +1777,1 @@\n-         let history = engine.get_scan_history().unwrap();\n+         let history = engine.get_scan_history().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-d24026bc0c16cd04",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 1795,
+            "original_content": "        engine.add_vulnerability(vuln.clone()).unwrap();",
+            "patch_id": "patch-debt-d24026bc0c16cd04",
+            "patched_content": "        engine.add_vulnerability(vuln.clone()).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:aab068b51c40a2cde05b55b8524c120f7eb1410f530f91c674a5297c5fa8dd5e",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -1795,1 +1795,1 @@\n-         engine.add_vulnerability(vuln.clone()).unwrap();\n+         engine.add_vulnerability(vuln.clone()).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-006cde0be55a88a5",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 1797,
+            "original_content": "        let vulns = engine.get_recent_vulnerabilities(10).unwrap();",
+            "patch_id": "patch-debt-006cde0be55a88a5",
+            "patched_content": "        let vulns = engine.get_recent_vulnerabilities(10).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:ec9d5b9e83aa6edfa2ee552c3431d25beb201dce9081df77c50386f044d4f042",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -1797,1 +1797,1 @@\n-         let vulns = engine.get_recent_vulnerabilities(10).unwrap();\n+         let vulns = engine.get_recent_vulnerabilities(10).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-c0b98d36e22cda8e",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 1825,
+            "original_content": "        engine.add_opportunity(opportunity.clone()).unwrap();",
+            "patch_id": "patch-debt-c0b98d36e22cda8e",
+            "patched_content": "        engine.add_opportunity(opportunity.clone()).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:f9969984a701f7785550db3e852ba9940422f3c498897a3051ad4cc18abd64fd",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -1825,1 +1825,1 @@\n-         engine.add_opportunity(opportunity.clone()).unwrap();\n+         engine.add_opportunity(opportunity.clone()).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-1c39f858b2b78df7",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+            "line_number": 1827,
+            "original_content": "        let opts = engine.get_recent_opportunities(10).unwrap();",
+            "patch_id": "patch-debt-1c39f858b2b78df7",
+            "patched_content": "        let opts = engine.get_recent_opportunities(10).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:fbd91185d65d3423f31367a23d9417e2b8063f22a2fb8fd4bd3b1c223c93dbfe",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs\n@@ -1827,1 +1827,1 @@\n-         let opts = engine.get_recent_opportunities(10).unwrap();\n+         let opts = engine.get_recent_opportunities(10).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-224b8e6c1f3713fe",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+            "line_number": 107,
+            "original_content": "            let mut history = self.execution_history.write().unwrap();",
+            "patch_id": "patch-debt-224b8e6c1f3713fe",
+            "patched_content": "            let mut history = self.execution_history.write().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:e444a926d3d2cb6c758ccb4cf702a7f02f690b331df2afdd27620cdddd205fb8",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n@@ -107,1 +107,1 @@\n-             let mut history = self.execution_history.write().unwrap();\n+             let mut history = self.execution_history.write().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-2cf77e06fea4e208",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+            "line_number": 112,
+            "original_content": "        let mut metrics_map = self.accuracy_metrics.write().unwrap();",
+            "patch_id": "patch-debt-2cf77e06fea4e208",
+            "patched_content": "        let mut metrics_map = self.accuracy_metrics.write().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:c5fd937c98d06c5dedaf49d48d9ce400c3a67ae3fc15d14a205616a8e6bde4a2",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n@@ -112,1 +112,1 @@\n-         let mut metrics_map = self.accuracy_metrics.write().unwrap();\n+         let mut metrics_map = self.accuracy_metrics.write().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-eac7b6ab746e2ad9",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+            "line_number": 161,
+            "original_content": "        let metrics_map = self.accuracy_metrics.read().unwrap();",
+            "patch_id": "patch-debt-eac7b6ab746e2ad9",
+            "patched_content": "        let metrics_map = self.accuracy_metrics.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:dd8b5464203babfeb02aa0848f9b91a0d077c7301be486a0dc019755f805cf40",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n@@ -161,1 +161,1 @@\n-         let metrics_map = self.accuracy_metrics.read().unwrap();\n+         let metrics_map = self.accuracy_metrics.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-1c4b4530bc4edd2f",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+            "line_number": 219,
+            "original_content": "        let metrics_map = self.accuracy_metrics.read().unwrap();",
+            "patch_id": "patch-debt-1c4b4530bc4edd2f",
+            "patched_content": "        let metrics_map = self.accuracy_metrics.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:dd8b5464203babfeb02aa0848f9b91a0d077c7301be486a0dc019755f805cf40",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n@@ -219,1 +219,1 @@\n-         let metrics_map = self.accuracy_metrics.read().unwrap();\n+         let metrics_map = self.accuracy_metrics.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-16b98ade8d5a111a",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+            "line_number": 264,
+            "original_content": "        let metrics_map = self.accuracy_metrics.read().unwrap();",
+            "patch_id": "patch-debt-16b98ade8d5a111a",
+            "patched_content": "        let metrics_map = self.accuracy_metrics.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:dd8b5464203babfeb02aa0848f9b91a0d077c7301be486a0dc019755f805cf40",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n@@ -264,1 +264,1 @@\n-         let metrics_map = self.accuracy_metrics.read().unwrap();\n+         let metrics_map = self.accuracy_metrics.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-93b3f4adf97cb9d4",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+            "line_number": 269,
+            "original_content": "        self.accuracy_metrics.read().unwrap().clone()",
+            "patch_id": "patch-debt-93b3f4adf97cb9d4",
+            "patched_content": "        self.accuracy_metrics.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").clone()",
+            "rollback_hash": "sha256:2d7687dc97eafcd0d1bb8766f40201a33e4e51963a470953cff9e10a84487f08",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n@@ -269,1 +269,1 @@\n-         self.accuracy_metrics.read().unwrap().clone()\n+         self.accuracy_metrics.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").clone()"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-06e38491ab46fa9e",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+            "line_number": 275,
+            "original_content": "            .unwrap()",
+            "patch_id": "patch-debt-06e38491ab46fa9e",
+            "patched_content": "            .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")",
+            "rollback_hash": "sha256:7ddacb1be99980eaa484dcc4637c0b4a1fa592fee8f94011c8cc118e933dfdae",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n@@ -275,1 +275,1 @@\n-             .unwrap()\n+             .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-2382c0522e3720aa",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+            "line_number": 282,
+            "original_content": "        let history = self.execution_history.read().unwrap();",
+            "patch_id": "patch-debt-2382c0522e3720aa",
+            "patched_content": "        let history = self.execution_history.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:016acb28aa73e468b8baae09b51ecdc0970a36b0ec14152176c3486e490a1f1b",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n@@ -282,1 +282,1 @@\n-         let history = self.execution_history.read().unwrap();\n+         let history = self.execution_history.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-262fe92a429e43c1",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+            "line_number": 377,
+            "original_content": "                let mut unknowns = self.unknown_unknowns.write().unwrap();",
+            "patch_id": "patch-debt-262fe92a429e43c1",
+            "patched_content": "                let mut unknowns = self.unknown_unknowns.write().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:82b80ab0759a4da9100e5c122c81177dd8023188852e9daffaf1174bc9bcf109",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n@@ -377,1 +377,1 @@\n-                 let mut unknowns = self.unknown_unknowns.write().unwrap();\n+                 let mut unknowns = self.unknown_unknowns.write().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-54f88daa741b3d20",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+            "line_number": 402,
+            "original_content": "        self.unknown_unknowns.read().unwrap().clone()",
+            "patch_id": "patch-debt-54f88daa741b3d20",
+            "patched_content": "        self.unknown_unknowns.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").clone()",
+            "rollback_hash": "sha256:94eac724ce9fb02145b08f218557fc7974b70ea03381e9440e9d1a311fbdf34b",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs\n@@ -402,1 +402,1 @@\n-         self.unknown_unknowns.read().unwrap().clone()\n+         self.unknown_unknowns.read().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").clone()"
+          },
+          {
+            "can_auto_apply": true,
+            "debt_id": "debt-8af4e89a9eb9c0ed",
+            "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+            "file_path": "./rust-prediction-sidecar/src/prediction_modules/market_research_engine.rs",
+            "line_number": 603,
+            "original_content": "            .unwrap();",
+            "patch_id": "patch-debt-8af4e89a9eb9c0ed",
+            "patched_content": "            .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+            "rollback_hash": "sha256:5841b23185fc2b035f1d1e9b28b09a6dc6525c51c30cbdb41a76ebc2adc6d381",
+            "strategy": "automated_patch",
+            "unified_diff": "--- a/./rust-prediction-sidecar/src/prediction_modules/market_research_engine.rs\n+++ b/./rust-prediction-sidecar/src/prediction_modules/market_research_engine.rs\n@@ -603,1 +603,1 @@\n-             .unwrap();\n+             .expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+          }
+        ],
+        "available_auto_patches": 36,
+        "engine_version": "1.0.0-diana-alpha",
+        "summary": {
+          "architecture_count": 61,
+          "business_hours_at_risk": 8470.5,
+          "crash_risk_count": 882,
+          "critical_count": 11,
+          "debt_by_module": {
+            "Express API Backend": 927,
+            "Financial & Billing": 37,
+            "General Codebase": 4106,
+            "Next.js Frontend & IDE": 272,
+            "Scripts & Documentation": 135,
+            "Security & Cryptography": 162,
+            "Sovereign Rust Core": 470,
+            "Tests & Fixtures": 405
+          },
+          "high_count": 574,
+          "low_count": 2807,
+          "maintainability_count": 5374,
+          "medium_count": 3122,
+          "overall_debt_score": 7.571886820693611,
+          "performance_count": 155,
+          "security_count": 42,
+          "total_items": 6514,
+          "total_remediation_hours": 3824.0
+        },
+        "timestamp": "2026-11-08T10:35:14.513146400Z",
+        "top_priorities": [
+          {
+            "business_value_score": 67.67999999999999,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.94,
+              "is_critical_path": false,
+              "item": {
+                "column": 17,
+                "debt_type": "bug",
+                "file_path": "./rust-shared-modules/src/diana/prioritizer.rs",
+                "id": "debt-5429ac7f6ed3aebc",
+                "language": "rust",
+                "line_content": "                line_content: \"// BUG: race in token balance\".into(),",
+                "line_number": 236,
+                "message": "race in token balance\".into(),",
+                "snippet": "                line_number: 12,\n                column: 1,\n                line_content: \"// BUG: race in token balance\".into(),\n                snippet: \"\".into(),\n                message: \"race in token balance\".into(),"
+              },
+              "rationale": "Explicit BUG annotation: 'race in token balance\".into(),'",
+              "severity": "CRITICAL"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 3.0,
+            "priority_rank": 1,
+            "roi_ratio": 2.256
+          },
+          {
+            "business_value_score": 49.68000000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./generated_apps/parental_control_lite/shared/src/crypto_envelope.rs",
+                "id": "debt-d429c68fdb7b705f",
+                "language": "rust",
+                "line_content": "            let mut nonces = self.seen_nonces.lock().unwrap();",
+                "line_number": 145,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        // 3. Check for nonce reuse (anti-replay protection)\n        {\n            let mut nonces = self.seen_nonces.lock().unwrap();\n            let nonce_key = format!(\"{}:{}\", envelope.sender_device_id, envelope.nonce);\n            if nonces.contains(&nonce_key) {"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Security & Cryptography",
+            "effort_hours": 0.25,
+            "priority_rank": 2,
+            "roi_ratio": 19.872000000000003
+          },
+          {
+            "business_value_score": 49.68000000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 17,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-device-agent/src/crypto.rs",
+                "id": "debt-11c081eb09eabeb0",
+                "language": "rust",
+                "line_content": "                panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY is missing! Cannot start in production without a valid encryption key.\");",
+                "line_number": 46,
+                "message": "Explicit panic!/todo!/unimplemented! invocation in non-test code",
+                "snippet": "                return random_key;\n            } else {\n                panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY is missing! Cannot start in production without a valid encryption key.\");\n            }\n        }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Security & Cryptography",
+            "effort_hours": 0.25,
+            "priority_rank": 3,
+            "roi_ratio": 19.872000000000003
+          },
+          {
+            "business_value_score": 49.68000000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-device-agent/src/crypto.rs",
+                "id": "debt-1cc8973361540bb6",
+                "language": "rust",
+                "line_content": "            panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY must be exactly 32 bytes (found {}).\", bytes.len());",
+                "line_number": 52,
+                "message": "Explicit panic!/todo!/unimplemented! invocation in non-test code",
+                "snippet": "        let bytes = key_str.as_bytes();\n        if bytes.len() != 32 {\n            panic!(\"CRITICAL SECURITY ERROR: E2E_ENCRYPTION_KEY must be exactly 32 bytes (found {}).\", bytes.len());\n        }\n        "
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Security & Cryptography",
+            "effort_hours": 0.25,
+            "priority_rank": 4,
+            "roi_ratio": 19.872000000000003
+          },
+          {
+            "business_value_score": 49.68000000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-device-agent/src/crypto.rs",
+                "id": "debt-b7b9bfa532a855f8",
+                "language": "rust",
+                "line_content": "        let encrypted = crypto.encrypt_state(plaintext).unwrap();",
+                "line_number": 201,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let plaintext = b\"sensitive state data\";\n        \n        let encrypted = crypto.encrypt_state(plaintext).unwrap();\n        let decrypted = crypto.decrypt_state(&encrypted).unwrap();\n        "
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Security & Cryptography",
+            "effort_hours": 0.25,
+            "priority_rank": 5,
+            "roi_ratio": 19.872000000000003
+          },
+          {
+            "business_value_score": 49.68000000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-device-agent/src/crypto.rs",
+                "id": "debt-71958ad8e7ed467e",
+                "language": "rust",
+                "line_content": "        let decrypted = crypto.decrypt_state(&encrypted).unwrap();",
+                "line_number": 202,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        \n        let encrypted = crypto.encrypt_state(plaintext).unwrap();\n        let decrypted = crypto.decrypt_state(&encrypted).unwrap();\n        \n        assert_eq!(plaintext, decrypted.as_slice());"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Security & Cryptography",
+            "effort_hours": 0.25,
+            "priority_rank": 6,
+            "roi_ratio": 19.872000000000003
+          },
+          {
+            "business_value_score": 49.14000000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.91,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "bare_except",
+                "file_path": "./device-agent/.venv/Lib/site-packages/win32/Demos/security/sspi/socket_server.py",
+                "id": "debt-137305bf094ca7ff",
+                "language": "python",
+                "line_content": "        except:",
+                "line_number": 195,
+                "message": "Bare except catches SystemExit and KeyboardInterrupt, masking fatal crashes",
+                "snippet": "        except SystemExit:\n            pass\n        except:\n            traceback.print_exc()\n    finally:"
+              },
+              "rationale": "Bare except masks SystemExit and KeyboardInterrupt signals",
+              "severity": "HIGH"
+            },
+            "domain_name": "Security & Cryptography",
+            "effort_hours": 0.5,
+            "priority_rank": 7,
+            "roi_ratio": 9.828000000000001
+          },
+          {
+            "business_value_score": 49.0,
+            "classified": {
+              "category": "security",
+              "confidence": 0.98,
+              "is_critical_path": false,
+              "item": {
+                "column": 9,
+                "debt_type": "dangerous_eval",
+                "file_path": "./Candle/src/candleplugins/usercommands/script.js",
+                "id": "debt-c7cd941ec2cb5b16",
+                "language": "javascript",
+                "line_content": "        eval(code);",
+                "line_number": 337,
+                "message": "Dynamic eval() or Function constructor introduces severe code-injection vulnerability",
+                "snippet": "        app.device.sendCommands(code);\n    } else {\n        eval(code);\n    }\n}"
+              },
+              "rationale": "Dynamic code evaluation allows direct arbitrary code injection",
+              "severity": "CRITICAL"
+            },
+            "domain_name": "General Codebase",
+            "effort_hours": 1.5,
+            "priority_rank": 8,
+            "roi_ratio": 3.2666666666666666
+          },
+          {
+            "business_value_score": 49.0,
+            "classified": {
+              "category": "security",
+              "confidence": 0.98,
+              "is_critical_path": false,
+              "item": {
+                "column": 21,
+                "debt_type": "dangerous_eval",
+                "file_path": "./landing-next/.next-local-3000/dev/server/chunks/ssr/0ek4_next_dist_compiled_1mxcnqnlxytwt._.js",
+                "id": "debt-1f86d28a06cb5c42",
+                "language": "javascript",
+                "line_content": "                    'eval() is not supported in this environment. This can happen if you started the Node.js process with --disallow-code-generation-from-strings, or if `eval` was patched by other means. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'",
+                "line_number": 428,
+                "message": "Dynamic eval() or Function constructor introduces severe code-injection vulnerability",
+                "snippet": "                } catch ($jscomp$unused$catch) {\n                  console.error(\n                    'eval() is not supported in this environment. This can happen if you started the Node.js process with --disallow-code-generation-from-strings, or if `eval` was patched by other means. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'\n                  );\n                }"
+              },
+              "rationale": "Dynamic code evaluation allows direct arbitrary code injection",
+              "severity": "CRITICAL"
+            },
+            "domain_name": "General Codebase",
+            "effort_hours": 1.5,
+            "priority_rank": 9,
+            "roi_ratio": 3.2666666666666666
+          },
+          {
+            "business_value_score": 49.0,
+            "classified": {
+              "category": "security",
+              "confidence": 0.98,
+              "is_critical_path": false,
+              "item": {
+                "column": 19,
+                "debt_type": "dangerous_eval",
+                "file_path": "./landing-next/.next-local-3000/dev/static/chunks/0ek4_next_dist_compiled_react-server-dom-turbopack_0vz0s4enddwqe._.js",
+                "id": "debt-0efad6401c45cec1",
+                "language": "javascript",
+                "line_content": "                  'eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'",
+                "line_number": 36,
+                "message": "Dynamic eval() or Function constructor introduces severe code-injection vulnerability",
+                "snippet": "              } catch ($jscomp$unused$catch) {\n                console.error(\n                  'eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.\\nReact will never use eval() in production mode'\n                );\n              }"
+              },
+              "rationale": "Dynamic code evaluation allows direct arbitrary code injection",
+              "severity": "CRITICAL"
+            },
+            "domain_name": "General Codebase",
+            "effort_hours": 1.5,
+            "priority_rank": 10,
+            "roi_ratio": 3.2666666666666666
+          },
+          {
+            "business_value_score": 49.0,
+            "classified": {
+              "category": "security",
+              "confidence": 0.98,
+              "is_critical_path": false,
+              "item": {
+                "column": 5,
+                "debt_type": "dangerous_eval",
+                "file_path": "./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_css_css_worker_03vs0g7rm58te.js",
+                "id": "debt-47c53993ec209e52",
+                "language": "javascript",
+                "line_content": "    return eval(code);",
+                "line_number": 2808,
+                "message": "Dynamic eval() or Function constructor introduces severe code-injection vulnerability",
+                "snippet": "    }\n    // eslint-disable-next-line no-eval\n    return eval(code);\n  }\n  globalThis['TURBOPACK'] = { push: registerChunk };"
+              },
+              "rationale": "Dynamic code evaluation allows direct arbitrary code injection",
+              "severity": "CRITICAL"
+            },
+            "domain_name": "General Codebase",
+            "effort_hours": 1.5,
+            "priority_rank": 11,
+            "roi_ratio": 3.2666666666666666
+          },
+          {
+            "business_value_score": 49.0,
+            "classified": {
+              "category": "security",
+              "confidence": 0.98,
+              "is_critical_path": false,
+              "item": {
+                "column": 5,
+                "debt_type": "dangerous_eval",
+                "file_path": "./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_html_html_worker_08ymv83g1x0ge.js",
+                "id": "debt-e85415be2ceb4ba4",
+                "language": "javascript",
+                "line_content": "    return eval(code);",
+                "line_number": 2804,
+                "message": "Dynamic eval() or Function constructor introduces severe code-injection vulnerability",
+                "snippet": "    }\n    // eslint-disable-next-line no-eval\n    return eval(code);\n  }\n  globalThis['TURBOPACK'] = { push: registerChunk };"
+              },
+              "rationale": "Dynamic code evaluation allows direct arbitrary code injection",
+              "severity": "CRITICAL"
+            },
+            "domain_name": "General Codebase",
+            "effort_hours": 1.5,
+            "priority_rank": 12,
+            "roi_ratio": 3.2666666666666666
+          },
+          {
+            "business_value_score": 49.0,
+            "classified": {
+              "category": "security",
+              "confidence": 0.98,
+              "is_critical_path": false,
+              "item": {
+                "column": 5,
+                "debt_type": "dangerous_eval",
+                "file_path": "./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_json_json_worker_0e_9e3lhzg8wc.js",
+                "id": "debt-d60a8ff0cddce996",
+                "language": "javascript",
+                "line_content": "    return eval(code);",
+                "line_number": 2804,
+                "message": "Dynamic eval() or Function constructor introduces severe code-injection vulnerability",
+                "snippet": "    }\n    // eslint-disable-next-line no-eval\n    return eval(code);\n  }\n  globalThis['TURBOPACK'] = { push: registerChunk };"
+              },
+              "rationale": "Dynamic code evaluation allows direct arbitrary code injection",
+              "severity": "CRITICAL"
+            },
+            "domain_name": "General Codebase",
+            "effort_hours": 1.5,
+            "priority_rank": 13,
+            "roi_ratio": 3.2666666666666666
+          },
+          {
+            "business_value_score": 49.0,
+            "classified": {
+              "category": "security",
+              "confidence": 0.98,
+              "is_critical_path": false,
+              "item": {
+                "column": 5,
+                "debt_type": "dangerous_eval",
+                "file_path": "./landing-next/.next-local-3000/dev/static/chunks/1h8e_monaco-editor_esm_vs_languages_features_typescript_ts_worker_1oo_j6d3a_je8.js",
+                "id": "debt-11099289ca34a94a",
+                "language": "javascript",
+                "line_content": "    return eval(code);",
+                "line_number": 2806,
+                "message": "Dynamic eval() or Function constructor introduces severe code-injection vulnerability",
+                "snippet": "    }\n    // eslint-disable-next-line no-eval\n    return eval(code);\n  }\n  globalThis['TURBOPACK'] = { push: registerChunk };"
+              },
+              "rationale": "Dynamic code evaluation allows direct arbitrary code injection",
+              "severity": "CRITICAL"
+            },
+            "domain_name": "General Codebase",
+            "effort_hours": 1.5,
+            "priority_rank": 14,
+            "roi_ratio": 3.2666666666666666
+          },
+          {
+            "business_value_score": 49.0,
+            "classified": {
+              "category": "security",
+              "confidence": 0.98,
+              "is_critical_path": false,
+              "item": {
+                "column": 5,
+                "debt_type": "dangerous_eval",
+                "file_path": "./landing-next/.next-local-3000/dev/static/chunks/turbopack-landing-next_21bvyhcgokv_k._.js",
+                "id": "debt-f53f78117e0a853e",
+                "language": "javascript",
+                "line_content": "    return eval(code);",
+                "line_number": 2810,
+                "message": "Dynamic eval() or Function constructor introduces severe code-injection vulnerability",
+                "snippet": "    }\n    // eslint-disable-next-line no-eval\n    return eval(code);\n  }\n  globalThis['TURBOPACK'] = { push: registerChunk };"
+              },
+              "rationale": "Dynamic code evaluation allows direct arbitrary code injection",
+              "severity": "CRITICAL"
+            },
+            "domain_name": "General Codebase",
+            "effort_hours": 1.5,
+            "priority_rank": 15,
+            "roi_ratio": 3.2666666666666666
+          },
+          {
+            "business_value_score": 43.20000000000001,
+            "classified": {
+              "category": "security",
+              "confidence": 0.9,
+              "is_critical_path": true,
+              "item": {
+                "column": 5,
+                "debt_type": "unsafe_block",
+                "file_path": "./rust-sidecar-core/src/swarm_integration.rs",
+                "id": "debt-69b7f02c2a81419e",
+                "language": "rust",
+                "line_content": "    unsafe {",
+                "line_number": 201,
+                "message": "Unsafe block requires memory safety verification and isolation",
+                "snippet": "    sink.init_tables().await?;\n\n    unsafe {\n        GLOBAL_HARNESS = Some(swarm_harness::SwarmHarness::new());\n        GLOBAL_SINK = Some(sink);"
+              },
+              "rationale": "Unsafe memory block bypasses Rust borrow checker guarantees",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.5,
+            "priority_rank": 16,
+            "roi_ratio": 8.640000000000002
+          },
+          {
+            "business_value_score": 43.20000000000001,
+            "classified": {
+              "category": "security",
+              "confidence": 0.9,
+              "is_critical_path": true,
+              "item": {
+                "column": 5,
+                "debt_type": "unsafe_block",
+                "file_path": "./rust-sidecar-core/src/swarm_integration.rs",
+                "id": "debt-7fb21d0e48c1f2c3",
+                "language": "rust",
+                "line_content": "    unsafe { GLOBAL_HARNESS.as_mut() }",
+                "line_number": 212,
+                "message": "Unsafe block requires memory safety verification and isolation",
+                "snippet": "/// Get the global SWARM_HARNESS instance\npub fn get_harness() -> Option<&'static mut swarm_harness::SwarmHarness> {\n    unsafe { GLOBAL_HARNESS.as_mut() }\n}\n"
+              },
+              "rationale": "Unsafe memory block bypasses Rust borrow checker guarantees",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.5,
+            "priority_rank": 17,
+            "roi_ratio": 8.640000000000002
+          },
+          {
+            "business_value_score": 43.20000000000001,
+            "classified": {
+              "category": "security",
+              "confidence": 0.9,
+              "is_critical_path": true,
+              "item": {
+                "column": 5,
+                "debt_type": "unsafe_block",
+                "file_path": "./rust-sidecar-core/src/swarm_integration.rs",
+                "id": "debt-5826652d74045ebd",
+                "language": "rust",
+                "line_content": "    unsafe { GLOBAL_SINK.as_mut() }",
+                "line_number": 217,
+                "message": "Unsafe block requires memory safety verification and isolation",
+                "snippet": "/// Get the global TraceSink\npub fn get_sink() -> Option<&'static mut SupabaseTraceSink> {\n    unsafe { GLOBAL_SINK.as_mut() }\n}\n"
+              },
+              "rationale": "Unsafe memory block bypasses Rust borrow checker guarantees",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.5,
+            "priority_rank": 18,
+            "roi_ratio": 8.640000000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-game-dev-sidecar/src/modules/game_learning_engine.rs",
+                "id": "debt-2ed24f5e16c6aa24",
+                "language": "rust",
+                "line_content": "        assert_eq!(metrics.unwrap().total_events, 1);",
+                "line_number": 324,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let metrics = engine.get_metrics(&GameLearningDomain::AssetGeneration).await;\n        assert!(metrics.is_some());\n        assert_eq!(metrics.unwrap().total_events, 1);\n    }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 19,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-media-sidecar/src/modules/media_learning_engine.rs",
+                "id": "debt-72993087f640ad8d",
+                "language": "rust",
+                "line_content": "        assert_eq!(metrics.unwrap().total_events, 1);",
+                "line_number": 355,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let metrics = engine.get_metrics(&MediaLearningDomain::ImageGeneration).await;\n        assert!(metrics.is_some());\n        assert_eq!(metrics.unwrap().total_events, 1);\n    }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 20,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-3ad420a99ccf2579",
+                "language": "rust",
+                "line_content": "        .unwrap(),",
+                "line_number": 356,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "            r#\"(?i)(password|secret|api_key|token)\\s*=\\s*['\"][^'\"]{8,}['\"]\"#,\n        )\n        .unwrap(),\n        sql_injection: Regex::new(r\"(?i)(select|insert|update|delete).*\\+.*where\").unwrap(),\n        eval_usage: Regex::new(r\"(?i)eval\\s*\\(\").unwrap(),"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 21,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-09edcb3a0e0d3c4d",
+                "language": "rust",
+                "line_content": "        sql_injection: Regex::new(r\"(?i)(select|insert|update|delete).*\\+.*where\").unwrap(),",
+                "line_number": 357,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        )\n        .unwrap(),\n        sql_injection: Regex::new(r\"(?i)(select|insert|update|delete).*\\+.*where\").unwrap(),\n        eval_usage: Regex::new(r\"(?i)eval\\s*\\(\").unwrap(),\n        // Performance patterns"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 22,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-1b1ed98ff2a6819e",
+                "language": "rust",
+                "line_content": "        eval_usage: Regex::new(r\"(?i)eval\\s*\\(\").unwrap(),",
+                "line_number": 358,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        .unwrap(),\n        sql_injection: Regex::new(r\"(?i)(select|insert|update|delete).*\\+.*where\").unwrap(),\n        eval_usage: Regex::new(r\"(?i)eval\\s*\\(\").unwrap(),\n        // Performance patterns\n        nested_loops: Regex::new(r\"for\\s*\\([^)]*\\)\\s*\\{[^}]*for\\s*\\(\").unwrap(),"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 23,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-2f7d92487b09d70d",
+                "language": "rust",
+                "line_content": "        nested_loops: Regex::new(r\"for\\s*\\([^)]*\\)\\s*\\{[^}]*for\\s*\\(\").unwrap(),",
+                "line_number": 360,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        eval_usage: Regex::new(r\"(?i)eval\\s*\\(\").unwrap(),\n        // Performance patterns\n        nested_loops: Regex::new(r\"for\\s*\\([^)]*\\)\\s*\\{[^}]*for\\s*\\(\").unwrap(),\n        large_functions: Regex::new(r\"fn\\s+\\w+\\([^)]*\\)\\s*\\{[^}]{500,}\").unwrap(),\n        inefficient_string_ops: Regex::new(r#\"\\+\\s*['\"][^'\"]*['\"]\"#).unwrap(),"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 24,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-6688d6a5f7173aa0",
+                "language": "rust",
+                "line_content": "        large_functions: Regex::new(r\"fn\\s+\\w+\\([^)]*\\)\\s*\\{[^}]{500,}\").unwrap(),",
+                "line_number": 361,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        // Performance patterns\n        nested_loops: Regex::new(r\"for\\s*\\([^)]*\\)\\s*\\{[^}]*for\\s*\\(\").unwrap(),\n        large_functions: Regex::new(r\"fn\\s+\\w+\\([^)]*\\)\\s*\\{[^}]{500,}\").unwrap(),\n        inefficient_string_ops: Regex::new(r#\"\\+\\s*['\"][^'\"]*['\"]\"#).unwrap(),\n        // Maintainability patterns"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 25,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-d0101ad76f705fec",
+                "language": "rust",
+                "line_content": "        inefficient_string_ops: Regex::new(r#\"\\+\\s*['\"][^'\"]*['\"]\"#).unwrap(),",
+                "line_number": 362,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        nested_loops: Regex::new(r\"for\\s*\\([^)]*\\)\\s*\\{[^}]*for\\s*\\(\").unwrap(),\n        large_functions: Regex::new(r\"fn\\s+\\w+\\([^)]*\\)\\s*\\{[^}]{500,}\").unwrap(),\n        inefficient_string_ops: Regex::new(r#\"\\+\\s*['\"][^'\"]*['\"]\"#).unwrap(),\n        // Maintainability patterns\n        long_lines: Regex::new(r\".{120,}\").unwrap(),"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 26,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-05a78210528a48ca",
+                "language": "rust",
+                "line_content": "        long_lines: Regex::new(r\".{120,}\").unwrap(),",
+                "line_number": 364,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        inefficient_string_ops: Regex::new(r#\"\\+\\s*['\"][^'\"]*['\"]\"#).unwrap(),\n        // Maintainability patterns\n        long_lines: Regex::new(r\".{120,}\").unwrap(),\n        magic_numbers: Regex::new(r\"\\b\\d{3,}\\b\").unwrap(),\n        unused_imports: Regex::new(r\"use\\s+\\w+\").unwrap(),"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 27,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-2788016eee51814b",
+                "language": "rust",
+                "line_content": "        magic_numbers: Regex::new(r\"\\b\\d{3,}\\b\").unwrap(),",
+                "line_number": 365,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        // Maintainability patterns\n        long_lines: Regex::new(r\".{120,}\").unwrap(),\n        magic_numbers: Regex::new(r\"\\b\\d{3,}\\b\").unwrap(),\n        unused_imports: Regex::new(r\"use\\s+\\w+\").unwrap(),\n        duplicate_code: Regex::new(r\"(function|fn|const)\\s+\\w+\").unwrap(),"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 28,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-a9057f8c4febc603",
+                "language": "rust",
+                "line_content": "        unused_imports: Regex::new(r\"use\\s+\\w+\").unwrap(),",
+                "line_number": 366,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        long_lines: Regex::new(r\".{120,}\").unwrap(),\n        magic_numbers: Regex::new(r\"\\b\\d{3,}\\b\").unwrap(),\n        unused_imports: Regex::new(r\"use\\s+\\w+\").unwrap(),\n        duplicate_code: Regex::new(r\"(function|fn|const)\\s+\\w+\").unwrap(),\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 29,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-0932ac855baa8ec0",
+                "language": "rust",
+                "line_content": "        duplicate_code: Regex::new(r\"(function|fn|const)\\s+\\w+\").unwrap(),",
+                "line_number": 367,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        magic_numbers: Regex::new(r\"\\b\\d{3,}\\b\").unwrap(),\n        unused_imports: Regex::new(r\"use\\s+\\w+\").unwrap(),\n        duplicate_code: Regex::new(r\"(function|fn|const)\\s+\\w+\").unwrap(),\n    }\n}"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 30,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-2e2002dff37f1616",
+                "language": "rust",
+                "line_content": "        vulns.sort_by(|a, b| b.risk_score.partial_cmp(&a.risk_score).unwrap());",
+                "line_number": 1008,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "\n        let mut vulns: Vec<_> = vulnerabilities.values().cloned().collect();\n        vulns.sort_by(|a, b| b.risk_score.partial_cmp(&a.risk_score).unwrap());\n        vulns.truncate(limit);\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 31,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-e9217c0d81d8878c",
+                "language": "rust",
+                "line_content": "        let result = engine.scan_codebase().unwrap();",
+                "line_number": 1762,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let engine = ImperialIntelligenceEngine::new();\n\n        let result = engine.scan_codebase().unwrap();\n\n        assert!(result.files_scanned > 0);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 32,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-4cf3f440d6bcf8ca",
+                "language": "rust",
+                "line_content": "        engine.scan_codebase().unwrap();",
+                "line_number": 1774,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let engine = ImperialIntelligenceEngine::new();\n\n        engine.scan_codebase().unwrap();\n        engine.scan_codebase().unwrap();\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 33,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-f510d34178f38c73",
+                "language": "rust",
+                "line_content": "        engine.scan_codebase().unwrap();",
+                "line_number": 1775,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "\n        engine.scan_codebase().unwrap();\n        engine.scan_codebase().unwrap();\n\n        let history = engine.get_scan_history().unwrap();"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 34,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-affc47f6f7fbc889",
+                "language": "rust",
+                "line_content": "        let history = engine.get_scan_history().unwrap();",
+                "line_number": 1777,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        engine.scan_codebase().unwrap();\n\n        let history = engine.get_scan_history().unwrap();\n        assert_eq!(history.len(), 2);\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 35,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-d24026bc0c16cd04",
+                "language": "rust",
+                "line_content": "        engine.add_vulnerability(vuln.clone()).unwrap();",
+                "line_number": 1795,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        engine.add_vulnerability(vuln.clone()).unwrap();\n\n        let vulns = engine.get_recent_vulnerabilities(10).unwrap();"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 36,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-006cde0be55a88a5",
+                "language": "rust",
+                "line_content": "        let vulns = engine.get_recent_vulnerabilities(10).unwrap();",
+                "line_number": 1797,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        engine.add_vulnerability(vuln.clone()).unwrap();\n\n        let vulns = engine.get_recent_vulnerabilities(10).unwrap();\n        assert_eq!(vulns.len(), 1);\n        assert_eq!(vulns[0].description, \"Hardcoded secret found\");"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 37,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-c0b98d36e22cda8e",
+                "language": "rust",
+                "line_content": "        engine.add_opportunity(opportunity.clone()).unwrap();",
+                "line_number": 1825,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        engine.add_opportunity(opportunity.clone()).unwrap();\n\n        let opts = engine.get_recent_opportunities(10).unwrap();"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 38,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs",
+                "id": "debt-1c39f858b2b78df7",
+                "language": "rust",
+                "line_content": "        let opts = engine.get_recent_opportunities(10).unwrap();",
+                "line_number": 1827,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        engine.add_opportunity(opportunity.clone()).unwrap();\n\n        let opts = engine.get_recent_opportunities(10).unwrap();\n        assert_eq!(opts.len(), 1);\n        assert_eq!(opts[0].description, \"Add caching layer\");"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 39,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+                "id": "debt-224b8e6c1f3713fe",
+                "language": "rust",
+                "line_content": "            let mut history = self.execution_history.write().unwrap();",
+                "line_number": 107,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "    pub fn record_execution(&self, record: PredictionExecutionRecord) {\n        {\n            let mut history = self.execution_history.write().unwrap();\n            history.insert(record.prediction_id, record.clone());\n        }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 40,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+                "id": "debt-2cf77e06fea4e208",
+                "language": "rust",
+                "line_content": "        let mut metrics_map = self.accuracy_metrics.write().unwrap();",
+                "line_number": 112,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "\n        let domain = record.domain;\n        let mut metrics_map = self.accuracy_metrics.write().unwrap();\n\n        let metrics = metrics_map"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 41,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+                "id": "debt-eac7b6ab746e2ad9",
+                "language": "rust",
+                "line_content": "        let metrics_map = self.accuracy_metrics.read().unwrap();",
+                "line_number": 161,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "\n    pub fn calibrate_confidence(&self, base_confidence: f64, domain: Option<DomainType>) -> f64 {\n        let metrics_map = self.accuracy_metrics.read().unwrap();\n\n        let metrics = if let Some(d) = domain {"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 42,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+                "id": "debt-1c4b4530bc4edd2f",
+                "language": "rust",
+                "line_content": "        let metrics_map = self.accuracy_metrics.read().unwrap();",
+                "line_number": 219,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "\n    pub fn get_metrics(&self) -> PredictionAccuracyMetrics {\n        let metrics_map = self.accuracy_metrics.read().unwrap();\n        let all_metrics: Vec<_> = metrics_map.values().collect();\n        if all_metrics.is_empty() {"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 43,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+                "id": "debt-16b98ade8d5a111a",
+                "language": "rust",
+                "line_content": "        let metrics_map = self.accuracy_metrics.read().unwrap();",
+                "line_number": 264,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "\n    pub fn get_domain_metrics(&self, domain: DomainType) -> PredictionAccuracyMetrics {\n        let metrics_map = self.accuracy_metrics.read().unwrap();\n        metrics_map.get(&domain).cloned().unwrap_or_default()\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 44,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+                "id": "debt-93b3f4adf97cb9d4",
+                "language": "rust",
+                "line_content": "        self.accuracy_metrics.read().unwrap().clone()",
+                "line_number": 269,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "\n    pub fn get_all_domain_metrics(&self) -> std::collections::HashMap<DomainType, PredictionAccuracyMetrics> {\n        self.accuracy_metrics.read().unwrap().clone()\n    }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 45,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+                "id": "debt-06e38491ab46fa9e",
+                "language": "rust",
+                "line_content": "            .unwrap()",
+                "line_number": 275,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        self.execution_history\n            .read()\n            .unwrap()\n            .values()\n            .cloned()"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 46,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+                "id": "debt-2382c0522e3720aa",
+                "language": "rust",
+                "line_content": "        let history = self.execution_history.read().unwrap();",
+                "line_number": 282,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "\n    fn calculate_dynamic_alpha(&self, domain: DomainType) -> f64 {\n        let history = self.execution_history.read().unwrap();\n        let domain_records: Vec<_> = history\n            .values()"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 47,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 17,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+                "id": "debt-262fe92a429e43c1",
+                "language": "rust",
+                "line_content": "                let mut unknowns = self.unknown_unknowns.write().unwrap();",
+                "line_number": 377,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "                };\n\n                let mut unknowns = self.unknown_unknowns.write().unwrap();\n                unknowns.push(unknown_unknown);\n                drop(unknowns);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 48,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/learning_engine.rs",
+                "id": "debt-54f88daa741b3d20",
+                "language": "rust",
+                "line_content": "        self.unknown_unknowns.read().unwrap().clone()",
+                "line_number": 402,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "\n    pub fn get_unknown_unknowns(&self) -> Vec<UnknownUnknownRecord> {\n        self.unknown_unknowns.read().unwrap().clone()\n    }\n}"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 49,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/market_research_engine.rs",
+                "id": "debt-8af4e89a9eb9c0ed",
+                "language": "rust",
+                "line_content": "            .unwrap();",
+                "line_number": 603,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let result = engine\n            .research_niche(\"parental_control\".to_string())\n            .unwrap();\n\n        assert_eq!(result.niche, \"parental_control\");"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 50,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/market_research_engine.rs",
+                "id": "debt-3fdf7eaf1c3ffa84",
+                "language": "rust",
+                "line_content": "        let analysis = engine.analyze_competitor(\"Qustodio\".to_string()).unwrap();",
+                "line_number": 616,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let engine = MarketResearchEngine::new();\n\n        let analysis = engine.analyze_competitor(\"Qustodio\".to_string()).unwrap();\n\n        assert_eq!(analysis.competitor_name, \"Qustodio\");"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 51,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/unified_engine.rs",
+                "id": "debt-ad0c1aca917295ba",
+                "language": "rust",
+                "line_content": "            .unwrap();",
+                "line_number": 1692,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let map = crate::prediction_modules::validation::dimension_registry()\n            .read()\n            .unwrap();\n        assert_eq!(map.get(&pid).map(|v| v.len()), Some(3));\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 52,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-prediction-sidecar/src/prediction_modules/unified_engine.rs",
+                "id": "debt-7324ebdbf7a3ba8f",
+                "language": "rust",
+                "line_content": "            .unwrap()",
+                "line_number": 1703,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "            .base_engine\n            .get_all_predictions()\n            .unwrap()\n            .is_empty());\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 53,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/crates/swarm-harness/src/lib.rs",
+                "id": "debt-fcdb7e77f844cf18",
+                "language": "rust",
+                "line_content": "        match last.unwrap() {",
+                "line_number": 80,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "            last = Some(h.before_dispatch(input.clone(), &mut sink));\n        }\n        match last.unwrap() {\n            GateDecision::Block { deviation } => {\n                assert_eq!(deviation.loop_n, 3);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 54,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/crates/swarm-harness/src/lib.rs",
+                "id": "debt-34aca7618eb3ae3c",
+                "language": "rust",
+                "line_content": "            other => panic!(\"expected block, got {other:?}\"),",
+                "line_number": 85,
+                "message": "Explicit panic!/todo!/unimplemented! invocation in non-test code",
+                "snippet": "                assert_eq!(deviation.correction, Correction::StopAskHuman);\n            }\n            other => panic!(\"expected block, got {other:?}\"),\n        }\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 55,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 17,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/co2_tracker.rs",
+                "id": "debt-4009f6bddd4a0ace",
+                "language": "rust",
+                "line_content": "                .unwrap();",
+                "line_number": 2531,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "            tracker\n                .record_savings(format!(\"user{}\", i), savings)\n                .unwrap();\n        }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 56,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/co2_tracker.rs",
+                "id": "debt-ad983be1146abe14",
+                "language": "rust",
+                "line_content": "        let metrics = tracker.calculate_esg_metrics(\"org1\").unwrap();",
+                "line_number": 2534,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        }\n\n        let metrics = tracker.calculate_esg_metrics(\"org1\").unwrap();\n        assert!(metrics.total_co2_saved_kg > 0.0);\n        assert_eq!(metrics.active_users, 5);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 57,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/co2_tracker.rs",
+                "id": "debt-b0de5d10ac9d7cf2",
+                "language": "rust",
+                "line_content": "            .unwrap();",
+                "line_number": 2553,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        tracker\n            .record_savings(\"user1\".to_string(), savings)\n            .unwrap();\n\n        let credit = CarbonCredit {"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 58,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/co2_tracker.rs",
+                "id": "debt-0e8e0b67b502ad9d",
+                "language": "rust",
+                "line_content": "        tracker.add_credit(credit).unwrap();",
+                "line_number": 2563,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "            issued_at: Utc::now(),\n        };\n        tracker.add_credit(credit).unwrap();\n\n        let report = tracker"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 59,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/co2_tracker.rs",
+                "id": "debt-e3d806b060348e55",
+                "language": "rust",
+                "line_content": "            .unwrap();",
+                "line_number": 2567,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let report = tracker\n            .generate_report(\"org1\", Utc::now() - Duration::days(30), Utc::now())\n            .unwrap();\n        assert!(report.contains(\"ESG Report\"));\n        assert!(report.contains(\"Environmental Impact\"));"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 60,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/co2_tracker.rs",
+                "id": "debt-d00ef19a837ef489",
+                "language": "rust",
+                "line_content": "            .unwrap();",
+                "line_number": 2597,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let result = tracker\n            .process_batch_events(\"CORP-TECH-100\", &events, RegionalGridIntensity::Latam)\n            .unwrap();\n        assert_eq!(result.events_processed, 2);\n        assert!(result.total_co2_saved_kg > 0.0);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 61,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/co2_tracker.rs",
+                "id": "debt-409476fbb6d1b71c",
+                "language": "rust",
+                "line_content": "        let forecast = tracker.generate_fleet_forecast(&params).unwrap();",
+                "line_number": 2630,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        let forecast = tracker.generate_fleet_forecast(&params).unwrap();\n        assert_eq!(forecast.period_days, 90);\n        assert!(forecast.baseline_kwh > forecast.projected_kwh);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 62,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/common.rs",
+                "id": "debt-a8b38b7fcefcadf5",
+                "language": "rust",
+                "line_content": "        assert_eq!(storage.get(\"key1\").unwrap().len(), 2);",
+                "line_number": 161,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "\n        assert_eq!(storage.len(), 1);\n        assert_eq!(storage.get(\"key1\").unwrap().len(), 2);\n    }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 63,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/energy_discovery_v2.rs",
+                "id": "debt-6d41bc3b3f5d74b9",
+                "language": "rust",
+                "line_content": "        let energy = result.unwrap();",
+                "line_number": 243,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        assert!(result.is_ok());\n\n        let energy = result.unwrap();\n        assert!(energy.total_energy_joules > 0.0);\n        assert!(energy.discoveries.len() > 0);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 64,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/esg_reporting_engine.rs",
+                "id": "debt-3c9309dc0d14645c",
+                "language": "rust",
+                "line_content": "        let esrs = report.esrs_e1.unwrap();",
+                "line_number": 804,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        assert!(report.esg_score <= 100.0);\n        assert!(report.esrs_e1.is_some()); // ESRS incluido\n        let esrs = report.esrs_e1.unwrap();\n        assert!(esrs.taxonomy_aligned_turnover_eur > 0.0);\n        assert_eq!(esrs.co2_reduction_target_2030_pct, 55.0); // Fit for 55"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 65,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/intelligence_engine.rs",
+                "id": "debt-9222e7d7d0ad7545",
+                "language": "rust",
+                "line_content": "        engine.add_rule(rule).unwrap();",
+                "line_number": 921,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        engine.add_rule(rule).unwrap();\n\n        let context = RuleEvaluationContext {"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 66,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/intelligence_engine.rs",
+                "id": "debt-37b2aa4ca383ab69",
+                "language": "rust",
+                "line_content": "        engine.add_rule(rule).unwrap();",
+                "line_number": 953,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        engine.add_rule(rule).unwrap();\n\n        let context = RuleEvaluationContext {"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 67,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/intelligence_engine.rs",
+                "id": "debt-2ac6b828bed8d895",
+                "language": "rust",
+                "line_content": "            engine.add_rule(rule).unwrap();",
+                "line_number": 1009,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "            };\n            let mut engine = IntelligenceEngine::new();\n            engine.add_rule(rule).unwrap();\n            assert!(engine.evaluate_rules(&context)[0].matched);\n        }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 68,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/logging_engine.rs",
+                "id": "debt-f6e7f92834708c0d",
+                "language": "rust",
+                "line_content": "        let temp_dir = TempDir::new().unwrap();",
+                "line_number": 326,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "    #[test]\n    fn test_logging_engine_creation() {\n        let temp_dir = TempDir::new().unwrap();\n        let engine = LoggingEngine::new(temp_dir.path().to_str().unwrap());\n        assert_eq!(engine.log_dir, temp_dir.path().to_str().unwrap());"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 69,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/logging_engine.rs",
+                "id": "debt-4f3ba0aeb0312111",
+                "language": "rust",
+                "line_content": "        let engine = LoggingEngine::new(temp_dir.path().to_str().unwrap());",
+                "line_number": 327,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "    fn test_logging_engine_creation() {\n        let temp_dir = TempDir::new().unwrap();\n        let engine = LoggingEngine::new(temp_dir.path().to_str().unwrap());\n        assert_eq!(engine.log_dir, temp_dir.path().to_str().unwrap());\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 70,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/logging_engine.rs",
+                "id": "debt-ef76829a13e842e5",
+                "language": "rust",
+                "line_content": "        assert_eq!(engine.log_dir, temp_dir.path().to_str().unwrap());",
+                "line_number": 328,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let temp_dir = TempDir::new().unwrap();\n        let engine = LoggingEngine::new(temp_dir.path().to_str().unwrap());\n        assert_eq!(engine.log_dir, temp_dir.path().to_str().unwrap());\n    }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 71,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/nuclear_enhanced_climate_tracker.rs",
+                "id": "debt-235f4906392da1e7",
+                "language": "rust",
+                "line_content": "        let analysis = nect.analyze_n15_sources(&isotopic_data).await.unwrap();",
+                "line_number": 597,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        let analysis = nect.analyze_n15_sources(&isotopic_data).await.unwrap();\n        assert!(analysis.confidence > 0.0);\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 72,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/policy_validator.rs",
+                "id": "debt-981ced2d325ae7ee",
+                "language": "rust",
+                "line_content": "        let result = validator.validate_compliance(\"org1\", &[rule]).unwrap();",
+                "line_number": 433,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        let result = validator.validate_compliance(\"org1\", &[rule]).unwrap();\n        assert!(result.is_compliant);\n        assert!(result.violations.is_empty());"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 73,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/policy_validator.rs",
+                "id": "debt-cada687bd6fb5fac",
+                "language": "rust",
+                "line_content": "        let result = validator.validate_compliance(\"org1\", &[rule]).unwrap();",
+                "line_number": 452,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        let result = validator.validate_compliance(\"org1\", &[rule]).unwrap();\n        assert!(!result.is_compliant);\n        assert_eq!(result.violations.len(), 1);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 74,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/policy_validator.rs",
+                "id": "debt-a7fb2eea16e4c898",
+                "language": "rust",
+                "line_content": "        let result = validator.validate_compliance(\"org1\", &[rule]).unwrap();",
+                "line_number": 471,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        let result = validator.validate_compliance(\"org1\", &[rule]).unwrap();\n        assert!(result.is_compliant); // Warnings don't break compliance\n        assert_eq!(result.warnings.len(), 1);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 75,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/policy_validator.rs",
+                "id": "debt-9bfa85d7b51aff2c",
+                "language": "rust",
+                "line_content": "        let result = validator.validate_legal(\"org1\", \"Mexico\").unwrap();",
+                "line_number": 479,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "    fn test_validate_legal_mexico() {\n        let validator = PolicyValidator::new();\n        let result = validator.validate_legal(\"org1\", \"Mexico\").unwrap();\n        assert!(result);\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 76,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/policy_validator.rs",
+                "id": "debt-58b2f18915d7f449",
+                "language": "rust",
+                "line_content": "        let result = validator.validate_legal(\"org1\", \"Brazil\").unwrap();",
+                "line_number": 486,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "    fn test_validate_legal_brazil() {\n        let validator = PolicyValidator::new();\n        let result = validator.validate_legal(\"org1\", \"Brazil\").unwrap();\n        assert!(result);\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 77,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/policy_validator.rs",
+                "id": "debt-9f2d97f1b1539643",
+                "language": "rust",
+                "line_content": "        let result = validator.validate_legal(\"org1\", \"Europe\").unwrap();",
+                "line_number": 493,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "    fn test_validate_legal_europe() {\n        let validator = PolicyValidator::new();\n        let result = validator.validate_legal(\"org1\", \"Europe\").unwrap();\n        assert!(result);\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 78,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/policy_validator.rs",
+                "id": "debt-ce9ab2d26dcd1329",
+                "language": "rust",
+                "line_content": "        validator.create_audit_log(log1).unwrap();",
+                "line_number": 546,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        validator.create_audit_log(log1).unwrap();\n        validator.create_audit_log(log2).unwrap();\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 79,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/policy_validator.rs",
+                "id": "debt-c502ffc3050b63ab",
+                "language": "rust",
+                "line_content": "        validator.create_audit_log(log2).unwrap();",
+                "line_number": 547,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "\n        validator.create_audit_log(log1).unwrap();\n        validator.create_audit_log(log2).unwrap();\n\n        let period_start = Utc::now() - chrono::Duration::days(1);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 80,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/policy_validator.rs",
+                "id": "debt-c52162bce5966d3f",
+                "language": "rust",
+                "line_content": "            .unwrap();",
+                "line_number": 554,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let report = validator\n            .generate_report(\"org1\", period_start, period_end)\n            .unwrap();\n        assert!(report.contains(\"Compliance Report\"));\n        assert!(report.contains(\"**Total Actions**: 2\"));"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 81,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/wellness_engine.rs",
+                "id": "debt-26e4617164298357",
+                "language": "rust",
+                "line_content": "        assert_eq!(engine.curfew_rules.read().unwrap().len(), 0);",
+                "line_number": 511,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "    fn test_wellness_engine_creation() {\n        let engine = WellnessEngine::new();\n        assert_eq!(engine.curfew_rules.read().unwrap().len(), 0);\n        assert_eq!(engine.habits.read().unwrap().len(), 0);\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 82,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/wellness_engine.rs",
+                "id": "debt-8c82eb09b2caaef2",
+                "language": "rust",
+                "line_content": "        assert_eq!(engine.habits.read().unwrap().len(), 0);",
+                "line_number": 512,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let engine = WellnessEngine::new();\n        assert_eq!(engine.curfew_rules.read().unwrap().len(), 0);\n        assert_eq!(engine.habits.read().unwrap().len(), 0);\n    }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 83,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/wellness_engine.rs",
+                "id": "debt-d39436503babb401",
+                "language": "rust",
+                "line_content": "        assert_eq!(engine.curfew_rules.read().unwrap().len(), 1);",
+                "line_number": 535,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let result = engine.add_curfew_rule(rule);\n        assert!(result.is_ok());\n        assert_eq!(engine.curfew_rules.read().unwrap().len(), 1);\n    }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 84,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/wellness_engine.rs",
+                "id": "debt-ccf6013c17217a94",
+                "language": "rust",
+                "line_content": "        assert_eq!(engine.habits.read().unwrap().len(), 1);",
+                "line_number": 553,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let result = engine.add_habit(habit);\n        assert!(result.is_ok());\n        assert_eq!(engine.habits.read().unwrap().len(), 1);\n    }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 85,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/wellness_engine.rs",
+                "id": "debt-52df05febbeeaba5",
+                "language": "rust",
+                "line_content": "        engine.add_habit(habit).unwrap();",
+                "line_number": 570,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        engine.add_habit(habit).unwrap();\n\n        let completion = HabitCompletion {"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 86,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/wellness_engine.rs",
+                "id": "debt-0bd7a33e3ce8d5c3",
+                "language": "rust",
+                "line_content": "        let xp = engine.complete_habit(completion).unwrap();",
+                "line_number": 581,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        let xp = engine.complete_habit(completion).unwrap();\n        assert_eq!(xp, 30);\n        assert_eq!(engine.habit_completions.read().unwrap().len(), 1);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 87,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/wellness_engine.rs",
+                "id": "debt-e1c043c1893cc104",
+                "language": "rust",
+                "line_content": "        assert_eq!(engine.habit_completions.read().unwrap().len(), 1);",
+                "line_number": 583,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let xp = engine.complete_habit(completion).unwrap();\n        assert_eq!(xp, 30);\n        assert_eq!(engine.habit_completions.read().unwrap().len(), 1);\n    }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 88,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/wellness_engine.rs",
+                "id": "debt-cbb742f030cd5bf5",
+                "language": "rust",
+                "line_content": "        engine.add_habit(habit).unwrap();",
+                "line_number": 600,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        engine.add_habit(habit).unwrap();\n\n        let completion = HabitCompletion {"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 89,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/wellness_engine.rs",
+                "id": "debt-bdcb967173a219a5",
+                "language": "rust",
+                "line_content": "        engine.complete_habit(completion).unwrap();",
+                "line_number": 611,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        };\n\n        engine.complete_habit(completion).unwrap();\n\n        let score = engine.get_wellness_score(\"user1\").unwrap();"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 90,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/wellness_engine.rs",
+                "id": "debt-d5bb05b7b380b212",
+                "language": "rust",
+                "line_content": "        let score = engine.get_wellness_score(\"user1\").unwrap();",
+                "line_number": 613,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        engine.complete_habit(completion).unwrap();\n\n        let score = engine.get_wellness_score(\"user1\").unwrap();\n        assert!(score > 0.0);\n        assert!(score <= 100.0);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 91,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/xp_calculator.rs",
+                "id": "debt-485a0ac717071945",
+                "language": "rust",
+                "line_content": "        let result = calculator.calculate_xp(&params, 0).unwrap();",
+                "line_number": 380,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "            time_of_day_modifier: 0.1,\n        };\n        let result = calculator.calculate_xp(&params, 0).unwrap();\n        assert!(result.total_xp > 0);\n        assert_eq!(result.breakdown.base_xp, 100);"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 92,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/xp_calculator.rs",
+                "id": "debt-fa5ae9a0f3b75a2b",
+                "language": "rust",
+                "line_content": "        let progression = calculator.calculate_level_progression(500).unwrap();",
+                "line_number": 388,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "    fn test_level_progression() {\n        let calculator = XpCalculator::new();\n        let progression = calculator.calculate_level_progression(500).unwrap();\n        assert_eq!(progression.current_level, 2); // sqrt(500/100) = sqrt(5) ≈ 2\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 93,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/xp_calculator.rs",
+                "id": "debt-21b799ebd4a71c01",
+                "language": "rust",
+                "line_content": "            .unwrap();",
+                "line_number": 397,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let validation = calculator\n            .validate_reward(\"user1\", \"premium_theme\", 100)\n            .unwrap();\n        assert!(!validation.is_valid);\n        assert!(validation.reason.unwrap().contains(\"Insufficient XP\"));"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 94,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/xp_calculator.rs",
+                "id": "debt-076ee99ee9fd1ffd",
+                "language": "rust",
+                "line_content": "        assert!(validation.reason.unwrap().contains(\"Insufficient XP\"));",
+                "line_number": 399,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "            .unwrap();\n        assert!(!validation.is_valid);\n        assert!(validation.reason.unwrap().contains(\"Insufficient XP\"));\n    }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 95,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/xp_calculator.rs",
+                "id": "debt-bd27d21e4086d4e9",
+                "language": "rust",
+                "line_content": "            .unwrap();",
+                "line_number": 407,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let validation = calculator\n            .validate_reward(\"user1\", \"premium_theme\", 1000)\n            .unwrap();\n        assert!(validation.is_valid);\n    }"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 96,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 13,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/xp_calculator.rs",
+                "id": "debt-ad42d6fbc971d440",
+                "language": "rust",
+                "line_content": "            .unwrap();",
+                "line_number": 416,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        let validation = calculator\n            .validate_reward(\"user1\", \"nonexistent_reward\", 1000)\n            .unwrap();\n        assert!(!validation.is_valid);\n        assert!(validation.reason.unwrap().contains(\"not found\"));"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 97,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/xp_calculator.rs",
+                "id": "debt-dd8550475894c133",
+                "language": "rust",
+                "line_content": "        assert!(validation.reason.unwrap().contains(\"not found\"));",
+                "line_number": 418,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "            .unwrap();\n        assert!(!validation.is_valid);\n        assert!(validation.reason.unwrap().contains(\"not found\"));\n    }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 98,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 17,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/xp_calculator.rs",
+                "id": "debt-ff0bb9966fb581aa",
+                "language": "rust",
+                "line_content": "                .unwrap();",
+                "line_number": 430,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "            calculator\n                .record_xp_gain(user_id.to_string(), 500, format!(\"completion_{}\", i))\n                .unwrap();\n        }\n"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 99,
+            "roi_ratio": 15.897600000000002
+          },
+          {
+            "business_value_score": 39.74400000000001,
+            "classified": {
+              "category": "crash_risk",
+              "confidence": 0.92,
+              "is_critical_path": true,
+              "item": {
+                "column": 9,
+                "debt_type": "unwrap_panic",
+                "file_path": "./rust-sidecar-core/src/modules/xp_calculator.rs",
+                "id": "debt-516800672b89fb02",
+                "language": "rust",
+                "line_content": "        let indicators = calculator.detect_cheating(user_id).unwrap();",
+                "line_number": 433,
+                "message": "Direct unwrap() can trigger runtime panic in production",
+                "snippet": "        }\n\n        let indicators = calculator.detect_cheating(user_id).unwrap();\n        assert!(\n            !indicators.is_empty(),"
+              },
+              "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+              "severity": "HIGH"
+            },
+            "domain_name": "Sovereign Rust Core",
+            "effort_hours": 0.25,
+            "priority_rank": 100,
+            "roi_ratio": 15.897600000000002
+          }
+        ],
+        "total_scanned_items": 6514
+      },
+      "target_path": ".",
+      "tracked_at": "2026-11-08T10:35:14.525650800+00:00",
+      "tracking_type": "technical_debt_with_diana"
+    },
+    "execution_time_ms": 73315,
+    "error": null,
+    "error_code": null
+  },
+  "created_at": "2026-11-08T10:33:58.929892300+00:00",
+  "completed_at": "2026-11-08T10:35:16.591811200+00:00"
+}

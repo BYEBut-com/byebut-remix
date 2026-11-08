@@ -1,8 +1,4 @@
 //! Crypto Envelope - ZK proofs and encryption
 //!
-//! Placeholder for crypto envelope functionality.
-//! Full implementation will be migrated from rust-sidecar/src/modules/crypto_envelope.rs
-
-pub mod envelope;
-
-pub use envelope::{CryptoEnvelope, CryptoEnvelopeError};
+//! DEPRECATED: Crypto envelope moved to specialized sidecars.
+//! Use rust-sidecar/src/modules/crypto_envelope.rs or specific crypto implementations.

@@ -67,17 +67,11 @@ pub use common::{InMemoryStorage, ScoringUtils, TimeValidator, ValidationResult}
 
 pub use intelligence::{IntelligenceEngine, SafetyClassification, Severity};
 
-pub use crypto::{CryptoEnvelope, CryptoEnvelopeError};
-
 pub use co2::{CO2Record, CO2Tracker};
 
 pub use web_search::{SearchResult, WebSearchBridge};
 
 pub use llm::{ModelInfo, OllamaClient, OllamaConfig, MAX_GENERATION_TOKENS};
-
-pub use prediction::{Prediction, PredictionResult, UnifiedPredictionEngine};
-
-pub use knowledge::{KnowledgeResult, UnifiedKnowledgeEngine};
 
 pub use bicc::{
     BICCConfig, BICCStats, CompressionEngine, CompressionLevel, CompressionStats, BICC,
