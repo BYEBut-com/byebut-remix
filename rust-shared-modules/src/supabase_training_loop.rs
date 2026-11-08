@@ -75,7 +75,7 @@ impl SupabaseTrainingLoop {
     ) -> Result<f64, String> {
         let predicted_val = match predicted_value {
             Some(v) => v,
-            None => self.get_predicted_value(prediction_id).await.unwrap_or(real_value),
+            None => self.get_predicted_value(prediction_id).await?,
         };
         let mae = (predicted_val - real_value).abs();
 

@@ -2794,7 +2794,6 @@ fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc<Pre
         .route("/health", web::get().to(health_check))
         .route("/ready", web::get().to(health_check))
         .route("/api/v1/predictions", web::get().to(get_all_predictions))
-        .route("/api/v1/predictions/{id}", web::get().to(get_prediction))
         .route(
             "/api/v1/predictions/generate",
             web::post().to(generate_prediction),
@@ -2833,11 +2832,12 @@ fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc<Pre
             "/api/v1/predictions/metrics/all-domains",
             web::get().to(get_all_domain_metrics),
         )
-        .route("/api/v1/predictions/tune", web::post().to(tune_thresholds))
         .route(
             "/api/v1/predictions/thresholds",
             web::get().to(get_thresholds),
         )
+        .route("/api/v1/predictions/{id}", web::get().to(get_prediction))
+        .route("/api/v1/predictions/tune", web::post().to(tune_thresholds))
         // Innovation Hub Endpoints
         .route(
             "/api/v1/predictions/recommendations",

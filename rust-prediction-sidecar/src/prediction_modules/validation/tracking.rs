@@ -312,17 +312,38 @@ impl PredictionTrackingSystem {
             Err(_) => return,
         };
 
+        let total_predictions = records
+            .values()
+            .filter(|r| r.predictor_name == predictor_name)
+            .count() as u64;
+
+        if total_predictions == 0 {
+            return;
+        }
+
         let predictor_records: Vec<_> = records
             .values()
             .filter(|r| r.predictor_name == predictor_name && r.actual_value.is_some())
             .collect();
 
+        let total_actualized = predictor_records.len() as u64;
+
         if predictor_records.is_empty() {
+            let metrics = PredictorMetrics {
+                predictor_name: predictor_name.to_string(),
+                total_predictions,
+                total_actualized,
+                mae: 0.0,
+                rmse: 0.0,
+                mape: 0.0,
+                calibration_error: 0.0,
+                last_updated: Utc::now(),
+            };
+            if let Ok(mut all_metrics) = self.metrics.write() {
+                all_metrics.insert(predictor_name.to_string(), metrics);
+            }
             return;
         }
-
-        let total_predictions = predictor_records.len() as u64;
-        let total_actualized = predictor_records.len() as u64;
 
         let errors: Vec<f64> = predictor_records
             .iter()
@@ -353,7 +374,7 @@ impl PredictionTrackingSystem {
             .sum::<f64>()
             / predictor_records.len() as f64;
 
-        let calibration_error = (avg_confidence - avg_accuracy).abs();
+        let calibration_error = avg_confidence - avg_accuracy;
 
         let metrics = PredictorMetrics {
             predictor_name: predictor_name.to_string(),
@@ -390,7 +411,7 @@ impl PredictionTrackingSystem {
     pub fn needs_recalibration(&self, predictor_name: &str) -> bool {
         if let Some(metrics) = self.get_metrics(predictor_name) {
             metrics.mape > self.recalibration_threshold * 100.0
-                || metrics.calibration_error > 0.15
+                || metrics.calibration_error.abs() > 0.15
         } else {
             false
         }
@@ -624,6 +645,21 @@ mod tests {
     }
 
     #[test]
+    fn test_metrics_count_pending_predictions() {
+        let tracker = PredictionTrackingSystem::new();
+        let id1 = tracker.record_prediction("pending_mix".to_string(), "type".to_string(), 100.0, 0.9);
+        let id2 = tracker.record_prediction("pending_mix".to_string(), "type".to_string(), 200.0, 0.9);
+        tracker.record_prediction("pending_mix".to_string(), "type".to_string(), 300.0, 0.9);
+
+        tracker.actualize_prediction(id1, 105.0).unwrap();
+        tracker.actualize_prediction(id2, 195.0).unwrap();
+
+        let metrics = tracker.get_metrics("pending_mix").unwrap();
+        assert_eq!(metrics.total_predictions, 3);
+        assert_eq!(metrics.total_actualized, 2);
+    }
+
+    #[test]
     fn test_recalibration_threshold() {
         let tracker = PredictionTrackingSystem::new();
         let id = tracker.record_prediction("test".to_string(), "type".to_string(), 100.0, 0.95);
@@ -648,6 +684,24 @@ mod tests {
         let adj = tracker.auto_calibrate("overconf").unwrap();
         assert!(adj.confidence_factor < 1.0);
         assert!(adj.reason.contains("Overconfident"));
+    }
+
+    #[test]
+    fn test_auto_calibrate_underconfident() {
+        let tracker = PredictionTrackingSystem::new();
+        // Confianza baja (0.50) con accuracy perfecta → underconfident → factor > 1
+        for _ in 0..12 {
+            let id = tracker.record_prediction(
+                "underconf".to_string(),
+                "t".to_string(),
+                100.0,
+                0.50,
+            );
+            tracker.actualize_prediction(id, 100.0).unwrap();
+        }
+        let adj = tracker.auto_calibrate("underconf").unwrap();
+        assert!(adj.confidence_factor > 1.0);
+        assert!(adj.reason.contains("Underconfident"));
     }
 
     #[test]

@@ -6,7 +6,7 @@
 //!     canónico (self_training) → los agentes RAG aprenden del estado real.
 //!
 //! Umbrales (mismos que PredictionTrackingSystem):
-//! - calibration_error > 0.15  → sobre/sub-confiado
+//! - |calibration_error| > 0.15 → descalibrado (positivo = overconfident, negativo = underconfident)
 //! - mape > 10.0               → error porcentual sobre el umbral de recalibración
 //! - drift != "none"           → degradación reciente vs baseline
 //!
@@ -98,10 +98,12 @@ pub async fn run_once(client: &reqwest::Client, base_url: &str) -> MonitorReport
         let drift_status = fetch_drift(client, base_url, name).await;
 
         let overconfident = m.calibration_error > 0.15;
+        let underconfident = m.calibration_error < -0.15;
+        let miscalibrated = overconfident || underconfident;
         let high_error = m.mape > 10.0;
         let drifting = drift_status.as_deref() != Some("none") && drift_status.is_some();
 
-        if !(overconfident || high_error || drifting) {
+        if !(miscalibrated || high_error || drifting) {
             continue;
         }
 
@@ -138,11 +140,14 @@ pub async fn run_once(client: &reqwest::Client, base_url: &str) -> MonitorReport
             "drift": drift_status,
             "flags": {
                 "overconfident": overconfident,
+                "underconfident": underconfident,
                 "high_error": high_error,
                 "drifting": drifting,
             },
             "recommended_action": if overconfident {
                 "reduce_confidence"
+            } else if underconfident {
+                "increase_confidence"
             } else if drifting {
                 "retrain_or_recalibrate"
             } else {

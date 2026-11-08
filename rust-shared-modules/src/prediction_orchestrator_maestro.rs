@@ -2,7 +2,7 @@
 // Ejecuta 4 fases secuenciales con entrenamiento y validación real en Prediction Sidecar (:8087)
 // 
 // Fase 1 (P0): Cerrar loop PredictionEngine ↔ TrackingSystem
-// Fase 2 (P0): Dataset de outcomes reales (N≥20 predicciones)
+// Fase 2 (P0): Dataset de outcomes de benchmark (N≥20 predicciones)
 // Fase 3 (P1): Stress test de TODOS los endpoints reales
 // Fase 4 (P1): Auditoría estadística (Wilson, calibration, ensemble)
 
@@ -102,25 +102,26 @@ impl PredictionOrchestratorMaestro {
             }
         }
 
-        // 1.2: Registrar predicciones generadas en tracking layer
-        match self.register_predictions_in_tracking_system().await {
-            Ok(count) => {
-                result.metrics.insert("predictions_registered".to_string(), count as f64);
-                println!("  ✓ {} predicciones registradas en tracking layer", count);
+        // 1.2-1.3: Smoke test del loop generate → actualize → metrics
+        match self.track_smoke_prediction().await {
+            Ok(prediction_id) => {
+                result.metrics.insert("predictions_registered".to_string(), 1.0);
+                match self.actualize_and_verify_smoke(&prediction_id).await {
+                    Ok(flow_valid) => {
+                        result.metrics.insert("state_flow_valid".to_string(), flow_valid as u8 as f64);
+                        if flow_valid {
+                            println!("  ✓ Flujo generate → actualize → metrics validado");
+                        } else {
+                            result.errors.push("Smoke prediction actualized but metrics not updated".to_string());
+                        }
+                    }
+                    Err(e) => {
+                        result.errors.push(format!("State flow validation failed: {}", e));
+                    }
+                }
             }
             Err(e) => {
-                result.errors.push(format!("Prediction registration failed: {}", e));
-            }
-        }
-
-        // 1.3: Verificar flujo generate → pending → feedback → validated
-        match self.verify_prediction_state_flow().await {
-            Ok(flow_valid) => {
-                result.metrics.insert("state_flow_valid".to_string(), flow_valid as u8 as f64);
-                println!("  ✓ Flujo de estados validado");
-            }
-            Err(e) => {
-                result.errors.push(format!("State flow validation failed: {}", e));
+                result.errors.push(format!("Smoke prediction tracking failed: {}", e));
             }
         }
 
@@ -157,8 +158,8 @@ impl PredictionOrchestratorMaestro {
         result
     }
 
-    /// FASE 2: Actualizar dataset de outcomes reales
-    /// Generar N predicciones por dimensión, actualizar con outcomes reales
+    /// FASE 2: Actualizar dataset de outcomes de benchmark
+    /// Generar N predicciones por dimensión, actualizarlas con outcomes determinísticos
     pub async fn phase_2_update_outcomes_dataset(&self) -> OrchestrationResult {
         println!("🟡 FASE 2: Actualizando dataset de outcomes (P0)...");
         
@@ -186,18 +187,18 @@ impl PredictionOrchestratorMaestro {
                         println!("  ✓ {} predicciones generadas: {}/{}", 
                             pred_ids.len(), predictor, dimension);
 
-                        // 2.2: Actualizar con outcomes reales
-                        match self.update_with_real_outcomes(&pred_ids, predictor, dimension).await {
+                        // 2.2: Actualizar con benchmark outcomes determinísticos
+                        match self.update_with_benchmark_outcomes(&pred_ids, predictor, dimension).await {
                             Ok(updated) => {
                                 result.metrics.insert(
-                                    format!("outcomes_updated_{}_{}", predictor, dimension),
+                                    format!("benchmark_outcomes_updated_{}_{}", predictor, dimension),
                                     updated as f64
                                 );
-                                println!("    ✓ {} outcomes actualizados", updated);
+                                println!("    ✓ {} benchmark outcomes actualizados", updated);
                             }
                             Err(e) => {
                                 result.errors.push(format!(
-                                    "Outcome update failed for {}/{}: {}", predictor, dimension, e
+                                    "Benchmark outcome update failed for {}/{}: {}", predictor, dimension, e
                                 ));
                             }
                         }
@@ -236,46 +237,54 @@ impl PredictionOrchestratorMaestro {
     /// FASE 3: Suite de validación masiva - Stress test
     /// Ejercitar TODOS los endpoints reales del prediction sidecar
     pub async fn phase_3_stress_test_all_endpoints(&self) -> OrchestrationResult {
-        println!("🔴 FASE 3: Stress test de TODOS los endpoints (P1)...");
+        println!("🔴 FASE 3: Stress test de endpoints críticos del prediction sidecar (P1)...");
         
         let mut result = OrchestrationResult {
-            phase_name: "Phase 3: Stress Test All Endpoints".to_string(),
+            phase_name: "Phase 3: Stress Test Critical Endpoints".to_string(),
             status: "in_progress".to_string(),
             metrics: HashMap::new(),
             errors: vec![],
             next_phase: Some("Phase 4: Statistical Audit".to_string()),
         };
 
-        let endpoints = vec![
-            "/live",
-            "/health",
-            "/ready",
-            "/api/v1/predictions",
-            "/api/v1/predictions/metrics",
-            "/api/v1/predictions/metrics/all-domains",
-            "/api/v1/predictions/thresholds",
-            "/api/v1/predictions/timing/predict",
-            "/api/v1/predictions/fatigue/predict",
-            "/api/v1/predictions/domain/metrics",
-            "/api/v1/validation/status",
-            "/api/v1/validation/pending",
-            "/api/v1/validation/metrics",
-            "/api/v1/validation/drift/timing",
-            "/api/v1/validation/track",
-            "/api/v1/validation/actualize",
-            "/api/v1/validation/validate",
-            "/api/v1/validation/ensemble",
-            "/api/v1/validation/backtest",
+        // Endpoints críticos del loop de predicción con método/payload válidos.
+        // `validated` = respuesta 2xx (no basta con "cualquier HTTP").
+        let endpoints: Vec<(&str, &str, serde_json::Value)> = vec![
+            ("GET", "/live", serde_json::Value::Null),
+            ("GET", "/health", serde_json::Value::Null),
+            ("GET", "/ready", serde_json::Value::Null),
+            ("GET", "/api/v1/predictions", serde_json::Value::Null),
+            ("GET", "/api/v1/predictions/metrics", serde_json::Value::Null),
+            ("GET", "/api/v1/predictions/metrics/all-domains", serde_json::Value::Null),
+            ("GET", "/api/v1/predictions/thresholds", serde_json::Value::Null),
+            ("GET", "/api/v1/predictions/domain/metrics", serde_json::Value::Null),
+            ("GET", "/api/v1/predictions/timing/predict", serde_json::Value::Null),
+            ("GET", "/api/v1/predictions/learning/metrics", serde_json::Value::Null),
+            ("GET", "/api/v1/validation/status", serde_json::Value::Null),
+            ("GET", "/api/v1/validation/pending", serde_json::Value::Null),
+            ("GET", "/api/v1/validation/metrics", serde_json::Value::Null),
+            ("GET", "/api/v1/validation/drift/timing", serde_json::Value::Null),
+            ("POST", "/api/v1/predictions/timing/record", serde_json::json!({"step_name":"stress_test","duration_ms":10})),
+            ("POST", "/api/v1/predictions/fatigue/ingest", serde_json::json!({"screen_minutes":5.0})),
+            ("POST", "/api/v1/predictions/fatigue/predict", serde_json::json!({"daily_limit_minutes":480})),
+            ("POST", "/api/v1/predictions/learning/calibrate", serde_json::json!({"base_confidence":0.8})),
+            ("POST", "/api/v1/validation/ensemble", serde_json::json!({
+                "predictions": [
+                    {"predictor_name":"stress_a","predicted_value":100.0,"confidence":0.9},
+                    {"predictor_name":"stress_b","predicted_value":105.0,"confidence":0.85}
+                ]
+            })),
         ];
 
         let mut join_set = JoinSet::new();
 
-        for endpoint in endpoints {
+        for (method, endpoint, payload) in endpoints {
             let sidecar_url = self.config.prediction_sidecar_url.clone();
+            let m = method.to_string();
             let ep = endpoint.to_string();
             
             join_set.spawn(async move {
-                match Self::stress_test_endpoint(&sidecar_url, &ep).await {
+                match Self::stress_test_endpoint(&sidecar_url, &m, &ep, &payload).await {
                     Ok((status, latency_ms, validated)) => {
                         (ep, status, latency_ms, validated, None)
                     }
@@ -317,6 +326,13 @@ impl PredictionOrchestratorMaestro {
         result.metrics.insert("total_endpoints_tested".to_string(), total_endpoints as f64);
         result.metrics.insert("endpoints_validated_percent".to_string(), validation_rate);
 
+        if validation_rate < 100.0 {
+            result.errors.push(format!(
+                "Endpoint validation rate {:.1}% < 100% ({} validated of {})",
+                validation_rate, validated_count, total_endpoints
+            ));
+        }
+
         if result.errors.is_empty() {
             result.status = "completed".to_string();
             println!("🔴 FASE 3 COMPLETADA ({}% endpoints validated)\n", validation_rate as i32);
@@ -356,12 +372,12 @@ impl PredictionOrchestratorMaestro {
         match self.audit_calibration_curves().await {
             Ok(calibration_error) => {
                 result.metrics.insert("max_calibration_error".to_string(), calibration_error);
-                let overconfident = if calibration_error > 0.15 {
+                let miscalibrated = if calibration_error > 0.15 {
                     "YES (>0.15)"
                 } else {
                     "NO"
                 };
-                println!("  ✓ Max calibration error: {:.4} (Overconfident: {})", calibration_error, overconfident);
+                println!("  ✓ Max calibration error: {:.4} (Miscalibrated: {})", calibration_error, miscalibrated);
             }
             Err(e) => {
                 result.errors.push(format!("Calibration audit failed: {}", e));
@@ -384,14 +400,19 @@ impl PredictionOrchestratorMaestro {
             }
         }
 
-        // 4.4: Generar reporte final
-        match self.generate_statistical_audit_report(&result).await {
-            Ok(report_path) => {
-                println!("  ✓ Reporte guardado: {}", report_path);
-                result.metrics.insert("audit_report_generated".to_string(), 1.0);
+        if let Some(coverage) = result.metrics.get("wilson_coverage_rate") {
+            if *coverage < 95.0 {
+                result.errors.push(format!("Wilson coverage below target: {:.2}% < 95%", coverage));
             }
-            Err(e) => {
-                result.errors.push(format!("Report generation failed: {}", e));
+        }
+        if let Some(calibration_error) = result.metrics.get("max_calibration_error") {
+            if *calibration_error > 0.15 {
+                result.errors.push(format!("Calibration error above target: {:.4} > 0.15", calibration_error));
+            }
+        }
+        if let Some(max_divergence) = result.metrics.get("ensemble_max_divergence") {
+            if *max_divergence > 0.20 {
+                result.errors.push(format!("Ensemble divergence above target: {:.4} > 0.20", max_divergence));
             }
         }
 
@@ -401,6 +422,20 @@ impl PredictionOrchestratorMaestro {
         } else {
             result.status = "completed_with_warnings".to_string();
             println!("🟡 FASE 4 COMPLETADA CON AVISOS\n");
+        }
+
+        // 4.4: Generar reporte final
+        match self.generate_statistical_audit_report(&result).await {
+            Ok(report_path) => {
+                println!("  ✓ Reporte guardado: {}", report_path);
+                result.metrics.insert("audit_report_generated".to_string(), 1.0);
+            }
+            Err(e) => {
+                result.errors.push(format!("Report generation failed: {}", e));
+                if result.status == "completed" {
+                    result.status = "completed_with_warnings".to_string();
+                }
+            }
         }
 
         result
@@ -428,63 +463,73 @@ impl PredictionOrchestratorMaestro {
         }
     }
 
-    async fn register_predictions_in_tracking_system(&self) -> Result<usize, String> {
+    async fn track_smoke_prediction(&self) -> Result<String, String> {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
         let url = format!("{}/api/v1/validation/track", self.config.prediction_sidecar_url);
-        
-        let sample_predictions = vec![
-            ("timing", "execution_duration_ms", 120.0, 0.90),
-            ("fatigue", "screen_time_fatigue_index", 45.0, 0.85),
-            ("biological", "wellness_circadian_alignment", 88.0, 0.92),
-            ("unified", "architecture_optimization_impact", 75.0, 0.88),
-        ];
-        
-        let mut registered = 0;
-        for (predictor, p_type, val, conf) in sample_predictions {
-            let payload = serde_json::json!({
-                "predictor_name": predictor,
-                "prediction_type": p_type,
-                "predicted_value": val,
-                "predicted_confidence": conf
-            });
-            if let Ok(resp) = client.post(&url).json(&payload).send().await {
-                if resp.status().is_success() {
-                    registered += 1;
-                }
-            }
+        let payload = serde_json::json!({
+            "predictor_name": "orchestrator_smoke",
+            "prediction_type": "loop_smoke_test",
+            "predicted_value": 100.0,
+            "predicted_confidence": 0.95
+        });
+        let resp = client
+            .post(&url)
+            .json(&payload)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        if !resp.status().is_success() {
+            return Err(format!("Track smoke prediction failed: HTTP {}", resp.status()));
         }
-        Ok(registered)
+        let body: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
+        body.get("prediction_id")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string())
+            .ok_or_else(|| "Track response missing prediction_id".to_string())
     }
 
-    async fn verify_prediction_state_flow(&self) -> Result<bool, String> {
+    async fn actualize_and_verify_smoke(&self, prediction_id: &str) -> Result<bool, String> {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        
-        let pending_url = format!("{}/api/v1/validation/pending", self.config.prediction_sidecar_url);
-        let resp = client.get(&pending_url).send().await.map_err(|e| e.to_string())?;
+        let actual_url = format!("{}/api/v1/validation/actualize", self.config.prediction_sidecar_url);
+        let payload = serde_json::json!({
+            "prediction_id": prediction_id,
+            "actual_value": 101.0
+        });
+        let resp = client
+            .post(&actual_url)
+            .json(&payload)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
         if !resp.status().is_success() {
-            return Err(format!("Failed to query pending predictions: HTTP {}", resp.status()));
+            return Err(format!("Actualize smoke prediction failed: HTTP {}", resp.status()));
         }
-        let pending: Vec<serde_json::Value> = resp.json().await.map_err(|e| e.to_string())?;
-        
-        if let Some(first) = pending.first() {
-            if let Some(id) = first.get("prediction_id").and_then(|v| v.as_str()) {
-                let pred_val = first.get("predicted_value").and_then(|v| v.as_f64()).unwrap_or(100.0);
-                let actual_url = format!("{}/api/v1/validation/actualize", self.config.prediction_sidecar_url);
-                let actual_payload = serde_json::json!({
-                    "prediction_id": id,
-                    "actual_value": pred_val + 2.5
-                });
-                let act_resp = client.post(&actual_url).json(&actual_payload).send().await.map_err(|e| e.to_string())?;
-                return Ok(act_resp.status().is_success());
-            }
+
+        let metrics_url = format!(
+            "{}/api/v1/validation/metrics/orchestrator_smoke",
+            self.config.prediction_sidecar_url
+        );
+        let metrics_resp = client
+            .get(&metrics_url)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        if !metrics_resp.status().is_success() {
+            return Err(format!("Smoke metrics unavailable: HTTP {}", metrics_resp.status()));
         }
-        Ok(true)
+        let body: serde_json::Value = metrics_resp.json().await.map_err(|e| e.to_string())?;
+        let actualized = body
+            .get("metrics")
+            .and_then(|m| m.get("total_actualized"))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        Ok(actualized >= 1.0)
     }
 
     async fn unify_learning_engine(&self) -> Result<bool, String> {
@@ -558,7 +603,7 @@ impl PredictionOrchestratorMaestro {
         Ok(ids)
     }
 
-    async fn update_with_real_outcomes(&self, pred_ids: &[String], _predictor: &str, dimension: &str) -> Result<usize, String> {
+    async fn update_with_benchmark_outcomes(&self, pred_ids: &[String], _predictor: &str, dimension: &str) -> Result<usize, String> {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(5))
             .build()
@@ -603,41 +648,33 @@ impl PredictionOrchestratorMaestro {
         }
     }
 
-    async fn stress_test_endpoint(url: &str, endpoint: &str) -> Result<(i32, f64, bool), String> {
+    async fn stress_test_endpoint(
+        url: &str,
+        method: &str,
+        endpoint: &str,
+        payload: &serde_json::Value,
+    ) -> Result<(i32, f64, bool), String> {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
         let full_url = format!("{}{}", url, endpoint);
         let start = std::time::Instant::now();
-        
-        let resp = if endpoint.contains("/timing/record") || endpoint.contains("/fatigue/ingest") 
-            || endpoint.contains("/validation/track") || endpoint.contains("/validation/actualize") 
-            || endpoint.contains("/validation/validate") || endpoint.contains("/validation/ensemble") 
-            || endpoint.contains("/validation/backtest") || endpoint.contains("/predictions/generate") 
-            || endpoint.contains("/predictions/batch") || endpoint.contains("/tune") {
-            let payload = serde_json::json!({
-                "category": "performance",
-                "description": "stress test benchmark",
-                "source": "manual",
-                "predictor_name": "timing",
-                "domain": "test",
-                "predicted_value": 50.0,
-                "confidence": 0.9,
-                "prediction_id": format!("stress_{}", chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0)),
-                "actual_value": 52.0
-            });
-            client.post(&full_url).json(&payload).send().await
+
+        let resp = if method.eq_ignore_ascii_case("POST") {
+            client.post(&full_url).json(payload).send().await
         } else {
             client.get(&full_url).send().await
         };
-        
+
         let latency_ms = start.elapsed().as_secs_f64() * 1000.0;
-        
+
         match resp {
             Ok(response) => {
                 let status = response.status().as_u16() as i32;
-                let is_validated = status < 500;
+                // `validated` = el contrato del endpoint respondió 2xx.
+                // Un 4xx/404 no valida el endpoint; un 5xx es fallo del servicio.
+                let is_validated = (200..300).contains(&status);
                 Ok((status, latency_ms, is_validated))
             }
             Err(e) => Err(format!("Request to {} failed: {}", full_url, e)),
@@ -686,8 +723,8 @@ impl PredictionOrchestratorMaestro {
                 let mut max_err = 0.0;
                 for (_name, p_metrics) in metrics {
                     if let Some(err) = p_metrics.get("calibration_error").and_then(|c| c.as_f64()) {
-                        if err > max_err {
-                            max_err = err;
+                        if err.abs() > max_err {
+                            max_err = err.abs();
                         }
                     }
                 }
@@ -729,7 +766,10 @@ impl PredictionOrchestratorMaestro {
     }
 
     async fn generate_statistical_audit_report(&self, result: &OrchestrationResult) -> Result<String, String> {
-        let path = "reports/PREDICTION_VALIDITY_AUDIT_2026-11-07.md";
+        let path = format!(
+            "reports/PREDICTION_VALIDITY_AUDIT_{}.md",
+            chrono::Utc::now().format("%Y-%m-%d")
+        );
         let content = format!(
             "# Prediction Validity Audit Report\n\n- Generated At: {}\n- Status: {}\n- Total Metrics Recorded: {}\n\n## Metrics\n```json\n{}\n```\n",
             chrono::Utc::now().to_rfc3339(),
@@ -737,7 +777,7 @@ impl PredictionOrchestratorMaestro {
             result.metrics.len(),
             serde_json::to_string_pretty(&result.metrics).unwrap_or_default()
         );
-        std::fs::write(path, content).map_err(|e| e.to_string())?;
-        Ok(path.to_string())
+        std::fs::write(&path, content).map_err(|e| e.to_string())?;
+        Ok(path)
     }
 }

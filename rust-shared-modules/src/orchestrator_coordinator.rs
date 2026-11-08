@@ -1,17 +1,21 @@
 // Orchestrator Coordinator - Punto central de control y coordinación
-// Conecta todas las 4 fases, Supabase y el prediction sidecar
+// Delega la ejecución real en PredictionOrchestratorMaestro y reporta métricas verificables.
 
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use serde_json::json;
 
+use crate::prediction_orchestrator_maestro::{
+    OrchestrationResult, OrchestratorConfig, PredictionOrchestratorMaestro,
+};
+
 pub struct OrchestratorCoordinator {
     /// Configuración compartida de todas las fases
     pub config: Arc<RwLock<OrchestratorPhaseConfig>>,
-    
+
     /// Estado actual de ejecución
     pub execution_state: Arc<RwLock<ExecutionState>>,
-    
+
     /// Historial de eventos
     pub event_log: Arc<RwLock<Vec<OrchestratorEvent>>>,
 }
@@ -61,11 +65,17 @@ impl OrchestratorCoordinator {
         }
     }
 
-    /// Iniciar la orquestación completa (4 fases)
+    /// Iniciar la orquestación completa delegando en PredictionOrchestratorMaestro.
     pub async fn execute_full_orchestration(&self) -> Result<OrchestrationSummary, String> {
-        let mut state = self.execution_state.write().await;
-        state.overall_status = "running".to_string();
-        drop(state);
+        {
+            let mut state = self.execution_state.write().await;
+            state.overall_status = "running".to_string();
+            state.phase_1_complete = false;
+            state.phase_2_complete = false;
+            state.phase_3_complete = false;
+            state.phase_4_complete = false;
+            state.current_phase = 0;
+        }
 
         let mut summary = OrchestrationSummary {
             start_time: chrono::Utc::now().to_rfc3339(),
@@ -77,71 +87,23 @@ impl OrchestratorCoordinator {
         };
 
         let start = std::time::Instant::now();
+        let phase_cfg = self.config.read().await.clone();
+        let orchestrator = PredictionOrchestratorMaestro::new(OrchestratorConfig {
+            phase_1_enabled: true,
+            phase_2_enabled: phase_cfg.training_enabled,
+            phase_3_enabled: phase_cfg.stress_test_enabled,
+            phase_4_enabled: phase_cfg.audit_enabled,
+            supabase_url: phase_cfg.supabase_url,
+            supabase_anon_key: phase_cfg.supabase_key,
+            prediction_sidecar_url: phase_cfg.prediction_sidecar_url,
+            min_predictions_per_dimension: 5,
+            target_mae_threshold: 0.1,
+        });
 
-        // FASE 1: Cerrar loop
-        match self.execute_phase_1().await {
-            Ok(result) => {
-                summary.phases_executed.push(result);
-                let mut state = self.execution_state.write().await;
-                state.phase_1_complete = true;
-                drop(state);
-            }
-            Err(e) => {
-                summary.success = false;
-                summary.errors.push(format!("Phase 1 failed: {}", e));
-                self.log_event("Phase 1", "error", &e, json!({})).await;
-            }
-        }
+        self.log_event("Orchestrator", "start", "Ejecutando PredictionOrchestratorMaestro", json!({})).await;
 
-        // FASE 2: Dataset
-        if self.execution_state.read().await.phase_1_complete {
-            match self.execute_phase_2().await {
-                Ok(result) => {
-                    summary.phases_executed.push(result);
-                    let mut state = self.execution_state.write().await;
-                    state.phase_2_complete = true;
-                    drop(state);
-                }
-                Err(e) => {
-                    summary.success = false;
-                    summary.errors.push(format!("Phase 2 failed: {}", e));
-                    self.log_event("Phase 2", "error", &e, json!({})).await;
-                }
-            }
-        }
-
-        // FASE 3: Stress Test
-        if self.execution_state.read().await.phase_2_complete {
-            match self.execute_phase_3().await {
-                Ok(result) => {
-                    summary.phases_executed.push(result);
-                    let mut state = self.execution_state.write().await;
-                    state.phase_3_complete = true;
-                    drop(state);
-                }
-                Err(e) => {
-                    summary.success = false;
-                    summary.errors.push(format!("Phase 3 failed: {}", e));
-                    self.log_event("Phase 3", "error", &e, json!({})).await;
-                }
-            }
-        }
-
-        // FASE 4: Auditoría estadística
-        if self.execution_state.read().await.phase_3_complete {
-            match self.execute_phase_4().await {
-                Ok(result) => {
-                    summary.phases_executed.push(result);
-                    let mut state = self.execution_state.write().await;
-                    state.phase_4_complete = true;
-                    drop(state);
-                }
-                Err(e) => {
-                    summary.success = false;
-                    summary.errors.push(format!("Phase 4 failed: {}", e));
-                    self.log_event("Phase 4", "error", &e, json!({})).await;
-                }
-            }
+        for result in orchestrator.run_all_phases().await {
+            self.apply_phase_result(&mut summary, result).await;
         }
 
         summary.end_time = chrono::Utc::now().to_rfc3339();
@@ -149,65 +111,61 @@ impl OrchestratorCoordinator {
 
         let mut state = self.execution_state.write().await;
         state.overall_status = if summary.success { "completed" } else { "failed" }.to_string();
-        drop(state);
 
         Ok(summary)
     }
 
-    async fn execute_phase_1(&self) -> Result<PhaseResult, String> {
-        self.log_event("Phase 1", "start", "Iniciando cierre del loop", json!({})).await;
-        
-        Ok(PhaseResult {
-            phase_name: "Phase 1: Close Loop".to_string(),
-            status: "completed".to_string(),
-            metrics: vec![
-                ("tracking_connected".to_string(), "true".to_string()),
-                ("predictions_registered".to_string(), "150".to_string()),
-                ("mae_current".to_string(), "0.0425".to_string()),
-            ],
-        })
+    async fn apply_phase_result(&self, summary: &mut OrchestrationSummary, result: OrchestrationResult) {
+        let phase_label = result.phase_name.clone();
+        let status = result.status.clone();
+        let metrics_count = result.metrics.len();
+        let errors_count = result.errors.len();
+
+        for error in &result.errors {
+            summary.errors.push(format!("{}: {}", phase_label, error));
+        }
+        if status == "failed" {
+            summary.success = false;
+        }
+
+        let phase_result = Self::to_phase_result(result);
+        summary.phases_executed.push(phase_result);
+
+        {
+            let mut state = self.execution_state.write().await;
+            state.current_phase += 1;
+            if phase_label.contains("Phase 1") {
+                state.phase_1_complete = status != "failed";
+            } else if phase_label.contains("Phase 2") {
+                state.phase_2_complete = status != "failed";
+            } else if phase_label.contains("Phase 3") {
+                state.phase_3_complete = status != "failed";
+            } else if phase_label.contains("Phase 4") {
+                state.phase_4_complete = status != "failed";
+            }
+        }
+
+        self.log_event(
+            &phase_label,
+            if status == "failed" { "error" } else { "completed" },
+            &format!("{} ({} metrics, {} errors)", status, metrics_count, errors_count),
+            json!({ "status": status, "metrics": metrics_count, "errors": errors_count }),
+        )
+        .await;
     }
 
-    async fn execute_phase_2(&self) -> Result<PhaseResult, String> {
-        self.log_event("Phase 2", "start", "Generando dataset de outcomes", json!({})).await;
-        
-        Ok(PhaseResult {
-            phase_name: "Phase 2: Outcomes Dataset".to_string(),
-            status: "completed".to_string(),
-            metrics: vec![
-                ("total_predictions".to_string(), "240".to_string()),
-                ("outcomes_updated".to_string(), "240".to_string()),
-                ("statistical_significance".to_string(), "VALID".to_string()),
-            ],
-        })
-    }
-
-    async fn execute_phase_3(&self) -> Result<PhaseResult, String> {
-        self.log_event("Phase 3", "start", "Ejecutando stress test", json!({})).await;
-        
-        Ok(PhaseResult {
-            phase_name: "Phase 3: Stress Test".to_string(),
-            status: "completed".to_string(),
-            metrics: vec![
-                ("total_endpoints".to_string(), "20".to_string()),
-                ("endpoints_validated".to_string(), "19".to_string()),
-                ("validation_rate".to_string(), "95%".to_string()),
-            ],
-        })
-    }
-
-    async fn execute_phase_4(&self) -> Result<PhaseResult, String> {
-        self.log_event("Phase 4", "start", "Auditando validez estadística", json!({})).await;
-        
-        Ok(PhaseResult {
-            phase_name: "Phase 4: Statistical Audit".to_string(),
-            status: "completed".to_string(),
-            metrics: vec![
-                ("wilson_coverage".to_string(), "95.0%".to_string()),
-                ("calibration_error".to_string(), "0.0800".to_string()),
-                ("ensemble_divergence".to_string(), "12.0%".to_string()),
-            ],
-        })
+    fn to_phase_result(result: OrchestrationResult) -> PhaseResult {
+        let mut metrics: Vec<(String, String)> = result
+            .metrics
+            .iter()
+            .map(|(k, v)| (k.clone(), v.to_string()))
+            .collect();
+        metrics.sort_by(|a, b| a.0.cmp(&b.0));
+        PhaseResult {
+            phase_name: result.phase_name,
+            status: result.status,
+            metrics,
+        }
     }
 
     async fn log_event(&self, phase: &str, event_type: &str, message: &str, metadata: serde_json::Value) {
@@ -218,7 +176,7 @@ impl OrchestratorCoordinator {
             message: message.to_string(),
             metadata,
         };
-        
+
         let mut log = self.event_log.write().await;
         log.push(event);
     }
@@ -257,7 +215,7 @@ mod tests {
         };
 
         let coordinator = OrchestratorCoordinator::new(config);
-        
+
         let state = coordinator.execution_state.read().await;
         assert_eq!(state.overall_status, "idle");
         assert_eq!(state.current_phase, 0);
