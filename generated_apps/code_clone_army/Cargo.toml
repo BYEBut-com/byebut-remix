@@ -1,3 +1,6 @@
+[workspace]
+# This is a standalone package, not part of the main workspace
+
 [package]
 name = "code-clone-army"
 version = "1.0.0"
@@ -21,6 +24,6 @@ colored = "2.1"
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1.6", features = ["v4", "serde"] }
 dirs = "5.0"
-reqwest = { version = "0.11", features = ["json"] }
+reqwest = { version = "0.11", features = ["json", "blocking"] }
 base64 = "0.21"
 sha2 = "0.10"

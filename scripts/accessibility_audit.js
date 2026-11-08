@@ -15,52 +15,45 @@ const PAGES = [
   { url: 'http://localhost:3000/neural-media', name: 'neural-media' },
 ];
 
-const WCAG_TAGS = [
-  'wcag2a',
-  'wcag2aa',
-  'wcag21a',
-  'wcag21aa',
-  'wcag22a',
-  'wcag22aa',
-];
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
 async function auditPage(url, name) {
   console.log(`\nAuditing: ${name} (${url})...`);
-  
+
   const browser = await puppeteer.launch({
     headless: 'new',
     args: ['--no-sandbox', '--disable-setuid-sandbox'],
   });
-  
+
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: 1920, height: 1080 });
-    
+
     await page.goto(url, {
       waitUntil: 'networkidle2',
       timeout: 30000,
     });
-    
+
     // Wait for main content to load
     await page.waitForTimeout(2000);
-    
-    const results = await new AxePuppeteer(page)
-      .withTags(WCAG_TAGS)
-      .analyze();
-    
+
+    const results = await new AxePuppeteer(page).withTags(WCAG_TAGS).analyze();
+
     // Calculate severity stats
     const stats = {
-      critical: results.violations.filter(v => v.impact === 'critical').length,
-      serious: results.violations.filter(v => v.impact === 'serious').length,
-      moderate: results.violations.filter(v => v.impact === 'moderate').length,
-      minor: results.violations.filter(v => v.impact === 'minor').length,
+      critical: results.violations.filter((v) => v.impact === 'critical').length,
+      serious: results.violations.filter((v) => v.impact === 'serious').length,
+      moderate: results.violations.filter((v) => v.impact === 'moderate').length,
+      minor: results.violations.filter((v) => v.impact === 'minor').length,
       total: results.violations.length,
       passes: results.passes.length,
     };
-    
-    console.log(`  Violations: ${stats.total} (critical: ${stats.critical}, serious: ${stats.serious})`);
+
+    console.log(
+      `  Violations: ${stats.total} (critical: ${stats.critical}, serious: ${stats.serious})`
+    );
     console.log(`  Passes: ${stats.passes}`);
-    
+
     return { url, name, results, stats, timestamp: new Date().toISOString() };
   } catch (error) {
     console.error(`  Error auditing ${name}:`, error.message);
@@ -81,7 +74,7 @@ async function generateReport(allResults) {
   const totalCritical = allResults.reduce((sum, r) => sum + (r.stats.critical || 0), 0);
   const totalSerious = allResults.reduce((sum, r) => sum + (r.stats.serious || 0), 0);
   const totalPasses = allResults.reduce((sum, r) => sum + (r.stats.passes || 0), 0);
-  
+
   const summary = {
     timestamp: new Date().toISOString(),
     pages_audited: allResults.length,
@@ -89,10 +82,9 @@ async function generateReport(allResults) {
     critical_violations: totalCritical,
     serious_violations: totalSerious,
     total_passes: totalPasses,
-    compliance_percentage: totalPasses > 0 
-      ? ((totalPasses / (totalPasses + totalViolations)) * 100).toFixed(2)
-      : 0,
-    pages: allResults.map(r => ({
+    compliance_percentage:
+      totalPasses > 0 ? ((totalPasses / (totalPasses + totalViolations)) * 100).toFixed(2) : 0,
+    pages: allResults.map((r) => ({
       name: r.name,
       url: r.url,
       violations: r.stats.total,
@@ -102,7 +94,7 @@ async function generateReport(allResults) {
       error: r.error,
     })),
   };
-  
+
   console.log('\n' + '='.repeat(60));
   console.log('ACCESSIBILITY AUDIT SUMMARY');
   console.log('='.repeat(60));
@@ -112,16 +104,16 @@ async function generateReport(allResults) {
   console.log(`Total Passes: ${totalPasses}`);
   console.log(`Compliance: ${summary.compliance_percentage}%`);
   console.log('='.repeat(60));
-  
+
   return { summary, details: allResults };
 }
 
 (async () => {
   console.log('Starting WCAG AA accessibility audit...');
   console.log(`Target: ${PAGES.length} pages`);
-  
+
   const allResults = [];
-  
+
   for (const page of PAGES) {
     try {
       const result = await auditPage(page.url, page.name);
@@ -136,25 +128,25 @@ async function generateReport(allResults) {
       });
     }
   }
-  
+
   const report = await generateReport(allResults);
-  
+
   // Save results
   const outputDir = path.join(process.cwd(), 'metrics', 'phase1');
   if (!fs.existsSync(outputDir)) {
     fs.mkdirSync(outputDir, { recursive: true });
   }
-  
+
   const outputPath = path.join(outputDir, 'accessibility_audit.json');
   fs.writeFileSync(outputPath, JSON.stringify(report, null, 2));
-  
+
   console.log(`\nResults saved to: ${outputPath}`);
-  
+
   // Exit with error code if critical violations found
   if (report.summary.critical_violations > 0) {
     console.error(`\nERROR: ${report.summary.critical_violations} critical violations found!`);
     process.exit(1);
   }
-  
+
   process.exit(0);
 })();

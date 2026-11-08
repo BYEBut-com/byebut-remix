@@ -19,7 +19,9 @@
     "check:colors": "node scripts/check-colors.js",
     "check:english": "node scripts/check-english.js",
     "check:all": "npm run check:colors && npm run check:english",
-    "swagger": "swagger-ui-express serve -p 8001 ../docs/api/video-streaming-openapi.yaml"
+    "swagger": "swagger-ui-express serve -p 8001 ../docs/api/video-streaming-openapi.yaml",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@byebut/pricing": "file:../packages/pricing",
@@ -112,7 +114,19 @@
     "tailwindcss-animate": "^1.0.7",
     "typescript": "5.8.3",
     "typescript-eslint": "^8.70.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "storybook": "^10.6.6",
+    "@storybook/nextjs-vite": "^10.6.6",
+    "@chromatic-com/storybook": "latest",
+    "@storybook/addon-vitest": "^10.6.6",
+    "@storybook/addon-a11y": "^10.6.6",
+    "@storybook/addon-docs": "^10.6.6",
+    "@storybook/addon-mcp": "^10.6.6",
+    "vite": "latest",
+    "eslint-plugin-storybook": "^10.6.6",
+    "@vitest/browser-playwright": "4.1.12",
+    "@vitest/coverage-v8": "4.1.12",
+    "playwright": "latest"
   },
   "overrides": {
     "abitype": "^1.2.3",

@@ -1,9 +1,9 @@
 /**
  * Hook para suscribirse a métricas de marketing en tiempo real
- * 
+ *
  * Uso:
  * const metrics = useMarketingMetrics(campaign_id);
- * 
+ *
  * Recibe updates cuando plataformas envían webhooks
  */
 
@@ -67,19 +67,15 @@ export function useMarketingMetrics(
       const postIds = posts.map((p: any) => p.id);
 
       // Obtener métricas
-      let query = supabase
-        .from('platform_metrics')
-        .select('*')
-        .in('post_id', postIds);
+      let query = supabase.from('platform_metrics').select('*').in('post_id', postIds);
 
       if (platform) {
         query = query.eq('platform', platform);
       }
 
-      const { data: metricsData, error: metricsError } = await query.order(
-        'timestamp',
-        { ascending: false }
-      );
+      const { data: metricsData, error: metricsError } = await query.order('timestamp', {
+        ascending: false,
+      });
 
       if (metricsError) {
         throw new Error(`Failed to fetch metrics: ${metricsError.message}`);
@@ -120,7 +116,7 @@ export function useMarketingMetrics(
         },
         (payload) => {
           const newMetric = payload.new as PlatformMetrics;
-          
+
           // Verificar que el metric pertenece a este campaign
           // (Si conocemos los post_ids, podríamos filtrar; por ahora insertamos)
           setMetrics((prev) => [newMetric, ...prev]);
@@ -135,9 +131,7 @@ export function useMarketingMetrics(
         },
         (payload) => {
           const updatedMetric = payload.new as PlatformMetrics;
-          setMetrics((prev) =>
-            prev.map((m) => (m.id === updatedMetric.id ? updatedMetric : m))
-          );
+          setMetrics((prev) => prev.map((m) => (m.id === updatedMetric.id ? updatedMetric : m)));
         }
       )
       .subscribe();
@@ -214,9 +208,7 @@ export function usePostMetrics(postId: string) {
         },
         (payload) => {
           const updatedMetric = payload.new as PlatformMetrics;
-          setMetrics((prev) =>
-            prev.map((m) => (m.id === updatedMetric.id ? updatedMetric : m))
-          );
+          setMetrics((prev) => prev.map((m) => (m.id === updatedMetric.id ? updatedMetric : m)));
         }
       )
       .subscribe();

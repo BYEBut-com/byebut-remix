@@ -1,7 +1,18 @@
-export type Platform = 'x' | 'linkedin' | 'instagram' | 'tiktok' | 'youtube' | 'facebook' | 'discord' | 'telegram' | 'reddit' | 'email';
+export type Platform =
+  | 'x'
+  | 'linkedin'
+  | 'instagram'
+  | 'tiktok'
+  | 'youtube'
+  | 'facebook'
+  | 'discord'
+  | 'telegram'
+  | 'reddit'
+  | 'email';
 export type ContentType = 'text' | 'image' | 'video' | 'carousel' | 'thread' | 'article';
 export type Tone = 'formal' | 'casual' | 'technical' | 'friendly' | 'inspiring' | 'urgent';
-export type CTA = 'referral' | 'signup' | 'feature_demo' | 'community' | 'download' | 'event' | 'webinar';
+export type CTA =
+  'referral' | 'signup' | 'feature_demo' | 'community' | 'download' | 'event' | 'webinar';
 export type Segment = 'enterprise' | 'hospital' | 'government' | 'office' | 'family' | 'school';
 
 export interface VisualRequirements {

@@ -33,16 +33,16 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
   size = 'md',
 }) => {
   const { theme, toggleTheme, isLoading } = useTheme();
-  
+
   const handleClick = () => {
     // Add haptic feedback if available
     if ('vibrate' in navigator) {
       navigator.vibrate(10);
     }
-    
+
     toggleTheme();
   };
-  
+
   if (isLoading) {
     return (
       <div
@@ -53,7 +53,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
       </div>
     );
   }
-  
+
   return (
     <button
       onClick={handleClick}
@@ -86,11 +86,9 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
           />
         )}
       </div>
-      
+
       {showLabel && (
-        <span className="ml-2 text-sm font-medium">
-          {theme === 'dark' ? 'Light' : 'Dark'}
-        </span>
+        <span className="ml-2 text-sm font-medium">{theme === 'dark' ? 'Light' : 'Dark'}</span>
       )}
     </button>
   );
@@ -99,7 +97,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
 // Compact variant for mobile
 export const ThemeToggleCompact: React.FC<{ className?: string }> = ({ className = '' }) => {
   const { theme, toggleTheme } = useTheme();
-  
+
   return (
     <button
       onClick={toggleTheme}
@@ -127,17 +125,14 @@ export const ThemeToggleCompact: React.FC<{ className?: string }> = ({ className
 // Animated toggle with smooth transition
 export const ThemeToggleAnimated: React.FC<{ className?: string }> = ({ className = '' }) => {
   const { theme, toggleTheme } = useTheme();
-  
+
   return (
     <button
       onClick={toggleTheme}
       className={`
         relative w-16 h-8 rounded-full
         bg-gradient-to-r
-        ${theme === 'dark'
-          ? 'from-indigo-600 to-purple-600'
-          : 'from-yellow-400 to-orange-400'
-        }
+        ${theme === 'dark' ? 'from-indigo-600 to-purple-600' : 'from-yellow-400 to-orange-400'}
         transition-all duration-300
         focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2
         ${className}

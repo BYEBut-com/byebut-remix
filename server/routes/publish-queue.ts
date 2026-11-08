@@ -48,145 +48,134 @@ const LAST_PUBLISH_TIME: Map<string, number> = new Map(); // platform → timest
  * POST /api/v1/marketing/queue/enqueue
  * Encola posts para publicación
  */
-router.post(
-  '/queue/enqueue',
-  requireAuth,
-  async (req: Request, res: Response) => {
-    const correlationId = uuidv4();
-    const userId = (req as any).user?.id;
+router.post('/queue/enqueue', requireAuth, async (req: Request, res: Response) => {
+  const correlationId = uuidv4();
+  const userId = (req as any).user?.id;
 
-    if (!userId) {
-      return res.status(401).json({ error: 'Unauthorized', correlation_id: correlationId });
-    }
-
-    try {
-      const { campaign_id, platforms, brief_json } = req.body;
-
-      if (!campaign_id || !platforms || !Array.isArray(platforms)) {
-        return res.status(400).json({
-          error: 'Missing required fields: campaign_id, platforms[]',
-          correlation_id: correlationId,
-        });
-      }
-
-      const queueItems: any[] = [];
-      const now = new Date();
-
-      // Encolar para cada plataforma
-      for (let i = 0; i < platforms.length; i++) {
-        const platform = platforms[i];
-        const rateLimit = PLATFORM_RATE_LIMITS[platform as keyof typeof PLATFORM_RATE_LIMITS] || {
-          requests_per_min: 1,
-          min_interval_ms: 60_000,
-        };
-
-        // Calcular scheduled_at con jitter
-        const baseDelay = i * rateLimit.min_interval_ms; // Stagger por plataforma
-        const jitter = Math.random() * 5_000; // ±5 segundos de jitter
-        const scheduledAt = new Date(now.getTime() + baseDelay + jitter);
-
-        const item = {
-          id: uuidv4(),
-          campaign_id,
-          user_id: userId,
-          platform,
-          brief_json,
-          status: 'pending' as const,
-          retry_count: 0,
-          max_retries: 3,
-          scheduled_at: scheduledAt.toISOString(),
-          created_at: now.toISOString(),
-        };
-
-        queueItems.push(item);
-      }
-
-      // Insertar en marketing_queue (ya existe en migrations)
-      const { data, error } = await supabaseAdmin
-        .from('marketing_queue')
-        .insert(queueItems)
-        .select();
-
-      if (error) {
-        logger.error('[Publish Queue] Database insert failed', {
-          correlation_id: correlationId,
-          error: error.message,
-        });
-        return res.status(500).json({
-          error: 'Failed to enqueue posts',
-          correlation_id: correlationId,
-        });
-      }
-
-      logger.info('[Publish Queue] Posts enqueued', {
-        correlation_id: correlationId,
-        campaign_id,
-        queue_count: queueItems.length,
-      });
-
-      res.status(200).json({
-        success: true,
-        queue_status: {
-          total_pending: queueItems.length,
-          scheduled_times: queueItems.map((item) => ({
-            platform: item.platform,
-            scheduled_at: item.scheduled_at,
-          })),
-        },
-        correlation_id: correlationId,
-      });
-    } catch (error) {
-      logger.error('[Publish Queue] Unhandled error', {
-        correlation_id: correlationId,
-        error: (error as any).message,
-      });
-      res.status(500).json({ error: 'Enqueue failed', correlation_id: correlationId });
-    }
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized', correlation_id: correlationId });
   }
-);
+
+  try {
+    const { campaign_id, platforms, brief_json } = req.body;
+
+    if (!campaign_id || !platforms || !Array.isArray(platforms)) {
+      return res.status(400).json({
+        error: 'Missing required fields: campaign_id, platforms[]',
+        correlation_id: correlationId,
+      });
+    }
+
+    const queueItems: any[] = [];
+    const now = new Date();
+
+    // Encolar para cada plataforma
+    for (let i = 0; i < platforms.length; i++) {
+      const platform = platforms[i];
+      const rateLimit = PLATFORM_RATE_LIMITS[platform as keyof typeof PLATFORM_RATE_LIMITS] || {
+        requests_per_min: 1,
+        min_interval_ms: 60_000,
+      };
+
+      // Calcular scheduled_at con jitter
+      const baseDelay = i * rateLimit.min_interval_ms; // Stagger por plataforma
+      const jitter = Math.random() * 5_000; // ±5 segundos de jitter
+      const scheduledAt = new Date(now.getTime() + baseDelay + jitter);
+
+      const item = {
+        id: uuidv4(),
+        campaign_id,
+        user_id: userId,
+        platform,
+        brief_json,
+        status: 'pending' as const,
+        retry_count: 0,
+        max_retries: 3,
+        scheduled_at: scheduledAt.toISOString(),
+        created_at: now.toISOString(),
+      };
+
+      queueItems.push(item);
+    }
+
+    // Insertar en marketing_queue (ya existe en migrations)
+    const { data, error } = await supabaseAdmin.from('marketing_queue').insert(queueItems).select();
+
+    if (error) {
+      logger.error('[Publish Queue] Database insert failed', {
+        correlation_id: correlationId,
+        error: error.message,
+      });
+      return res.status(500).json({
+        error: 'Failed to enqueue posts',
+        correlation_id: correlationId,
+      });
+    }
+
+    logger.info('[Publish Queue] Posts enqueued', {
+      correlation_id: correlationId,
+      campaign_id,
+      queue_count: queueItems.length,
+    });
+
+    res.status(200).json({
+      success: true,
+      queue_status: {
+        total_pending: queueItems.length,
+        scheduled_times: queueItems.map((item) => ({
+          platform: item.platform,
+          scheduled_at: item.scheduled_at,
+        })),
+      },
+      correlation_id: correlationId,
+    });
+  } catch (error) {
+    logger.error('[Publish Queue] Unhandled error', {
+      correlation_id: correlationId,
+      error: (error as any).message,
+    });
+    res.status(500).json({ error: 'Enqueue failed', correlation_id: correlationId });
+  }
+});
 
 /**
  * GET /api/v1/marketing/queue/status
  * Obtener estado de la cola del usuario
  */
-router.get(
-  '/queue/status',
-  requireAuth,
-  async (req: Request, res: Response) => {
-    const userId = (req as any).user?.id;
+router.get('/queue/status', requireAuth, async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id;
 
-    if (!userId) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    try {
-      const { data, error } = await supabaseAdmin
-        .from('marketing_queue')
-        .select('platform, status')
-        .eq('user_id', userId);
-
-      if (error) {
-        return res.status(500).json({ error: 'Failed to fetch queue status' });
-      }
-
-      // Agrupar por platform y status
-      const summary: any = {};
-      (data || []).forEach((item: any) => {
-        if (!summary[item.platform]) {
-          summary[item.platform] = {};
-        }
-        summary[item.platform][item.status] = (summary[item.platform][item.status] || 0) + 1;
-      });
-
-      res.status(200).json({
-        success: true,
-        queue_summary: summary,
-      });
-    } catch (error) {
-      res.status(500).json({ error: 'Query failed' });
-    }
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
   }
-);
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('marketing_queue')
+      .select('platform, status')
+      .eq('user_id', userId);
+
+    if (error) {
+      return res.status(500).json({ error: 'Failed to fetch queue status' });
+    }
+
+    // Agrupar por platform y status
+    const summary: any = {};
+    (data || []).forEach((item: any) => {
+      if (!summary[item.platform]) {
+        summary[item.platform] = {};
+      }
+      summary[item.platform][item.status] = (summary[item.platform][item.status] || 0) + 1;
+    });
+
+    res.status(200).json({
+      success: true,
+      queue_summary: summary,
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'Query failed' });
+  }
+});
 
 /**
  * POST /api/v1/marketing/queue/process

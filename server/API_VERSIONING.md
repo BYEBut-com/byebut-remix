@@ -92,6 +92,14 @@ When v2 is released, a migration guide will be provided here.
 - `GET /api-docs` - Swagger UI
 - `GET /api/openapi.json` - OpenAPI spec
 
+#### Code Clone Army (licensing)
+
+- `POST /api/v1/code-clone-army/checkout` - Create Mercado Pago checkout for $49 lifetime license
+- `POST /api/v1/code-clone-army/validate` - Validate license key (SHA-256 hash lookup)
+- `POST /api/v1/code-clone-army/generate` - Issue license for an approved payment (verified against MP API)
+- `POST /api/v1/code-clone-army/status` - Purchase status by `external_reference`
+- Fulfillment is automatic via `POST /api/payments/webhook` for `cca-*` external references (approved → issue, refunded → revoke)
+
 ### Quick Wins Implemented (2026-10-15)
 
 1. **Audit Trail** - Added comprehensive audit logging to critical endpoints

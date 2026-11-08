@@ -10,17 +10,17 @@
 
 ### 1.1 Lo que EXISTE y funciona
 
-| Pieza | Ubicación | Estado |
-| --- | --- | --- |
-| Landing + ~50 verticales | `landing-next/src/app/**` | LIVE — Next.js, Header segment-aware |
-| Dashboard de referidos | `landing-next/src/app/dashboard/referrals/page.tsx` | Existe — stats, tiers, link `?ref=CODE`, compartir |
-| API de referidos | `landing-next/src/app/api/referrals/route.ts` | Supabase (service role + RLS por token) |
-| Captura de `?ref=` | `landing-next/src/hooks/useReferralCapture.ts` | Existe |
-| Neural Media Studio | `rust-media-sidecar/src/main.rs` | 15+ endpoints reales: `/api/v1/media/generate-image`, `generate-video`, `adaptive/*`, `batch-generate`, `quality-check`, `templates`, fusion DPG/RDF/EPS/CAG, `/media/learning/*` |
-| Video Studio UI | `landing-next/src/app/(dashboard)/video-studio`, `app/video-studio`, `components/video/*` (VideoComposer, SovereignTimeline, ImageGenerator, ScheduledVideoUploader) | Existe |
-| Predictores | `rust-prediction-sidecar`, `ai_predictor` (Ollama `byebut-mistral` + RAG canónico), `rust-shared-modules/src/prediction*` | LIVE |
-| Subagentes reales | `rust-autonomous-sidecar` — 12 registrados (registry en `src/subagents/mod.rs`) | LIVE — ver `docs/SUBAGENT_REGISTRY.md` |
-| Hook de contenido | `landing-next/src/hooks/useContentGeneration.ts` | **MUERTO** — llama a `${RUST_SIDECAR_URL}/api/content-generation/generate` que **no existe en ningún backend** |
+| Pieza                    | Ubicación                                                                                                                                                            | Estado                                                                                                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Landing + ~50 verticales | `landing-next/src/app/**`                                                                                                                                            | LIVE — Next.js, Header segment-aware                                                                                                                                              |
+| Dashboard de referidos   | `landing-next/src/app/dashboard/referrals/page.tsx`                                                                                                                  | Existe — stats, tiers, link `?ref=CODE`, compartir                                                                                                                                |
+| API de referidos         | `landing-next/src/app/api/referrals/route.ts`                                                                                                                        | Supabase (service role + RLS por token)                                                                                                                                           |
+| Captura de `?ref=`       | `landing-next/src/hooks/useReferralCapture.ts`                                                                                                                       | Existe                                                                                                                                                                            |
+| Neural Media Studio      | `rust-media-sidecar/src/main.rs`                                                                                                                                     | 15+ endpoints reales: `/api/v1/media/generate-image`, `generate-video`, `adaptive/*`, `batch-generate`, `quality-check`, `templates`, fusion DPG/RDF/EPS/CAG, `/media/learning/*` |
+| Video Studio UI          | `landing-next/src/app/(dashboard)/video-studio`, `app/video-studio`, `components/video/*` (VideoComposer, SovereignTimeline, ImageGenerator, ScheduledVideoUploader) | Existe                                                                                                                                                                            |
+| Predictores              | `rust-prediction-sidecar`, `ai_predictor` (Ollama `byebut-mistral` + RAG canónico), `rust-shared-modules/src/prediction*`                                            | LIVE                                                                                                                                                                              |
+| Subagentes reales        | `rust-autonomous-sidecar` — 12 registrados (registry en `src/subagents/mod.rs`)                                                                                      | LIVE — ver `docs/SUBAGENT_REGISTRY.md`                                                                                                                                            |
+| Hook de contenido        | `landing-next/src/hooks/useContentGeneration.ts`                                                                                                                     | **MUERTO** — llama a `${RUST_SIDECAR_URL}/api/content-generation/generate` que **no existe en ningún backend**                                                                    |
 
 ### 1.2 Lo que NO existe (brechas críticas)
 
@@ -80,21 +80,21 @@ Un sistema donde **los predictores deciden, los agentes ejecutan, las plataforma
 
 Cada conector encapsula: OAuth2, scopes mínimos, formatos nativos, límites de API, mejores prácticas 2026, y normalización de métricas a un esquema único (`PlatformMetrics`).
 
-| Plataforma | Prioridad | Formatos dominantes | Particularidad clave |
-| --- | --- | --- | --- |
-| **X (Twitter)** | P0 | tweet, thread, article(X Articles), spaces | API v2 Free tier muy limitada → conviene buffer propio + Community Notes awareness; threads = max engagement B2B |
-| **LinkedIn** | P0 | post, article, newsletter, carousel PDF | El mejor ROI orgánico B2B/gobierno; API Community Management; documents carousel |
-| **YouTube** | P0 | Short (<60s), video, community post | Shorts = mayor alcance; titles/descriptions SEO; chapters; pinned comment con referral link |
-| **Reddit** | P0 | post, comment | **NO es billboard** — requiere valor genuino por sub; karma gates; multi-cuenta por nicho; riesgo de ban si se spammea |
-| **Instagram** | P1 | Reel, carousel, story | Graph API; Reels > feed; hashtags menos relevantes que TikTok pero saves/shares pesan |
-| **TikTok** | P1 | video vertical, photo carousel | API restrictiva (posting solo para auditable apps); Content Posting API; hooks en 1.5s |
-| **Discord** | P1 | embed, announcement | Webhooks por servidor/canal; ideal comunidad Telegram/Discord propia |
-| **Telegram** | P1 | canal post, bot DM | Bot API libre; canales = broadcast; bots para onboarding referidos |
-| **Twitch** | P2 | clip, stream overlay | IRC/chat API; clips automáticos de momentos predichos |
-| **Facebook/Meta** | P2 | post, reel, story | Graph API; Pages API; weakest organic reach → ads |
-| **GitHub** | P2 | release notes, discussions, README | No es red social masiva pero crítico para credibilidad dev/tooling; GitHub Sponsors |
-| **WhatsApp** | P3 | template msg, broadcast | Business API pago por conversación; opt-in estricto |
-| **Email (Resend/Postmark)** | P0 | lifecycle, digest, referral invites | Entregabilidad = dominio autenticado (SPF/DKIM/DMARC), warmup, unsubscribe 1-click (Gmail/Yahoo 2024+) |
+| Plataforma                  | Prioridad | Formatos dominantes                        | Particularidad clave                                                                                                   |
+| --------------------------- | --------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| **X (Twitter)**             | P0        | tweet, thread, article(X Articles), spaces | API v2 Free tier muy limitada → conviene buffer propio + Community Notes awareness; threads = max engagement B2B       |
+| **LinkedIn**                | P0        | post, article, newsletter, carousel PDF    | El mejor ROI orgánico B2B/gobierno; API Community Management; documents carousel                                       |
+| **YouTube**                 | P0        | Short (<60s), video, community post        | Shorts = mayor alcance; titles/descriptions SEO; chapters; pinned comment con referral link                            |
+| **Reddit**                  | P0        | post, comment                              | **NO es billboard** — requiere valor genuino por sub; karma gates; multi-cuenta por nicho; riesgo de ban si se spammea |
+| **Instagram**               | P1        | Reel, carousel, story                      | Graph API; Reels > feed; hashtags menos relevantes que TikTok pero saves/shares pesan                                  |
+| **TikTok**                  | P1        | video vertical, photo carousel             | API restrictiva (posting solo para auditable apps); Content Posting API; hooks en 1.5s                                 |
+| **Discord**                 | P1        | embed, announcement                        | Webhooks por servidor/canal; ideal comunidad Telegram/Discord propia                                                   |
+| **Telegram**                | P1        | canal post, bot DM                         | Bot API libre; canales = broadcast; bots para onboarding referidos                                                     |
+| **Twitch**                  | P2        | clip, stream overlay                       | IRC/chat API; clips automáticos de momentos predichos                                                                  |
+| **Facebook/Meta**           | P2        | post, reel, story                          | Graph API; Pages API; weakest organic reach → ads                                                                      |
+| **GitHub**                  | P2        | release notes, discussions, README         | No es red social masiva pero crítico para credibilidad dev/tooling; GitHub Sponsors                                    |
+| **WhatsApp**                | P3        | template msg, broadcast                    | Business API pago por conversación; opt-in estricto                                                                    |
+| **Email (Resend/Postmark)** | P0        | lifecycle, digest, referral invites        | Entregabilidad = dominio autenticado (SPF/DKIM/DMARC), warmup, unsubscribe 1-click (Gmail/Yahoo 2024+)                 |
 
 **Omnichannel orchestration**: un `ContentBrief` se expande a N variantes nativas — no copy-paste. El predictor elige el subset de plataformas por audiencia objetivo + predicted engagement + compliance del vertical (ej. healthcare no puede prometer en TikTok).
 

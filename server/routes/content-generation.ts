@@ -1,7 +1,7 @@
 /**
  * Content Generation Pipeline
- * 
- * Flow: 
+ *
+ * Flow:
  * 1. GET MarketAgent brief (segment, campaign_goal) from /api/v1/market/brief
  * 2. Generate copy variants (Ollama + canonical RAG + segment context)
  * 3. Call Neural Media Studio for visual (image/video)
@@ -16,7 +16,8 @@ import { v4 as uuidv4 } from 'uuid';
 
 const router = Router();
 
-const RUST_PREDICTION_SIDECAR_URL = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://localhost:8087';
+const RUST_PREDICTION_SIDECAR_URL =
+  process.env.RUST_PREDICTION_SIDECAR_URL || 'http://localhost:8087';
 const RUST_MEDIA_SIDECAR_URL = process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083';
 
 interface ContentGenerationRequest {
@@ -57,7 +58,7 @@ interface AssetPackage {
  * Calculate Flesch-Kincaid Grade Level readability score
  */
 function calculateReadabilityScore(text: string): number {
-  const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0).length || 1;
+  const sentences = text.split(/[.!?]+/).filter((s) => s.trim().length > 0).length || 1;
   const words = text.split(/\s+/).length;
   const syllables = (text.match(/[aeiou]/gi) || []).length;
 
@@ -71,54 +72,53 @@ function calculateReadabilityScore(text: string): number {
  * POST /api/v1/marketing/campaigns/generate
  * End-to-end content generation
  */
-router.post(
-  '/campaigns/generate',
-  async (req: Request, res: Response) => {
-    const correlationId = uuidv4();
-    const startTime = Date.now();
+router.post('/campaigns/generate', async (req: Request, res: Response) => {
+  const correlationId = uuidv4();
+  const startTime = Date.now();
 
+  try {
+    const { segment, campaign_goal, platforms, content_type } =
+      req.body as ContentGenerationRequest;
+
+    if (!segment || !platforms || platforms.length === 0) {
+      return res.status(400).json({
+        error: 'Missing required fields: segment, platforms[]',
+        correlation_id: correlationId,
+      });
+    }
+
+    // Step 1: Fetch MarketAgent brief
+    let brief;
     try {
-      const { segment, campaign_goal, platforms, content_type } = req.body as ContentGenerationRequest;
-
-      if (!segment || !platforms || platforms.length === 0) {
-        return res.status(400).json({
-          error: 'Missing required fields: segment, platforms[]',
-          correlation_id: correlationId,
-        });
-      }
-
-      // Step 1: Fetch MarketAgent brief
-      let brief;
-      try {
-        const briefRes = await axios.post(
-          `${RUST_PREDICTION_SIDECAR_URL}/api/v1/market/brief`,
-          {
-            segment,
-            campaign_goal: campaign_goal || 'general_awareness',
-            output_format: 'brief',
-          },
-          { timeout: 30_000 }
-        );
-        brief = briefRes.data.data?.brief || {};
-      } catch (error) {
-        logger.error('[Content Generation] Brief fetch failed', {
-          correlation_id: correlationId,
-          error: (error as any).message,
-        });
-        brief = {
+      const briefRes = await axios.post(
+        `${RUST_PREDICTION_SIDECAR_URL}/api/v1/market/brief`,
+        {
           segment,
-          topic: campaign_goal,
-          tone: 'casual',
-          cta: 'signup',
-        };
-      }
+          campaign_goal: campaign_goal || 'general_awareness',
+          output_format: 'brief',
+        },
+        { timeout: 30_000 }
+      );
+      brief = briefRes.data.data?.brief || {};
+    } catch (error) {
+      logger.error('[Content Generation] Brief fetch failed', {
+        correlation_id: correlationId,
+        error: (error as any).message,
+      });
+      brief = {
+        segment,
+        topic: campaign_goal,
+        tone: 'casual',
+        cta: 'signup',
+      };
+    }
 
-      // Step 2: Generate copy variants via Ollama + RAG
-      const copyVariants: CopyVariant[] = [];
-      const tones = ['casual', 'professional', 'inspiring'];
+    // Step 2: Generate copy variants via Ollama + RAG
+    const copyVariants: CopyVariant[] = [];
+    const tones = ['casual', 'professional', 'inspiring'];
 
-      for (const tone of tones) {
-        const prompt = `
+    for (const tone of tones) {
+      const prompt = `
 Generá un copy de marketing para ${segment} con:
 - Tema: ${brief.topic}
 - Tono: ${tone}
@@ -128,121 +128,120 @@ Generá un copy de marketing para ${segment} con:
 
 Copy (sin explicaciones, solo el texto):`;
 
-        try {
-          // Llamar a Ollama via local inference o rust-prediction-sidecar
-          const copyRes = await axios.post(
-            `${RUST_PREDICTION_SIDECAR_URL}/api/v1/predictions/ollama-inference`,
-            {
-              prompt,
-              model: 'byebut-mistral',
-              max_tokens: 512,
-            },
-            { timeout: 15_000 }
-          );
+      try {
+        // Llamar a Ollama via local inference o rust-prediction-sidecar
+        const copyRes = await axios.post(
+          `${RUST_PREDICTION_SIDECAR_URL}/api/v1/predictions/ollama-inference`,
+          {
+            prompt,
+            model: 'byebut-mistral',
+            max_tokens: 512,
+          },
+          { timeout: 15_000 }
+        );
 
-          const copyText = (copyRes.data.text || '').trim();
-          const readability = calculateReadabilityScore(copyText);
+        const copyText = (copyRes.data.text || '').trim();
+        const readability = calculateReadabilityScore(copyText);
 
-          copyVariants.push({
-            tone,
-            text: copyText,
-            readability_score: readability,
-          });
-        } catch (error) {
-          logger.warn('[Content Generation] Copy generation failed for tone', {
-            tone,
-            error: (error as any).message,
-          });
-          // Fallback: generic copy
-          copyVariants.push({
-            tone,
-            text: `Join ByeBut and ${brief.cta}. ${brief.topic}. Get started: https://byebut.com/?ref=CAMPAIGN_${segment.toUpperCase()}`,
-            readability_score: 50,
-          });
-        }
+        copyVariants.push({
+          tone,
+          text: copyText,
+          readability_score: readability,
+        });
+      } catch (error) {
+        logger.warn('[Content Generation] Copy generation failed for tone', {
+          tone,
+          error: (error as any).message,
+        });
+        // Fallback: generic copy
+        copyVariants.push({
+          tone,
+          text: `Join ByeBut and ${brief.cta}. ${brief.topic}. Get started: https://byebut.com/?ref=CAMPAIGN_${segment.toUpperCase()}`,
+          readability_score: 50,
+        });
       }
-
-      // Step 3: Generate visuals via Neural Media Studio
-      const mediaAssets: MediaAsset[] = [];
-
-      for (const platform of platforms) {
-        const aspectRatio = getAspectRatioForPlatform(platform, content_type);
-
-        try {
-          const mediaRes = await axios.post(
-            `${RUST_MEDIA_SIDECAR_URL}/api/v1/media/generate-image`,
-            {
-              prompt: `${segment} - ${brief.topic}. Style: ${brief.tone || 'modern'}`,
-              style: 'vibrant',
-              aspect_ratio: aspectRatio,
-              quality: 'high',
-            },
-            { timeout: 30_000 }
-          );
-
-          mediaAssets.push({
-            platform,
-            url: mediaRes.data.url,
-            format: content_type || 'image',
-            width: mediaRes.data.width,
-            height: mediaRes.data.height,
-            size_bytes: mediaRes.data.size_bytes || 0,
-            quality_score: mediaRes.data.quality_score || 0.8,
-          });
-        } catch (error) {
-          logger.warn('[Content Generation] Media generation failed for platform', {
-            platform,
-            error: (error as any).message,
-          });
-        }
-      }
-
-      // Step 4: Quality check
-      const allReadabilityOk = copyVariants.every((cv) => (cv.readability_score || 0) >= 40);
-      const allMediaOk = mediaAssets.every((m) => (m.quality_score || 0) >= 0.7);
-      const qualityCheckPassed = allReadabilityOk && (mediaAssets.length === 0 || allMediaOk);
-
-      // Step 5: Suggest schedule time (avoid peak spam hours)
-      const scheduledTime = new Date();
-      scheduledTime.setHours(14); // 2 PM UTC (stagger from midnight)
-      scheduledTime.setMinutes(Math.floor(Math.random() * 60)); // Random minute to avoid patterns
-
-      const assetPackage: AssetPackage = {
-        campaign_id: uuidv4(),
-        segment,
-        brief,
-        copy_variants: copyVariants,
-        media_assets: mediaAssets,
-        recommended_schedule_time: scheduledTime.toISOString(),
-        quality_check_passed: qualityCheckPassed,
-        execution_ms: Date.now() - startTime,
-      };
-
-      logger.info('[Content Generation] Campaign generated', {
-        correlation_id: correlationId,
-        campaign_id: assetPackage.campaign_id,
-        segment,
-        execution_ms: assetPackage.execution_ms,
-      });
-
-      res.status(200).json({
-        success: true,
-        data: assetPackage,
-        correlation_id: correlationId,
-      });
-    } catch (error) {
-      logger.error('[Content Generation] Unhandled error', {
-        correlation_id: correlationId,
-        error: (error as any).message,
-      });
-
-      res.status(500).json({
-        error: 'Content generation failed',
-        correlation_id: correlationId,
-      });
     }
+
+    // Step 3: Generate visuals via Neural Media Studio
+    const mediaAssets: MediaAsset[] = [];
+
+    for (const platform of platforms) {
+      const aspectRatio = getAspectRatioForPlatform(platform, content_type);
+
+      try {
+        const mediaRes = await axios.post(
+          `${RUST_MEDIA_SIDECAR_URL}/api/v1/media/generate-image`,
+          {
+            prompt: `${segment} - ${brief.topic}. Style: ${brief.tone || 'modern'}`,
+            style: 'vibrant',
+            aspect_ratio: aspectRatio,
+            quality: 'high',
+          },
+          { timeout: 30_000 }
+        );
+
+        mediaAssets.push({
+          platform,
+          url: mediaRes.data.url,
+          format: content_type || 'image',
+          width: mediaRes.data.width,
+          height: mediaRes.data.height,
+          size_bytes: mediaRes.data.size_bytes || 0,
+          quality_score: mediaRes.data.quality_score || 0.8,
+        });
+      } catch (error) {
+        logger.warn('[Content Generation] Media generation failed for platform', {
+          platform,
+          error: (error as any).message,
+        });
+      }
+    }
+
+    // Step 4: Quality check
+    const allReadabilityOk = copyVariants.every((cv) => (cv.readability_score || 0) >= 40);
+    const allMediaOk = mediaAssets.every((m) => (m.quality_score || 0) >= 0.7);
+    const qualityCheckPassed = allReadabilityOk && (mediaAssets.length === 0 || allMediaOk);
+
+    // Step 5: Suggest schedule time (avoid peak spam hours)
+    const scheduledTime = new Date();
+    scheduledTime.setHours(14); // 2 PM UTC (stagger from midnight)
+    scheduledTime.setMinutes(Math.floor(Math.random() * 60)); // Random minute to avoid patterns
+
+    const assetPackage: AssetPackage = {
+      campaign_id: uuidv4(),
+      segment,
+      brief,
+      copy_variants: copyVariants,
+      media_assets: mediaAssets,
+      recommended_schedule_time: scheduledTime.toISOString(),
+      quality_check_passed: qualityCheckPassed,
+      execution_ms: Date.now() - startTime,
+    };
+
+    logger.info('[Content Generation] Campaign generated', {
+      correlation_id: correlationId,
+      campaign_id: assetPackage.campaign_id,
+      segment,
+      execution_ms: assetPackage.execution_ms,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: assetPackage,
+      correlation_id: correlationId,
+    });
+  } catch (error) {
+    logger.error('[Content Generation] Unhandled error', {
+      correlation_id: correlationId,
+      error: (error as any).message,
+    });
+
+    res.status(500).json({
+      error: 'Content generation failed',
+      correlation_id: correlationId,
+    });
   }
-);
+});
 
 function getAspectRatioForPlatform(platform: string, contentType?: string): string {
   switch (platform) {

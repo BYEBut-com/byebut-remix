@@ -14,42 +14,40 @@ const OUTPUT_FILE = path.join(__dirname, '../landing-next/src/lib/design-system-
 
 function parseDesignTokens(cssContent) {
   const tokens = {};
-  
+
   // Match :root blocks
   const rootBlockRegex = /:root\s*{([^}]+)}/g;
   let match;
-  
+
   while ((match = rootBlockRegex.exec(cssContent)) !== null) {
     const blockContent = match[1];
-    
+
     // Extract CSS variables
     const varRegex = /--([\w-]+):\s*([^;]+);/g;
     let varMatch;
-    
+
     while ((varMatch = varRegex.exec(blockContent)) !== null) {
       const varName = varMatch[1];
       const varValue = varMatch[2].trim();
-      
+
       // Convert kebab-case to SCREAMING_SNAKE_CASE
-      const tokenName = varName
-        .toUpperCase()
-        .replace(/-/g, '_');
-      
+      const tokenName = varName.toUpperCase().replace(/-/g, '_');
+
       tokens[tokenName] = varValue;
     }
   }
-  
+
   return tokens;
 }
 
 function generateTypeScript(tokens) {
   const sortedTokens = Object.keys(tokens).sort();
-  
+
   const tokensObject = sortedTokens.reduce((acc, key) => {
     acc[key] = tokens[key];
     return acc;
   }, {});
-  
+
   return `// AUTO-GENERATED - DO NOT EDIT MANUALLY
 // Generated from design-system.css by sync_design_tokens.js
 // Run: node scripts/sync_design_tokens.js
@@ -128,11 +126,11 @@ export const DESIGN_SYSTEM_META = {
 function main() {
   console.log('Syncing design tokens...');
   console.log(`Reading: ${CSS_FILE}`);
-  
+
   if (!fs.existsSync(CSS_FILE)) {
     console.error(`ERROR: CSS file not found: ${CSS_FILE}`);
     console.error('Creating placeholder CSS file...');
-    
+
     const placeholderCSS = `:root {
   --color-primary: #0066cc;
   --color-secondary: #6c757d;
@@ -151,45 +149,46 @@ function main() {
   --font-size-base: 1rem;
   --line-height-base: 1.5;
 }`;
-    
+
     fs.mkdirSync(path.dirname(CSS_FILE), { recursive: true });
     fs.writeFileSync(CSS_FILE, placeholderCSS);
     console.log('Created placeholder CSS file.');
   }
-  
+
   const cssContent = fs.readFileSync(CSS_FILE, 'utf8');
   const tokens = parseDesignTokens(cssContent);
-  
+
   console.log(`Extracted ${Object.keys(tokens).length} design tokens`);
-  
+
   const tsContent = generateTypeScript(tokens);
-  
+
   // Ensure output directory exists
   fs.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
-  
+
   fs.writeFileSync(OUTPUT_FILE, tsContent);
-  
+
   console.log(`Generated: ${OUTPUT_FILE}`);
   console.log('Design tokens synced successfully!');
   console.log('\nToken categories:');
-  
+
   const categories = {
-    'Color': Object.keys(tokens).filter(k => k.startsWith('COLOR_')).length,
-    'Spacing': Object.keys(tokens).filter(k => k.startsWith('SPACING_')).length,
-    'Typography': Object.keys(tokens).filter(k => 
-      k.startsWith('FONT_') || k.startsWith('TEXT_') || k.startsWith('LINE_')
+    Color: Object.keys(tokens).filter((k) => k.startsWith('COLOR_')).length,
+    Spacing: Object.keys(tokens).filter((k) => k.startsWith('SPACING_')).length,
+    Typography: Object.keys(tokens).filter(
+      (k) => k.startsWith('FONT_') || k.startsWith('TEXT_') || k.startsWith('LINE_')
     ).length,
-    'Shadow': Object.keys(tokens).filter(k => k.startsWith('SHADOW_')).length,
-    'Other': Object.keys(tokens).filter(k => 
-      !k.startsWith('COLOR_') && 
-      !k.startsWith('SPACING_') && 
-      !k.startsWith('FONT_') && 
-      !k.startsWith('TEXT_') && 
-      !k.startsWith('LINE_') && 
-      !k.startsWith('SHADOW_')
+    Shadow: Object.keys(tokens).filter((k) => k.startsWith('SHADOW_')).length,
+    Other: Object.keys(tokens).filter(
+      (k) =>
+        !k.startsWith('COLOR_') &&
+        !k.startsWith('SPACING_') &&
+        !k.startsWith('FONT_') &&
+        !k.startsWith('TEXT_') &&
+        !k.startsWith('LINE_') &&
+        !k.startsWith('SHADOW_')
     ).length,
   };
-  
+
   Object.entries(categories).forEach(([cat, count]) => {
     console.log(`  ${cat}: ${count}`);
   });

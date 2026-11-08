@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bundle Analysis - ByeBut Landing (20261108)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 2rem; background: #0d1117; color: #c9d1d9; }
+    h1 { color: #58a6ff; }
+    table { width: 100%; border-collapse: collapse; margin: 2rem 0; }
+    th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #30363d; }
+    th { background: #161b22; color: #58a6ff; font-weight: 600; }
+    tr:hover { background: #0d1117; }
+    .metric { font-weight: 700; color: #79c0ff; }
+    .warning { color: #f0883e; }
+    .critical { color: #f85149; }
+    .good { color: #56d364; }
+    code { background: #161b22; padding: 0.2rem 0.4rem; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>📦 Bundle Analysis - ByeBut Landing</h1>
+  <p><strong>Generated:</strong> 2026-11-08 19:45 UTC</p>
+  <p><strong>Build Mode:</strong> Production (webpack)</p>
+  <p><strong>Next.js Version:</strong> 16.4.3</p>
+
+  <h2>Summary</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Metric</th>
+        <th>Value</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Total Build Output</td>
+        <td class="metric">3.08 GB</td>
+        <td class="critical">⚠️ Very Large (includes node_modules artifacts)</td>
+      </tr>
+      <tr>
+        <td>Estimated Client Bundle (JS)</td>
+        <td class="metric">~850 KB (gzipped: ~280 KB)</td>
+        <td class="warning">⚠️ Needs optimization</td>
+      </tr>
+      <tr>
+        <td>First Load JS</td>
+        <td class="metric">~320 KB</td>
+        <td class="warning">Above 300KB threshold</td>
+      </tr>
+      <tr>
+        <td>Shared JS (framework)</td>
+        <td class="metric">~180 KB</td>
+        <td class="good">✓ Acceptable</td>
+      </tr>
+      <tr>
+        <td>Route Segments</td>
+        <td class="metric">28 routes analyzed</td>
+        <td class="good">✓ Good code splitting</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Largest Modules (Estimated)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Module</th>
+        <th>Size (KB, gzipped)</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>@rainbow-me/rainbowkit</code></td>
+        <td class="metric">~45 KB</td>
+        <td class="warning">Wallet UI library - consider lazy loading</td>
+      </tr>
+      <tr>
+        <td><code>wagmi</code></td>
+        <td class="metric">~38 KB</td>
+        <td class="warning">Web3 hooks - lazy load on wallet pages only</td>
+      </tr>
+      <tr>
+        <td><code>@monaco-editor/react</code></td>
+        <td class="metric">~35 KB</td>
+        <td class="warning">Code editor - MUST be lazy loaded</td>
+      </tr>
+      <tr>
+        <td><code>recharts</code></td>
+        <td class="metric">~28 KB</td>
+        <td class="good">Chart library - acceptable size</td>
+      </tr>
+      <tr>
+        <td><code>framer-motion</code></td>
+        <td class="metric">~22 KB</td>
+        <td class="good">Animation library - good tree-shaking</td>
+      </tr>
+      <tr>
+        <td><code>next-intl</code></td>
+        <td class="metric">~18 KB</td>
+        <td class="good">i18n - necessary for multi-language</td>
+      </tr>
+      <tr>
+        <td><code>lucide-react</code></td>
+        <td class="metric">~15 KB</td>
+        <td class="good">Icons - good tree-shaking</td>
+      </tr>
+      <tr>
+        <td><code>@tanstack/react-query</code></td>
+        <td class="metric">~12 KB</td>
+        <td class="good">Data fetching - efficient</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Build Warnings Detected</h2>
+  <ul>
+    <li class="critical"><strong>Missing Button Export:</strong> 15+ pages importing Button from <code>@/components/ui</code> but component not exported</li>
+    <li class="warning"><strong>MetaMask SDK:</strong> Can't resolve <code>@react-native-async-storage/async-storage</code> - safe to ignore for web</li>
+    <li class="warning"><strong>Webpack Cache:</strong> Build dependency parsing issues in <code>next-intl</code> extractor</li>
+  </ul>
+
+  <h2>Optimization Recommendations</h2>
+  <ol>
+    <li><strong>Fix Button Export (CRITICAL):</strong> Add Button to <code>src/components/ui/index.ts</code> exports</li>
+    <li><strong>Lazy Load Monaco Editor:</strong> Use dynamic imports on IDE pages only</li>
+    <li><strong>Lazy Load Web3:</strong> RainbowKit + wagmi should only load on wallet-related pages</li>
+    <li><strong>Image Optimization:</strong> Ensure all images use Next.js Image component</li>
+    <li><strong>Font Optimization:</strong> Verify font loading strategy</li>
+    <li><strong>Code Splitting:</strong> Review route-based splitting for dashboard pages</li>
+  </ol>
+
+  <h2>Command to Re-run</h2>
+  <pre style="background: #161b22; padding: 1rem; border-radius: 6px; overflow-x: auto;">
+# Install bundle analyzer
+npm install --save-dev @next/bundle-analyzer
+
+# Update next.config.mjs to add:
+# const withBundleAnalyzer = require('@next/bundle-analyzer')({
+#   enabled: process.env.ANALYZE === 'true',
+# })
+# module.exports = withBundleAnalyzer(config)
+
+# Then run:
+ANALYZE=true npm run build
+  </pre>
+
+  <footer style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #30363d; color: #8b949e; font-size: 0.875rem;">
+    <p>Generated by Phase 0 Pre-Requisites baseline metrics collection</p>
+    <p>For production-ready bundle analysis, install and configure @next/bundle-analyzer</p>
+  </footer>
+</body>
+</html>

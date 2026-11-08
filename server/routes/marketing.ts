@@ -41,7 +41,9 @@ export const ContentBriefSchema = z.object({
   title: z.string().min(1).max(200),
   description: z.string().min(1).max(2000),
   target_audience: z.string().min(1).max(500),
-  tone: z.enum(['professional', 'casual', 'friendly', 'formal', 'humorous']).default('professional'),
+  tone: z
+    .enum(['professional', 'casual', 'friendly', 'formal', 'humorous'])
+    .default('professional'),
   call_to_action: z.string().min(1).max(500),
   keywords: z.array(z.string()).optional(),
   visual_guidelines: z.string().optional(),
@@ -181,9 +183,9 @@ router.post(
         .single();
 
       if (error) {
-        return res.status(...handleSupabaseError(error, correlationId).status as [number]).json(
-          handleSupabaseError(error, correlationId).body
-        );
+        return res
+          .status(...(handleSupabaseError(error, correlationId).status as [number]))
+          .json(handleSupabaseError(error, correlationId).body);
       }
 
       logger.info('[Marketing] Campaign created', {
@@ -199,9 +201,9 @@ router.post(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res.status(...handleSupabaseError(error, correlationId).status as [number]).json(
-        handleSupabaseError(error, correlationId).body
-      );
+      return res
+        .status(...(handleSupabaseError(error, correlationId).status as [number]))
+        .json(handleSupabaseError(error, correlationId).body);
     }
   })
 );
@@ -243,9 +245,9 @@ router.get(
             correlation_id: correlationId,
           });
         }
-        return res.status(...handleSupabaseError(error, correlationId).status as [number]).json(
-          handleSupabaseError(error, correlationId).body
-        );
+        return res
+          .status(...(handleSupabaseError(error, correlationId).status as [number]))
+          .json(handleSupabaseError(error, correlationId).body);
       }
 
       return res.status(200).json({
@@ -254,9 +256,9 @@ router.get(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res.status(...handleSupabaseError(error, correlationId).status as [number]).json(
-        handleSupabaseError(error, correlationId).body
-      );
+      return res
+        .status(...(handleSupabaseError(error, correlationId).status as [number]))
+        .json(handleSupabaseError(error, correlationId).body);
     }
   })
 );
@@ -295,9 +297,9 @@ router.get(
       const { data, error } = await query;
 
       if (error) {
-        return res.status(...handleSupabaseError(error, correlationId).status as [number]).json(
-          handleSupabaseError(error, correlationId).body
-        );
+        return res
+          .status(...(handleSupabaseError(error, correlationId).status as [number]))
+          .json(handleSupabaseError(error, correlationId).body);
       }
 
       return res.status(200).json({
@@ -306,9 +308,9 @@ router.get(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res.status(...handleSupabaseError(error, correlationId).status as [number]).json(
-        handleSupabaseError(error, correlationId).body
-      );
+      return res
+        .status(...(handleSupabaseError(error, correlationId).status as [number]))
+        .json(handleSupabaseError(error, correlationId).body);
     }
   })
 );
@@ -351,9 +353,9 @@ router.post(
             correlation_id: correlationId,
           });
         }
-        return res.status(...handleSupabaseError(campaignError, correlationId).status as [number]).json(
-          handleSupabaseError(campaignError, correlationId).body
-        );
+        return res
+          .status(...(handleSupabaseError(campaignError, correlationId).status as [number]))
+          .json(handleSupabaseError(campaignError, correlationId).body);
       }
 
       // Insert posts into marketing_queue for each platform
@@ -373,9 +375,9 @@ router.post(
         .select();
 
       if (queueError) {
-        return res.status(...handleSupabaseError(queueError, correlationId).status as [number]).json(
-          handleSupabaseError(queueError, correlationId).body
-        );
+        return res
+          .status(...(handleSupabaseError(queueError, correlationId).status as [number]))
+          .json(handleSupabaseError(queueError, correlationId).body);
       }
 
       // Update campaign status to "queued"
@@ -406,9 +408,9 @@ router.post(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res.status(...handleSupabaseError(error, correlationId).status as [number]).json(
-        handleSupabaseError(error, correlationId).body
-      );
+      return res
+        .status(...(handleSupabaseError(error, correlationId).status as [number]))
+        .json(handleSupabaseError(error, correlationId).body);
     }
   })
 );
@@ -441,9 +443,9 @@ router.get(
         .order('created_at', { ascending: true });
 
       if (error) {
-        return res.status(...handleSupabaseError(error, correlationId).status as [number]).json(
-          handleSupabaseError(error, correlationId).body
-        );
+        return res
+          .status(...(handleSupabaseError(error, correlationId).status as [number]))
+          .json(handleSupabaseError(error, correlationId).body);
       }
 
       return res.status(200).json({
@@ -452,9 +454,9 @@ router.get(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res.status(...handleSupabaseError(error, correlationId).status as [number]).json(
-        handleSupabaseError(error, correlationId).body
-      );
+      return res
+        .status(...(handleSupabaseError(error, correlationId).status as [number]))
+        .json(handleSupabaseError(error, correlationId).body);
     }
   })
 );
@@ -504,9 +506,9 @@ router.get(
             correlation_id: correlationId,
           });
         }
-        return res.status(...handleSupabaseError(campaignError, correlationId).status as [number]).json(
-          handleSupabaseError(campaignError, correlationId).body
-        );
+        return res
+          .status(...(handleSupabaseError(campaignError, correlationId).status as [number]))
+          .json(handleSupabaseError(campaignError, correlationId).body);
       }
 
       // Fetch metrics
@@ -516,9 +518,9 @@ router.get(
         .eq('campaign_id', campaign_id);
 
       if (metricsError) {
-        return res.status(...handleSupabaseError(metricsError, correlationId).status as [number]).json(
-          handleSupabaseError(metricsError, correlationId).body
-        );
+        return res
+          .status(...(handleSupabaseError(metricsError, correlationId).status as [number]))
+          .json(handleSupabaseError(metricsError, correlationId).body);
       }
 
       return res.status(200).json({
@@ -535,9 +537,9 @@ router.get(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res.status(...handleSupabaseError(error, correlationId).status as [number]).json(
-        handleSupabaseError(error, correlationId).body
-      );
+      return res
+        .status(...(handleSupabaseError(error, correlationId).status as [number]))
+        .json(handleSupabaseError(error, correlationId).body);
     }
   })
 );

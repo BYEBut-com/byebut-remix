@@ -10,6 +10,7 @@
 //! - Predefined Multi-Engine Pipelines (Code Quality, Auto-Repair, CI/CD)
 //! - Learning Loop & Feedback System
 
+pub mod agents;
 pub mod cache;
 pub mod calibration_monitor;
 pub mod carbon;

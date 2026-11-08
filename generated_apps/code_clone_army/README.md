@@ -2,6 +2,8 @@
 
 Herramienta CLI de escritorio que genera múltiples variaciones de código optimizadas a partir de código fuente.
 
+**Status**: ✅ READY FOR DEPLOYMENT (2026-11-08)
+
 ## Características
 
 - **Multi-lenguaje**: Soporta Rust, TypeScript, Python
@@ -10,12 +12,14 @@ Herramienta CLI de escritorio que genera múltiples variaciones de código optim
 - **Tipos de variación**: Performance, memoria, legibilidad, error handling, async
 - **Lifetime license**: $49 USD (pago único)
 - **Cross-platform**: Windows, Mac, Linux
+- **Backend integration**: ByeBut server with Mercado Pago
 
 ## Tech Stack
 
 - **Lenguaje**: Rust
 - **CLI Framework**: Clap
 - **Pagos**: Mercado Pago (Uruguay)
+- **Backend**: Node.js/Express (ByeBut server)
 
 ## Instalación
 
@@ -66,8 +70,8 @@ cca license
 # Activar licencia
 cca license --key YOUR_LICENSE_KEY
 
-# Comprar licencia (abre Mercado Pago)
-cca purchase
+# Comprar licencia (checkout real de Mercado Pago, requiere email)
+cca purchase --email you@example.com
 
 # Listar variaciones generadas
 cca list --output ./variations
@@ -130,7 +134,7 @@ cca generate --input app.py --language python --count 5
 ### Comprar Licencia
 
 ```bash
-cca purchase
+cca purchase --email you@example.com
 ```
 
 Esto abrirá el checkout de Mercado Pago donde podrás pagar con:
@@ -152,17 +156,22 @@ cca license --key YOUR_LICENSE_KEY
 
 ### Backend API (para producción)
 
-El CLI se comunica con el backend de Mercado Pago para:
+El CLI se comunica con el backend de ByeBut para licencias y pagos:
 
-1. Crear preferencias de pago
-2. Validar licencias
-3. Verificar pagos
+1. `POST /api/v1/code-clone-army/checkout` - Crear preferencia de pago (registra compra pendiente)
+2. `POST /api/v1/code-clone-army/validate` - Validar license key (lookup por hash SHA-256)
+3. `POST /api/v1/code-clone-army/generate` - Emitir licencia tras pago aprobado (verifica pago contra API de Mercado Pago)
+4. `POST /api/v1/code-clone-army/status` - Consultar estado de compra
+5. `POST /api/payments/webhook` - Webhook unificado de Mercado Pago: pagos `approved` con referencia `cca-*` emiten la licencia automáticamente; `refunded` la revoca
 
-Endpoints:
+### Seguridad de licencias
 
-- `POST /api/checkout/create` - Crear preferencia de pago
-- `POST /api/license/validate` - Validar license key
-- `POST /api/payments/webhook` - Webhook de Mercado Pago
+- Keys de 32 caracteres generadas con CSPRNG (~160 bits de entropía)
+- Solo se almacena el hash SHA-256 de cada key en Supabase (`cca_licenses`) — una filtración de DB no expone keys utilizables
+- Compras persistidas en `cca_purchases` con `external_reference` único (`cca-<uuid>`)
+- Fulfillment idempotente por compra y por payment ID
+- El CLI revalida la licencia online en cada uso; 30 días de gracia offline para licencias previamente validadas
+- Variable de entorno `CCA_API_URL` permite apuntar a otro backend (default: producción Railway)
 
 ## Empaquetado para Distribución
 

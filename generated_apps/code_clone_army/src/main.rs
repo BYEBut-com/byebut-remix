@@ -60,7 +60,11 @@ enum Commands {
     },
 
     /// Purchase license (opens Mercado Pago checkout)
-    Purchase,
+    Purchase {
+        /// Email for license delivery and checkout
+        #[arg(short, long)]
+        email: Option<String>,
+    },
 
     /// List generated variations
     List {
@@ -85,7 +89,7 @@ struct CodeVariation {
     generated_at: String,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Language {
     Rust,
     TypeScript,
@@ -309,6 +313,26 @@ struct License {
     activated_at: String,
     expires_at: Option<String>,
     valid: bool,
+    #[serde(default)]
+    server_validated_at: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ValidateResponse {
+    valid: bool,
+    #[serde(default)]
+    email: Option<String>,
+    #[serde(default)]
+    activated_at: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct CheckoutResponse {
+    success: bool,
+    #[serde(default, rename = "initPoint")]
+    init_point: Option<String>,
+    #[serde(default)]
+    error: Option<String>,
 }
 
 struct LicenseManager;
@@ -316,6 +340,13 @@ struct LicenseManager;
 impl LicenseManager {
     fn new() -> Self {
         LicenseManager
+    }
+
+    fn api_base() -> String {
+        std::env::var("CCA_API_URL")
+            .unwrap_or_else(|_| "https://byebut-backend-production.railway.app".to_string())
+            .trim_end_matches('/')
+            .to_string()
     }
 
     fn get_license_path() -> PathBuf {
@@ -347,31 +378,151 @@ impl LicenseManager {
         Ok(Some(license))
     }
 
+    /// Validate a key against the ByeBut backend.
+    /// Returns Ok(Some(license)) if valid, Ok(None) if invalid, Err on network failure.
+    fn validate_with_server(&self, key: &str) -> Result<Option<License>> {
+        let url = format!("{}/api/v1/code-clone-army/validate", Self::api_base());
+        let client = reqwest::blocking::Client::builder()
+            .timeout(std::time::Duration::from_secs(15))
+            .build()?;
+
+        let resp = client.post(&url).json(&serde_json::json!({ "key": key })).send()?;
+        if !resp.status().is_success() {
+            return Ok(None);
+        }
+
+        let body: ValidateResponse = resp.json()?;
+        if !body.valid {
+            return Ok(None);
+        }
+
+        Ok(Some(License {
+            key: key.to_string(),
+            email: body.email.unwrap_or_default(),
+            activated_at: body
+                .activated_at
+                .unwrap_or_else(|| Utc::now().to_rfc3339()),
+            expires_at: None,
+            valid: true,
+            server_validated_at: Some(Utc::now().to_rfc3339()),
+        }))
+    }
+
+    /// Activate a license key: validates against the server and stores locally.
     fn validate_license(&self, key: &str) -> Result<bool> {
-        // En producción, esto validaría contra el backend de Mercado Pago
-        // Por ahora, validamos el formato del key
-        if key.len() != 32 {
+        let normalized = key.trim().to_uppercase();
+        let cleaned: String = normalized.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+        if cleaned.len() != 32 {
+            println!("{}", "❌ Invalid license key format (expected 32 characters)".red());
             return Ok(false);
         }
 
-        let license = License {
-            key: key.to_string(),
-            email: "user@example.com".to_string(),
-            activated_at: Utc::now().to_rfc3339(),
-            expires_at: None, // Lifetime license
-            valid: true,
-        };
-
-        self.save_license(&license)?;
-        Ok(true)
+        match self.validate_with_server(&cleaned) {
+            Ok(Some(license)) => {
+                self.save_license(&license)?;
+                println!("{}", "✅ License activated successfully!".green());
+                if !license.email.is_empty() {
+                    println!("   Email: {}", license.email.cyan());
+                }
+                Ok(true)
+            }
+            Ok(None) => {
+                println!("{}", "❌ Invalid or revoked license key".red());
+                Ok(false)
+            }
+            Err(e) => {
+                println!(
+                    "{}",
+                    format!("⚠️  Could not reach license server: {}", e).yellow()
+                );
+                println!(
+                    "{}",
+                    "   Check your internet connection and try again.".yellow()
+                );
+                Ok(false)
+            }
+        }
     }
 
-    fn generate_checkout_url(&self) -> String {
-        // En producción, esto generaría una preferencia de Mercado Pago
-        // Por ahora, retornamos una URL de ejemplo
-        format!(
-            "https://mercadopago.com.uy/checkout?preference_id=lifetime_license_cca_49usd"
-        )
+    /// Check whether the locally stored license is still usable.
+    /// Revalidates against the server when possible; allows a 30-day offline grace
+    /// period for previously server-validated licenses.
+    fn check_license(&self) -> Result<Option<License>> {
+        let Some(license) = self.load_license()? else {
+            return Ok(None);
+        };
+        if !license.valid {
+            return Ok(Some(license));
+        }
+
+        // Try server revalidation
+        match self.validate_with_server(&license.key) {
+            Ok(Some(fresh)) => {
+                // Persist refreshed validation timestamp
+                let mut updated = fresh;
+                updated.email = if updated.email.is_empty() {
+                    license.email.clone()
+                } else {
+                    updated.email
+                };
+                self.save_license(&updated)?;
+                return Ok(Some(updated));
+            }
+            Ok(None) => {
+                println!("{}", "❌ Stored license is no longer valid (revoked?)".red());
+                return Ok(None);
+            }
+            Err(_) => {
+                // Offline: allow grace period for previously validated licenses
+                if let Some(validated_at) = &license.server_validated_at {
+                    if let Ok(ts) = chrono::DateTime::parse_from_rfc3339(validated_at) {
+                        let days = (Utc::now() - ts.with_timezone(&Utc)).num_days();
+                        if days <= 30 {
+                            println!(
+                                "{}",
+                                format!("⚠️  License server unreachable — using offline grace ({days}/30 days)").yellow()
+                            );
+                            return Ok(Some(license));
+                        }
+                    }
+                }
+                println!(
+                    "{}",
+                    "❌ License server unreachable and offline grace period expired. Connect to the internet.".red()
+                );
+                return Ok(None);
+            }
+        }
+    }
+
+    /// Create a real Mercado Pago checkout via the backend and return the init URL.
+    fn generate_checkout_url(&self, email: Option<&str>) -> Result<String> {
+        let email = match email {
+            Some(e) if !e.trim().is_empty() => e.trim().to_string(),
+            _ => {
+                println!("{}", "📧 Email required for license delivery.".yellow());
+                println!("   Usage: cca purchase --email you@example.com");
+                println!("   Or buy on the website: https://byebut.com/code-clone-army");
+                return Ok(String::new());
+            }
+        };
+
+        let url = format!("{}/api/v1/code-clone-army/checkout", Self::api_base());
+        let client = reqwest::blocking::Client::builder()
+            .timeout(std::time::Duration::from_secs(20))
+            .build()?;
+
+        let resp = client.post(&url).json(&serde_json::json!({ "email": email })).send()?;
+        let body: CheckoutResponse = resp.json()?;
+
+        if !body.success {
+            return Err(anyhow::anyhow!(
+                "Checkout failed: {}",
+                body.error.unwrap_or_else(|| "unknown error".to_string())
+            ));
+        }
+
+        Ok(body.init_point.unwrap_or_default())
     }
 }
 
@@ -392,10 +543,10 @@ fn main() -> Result<()> {
             language,
             optimization,
         } => {
-            // Check license
-            let license = license_manager.load_license()?;
-            if license.is_none() || !license.unwrap().valid {
-                println!("{}", "❌ No valid license found. Please purchase a license with: cca purchase".red());
+            // Check license (revalidates against server when online)
+            let license = license_manager.check_license()?;
+            if license.is_none() {
+                println!("{}", "❌ No valid license found. Please purchase a license with: cca purchase --email you@example.com".red());
                 println!("{}", "💰 Price: $49 USD (lifetime license)".yellow());
                 return Ok(());
             }
@@ -420,7 +571,7 @@ fn main() -> Result<()> {
 
             println!("{}", "🚀 Generating code variations...".green());
             println!("   Language: {}", lang.as_str().cyan());
-            println!("   Variations: {}", count.cyan());
+            println!("   Variations: {}", count.to_string().cyan());
             println!("   Optimization: {}", optimization.cyan());
 
             // Generate variations
@@ -455,12 +606,7 @@ fn main() -> Result<()> {
 
         Commands::License { key } => {
             if let Some(k) = key {
-                let valid = license_manager.validate_license(&k)?;
-                if valid {
-                    println!("{}", "✅ License activated successfully!".green());
-                } else {
-                    println!("{}", "❌ Invalid license key".red());
-                }
+                license_manager.validate_license(&k)?;
             } else {
                 let license = license_manager.load_license()?;
                 match license {
@@ -473,7 +619,7 @@ fn main() -> Result<()> {
                             if let Some(expires) = l.expires_at {
                                 println!("   Expires: {}", expires.cyan());
                             } else {
-                                println!("   Type: Lifetime license".cyan());
+                                println!("   Type: {}", "Lifetime license".cyan());
                             }
                         } else {
                             println!("{}", "❌ License: Invalid".red());
@@ -487,8 +633,7 @@ fn main() -> Result<()> {
             }
         }
 
-        Commands::Purchase => {
-            let url = license_manager.generate_checkout_url();
+        Commands::Purchase { email } => {
             println!("{}", "💰 Code Clone Army - Lifetime License".yellow());
             println!("   Price: $49 USD (one-time payment)");
             println!("   Features:");
@@ -496,10 +641,16 @@ fn main() -> Result<()> {
             println!("   - Support for Rust, TypeScript, Python");
             println!("   - Multiple optimization levels");
             println!("   - Desktop app for Windows/Mac/Linux");
-            println!("\n{}", "🔗 Purchase link:".cyan());
+
+            let url = license_manager.generate_checkout_url(email.as_deref())?;
+            if url.is_empty() {
+                return Ok(());
+            }
+
+            println!("\n{}", "🔗 Checkout (Mercado Pago):".cyan());
             println!("   {}", url);
-            println!("\n{}", "After purchase, activate your license with:".yellow());
-            println!("   cca license --key YOUR_LICENSE_KEY");
+            println!("\n{}", "After payment, your license key is emailed to you.".yellow());
+            println!("   Activate it with: cca license --key YOUR_LICENSE_KEY");
         }
 
         Commands::List { output } => {
@@ -529,7 +680,7 @@ fn main() -> Result<()> {
             if count == 0 {
                 println!("{}", "   No variations found".yellow());
             } else {
-                println!("\n   Total: {} variations", count.cyan());
+                println!("\n   Total: {} variations", count.to_string().cyan());
             }
         }
     }

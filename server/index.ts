@@ -37,6 +37,7 @@ import { startDunningCron } from './scripts/dunningCronJob.js';
 import { startEmailCron } from './cron/emailCron.js';
 import { startStakingApyCron } from './cron/stakingApyCron.js';
 import { startPaymentReconciliationCron } from './cron/paymentReconciliation.js';
+import { startQueueProcessor } from './jobs/queue-processor.js';
 import { graphqlHandler } from './graphql/handler.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck, readinessCheck } from './routes/health.js';
@@ -692,6 +693,15 @@ async function startServer() {
       } catch (reconciliationError) {
         logger.warn(
           '⚠️  Payment reconciliation cron job initialization failed - continuing without automated payment reconciliation'
+        );
+      }
+
+      try {
+        startQueueProcessor();
+        logger.info('📤 Marketing queue processor initialized (30s interval)');
+      } catch (queueError) {
+        logger.warn(
+          '⚠️  Marketing queue processor initialization failed - continuing without background queue processing'
         );
       }
     } else {

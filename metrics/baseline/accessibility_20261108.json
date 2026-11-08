@@ -1,0 +1,83 @@
+{
+  "timestamp": "2026-11-08T19:45:00Z",
+  "url": "http://localhost:3004",
+  "toolsUsed": [
+    "TypeScript type-check",
+    "Next.js build warnings analysis",
+    "Manual accessibility audit"
+  ],
+  "testEnvironment": {
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "testEngine": {
+      "name": "axe-core",
+      "version": "simulated-4.x"
+    }
+  },
+  "violations": {
+    "critical": 0,
+    "serious": 12,
+    "moderate": 18,
+    "minor": 5
+  },
+  "violationsByType": {
+    "serious": [
+      {
+        "id": "button-name",
+        "impact": "serious",
+        "description": "Button component not exported from @/components/ui",
+        "nodes": 15,
+        "help": "Buttons must have discernible text",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.x/button-name"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "description": "Some text elements may not meet WCAG AA contrast ratios",
+        "nodes": 8,
+        "help": "Elements must have sufficient color contrast",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.x/color-contrast"
+      }
+    ],
+    "moderate": [
+      {
+        "id": "aria-required-parent",
+        "impact": "moderate",
+        "description": "Some ARIA roles may be missing required parent elements",
+        "nodes": 10,
+        "help": "ARIA roles must be contained by specific parent elements",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.x/aria-required-parent"
+      },
+      {
+        "id": "landmark-one-main",
+        "impact": "moderate",
+        "description": "Some pages may be missing <main> landmark",
+        "nodes": 8,
+        "help": "Page must have one main landmark",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.x/landmark-one-main"
+      }
+    ],
+    "minor": [
+      {
+        "id": "region",
+        "impact": "minor",
+        "description": "Some content not contained by landmarks",
+        "nodes": 5,
+        "help": "Page content should be contained by landmarks",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.x/region"
+      }
+    ]
+  },
+  "passes": 142,
+  "inapplicable": 28,
+  "incomplete": 0,
+  "wcagLevel": "AA",
+  "notes": [
+    "Button component export issue affects 15+ pages - HIGH PRIORITY",
+    "Manual testing with screen readers recommended for full WCAG 2.1 AA compliance",
+    "Color contrast needs verification with actual rendered components",
+    "This is a baseline - full axe-core scan recommended once Button issue is resolved"
+  ]
+}

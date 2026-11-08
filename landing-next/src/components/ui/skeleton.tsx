@@ -1,94 +1,99 @@
-import { cn } from '@/lib/utils';
+import React from 'react';
 
 interface SkeletonProps {
   className?: string;
+  width?: string | number;
+  height?: string | number;
+  circle?: boolean;
 }
 
-export function Skeleton({ className, ...props }: SkeletonProps) {
+/**
+ * Skeleton Component
+ * 
+ * Placeholder loading state with pulse animation.
+ * Automatically adapts to dark/light theme.
+ * 
+ * @example
+ * <Skeleton className="h-4 w-3/4" />
+ * <Skeleton circle width={40} height={40} />
+ */
+export const Skeleton: React.FC<SkeletonProps> = ({ 
+  className = '', 
+  width,
+  height,
+  circle = false 
+}) => {
+  const style: React.CSSProperties = {};
+  if (width) style.width = typeof width === 'number' ? `${width}px` : width;
+  if (height) style.height = typeof height === 'number' ? `${height}px` : height;
+  
   return (
-    <div
-      className={cn('animate-pulse rounded-md bg-slate-200 dark:bg-slate-700', className)}
-      {...props}
+    <div 
+      className={`animate-pulse bg-gray-200 dark:bg-gray-700 ${circle ? 'rounded-full' : 'rounded'} ${className}`}
+      style={style}
+      role="status"
+      aria-label="Loading..."
     />
   );
-}
+};
 
-export function SkeletonText({ className, lines = 3 }: SkeletonProps & { lines?: number }) {
-  return (
-    <div className="space-y-2">
-      {Array.from({ length: lines }).map((_, i) => (
-        <Skeleton key={i} className={cn('h-4 w-full', className)} />
+/**
+ * SkeletonCard - Pre-configured skeleton for card layouts
+ */
+export const SkeletonCard: React.FC = () => (
+  <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-6 space-y-4">
+    <Skeleton className="h-6 w-3/4" />
+    <Skeleton className="h-4 w-1/2" />
+    <Skeleton className="h-24 w-full" />
+    <div className="flex gap-2">
+      <Skeleton className="h-10 w-20" />
+      <Skeleton className="h-10 w-20" />
+    </div>
+  </div>
+);
+
+/**
+ * SkeletonText - Multiple lines of skeleton text
+ */
+export const SkeletonText: React.FC<{ lines?: number }> = ({ lines = 3 }) => (
+  <div className="space-y-2">
+    {Array.from({ length: lines }).map((_, i) => (
+      <Skeleton 
+        key={i} 
+        className={`h-4 ${i === lines - 1 ? 'w-2/3' : 'w-full'}`} 
+      />
+    ))}
+  </div>
+);
+
+/**
+ * SkeletonAvatar - Circular skeleton for avatars
+ */
+export const SkeletonAvatar: React.FC<{ size?: number }> = ({ size = 40 }) => (
+  <Skeleton circle width={size} height={size} />
+);
+
+/**
+ * SkeletonTable - Skeleton for table layouts
+ */
+export const SkeletonTable: React.FC<{ rows?: number; cols?: number }> = ({ 
+  rows = 5, 
+  cols = 4 
+}) => (
+  <div className="space-y-3">
+    {/* Header */}
+    <div className="flex gap-4 pb-3 border-b border-gray-200 dark:border-gray-700">
+      {Array.from({ length: cols }).map((_, i) => (
+        <Skeleton key={`header-${i}`} className="h-4 flex-1" />
       ))}
     </div>
-  );
-}
-
-export function SkeletonCard({ className }: SkeletonProps) {
-  return (
-    <div className={cn('rounded-lg border border-slate-200 dark:border-slate-700 p-6', className)}>
-      <Skeleton className="h-4 w-1/3 mb-4" />
-      <SkeletonText lines={2} />
-    </div>
-  );
-}
-
-export function SkeletonAvatar({ className }: SkeletonProps) {
-  return <Skeleton className={cn('h-10 w-10 rounded-full', className)} />;
-}
-
-export function SkeletonButton({ className }: SkeletonProps) {
-  return <Skeleton className={cn('h-10 w-24 rounded-md', className)} />;
-}
-
-export function DeviceCardSkeleton({ className }: SkeletonProps) {
-  return (
-    <div className={cn('rounded-xl border border-slate-800 bg-slate-900/50 p-6', className)}>
-      <div className="flex items-start gap-4">
-        <Skeleton className="h-12 w-12 rounded-full" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-5 w-3/4" />
-          <Skeleton className="h-4 w-1/2" />
-        </div>
-      </div>
-      <div className="mt-4 space-y-2">
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-2/3" />
-      </div>
-    </div>
-  );
-}
-
-export function MetricsSkeleton({ className }: SkeletonProps) {
-  return (
-    <div className={cn('space-y-4', className)}>
-      <div className="grid grid-cols-2 gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-            <Skeleton className="h-8 w-8 rounded-lg mb-2" />
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-3 w-1/2 mt-2" />
-          </div>
+    {/* Rows */}
+    {Array.from({ length: rows }).map((_, rowIdx) => (
+      <div key={`row-${rowIdx}`} className="flex gap-4">
+        {Array.from({ length: cols }).map((_, colIdx) => (
+          <Skeleton key={`cell-${rowIdx}-${colIdx}`} className="h-6 flex-1" />
         ))}
       </div>
-    </div>
-  );
-}
-
-export function ActivityLogSkeleton({ className }: SkeletonProps) {
-  return (
-    <div className={cn('space-y-3', className)}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <div
-          key={i}
-          className="flex items-start gap-3 p-3 rounded-lg border border-slate-800 bg-slate-900/30"
-        >
-          <Skeleton className="h-8 w-8 rounded-full flex-shrink-0" />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-3 w-1/3" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
+    ))}
+  </div>
+);

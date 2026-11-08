@@ -1,46 +1,39 @@
 /**
- * @fileoverview Auto-generated barrel file
- *
- * Este archivo es generado automáticamente por generate-barrels.ts
- * NO EDITAR MANUALMENTE - Los cambios serán sobrescritos
- *
- * Para agregar nuevas exportaciones:
- * 1. Crea el archivo en esta carpeta
- * 2. Ejecuta: npx tsx scripts/auto-organization/generate-barrels.ts <directory>
+ * UI Components Index
+ * 
+ * Central export point for all UI components.
+ * Import from here instead of individual files.
+ * 
+ * @example
+ * import { Spinner, Skeleton, RippleButton } from '@/components/ui';
  */
 
-export { FadeIn, ScaleIn, SlideIn, Bounce, HoverScale } from './animations';
-export { Button, type ButtonProps } from './button';
-export { CTAButton, type CTAButtonProps } from './CTAButton';
-export { DashboardMockup } from './DashboardMockup';
-export { DigitalWellbeingIcon } from './DigitalWellbeingIcon';
-export { EmptyDevicesState, EmptyActivityState } from './EmptyState';
-export { ExitIntentModal } from './ExitIntentModal';
-export { FloatingParticles } from './FloatingParticles';
-export { Input, type InputProps } from './input';
-export { Label } from './label';
-export { OptimizedImage } from './image';
-export { Loading, SuspenseLoading } from './loading';
-export { ScrollReveal } from './ScrollReveal';
-export { ScrollToTop } from './ScrollToTop';
-export {
-  Skeleton,
-  SkeletonText,
-  SkeletonCard,
-  SkeletonAvatar,
-  SkeletonButton,
-  DeviceCardSkeleton,
-  MetricsSkeleton,
-  ActivityLogSkeleton,
-} from './skeleton';
-export { VirtualList, useVirtualItem } from './VirtualList';
-export { TechnicalTermTooltip } from './TechnicalTermTooltip';
+// Loading Components
+export { Spinner, FullPageSpinner } from './Spinner';
+export type { SpinnerSize } from './Spinner';
 
-// Carbon Hashrate UI Components (shadcn-style)
-// These can be imported directly: import { Button } from '@/components/ui/button'
-// export { Button as ButtonShadcn, buttonVariants } from './button';
-// export { Badge, badgeVariants } from './badge';
-// export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent } from './card';
-// export { Slider } from './slider';
-// export { Progress } from './progress';
-// export { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs';
+export { 
+  Skeleton, 
+  SkeletonCard, 
+  SkeletonText, 
+  SkeletonAvatar,
+  SkeletonTable 
+} from './Skeleton';
+
+export { 
+  ProgressBar, 
+  CircularProgress 
+} from './ProgressBar';
+
+// Interactive Components
+export { RippleButton } from './RippleButton';
+
+// Animation Components
+export { 
+  ScrollAnimatedSection,
+  StaggeredList 
+} from './ScrollAnimatedSection';
+
+// Error/State Illustrations
+export { ErrorIllustration } from '../errors/ErrorIllustration';
+export type { IllustrationType } from '../errors/ErrorIllustration';

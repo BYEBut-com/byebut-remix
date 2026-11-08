@@ -149,6 +149,10 @@ import blockchainRoutes from './blockchain.js';
 import speechRoutes from './speech.js';
 import gifRoutes from './gif_explanations.js';
 import trainingFeedbackLoopsRoutes from './training-feedback-loops.js';
+import marketingRoutes from './marketing.js';
+import publishQueueRoutes from './publish-queue.js';
+import platformWebhooksRoutes from './platform-webhooks.js';
+import codeCloneArmyRoutes from './codeCloneArmy.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -310,6 +314,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/data', dataOperationsRoutes);
   apiV1Router.use('/dpa', dpaManagementRoutes);
   apiV1Router.use('/content', contentRoutes);
+  apiV1Router.use('/marketing', extractJWT(), authenticateUser(), marketingRoutes);
+  apiV1Router.use('/marketing', extractJWT(), authenticateUser(), publishQueueRoutes);
   apiV1Router.use('/community', communityRoutes);
   apiV1Router.use('/child-profiles', childProfilesRoutes);
   apiV1Router.use('/family-calendar', familyCalendarRoutes);
@@ -356,6 +362,13 @@ export function loadRoutes(app: Express) {
   // Landing page public routes (no auth required)
   apiV1Router.use('/landing', landingRoutes);
 
+  // Platform Webhooks for Metrics Ingestion (X, Instagram, YouTube)
+  // NO requieren auth (solo verificación de firma HMAC)
+  apiV1Router.use('/webhooks', platformWebhooksRoutes);
+
+  // Code Clone Army - License and Payment Backend
+  apiV1Router.use('/code-clone-army', codeCloneArmyRoutes);
+
   // Internal broadcast endpoint (no /api/v1 prefix — internal only)
   // POST /broadcast  →  forward WebSocket event to Rust sidecar
   // Protected by x-internal-broadcast-secret header
@@ -390,3 +403,5 @@ export function loadRoutes(app: Express) {
   // Mount Legacy Routes (Alias of v1)
   app.use('/api', apiV1Router);
 }
+
+

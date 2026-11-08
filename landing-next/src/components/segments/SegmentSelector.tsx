@@ -28,7 +28,7 @@ export const SegmentSelector: React.FC<SegmentSelectorProps> = ({
   const { theme: themeMode } = useTheme();
   const [selectedSegment, setSelectedSegment] = useState<string | null>(null);
   const [hoveredSegment, setHoveredSegment] = useState<string | null>(null);
-  
+
   // Load saved segment on mount
   useEffect(() => {
     const saved = loadSegmentTheme(themeMode === 'dark');
@@ -36,17 +36,17 @@ export const SegmentSelector: React.FC<SegmentSelectorProps> = ({
       setSelectedSegment(saved);
     }
   }, []);
-  
+
   // Update theme when mode changes
   useEffect(() => {
     if (selectedSegment) {
       applySegmentTheme(selectedSegment, themeMode === 'dark');
     }
   }, [themeMode, selectedSegment]);
-  
+
   const handleSegmentSelect = (segmentId: string) => {
     const isDarkMode = themeMode === 'dark';
-    
+
     if (selectedSegment === segmentId) {
       // Deselect - reset to default
       setSelectedSegment(null);
@@ -59,21 +59,19 @@ export const SegmentSelector: React.FC<SegmentSelectorProps> = ({
       onSegmentChange?.(segmentId);
     }
   };
-  
+
   const themes = Object.values(SEGMENT_THEMES);
-  
+
   return (
     <div className={`space-y-4 ${className}`}>
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            Segment Themes
-          </h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Segment Themes</h3>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
             Customize the experience for your business vertical
           </p>
         </div>
-        
+
         {selectedSegment && (
           <button
             onClick={() => handleSegmentSelect(selectedSegment)}
@@ -83,13 +81,13 @@ export const SegmentSelector: React.FC<SegmentSelectorProps> = ({
           </button>
         )}
       </div>
-      
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {themes.map((theme) => {
           const isSelected = selectedSegment === theme.id;
           const isHovered = hoveredSegment === theme.id;
           const colors = themeMode === 'dark' && theme.darkColors ? theme.darkColors : theme.colors;
-          
+
           return (
             <button
               key={theme.id}
@@ -99,9 +97,10 @@ export const SegmentSelector: React.FC<SegmentSelectorProps> = ({
               className={`
                 relative p-4 rounded-xl border-2 text-left
                 transition-all duration-200
-                ${isSelected
-                  ? 'border-accent shadow-lg scale-105'
-                  : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                ${
+                  isSelected
+                    ? 'border-accent shadow-lg scale-105'
+                    : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                 }
                 ${isHovered && !isSelected ? 'scale-102' : ''}
                 bg-white dark:bg-gray-800
@@ -116,7 +115,7 @@ export const SegmentSelector: React.FC<SegmentSelectorProps> = ({
                   <Check size={14} className="text-white" />
                 </div>
               )}
-              
+
               {/* Theme preview */}
               <div className="flex items-center gap-3 mb-3">
                 <div
@@ -125,7 +124,7 @@ export const SegmentSelector: React.FC<SegmentSelectorProps> = ({
                 >
                   {theme.icon}
                 </div>
-                
+
                 <div className="flex-1 min-w-0">
                   <h4 className="font-semibold text-gray-900 dark:text-gray-100 truncate">
                     {theme.name}
@@ -135,7 +134,7 @@ export const SegmentSelector: React.FC<SegmentSelectorProps> = ({
                   </p>
                 </div>
               </div>
-              
+
               {/* Color palette preview */}
               <div className="flex gap-1.5">
                 <div
@@ -162,27 +161,22 @@ export const SegmentSelector: React.FC<SegmentSelectorProps> = ({
                   title="Background"
                 />
               </div>
-              
+
               {/* Gradient preview (if available) */}
               {theme.gradient && (
-                <div
-                  className="mt-2 h-1 rounded-full"
-                  style={{ background: theme.gradient }}
-                />
+                <div className="mt-2 h-1 rounded-full" style={{ background: theme.gradient }} />
               )}
             </button>
           );
         })}
       </div>
-      
+
       {/* Preview message */}
       {selectedSegment && (
         <div className="p-4 bg-accent/10 border border-accent/20 rounded-lg">
           <p className="text-sm text-gray-700 dark:text-gray-300">
-            <span className="font-semibold">
-              {SEGMENT_THEMES[selectedSegment].name}
-            </span>{' '}
-            theme applied. The colors will be used across all components.
+            <span className="font-semibold">{SEGMENT_THEMES[selectedSegment].name}</span> theme
+            applied. The colors will be used across all components.
           </p>
         </div>
       )}
@@ -197,27 +191,27 @@ export const SegmentSelectorCompact: React.FC<{
 }> = ({ className = '', onSegmentChange }) => {
   const { theme: themeMode } = useTheme();
   const [selectedSegment, setSelectedSegment] = useState<string | null>(null);
-  
+
   useEffect(() => {
     const saved = loadSegmentTheme(themeMode === 'dark');
     if (saved) setSelectedSegment(saved);
   }, []);
-  
+
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value;
     const segmentId = value || null;
-    
+
     setSelectedSegment(segmentId);
-    
+
     if (segmentId) {
       applySegmentTheme(segmentId, themeMode === 'dark');
     } else {
       resetSegmentTheme();
     }
-    
+
     onSegmentChange?.(segmentId);
   };
-  
+
   return (
     <div className={className}>
       <label

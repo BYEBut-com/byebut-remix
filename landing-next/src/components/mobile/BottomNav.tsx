@@ -14,7 +14,7 @@ const navItems = [
  * Bottom Navigation Bar para mobile
  * Thumb-friendly touch targets (44x44px minimum)
  * Auto-hidden en desktop (md:hidden)
- * 
+ *
  * @example
  * ```tsx
  * // En layout.tsx
@@ -26,9 +26,9 @@ const navItems = [
  */
 export const BottomNav: React.FC = () => {
   const pathname = usePathname();
-  
+
   return (
-    <nav 
+    <nav
       className="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 md:hidden z-50"
       role="navigation"
       aria-label="Mobile navigation"
@@ -36,7 +36,7 @@ export const BottomNav: React.FC = () => {
       <div className="flex justify-around items-center h-16">
         {navItems.map(({ icon: Icon, label, href }) => {
           const isActive = pathname === href;
-          
+
           return (
             <Link
               key={href}
@@ -44,9 +44,8 @@ export const BottomNav: React.FC = () => {
               className={`
                 flex flex-col items-center justify-center flex-1 h-full
                 transition-colors duration-200
-                ${isActive 
-                  ? 'text-blue-600 dark:text-blue-400' 
-                  : 'text-gray-600 dark:text-gray-400'
+                ${
+                  isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-400'
                 }
                 active:bg-gray-100 dark:active:bg-gray-800
                 mobile-touch-target

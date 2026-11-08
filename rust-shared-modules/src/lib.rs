@@ -16,6 +16,7 @@
 //! - bicc: ByeBut Intelligent Compression Cache (NEW 2026-10-26)
 //! - diana: Debt Intelligence & Automated Remediation Assistant (NEW 2026-10-26)
 //! - spark: Smart Performance & Auto-Recovery Kit (NEW 2026-10-26)
+//! - marketing: Content brief & referral engine (NEW 2026-11-06)
 
 pub mod bicc;
 pub mod build_verifier;
@@ -33,6 +34,7 @@ pub mod guardian;
 pub mod intelligence;
 pub mod knowledge;
 pub mod llm;
+pub mod marketing;
 pub mod meta_orchestrator; // NEW: Wave 3 Tasks 5.1-5.6 - Unified Meta-Orchestrator with 5 plugins
 pub mod nexus;
 pub mod omni_test;
@@ -147,3 +149,7 @@ pub use post_quantum_lattice::{
     QuantumProtectedBioTelemetry, RING_DIMENSION, LATTICE_Q,
 };
 
+pub use marketing::{
+    CTA, ContentBrief, ContentType, CopyVariant, Platform, Tone, VisualRequirements, Segment,
+    PublishResult, PlatformConnector, PlaybookConfig, ReferralEngine, RewardPackage,
+};

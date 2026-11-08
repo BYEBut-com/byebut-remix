@@ -19,6 +19,12 @@ import { initializeDunningState } from '../dunningService.js';
 import { determinePlanType, calculateMaxDevices, mapPaymentStatus } from './mappers.js';
 import type { WebhookEvent, WebhookProcessingResult, PaymentRecord } from './types.js';
 import { recordBillingLedgerEntry } from '../revenueService.js';
+import {
+  CCA_EXTERNAL_REF_PREFIX,
+  fulfillPurchase as fulfillCcaPurchase,
+  revokeLicenseForPayment as revokeCcaLicense,
+  handleCcaPaymentStatus,
+} from '../codeCloneArmyLicenseService.js';
 
 // ─── Security Configuration ─────────────────────────────────────────────────────
 
@@ -248,6 +254,35 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
 
     // Log payment event to activity log
     await logPaymentEvent(record, event);
+
+    // Code Clone Army one-time license purchases
+    if (record.externalReference?.startsWith(CCA_EXTERNAL_REF_PREFIX)) {
+      try {
+        if (record.status === 'approved') {
+          await fulfillCcaPurchase({
+            externalReference: record.externalReference,
+            paymentId: record.id,
+            payerEmail: record.payerEmail,
+            amount: record.transactionAmount,
+            currency: record.currency,
+          });
+        } else if (record.status === 'refunded') {
+          await revokeCcaLicense(record.id, 'Payment refunded');
+          await handleCcaPaymentStatus(record.externalReference, record.status, record.id);
+        } else {
+          await handleCcaPaymentStatus(record.externalReference, record.status, record.id);
+        }
+      } catch (ccaError) {
+        if (ccaError instanceof Error && ccaError.message.includes('purchase not found')) {
+          console.warn(
+            `[MercadoPago] CCA purchase not found for ref: ${record.externalReference} — acknowledging`
+          );
+        } else {
+          throw ccaError;
+        }
+      }
+      return { handled: true, action: 'cca_payment_processed', payment: record };
+    }
 
     // Handle different payment statuses
     switch (record.status) {

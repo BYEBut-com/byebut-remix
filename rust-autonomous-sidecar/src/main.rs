@@ -17,6 +17,7 @@ use std::env;
 use std::sync::{Arc, OnceLock, RwLock};
 use uuid::Uuid;
 
+use rust_autonomous_sidecar::agents::{UXMasterOrchestrator, TaskStatus as UXTaskStatus};
 use rust_autonomous_sidecar::carbon::CarbonEngine;
 use rust_autonomous_sidecar::subagents::{SubagentOrchestrator, Task};
 
@@ -135,6 +136,112 @@ async fn liveness_check() -> HttpResponse {
         "status": "alive",
         "service": "rust-autonomous-sidecar",
         "version": env!("CARGO_PKG_VERSION"),
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+// ─── UX Orchestration Handlers ─────────────────────────────────────────
+
+// UX Orchestrator singleton
+fn ux_orchestrator() -> &'static Arc<UXMasterOrchestrator> {
+    static ORCHESTRATOR: OnceLock<Arc<UXMasterOrchestrator>> = OnceLock::new();
+    ORCHESTRATOR.get_or_init(|| Arc::new(UXMasterOrchestrator::new()))
+}
+
+#[derive(Deserialize)]
+struct PhaseRequest {
+    phase: u8,
+}
+
+#[derive(Deserialize)]
+struct TaskUpdateRequest {
+    task_id: String,
+    status: String,
+    blocker_reason: Option<String>,
+}
+
+async fn get_ux_status() -> HttpResponse {
+    let orchestrator = ux_orchestrator();
+    let progress = orchestrator.track_progress();
+    HttpResponse::Ok().json(progress)
+}
+
+async fn schedule_phase(req: web::Json<PhaseRequest>) -> HttpResponse {
+    let orchestrator = ux_orchestrator();
+    orchestrator.schedule_phase(req.phase);
+    
+    HttpResponse::Ok().json(serde_json::json!({
+        "scheduled": true,
+        "phase": req.phase,
+        "message": format!("Phase {} scheduled successfully", req.phase),
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+async fn get_blockers() -> HttpResponse {
+    let orchestrator = ux_orchestrator();
+    let blockers = orchestrator.detect_blockers();
+    
+    HttpResponse::Ok().json(serde_json::json!({
+        "count": blockers.len(),
+        "blockers": blockers,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+async fn get_runnable_tasks() -> HttpResponse {
+    let orchestrator = ux_orchestrator();
+    let runnable = orchestrator.get_runnable_tasks();
+    
+    HttpResponse::Ok().json(serde_json::json!({
+        "count": runnable.len(),
+        "task_ids": runnable,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+async fn get_all_ux_tasks() -> HttpResponse {
+    let orchestrator = ux_orchestrator();
+    let tasks = orchestrator.get_all_tasks();
+    
+    HttpResponse::Ok().json(serde_json::json!({
+        "count": tasks.len(),
+        "tasks": tasks,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+async fn get_execution_dag() -> HttpResponse {
+    let orchestrator = ux_orchestrator();
+    let dag = orchestrator.get_execution_dag();
+    
+    HttpResponse::Ok().json(serde_json::json!({
+        "layers": dag.len(),
+        "dag": dag,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+async fn update_task_status(req: web::Json<TaskUpdateRequest>) -> HttpResponse {
+    let orchestrator = ux_orchestrator();
+    
+    let status = match req.status.as_str() {
+        "pending" => UXTaskStatus::Pending,
+        "in_progress" => UXTaskStatus::InProgress,
+        "blocked" => UXTaskStatus::Blocked,
+        "completed" => UXTaskStatus::Completed,
+        "failed" => UXTaskStatus::Failed,
+        _ => return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "Invalid status. Must be: pending, in_progress, blocked, completed, or failed",
+        })),
+    };
+    
+    orchestrator.update_task_status(&req.task_id, status, req.blocker_reason.clone());
+    
+    HttpResponse::Ok().json(serde_json::json!({
+        "updated": true,
+        "task_id": req.task_id,
+        "status": req.status,
         "timestamp": chrono::Utc::now().to_rfc3339(),
     }))
 }
@@ -931,6 +1038,35 @@ async fn main() -> std::io::Result<()> {
             .route(
                 "/api/v1/subagents/engine/{engine}/tasks",
                 web::post().to(execute_engine_async),
+            )
+            // UX Orchestration API
+            .route(
+                "/api/v1/ux-orchestration/status",
+                web::get().to(get_ux_status),
+            )
+            .route(
+                "/api/v1/ux-orchestration/schedule",
+                web::post().to(schedule_phase),
+            )
+            .route(
+                "/api/v1/ux-orchestration/blockers",
+                web::get().to(get_blockers),
+            )
+            .route(
+                "/api/v1/ux-orchestration/runnable",
+                web::get().to(get_runnable_tasks),
+            )
+            .route(
+                "/api/v1/ux-orchestration/tasks",
+                web::get().to(get_all_ux_tasks),
+            )
+            .route(
+                "/api/v1/ux-orchestration/dag",
+                web::get().to(get_execution_dag),
+            )
+            .route(
+                "/api/v1/ux-orchestration/tasks/update",
+                web::post().to(update_task_status),
             )
             // Compatibilidad legacy
             .route("/api/agent/capabilities", web::get().to(get_capabilities))

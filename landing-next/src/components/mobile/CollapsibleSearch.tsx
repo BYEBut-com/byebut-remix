@@ -11,10 +11,10 @@ interface CollapsibleSearchProps {
  * Collapsible Search Component para mobile
  * Compacto por defecto, expande on click
  * Auto-focus cuando expande
- * 
+ *
  * @example
  * ```tsx
- * <CollapsibleSearch 
+ * <CollapsibleSearch
  *   onSearch={(query) => console.log('Search:', query)}
  *   placeholder="Search ByeBut..."
  * />
@@ -28,25 +28,25 @@ export const CollapsibleSearch: React.FC<CollapsibleSearchProps> = ({
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  
+
   useEffect(() => {
     if (expanded && inputRef.current) {
       inputRef.current.focus();
     }
   }, [expanded]);
-  
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (query.trim() && onSearch) {
       onSearch(query.trim());
     }
   };
-  
+
   const handleClear = () => {
     setQuery('');
     setExpanded(false);
   };
-  
+
   if (!expanded) {
     return (
       <button
@@ -65,9 +65,9 @@ export const CollapsibleSearch: React.FC<CollapsibleSearchProps> = ({
       </button>
     );
   }
-  
+
   return (
-    <form 
+    <form
       onSubmit={handleSubmit}
       className={`
         relative flex items-center gap-2
@@ -75,8 +75,8 @@ export const CollapsibleSearch: React.FC<CollapsibleSearchProps> = ({
       `}
     >
       <div className="relative flex-1">
-        <Search 
-          size={18} 
+        <Search
+          size={18}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
           aria-hidden="true"
         />

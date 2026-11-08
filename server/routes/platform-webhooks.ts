@@ -5,7 +5,7 @@
  * - X (Account Activity API v2)
  * - Instagram (Real-time Updates)
  * - YouTube (Analytics via polling + Cloud Pub/Sub)
- * 
+ *
  * All webhooks normalized to PlatformMetrics schema and broadcasted via Supabase Realtime
  */
 
@@ -29,14 +29,8 @@ interface NormalizedMetrics {
 /**
  * Verify X webhook signature
  */
-function verifyXWebhookSignature(
-  payload: string,
-  signature: string,
-  secret: string
-): boolean {
-  const hash = createHmac('sha256', secret)
-    .update(payload)
-    .digest('base64');
+function verifyXWebhookSignature(payload: string, signature: string, secret: string): boolean {
+  const hash = createHmac('sha256', secret).update(payload).digest('base64');
   return hash === signature;
 }
 
@@ -48,16 +42,14 @@ function verifyInstagramWebhookSignature(
   signature: string,
   appSecret: string
 ): boolean {
-  const hash = createHmac('sha256', appSecret)
-    .update(payload)
-    .digest('hex');
+  const hash = createHmac('sha256', appSecret).update(payload).digest('hex');
   return `sha256=${hash}` === signature;
 }
 
 /**
  * POST /webhooks/x/account-activity
  * X Account Activity webhook
- * 
+ *
  * Payload:
  * {
  *   "for_user_id": "123",
@@ -101,7 +93,7 @@ router.post('/x/account-activity', async (req: Request, res: Response) => {
         shares: pm.retweet_count || 0,
         engagement_rate:
           pm.impression_count > 0
-            ? ((pm.reply_count + pm.like_count + pm.retweet_count) / pm.impression_count)
+            ? (pm.reply_count + pm.like_count + pm.retweet_count) / pm.impression_count
             : 0,
         timestamp: new Date(tweet.created_at),
       });
@@ -109,19 +101,17 @@ router.post('/x/account-activity', async (req: Request, res: Response) => {
 
     // Insertar en platform_metrics
     if (metrics.length > 0) {
-      const { error } = await supabaseAdmin
-        .from('platform_metrics')
-        .insert(
-          metrics.map((m) => ({
-            post_id: m.post_id,
-            platform: m.platform,
-            impressions: m.impressions,
-            clicks: m.clicks,
-            shares: m.shares,
-            engagement_rate: m.engagement_rate,
-            timestamp: m.timestamp.toISOString(),
-          }))
-        );
+      const { error } = await supabaseAdmin.from('platform_metrics').insert(
+        metrics.map((m) => ({
+          post_id: m.post_id,
+          platform: m.platform,
+          impressions: m.impressions,
+          clicks: m.clicks,
+          shares: m.shares,
+          engagement_rate: m.engagement_rate,
+          timestamp: m.timestamp.toISOString(),
+        }))
+      );
 
       if (error) {
         logger.error('[Webhooks] X metrics insert failed', { error: error.message });
@@ -144,7 +134,7 @@ router.post('/x/account-activity', async (req: Request, res: Response) => {
 /**
  * POST /webhooks/instagram/updates
  * Instagram Real-time Updates webhook
- * 
+ *
  * Payload:
  * {
  *   "entry": [{
@@ -179,11 +169,11 @@ router.post('/instagram/updates', async (req: Request, res: Response) => {
     for (const entry of entries) {
       for (const change of entry.changes || []) {
         const value = change.value || {};
-        
+
         // Instagram proporciona likes/comments/shares vía GraphAPI polling
         // Este webhook solo notifica que hay actualizaciones disponibles
         // En producción, pollear GraphAPI para obtener métricas reales
-        
+
         if (value.post_id) {
           metrics.push({
             post_id: value.post_id,
@@ -192,9 +182,7 @@ router.post('/instagram/updates', async (req: Request, res: Response) => {
             clicks: value.likes || 0,
             shares: value.shares || 0,
             engagement_rate:
-              (value.reach || 0) > 0
-                ? ((value.likes + value.shares) / value.reach)
-                : 0,
+              (value.reach || 0) > 0 ? (value.likes + value.shares) / value.reach : 0,
             timestamp: new Date(value.updated_time * 1000),
           });
         }
@@ -202,19 +190,17 @@ router.post('/instagram/updates', async (req: Request, res: Response) => {
     }
 
     if (metrics.length > 0) {
-      const { error } = await supabaseAdmin
-        .from('platform_metrics')
-        .insert(
-          metrics.map((m) => ({
-            post_id: m.post_id,
-            platform: m.platform,
-            impressions: m.impressions,
-            clicks: m.clicks,
-            shares: m.shares,
-            engagement_rate: m.engagement_rate,
-            timestamp: m.timestamp.toISOString(),
-          }))
-        );
+      const { error } = await supabaseAdmin.from('platform_metrics').insert(
+        metrics.map((m) => ({
+          post_id: m.post_id,
+          platform: m.platform,
+          impressions: m.impressions,
+          clicks: m.clicks,
+          shares: m.shares,
+          engagement_rate: m.engagement_rate,
+          timestamp: m.timestamp.toISOString(),
+        }))
+      );
 
       if (error) {
         logger.error('[Webhooks] Instagram metrics insert failed', {
@@ -240,7 +226,7 @@ router.post('/instagram/updates', async (req: Request, res: Response) => {
  * POST /webhooks/youtube/analytics-polling
  * YouTube Analytics via periodic polling (not real webhook available)
  * Called by background job every 1 hour
- * 
+ *
  * Payload: { video_ids: ["vid1", "vid2", ...] }
  */
 router.post('/youtube/analytics-polling', async (req: Request, res: Response) => {
@@ -273,19 +259,17 @@ router.post('/youtube/analytics-polling', async (req: Request, res: Response) =>
     }
 
     if (metrics.length > 0) {
-      const { error } = await supabaseAdmin
-        .from('platform_metrics')
-        .insert(
-          metrics.map((m) => ({
-            post_id: m.post_id,
-            platform: m.platform,
-            impressions: m.impressions,
-            clicks: m.clicks,
-            shares: m.shares,
-            engagement_rate: m.engagement_rate,
-            timestamp: m.timestamp.toISOString(),
-          }))
-        );
+      const { error } = await supabaseAdmin.from('platform_metrics').insert(
+        metrics.map((m) => ({
+          post_id: m.post_id,
+          platform: m.platform,
+          impressions: m.impressions,
+          clicks: m.clicks,
+          shares: m.shares,
+          engagement_rate: m.engagement_rate,
+          timestamp: m.timestamp.toISOString(),
+        }))
+      );
 
       if (error) {
         logger.error('[Webhooks] YouTube metrics insert failed', { error: error.message });
@@ -313,7 +297,7 @@ async function broadcastMetrics(metrics: NormalizedMetrics[]) {
   try {
     // Supabase Realtime se activa automáticamente en INSERT
     // Aquí notificar a cualquier autre backend process que lo necesite
-    
+
     for (const metric of metrics) {
       logger.debug('[Webhooks] Broadcasting metric', {
         post_id: metric.post_id,

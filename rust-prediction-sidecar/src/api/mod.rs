@@ -4,6 +4,7 @@ pub mod messaging;
 pub mod predictions;
 pub mod state;
 pub mod validation;
+pub mod ollama_inference;
 #[cfg(test)]
 mod predictions_tests;
 
@@ -13,3 +14,5 @@ pub use messaging::configure_messaging;
 pub use predictions::configure_predictions;
 pub use state::configure_state;
 pub use validation::configure_validation;
+pub use ollama_inference::configure as configure_ollama_inference;
+

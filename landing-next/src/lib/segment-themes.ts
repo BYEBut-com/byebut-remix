@@ -52,7 +52,7 @@ export const SEGMENT_THEMES: Record<string, SegmentTheme> = {
     icon: '🏢',
     gradient: 'linear-gradient(135deg, #1a56db 0%, #7e3af2 100%)',
   },
-  
+
   education: {
     id: 'education',
     name: 'Education',
@@ -78,7 +78,7 @@ export const SEGMENT_THEMES: Record<string, SegmentTheme> = {
     icon: '🎓',
     gradient: 'linear-gradient(135deg, #047857 0%, #0891b2 100%)',
   },
-  
+
   healthcare: {
     id: 'healthcare',
     name: 'Healthcare',
@@ -104,7 +104,7 @@ export const SEGMENT_THEMES: Record<string, SegmentTheme> = {
     icon: '⚕️',
     gradient: 'linear-gradient(135deg, #0e7490 0%, #06b6d4 100%)',
   },
-  
+
   nonprofit: {
     id: 'nonprofit',
     name: 'Non-Profit',
@@ -130,7 +130,7 @@ export const SEGMENT_THEMES: Record<string, SegmentTheme> = {
     icon: '💚',
     gradient: 'linear-gradient(135deg, #059669 0%, #34d399 100%)',
   },
-  
+
   technology: {
     id: 'technology',
     name: 'Technology',
@@ -156,7 +156,7 @@ export const SEGMENT_THEMES: Record<string, SegmentTheme> = {
     icon: '💻',
     gradient: 'linear-gradient(135deg, #6366f1 0%, #ec4899 100%)',
   },
-  
+
   retail: {
     id: 'retail',
     name: 'Retail',
@@ -193,36 +193,36 @@ export function applySegmentTheme(segmentId: string, isDarkMode = false): void {
     console.warn(`Segment theme "${segmentId}" not found`);
     return;
   }
-  
+
   const colors = isDarkMode && theme.darkColors ? theme.darkColors : theme.colors;
   const root = document.documentElement;
-  
+
   // Apply CSS custom properties
   root.style.setProperty('--color-primary', colors.primary);
   root.style.setProperty('--color-secondary', colors.secondary);
   root.style.setProperty('--color-accent', colors.accent);
   root.style.setProperty('--color-background', colors.background);
   root.style.setProperty('--color-text', colors.text);
-  
+
   if (colors.border) {
     root.style.setProperty('--color-border', colors.border);
   }
-  
+
   if (colors.hover) {
     root.style.setProperty('--color-hover', colors.hover);
   }
-  
+
   if (theme.gradient) {
     root.style.setProperty('--gradient-primary', theme.gradient);
   }
-  
+
   // Store preference
   try {
     localStorage.setItem('segment-theme', segmentId);
   } catch (error) {
     console.error('Failed to save segment theme:', error);
   }
-  
+
   // Dispatch event for other components
   window.dispatchEvent(
     new CustomEvent('segment-theme-change', {
@@ -252,7 +252,7 @@ export function loadSegmentTheme(isDarkMode = false): string | null {
  */
 export function resetSegmentTheme(): void {
   const root = document.documentElement;
-  
+
   // Remove custom properties
   root.style.removeProperty('--color-primary');
   root.style.removeProperty('--color-secondary');
@@ -262,7 +262,7 @@ export function resetSegmentTheme(): void {
   root.style.removeProperty('--color-border');
   root.style.removeProperty('--color-hover');
   root.style.removeProperty('--gradient-primary');
-  
+
   // Remove from storage
   try {
     localStorage.removeItem('segment-theme');

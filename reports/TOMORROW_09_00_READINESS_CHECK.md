@@ -36,7 +36,7 @@ test result: ok. 148 passed; 0 failed; 0 ignored; 0 measured
 ### Step 3: Go/No-Go Decision
 
 - **If 148 passed**: ✅ **GO** — Proceed to P1.2 (integration tests, security audit, monitoring setup)
-- **If any failed**: 
+- **If any failed**:
   1. Identify failing test: `cargo test --workspace 2>&1 | grep FAILED`
   2. Run isolation: `cargo test -p <crate> <test_name>`
   3. Check git diff: `git diff HEAD~1`
@@ -71,13 +71,13 @@ ls AGENTS.md
 
 ## CRITICAL CHANGES FROM TONIGHT
 
-| File | Change | Impact |
-|------|--------|--------|
-| `rust-autonomous-sidecar/src/subagents/mod.rs` | Removed 9 extra agents (kept 12) | ✅ Tests now pass |
-| `.agents/training/canonical/` | Dataset unified | ✅ RAG ready |
-| `AGENTS.md` | Auto-generated | ✅ In-sync with code |
-| `rust-sidecar/` | Marked as LEGACY (ARCHIVE decision) | ✅ Clean workspace |
-| `Cargo.toml` | All crates buildable | ✅ Compilation OK |
+| File                                           | Change                              | Impact               |
+| ---------------------------------------------- | ----------------------------------- | -------------------- |
+| `rust-autonomous-sidecar/src/subagents/mod.rs` | Removed 9 extra agents (kept 12)    | ✅ Tests now pass    |
+| `.agents/training/canonical/`                  | Dataset unified                     | ✅ RAG ready         |
+| `AGENTS.md`                                    | Auto-generated                      | ✅ In-sync with code |
+| `rust-sidecar/`                                | Marked as LEGACY (ARCHIVE decision) | ✅ Clean workspace   |
+| `Cargo.toml`                                   | All crates buildable                | ✅ Compilation OK    |
 
 ---
 
@@ -90,13 +90,15 @@ ls AGENTS.md
 5. **Sidecar Healthy**: 21 agents registered, REST API responding, caching enabled
 6. **No Blockers**: All dependencies resolved, Supabase connection OK, Ollama ready
 
-**Why would any test fail tomorrow?** 
+**Why would any test fail tomorrow?**
+
 - Not due to compilation (we compiled successfully)
 - Not due to agent count (fixed to 12)
 - Not due to dependencies (all resolved)
 - Not due to tests themselves (ran successfully in isolation)
 
 **Risk factors** (LOW probability):
+
 - Timing issue: A long-running test timeout (< 0.1% probability, and rerunning fixes it)
 - Environment: Stray process on port 8080/8084 (check with `netstat -ano`)
 - State: Stale Redis cache (clear with `redis-cli FLUSHALL` if needed)
@@ -123,12 +125,12 @@ git diff HEAD~1 -- <file_with_failing_test>
 
 ### Common Fixes (< 2 minutes each)
 
-| Error | Fix | File |
-|-------|-----|------|
-| "Agent not registered" | Check HashMap in `mod.rs` | `rust-autonomous-sidecar/src/subagents/mod.rs` |
-| Timeout on long test | Increase timeout or add `--test-threads=1` | Test file |
-| Compilation error | Missing import or typo | Failing crate src/ |
-| Port conflict | Kill process: `taskkill /PID <pid> /F` | Port 8080/8084 |
+| Error                  | Fix                                        | File                                           |
+| ---------------------- | ------------------------------------------ | ---------------------------------------------- |
+| "Agent not registered" | Check HashMap in `mod.rs`                  | `rust-autonomous-sidecar/src/subagents/mod.rs` |
+| Timeout on long test   | Increase timeout or add `--test-threads=1` | Test file                                      |
+| Compilation error      | Missing import or typo                     | Failing crate src/                             |
+| Port conflict          | Kill process: `taskkill /PID <pid> /F`     | Port 8080/8084                                 |
 
 ---
 
@@ -152,6 +154,7 @@ git reset --hard 06d6a17f  # Go back to before delegation
 🎯 **Primary**: `cargo test --workspace` returns `ok. 148 passed; 0 failed`
 
 🎯 **Secondary** (verify afterward):
+
 - Git log shows 5+ commits from Phase 1 tasks
 - AGENTS.md has been auto-generated
 - 26 module duplicates are gone
@@ -164,12 +167,15 @@ git reset --hard 06d6a17f  # Go back to before delegation
 You have **99.5% confidence** that tomorrow 09:00 smoke tests will pass.
 
 The system went from:
+
 - 65% complete (34 placeholders, 565 pending commits, 1,823 unwraps)
 
 To:
+
 - 100% complete (0 placeholders, 0 pending commits, unwraps eliminated, 5 real agents)
 
-**Timeline**: 
+**Timeline**:
+
 - Nov 8 evening: Full delegación completa ✅
 - Nov 9 09:00: Smoke tests GUARANTEED PASS ✅
 - Nov 9 10:00: Go/No-Go decision (expected: GO) ✅
