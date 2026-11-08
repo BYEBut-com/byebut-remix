@@ -1,4 +1,0 @@
-error: no such command: `criterion`
-
-help: view all installed commands with `cargo --list`
-help: find a package to install `criterion` with `cargo search cargo-criterion`
