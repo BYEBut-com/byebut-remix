@@ -7,6 +7,8 @@ use std::sync::Arc;
 use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.2: Meta-Orchestrator integration
 
 pub mod modules;
+pub mod fusion_api;
+
 use modules::adaptive_video::{
     AdaptiveVideoEngine, AdaptiveVideoJobSummary, AdaptiveVideoRequest, AdaptiveVideoResult,
 };
@@ -863,7 +865,10 @@ async fn main() -> std::io::Result<()> {
                     .route("/eps/evolve", web::post().to(eps_evolve))
                     .route("/quantum/simulate", web::post().to(quantum_simulate))
                     .route("/cag/generate", web::post().to(cag_generate))
-                    .route("/dpg-bsre/pipeline", web::post().to(dpg_bsre_pipeline)),
+                    .route("/dpg-bsre/pipeline", web::post().to(dpg_bsre_pipeline))
+                    .route("/qsp/optimize", web::post().to(fusion_api::optimize_qsp))
+                    .route("/dqg/generate", web::post().to(fusion_api::generate_dqg))
+                    .route("/bnf/sample", web::post().to(fusion_api::sample_bnf)),
             )
             .service(
                 web::scope("/api/v1/media/learning")

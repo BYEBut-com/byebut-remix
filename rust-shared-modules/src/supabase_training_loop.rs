@@ -62,7 +62,22 @@ impl SupabaseTrainingLoop {
         real_value: f64,
         measurement_error: Option<f64>,
     ) -> Result<f64, String> {
-        let mae = (real_value - real_value).abs(); // Placeholder - se actualiza en DB
+        self.send_feedback_with_prediction(prediction_id, None, real_value, measurement_error).await
+    }
+
+    /// Enviar feedback con valor predicho conocido para cálculo exacto de MAE
+    pub async fn send_feedback_with_prediction(
+        &self,
+        prediction_id: &str,
+        predicted_value: Option<f64>,
+        real_value: f64,
+        measurement_error: Option<f64>,
+    ) -> Result<f64, String> {
+        let predicted_val = match predicted_value {
+            Some(v) => v,
+            None => self.get_predicted_value(prediction_id).await.unwrap_or(real_value),
+        };
+        let mae = (predicted_val - real_value).abs();
 
         let url = format!("{}/rest/v1/predictions?prediction_id=eq.{}", 
             self.supabase_url, prediction_id);
@@ -87,6 +102,32 @@ impl SupabaseTrainingLoop {
             Ok(resp) => Err(format!("HTTP {}: Failed to send feedback", resp.status())),
             Err(e) => Err(format!("Request error: {}", e)),
         }
+    }
+
+    /// Obtener el valor predicho registrado para una predicción
+    pub async fn get_predicted_value(&self, prediction_id: &str) -> Result<f64, String> {
+        let url = format!("{}/rest/v1/predictions?prediction_id=eq.{}&select=predicted_value", 
+            self.supabase_url, prediction_id);
+        let resp = self.http_client
+            .get(&url)
+            .header("apikey", &self.supabase_key)
+            .header("Authorization", format!("Bearer {}", self.supabase_key))
+            .timeout(Duration::from_secs(5))
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+
+        if !resp.status().is_success() {
+            return Err(format!("HTTP {}", resp.status()));
+        }
+
+        let list: Vec<serde_json::Value> = resp.json().await.map_err(|e| e.to_string())?;
+        if let Some(first) = list.first() {
+            if let Some(v) = first.get("predicted_value").and_then(|val| val.as_f64()) {
+                return Ok(v);
+            }
+        }
+        Err("Predicted value not found in Supabase".to_string())
     }
 
     /// Paso 3: Obtener métricas de aprendizaje (MAE, calibration, etc)

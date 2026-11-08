@@ -2,6 +2,7 @@
 //!
 //! This module provides REST API endpoints for core features.
 
+pub mod blockchain;
 pub mod blind_relay;
 pub mod co2;
 pub mod esg_drp;

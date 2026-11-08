@@ -1,802 +1,494 @@
-# ByeBut Deployment Playbook
+# ByeBut Remix Deployment Guide
 
-Guía step-by-step para desplegar ByeBut en desarrollo, staging y producción.
-
-## Table of Contents
-
-1. [Environment Overview](#environment-overview)
-2. [Development Setup](#development-setup)
-3. [Staging Deployment](#staging-deployment)
-4. [Production Deployment](#production-deployment)
-5. [Post-Deployment Verification](#post-deployment-verification)
-6. [Rollback Procedures](#rollback-procedures)
-7. [Monitoring & Alerting](#monitoring--alerting)
+> Status: Production-Ready (FASE 2 Complete)  
+> Last Updated: 2026-11-07
 
 ---
 
-## Environment Overview
-
-### Architecture
-
-````┌────────────────────────────────────────────────────────────┐
-│                   ByeBut Environments                      │
-├────────────────────────────────────────────────────────────┤
-│                                                             │
-│  DEVELOPMENT (Local)                                       │
-│  ├─ Backend: localhost:3001                               │
-│  ├─ Landing: localhost:3000                               │
-│  ├─ Database: PostgreSQL local                            │
-│  ├─ Redis: localhost:6379                                 │
-│  └─ Supabase: Local emulator or dev project               │
-│                                                             │
-│  STAGING (Railway + Vercel Preview)                        │
-│  ├─ Backend: staging-api.byebut.com                       │
-│  ├─ Landing: staging.byebut.com                           │
-│  ├─ Database: Supabase staging project                    │
-│  ├─ Redis: Railway (staging)                              │
-│  └─ SSL: Let's Encrypt certificates                       │
-│                                                             │
-│  PRODUCTION (Railway + Vercel)                             │
-│  ├─ Backend: api.byebut.com                               │
-│  ├─ Landing: byebut.com                                   │
-│  ├─ Database: Supabase production project                 │
-│  ├─ Redis: Railway (production)                           │
-│  └─ SSL: Wildcard certificate                             │
-│                                                             │
-└────────────────────────────────────────────────────────────┘
-
-```text
-### Service Providers
-
-| Component  | Service    | Plan                     | Region  |
-| ---------- | ---------- | ------------------------ | ------- |
-| Backend    | Railway    | Hobby (dev) → Pro (prod) | us-west |
-| Landing    | Vercel     | Pro                      | us-east |
-| Database   | Supabase   | Pro                      | us-east |
-| Redis      | Railway    | Addon                    | us-west |
-| DNS        | Cloudflare | Pro                      | Global  |
-| Monitoring | Datadog    | Pro                      | us-east |
-
----
-
-## Development Setup
+## Quick Start
 
 ### Prerequisites
 
-- Node.js v18+ y npm
-- PostgreSQL 15+ instalado localmente
-- Git configurado
-- Editor (VS Code recomendado)
+- Docker & Docker Compose
+- Rust 1.75+
+- Node.js 18+
+- PostgreSQL 14+ (via Docker)
 
-### Step-by-Step Setup
-
-#### 1. Clone Repository
+### Local Development
 
 ```bash
-git clone [https://github.com/byebut/byebut-remix.git](https://github.com/byebut/byebut-remix.git)
-cd byebut-remix
+# 1. Install dependencies
+cargo build --workspace
+npm install --prefix landing-next
+npm install --prefix server
 
-```text
-#### 2. Install Dependencies
+# 2. Start services
+docker-compose up -d
 
-```bash
-# Root
+# 3. Verify all ports
+for port in 3000 3002 8080 8083 8084 8087; do
+  echo "Port $port: $(curl -s http://localhost:$port/health | jq .status 2>/dev/null || echo 'offline')"
+done
+```
 
-npm install
+### Production Deployment
 
-# Backend (if not installed via root)
-
-cd server && npm install && cd ..
-
-# Landing (if not installed via root)
-
-cd landing-next && npm install && cd ..
-
-# Device Agent
-
-cd device-agent && pip install -r requirements.txt && cd ..
-
-```text
-#### 3. Setup Environment Variables
+#### Option A: Docker Compose (Recommended for MVP)
 
 ```bash
-# Copy template
+# Build all containers
+docker-compose -f docker-compose.prod.yml build
 
-cp .env.example .env.local
+# Start services
+docker-compose -f docker-compose.prod.yml up -d
 
-# Edit con tus valores
+# Verify services
+docker-compose -f docker-compose.prod.yml ps
+```
 
-nano .env.local
+#### Option B: Kubernetes (Scale-Out)
 
-```text
-Contenido mínimo de `.env.local`:
+```bash
+# Create namespace
+kubectl create namespace byebut
+
+# Deploy services
+kubectl apply -f k8s/ -n byebut
+
+# Check deployment
+kubectl get pods -n byebut
+```
+
+---
+
+## Microservices Configuration
+
+### 1. Frontend (Next.js) - Port 3000
 
 ```env
-# Backend
+NEXT_PUBLIC_API_URL=https://api.byebut.com
+NEXT_PUBLIC_SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<key>
+```
 
-NODE_ENV=development
-PORT=3001
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/byebut_dev
-JWT_SECRET=dev-secret-key-change-in-prod
-DEVICE_JWT_SECRET=device-dev-secret-key
+**Start**: `npm run dev --prefix landing-next`
 
-# Supabase (local or dev project)
-
-SUPABASE_URL=[http://localhost:54321](http://localhost:54321)
-SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-
-# Redis (optional)
-
-REDIS_URL=redis://localhost:6379
-
-# Landing
-
-NEXT_PUBLIC_API_URL=[http://localhost:3001](http://localhost:3001)
-
-
-BACKEND_URL=[http://localhost:3001](http://localhost:3001)
-DEVICE_PLATFORM=windows
-HEARTBEAT_INTERVAL=30
-
-```text
-#### 4. Setup Database
-
-```bash
-# Crear DB
-
-createdb byebut_dev
-
-# Ejecutar migraciones
-
-npm run migrate:db
-
-# Seed data (opcional)
-
-npm run seed:db
-
-```text
-#### 5. Start Services
-
-**Terminal 1 - Backend:**
-
-```bash
-npm run dev:server
-# Output: Server running on [http://localhost:3001](http://localhost:3001)
-
-```text
-**Terminal 2 - Landing:**
-
-```bash
-cd landing-next
-npm run dev
-# Output: ▲ Next.js 14.0.0
-#         - Local:        [http://localhost:3000](http://localhost:3000)
-
-```text
-**Terminal 3 - Device Agent (optional):**
-
-```bash
-cd device-agent
-python main.py --device-name "Dev Device" --platform windows
-# Output: ✅ Device registered: UUID
-#         ✅ Sending heartbeats every 30 seconds
-
-```text
-#### 6. Run Tests Locally
-
-```bash
-# Unit tests
-
-npm run test
-
-# E2E tests (requiere backend running)
-
-npm run test:e2e:unified
-
-# Security tests
-
-npm run test:e2e:security
-
-```text
-### Local Development Workflow
-
-```bash
-# 1. Create feature branch
-
-git checkout -b feature/new-endpoint
-
-# 2. Make changes
-# ...
-
-# 3. Run linters
-
-npm run lint:fix
-
-# 4. Run tests
-
-npm run test
-npm run test:e2e:security
-
-# 5. Commit
-
-git add .
-git commit -m "feat: add new endpoint"
-
-# 6. Push
-
-git push origin feature/new-endpoint
-
-# 7. Create PR
-# → GitHub PR is created automatically
-# → CI/CD runs tests
-# → After approval, merge to develop
-
-```text
----
-
-## Staging Deployment
-
-
-- Railway CLI installed
-- Railway account with staging project
-- Vercel CLI installed
-- Vercel account with staging project
-- Supabase account with staging project
-
-### Step 1: Prepare Staging Databases
-
-```bash
-# Create staging Supabase project
-# 1. Go to supabase.com
-# 2. Create new project: "byebut-staging"
-# 3. Note the project URL and keys
-
-# Run migrations on staging DB
-
-npm run migrate:db -- staging
-
-# Seed staging data (optional)
-
-npm run seed:db -- staging
-
-```text
-### Step 2: Configure Environment Variables (Staging)
-
-```bash
-# Create staging env file
-
-cp .env.example .env.staging
-
-# Edit staging config
-
-nano .env.staging
-
-```text
-Staging `.env.staging`:
+### 2. Backend (Express) - Port 3002
 
 ```env
-NODE_ENV=staging
-PORT=3001
-DATABASE_URL=postgresql://...@staging-db.supabase.co:5432/postgres
-JWT_SECRET=staging-secret-key-change-later
-DEVICE_JWT_SECRET=staging-device-secret
+DATABASE_URL=postgresql://user:pass@localhost:5432/byebut
+SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
+SUPABASE_ANON_KEY=<key>
+JWT_SECRET=<secret>
+PORT=3002
+```
 
-SUPABASE_URL=[https://abc123.supabase.co](https://abc123.supabase.co)
-SUPABASE_ANON_KEY=...
-SUPABASE_SERVICE_ROLE_KEY=...
+**Start**: `npm start --prefix server`
 
-REDIS_URL=redis://staging-redis.railway.app:6379
+### 3. Rust Sidecar Core - Port 8080
 
-NEXT_PUBLIC_API_URL=[https://staging-api.byebut.com](https://staging-api.byebut.com)
+Orchestration + Blockchain L1
 
-# Monitoring (optional)
+```env
+RUST_LOG=info
+RUST_SIDECAR_CORE_HOST=0.0.0.0
+RUST_SIDECAR_CORE_PORT=8080
+```
 
-DATADOG_API_KEY=...
-
-```text
-### Step 3: Deploy Backend to Railway (Staging)
-
-```bash
-# Login to Railway
-
-railway login
-
-# Link project
-
-railway link staging-byebut-backend
-
-# Deploy
-
-git push heroku main  # or railway branch:deploy
-
-# Verify deployment
-
-curl [https://staging-api.byebut.com/health](https://staging-api.byebut.com/health)
-# Response: { "status": "ok" }
-
-# View logs
-
-railway logs
-
-```text
-### Step 4: Deploy Landing to Vercel (Staging)
+**Build & Run**:
 
 ```bash
-# Login to Vercel
+cargo run -p rust-sidecar-core --release
+```
 
-vercel login
+### 4. Rust Media Sidecar - Port 8083
 
-# Deploy preview
+Fusion Engines (DPG, RDF, EPS, CAG, QSP, DQG, BNF)
 
-cd landing-next
-vercel --prod
+```env
+RUST_MEDIA_SIDECAR_HOST=0.0.0.0
+RUST_MEDIA_SIDECAR_PORT=8083
+```
 
-# OR use GitHub integration (automatic on PR)
-
-```text
-### Step 5: Post-Staging Checks
-
-```bash
-# 1. Test device registration
-
-curl -X POST [https://staging-api.byebut.com/api/child-devices/register](https://staging-api.byebut.com/api/child-devices/register) \
-  -H "Content-Type: application/json" \
-  -d '{
-    "device_name": "Staging Test",
-    "platform": "windows",
-    "registration_code": "STAGE001"
-  }'
-
-# 2. Run E2E tests against staging
-
-BACKEND_URL=[https://staging-api.byebut.com](https://staging-api.byebut.com) npm run test:e2e:unified
-
-# 3. Verify database
-
-supabase db pull  # Pull schema from staging
-
-# 4. Check monitoring
-# Go to Datadog dashboard and verify metrics
-
-# 5. Manual testing
-# - Open [https://staging.byebut.com](https://staging.byebut.com)
-# - Try complete workflow: login, create device, send heartbeat
-
-```text
----
-
-## Production Deployment
-
-
-- ⚠️ All staging tests passing
-- ⚠️ Security audit completed
-- ⚠️ Backup of production database
-- ⚠️ Monitoring and alerting configured
-- ⚠️ Rollback plan tested
-
-### Step 1: Pre-Production Checklist
+**Build & Run**:
 
 ```bash
-# ✅ Run all tests
+cargo run -p rust-media-sidecar --release
+```
 
-npm run test:all
+### 5. Rust Autonomous Sidecar - Port 8084
 
-# ✅ Run security tests
+Autonomous agents + Swarm orchestration
 
-npm run test:e2e:security
+```env
+RUST_AUTONOMOUS_SIDECAR_HOST=0.0.0.0
+RUST_AUTONOMOUS_SIDECAR_PORT=8084
+```
 
-# ✅ Check code quality
-
-npm run lint
-
-# ✅ Verify no secrets in code
-
-git log --all --full-history -- "*.env*"
-# Should return nothing (env files are gitignored)
-
-# ✅ Review deployment diff
-
-git diff staging..main
-# Review all changes carefully
-
-# ✅ Backup production database
-
-npm run backup:create production
-# Verify backup exists
-
-npm run backup:list
-
-```text
-### Step 2: Create Production Environment
+**Build & Run**:
 
 ```bash
-# Setup production Supabase project
-# 2. Create new project: "byebut-production"
+cargo run -p rust-autonomous-sidecar --release
+```
 
-# Setup production Redis
-# 1. Go to Railway
-# 2. Add Redis addon to production project
-# 3. Configure backup retention: 30 days
+### 6. Rust Prediction Sidecar - Port 8087
 
-# Configure DNS
-# 1. Go to Cloudflare
-#
-#    api.byebut.com → Railway IP
-#    byebut.com → Vercel IP
-# 3. Enable auto HTTPS
+Prediction engine + Learning loop
 
-# Setup monitoring
-# 1. Configure Datadog
-# 2. Setup uptime monitoring
-# 3. Configure alert thresholds
+```env
+RUST_PREDICTION_SIDECAR_HOST=0.0.0.0
+RUST_PREDICTION_SIDECAR_PORT=8087
+OLLAMA_HOST=http://localhost:11434
+```
 
-```text
-### Step 3: Deploy Backend to Production
+**Build & Run**:
 
 ```bash
-# ⚠️ PRODUCTION DEPLOYMENT - Take your time!
+cargo run -p rust-prediction-sidecar --release
+```
 
-# 1. Verify current state
+### 7. Core Gateway - Port 4040
 
-git status  # Should be clean
-git log -1  # Verify last commit
+Debug gateway + metrics aggregation
 
-# 2. Tag release
+```env
+RUST_DEV_CORE_GATEWAY_HOST=0.0.0.0
+RUST_DEV_CORE_GATEWAY_PORT=4040
+```
 
-git tag -a v1.0.0 -m "Release version 1.0.0"
-git push origin v1.0.0
-
-# 3. Deploy to Railway production
-
-railway link production-byebut-backend
-git push railway main:main
-
-# 4. Monitor deployment
-
-railway logs --live
-
-# 5. Verify health
-
-curl [https://api.byebut.com/health](https://api.byebut.com/health)
-# Should respond: { "status": "ok" }
-
-# 6. Test critical endpoints
-
-npm run test:e2e:backend -- --grep "registration"
-
-```text
-### Step 4: Deploy Landing to Production
+**Build & Run**:
 
 ```bash
-# 1. Verify landing changes
-
-cd landing-next
-npm run build
-
-# 2. Deploy to Vercel
-
-vercel --prod
-
-# 3. Verify deployment
-
-curl [https://byebut.com](https://byebut.com)
-# Should return HTML homepage
-
-# 4. Test in browser
-# Open [https://byebut.com](https://byebut.com)
-# Try login flow
-
-```text
-### Step 5: Post-Production Verification
-
-```bash
-# ✅ Run smoke tests
-
-npm run test:smoke
-
-# ✅ Test complete workflow
-# 1. Parent logs in
-# 2. Generates pairing code
-# 3. Child registers device
-# 4. Device sends heartbeat
-# 5. Parent sees device in dashboard
-
-# ✅ Monitor logs and metrics
-# Go to Datadog
-# - Check error rates < 0.1%
-# - Check response times < 200ms
-# - Check heartbeat success rate > 99%
-
-# ✅ Verify database backups
-
-npm run backup:verify production
-
-# ✅ Check monitoring alerts
-# Verify no active alerts
-
-```text
----
-
-## Post-Deployment Verification
-
-### Automated Checks
-
-```bash
-# Run full verification suite
-
-npm run verify:phase4
-
-# Specific verifications
-
-npm run test:heartbeat          # Device heartbeat flow
-npm run test:rls                # Row-level security
-npm run test:validation         # Code validation
-npm run test:all:staging        # All staging tests
-
-```text
-### Manual Verification Checklist
-
-#### Backend Health
-
-- [ ] `curl [https://api.byebut.com/health`](https://api.byebut.com/health`) returns 200
-- [ ] Database connections healthy
-- [ ] Redis connection working
-- [ ] All migrations applied
-- [ ] No pending database changes
-
-#### Frontend Accessibility
-
-- [ ] `[https://byebut.com`](https://byebut.com`) loads correctly
-- [ ] Landing page renders properly
-- [ ] Authentication flow works
-- [ ] Device list displays correctly
-- [ ] Can pause/resume devices
-
-#### Device Agent Integration
-
-- [ ] Device can register with pairing code
-- [ ] Device sends heartbeats successfully
-- [ ] Backend receives heartbeats
-- [ ] Unlock tokens are renewed
-- [ ] Commands are executed
-
-#### Security
-
-- [ ] JWT validation working
-- [ ] Ed25519 signatures verified
-- [ ] Nonce replay protection active
-- [ ] Rate limiting enforced
-- [ ] RLS policies blocking unauthorized access
-
-#### Monitoring & Logging
-
-- [ ] Error logs visible in Datadog
-- [ ] Metrics being collected
-- [ ] Alerts configured
-- [ ] No unexpected error spikes
+cargo run -p rust-dev-core-gateway --release
+```
 
 ---
 
-## Rollback Procedures
+## Database Setup
 
-### Quick Rollback (Last 30 Minutes)
-
-```bash
-#
-# 1. Check what's broken
-
-railway logs --tail=100
-
-# 2. Revert to previous release
-
-railway redeploy <previous-release-id>
-
-# 3. Verify rollback
-
-curl [https://api.byebut.com/health](https://api.byebut.com/health)
-# Should respond after ~2 minutes
-
-# 4. Notify team
-# Post in Slack #deployments: "@all Rolled back to previous version"
-
-```text
-### Full Rollback (Within 24 Hours)
+### PostgreSQL
 
 ```bash
-#
-# 1. Restore database from backup
+# Create database
+createdb byebut
 
-npm run backup:restore production --date=2026-08-28
+# Apply migrations
+cd supabase/migrations
+for f in *.sql; do
+  psql byebut < "$f"
+done
+```
 
-# 2. Revert code to previous tag
-
-git checkout v1.0.0
-
-# 3. Redeploy
-
-railway redeploy <version-id>
-
-# 4. Verify all components
-
-npm run verify:phase4
-
-# 5. Post-mortem
-# Schedule: What went wrong? How do we prevent it?
-
-```text
-### Database Rollback (Emergency)
+### Supabase
 
 ```bash
-#
-# ⚠️ LAST RESORT - Will lose recent data
+# Initialize Supabase
+supabase init
 
-# 1. Stop all services
+# Apply migrations
+supabase db push
 
-railway pause
+# Check status
+supabase status
+```
 
-# 2. Restore from backup
-
-npm run backup:restore production --date=2026-08-27
-
-# 3. Verify restore
-
-npm run backup:verify production
-
-# 4. Restart services
-
-railway resume
-
-# 5. Check data integrity
-
-npm run verify:phase4
-
-# 6. Investigation
-# Review what caused corruption
-# Implement safeguards
-
-```text
 ---
 
-## Monitoring & Alerting
+## Monitoring & Alerts
+
+### Prometheus Metrics
+
+Metrics available at: `http://localhost:8080/metrics` (all services)
 
 ### Key Metrics
 
-```Backend Performance:
-├─ Response time: p95 < 200ms
-├─ Error rate: < 0.1%
-├─ Heartbeat success rate: > 99%
-├─ Database connection pool: < 80% utilized
-└─ Redis memory: < 80% utilized
+- `fusion_optimization_duration_ms` — QSP optimization time
+- `blockchain_blocks_validated_total` — Blocks processed
+- `predictions_accuracy` — Prediction accuracy by domain
+- `autonomous_agent_duration_ms` — Agent execution time
 
-Device Agent Health:
-├─ Registration success rate: > 99%
-├─ Heartbeat success rate: > 99%
-├─ Command execution rate: > 95%
-└─ Average heartbeat latency: < 100ms
+### Alerting Rules
 
-Frontend Performance:
-├─ Time to First Contentful Paint: < 1s
-├─ Time to Interactive: < 2s
-├─ Page load error rate: < 0.1%
-└─ Auth flow completion rate: > 99%
+```yaml
+# Prometheus alerts
+groups:
+  - name: byebut_alerts
+    rules:
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, fusion_optimization_duration_ms) > 100
+        for: 5m
 
-```text
-### Alert Thresholds
+      - alert: LowValidatorCount
+        expr: blockchain_total_validators < 3
 
-| Alert                             | Threshold | Action                                     |
-| --------------------------------- | --------- | ------------------------------------------ |
-| High Error Rate                   | > 1%      | Page on-call engineer immediately          |
-| Database Connection Pool Critical | > 90%     | Investigate slow queries                   |
-| Redis Memory Critical             | > 90%     | Clear old cache, investigate memory leaks  |
-| API Response Time p95             | > 1000ms  | Check database, investigate slow endpoints |
-| Heartbeat Success Rate            | < 95%     | Check device agent deployment, network     |
-| Zero Heartbeats in 5min           | -         | Critical alert, escalate immediately       |
+      - alert: PredictionAccuracyDrop
+        expr: predictions_accuracy < 0.7
+```
 
-### Monitoring Setup (Datadog)
+---
+
+## Health Checks
+
+### Liveness Probe
 
 ```bash
-# Configure monitoring
+curl http://localhost:8080/live
+# Response: {"status": "alive"}
+```
 
-npm run setup:monitoring
+### Readiness Probe
 
-# Verify metrics collection
-# 1. Go to Datadog
-# 2. Check Infrastructure → Hosts
-# 3. Verify Railroad services showing metrics
-# 4. Check custom metrics for heartbeats/commands
+```bash
+curl http://localhost:8080/ready
+# Response: {"status": "ready", "timestamp": "..."}
+```
 
-# Setup dashboards
-# 1. Create main dashboard
-#    - Request rate
-#    - Error rate
-#    - Response time
-#    - Device heartbeats
-# 2. Create alert dashboard
-#    - Alert status
-#    - Recent incidents
+### Full Health Check
 
-```text
----
-
-## Deployment Runbook
-
-### Standard Release Process
-
-```text
-1. PLANNING PHASE
-   └─ Review PRs, plan release date
-
-1. TESTING PHASE (2 days before)
-   ├─ Merge all PRs to develop branch
-   ├─ Run full test suite
-   ├─ Deploy to staging
-   └─ Manual testing in staging
-
-1. APPROVAL PHASE (1 day before)
-   ├─ Get approval from tech lead
-   ├─ Create release notes
-   └─ Notify team of deployment time
-
-1. DEPLOYMENT PHASE (Production)
-   ├─ Create git tag
-   ├─ Deploy backend to Railway
-   ├─ Deploy landing to Vercel
-   ├─ Verify health checks
-   └─ Manual smoke tests
-
-1. MONITORING PHASE (24 hours after)
-   ├─ Monitor error rates
-   ├─ Check user reports
-   ├─ Monitor performance metrics
-   └─ Respond to any issues
-
-1. CLOSURE PHASE
-   └─ Post-deployment review, document lessons learned
-
-```text
-### Emergency Hotfix Process
-
-```text
-1. INCIDENT REPORTED
-   └─ Page on-call engineer
-
-1. TRIAGE
-   ├─ Confirm issue affecting users
-   ├─ Determine severity (P0/P1/P2)
-   └─ Decide: fix or rollback?
-
-1. IF FIX NEEDED
-   ├─ Create hotfix branch from main
-   ├─ Implement fix
-   ├─ Test in staging
-   ├─ Get approval (can be verbal)
-   └─ Deploy to production
-
-1. VERIFICATION
-   ├─ Confirm issue resolved
-   ├─ Monitor for side effects
-   └─ Notify affected users
-
-1. FOLLOW-UP
-   ├─ Schedule post-mortem
-   ├─ Implement prevention
-   └─ Document incident
-
-```text
----
-
-## References
-
-- [Integration Guide](./INTEGRATION_GUIDE.md)
-- [API Documentation](./API_DEVICES.md)
-- [Testing Guide](./TESTING_E2E.md)
-- [Troubleshooting](./TROUBLESHOOTING.md)
+```bash
+curl http://localhost:4040/api/v1/health/comprehensive
+# Response: detailed service status
+```
 
 ---
 
-**Last Updated**: 2026-08-29
-**Deployment Frequency**: Weekly (Tuesdays)
-**On-Call Rotation**: See Pagerduty schedule
-**Maintained by**: ByeBut DevOps Team
-````
+## Backup & Recovery
+
+### Database Backups
+
+```bash
+# PostgreSQL backup
+pg_dump byebut > backup_$(date +%Y%m%d).sql
+
+# Restore
+psql byebut < backup_20261107.sql
+
+# Supabase backup
+supabase db dump > backup.sql
+```
+
+### Recovery Procedure
+
+```bash
+# 1. Stop services
+docker-compose down
+
+# 2. Restore database
+psql byebut < backup_latest.sql
+
+# 3. Clear caches (if applicable)
+docker volume prune
+
+# 4. Restart services
+docker-compose up -d
+
+# 5. Verify health
+curl http://localhost:8080/ready
+```
+
+---
+
+## Performance Tuning
+
+### Database Indexes
+
+```sql
+-- Enable required indexes for blockchain L1
+CREATE INDEX idx_blocks_height ON blocks(height);
+CREATE INDEX idx_blocks_validator ON blocks(validator);
+CREATE INDEX idx_transactions_timestamp ON transactions(timestamp);
+
+-- Analyze
+ANALYZE;
+```
+
+### Connection Pooling
+
+```env
+# Express backend
+DATABASE_POOL_MIN=5
+DATABASE_POOL_MAX=20
+
+# Rust services
+RUST_DATABASE_POOL_SIZE=10
+```
+
+### Caching
+
+```env
+# Redis cache
+REDIS_URL=redis://localhost:6379
+CACHE_TTL_SECONDS=3600
+```
+
+---
+
+## Security
+
+### Environment Variables
+
+All sensitive data must be in `.env.local` (not committed):
+
+```env
+# Never commit these!
+SUPABASE_ANON_KEY=...
+JWT_SECRET=...
+DATABASE_PASSWORD=...
+OLLAMA_API_KEY=...
+```
+
+### SSL/TLS
+
+```bash
+# Generate certificates (self-signed for dev)
+openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365
+
+# Production: use Let's Encrypt
+certbot certonly --standalone -d api.byebut.com
+```
+
+### API Security
+
+- All endpoints require JWT authentication (except `/health`)
+- Rate limiting: 1000 requests/minute per IP
+- CORS: configured for `https://byebut.com`
+
+---
+
+## Troubleshooting
+
+### Port Already in Use
+
+```bash
+# Find process using port 8080
+lsof -i :8080
+
+# Kill process
+kill -9 <PID>
+```
+
+### Database Connection Issues
+
+```bash
+# Check PostgreSQL is running
+psql -U postgres -d byebut -c "SELECT 1;"
+
+# Check Supabase connection
+supabase status
+```
+
+### Memory Leaks
+
+```bash
+# Monitor memory usage
+docker stats
+
+# Profile with flamegraph
+cargo flamegraph -p rust-sidecar-core
+```
+
+### High Latency
+
+```bash
+# Check Prometheus metrics
+curl http://localhost:8080/metrics | grep duration
+
+# Profile with perf
+perf record -p <PID>
+perf report
+```
+
+---
+
+## Scaling
+
+### Horizontal Scaling
+
+```yaml
+# docker-compose.yml
+services:
+  media-sidecar-1:
+    image: byebut/rust-media-sidecar:latest
+    ports:
+      - '8083:8083'
+
+  media-sidecar-2:
+    image: byebut/rust-media-sidecar:latest
+    ports:
+      - '8084:8083'
+    depends_on:
+      - media-sidecar-1
+```
+
+### Load Balancing
+
+```nginx
+upstream fusion_engines {
+    server localhost:8083;
+    server localhost:8084;
+}
+
+server {
+    listen 8090;
+    location /api/v1/fusion {
+        proxy_pass http://fusion_engines;
+    }
+}
+```
+
+---
+
+## CI/CD Pipeline
+
+### GitHub Actions
+
+```yaml
+name: Deploy
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Build
+        run: cargo build --workspace --release
+      - name: Test
+        run: cargo test --workspace
+      - name: Deploy
+        run: docker-compose push
+```
+
+---
+
+## Rollback Procedure
+
+```bash
+# 1. Check previous version
+git log --oneline | head -5
+
+# 2. Revert to previous commit
+git revert HEAD
+
+# 3. Rebuild and restart
+cargo build --workspace --release
+docker-compose down && docker-compose up -d
+
+# 4. Verify
+curl http://localhost:8080/ready
+```
+
+---
+
+## Support
+
+For issues, check:
+
+- `/docs/TROUBLESHOOTING.md` — Common issues and solutions
+- `/logs/` — Service logs
+- GitHub Issues: `byebut-remix/issues`
+
+Generated: FASE 2 Production-Ready  
+Commit: `feat: complete FASE 2 excelencia & cierre`

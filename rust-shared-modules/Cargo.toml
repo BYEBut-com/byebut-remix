@@ -24,6 +24,10 @@ edition = "2021"
 name = "diana-remediate"
 path = "src/bin/diana-remediate.rs"
 
+[[bin]]
+name = "prediction-orchestrator-maestro"
+path = "src/bin/prediction_orchestrator_maestro.rs"
+
 [dependencies]
 # Workspace dependencies
 tokio.workspace = true

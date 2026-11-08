@@ -10,11 +10,14 @@
 //! - DRP Orchestrator (Disaster Recovery)
 //! - ESG Reporting Engine (GRI, SASB, TCFD, ESRS)
 //! - Nuclear IAEA Integration (7 modules)
+//! - Blockchain L1 (Proof-of-Impact consensus)
 //! - System Bridge (inter-service communication)
 //! - Logging Engine (rotating file logs)
 
 pub mod auth;
 pub mod blind_relay;
+pub mod blockchain_consensus;
+pub mod blockchain_types;
 pub mod co2_tracker;
 pub mod common;
 pub mod crypto_envelope;

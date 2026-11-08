@@ -45,6 +45,7 @@ impl PredictionValidationAgent {
     }
 
     /// Escribe contenido a un archivo
+    #[allow(dead_code)]
     fn write_file(&self, path: &str, content: &str) -> Result<(), anyhow::Error> {
         fs::write(path, content)
             .map_err(|e| anyhow::anyhow!("Failed to write file {}: {}", path, e))
