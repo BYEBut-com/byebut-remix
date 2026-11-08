@@ -1,0 +1,299 @@
+/**
+ * Mobile-Specific Styles
+ * Optimized for touch interactions and mobile UX
+ */
+
+/* ===========================
+   Touch Target Standards
+   =========================== */
+
+/**
+ * iOS HIG & Android Material Guidelines:
+ * Minimum touch target size: 44x44px (iOS) / 48x48dp (Android)
+ * We use 44px as baseline for consistency
+ */
+.mobile-touch-target {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Increase spacing between touch targets */
+@media (max-width: 768px) {
+  .mobile-button-group {
+    gap: 12px;
+  }
+  
+  .mobile-menu-item {
+    padding: 12px 16px;
+    min-height: 48px;
+  }
+}
+
+/* ===========================
+   Mobile-Specific Optimizations
+   =========================== */
+
+/* Disable expensive animations on mobile */
+@media (max-width: 768px) {
+  .expensive-animation {
+    animation: none !important;
+  }
+  
+  .parallax {
+    transform: none !important;
+  }
+  
+  /* Reduce motion for users who prefer it */
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ===========================
+   Mobile Navigation
+   =========================== */
+
+/* Add bottom padding to account for bottom nav */
+@media (max-width: 768px) {
+  main {
+    padding-bottom: 80px; /* 64px nav + 16px spacing */
+  }
+}
+
+/* ===========================
+   Mobile Typography
+   =========================== */
+
+/* Tighter line-height for mobile readability */
+@media (max-width: 768px) {
+  p {
+    line-height: 1.6;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    line-height: 1.2;
+  }
+  
+  /* Prevent text from being too small */
+  body {
+    -webkit-text-size-adjust: 100%;
+    -moz-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+}
+
+/* ===========================
+   Touch Feedback
+   =========================== */
+
+/* Visual feedback for touch interactions */
+@media (hover: none) and (pointer: coarse) {
+  button:active,
+  a:active {
+    opacity: 0.7;
+    transform: scale(0.98);
+  }
+}
+
+/* ===========================
+   Safe Areas (iOS notch, etc)
+   =========================== */
+
+/* Support for iOS safe areas */
+@supports (padding: max(0px)) {
+  .safe-area-top {
+    padding-top: max(env(safe-area-inset-top), 16px);
+  }
+  
+  .safe-area-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom), 16px);
+  }
+  
+  .safe-area-left {
+    padding-left: max(env(safe-area-inset-left), 16px);
+  }
+  
+  .safe-area-right {
+    padding-right: max(env(safe-area-inset-right), 16px);
+  }
+}
+
+/* ===========================
+   Mobile Forms
+   =========================== */
+
+@media (max-width: 768px) {
+  /* Larger form inputs for easier touch interaction */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  textarea,
+  select {
+    font-size: 16px; /* Prevents zoom on iOS */
+    padding: 12px 16px;
+    min-height: 44px;
+  }
+  
+  /* Larger checkboxes and radios */
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* ===========================
+   Mobile Scrolling
+   =========================== */
+
+/* Smooth momentum scrolling on iOS */
+.mobile-scrollable {
+  -webkit-overflow-scrolling: touch;
+  overflow-y: auto;
+}
+
+/* Hide scrollbars on mobile for cleaner UI */
+@media (max-width: 768px) {
+  .mobile-scrollable::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .mobile-scrollable {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* ===========================
+   Mobile Modals & Overlays
+   =========================== */
+
+@media (max-width: 768px) {
+  /* Full-screen modals on mobile */
+  .mobile-modal {
+    position: fixed;
+    inset: 0;
+    border-radius: 0;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  
+  /* Bottom sheet style */
+  .mobile-bottom-sheet {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-radius: 16px 16px 0 0;
+    max-height: 90vh;
+  }
+}
+
+/* ===========================
+   Mobile Performance
+   =========================== */
+
+/* Use will-change for animations that will definitely happen */
+@media (max-width: 768px) {
+  .mobile-animated {
+    will-change: transform, opacity;
+  }
+  
+  /* But remove will-change after animation to free resources */
+  .mobile-animated:not(:hover):not(:focus):not(:active) {
+    will-change: auto;
+  }
+}
+
+/* ===========================
+   Horizontal Scrolling Lists
+   =========================== */
+
+@media (max-width: 768px) {
+  .mobile-horizontal-scroll {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 16px;
+    padding: 16px;
+  }
+  
+  .mobile-horizontal-scroll > * {
+    scroll-snap-align: start;
+    flex: 0 0 auto;
+  }
+  
+  /* Hide scrollbar but keep functionality */
+  .mobile-horizontal-scroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ===========================
+   Mobile Cards & Content
+   =========================== */
+
+@media (max-width: 768px) {
+  /* Stack cards vertically */
+  .mobile-card-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  /* Full-width cards on mobile */
+  .mobile-card {
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+/* ===========================
+   Utility Classes
+   =========================== */
+
+/* Show only on mobile */
+.mobile-only {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-only {
+    display: block;
+  }
+}
+
+/* Hide on mobile */
+@media (max-width: 768px) {
+  .mobile-hidden {
+    display: none;
+  }
+}
+
+/* Compact spacing on mobile */
+@media (max-width: 768px) {
+  .mobile-compact {
+    padding: 8px;
+  }
+  
+  .mobile-compact-x {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  
+  .mobile-compact-y {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}

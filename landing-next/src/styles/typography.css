@@ -1,0 +1,271 @@
+/**
+ * Fluid Typography System
+ * Using CSS clamp() for responsive font sizes
+ * Scales smoothly from 320px to 1920px viewport widths
+ */
+
+:root {
+  /* ===========================
+     Fluid Font Sizes
+     =========================== */
+  
+  /**
+   * Formula: clamp(min, preferred, max)
+   * Where preferred = min + (viewport-dependent value)
+   * 
+   * Viewport range: 320px (min mobile) to 1920px (max desktop)
+   */
+  
+  /* Extra Small */
+  --font-size-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);     /* 12px → 14px */
+  
+  /* Small */
+  --font-size-sm: clamp(0.875rem, 0.8rem + 0.375vw, 1rem);       /* 14px → 16px */
+  
+  /* Base */
+  --font-size-base: clamp(1rem, 0.9rem + 0.5vw, 1.125rem);       /* 16px → 18px */
+  
+  /* Large */
+  --font-size-lg: clamp(1.125rem, 1rem + 0.625vw, 1.25rem);      /* 18px → 20px */
+  
+  /* Extra Large */
+  --font-size-xl: clamp(1.25rem, 1.1rem + 0.75vw, 1.5rem);       /* 20px → 24px */
+  
+  /* 2X Large */
+  --font-size-2xl: clamp(1.5rem, 1.3rem + 1vw, 2rem);            /* 24px → 32px */
+  
+  /* 3X Large */
+  --font-size-3xl: clamp(1.875rem, 1.5rem + 1.875vw, 3rem);      /* 30px → 48px */
+  
+  /* 4X Large */
+  --font-size-4xl: clamp(2.25rem, 1.75rem + 2.5vw, 4rem);        /* 36px → 64px */
+  
+  /* 5X Large (Hero text) */
+  --font-size-5xl: clamp(3rem, 2rem + 5vw, 6rem);                /* 48px → 96px */
+  
+  /* ===========================
+     Fluid Line Heights
+     =========================== */
+  
+  /* Tight - For headings */
+  --line-height-tight: clamp(1.2, 1.15 + 0.25vw, 1.3);
+  
+  /* Normal - For body text */
+  --line-height-normal: clamp(1.5, 1.4 + 0.5vw, 1.7);
+  
+  /* Relaxed - For large paragraphs */
+  --line-height-relaxed: clamp(1.75, 1.6 + 0.75vw, 2);
+  
+  /* ===========================
+     Font Weights
+     =========================== */
+  
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  
+  /* ===========================
+     Letter Spacing
+     =========================== */
+  
+  --letter-spacing-tight: -0.025em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.025em;
+  --letter-spacing-wider: 0.05em;
+}
+
+/* ===========================
+   Typography Styles
+   =========================== */
+
+/* Headings */
+h1, .h1 {
+  font-size: var(--font-size-4xl);
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-tight);
+}
+
+h2, .h2 {
+  font-size: var(--font-size-3xl);
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-tight);
+}
+
+h3, .h3 {
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-semibold);
+}
+
+h4, .h4 {
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-semibold);
+}
+
+h5, .h5 {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-normal);
+  font-weight: var(--font-weight-medium);
+}
+
+h6, .h6 {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-wide);
+}
+
+/* Body text */
+p, .body {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+  font-weight: var(--font-weight-normal);
+}
+
+/* Lead paragraph (intro text) */
+.lead {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-relaxed);
+  font-weight: var(--font-weight-normal);
+}
+
+/* Small text */
+small, .small {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+/* Extra small text */
+.xs {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+/* Code & Monospace */
+code, kbd, samp, pre {
+  font-family: 'Fira Code', 'Courier New', monospace;
+  font-size: 0.9em;
+}
+
+/* ===========================
+   Mobile-Specific Adjustments
+   =========================== */
+
+@media (max-width: 768px) {
+  /* Tighter line-height for mobile readability */
+  p, .body {
+    line-height: 1.6;
+  }
+  
+  h1, h2, h3, h4, h5, h6,
+  .h1, .h2, .h3, .h4, .h5, .h6 {
+    line-height: 1.2;
+  }
+  
+  /* Prevent text zoom on iOS */
+  body {
+    -webkit-text-size-adjust: 100%;
+    -moz-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  
+  /* Optimize font rendering on mobile */
+  * {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* ===========================
+   Utility Classes
+   =========================== */
+
+/* Text Sizes */
+.text-xs { font-size: var(--font-size-xs); }
+.text-sm { font-size: var(--font-size-sm); }
+.text-base { font-size: var(--font-size-base); }
+.text-lg { font-size: var(--font-size-lg); }
+.text-xl { font-size: var(--font-size-xl); }
+.text-2xl { font-size: var(--font-size-2xl); }
+.text-3xl { font-size: var(--font-size-3xl); }
+.text-4xl { font-size: var(--font-size-4xl); }
+.text-5xl { font-size: var(--font-size-5xl); }
+
+/* Font Weights */
+.font-light { font-weight: var(--font-weight-light); }
+.font-normal { font-weight: var(--font-weight-normal); }
+.font-medium { font-weight: var(--font-weight-medium); }
+.font-semibold { font-weight: var(--font-weight-semibold); }
+.font-bold { font-weight: var(--font-weight-bold); }
+.font-extrabold { font-weight: var(--font-weight-extrabold); }
+
+/* Line Heights */
+.leading-tight { line-height: var(--line-height-tight); }
+.leading-normal { line-height: var(--line-height-normal); }
+.leading-relaxed { line-height: var(--line-height-relaxed); }
+
+/* Letter Spacing */
+.tracking-tight { letter-spacing: var(--letter-spacing-tight); }
+.tracking-normal { letter-spacing: var(--letter-spacing-normal); }
+.tracking-wide { letter-spacing: var(--letter-spacing-wide); }
+.tracking-wider { letter-spacing: var(--letter-spacing-wider); }
+
+/* Text Transform */
+.uppercase { text-transform: uppercase; }
+.lowercase { text-transform: lowercase; }
+.capitalize { text-transform: capitalize; }
+
+/* Text Decoration */
+.underline { text-decoration: underline; }
+.line-through { text-decoration: line-through; }
+.no-underline { text-decoration: none; }
+
+/* ===========================
+   Accessibility
+   =========================== */
+
+/* Screen reader only text */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Focus visible for keyboard navigation */
+.focus-visible:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* ===========================
+   Performance Optimizations
+   =========================== */
+
+/* Prevent layout shift with font loading */
+@font-face {
+  font-display: swap; /* Use fallback font until custom font loads */
+}
+
+/* Reduce repaints on text selection */
+::selection {
+  background-color: rgba(59, 130, 246, 0.3);
+  color: inherit;
+}
+
+::-moz-selection {
+  background-color: rgba(59, 130, 246, 0.3);
+  color: inherit;
+}

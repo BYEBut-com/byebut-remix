@@ -1,0 +1,2639 @@
+{
+  "timestamp": "2026-11-08T22:17:01.672Z",
+  "total_components": 430,
+  "exact_duplicate_groups": 0,
+  "exact_duplicates": 0,
+  "similar_duplicate_groups": 76,
+  "similar_duplicates": 260,
+  "total_duplicate_groups": 76,
+  "total_duplicates": 260,
+  "potential_savings_bytes": 1456511,
+  "potential_savings_kb": "1422.37",
+  "exact_matches": [],
+  "similar_matches": [
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\admin\\index.ts",
+          "name": "index",
+          "size": 444,
+          "lines": 14
+        },
+        {
+          "path": "src\\components\\brand\\index.ts",
+          "name": "index",
+          "size": 478,
+          "lines": 14
+        },
+        {
+          "path": "src\\components\\privacy\\index.ts",
+          "name": "index",
+          "size": 402,
+          "lines": 13
+        },
+        {
+          "path": "src\\components\\upsell\\index.ts",
+          "name": "index",
+          "size": 462,
+          "lines": 14
+        }
+      ],
+      "instances": 4,
+      "savings_bytes": 1332,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\admin\\PaymentsModule.tsx",
+          "name": "PaymentsModule",
+          "size": 15847,
+          "lines": 438
+        },
+        {
+          "path": "src\\components\\payment\\SubscriptionManager.tsx",
+          "name": "SubscriptionManager",
+          "size": 14720,
+          "lines": 425
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 15847,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\agent\\ActionsPopover.tsx",
+          "name": "CATEGORIES",
+          "size": 7170,
+          "lines": 252
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\StorageModeSelector.tsx",
+          "name": "StorageModeSelector",
+          "size": 8819,
+          "lines": 255
+        },
+        {
+          "path": "src\\components\\sections\\BenefitsPremium.tsx",
+          "name": "BenefitsPremium",
+          "size": 8723,
+          "lines": 242
+        },
+        {
+          "path": "src\\components\\sections\\ByeButLiveFeed.tsx",
+          "name": "ByeButLiveFeed",
+          "size": 13344,
+          "lines": 337
+        },
+        {
+          "path": "src\\components\\sections\\SegmentSelectorPremium.tsx",
+          "name": "segments",
+          "size": 8182,
+          "lines": 250
+        },
+        {
+          "path": "src\\components\\segments\\SegmentSelector.tsx",
+          "name": "SegmentSelector",
+          "size": 8277,
+          "lines": 253
+        }
+      ],
+      "instances": 6,
+      "savings_bytes": 35850,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\agent\\AgentActionCard.tsx",
+          "name": "AgentActionCard",
+          "size": 2259,
+          "lines": 63
+        },
+        {
+          "path": "src\\components\\atoms\\Input.tsx",
+          "name": "Input",
+          "size": 1548,
+          "lines": 52
+        },
+        {
+          "path": "src\\components\\brand\\QuantumHandAtomLogo.tsx",
+          "name": "QuantumHandAtomLogo",
+          "size": 5156,
+          "lines": 181
+        },
+        {
+          "path": "src\\components\\dashboard\\DashboardButton.tsx",
+          "name": "DashboardButton",
+          "size": 2192,
+          "lines": 92
+        },
+        {
+          "path": "src\\components\\dashboard\\DashboardCard.tsx",
+          "name": "DashboardCard",
+          "size": 2130,
+          "lines": 76
+        },
+        {
+          "path": "src\\components\\dashboard\\DashboardModeToggle.tsx",
+          "name": "DashboardModeToggle",
+          "size": 2150,
+          "lines": 58
+        },
+        {
+          "path": "src\\components\\dashboard\\DisruptiveStatCard.tsx",
+          "name": "colorStyles",
+          "size": 3467,
+          "lines": 116
+        },
+        {
+          "path": "src\\components\\dashboard\\ErrorAlert.tsx",
+          "name": "ErrorAlert",
+          "size": 2267,
+          "lines": 87
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\components\\FAB.tsx",
+          "name": "FAB_DESCRIPTION_ID",
+          "size": 3028,
+          "lines": 102
+        },
+        {
+          "path": "src\\components\\landings\\VerticalPricingCards.tsx",
+          "name": "VerticalPricingCards",
+          "size": 2714,
+          "lines": 79
+        },
+        {
+          "path": "src\\components\\landings\\VerticalTrustBenefits.tsx",
+          "name": "VerticalTrustBenefits",
+          "size": 1386,
+          "lines": 45
+        },
+        {
+          "path": "src\\components\\LanguageSwitcher.tsx",
+          "name": "locales",
+          "size": 2709,
+          "lines": 75
+        },
+        {
+          "path": "src\\components\\sections\\AcquisitionSystem.tsx",
+          "name": "AcquisitionSystem",
+          "size": 4440,
+          "lines": 105
+        },
+        {
+          "path": "src\\components\\sections\\HeaderSegmentedTheme.tsx",
+          "name": "DEFAULT_SEGMENT_COLORS",
+          "size": 2701,
+          "lines": 94
+        },
+        {
+          "path": "src\\components\\sections\\Solution.tsx",
+          "name": "steps",
+          "size": 5531,
+          "lines": 110
+        },
+        {
+          "path": "src\\components\\sectors\\CrossSectorNavigation.tsx",
+          "name": "CrossSectorNavigation",
+          "size": 4047,
+          "lines": 135
+        },
+        {
+          "path": "src\\components\\sectors\\SectorInnovationHub.tsx",
+          "name": "SectorInnovationHub",
+          "size": 3346,
+          "lines": 114
+        },
+        {
+          "path": "src\\components\\ui\\skeleton.tsx",
+          "name": "Skeleton",
+          "size": 2672,
+          "lines": 100
+        }
+      ],
+      "instances": 18,
+      "savings_bytes": 38403,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\agent\\AgentTasksPanel.tsx",
+          "name": "REGISTERED_AGENTS",
+          "size": 8072,
+          "lines": 216
+        },
+        {
+          "path": "src\\components\\archived\\FAQ.tsx",
+          "name": "FAQ",
+          "size": 6761,
+          "lines": 167
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ContextSelector.tsx",
+          "name": "ContextSelector",
+          "size": 8548,
+          "lines": 206
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\FamilyCalendarManager.tsx",
+          "name": "FamilyCalendarManager",
+          "size": 7508,
+          "lines": 202
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\OrganizationSynchronyPanel.tsx",
+          "name": "OrganizationSynchronyPanel",
+          "size": 9665,
+          "lines": 307
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\SpecialModesManager.tsx",
+          "name": "SpecialModesManager",
+          "size": 7013,
+          "lines": 236
+        },
+        {
+          "path": "src\\components\\dashboard\\PaywallContextual.tsx",
+          "name": "PaywallContextual",
+          "size": 11272,
+          "lines": 281
+        },
+        {
+          "path": "src\\components\\innovation\\InnovationHub.tsx",
+          "name": "InnovationHub",
+          "size": 9511,
+          "lines": 265
+        },
+        {
+          "path": "src\\components\\onboarding\\company-setup.tsx",
+          "name": "companySetupSchema",
+          "size": 7854,
+          "lines": 211
+        },
+        {
+          "path": "src\\components\\sections\\PricingReal.tsx",
+          "name": "PricingReal",
+          "size": 10850,
+          "lines": 262
+        }
+      ],
+      "instances": 10,
+      "savings_bytes": 72648,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\agent\\AgentWorkspace.tsx",
+          "name": "controlItems",
+          "size": 18480,
+          "lines": 494
+        },
+        {
+          "path": "src\\components\\dashboard\\AllDashboardSimplified.tsx",
+          "name": "GamificationPanel",
+          "size": 13447,
+          "lines": 395
+        },
+        {
+          "path": "src\\components\\sections\\InnovationMotorsShowcase.tsx",
+          "name": "INNOVATION_ENGINES",
+          "size": 19113,
+          "lines": 488
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 36960,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\agent\\ChatBuildPanel.tsx",
+          "name": "pct",
+          "size": 26279,
+          "lines": 719
+        },
+        {
+          "path": "src\\components\\ide\\BiologicalHealingPanel\\HistoricalMetricsChart.tsx",
+          "name": "HistoricalMetricsChart",
+          "size": 9772,
+          "lines": 316
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 26279,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\agent\\VoiceAgentInterface.tsx",
+          "name": "VoiceAgentInterface",
+          "size": 11658,
+          "lines": 319
+        },
+        {
+          "path": "src\\components\\archived\\InteractiveDemo.tsx",
+          "name": "InteractiveDemo",
+          "size": 15840,
+          "lines": 403
+        },
+        {
+          "path": "src\\components\\auth\\WebAuthnAuth.tsx",
+          "name": "WebAuthnAuth",
+          "size": 12079,
+          "lines": 373
+        },
+        {
+          "path": "src\\components\\dashboard\\ExecutiveDashboard.tsx",
+          "name": "ExecutiveDashboard",
+          "size": 13932,
+          "lines": 359
+        },
+        {
+          "path": "src\\components\\kyc\\SelfieCapture.tsx",
+          "name": "SelfieCapture",
+          "size": 10404,
+          "lines": 304
+        },
+        {
+          "path": "src\\components\\sections\\EcosystemShowcase.tsx",
+          "name": "validCategories",
+          "size": 14271,
+          "lines": 420
+        },
+        {
+          "path": "src\\components\\security\\DownloadSecurityReport.tsx",
+          "name": "DownloadSecurityReport",
+          "size": 14698,
+          "lines": 424
+        },
+        {
+          "path": "src\\components\\security\\SecurityDashboard.tsx",
+          "name": "SecurityDashboard",
+          "size": 11514,
+          "lines": 315
+        },
+        {
+          "path": "src\\components\\video\\SovereignTimelineAndMotionBrush.tsx",
+          "name": "SovereignTimelineAndMotionBrush",
+          "size": 11238,
+          "lines": 303
+        }
+      ],
+      "instances": 9,
+      "savings_bytes": 93264,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\agent\\VoiceWaveVisualizer.tsx",
+          "name": "VoiceWaveVisualizer",
+          "size": 1584,
+          "lines": 67
+        },
+        {
+          "path": "src\\components\\ui\\ScrollReveal.tsx",
+          "name": "ScrollReveal",
+          "size": 1677,
+          "lines": 76
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 1584,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\archived\\Comparison.tsx",
+          "name": "Comparison",
+          "size": 5932,
+          "lines": 148
+        },
+        {
+          "path": "src\\components\\archived\\Features.tsx",
+          "name": "features",
+          "size": 8179,
+          "lines": 214
+        },
+        {
+          "path": "src\\components\\archived\\UseCases.tsx",
+          "name": "useCases",
+          "size": 8121,
+          "lines": 179
+        },
+        {
+          "path": "src\\components\\brand\\brand\\Logo.examples.tsx",
+          "name": "LogoExamples",
+          "size": 5760,
+          "lines": 142
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\NativeSetupModal.tsx",
+          "name": "NativeSetupModal",
+          "size": 5699,
+          "lines": 128
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\NotificationSettingsModal.tsx",
+          "name": "MODAL_BACKDROP_CLASS",
+          "size": 5683,
+          "lines": 143
+        },
+        {
+          "path": "src\\components\\dashboard\\predictions\\PredictionStats.tsx",
+          "name": "PredictionStats",
+          "size": 4832,
+          "lines": 137
+        },
+        {
+          "path": "src\\components\\error-boundaries\\RustSidecarErrorBoundary.tsx",
+          "name": "message",
+          "size": 5000,
+          "lines": 177
+        },
+        {
+          "path": "src\\components\\ide\\NeuralMediaStudioPanel\\BatchTab.tsx",
+          "name": "BatchTab",
+          "size": 7343,
+          "lines": 183
+        },
+        {
+          "path": "src\\components\\ide\\NeuralMediaStudioPanel\\ImageGenerator.tsx",
+          "name": "ImageGenerator",
+          "size": 7586,
+          "lines": 194
+        },
+        {
+          "path": "src\\components\\ide\\NeuralMediaStudioPanel\\VideoGenerator.tsx",
+          "name": "VideoGenerator",
+          "size": 7456,
+          "lines": 191
+        },
+        {
+          "path": "src\\components\\landings\\ArchitectureSection.tsx",
+          "name": "ArchitectureSection",
+          "size": 6486,
+          "lines": 183
+        },
+        {
+          "path": "src\\components\\sections\\FooterPremium.tsx",
+          "name": "FooterPremium",
+          "size": 10069,
+          "lines": 279
+        },
+        {
+          "path": "src\\components\\sections\\Problem.tsx",
+          "name": "Problem",
+          "size": 8149,
+          "lines": 182
+        },
+        {
+          "path": "src\\components\\sections\\TrustBuilders.tsx",
+          "name": "TrustBuilders",
+          "size": 7832,
+          "lines": 239
+        },
+        {
+          "path": "src\\components\\ui\\DashboardMockup.tsx",
+          "name": "DashboardMockup",
+          "size": 12573,
+          "lines": 394
+        }
+      ],
+      "instances": 16,
+      "savings_bytes": 88980,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\archived\\CTAFinal.tsx",
+          "name": "CTAFinal",
+          "size": 3372,
+          "lines": 95
+        },
+        {
+          "path": "src\\components\\auth\\google-oauth-button.tsx",
+          "name": "GoogleOAuthButton",
+          "size": 2653,
+          "lines": 79
+        },
+        {
+          "path": "src\\components\\ide\\SidebarGroup.tsx",
+          "name": "ChevronDown",
+          "size": 1781,
+          "lines": 72
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 6744,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\archived\\Downloads.tsx",
+          "name": "downloads",
+          "size": 7357,
+          "lines": 183
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\NftSummaryPanel.tsx",
+          "name": "NftSummaryPanel",
+          "size": 6645,
+          "lines": 171
+        },
+        {
+          "path": "src\\components\\dashboard\\InstallWizard.tsx",
+          "name": "InstallWizard",
+          "size": 17825,
+          "lines": 402
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\components\\FloatingAgentPanel.tsx",
+          "name": "PANEL_DESCRIPTION_ID",
+          "size": 6475,
+          "lines": 200
+        },
+        {
+          "path": "src\\components\\upsell\\upsell-modal.tsx",
+          "name": "UpsellModal",
+          "size": 7601,
+          "lines": 222
+        }
+      ],
+      "instances": 5,
+      "savings_bytes": 29428,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\archived\\SegmentSelector.tsx",
+          "name": "segments",
+          "size": 5131,
+          "lines": 146
+        },
+        {
+          "path": "src\\components\\ide\\generator\\GenerationComplete.tsx",
+          "name": "GenerationComplete",
+          "size": 3419,
+          "lines": 103
+        },
+        {
+          "path": "src\\components\\ide\\QuantumSwarmPanel\\index.tsx",
+          "name": "API_BASE",
+          "size": 24355,
+          "lines": 572
+        },
+        {
+          "path": "src\\components\\landings\\VerticalROICalculator.tsx",
+          "name": "VerticalROICalculator",
+          "size": 4048,
+          "lines": 124
+        },
+        {
+          "path": "src\\components\\ui\\VolumetricCTAButton.tsx",
+          "name": "VolumetricCTAButton",
+          "size": 3570,
+          "lines": 112
+        }
+      ],
+      "instances": 5,
+      "savings_bytes": 20524,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\archived\\SegmentSelectorGamified.tsx",
+          "name": "SegmentSelectorGamified",
+          "size": 11834,
+          "lines": 308
+        },
+        {
+          "path": "src\\components\\dashboard\\CalendarIntegration.tsx",
+          "name": "CalendarIntegration",
+          "size": 15701,
+          "lines": 464
+        },
+        {
+          "path": "src\\components\\payment\\CardPaymentForm.tsx",
+          "name": "CardPaymentForm",
+          "size": 9364,
+          "lines": 308
+        },
+        {
+          "path": "src\\components\\sections\\ImpactCounter.tsx",
+          "name": "startTime",
+          "size": 9407,
+          "lines": 254
+        }
+      ],
+      "instances": 4,
+      "savings_bytes": 35502,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\archived\\Testimonials.tsx",
+          "name": "testimonials",
+          "size": 6297,
+          "lines": 139
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ConnectivityAlerts.tsx",
+          "name": "ConnectivityAlerts",
+          "size": 3764,
+          "lines": 92
+        },
+        {
+          "path": "src\\components\\ide\\NeuralMediaStudioPanel\\TemplatesTab.tsx",
+          "name": "TemplatesTab",
+          "size": 5527,
+          "lines": 134
+        },
+        {
+          "path": "src\\components\\kyc\\TierSelector.tsx",
+          "name": "TierSelector",
+          "size": 4170,
+          "lines": 126
+        },
+        {
+          "path": "src\\components\\marketplace\\NFTCard.tsx",
+          "name": "NFTCard",
+          "size": 5199,
+          "lines": 150
+        },
+        {
+          "path": "src\\components\\molecules\\PredictionCard.tsx",
+          "name": "PredictionCard",
+          "size": 3549,
+          "lines": 113
+        },
+        {
+          "path": "src\\components\\ui\\PricingCard.tsx",
+          "name": "gradientMap",
+          "size": 5310,
+          "lines": 155
+        }
+      ],
+      "instances": 7,
+      "savings_bytes": 37782,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\atoms\\Badge.tsx",
+          "name": "badgeVariants",
+          "size": 1465,
+          "lines": 55
+        },
+        {
+          "path": "src\\components\\atoms\\Button.tsx",
+          "name": "buttonVariants",
+          "size": 2470,
+          "lines": 91
+        },
+        {
+          "path": "src\\components\\atoms\\Icon.tsx",
+          "name": "iconVariants",
+          "size": 1218,
+          "lines": 55
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ActivityLogSection.tsx",
+          "name": "ActivityLogSection",
+          "size": 1052,
+          "lines": 31
+        },
+        {
+          "path": "src\\components\\dashboard\\widgets\\LoadingSkeleton.tsx",
+          "name": "LoadingSkeleton",
+          "size": 2036,
+          "lines": 58
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\components\\PanelHeader.tsx",
+          "name": "HEADER_TITLE_ID",
+          "size": 2273,
+          "lines": 71
+        },
+        {
+          "path": "src\\components\\ide\\IDEResizeHandle.tsx",
+          "name": "IDEResizeHandle",
+          "size": 1870,
+          "lines": 54
+        },
+        {
+          "path": "src\\components\\molecules\\StatusIndicator.tsx",
+          "name": "statusConfig",
+          "size": 1065,
+          "lines": 38
+        },
+        {
+          "path": "src\\components\\ui\\alert.tsx",
+          "name": "Alert",
+          "size": 1128,
+          "lines": 31
+        },
+        {
+          "path": "src\\components\\ui\\button.tsx",
+          "name": "Button",
+          "size": 1632,
+          "lines": 45
+        },
+        {
+          "path": "src\\components\\ui\\loading.tsx",
+          "name": "Loading",
+          "size": 737,
+          "lines": 27
+        },
+        {
+          "path": "src\\components\\ui\\Spinner.tsx",
+          "name": "Spinner",
+          "size": 1799,
+          "lines": 73
+        }
+      ],
+      "instances": 12,
+      "savings_bytes": 16115,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\atoms\\Card.tsx",
+          "name": "cardVariants",
+          "size": 1646,
+          "lines": 56
+        },
+        {
+          "path": "src\\components\\dashboard\\DashboardTable.tsx",
+          "name": "DashboardTable",
+          "size": 2004,
+          "lines": 77
+        },
+        {
+          "path": "src\\components\\dashboard\\SystemHealthIndicator.tsx",
+          "name": "SystemHealthIndicator",
+          "size": 1789,
+          "lines": 73
+        },
+        {
+          "path": "src\\components\\ide\\NeuralMediaStudioPanel\\MediaGallery.tsx",
+          "name": "MediaGallery",
+          "size": 2981,
+          "lines": 72
+        },
+        {
+          "path": "src\\components\\interactive\\HoverCardTilt.tsx",
+          "name": "HoverCardTilt",
+          "size": 1699,
+          "lines": 70
+        },
+        {
+          "path": "src\\components\\molecules\\PanelHeader.tsx",
+          "name": "statusConfig",
+          "size": 1659,
+          "lines": 56
+        },
+        {
+          "path": "src\\components\\sections\\RiskDisclaimer.tsx",
+          "name": "RiskDisclaimer",
+          "size": 2519,
+          "lines": 72
+        },
+        {
+          "path": "src\\components\\ui\\DigitalWellbeingIcon.tsx",
+          "name": "DigitalWellbeingIcon",
+          "size": 2907,
+          "lines": 97
+        }
+      ],
+      "instances": 8,
+      "savings_bytes": 11522,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\atoms\\index.ts",
+          "name": "index",
+          "size": 337,
+          "lines": 12
+        },
+        {
+          "path": "src\\components\\auth\\index.ts",
+          "name": "index",
+          "size": 610,
+          "lines": 16
+        },
+        {
+          "path": "src\\components\\dashboard\\shared\\index.ts",
+          "name": "index",
+          "size": 236,
+          "lines": 5
+        },
+        {
+          "path": "src\\components\\dashboard\\widgets\\index.ts",
+          "name": "index",
+          "size": 257,
+          "lines": 8
+        },
+        {
+          "path": "src\\components\\ide\\editorTabs.test.ts",
+          "name": "tabs",
+          "size": 753,
+          "lines": 24
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\components\\index.ts",
+          "name": "index",
+          "size": 278,
+          "lines": 10
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\index.ts",
+          "name": "index",
+          "size": 330,
+          "lines": 19
+        },
+        {
+          "path": "src\\components\\ide\\VoiceCommandRegistry.test.ts",
+          "name": "VoiceCommandRegistry.test",
+          "size": 720,
+          "lines": 17
+        },
+        {
+          "path": "src\\components\\index.ts",
+          "name": "index",
+          "size": 635,
+          "lines": 23
+        },
+        {
+          "path": "src\\components\\interactive\\index.ts",
+          "name": "index",
+          "size": 680,
+          "lines": 17
+        },
+        {
+          "path": "src\\components\\kyc\\index.ts",
+          "name": "index",
+          "size": 348,
+          "lines": 7
+        },
+        {
+          "path": "src\\components\\marketplace\\MarketplaceBrowserWrapper.tsx",
+          "name": "MarketplaceBrowserWrapper",
+          "size": 618,
+          "lines": 20
+        },
+        {
+          "path": "src\\components\\molecules\\index.ts",
+          "name": "index",
+          "size": 294,
+          "lines": 10
+        },
+        {
+          "path": "src\\components\\payment\\index.ts",
+          "name": "index",
+          "size": 215,
+          "lines": 4
+        },
+        {
+          "path": "src\\components\\ScrollToTop.tsx",
+          "name": "ScrollToTop",
+          "size": 471,
+          "lines": 20
+        },
+        {
+          "path": "src\\components\\security\\index.ts",
+          "name": "index",
+          "size": 699,
+          "lines": 17
+        },
+        {
+          "path": "src\\components\\ui\\index.ts",
+          "name": "index",
+          "size": 874,
+          "lines": 40
+        },
+        {
+          "path": "src\\components\\video\\index.ts",
+          "name": "index",
+          "size": 525,
+          "lines": 14
+        }
+      ],
+      "instances": 18,
+      "savings_bytes": 5729,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\auth\\auth-modal.tsx",
+          "name": "loginSchema",
+          "size": 23023,
+          "lines": 578
+        },
+        {
+          "path": "src\\components\\privacy\\PrivacyCenter.tsx",
+          "name": "LegalVersionHistory",
+          "size": 20509,
+          "lines": 491
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 23023,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\auth\\authentication-form.tsx",
+          "name": "loginSchema",
+          "size": 28718,
+          "lines": 672
+        },
+        {
+          "path": "src\\components\\ide\\AppGeneratorPanel.tsx",
+          "name": "AppGeneratorPanel",
+          "size": 21594,
+          "lines": 535
+        },
+        {
+          "path": "src\\components\\payment\\GlobalUniversalCheckoutModal.tsx",
+          "name": "GlobalUniversalCheckoutModal",
+          "size": 22673,
+          "lines": 580
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 57436,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\auth\\facebook-oauth-button.tsx",
+          "name": "FacebookOAuthButton",
+          "size": 2163,
+          "lines": 64
+        },
+        {
+          "path": "src\\components\\dashboard\\WidgetContainer.tsx",
+          "name": "WidgetContainer",
+          "size": 2019,
+          "lines": 60
+        },
+        {
+          "path": "src\\components\\interactive\\InteractivePanels.tsx",
+          "name": "InteractivePanels",
+          "size": 2093,
+          "lines": 67
+        },
+        {
+          "path": "src\\components\\interactive\\MorphingButton.tsx",
+          "name": "MorphingButton",
+          "size": 2041,
+          "lines": 72
+        }
+      ],
+      "instances": 4,
+      "savings_bytes": 6489,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\blog\\BlogSearch.tsx",
+          "name": "BlogSearch",
+          "size": 9156,
+          "lines": 245
+        },
+        {
+          "path": "src\\components\\sections\\SocialProofReal.tsx",
+          "name": "SocialProofReal",
+          "size": 15559,
+          "lines": 445
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 9156,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\blog\\CopyLinkButton.tsx",
+          "name": "CopyLinkButton",
+          "size": 867,
+          "lines": 30
+        },
+        {
+          "path": "src\\components\\interactive\\ThemeSwitcher.tsx",
+          "name": "ThemeSwitcher",
+          "size": 1507,
+          "lines": 58
+        },
+        {
+          "path": "src\\components\\upsell\\upsell-provider.tsx",
+          "name": "UpsellProvider",
+          "size": 825,
+          "lines": 39
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 1734,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\blog\\PredictedRecommendations.tsx",
+          "name": "PredictedRecommendations",
+          "size": 6854,
+          "lines": 178
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\AnalyticsReports.tsx",
+          "name": "AnalyticsReports",
+          "size": 7688,
+          "lines": 238
+        },
+        {
+          "path": "src\\components\\ide\\MultiversePanel.tsx",
+          "name": "MultiversePanel",
+          "size": 8762,
+          "lines": 232
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 13708,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\brand\\icons\\ByeButIcons.tsx",
+          "name": "BRAND_COLORS",
+          "size": 3839,
+          "lines": 177
+        },
+        {
+          "path": "src\\components\\dashboard\\carbon\\RecommendationsSection.tsx",
+          "name": "RecommendationsSection",
+          "size": 4795,
+          "lines": 140
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ActivitySection.tsx",
+          "name": "ActivitySection",
+          "size": 4485,
+          "lines": 120
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ChildrenListSection.tsx",
+          "name": "ChildrenListSection",
+          "size": 3652,
+          "lines": 101
+        },
+        {
+          "path": "src\\components\\dashboard\\predictions\\PredictionList.tsx",
+          "name": "PredictionList",
+          "size": 1707,
+          "lines": 60
+        },
+        {
+          "path": "src\\components\\ecosystem\\PredictorMetricsCard.tsx",
+          "name": "PredictorMetricsCard",
+          "size": 4841,
+          "lines": 126
+        },
+        {
+          "path": "src\\components\\marketplace\\RarityBreakdown.tsx",
+          "name": "RarityBreakdown",
+          "size": 4657,
+          "lines": 145
+        },
+        {
+          "path": "src\\components\\sections\\CTAPremium.tsx",
+          "name": "CTA_SEGMENTS",
+          "size": 6349,
+          "lines": 147
+        },
+        {
+          "path": "src\\components\\ui\\animations.tsx",
+          "name": "FadeIn",
+          "size": 2474,
+          "lines": 121
+        }
+      ],
+      "instances": 9,
+      "savings_bytes": 30712,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\AllDashboard.tsx",
+          "name": "GamificationPanel",
+          "size": 24841,
+          "lines": 672
+        },
+        {
+          "path": "src\\components\\ide\\BiologicalSystemsPanel.tsx",
+          "name": "BiologicalSystemsPanel",
+          "size": 42141,
+          "lines": 951
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 24841,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\carbon\\ActivityBreakdown.tsx",
+          "name": "COLORS",
+          "size": 3924,
+          "lines": 129
+        },
+        {
+          "path": "src\\components\\dashboard\\carbon\\CarbonChart.tsx",
+          "name": "date",
+          "size": 3720,
+          "lines": 136
+        },
+        {
+          "path": "src\\components\\swarm-intelligence\\AgentMeshVisualizer.tsx",
+          "name": "AgentMeshVisualizer",
+          "size": 4201,
+          "lines": 120
+        },
+        {
+          "path": "src\\components\\swarm-intelligence\\FeedbackLoopMonitor.tsx",
+          "name": "FeedbackLoopMonitor",
+          "size": 3886,
+          "lines": 113
+        },
+        {
+          "path": "src\\components\\ui\\LoadingStates.tsx",
+          "name": "LoadingState",
+          "size": 4679,
+          "lines": 166
+        }
+      ],
+      "instances": 5,
+      "savings_bytes": 15696,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\carbon\\CarbonEnterpriseDashboard.tsx",
+          "name": "CarbonEnterpriseDashboard",
+          "size": 10054,
+          "lines": 290
+        },
+        {
+          "path": "src\\components\\swarm-intelligence\\DecisionHistory.tsx",
+          "name": "DecisionHistory",
+          "size": 2701,
+          "lines": 84
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 10054,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\carbon\\CarbonOverview.tsx",
+          "name": "animate",
+          "size": 5035,
+          "lines": 154
+        },
+        {
+          "path": "src\\components\\payment\\PaymentStatusCard.tsx",
+          "name": "PaymentStatusCard",
+          "size": 5358,
+          "lines": 177
+        },
+        {
+          "path": "src\\components\\ui\\TechnicalTermTooltip.tsx",
+          "name": "TechnicalTermTooltip",
+          "size": 6355,
+          "lines": 175
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 10070,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\carbon\\DeviceBreakdown.tsx",
+          "name": "name",
+          "size": 3753,
+          "lines": 114
+        },
+        {
+          "path": "src\\components\\layout\\ThemeToggle.tsx",
+          "name": "sizeClasses",
+          "size": 4341,
+          "lines": 168
+        },
+        {
+          "path": "src\\components\\web3\\WalletConnectButton.tsx",
+          "name": "WalletConnectButton",
+          "size": 5994,
+          "lines": 226
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 7506,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\carbon\\VerifiableCredentials.tsx",
+          "name": "VerifiableCredentials",
+          "size": 13366,
+          "lines": 423
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\WellnessHeroPanel.tsx",
+          "name": "hour",
+          "size": 11484,
+          "lines": 341
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 13366,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ActivityItem.tsx",
+          "name": "ActivityItem",
+          "size": 903,
+          "lines": 31
+        },
+        {
+          "path": "src\\components\\interactive\\ScrollReveal.tsx",
+          "name": "ScrollReveal",
+          "size": 705,
+          "lines": 27
+        },
+        {
+          "path": "src\\components\\ui\\landing-components.tsx",
+          "name": "DashboardMockup",
+          "size": 697,
+          "lines": 40
+        },
+        {
+          "path": "src\\components\\video\\OptimizedThumbnail.tsx",
+          "name": "OptimizedThumbnail",
+          "size": 1116,
+          "lines": 49
+        }
+      ],
+      "instances": 4,
+      "savings_bytes": 2709,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\AIInsightsPanel.tsx",
+          "name": "AIInsightsPanel",
+          "size": 5928,
+          "lines": 160
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\PrivacyConsentManager.tsx",
+          "name": "CONSENT_CATEGORIES",
+          "size": 5220,
+          "lines": 147
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\SwarmSection.tsx",
+          "name": "SwarmSection",
+          "size": 6415,
+          "lines": 166
+        },
+        {
+          "path": "src\\components\\navigation\\CrossSectorNav.tsx",
+          "name": "CrossSectorNav",
+          "size": 6213,
+          "lines": 166
+        },
+        {
+          "path": "src\\components\\onboarding\\OnboardingPaywall.tsx",
+          "name": "OnboardingPaywall",
+          "size": 6830,
+          "lines": 186
+        }
+      ],
+      "instances": 5,
+      "savings_bytes": 23712,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ByeButEcosystemGateway.tsx",
+          "name": "ByeButEcosystemGateway",
+          "size": 11258,
+          "lines": 292
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\DeviceRulesManager.tsx",
+          "name": "RULE_TYPES",
+          "size": 8578,
+          "lines": 259
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\LinkDeviceModal.tsx",
+          "name": "LinkDeviceModal",
+          "size": 10494,
+          "lines": 264
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\SmartTvControlPanel.tsx",
+          "name": "SmartTvControlPanel",
+          "size": 9964,
+          "lines": 294
+        },
+        {
+          "path": "src\\components\\ide\\ElectroGravitationalTopology3D.tsx",
+          "name": "ElectroGravitationalTopology3D",
+          "size": 14379,
+          "lines": 403
+        },
+        {
+          "path": "src\\components\\sections\\Sustainability.tsx",
+          "name": "MINERS",
+          "size": 10557,
+          "lines": 266
+        },
+        {
+          "path": "src\\components\\security\\SecurityCompliancePanel.tsx",
+          "name": "SecurityCompliancePanel",
+          "size": 10455,
+          "lines": 288
+        }
+      ],
+      "instances": 7,
+      "savings_bytes": 67548,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ChildDeviceCard.tsx",
+          "name": "ChildDeviceCard",
+          "size": 8385,
+          "lines": 227
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\DashboardHeader.tsx",
+          "name": "DEFAULT_USERNAME",
+          "size": 12660,
+          "lines": 322
+        },
+        {
+          "path": "src\\components\\dashboard\\predictions\\PredictionCard.tsx",
+          "name": "PredictionCard",
+          "size": 6548,
+          "lines": 193
+        },
+        {
+          "path": "src\\components\\marketplace\\PurchaseModal.tsx",
+          "name": "PurchaseModal",
+          "size": 7985,
+          "lines": 226
+        }
+      ],
+      "instances": 4,
+      "savings_bytes": 25155,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ChildDeviceManager.tsx",
+          "name": "useChildDeviceManager",
+          "size": 2586,
+          "lines": 93
+        },
+        {
+          "path": "src\\components\\dashboard\\dashboard\\DeviceManager.tsx",
+          "name": "useDeviceManager",
+          "size": 3197,
+          "lines": 121
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 2586,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ChildDevicesSection.tsx",
+          "name": "ChildDevicesSection",
+          "size": 9830,
+          "lines": 225
+        },
+        {
+          "path": "src\\components\\shared\\VoiceRecorder.tsx",
+          "name": "VoiceRecorder",
+          "size": 7660,
+          "lines": 247
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 9830,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ChildrenSection.tsx",
+          "name": "ChildrenSection",
+          "size": 6462,
+          "lines": 174
+        },
+        {
+          "path": "src\\components\\kyc\\KYCFlow.tsx",
+          "name": "KYCFlow",
+          "size": 15053,
+          "lines": 453
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 6462,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ConnectivityManager.tsx",
+          "name": "useConnectivityManager",
+          "size": 2527,
+          "lines": 78
+        },
+        {
+          "path": "src\\components\\I18nProvider.tsx",
+          "name": "I18nProvider",
+          "size": 1448,
+          "lines": 50
+        },
+        {
+          "path": "src\\components\\ui\\ExitIntentModal.tsx",
+          "name": "ExitIntentModal",
+          "size": 3598,
+          "lines": 99
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 5054,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\DataAnalyticsDashboard.tsx",
+          "name": "DataAnalyticsDashboard",
+          "size": 5102,
+          "lines": 154
+        },
+        {
+          "path": "src\\components\\dashboard\\widgets\\DeviceStatusWidget.tsx",
+          "name": "DeviceStatusWidget",
+          "size": 6115,
+          "lines": 191
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 5102,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\DeviceManager.test.ts",
+          "name": "mockDevices",
+          "size": 4135,
+          "lines": 162
+        },
+        {
+          "path": "src\\components\\dashboard\\index.ts",
+          "name": "index",
+          "size": 5000,
+          "lines": 78
+        },
+        {
+          "path": "src\\components\\ide\\BiologicalHealingPanel\\types.ts",
+          "name": "types",
+          "size": 4258,
+          "lines": 199
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\constants.ts",
+          "name": "BREAKPOINTS",
+          "size": 6280,
+          "lines": 228
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\types.ts",
+          "name": "types",
+          "size": 5895,
+          "lines": 247
+        },
+        {
+          "path": "src\\components\\ide\\localRust.contract.test.ts",
+          "name": "controlPlane",
+          "size": 3638,
+          "lines": 98
+        },
+        {
+          "path": "src\\components\\ide\\predictionLearning.test.ts",
+          "name": "result",
+          "size": 2332,
+          "lines": 70
+        },
+        {
+          "path": "src\\components\\ide\\QuantumSwarmPanel\\types.ts",
+          "name": "types",
+          "size": 3617,
+          "lines": 161
+        },
+        {
+          "path": "src\\components\\ide\\techRadar.e2e.test.ts",
+          "name": "bullish",
+          "size": 4822,
+          "lines": 152
+        },
+        {
+          "path": "src\\components\\ui\\dialog.tsx",
+          "name": "DIALOG_OVERLAY_CLASS",
+          "size": 4324,
+          "lines": 104
+        },
+        {
+          "path": "src\\components\\ui\\select.tsx",
+          "name": "Select",
+          "size": 5213,
+          "lines": 141
+        }
+      ],
+      "instances": 11,
+      "savings_bytes": 41350,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\FamilyAgreementsSystem.tsx",
+          "name": "FamilyAgreementsSystem",
+          "size": 6105,
+          "lines": 189
+        },
+        {
+          "path": "src\\components\\ide\\LocalRustPanel.tsx",
+          "name": "LocalRustPanel",
+          "size": 6423,
+          "lines": 161
+        },
+        {
+          "path": "src\\components\\interactive\\UnfoldingHeader.tsx",
+          "name": "UnfoldingHeader",
+          "size": 5528,
+          "lines": 158
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 12210,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\FamilyChatSystem.tsx",
+          "name": "FamilyChatSystem",
+          "size": 12249,
+          "lines": 366
+        },
+        {
+          "path": "src\\components\\ide\\VoiceCommandRegistry.tsx",
+          "name": "matchVoiceCommand",
+          "size": 9490,
+          "lines": 282
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 12249,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\RewardNotificationSystem.tsx",
+          "name": "RewardNotificationSystem",
+          "size": 13477,
+          "lines": 382
+        },
+        {
+          "path": "src\\components\\sections\\HeroQuantumCanvas.tsx",
+          "name": "result",
+          "size": 8917,
+          "lines": 295
+        },
+        {
+          "path": "src\\components\\video\\VideoPlayer.tsx",
+          "name": "VideoPlayer",
+          "size": 11904,
+          "lines": 389
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 26954,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\SISIntegration.tsx",
+          "name": "SISIntegration",
+          "size": 5796,
+          "lines": 160
+        },
+        {
+          "path": "src\\components\\ui\\image.tsx",
+          "name": "OptimizedImage",
+          "size": 1742,
+          "lines": 74
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 5796,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\SwarmAIDashboard.tsx",
+          "name": "SwarmAIDashboard",
+          "size": 14787,
+          "lines": 372
+        },
+        {
+          "path": "src\\components\\ide\\DRPSmokeTestPanel.tsx",
+          "name": "PlayIcon",
+          "size": 10195,
+          "lines": 318
+        },
+        {
+          "path": "src\\components\\ide\\FullStackPanel.tsx",
+          "name": "FullStackPanel",
+          "size": 11777,
+          "lines": 313
+        },
+        {
+          "path": "src\\components\\ide\\QuantumSpeculativePanel.tsx",
+          "name": "QuantumSpeculativePanel",
+          "size": 11561,
+          "lines": 333
+        },
+        {
+          "path": "src\\components\\sections\\GamificationPreview.tsx",
+          "name": "GamificationPreview",
+          "size": 13283,
+          "lines": 289
+        },
+        {
+          "path": "src\\components\\video\\ImageGenerator.tsx",
+          "name": "ImageGenerator",
+          "size": 11137,
+          "lines": 331
+        },
+        {
+          "path": "src\\components\\video\\NeuralStudioSovereign.tsx",
+          "name": "TimelineTab",
+          "size": 20604,
+          "lines": 516
+        },
+        {
+          "path": "src\\components\\video\\VideoComposerAdvanced.tsx",
+          "name": "ASPECT_RATIOS",
+          "size": 13844,
+          "lines": 401
+        }
+      ],
+      "instances": 8,
+      "savings_bytes": 103509,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\dashboard\\ToastNotification.tsx",
+          "name": "ToastNotification",
+          "size": 1003,
+          "lines": 30
+        },
+        {
+          "path": "src\\components\\errors\\ErrorIllustration.tsx",
+          "name": "ErrorIllustration",
+          "size": 1073,
+          "lines": 44
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\components\\PanelContent.tsx",
+          "name": "PanelContent",
+          "size": 1053,
+          "lines": 41
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 2006,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\DashboardForm.tsx",
+          "name": "DashboardForm",
+          "size": 1686,
+          "lines": 69
+        },
+        {
+          "path": "src\\components\\dashboard\\EnforcementLevelIndicator.tsx",
+          "name": "EnforcementLevelIndicator",
+          "size": 2140,
+          "lines": 78
+        },
+        {
+          "path": "src\\components\\dashboard\\shared\\CarbonCertificateCard.tsx",
+          "name": "CarbonCertificateCard",
+          "size": 2424,
+          "lines": 76
+        },
+        {
+          "path": "src\\components\\dashboard\\shared\\EnergyMetricsCard.tsx",
+          "name": "EnergyMetricsCard",
+          "size": 2466,
+          "lines": 69
+        },
+        {
+          "path": "src\\components\\dashboard\\widgets\\StatusIndicator.tsx",
+          "name": "StatusIndicator",
+          "size": 2448,
+          "lines": 91
+        },
+        {
+          "path": "src\\components\\ecosystem\\CarbonCreditsCard.tsx",
+          "name": "CarbonCreditsCard",
+          "size": 2522,
+          "lines": 77
+        },
+        {
+          "path": "src\\components\\ecosystem\\TokensEarnedCard.tsx",
+          "name": "TokensEarnedCard",
+          "size": 2567,
+          "lines": 80
+        },
+        {
+          "path": "src\\components\\ecosystem\\WellbeingScoreCard.tsx",
+          "name": "WellbeingScoreCard",
+          "size": 2727,
+          "lines": 81
+        },
+        {
+          "path": "src\\components\\ui\\CTAButton.tsx",
+          "name": "CTAButton",
+          "size": 2826,
+          "lines": 102
+        },
+        {
+          "path": "src\\components\\ui\\ScrollAnimatedSection.tsx",
+          "name": "ScrollAnimatedSection",
+          "size": 2008,
+          "lines": 80
+        }
+      ],
+      "instances": 10,
+      "savings_bytes": 15174,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\LoadingSkeleton.tsx",
+          "name": "CardSkeleton",
+          "size": 2650,
+          "lines": 111
+        },
+        {
+          "path": "src\\components\\dashboard\\shared\\WellbeingMetricsCard.tsx",
+          "name": "WellbeingMetricsCard",
+          "size": 2728,
+          "lines": 92
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 2650,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\shared\\ESGMetricsCard.tsx",
+          "name": "ESGMetricsCard",
+          "size": 3156,
+          "lines": 89
+        },
+        {
+          "path": "src\\components\\dashboard\\widgets\\MetricCard.tsx",
+          "name": "MetricCard",
+          "size": 3391,
+          "lines": 111
+        },
+        {
+          "path": "src\\components\\ide\\KnowledgeSynthesizerPanel\\CostTracker.tsx",
+          "name": "CostTracker",
+          "size": 3771,
+          "lines": 89
+        },
+        {
+          "path": "src\\components\\ui\\ProgressBar.tsx",
+          "name": "ProgressBar",
+          "size": 3823,
+          "lines": 134
+        }
+      ],
+      "instances": 4,
+      "savings_bytes": 9468,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\SimplifiedDashboard.tsx",
+          "name": "GamificationPanel",
+          "size": 25434,
+          "lines": 729
+        },
+        {
+          "path": "src\\components\\sections\\HeroPremium.tsx",
+          "name": "SPEECH_TEXT",
+          "size": 23544,
+          "lines": 586
+        },
+        {
+          "path": "src\\components\\security\\ComplianceConfigWizard.tsx",
+          "name": "COMPLIANCE_LEVELS",
+          "size": 19650,
+          "lines": 554
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 50868,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\WidgetGrid.tsx",
+          "name": "WidgetGrid",
+          "size": 7716,
+          "lines": 231
+        },
+        {
+          "path": "src\\components\\ide\\generator\\GeneratorForm.tsx",
+          "name": "GeneratorForm",
+          "size": 8029,
+          "lines": 241
+        },
+        {
+          "path": "src\\components\\ide\\NeuralMediaStudioPanel\\index.tsx",
+          "name": "ImageGenerator",
+          "size": 10668,
+          "lines": 345
+        },
+        {
+          "path": "src\\components\\kyc\\DocumentUpload.tsx",
+          "name": "DocumentUpload",
+          "size": 8374,
+          "lines": 243
+        },
+        {
+          "path": "src\\components\\kyc\\SOWSOFUpload.tsx",
+          "name": "SOWSOFUpload",
+          "size": 11026,
+          "lines": 284
+        },
+        {
+          "path": "src\\components\\sections\\DataProductPricingCalculator.tsx",
+          "name": "DataProductPricingCalculator",
+          "size": 8890,
+          "lines": 241
+        },
+        {
+          "path": "src\\components\\sections\\FamilySchemeSection.tsx",
+          "name": "FamilySchemeSection",
+          "size": 14354,
+          "lines": 282
+        }
+      ],
+      "instances": 7,
+      "savings_bytes": 46296,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\widgets\\CarbonFootprintWidget.tsx",
+          "name": "CarbonFootprintWidget",
+          "size": 4895,
+          "lines": 139
+        },
+        {
+          "path": "src\\components\\ide\\ScientificCalculatorWidget.tsx",
+          "name": "RUST_SIDECAR_URL",
+          "size": 24589,
+          "lines": 606
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 4895,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\dashboard\\widgets\\ScreenTimeWidget.tsx",
+          "name": "h",
+          "size": 3622,
+          "lines": 120
+        },
+        {
+          "path": "src\\components\\OrgSelector.tsx",
+          "name": "OrgSelector",
+          "size": 5030,
+          "lines": 128
+        },
+        {
+          "path": "src\\components\\PWAInstallPrompt.tsx",
+          "name": "PWAInstallPrompt",
+          "size": 3875,
+          "lines": 127
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 7244,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\AutonomousAgentPanel.tsx",
+          "name": "AutonomousAgentPanel",
+          "size": 16608,
+          "lines": 484
+        },
+        {
+          "path": "src\\components\\sections\\Header.tsx",
+          "name": "HOME_NAVIGATION_CONFIG",
+          "size": 21986,
+          "lines": 513
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 16608,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\BiologicalHealingPanel\\AlertToast.tsx",
+          "name": "AlertToast",
+          "size": 2380,
+          "lines": 80
+        },
+        {
+          "path": "src\\components\\ide\\generator\\GenerationProgress.tsx",
+          "name": "GenerationProgress",
+          "size": 2681,
+          "lines": 91
+        },
+        {
+          "path": "src\\components\\mobile\\CollapsibleSearch.tsx",
+          "name": "CollapsibleSearch",
+          "size": 3125,
+          "lines": 126
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 4760,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\ContinuousLearningPanel.tsx",
+          "name": "ContinuousLearningPanel",
+          "size": 7462,
+          "lines": 201
+        },
+        {
+          "path": "src\\components\\ide\\MetricsDashboard.tsx",
+          "name": "MetricsDashboard",
+          "size": 6705,
+          "lines": 177
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 7462,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\editorPreferences.test.ts",
+          "name": "editorPreferences.test",
+          "size": 966,
+          "lines": 30
+        },
+        {
+          "path": "src\\components\\ide\\editorTabs.ts",
+          "name": "reorderEditorTabs",
+          "size": 574,
+          "lines": 20
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\hooks\\index.ts",
+          "name": "index",
+          "size": 861,
+          "lines": 28
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\hooks\\useFloatingPanel.ts",
+          "name": "useFloatingPanel",
+          "size": 1449,
+          "lines": 68
+        },
+        {
+          "path": "src\\components\\ide\\ideSearch.test.ts",
+          "name": "consecutiveScore",
+          "size": 1896,
+          "lines": 59
+        },
+        {
+          "path": "src\\components\\ide\\NeuralMediaStudioPanel\\timeline-types.ts",
+          "name": "timeline-types",
+          "size": 2502,
+          "lines": 87
+        },
+        {
+          "path": "src\\components\\ide\\sidebarWidth.test.ts",
+          "name": "sidebarWidth.test",
+          "size": 949,
+          "lines": 22
+        },
+        {
+          "path": "src\\components\\ide\\sidebarWidth.ts",
+          "name": "IDE_SIDEBAR_WIDTH",
+          "size": 635,
+          "lines": 19
+        },
+        {
+          "path": "src\\components\\ide\\terminalSessions.test.ts",
+          "name": "sessions",
+          "size": 1566,
+          "lines": 41
+        },
+        {
+          "path": "src\\components\\ide\\useFeedbackLoop.test.ts",
+          "name": "stats",
+          "size": 2090,
+          "lines": 75
+        },
+        {
+          "path": "src\\components\\sections\\index.ts",
+          "name": "index",
+          "size": 1166,
+          "lines": 27
+        },
+        {
+          "path": "src\\components\\ui\\slider.tsx",
+          "name": "Slider",
+          "size": 1080,
+          "lines": 26
+        }
+      ],
+      "instances": 12,
+      "savings_bytes": 10626,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\editorPreferences.ts",
+          "name": "IDE_EDITOR_PREFERENCES_KEY",
+          "size": 2495,
+          "lines": 75
+        },
+        {
+          "path": "src\\components\\ide\\EnergyDiscoveryLabPanel\\types.ts",
+          "name": "types",
+          "size": 2445,
+          "lines": 122
+        },
+        {
+          "path": "src\\components\\ide\\ideSearch.ts",
+          "name": "fuzzyMatchScore",
+          "size": 1958,
+          "lines": 68
+        },
+        {
+          "path": "src\\components\\ide\\localRust.ts",
+          "name": "ingestLocalRustEvidence",
+          "size": 2507,
+          "lines": 85
+        },
+        {
+          "path": "src\\components\\ide\\workflowAnalytics.test.ts",
+          "name": "values",
+          "size": 3313,
+          "lines": 108
+        }
+      ],
+      "instances": 5,
+      "savings_bytes": 9980,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\FloatingPanelContext.tsx",
+          "name": "getInitialState",
+          "size": 7115,
+          "lines": 253
+        },
+        {
+          "path": "src\\components\\ide\\useCodeAnalysisAgent.ts",
+          "name": "useCodeAnalysisAgent",
+          "size": 8725,
+          "lines": 308
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 7115,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\FloatingPanelManager.ts",
+          "name": "newBreakpoint",
+          "size": 9621,
+          "lines": 358
+        },
+        {
+          "path": "src\\components\\security\\HeatmapVisualizer.tsx",
+          "name": "DAYS",
+          "size": 10373,
+          "lines": 269
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 9621,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\FloatingPanelManager.tsx",
+          "name": "FloatingPanelManager",
+          "size": 4703,
+          "lines": 143
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\hooks\\usePanelPersistence.ts",
+          "name": "usePanelPersistence",
+          "size": 4183,
+          "lines": 163
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 4703,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\hooks\\useBreakpoint.ts",
+          "name": "useBreakpoint",
+          "size": 3611,
+          "lines": 145
+        },
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\hooks\\useReducedMotion.ts",
+          "name": "useReducedMotion",
+          "size": 2912,
+          "lines": 115
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 3611,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\FloatingPanel\\utils\\screenReaderAnnouncements.ts",
+          "name": "DEFAULT_ANNOUNCEMENT_DURATION",
+          "size": 7559,
+          "lines": 280
+        },
+        {
+          "path": "src\\components\\ide\\KnowledgeSynthesizerPanel\\types.ts",
+          "name": "types",
+          "size": 5461,
+          "lines": 227
+        },
+        {
+          "path": "src\\components\\ide\\NeuralMediaStudioPanel\\types.ts",
+          "name": "types",
+          "size": 6432,
+          "lines": 261
+        },
+        {
+          "path": "src\\components\\ide\\predictionLearning.ts",
+          "name": "parsePredictionLearningSnapshot",
+          "size": 6468,
+          "lines": 180
+        }
+      ],
+      "instances": 4,
+      "savings_bytes": 22677,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\generator\\TemplateSelector.tsx",
+          "name": "TemplateSelector",
+          "size": 3294,
+          "lines": 108
+        },
+        {
+          "path": "src\\components\\ide\\NeuralMediaStudioPanel\\GifGenerator.tsx",
+          "name": "GifGenerator",
+          "size": 10789,
+          "lines": 341
+        },
+        {
+          "path": "src\\components\\ui\\HighContrastToggle.tsx",
+          "name": "HIGH_CONTRAST_STORAGE_KEY",
+          "size": 2861,
+          "lines": 96
+        }
+      ],
+      "instances": 3,
+      "savings_bytes": 6588,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\RelevanceBasedPanelOrdering.tsx",
+          "name": "useRelevanceBasedOrdering",
+          "size": 11582,
+          "lines": 391
+        },
+        {
+          "path": "src\\components\\sections\\SmartQuiz.tsx",
+          "name": "QUIZ_MAX_TIME_SECONDS",
+          "size": 19704,
+          "lines": 544
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 11582,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\SettingsPanel.tsx",
+          "name": "SettingsPanel",
+          "size": 7512,
+          "lines": 188
+        },
+        {
+          "path": "src\\components\\landings\\VerticalLandingTemplate.tsx",
+          "name": "VerticalLandingTemplate",
+          "size": 7604,
+          "lines": 227
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 7512,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\TerminalCommandPrediction.tsx",
+          "name": "useTerminalCommandPrediction",
+          "size": 8487,
+          "lines": 290
+        },
+        {
+          "path": "src\\components\\marketplace\\CollectionGrid.tsx",
+          "name": "CollectionGrid",
+          "size": 11154,
+          "lines": 336
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 8487,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\terminalSessions.ts",
+          "name": "IDE_TERMINAL_SCROLLBACK_LIMIT",
+          "size": 1597,
+          "lines": 51
+        },
+        {
+          "path": "src\\components\\ui\\card.tsx",
+          "name": "CARD_BASE_CLASS",
+          "size": 2209,
+          "lines": 59
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 1597,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\useFeedbackLoop.ts",
+          "name": "calculateFeedbackStats",
+          "size": 9406,
+          "lines": 344
+        },
+        {
+          "path": "src\\components\\ide\\usePatternDetection.ts",
+          "name": "usePatternDetection",
+          "size": 11154,
+          "lines": 382
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 9406,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ide\\useMetaLearningEngine.ts",
+          "name": "useMetaLearningEngine",
+          "size": 7350,
+          "lines": 266
+        },
+        {
+          "path": "src\\components\\ide\\useUserStyleLearning.ts",
+          "name": "useUserStyleLearning",
+          "size": 10277,
+          "lines": 342
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 7350,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\interactive\\WheelPhysics.tsx",
+          "name": "WheelPhysics",
+          "size": 2160,
+          "lines": 92
+        },
+        {
+          "path": "src\\components\\ui\\StateTransition.tsx",
+          "name": "FadeIn",
+          "size": 1581,
+          "lines": 76
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 2160,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\mobile\\BottomNav.tsx",
+          "name": "navItems",
+          "size": 1902,
+          "lines": 66
+        },
+        {
+          "path": "src\\components\\molecules\\DataMetric.tsx",
+          "name": "DataMetric",
+          "size": 1402,
+          "lines": 57
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 1902,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\sections\\FAQ.tsx",
+          "name": "FAQ",
+          "size": 8116,
+          "lines": 196
+        },
+        {
+          "path": "src\\components\\swarm-intelligence\\ApprovalQueuePanel.tsx",
+          "name": "ApprovalQueuePanel",
+          "size": 4339,
+          "lines": 130
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 8116,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ServiceWorkerRegistration.tsx",
+          "name": "ServiceWorkerRegistration",
+          "size": 1987,
+          "lines": 70
+        },
+        {
+          "path": "src\\components\\theme-provider.tsx",
+          "name": "ThemeProvider",
+          "size": 1094,
+          "lines": 39
+        }
+      ],
+      "instances": 2,
+      "savings_bytes": 1987,
+      "recommended_action": "refactor_common"
+    },
+    {
+      "type": "similar",
+      "files": [
+        {
+          "path": "src\\components\\ui\\badge.tsx",
+          "name": "badgeVariants",
+          "size": 1110,
+          "lines": 33
+        },
+        {
+          "path": "src\\components\\ui\\input.tsx",
+          "name": "INPUT_BASE_CLASS",
+          "size": 941,
+          "lines": 22
+        },
+        {
+          "path": "src\\components\\ui\\label.tsx",
+          "name": "labelVariants",
+          "size": 700,
+          "lines": 20
+        },
+        {
+          "path": "src\\components\\ui\\progress.tsx",
+          "name": "Progress",
+          "size": 780,
+          "lines": 26
+        },
+        {
+          "path": "src\\components\\ui\\textarea.tsx",
+          "name": "Textarea",
+          "size": 727,
+          "lines": 22
+        },
+        {
+          "path": "src\\components\\web3\\Web3ConditionalProvider.tsx",
+          "name": "DynamicWeb3Providers",
+          "size": 959,
+          "lines": 34
+        }
+      ],
+      "instances": 6,
+      "savings_bytes": 5550,
+      "recommended_action": "refactor_common"
+    }
+  ]
+}

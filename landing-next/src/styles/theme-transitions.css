@@ -1,0 +1,136 @@
+/**
+ * PHASE 6: Theme System - Smooth Transitions
+ * Provides smooth color transitions between themes
+ */
+
+/* ================================================
+   SMOOTH THEME TRANSITIONS
+   ================================================ */
+
+/* Apply transitions to all theme-aware properties */
+* {
+  transition-property: background-color, color, border-color, box-shadow, fill, stroke;
+  transition-duration: 0.3s;
+  transition-timing-function: ease-in-out;
+}
+
+/* Preserve existing transitions for animations */
+*[class*="animate-"],
+*[class*="transition-"] {
+  /* Keep their own transitions */
+}
+
+/* Disable transitions during theme change to prevent flash */
+body.theme-changing *,
+body.theme-changing *::before,
+body.theme-changing *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* ================================================
+   THEME-SPECIFIC VARIABLES
+   ================================================ */
+
+:root {
+  /* Light mode (default) */
+  --theme-transition-duration: 300ms;
+  --theme-transition-timing: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="dark"] {
+  /* Dark mode variables */
+  --theme-transition-duration: 300ms;
+  --theme-transition-timing: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ================================================
+   ELEMENT-SPECIFIC TRANSITIONS
+   ================================================ */
+
+/* Headers and navigation */
+header,
+nav,
+.header,
+.navbar {
+  transition: background-color var(--theme-transition-duration) var(--theme-transition-timing),
+              border-color var(--theme-transition-duration) var(--theme-transition-timing);
+}
+
+/* Cards and panels */
+.card,
+.panel,
+[class*="card-"],
+[class*="panel-"] {
+  transition: background-color var(--theme-transition-duration) var(--theme-transition-timing),
+              border-color var(--theme-transition-duration) var(--theme-transition-timing),
+              box-shadow var(--theme-transition-duration) var(--theme-transition-timing);
+}
+
+/* Buttons */
+button,
+.button,
+[role="button"] {
+  transition: background-color 0.2s ease-in-out,
+              color 0.2s ease-in-out,
+              border-color 0.2s ease-in-out,
+              box-shadow 0.2s ease-in-out;
+}
+
+/* Links */
+a {
+  transition: color 0.2s ease-in-out;
+}
+
+/* Icons */
+svg {
+  transition: fill var(--theme-transition-duration) var(--theme-transition-timing),
+              stroke var(--theme-transition-duration) var(--theme-transition-timing);
+}
+
+/* ================================================
+   PERFORMANCE OPTIMIZATIONS
+   ================================================ */
+
+/* Use GPU acceleration for theme transitions */
+body {
+  will-change: background-color;
+}
+
+/* Prevent layout shift during theme change */
+html {
+  color-scheme: light dark;
+}
+
+/* ================================================
+   REDUCED MOTION SUPPORT
+   ================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ================================================
+   FOCUS STATES - Preserve during theme change
+   ================================================ */
+
+*:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  transition: outline-color 0.2s ease-in-out;
+}
+
+/* ================================================
+   LOADING STATE - No transitions
+   ================================================ */
+
+body.loading *,
+body.loading *::before,
+body.loading *::after {
+  transition: none !important;
+}

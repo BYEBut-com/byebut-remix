@@ -1,0 +1,56 @@
+<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gradConnection" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:rgb(59, 130, 246);stop-opacity:1" />
+      <stop offset="100%" style="stop-color:rgb(147, 51, 234);stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Disconnected cable -->
+  <g transform="translate(120, 150)">
+    <!-- Left plug -->
+    <rect x="0" y="0" width="40" height="30" rx="5" fill="currentColor" opacity="0.2" />
+    <rect x="5" y="5" width="30" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2" />
+    <line x1="40" y1="15" x2="80" y2="15" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.6">
+      <animate attributeName="x2" values="80;75;80" dur="2s" repeatCount="indefinite" />
+    </line>
+    
+    <!-- Spark animation at break point -->
+    <circle cx="80" cy="15" r="3" fill="url(#gradConnection)">
+      <animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" />
+      <animate attributeName="r" values="3;6;3" dur="1s" repeatCount="indefinite" />
+    </circle>
+    
+    <!-- Right plug (moving away) -->
+    <g>
+      <animate attributeName="transform" values="translate(0,0);translate(5,2);translate(0,0)" dur="2s" repeatCount="indefinite" />
+      <line x1="100" y1="15" x2="140" y2="15" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.6" />
+      <rect x="140" y="0" width="40" height="30" rx="5" fill="currentColor" opacity="0.2" />
+      <rect x="145" y="5" width="30" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2" />
+    </g>
+  </g>
+  
+  <!-- WiFi symbol with X -->
+  <g transform="translate(200, 80)">
+    <!-- WiFi waves (faded) -->
+    <path d="M -40,-10 Q -20,-30 0,-30 Q 20,-30 40,-10" fill="none" stroke="currentColor" stroke-width="3" opacity="0.2" stroke-linecap="round" />
+    <path d="M -25,-5 Q -12.5,-15 0,-15 Q 12.5,-15 25,-5" fill="none" stroke="currentColor" stroke-width="3" opacity="0.2" stroke-linecap="round" />
+    <circle cx="0" cy="0" r="4" fill="currentColor" opacity="0.2" />
+    
+    <!-- Red X -->
+    <line x1="-15" y1="-15" x2="15" y2="15" stroke="rgb(239, 68, 68)" stroke-width="4" stroke-linecap="round">
+      <animate attributeName="opacity" values="1;0.5;1" dur="1.5s" repeatCount="indefinite" />
+    </line>
+    <line x1="15" y1="-15" x2="-15" y2="15" stroke="rgb(239, 68, 68)" stroke-width="4" stroke-linecap="round">
+      <animate attributeName="opacity" values="1;0.5;1" dur="1.5s" repeatCount="indefinite" />
+    </line>
+  </g>
+  
+  <!-- Status text -->
+  <text x="50%" y="85%" font-size="22" text-anchor="middle" fill="currentColor" font-weight="600">
+    No Connection
+  </text>
+  <text x="50%" y="92%" font-size="14" text-anchor="middle" fill="currentColor" opacity="0.6">
+    Check your internet connection
+  </text>
+</svg>
