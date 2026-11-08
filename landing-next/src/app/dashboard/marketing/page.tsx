@@ -1,0 +1,262 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useMarketingMetrics } from '@/hooks/useMarketingMetrics';
+import { useRealtime } from '@/hooks/useRealtime';
+import type { PlatformMetrics } from '@/types/marketing';
+
+interface Campaign {
+  id: string;
+  name: string;
+}
+
+export default function MarketingDashboard() {
+  const [campaignId, setCampaignId] = useState<string>('');
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const { metrics, loading, error, refresh } = useMarketingMetrics(campaignId);
+
+  useEffect(() => {
+    // Fetch campaigns (mock data for now)
+    // In production, fetch from /api/v1/marketing/campaigns
+    setCampaigns([
+      { id: 'camp-001', name: 'Q4 Product Launch' },
+      { id: 'camp-002', name: 'Referral Program Boost' },
+      { id: 'camp-003', name: 'Enterprise Outreach' },
+    ]);
+  }, []);
+
+  const getAverageEngagement = () => {
+    if (metrics.length === 0) return 0;
+    const sum = metrics.reduce((acc, m) => acc + m.engagement_rate, 0);
+    return (sum / metrics.length).toFixed(2);
+  };
+
+  const getTotalImpressions = () => {
+    return metrics.reduce((acc, m) => acc + m.impressions, 0).toLocaleString();
+  };
+
+  const getTotalClicks = () => {
+    return metrics.reduce((acc, m) => acc + m.clicks, 0).toLocaleString();
+  };
+
+  const getMetricsByPlatform = () => {
+    const platforms = new Map<
+      string,
+      { impressions: number; clicks: number; shares: number; count: number }
+    >();
+
+    metrics.forEach((m) => {
+      const existing = platforms.get(m.platform) || {
+        impressions: 0,
+        clicks: 0,
+        shares: 0,
+        count: 0,
+      };
+      platforms.set(m.platform, {
+        impressions: existing.impressions + m.impressions,
+        clicks: existing.clicks + m.clicks,
+        shares: existing.shares + m.shares,
+        count: existing.count + 1,
+      });
+    });
+
+    return Array.from(platforms.entries());
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold text-slate-900 mb-2">Marketing Metrics</h1>
+          <p className="text-slate-600">Real-time campaign performance tracking</p>
+        </div>
+
+        {/* Campaign Selector */}
+        <div className="mb-8 bg-white rounded-lg shadow-sm p-6">
+          <label className="block text-sm font-medium text-slate-700 mb-3">Select Campaign</label>
+          <select
+            value={campaignId}
+            onChange={(e) => setCampaignId(e.target.value)}
+            className="w-full max-w-xs px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Choose a campaign...</option>
+            {campaigns.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* KPI Cards */}
+        {campaignId && !loading && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div className="bg-white rounded-lg shadow-sm p-6">
+              <p className="text-sm font-medium text-slate-600 mb-2">Average Engagement</p>
+              <p className="text-3xl font-bold text-slate-900">{getAverageEngagement()}%</p>
+            </div>
+            <div className="bg-white rounded-lg shadow-sm p-6">
+              <p className="text-sm font-medium text-slate-600 mb-2">Total Impressions</p>
+              <p className="text-3xl font-bold text-slate-900">{getTotalImpressions()}</p>
+            </div>
+            <div className="bg-white rounded-lg shadow-sm p-6">
+              <p className="text-sm font-medium text-slate-600 mb-2">Total Clicks</p>
+              <p className="text-3xl font-bold text-slate-900">{getTotalClicks()}</p>
+            </div>
+            <div className="bg-white rounded-lg shadow-sm p-6">
+              <p className="text-sm font-medium text-slate-600 mb-2">Posts Tracked</p>
+              <p className="text-3xl font-bold text-slate-900">{metrics.length}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {loading && (
+          <div className="bg-white rounded-lg shadow-sm p-8 text-center">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+            <p className="text-slate-600 mt-4">Loading metrics...</p>
+          </div>
+        )}
+
+        {/* Error State */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-8">
+            <p className="text-red-800 font-medium">Error loading metrics</p>
+            <p className="text-red-700 text-sm mt-1">{error.message}</p>
+            <button
+              onClick={refresh}
+              className="mt-3 px-4 py-2 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg text-sm font-medium"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Metrics Table */}
+        {campaignId && !loading && metrics.length > 0 && (
+          <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200">
+              <h2 className="text-lg font-semibold text-slate-900">Live Metrics Feed</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                      Platform
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                      Post ID
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                      Impressions
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                      Clicks
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                      Shares
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                      Engagement
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                      Updated
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {metrics.map((metric) => (
+                    <tr key={metric.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-6 py-4 text-sm font-medium text-slate-900">
+                        <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs">
+                          {metric.platform.toUpperCase()}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-slate-700 font-mono">
+                        {metric.post_id}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-slate-700">
+                        {metric.impressions.toLocaleString()}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-slate-700">
+                        {metric.clicks.toLocaleString()}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-slate-700">
+                        {metric.shares.toLocaleString()}
+                      </td>
+                      <td className="px-6 py-4 text-sm font-semibold">
+                        <span
+                          className={
+                            metric.engagement_rate > 0.05 ? 'text-green-600' : 'text-orange-600'
+                          }
+                        >
+                          {(metric.engagement_rate * 100).toFixed(2)}%
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-slate-500">
+                        {typeof metric.timestamp === 'string'
+                          ? new Date(metric.timestamp).toLocaleTimeString()
+                          : metric.timestamp.toLocaleTimeString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* No Data */}
+        {campaignId && !loading && metrics.length === 0 && !error && (
+          <div className="bg-white rounded-lg shadow-sm p-8 text-center">
+            <p className="text-slate-600">No metrics available for this campaign yet.</p>
+            <p className="text-slate-500 text-sm mt-2">
+              Metrics will appear here as posts are published and data is received from platforms.
+            </p>
+          </div>
+        )}
+
+        {/* Platform Summary */}
+        {campaignId && !loading && getMetricsByPlatform().length > 0 && (
+          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-white rounded-lg shadow-sm p-6">
+              <h3 className="text-lg font-semibold text-slate-900 mb-4">Performance by Platform</h3>
+              <div className="space-y-3">
+                {getMetricsByPlatform().map(([platform, stats]) => (
+                  <div key={platform} className="border-b border-slate-200 pb-3 last:border-0">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="font-medium text-slate-700 capitalize">{platform}</span>
+                      <span className="text-sm text-slate-600">{stats.count} posts</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-sm">
+                      <div className="bg-slate-50 p-2 rounded">
+                        <p className="text-slate-600">Impressions</p>
+                        <p className="font-semibold text-slate-900">
+                          {stats.impressions.toLocaleString()}
+                        </p>
+                      </div>
+                      <div className="bg-slate-50 p-2 rounded">
+                        <p className="text-slate-600">Clicks</p>
+                        <p className="font-semibold text-slate-900">
+                          {stats.clicks.toLocaleString()}
+                        </p>
+                      </div>
+                      <div className="bg-slate-50 p-2 rounded">
+                        <p className="text-slate-600">Shares</p>
+                        <p className="font-semibold text-slate-900">
+                          {stats.shares.toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
