@@ -403,5 +403,3 @@ export function loadRoutes(app: Express) {
   // Mount Legacy Routes (Alias of v1)
   app.use('/api', apiV1Router);
 }
-
-

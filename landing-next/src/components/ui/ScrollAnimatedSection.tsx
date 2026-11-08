@@ -13,14 +13,14 @@ interface ScrollAnimatedSectionProps {
 
 /**
  * ScrollAnimatedSection Component
- * 
+ *
  * Wrapper component that triggers animations when scrolled into view.
  * Uses Intersection Observer for performance.
- * 
+ *
  * @param animation - Type of animation to apply
  * @param threshold - Visibility threshold (0-1) before triggering
  * @param delay - Animation delay in ms
- * 
+ *
  * @example
  * <ScrollAnimatedSection animation="fade-in-up">
  *   <h2>This will fade in and slide up</h2>
@@ -34,7 +34,7 @@ export const ScrollAnimatedSection: React.FC<ScrollAnimatedSectionProps> = ({
   delay = 0,
 }) => {
   const { ref, isVisible } = useScrollAnimation({ threshold, triggerOnce: true });
-  
+
   return (
     <div
       ref={ref}
@@ -61,7 +61,7 @@ export const StaggeredList: React.FC<{
   className?: string;
 }> = ({ children, staggerDelay = 100, className = '' }) => {
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.1 });
-  
+
   return (
     <div ref={ref} className={className}>
       {React.Children.map(children, (child, index) => (

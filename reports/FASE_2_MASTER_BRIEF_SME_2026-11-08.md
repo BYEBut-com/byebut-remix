@@ -1,4 +1,5 @@
 # MASTER BRIEF — FASE 2: REFERRAL B2P HYBRID + CONTENT LOCALIZATION
+
 **Sistema de Marketing Autónomo Extraordinario — ByeBut Remix**
 
 **Status**: 🚀 READY_FOR_AUTONOMOUS_DELEGATION  
@@ -16,6 +17,7 @@
 Complete implementation of **FASE 2** of the Extraordinary Marketing Autonomous System:
 
 **Module A: Referral B2P Hybrid System**
+
 - Core referral logic with B2P (Business-to-Person) mechanics
 - Referral tracking, attribution, and reward distribution
 - Vesting schedules, bonus pools, and tier-based rewards
@@ -23,6 +25,7 @@ Complete implementation of **FASE 2** of the Extraordinary Marketing Autonomous 
 - **Effort**: ~350 hours (Rust backend: 200h, TypeScript frontend: 100h, tests: 50h)
 
 **Module B: Content Localization Pipeline**
+
 - Multi-language content generation (ES, PT, EN, FR, DE)
 - Cultural adaptation engine with domain-specific NLP
 - Localization quality metrics (coverage, tone, accuracy)
@@ -30,6 +33,7 @@ Complete implementation of **FASE 2** of the Extraordinary Marketing Autonomous 
 - **Effort**: ~280 hours (AI models: 120h, backend: 100h, frontend: 40h, tests: 20h)
 
 **Module C: Integration & Quality Assurance**
+
 - End-to-end testing (referral → content → publish in multiple languages)
 - Performance benchmarking
 - Production deployment strategy
@@ -40,12 +44,14 @@ Complete implementation of **FASE 2** of the Extraordinary Marketing Autonomous 
 ### Why delegated now?
 
 FASE 1 (Platform Connectors) is complete and production-ready:
+
 - ✅ 5 platform connectors (X, LinkedIn, Instagram, YouTube, Email)
 - ✅ 26 unit tests passing
 - ✅ Full end-to-end pipeline (brief → content → publish)
 - ✅ Real-time dashboard with Supabase subscriptions
 
 FASE 2 builds on this foundation by adding:
+
 1. **User retention** (referral mechanics drives engagement loops)
 2. **Global reach** (localization unlocks 5 new language markets)
 3. **Revenue acceleration** (B2P hybrid model enables affiliate monetization)
@@ -59,6 +65,7 @@ FASE 2 builds on this foundation by adding:
 #### A.1 Core Data Model (Supabase)
 
 **New Tables**:
+
 ```sql
 CREATE TABLE referral_programs (
   id UUID PRIMARY KEY,
@@ -130,6 +137,7 @@ CREATE TABLE referral_metrics (
 ```
 
 **RLS Policies**:
+
 ```sql
 -- Users can only view their own referral data
 -- Admins can view all referral data
@@ -244,6 +252,7 @@ impl B2PHybridEngine {
 ```
 
 **Express Routes** (`server/routes/referral.ts`):
+
 ```typescript
 // Referral program management
 POST /api/v1/referral/programs
@@ -283,6 +292,7 @@ POST /api/v1/referral/b2p/campaigns/:campaignId/engagement
 #### A.3 Frontend Implementation (landing-next)
 
 **New Components**:
+
 - `ReferralDashboard.tsx` — Main dashboard with stats, leaderboard, tier progress
 - `CreateReferralLink.tsx` — Generate shareable referral links
 - `RewardTracker.tsx` — View earned rewards and vesting schedule
@@ -291,6 +301,7 @@ POST /api/v1/referral/b2p/campaigns/:campaignId/engagement
 - `B2PPartnerWidget.tsx` — Partner recommendations and campaigns
 
 **Key Features**:
+
 - Real-time reward updates (Supabase Realtime subscriptions)
 - Social sharing (X, LinkedIn, WhatsApp with tracking)
 - Reward redemption UI
@@ -300,6 +311,7 @@ POST /api/v1/referral/b2p/campaigns/:campaignId/engagement
 #### A.4 Testing Strategy (Rust)
 
 **Unit Tests** (`rust-autonomous-sidecar/tests/referral_engine_tests.rs`):
+
 - Referral link creation and validity
 - Conversion tracking accuracy
 - Reward calculation correctness (with various amounts)
@@ -308,12 +320,14 @@ POST /api/v1/referral/b2p/campaigns/:campaignId/engagement
 - B2P matching algorithm
 
 **Integration Tests**:
+
 - Supabase RLS policy verification
 - End-to-end referral flow (link → click → signup → conversion → reward → vesting)
 - Concurrent reward distribution
 - Metrics accuracy
 
 **Performance Tests**:
+
 - Reward distribution latency < 100ms
 - Metrics query latency < 200ms (with 100k+ records)
 - Concurrent link generation throughput
@@ -325,6 +339,7 @@ POST /api/v1/referral/b2p/campaigns/:campaignId/engagement
 #### B.1 Localization Data Model (Supabase)
 
 **New Tables**:
+
 ```sql
 CREATE TABLE content_localizations (
   id UUID PRIMARY KEY,
@@ -501,6 +516,7 @@ impl MultiLanguageContentGenerator {
 **Supported Languages**: ES, PT, EN, FR, DE (extensible)
 
 **Quality Metrics**:
+
 - Lexical similarity (original ↔ localized): target >= 0.85
 - Tone consistency: target >= 0.80
 - Cultural appropriateness: target >= 0.75
@@ -558,6 +574,7 @@ GET  /api/v1/localization/metrics/:campaignId/by-language
 #### B.5 Frontend Implementation (landing-next)
 
 **New Components**:
+
 - `LocalizationDashboard.tsx` — Overview of localization campaigns
 - `ContentLocalizer.tsx` — UI to upload content and select target languages
 - `QualityReviewer.tsx` — Manual review of quality metrics before publishing
@@ -568,6 +585,7 @@ GET  /api/v1/localization/metrics/:campaignId/by-language
 #### B.6 Testing Strategy
 
 **Unit Tests**:
+
 - Content translation accuracy (semantic preservation)
 - Cultural adaptation correctness
 - Quality metric calculations
@@ -575,6 +593,7 @@ GET  /api/v1/localization/metrics/:campaignId/by-language
 - A/B test winner determination
 
 **Integration Tests**:
+
 - End-to-end localization workflow (content → translate → review → publish)
 - Multi-language campaign publishing
 - Metrics tracking across languages
@@ -587,6 +606,7 @@ GET  /api/v1/localization/metrics/:campaignId/by-language
 #### C.1 End-to-End Testing
 
 **Scenario 1: Referral-Driven Localized Campaign**
+
 ```
 1. User A (Referrer) creates referral program
 2. User A generates referral link
@@ -600,6 +620,7 @@ GET  /api/v1/localization/metrics/:campaignId/by-language
 ```
 
 **Scenario 2: Multi-Region B2P Campaign**
+
 ```
 1. Business partner creates B2P campaign targeting ES + PT markets
 2. Content is localized to ES + PT (with cultural adaptation)
@@ -610,23 +631,25 @@ GET  /api/v1/localization/metrics/:campaignId/by-language
 
 #### C.2 Performance Benchmarks
 
-| Operation | Target | Method |
-| --- | --- | --- |
-| Referral link generation | < 50ms | Load test with 1000 concurrent requests |
-| Reward calculation | < 100ms | 10k+ conversions/sec |
-| Content localization | < 5s per item | Ollama inference time |
-| Quality metric evaluation | < 2s per item | Model inference |
-| Metrics aggregation | < 500ms for 100k+ records | DB query optimization |
+| Operation                 | Target                    | Method                                  |
+| ------------------------- | ------------------------- | --------------------------------------- |
+| Referral link generation  | < 50ms                    | Load test with 1000 concurrent requests |
+| Reward calculation        | < 100ms                   | 10k+ conversions/sec                    |
+| Content localization      | < 5s per item             | Ollama inference time                   |
+| Quality metric evaluation | < 2s per item             | Model inference                         |
+| Metrics aggregation       | < 500ms for 100k+ records | DB query optimization                   |
 
 #### C.3 Deployment Strategy
 
 **Staging Phase** (1 week):
+
 - Deploy to staging environment
 - Run full integration test suite
 - Load testing with production-like volumes
 - Security audit (RLS, OAuth2, token handling)
 
 **Production Phase** (1 week):
+
 - Canary deployment (5% of users)
 - Monitor error rates, latency, conversion impact
 - Gradual rollout to 100%
@@ -638,33 +661,36 @@ GET  /api/v1/localization/metrics/:campaignId/by-language
 
 ### Technology Stack
 
-| Layer | Technology | Version |
-| --- | --- | --- |
-| Backend (Orchestration) | rust-autonomous-sidecar | — |
-| Backend (Core Logic) | Rust + Tokio | 1.0+ |
-| API Framework | Actix-web | 4.4+ |
-| Database | Supabase (PostgreSQL) | 15+ |
-| LLM Inference | Ollama + byebut-mistral | 0.1.5+ |
-| Frontend | Next.js + React | 14+ |
-| Frontend Styling | TailwindCSS | 3.3+ |
-| Real-time | Supabase Realtime (WebSocket) | — |
-| Token Management | EcosystemFusionEngine + SupabaseTokenEngine | — |
+| Layer                   | Technology                                  | Version |
+| ----------------------- | ------------------------------------------- | ------- |
+| Backend (Orchestration) | rust-autonomous-sidecar                     | —       |
+| Backend (Core Logic)    | Rust + Tokio                                | 1.0+    |
+| API Framework           | Actix-web                                   | 4.4+    |
+| Database                | Supabase (PostgreSQL)                       | 15+     |
+| LLM Inference           | Ollama + byebut-mistral                     | 0.1.5+  |
+| Frontend                | Next.js + React                             | 14+     |
+| Frontend Styling        | TailwindCSS                                 | 3.3+    |
+| Real-time               | Supabase Realtime (WebSocket)               | —       |
+| Token Management        | EcosystemFusionEngine + SupabaseTokenEngine | —       |
 
 ### Module Dependencies
 
 **Referral B2P**:
+
 - Supabase (auth, database, RLS)
 - EcosystemFusionEngine (token minting/distribution)
 - MetricsEngine (analytics)
 - NEXUS (task orchestration)
 
 **Content Localization**:
+
 - Ollama + byebut-mistral (LLM inference)
 - CanonicalRAG (few-shot examples for localization)
 - QualityMetricsEngine (evaluation)
 - DIANA (debt/quality scoring)
 
 **Integration**:
+
 - Referral → Localization: Referrers can create localized campaigns
 - Localization → Publishing: Multi-language content flows to connectors
 - Metrics → Learning: Results feed back into model training
@@ -676,16 +702,19 @@ GET  /api/v1/localization/metrics/:campaignId/by-language
 ### A. Code Deliverables
 
 **Rust Crates**:
+
 - ✅ rust-autonomous-sidecar: +2 new subagents (ReferralEngine, LocalizationEngine)
 - ✅ rust-shared-modules: B2PHybridEngine, MultiLanguageContentGenerator
 - ✅ Tests: >= 80 new unit tests + 30 integration tests
 
 **TypeScript/JavaScript**:
+
 - ✅ server/routes: +2 route files (referral.ts, localization.ts)
 - ✅ landing-next: +8 new React components (see B.3 above)
 - ✅ Tests: >= 40 E2E tests (Cypress/Playwright)
 
 **Database**:
+
 - ✅ supabase/migrations: +5 migration files (tables + RLS)
 - ✅ docs: schema documentation + RLS policy explanations
 
@@ -717,35 +746,41 @@ GET  /api/v1/localization/metrics/:campaignId/by-language
 ### Module A: Referral B2P (350 hours)
 
 **Task A.1**: Data model + RLS (30h)
+
 - Supabase schema creation
 - RLS policy development
 - Migration files
 - **Owner**: AutoRepairAgent
 
 **Task A.2**: Rust backend - referral_engine.rs (120h)
+
 - ReferralEngine struct + core methods
 - B2PHybridEngine implementation
 - Token integration
 - **Owner**: CodeCloneArmy (parallel subagent #1)
 
 **Task A.3**: Rust backend - tests + integration (50h)
+
 - Unit tests (40 tests)
 - Integration tests (20 tests)
 - **Owner**: TestExecutionAgent
 
 **Task A.4**: Express routes + middleware (80h)
+
 - API endpoint implementation
 - Auth middleware integration
 - Error handling
 - **Owner**: AutoRepairAgent
 
 **Task A.5**: Frontend components (60h)
+
 - 6 React components (ReferralDashboard, CreateReferralLink, etc.)
 - Styling with TailwindCSS
 - Supabase Realtime integration
 - **Owner**: CodeCloneArmy (parallel subagent #2)
 
 **Task A.6**: Frontend tests + E2E (10h)
+
 - Component tests
 - E2E workflows
 - **Owner**: TestExecutionAgent
@@ -753,11 +788,13 @@ GET  /api/v1/localization/metrics/:campaignId/by-language
 ### Module B: Content Localization (280 hours)
 
 **Task B.1**: Data model + glossary (20h)
+
 - Supabase schema
 - Glossary seed data
 - **Owner**: AutoRepairAgent
 
 **Task B.2**: Rust backend - localization_engine.rs (140h)
+
 - ContentLocalizationEngine
 - MultiLanguageContentGenerator
 - Cultural adaptation logic
@@ -765,43 +802,51 @@ GET  /api/v1/localization/metrics/:campaignId/by-language
 - **Owner**: CodeCloneArmy (parallel subagent #3)
 
 **Task B.3**: Ollama integration + prompts (50h)
+
 - Localization prompts (5 languages × 3 prompt templates)
 - Few-shot examples in canonical RAG
 - **Owner**: AutoRepairAgent
 
 **Task B.4**: Rust backend - tests (30h)
+
 - Unit tests (30 tests)
 - Integration tests (10 tests)
 - **Owner**: TestExecutionAgent
 
 **Task B.5**: Express routes + quality review UI (30h)
+
 - API endpoints
 - Manual review workflow
 - **Owner**: AutoRepairAgent
 
 **Task B.6**: Frontend - localization UI (10h)
+
 - 6 React components
 - **Owner**: CodeCloneArmy (parallel subagent #4)
 
 ### Module C: Integration & QA (120 hours)
 
 **Task C.1**: End-to-end testing (50h)
+
 - Referral → Localization workflows
 - Multi-language campaign scenarios
 - **Owner**: TestExecutionAgent
 
 **Task C.2**: Performance benchmarking (30h)
+
 - Load testing
 - Metrics aggregation queries
 - **Owner**: TestExecutionAgent
 
 **Task C.3**: Documentation (30h)
+
 - API reference
 - Deployment guide
 - Architecture docs
 - **Owner**: DocumentationAgent (or AutoRepairAgent)
 
 **Task C.4**: Deployment planning (10h)
+
 - Staging rollout plan
 - Production canary strategy
 - **Owner**: NexusAgent
@@ -887,15 +932,15 @@ Week 3:
 
 ## VII. AGENT DISPATCH MAP
 
-| Agent | Tasks Assigned | Effort |
-| --- | --- | --- |
-| **CodeCloneArmy (4 parallel subagents)** | A.2, A.5, B.2, B.6 | 290h |
-| **AutoRepairAgent** | A.1, A.4, B.1, B.3, B.5 | 230h |
-| **TestExecutionAgent** | A.3, A.6, B.4, C.1, C.2 | 170h |
-| **DocumentationAgent** | C.3 | 30h |
-| **NexusAgent** | C.4, overall coordination | 10h |
-| **DebtTrackerAgent** | Code quality review | 20h |
-| **Total** | — | **750h** |
+| Agent                                    | Tasks Assigned            | Effort   |
+| ---------------------------------------- | ------------------------- | -------- |
+| **CodeCloneArmy (4 parallel subagents)** | A.2, A.5, B.2, B.6        | 290h     |
+| **AutoRepairAgent**                      | A.1, A.4, B.1, B.3, B.5   | 230h     |
+| **TestExecutionAgent**                   | A.3, A.6, B.4, C.1, C.2   | 170h     |
+| **DocumentationAgent**                   | C.3                       | 30h      |
+| **NexusAgent**                           | C.4, overall coordination | 10h      |
+| **DebtTrackerAgent**                     | Code quality review       | 20h      |
+| **Total**                                | —                         | **750h** |
 
 ---
 
@@ -941,24 +986,24 @@ Week 3:
 
 ## IX. FALLBACK STRATEGIES
 
-| Scenario | Fallback Action |
-| --- | --- |
-| Ollama localization quality too low | Use OpenAI API as fallback (env var config) |
-| Concurrent reward distribution bottleneck | Implement async batch processing with queue |
-| Supabase RLS policy too restrictive | Audit + adjust per-table policies |
-| Frontend A/B test implementation blocked | Manual variant selection (defer automated logic) |
-| Vesting calculation complexity | Simplified vesting model (linear instead of tranches) |
+| Scenario                                  | Fallback Action                                       |
+| ----------------------------------------- | ----------------------------------------------------- |
+| Ollama localization quality too low       | Use OpenAI API as fallback (env var config)           |
+| Concurrent reward distribution bottleneck | Implement async batch processing with queue           |
+| Supabase RLS policy too restrictive       | Audit + adjust per-table policies                     |
+| Frontend A/B test implementation blocked  | Manual variant selection (defer automated logic)      |
+| Vesting calculation complexity            | Simplified vesting model (linear instead of tranches) |
 
 ---
 
 ## X. ESTIMATED TIMELINE
 
-| Phase | Duration | Wall-Clock | Start | Target |
-| --- | --- | --- | --- | --- |
-| Module A (Referral B2P) | 350h | 2 weeks (parallel) | Day 1 | Day 14 |
-| Module B (Localization) | 280h | 2 weeks (parallel) | Day 1 | Day 14 |
-| Module C (Integration + QA) | 120h | 1 week | Day 15 | Day 21 |
-| **TOTAL** | **750h** | **3 weeks** | **2026-11-08** | **2026-11-28** |
+| Phase                       | Duration | Wall-Clock         | Start          | Target         |
+| --------------------------- | -------- | ------------------ | -------------- | -------------- |
+| Module A (Referral B2P)     | 350h     | 2 weeks (parallel) | Day 1          | Day 14         |
+| Module B (Localization)     | 280h     | 2 weeks (parallel) | Day 1          | Day 14         |
+| Module C (Integration + QA) | 120h     | 1 week             | Day 15         | Day 21         |
+| **TOTAL**                   | **750h** | **3 weeks**        | **2026-11-08** | **2026-11-28** |
 
 ---
 

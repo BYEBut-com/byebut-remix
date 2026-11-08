@@ -15,7 +15,7 @@
       "description": "35 violations detected (0 critical, 12 serious, 18 moderate, 5 minor)"
     },
     "best-practices": {
-      "score": 0.90,
+      "score": 0.9,
       "title": "Best Practices",
       "description": "Generally follows Next.js and React best practices"
     },
@@ -37,12 +37,12 @@
       "numericValue": 2500
     },
     "total-blocking-time": {
-      "score": 0.80,
+      "score": 0.8,
       "displayValue": "~200ms (estimated)",
       "numericValue": 200
     },
     "cumulative-layout-shift": {
-      "score": 0.90,
+      "score": 0.9,
       "displayValue": "0.05 (estimated)",
       "numericValue": 0.05
     },

@@ -70,7 +70,10 @@ export function hashLicenseKey(key: string): string {
 }
 
 export function normalizeLicenseKey(key: string): string {
-  return key.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return key
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
 }
 
 // ============================================================================
@@ -224,7 +227,11 @@ export async function fulfillPurchase(params: {
   if (existingLicense) {
     await supabaseAdmin
       .from('cca_purchases')
-      .update({ status: 'approved', mp_payment_id: paymentId, updated_at: new Date().toISOString() })
+      .update({
+        status: 'approved',
+        mp_payment_id: paymentId,
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', purchase.id);
     return { purchase, licenseKey: null, alreadyIssued: true };
   }
@@ -267,7 +274,10 @@ export async function fulfillPurchase(params: {
         return { purchase, licenseKey: null, alreadyIssued: true };
       }
     }
-    logger.error('[CCA] License insert failed', { purchaseId: purchase.id, error: licenseError?.message });
+    logger.error('[CCA] License insert failed', {
+      purchaseId: purchase.id,
+      error: licenseError?.message,
+    });
     throw new Error(`License issuance failed: ${licenseError?.message || 'unknown'}`);
   }
 
@@ -353,10 +363,7 @@ export async function validateLicense(key: string): Promise<LicenseValidationRes
 /**
  * Revoke the license associated with a refunded/cancelled payment.
  */
-export async function revokeLicenseForPayment(
-  paymentId: string,
-  reason: string
-): Promise<boolean> {
+export async function revokeLicenseForPayment(paymentId: string, reason: string): Promise<boolean> {
   await ensureSchema();
   const purchase = await getPurchaseByPaymentId(paymentId);
   if (!purchase) return false;
@@ -430,6 +437,10 @@ export async function updatePurchaseStatus(
     .eq('external_reference', externalReference);
 
   if (error) {
-    logger.warn('[CCA] Purchase status update failed', { externalReference, status, error: error.message });
+    logger.warn('[CCA] Purchase status update failed', {
+      externalReference,
+      status,
+      error: error.message,
+    });
   }
 }

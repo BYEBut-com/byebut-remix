@@ -19,20 +19,20 @@ Comprehensive UI component library created in **Phase 4: Visual Polish & Micro-i
 Import components from the central index:
 
 ```typescript
-import { 
-  Spinner, 
-  Skeleton, 
+import {
+  Spinner,
+  Skeleton,
   ProgressBar,
   RippleButton,
   ScrollAnimatedSection,
-  ErrorIllustration 
+  ErrorIllustration,
 } from '@/components/ui';
 ```
 
 Ensure `micro-interactions.css` is imported in `globals.css`:
 
 ```css
-@import "../styles/micro-interactions.css";
+@import '../styles/micro-interactions.css';
 ```
 
 ---
@@ -60,6 +60,7 @@ import { Spinner, FullPageSpinner } from '@/components/ui';
 ```
 
 **Props**:
+
 - `size?: 'sm' | 'md' | 'lg' | 'xl'` - Spinner size
 - `label?: string` - Optional loading message
 - `className?: string` - Additional CSS classes
@@ -71,12 +72,12 @@ import { Spinner, FullPageSpinner } from '@/components/ui';
 Placeholder loading states with pulse animation.
 
 ```typescript
-import { 
-  Skeleton, 
-  SkeletonCard, 
+import {
+  Skeleton,
+  SkeletonCard,
   SkeletonText,
   SkeletonAvatar,
-  SkeletonTable 
+  SkeletonTable
 } from '@/components/ui';
 
 // Basic skeleton
@@ -91,6 +92,7 @@ import {
 ```
 
 **Props**:
+
 - `className?: string` - Tailwind classes for size/shape
 - `width?: string | number` - Explicit width
 - `height?: string | number` - Explicit height
@@ -106,8 +108,8 @@ Linear and circular progress indicators.
 import { ProgressBar, CircularProgress } from '@/components/ui';
 
 // Linear progress bar
-<ProgressBar 
-  progress={75} 
+<ProgressBar
+  progress={75}
   showLabel={true}
   animated={true}
   color="success"
@@ -115,8 +117,8 @@ import { ProgressBar, CircularProgress } from '@/components/ui';
 />
 
 // Circular progress
-<CircularProgress 
-  progress={60} 
+<CircularProgress
+  progress={60}
   size={120}
   strokeWidth={8}
   showLabel={true}
@@ -124,6 +126,7 @@ import { ProgressBar, CircularProgress } from '@/components/ui';
 ```
 
 **ProgressBar Props**:
+
 - `progress: number` - Progress value (0-100)
 - `showLabel?: boolean` - Display percentage
 - `size?: 'sm' | 'md' | 'lg'` - Bar height
@@ -131,6 +134,7 @@ import { ProgressBar, CircularProgress } from '@/components/ui';
 - `animated?: boolean` - Stripe animation
 
 **CircularProgress Props**:
+
 - `progress: number` - Progress value (0-100)
 - `size?: number` - Diameter in pixels (default: 120)
 - `strokeWidth?: number` - Circle stroke width (default: 8)
@@ -147,7 +151,7 @@ Button with Material Design ripple effect.
 ```typescript
 import { RippleButton } from '@/components/ui';
 
-<RippleButton 
+<RippleButton
   onClick={handleClick}
   rippleColor="rgba(255, 255, 255, 0.6)"
   rippleDuration={600}
@@ -158,6 +162,7 @@ import { RippleButton } from '@/components/ui';
 ```
 
 **Props**:
+
 - `rippleColor?: string` - CSS color for ripple (default: white)
 - `rippleDuration?: number` - Animation duration in ms (default: 600)
 - All standard button props (`onClick`, `disabled`, etc.)
@@ -174,7 +179,7 @@ Wrapper that triggers animations on scroll into view.
 import { ScrollAnimatedSection, StaggeredList } from '@/components/ui';
 
 // Single element animation
-<ScrollAnimatedSection 
+<ScrollAnimatedSection
   animation="fade-in-up"
   threshold={0.1}
   delay={200}
@@ -198,6 +203,7 @@ import { ScrollAnimatedSection, StaggeredList } from '@/components/ui';
 ```
 
 **Props**:
+
 - `animation?: 'fade-in' | 'fade-in-up' | 'slide-in-left' | 'slide-in-right' | 'scale-in'`
 - `threshold?: number` - Visibility threshold (0-1, default: 0.1)
 - `delay?: number` - Animation delay in ms
@@ -214,15 +220,16 @@ Custom SVG illustrations for various states.
 ```typescript
 import { ErrorIllustration } from '@/components/ui';
 
-<ErrorIllustration 
-  type="404" 
-  width={400} 
+<ErrorIllustration
+  type="404"
+  width={400}
   height={300}
   className="mx-auto"
 />
 ```
 
 **Available Types**:
+
 - `'404'` - Page not found with magnifying glass
 - `'500'` - Server error with smoke animation
 - `'no-connection'` - Disconnected cable/WiFi
@@ -230,12 +237,14 @@ import { ErrorIllustration } from '@/components/ui';
 - `'success'` - Success checkmark with celebration
 
 **Props**:
+
 - `type: '404' | '500' | 'no-connection' | 'empty' | 'success'`
 - `width?: number` - Width in pixels (default: 400)
 - `height?: number` - Height in pixels (default: 300)
 - `className?: string`
 
 All illustrations:
+
 - ✅ Animated for visual appeal
 - ✅ Dark/light theme compatible
 - ✅ Use CSS custom properties
@@ -258,10 +267,10 @@ function MyComponent() {
     rootMargin: '0px',
     triggerOnce: true
   });
-  
+
   return (
-    <div 
-      ref={ref} 
+    <div
+      ref={ref}
       className={isVisible ? 'animate-in' : 'opacity-0'}
     >
       Content animates when scrolled into view
@@ -271,11 +280,13 @@ function MyComponent() {
 ```
 
 **Options**:
+
 - `threshold?: number` - Visibility percentage (0-1, default: 0.1)
 - `rootMargin?: string` - Margin around viewport (default: '0px')
 - `triggerOnce?: boolean` - Only trigger once (default: true)
 
 **Returns**:
+
 - `ref: RefObject<T>` - Attach to element
 - `isVisible: boolean` - Current visibility state
 - `hasBeenVisible: boolean` - Has ever been visible
@@ -291,7 +302,7 @@ import { useScrollProgress } from '@/hooks/useScrollAnimation';
 
 function ScrollIndicator() {
   const progress = useScrollProgress(); // 0-100
-  
+
   return (
     <div className="fixed top-0 left-0 right-0 z-50">
       <ProgressBar progress={progress} size="sm" />
@@ -311,10 +322,10 @@ import { useIntersectionObserver } from '@/hooks/useScrollAnimation';
 
 function MyComponent() {
   const ref = useRef<HTMLDivElement>(null);
-  const isIntersecting = useIntersectionObserver(ref, { 
-    threshold: 0.5 
+  const isIntersecting = useIntersectionObserver(ref, {
+    threshold: 0.5
   });
-  
+
   return (
     <div ref={ref}>
       {isIntersecting ? 'Visible' : 'Hidden'}
@@ -332,16 +343,13 @@ Apply micro-interaction classes from `micro-interactions.css`.
 ### Button Interactions
 
 ```html
-<button class="btn hover-lift focus-outline">
-  Lifts on hover
-</button>
+<button class="btn hover-lift focus-outline">Lifts on hover</button>
 
-<button class="btn-pulse">
-  Pulsing animation
-</button>
+<button class="btn-pulse">Pulsing animation</button>
 ```
 
 **Available Classes**:
+
 - `.btn` - Base button with hover/active effects
 - `.hover-lift` - Translates up on hover
 - `.hover-grow` - Scales up on hover
@@ -357,6 +365,7 @@ Apply micro-interaction classes from `micro-interactions.css`.
 ```
 
 **Available Classes**:
+
 - `.input` - Base input with focus border
 - `.input-glow` - Enhanced glow effect on focus
 - `.focus-outline` - Accessible outline for keyboard nav
@@ -366,13 +375,9 @@ Apply micro-interaction classes from `micro-interactions.css`.
 ### Card Interactions
 
 ```html
-<div class="card-hover">
-  Lifts and shadows on hover
-</div>
+<div class="card-hover">Lifts and shadows on hover</div>
 
-<div class="card-tilt">
-  3D tilt effect on hover
-</div>
+<div class="card-tilt">3D tilt effect on hover</div>
 ```
 
 ---
@@ -382,16 +387,13 @@ Apply micro-interaction classes from `micro-interactions.css`.
 Use with Intersection Observer or `ScrollAnimatedSection`.
 
 ```html
-<div class="fade-in-up is-visible">
-  Fades in and slides up
-</div>
+<div class="fade-in-up is-visible">Fades in and slides up</div>
 
-<div class="scale-in is-visible">
-  Scales in
-</div>
+<div class="scale-in is-visible">Scales in</div>
 ```
 
 **Available Classes**:
+
 - `.fade-in` + `.is-visible`
 - `.fade-in-up` + `.is-visible`
 - `.slide-in-left` + `.is-visible`
@@ -496,10 +498,7 @@ All components automatically adapt to dark mode:
 All components are fully typed with exported interfaces:
 
 ```typescript
-import type { 
-  SpinnerSize,
-  IllustrationType 
-} from '@/components/ui';
+import type { SpinnerSize, IllustrationType } from '@/components/ui';
 ```
 
 ---

@@ -105,7 +105,9 @@ describe('codeCloneArmyLicenseService', () => {
 
   describe('createPurchase', () => {
     it('inserts a pending purchase with cca- reference', async () => {
-      mockState.results.set('cca_purchases', [{ data: { ...PURCHASE, external_reference: 'cca-abc' }, error: null }]);
+      mockState.results.set('cca_purchases', [
+        { data: { ...PURCHASE, external_reference: 'cca-abc' }, error: null },
+      ]);
 
       const purchase = await createPurchase('buyer@example.com');
 
@@ -188,7 +190,11 @@ describe('codeCloneArmyLicenseService', () => {
       const key = 'K'.repeat(32);
       mockState.results.set('cca_licenses', [
         {
-          data: { email: 'buyer@example.com', status: 'active', activated_at: '2026-11-08T00:00:00Z' },
+          data: {
+            email: 'buyer@example.com',
+            status: 'active',
+            activated_at: '2026-11-08T00:00:00Z',
+          },
           error: null,
         },
       ]);

@@ -9,26 +9,26 @@ interface SkeletonProps {
 
 /**
  * Skeleton Component
- * 
+ *
  * Placeholder loading state with pulse animation.
  * Automatically adapts to dark/light theme.
- * 
+ *
  * @example
  * <Skeleton className="h-4 w-3/4" />
  * <Skeleton circle width={40} height={40} />
  */
-export const Skeleton: React.FC<SkeletonProps> = ({ 
-  className = '', 
+export const Skeleton: React.FC<SkeletonProps> = ({
+  className = '',
   width,
   height,
-  circle = false 
+  circle = false,
 }) => {
   const style: React.CSSProperties = {};
   if (width) style.width = typeof width === 'number' ? `${width}px` : width;
   if (height) style.height = typeof height === 'number' ? `${height}px` : height;
-  
+
   return (
-    <div 
+    <div
       className={`animate-pulse bg-gray-200 dark:bg-gray-700 ${circle ? 'rounded-full' : 'rounded'} ${className}`}
       style={style}
       role="status"
@@ -58,10 +58,7 @@ export const SkeletonCard: React.FC = () => (
 export const SkeletonText: React.FC<{ lines?: number }> = ({ lines = 3 }) => (
   <div className="space-y-2">
     {Array.from({ length: lines }).map((_, i) => (
-      <Skeleton 
-        key={i} 
-        className={`h-4 ${i === lines - 1 ? 'w-2/3' : 'w-full'}`} 
-      />
+      <Skeleton key={i} className={`h-4 ${i === lines - 1 ? 'w-2/3' : 'w-full'}`} />
     ))}
   </div>
 );
@@ -76,9 +73,9 @@ export const SkeletonAvatar: React.FC<{ size?: number }> = ({ size = 40 }) => (
 /**
  * SkeletonTable - Skeleton for table layouts
  */
-export const SkeletonTable: React.FC<{ rows?: number; cols?: number }> = ({ 
-  rows = 5, 
-  cols = 4 
+export const SkeletonTable: React.FC<{ rows?: number; cols?: number }> = ({
+  rows = 5,
+  cols = 4,
 }) => (
   <div className="space-y-3">
     {/* Header */}

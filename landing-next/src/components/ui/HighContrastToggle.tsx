@@ -23,17 +23,17 @@ export const HighContrastToggle: React.FC = () => {
   const toggleHighContrast = () => {
     const newValue = !highContrast;
     setHighContrast(newValue);
-    
+
     if (newValue) {
       document.documentElement.setAttribute('data-theme', 'high-contrast');
       localStorage.setItem(HIGH_CONTRAST_STORAGE_KEY, 'true');
-      
+
       // Announce change to screen readers
       announceToScreenReader('High contrast mode enabled');
     } else {
       document.documentElement.removeAttribute('data-theme');
       localStorage.removeItem(HIGH_CONTRAST_STORAGE_KEY);
-      
+
       // Announce change to screen readers
       announceToScreenReader('High contrast mode disabled');
     }
@@ -69,9 +69,7 @@ export const HighContrastToggle: React.FC = () => {
       type="button"
     >
       {highContrast ? '🔆' : '🌗'}
-      <span className="sr-only">
-        {highContrast ? 'Disable' : 'Enable'} high contrast mode
-      </span>
+      <span className="sr-only">{highContrast ? 'Disable' : 'Enable'} high contrast mode</span>
     </button>
   );
 };
@@ -84,9 +82,9 @@ function announceToScreenReader(message: string) {
   announcement.setAttribute('aria-atomic', 'true');
   announcement.className = 'sr-only';
   announcement.textContent = message;
-  
+
   document.body.appendChild(announcement);
-  
+
   setTimeout(() => {
     document.body.removeChild(announcement);
   }, 1000);

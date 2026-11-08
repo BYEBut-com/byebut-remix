@@ -37,7 +37,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
     try {
       // Try localStorage first
       const savedTheme = localStorage.getItem(storageKey) as Theme | null;
-      
+
       if (savedTheme && (savedTheme === 'light' || savedTheme === 'dark')) {
         setThemeState(savedTheme);
       } else {
@@ -60,24 +60,21 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
     if (isLoading) return;
 
     const root = document.documentElement;
-    
+
     // Add transition prevention class
     document.body.classList.add('theme-changing');
-    
+
     // Update attributes
     root.setAttribute('data-theme', theme);
     root.classList.toggle('dark', theme === 'dark');
     root.classList.toggle('light', theme === 'light');
-    
+
     // Update meta theme-color for mobile browsers
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
-      metaThemeColor.setAttribute(
-        'content',
-        theme === 'dark' ? '#0f172a' : '#ffffff'
-      );
+      metaThemeColor.setAttribute('content', theme === 'dark' ? '#0f172a' : '#ffffff');
     }
-    
+
     // Remove transition prevention class after a frame
     requestAnimationFrame(() => {
       setTimeout(() => {
@@ -89,7 +86,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   // Listen for system theme changes
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    
+
     const handleChange = (e: MediaQueryListEvent) => {
       // Only update if user hasn't set a preference
       const hasUserPreference = localStorage.getItem(storageKey);
@@ -98,7 +95,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
         setThemeState(newTheme);
       }
     };
-    
+
     // Modern browsers
     if (mediaQuery.addEventListener) {
       mediaQuery.addEventListener('change', handleChange);
@@ -111,19 +108,20 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
     }
   }, [storageKey]);
 
-  const setTheme = useCallback((newTheme: Theme) => {
-    try {
-      setThemeState(newTheme);
-      localStorage.setItem(storageKey, newTheme);
-      
-      // Dispatch custom event for other components
-      window.dispatchEvent(
-        new CustomEvent('theme-change', { detail: { theme: newTheme } })
-      );
-    } catch (error) {
-      console.error('Failed to save theme to localStorage:', error);
-    }
-  }, [storageKey]);
+  const setTheme = useCallback(
+    (newTheme: Theme) => {
+      try {
+        setThemeState(newTheme);
+        localStorage.setItem(storageKey, newTheme);
+
+        // Dispatch custom event for other components
+        window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: newTheme } }));
+      } catch (error) {
+        console.error('Failed to save theme to localStorage:', error);
+      }
+    },
+    [storageKey]
+  );
 
   const toggleTheme = useCallback(() => {
     const newTheme = theme === 'dark' ? 'light' : 'dark';
@@ -138,7 +136,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
         toggleTheme();
       }
     };
-    
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [toggleTheme]);
@@ -150,11 +148,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
     isLoading,
   };
 
-  return (
-    <ThemeContext.Provider value={value}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
 
 export const useTheme = (): ThemeContextType => {

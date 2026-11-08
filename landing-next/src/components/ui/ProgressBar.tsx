@@ -11,45 +11,47 @@ interface ProgressBarProps {
 
 /**
  * ProgressBar Component
- * 
+ *
  * Visual progress indicator with smooth animations.
- * 
+ *
  * @param progress - Progress value (0-100)
  * @param showLabel - Display percentage label
  * @param size - Bar height (sm: 1.5px, md: 2.5px, lg: 4px)
  * @param color - Progress bar color theme
  * @param animated - Add stripe animation effect
- * 
+ *
  * @example
  * <ProgressBar progress={75} showLabel animated />
  */
-export const ProgressBar: React.FC<ProgressBarProps> = ({ 
-  progress, 
+export const ProgressBar: React.FC<ProgressBarProps> = ({
+  progress,
   className = '',
   showLabel = false,
   size = 'md',
   color = 'accent',
-  animated = false
+  animated = false,
 }) => {
   // Clamp progress between 0 and 100
   const clampedProgress = Math.min(Math.max(progress, 0), 100);
-  
+
   const sizeClasses = {
     sm: 'h-1.5',
     md: 'h-2.5',
     lg: 'h-4',
   };
-  
+
   const colorClasses = {
     accent: 'bg-accent',
     success: 'bg-green-500',
     warning: 'bg-yellow-500',
     error: 'bg-red-500',
   };
-  
+
   return (
     <div className={`w-full ${className}`}>
-      <div className={`w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden ${sizeClasses[size]}`}>
+      <div
+        className={`w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden ${sizeClasses[size]}`}
+      >
         <div
           className={`
             ${colorClasses[color]} 
@@ -60,9 +62,9 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
             ease-out
             ${animated ? 'animate-progress-stripes' : ''}
           `}
-          style={{ 
+          style={{
             width: `${clampedProgress}%`,
-            backgroundImage: animated 
+            backgroundImage: animated
               ? 'linear-gradient(45deg, rgba(255,255,255,.2) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.2) 50%, rgba(255,255,255,.2) 75%, transparent 75%, transparent)'
               : undefined,
             backgroundSize: animated ? '1rem 1rem' : undefined,
@@ -95,7 +97,7 @@ export const CircularProgress: React.FC<{
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (clampedProgress / 100) * circumference;
-  
+
   return (
     <div className="relative inline-flex items-center justify-center">
       <svg width={size} height={size} className="transform -rotate-90">

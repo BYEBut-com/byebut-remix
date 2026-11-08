@@ -84,10 +84,7 @@
           "owner": "AutoRepairAgent",
           "hours": 80,
           "dependencies": ["phase_2_task_a_2"],
-          "deliverables": [
-            "server/routes/referral.ts",
-            "server/middleware/referral_auth.ts"
-          ],
+          "deliverables": ["server/routes/referral.ts", "server/middleware/referral_auth.ts"],
           "success_criteria": [
             "All 12 endpoints implemented per master brief section A.2",
             "OAuth2/JWT auth enforced on protected routes",
@@ -124,9 +121,7 @@
           "owner": "TestExecutionAgent",
           "hours": 10,
           "dependencies": ["phase_2_task_a_5"],
-          "deliverables": [
-            "landing-next/tests/referral_components.e2e.ts"
-          ],
+          "deliverables": ["landing-next/tests/referral_components.e2e.ts"],
           "success_criteria": [
             "E2E tests pass (10+ scenarios)",
             "Workflow: Generate link → Copy to clipboard → Share on social",
@@ -224,9 +219,7 @@
           "owner": "AutoRepairAgent",
           "hours": 30,
           "dependencies": ["phase_2_task_b_2"],
-          "deliverables": [
-            "server/routes/localization.ts"
-          ],
+          "deliverables": ["server/routes/localization.ts"],
           "success_criteria": [
             "All 10 endpoints implemented per master brief section B.4",
             "Quality review gate enforces quality_score threshold",
@@ -268,10 +261,7 @@
           "description": "Test combined referral + localization workflows",
           "owner": "TestExecutionAgent",
           "hours": 50,
-          "dependencies": [
-            "phase_2_task_a_6",
-            "phase_2_task_b_6"
-          ],
+          "dependencies": ["phase_2_task_a_6", "phase_2_task_b_6"],
           "deliverables": [
             "rust-autonomous-sidecar/tests/e2e_referral_localization.rs",
             "landing-next/tests/e2e_combined_workflow.ts"
@@ -289,13 +279,8 @@
           "description": "Validate performance against targets",
           "owner": "TestExecutionAgent",
           "hours": 30,
-          "dependencies": [
-            "phase_2_task_a_3",
-            "phase_2_task_b_4"
-          ],
-          "deliverables": [
-            "reports/FASE_2_PERFORMANCE_BENCHMARKS.md"
-          ],
+          "dependencies": ["phase_2_task_a_3", "phase_2_task_b_4"],
+          "deliverables": ["reports/FASE_2_PERFORMANCE_BENCHMARKS.md"],
           "success_criteria": [
             "Referral link generation: < 50ms (tested with 1000 concurrent)",
             "Reward calculation: < 100ms (tested with 10k conversions/sec)",
@@ -310,10 +295,7 @@
           "description": "Complete all documentation deliverables",
           "owner": "DocumentationAgent",
           "hours": 30,
-          "dependencies": [
-            "phase_2_task_a_4",
-            "phase_2_task_b_5"
-          ],
+          "dependencies": ["phase_2_task_a_4", "phase_2_task_b_5"],
           "deliverables": [
             "docs/REFERRAL_SYSTEM_DESIGN.md",
             "docs/LOCALIZATION_SYSTEM_DESIGN.md",
@@ -333,10 +315,7 @@
           "description": "Prepare production deployment strategy",
           "owner": "NexusAgent",
           "hours": 10,
-          "dependencies": [
-            "phase_2_task_c_1",
-            "phase_2_task_c_2"
-          ],
+          "dependencies": ["phase_2_task_c_1", "phase_2_task_c_2"],
           "deliverables": [
             "docs/STAGING_DEPLOYMENT_PLAN.md",
             "docs/PRODUCTION_ROLLOUT_STRATEGY.md"
@@ -356,38 +335,20 @@
     "gate_2a_1": {
       "name": "Data Model Complete",
       "requirement": "All Supabase migrations applied successfully",
-      "verification": [
-        "supabase status shows all tables",
-        "RLS policies active on all tables"
-      ],
-      "blocking_subsequent_tasks": [
-        "phase_2_task_a_2",
-        "phase_2_task_b_2"
-      ]
+      "verification": ["supabase status shows all tables", "RLS policies active on all tables"],
+      "blocking_subsequent_tasks": ["phase_2_task_a_2", "phase_2_task_b_2"]
     },
     "gate_2a_2": {
       "name": "Referral Engine Complete",
       "requirement": "ReferralEngine + B2PHybridEngine compile, core tests pass",
-      "verification": [
-        "cargo test referral_engine passes (40+ tests)",
-        "Code coverage >= 90%"
-      ],
-      "blocking_subsequent_tasks": [
-        "phase_2_task_a_4",
-        "phase_2_task_a_5"
-      ]
+      "verification": ["cargo test referral_engine passes (40+ tests)", "Code coverage >= 90%"],
+      "blocking_subsequent_tasks": ["phase_2_task_a_4", "phase_2_task_a_5"]
     },
     "gate_2b_1": {
       "name": "Localization Engine Complete",
       "requirement": "ContentLocalizationEngine compiles, tests pass",
-      "verification": [
-        "cargo test localization_engine passes (30+ tests)",
-        "Code coverage >= 85%"
-      ],
-      "blocking_subsequent_tasks": [
-        "phase_2_task_b_5",
-        "phase_2_task_b_6"
-      ]
+      "verification": ["cargo test localization_engine passes (30+ tests)", "Code coverage >= 85%"],
+      "blocking_subsequent_tasks": ["phase_2_task_b_5", "phase_2_task_b_6"]
     },
     "gate_2_1": {
       "name": "Module A + B Both Complete",
@@ -397,10 +358,7 @@
         "All API endpoints responding correctly",
         "npm run build succeeds (TypeScript)"
       ],
-      "blocking_subsequent_tasks": [
-        "phase_2_task_c_1",
-        "phase_2_task_c_2"
-      ]
+      "blocking_subsequent_tasks": ["phase_2_task_c_1", "phase_2_task_c_2"]
     },
     "gate_2_2": {
       "name": "Performance & Quality Validated",
@@ -409,10 +367,7 @@
         "Performance benchmarks report published",
         "Code coverage report shows >= 80%"
       ],
-      "blocking_subsequent_tasks": [
-        "phase_2_task_c_3",
-        "phase_2_task_c_4"
-      ]
+      "blocking_subsequent_tasks": ["phase_2_task_c_3", "phase_2_task_c_4"]
     },
     "gate_2_3": {
       "name": "Ready for Production",

@@ -171,7 +171,9 @@ router.post('/generate', async (req: Request, res: Response) => {
       currency: payment?.currency_id,
     });
 
-    logger.info(`[CodeCloneArmy] License ${result.alreadyIssued ? 'already issued' : 'generated'} for ${result.purchase.email}`);
+    logger.info(
+      `[CodeCloneArmy] License ${result.alreadyIssued ? 'already issued' : 'generated'} for ${result.purchase.email}`
+    );
 
     return res.json({
       success: true,
