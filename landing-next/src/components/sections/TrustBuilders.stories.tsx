@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { TrustBuilders } from '@/components/sections\TrustBuilders.tsx';
+import { TrustBuilders } from '@/components/sections/TrustBuilders';
 
 const meta: Meta<typeof TrustBuilders> = {
   title: 'Components/TrustBuilders',

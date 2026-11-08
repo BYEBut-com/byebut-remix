@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CommercialExecution } from '@/components/sections\CommercialExecution.tsx';
+import { CommercialExecution } from '@/components/sections/CommercialExecution';
 
 const meta: Meta<typeof CommercialExecution> = {
   title: 'Components/CommercialExecution',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof CommercialExecution>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { NeuralStudioSovereign } from '@/components/video\NeuralStudioSovereign.tsx';
+import { NeuralStudioSovereign } from '@/components/video/NeuralStudioSovereign';
 
 const meta: Meta<typeof NeuralStudioSovereign> = {
   title: 'Components/NeuralStudioSovereign',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof NeuralStudioSovereign>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Textarea } from '@/components/ui\textarea.tsx';
+import { textarea } from '@/components/ui/textarea';
 
-const meta: Meta<typeof Textarea> = {
+const meta: Meta<typeof textarea> = {
   title: 'Components/textarea',
   component: textarea,
   tags: ['autodocs'],
@@ -11,12 +11,10 @@ const meta: Meta<typeof Textarea> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Textarea>;
+type Story = StoryObj<typeof textarea>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

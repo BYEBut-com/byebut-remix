@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Index } from '@/components/dashboard\index.ts';
+import { index } from '@/components/dashboard/index';
 
-const meta: Meta<typeof Index> = {
+const meta: Meta<typeof index> = {
   title: 'Components/index',
   component: index,
   tags: ['autodocs'],
@@ -11,12 +11,10 @@ const meta: Meta<typeof Index> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Index>;
+type Story = StoryObj<typeof index>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ImageGenerator } from '@/components/video\ImageGenerator.tsx';
+import { ImageGenerator } from '@/components/video/ImageGenerator';
 
 const meta: Meta<typeof ImageGenerator> = {
   title: 'Components/ImageGenerator',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof ImageGenerator>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

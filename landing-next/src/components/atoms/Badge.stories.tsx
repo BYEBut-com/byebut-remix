@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Badge } from '@/components/atoms\Badge.tsx';
+import { Badge } from '@/components/atoms/Badge';
 
 const meta: Meta<typeof Badge> = {
   title: 'Components/Badge',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof Badge>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

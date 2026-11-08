@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { EmptyDevicesState } from '@/components/ui\EmptyState.tsx';
+import { EmptyState } from '@/components/ui/EmptyState';
 
-const meta: Meta<typeof EmptyDevicesState> = {
+const meta: Meta<typeof EmptyState> = {
   title: 'Components/EmptyDevicesState',
-  component: EmptyDevicesState,
+  component: EmptyState,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof EmptyDevicesState> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof EmptyDevicesState>;
+type Story = StoryObj<typeof EmptyState>;
 
 export const Default: Story = {
   args: {

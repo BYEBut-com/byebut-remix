@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { IDE_TERMINAL_SCROLLBACK_LIMIT } from '@/components/ide\terminalSessions.ts';
+import { terminalSessions } from '@/components/ide/terminalSessions';
 
-const meta: Meta<typeof IDE_TERMINAL_SCROLLBACK_LIMIT> = {
+const meta: Meta<typeof terminalSessions> = {
   title: 'Components/IDE_TERMINAL_SCROLLBACK_LIMIT',
-  component: IDE_TERMINAL_SCROLLBACK_LIMIT,
+  component: terminalSessions_TERMINAL_SCROLLBACK_LIMIT,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof IDE_TERMINAL_SCROLLBACK_LIMIT> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof IDE_TERMINAL_SCROLLBACK_LIMIT>;
+type Story = StoryObj<typeof terminalSessions>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

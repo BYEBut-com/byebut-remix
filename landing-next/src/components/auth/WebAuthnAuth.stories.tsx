@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { WebAuthnAuth } from '@/components/auth\WebAuthnAuth.tsx';
+import { WebAuthnAuth } from '@/components/auth/WebAuthnAuth';
 
 const meta: Meta<typeof WebAuthnAuth> = {
   title: 'Components/WebAuthnAuth',

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ChevronDown } from '@/components/ide\SidebarGroup.tsx';
+import { SidebarGroup } from '@/components/ide/SidebarGroup';
 
-const meta: Meta<typeof ChevronDown> = {
+const meta: Meta<typeof SidebarGroup> = {
   title: 'Components/ChevronDown',
-  component: ChevronDown,
+  component: SidebarGroup,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof ChevronDown> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof ChevronDown>;
+type Story = StoryObj<typeof SidebarGroup>;
 
 export const Default: Story = {
   args: {

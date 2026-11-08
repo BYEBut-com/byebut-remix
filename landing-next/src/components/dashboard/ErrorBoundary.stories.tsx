@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ErrorBoundary } from '@/components/dashboard\ErrorBoundary.tsx';
+import { ErrorBoundary } from '@/components/dashboard/ErrorBoundary';
 
 const meta: Meta<typeof ErrorBoundary> = {
   title: 'Components/ErrorBoundary',

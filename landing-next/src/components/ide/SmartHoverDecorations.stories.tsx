@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { useSmartHover } from '@/components/ide\SmartHoverDecorations.tsx';
+import { SmartHoverDecorations } from '@/components/ide/SmartHoverDecorations';
 
-const meta: Meta<typeof useSmartHover> = {
+const meta: Meta<typeof SmartHoverDecorations> = {
   title: 'Components/useSmartHover',
-  component: useSmartHover,
+  component: SmartHoverDecorations,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof useSmartHover> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof useSmartHover>;
+type Story = StoryObj<typeof SmartHoverDecorations>;
 
 export const Default: Story = {
   args: {

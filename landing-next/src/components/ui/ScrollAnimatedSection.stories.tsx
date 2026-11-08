@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ScrollAnimatedSection } from '@/components/ui\ScrollAnimatedSection.tsx';
+import { ScrollAnimatedSection } from '@/components/ui/ScrollAnimatedSection';
 
 const meta: Meta<typeof ScrollAnimatedSection> = {
   title: 'Components/ScrollAnimatedSection',

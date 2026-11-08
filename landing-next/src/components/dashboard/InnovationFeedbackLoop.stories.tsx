@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { InnovationFeedbackLoop } from '@/components/dashboard\InnovationFeedbackLoop.tsx';
+import { InnovationFeedbackLoop } from '@/components/dashboard/InnovationFeedbackLoop';
 
 const meta: Meta<typeof InnovationFeedbackLoop> = {
   title: 'Components/InnovationFeedbackLoop',

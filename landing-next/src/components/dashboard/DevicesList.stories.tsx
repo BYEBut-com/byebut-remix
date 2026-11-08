@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DevicesListClient } from '@/components/dashboard\DevicesList.tsx';
+import { DevicesList } from '@/components/dashboard/DevicesList';
 
-const meta: Meta<typeof DevicesListClient> = {
+const meta: Meta<typeof DevicesList> = {
   title: 'Components/DevicesListClient',
-  component: DevicesListClient,
+  component: DevicesList,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof DevicesListClient> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof DevicesListClient>;
+type Story = StoryObj<typeof DevicesList>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { AdaptiveGrid } from '@/components/interactive\AdaptiveGrid.tsx';
+import { AdaptiveGrid } from '@/components/interactive/AdaptiveGrid';
 
 const meta: Meta<typeof AdaptiveGrid> = {
   title: 'Components/AdaptiveGrid',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { AgentMeshVisualizer } from '@/components/swarm-intelligence\AgentMeshVisualizer.tsx';
+import { AgentMeshVisualizer } from '@/components/swarm-intelligence/AgentMeshVisualizer';
 
 const meta: Meta<typeof AgentMeshVisualizer> = {
   title: 'Components/AgentMeshVisualizer',

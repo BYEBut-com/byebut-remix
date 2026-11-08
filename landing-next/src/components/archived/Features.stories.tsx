@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Features } from '@/components/archived\Features.tsx';
+import { Features } from '@/components/archived/Features';
 
 const meta: Meta<typeof Features> = {
   title: 'Components/Features',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof Features>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

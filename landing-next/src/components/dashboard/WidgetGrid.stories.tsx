@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { WidgetGrid } from '@/components/dashboard\WidgetGrid.tsx';
+import { WidgetGrid } from '@/components/dashboard/WidgetGrid';
 
 const meta: Meta<typeof WidgetGrid> = {
   title: 'Components/WidgetGrid',

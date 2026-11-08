@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { matchVoiceCommand } from '@/components/ide\VoiceCommandRegistry.tsx';
+import { VoiceCommandRegistry } from '@/components/ide/VoiceCommandRegistry';
 
-const meta: Meta<typeof matchVoiceCommand> = {
+const meta: Meta<typeof VoiceCommandRegistry> = {
   title: 'Components/matchVoiceCommand',
-  component: matchVoiceCommand,
+  component: VoiceCommandRegistry,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof matchVoiceCommand> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof matchVoiceCommand>;
+type Story = StoryObj<typeof VoiceCommandRegistry>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

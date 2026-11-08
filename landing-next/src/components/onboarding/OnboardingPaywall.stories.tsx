@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { OnboardingPaywall } from '@/components/onboarding\OnboardingPaywall.tsx';
+import { OnboardingPaywall } from '@/components/onboarding/OnboardingPaywall';
 
 const meta: Meta<typeof OnboardingPaywall> = {
   title: 'Components/OnboardingPaywall',

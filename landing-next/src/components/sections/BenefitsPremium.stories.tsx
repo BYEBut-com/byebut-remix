@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { BenefitsPremium } from '@/components/sections\BenefitsPremium.tsx';
+import { BenefitsPremium } from '@/components/sections/BenefitsPremium';
 
 const meta: Meta<typeof BenefitsPremium> = {
   title: 'Components/BenefitsPremium',

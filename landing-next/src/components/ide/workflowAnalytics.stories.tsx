@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { WORKFLOW_HISTORY_STORAGE_KEY } from '@/components/ide\workflowAnalytics.ts';
+import { workflowAnalytics } from '@/components/ide/workflowAnalytics';
 
-const meta: Meta<typeof WORKFLOW_HISTORY_STORAGE_KEY> = {
+const meta: Meta<typeof workflowAnalytics> = {
   title: 'Components/WORKFLOW_HISTORY_STORAGE_KEY',
-  component: WORKFLOW_HISTORY_STORAGE_KEY,
+  component: workflowAnalytics_HISTORY_STORAGE_KEY,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof WORKFLOW_HISTORY_STORAGE_KEY> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof WORKFLOW_HISTORY_STORAGE_KEY>;
+type Story = StoryObj<typeof workflowAnalytics>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

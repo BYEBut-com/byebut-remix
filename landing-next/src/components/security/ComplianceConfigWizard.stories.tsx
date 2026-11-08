@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ComplianceConfigWizard } from '@/components/security\ComplianceConfigWizard.tsx';
+import { ComplianceConfigWizard } from '@/components/security/ComplianceConfigWizard';
 
 const meta: Meta<typeof ComplianceConfigWizard> = {
   title: 'Components/ComplianceConfigWizard',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof ComplianceConfigWizard>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

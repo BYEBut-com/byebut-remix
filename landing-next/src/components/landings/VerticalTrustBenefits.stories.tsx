@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VerticalTrustBenefits } from '@/components/landings\VerticalTrustBenefits.tsx';
+import { VerticalTrustBenefits } from '@/components/landings/VerticalTrustBenefits';
 
 const meta: Meta<typeof VerticalTrustBenefits> = {
   title: 'Components/VerticalTrustBenefits',

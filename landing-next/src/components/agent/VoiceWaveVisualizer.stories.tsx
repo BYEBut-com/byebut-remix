@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VoiceWaveVisualizer } from '@/components/agent\VoiceWaveVisualizer.tsx';
+import { VoiceWaveVisualizer } from '@/components/agent/VoiceWaveVisualizer';
 
 const meta: Meta<typeof VoiceWaveVisualizer> = {
   title: 'Components/VoiceWaveVisualizer',

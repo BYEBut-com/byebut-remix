@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { AllDashboard } from '@/components/dashboard\AllDashboard.tsx';
+import { AllDashboard } from '@/components/dashboard/AllDashboard';
 
 const meta: Meta<typeof AllDashboard> = {
   title: 'Components/AllDashboard',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SlidingTabs } from '@/components/interactive\SlidingTabs.tsx';
+import { SlidingTabs } from '@/components/interactive/SlidingTabs';
 
 const meta: Meta<typeof SlidingTabs> = {
   title: 'Components/SlidingTabs',

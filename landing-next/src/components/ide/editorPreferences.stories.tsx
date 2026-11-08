@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { IDE_EDITOR_PREFERENCES_KEY } from '@/components/ide\editorPreferences.ts';
+import { editorPreferences } from '@/components/ide/editorPreferences';
 
-const meta: Meta<typeof IDE_EDITOR_PREFERENCES_KEY> = {
+const meta: Meta<typeof editorPreferences> = {
   title: 'Components/IDE_EDITOR_PREFERENCES_KEY',
-  component: IDE_EDITOR_PREFERENCES_KEY,
+  component: editorPreferences_EDITOR_PREFERENCES_KEY,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof IDE_EDITOR_PREFERENCES_KEY> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof IDE_EDITOR_PREFERENCES_KEY>;
+type Story = StoryObj<typeof editorPreferences>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

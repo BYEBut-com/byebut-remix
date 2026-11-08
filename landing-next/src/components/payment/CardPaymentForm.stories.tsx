@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CardPaymentForm } from '@/components/payment\CardPaymentForm.tsx';
+import { CardPaymentForm } from '@/components/payment/CardPaymentForm';
 
 const meta: Meta<typeof CardPaymentForm> = {
   title: 'Components/CardPaymentForm',

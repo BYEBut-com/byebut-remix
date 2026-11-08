@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ActionsPopover } from '@/components/agent\ActionsPopover.tsx';
+import { ActionsPopover } from '@/components/agent/ActionsPopover';
 
 const meta: Meta<typeof ActionsPopover> = {
   title: 'Components/ActionsPopover',

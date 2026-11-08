@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ScientificCalculatorWidget } from '@/components/ide\ScientificCalculatorWidget.tsx';
+import { ScientificCalculatorWidget } from '@/components/ide/ScientificCalculatorWidget';
 
 const meta: Meta<typeof ScientificCalculatorWidget> = {
   title: 'Components/ScientificCalculatorWidget',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof ScientificCalculatorWidget>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

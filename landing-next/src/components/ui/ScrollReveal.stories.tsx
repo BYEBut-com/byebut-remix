@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ScrollReveal } from '@/components/ui\ScrollReveal.tsx';
+import { ScrollReveal } from '@/components/ui/ScrollReveal';
 
 const meta: Meta<typeof ScrollReveal> = {
   title: 'Components/ScrollReveal',

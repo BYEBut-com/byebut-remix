@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ScrollToTop } from '@/components/ui\ScrollToTop.tsx';
+import { ScrollToTop } from '@/components/ui/ScrollToTop';
 
 const meta: Meta<typeof ScrollToTop> = {
   title: 'Components/ScrollToTop',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof ScrollToTop>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

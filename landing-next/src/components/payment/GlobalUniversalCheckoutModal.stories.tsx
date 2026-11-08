@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { GlobalUniversalCheckoutModal } from '@/components/payment\GlobalUniversalCheckoutModal.tsx';
+import { GlobalUniversalCheckoutModal } from '@/components/payment/GlobalUniversalCheckoutModal';
 
 const meta: Meta<typeof GlobalUniversalCheckoutModal> = {
   title: 'Components/GlobalUniversalCheckoutModal',

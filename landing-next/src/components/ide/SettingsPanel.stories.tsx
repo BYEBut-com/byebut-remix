@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SettingsPanel } from '@/components/ide\SettingsPanel.tsx';
+import { SettingsPanel } from '@/components/ide/SettingsPanel';
 
 const meta: Meta<typeof SettingsPanel> = {
   title: 'Components/SettingsPanel',

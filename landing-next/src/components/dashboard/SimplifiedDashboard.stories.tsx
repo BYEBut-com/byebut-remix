@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SimplifiedDashboard } from '@/components/dashboard\SimplifiedDashboard.tsx';
+import { SimplifiedDashboard } from '@/components/dashboard/SimplifiedDashboard';
 
 const meta: Meta<typeof SimplifiedDashboard> = {
   title: 'Components/SimplifiedDashboard',

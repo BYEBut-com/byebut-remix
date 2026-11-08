@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { LandingMetricsDashboard } from '@/components/dashboard\LandingMetricsDashboard.tsx';
+import { LandingMetricsDashboard } from '@/components/dashboard/LandingMetricsDashboard';
 
 const meta: Meta<typeof LandingMetricsDashboard> = {
   title: 'Components/LandingMetricsDashboard',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SecurityCompliancePanel } from '@/components/security\SecurityCompliancePanel.tsx';
+import { SecurityCompliancePanel } from '@/components/security/SecurityCompliancePanel';
 
 const meta: Meta<typeof SecurityCompliancePanel> = {
   title: 'Components/SecurityCompliancePanel',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof SecurityCompliancePanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

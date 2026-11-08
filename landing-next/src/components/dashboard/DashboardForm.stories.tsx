@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DashboardForm } from '@/components/dashboard\DashboardForm.tsx';
+import { DashboardForm } from '@/components/dashboard/DashboardForm';
 
 const meta: Meta<typeof DashboardForm> = {
   title: 'Components/DashboardForm',

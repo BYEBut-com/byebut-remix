@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { FloatingParticles } from '@/components/ui\FloatingParticles.tsx';
+import { FloatingParticles } from '@/components/ui/FloatingParticles';
 
 const meta: Meta<typeof FloatingParticles> = {
   title: 'Components/FloatingParticles',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof FloatingParticles>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

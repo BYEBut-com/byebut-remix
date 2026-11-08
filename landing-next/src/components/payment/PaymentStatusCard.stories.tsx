@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PaymentStatusCard } from '@/components/payment\PaymentStatusCard.tsx';
+import { PaymentStatusCard } from '@/components/payment/PaymentStatusCard';
 
 const meta: Meta<typeof PaymentStatusCard> = {
   title: 'Components/PaymentStatusCard',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof PaymentStatusCard>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

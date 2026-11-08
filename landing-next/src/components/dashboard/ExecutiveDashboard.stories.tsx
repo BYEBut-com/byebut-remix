@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ExecutiveDashboard } from '@/components/dashboard\ExecutiveDashboard.tsx';
+import { ExecutiveDashboard } from '@/components/dashboard/ExecutiveDashboard';
 
 const meta: Meta<typeof ExecutiveDashboard> = {
   title: 'Components/ExecutiveDashboard',

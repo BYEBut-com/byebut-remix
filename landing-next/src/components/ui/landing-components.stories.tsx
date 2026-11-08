@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DashboardMockup } from '@/components/ui\landing-components.tsx';
+import { LandingComponents } from '@/components/ui/landing-components';
 
-const meta: Meta<typeof DashboardMockup> = {
+const meta: Meta<typeof LandingComponents> = {
   title: 'Components/DashboardMockup',
-  component: DashboardMockup,
+  component: LandingComponents,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof DashboardMockup> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof DashboardMockup>;
+type Story = StoryObj<typeof LandingComponents>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

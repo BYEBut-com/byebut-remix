@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Alert } from '@/components/ui\alert.tsx';
+import { alert } from '@/components/ui/alert';
 
-const meta: Meta<typeof Alert> = {
+const meta: Meta<typeof alert> = {
   title: 'Components/Alert',
-  component: Alert,
+  component: alert,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof Alert> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Alert>;
+type Story = StoryObj<typeof alert>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

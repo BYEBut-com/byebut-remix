@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { FeedbackLoopMonitor } from '@/components/swarm-intelligence\FeedbackLoopMonitor.tsx';
+import { FeedbackLoopMonitor } from '@/components/swarm-intelligence/FeedbackLoopMonitor';
 
 const meta: Meta<typeof FeedbackLoopMonitor> = {
   title: 'Components/FeedbackLoopMonitor',

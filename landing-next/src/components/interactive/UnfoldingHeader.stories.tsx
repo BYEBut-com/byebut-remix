@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { UnfoldingHeader } from '@/components/interactive\UnfoldingHeader.tsx';
+import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
 
 const meta: Meta<typeof UnfoldingHeader> = {
   title: 'Components/UnfoldingHeader',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof UnfoldingHeader>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

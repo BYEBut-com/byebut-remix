@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { StatusIndicator } from '@/components/molecules\StatusIndicator.tsx';
+import { StatusIndicator } from '@/components/molecules/StatusIndicator';
 
 const meta: Meta<typeof StatusIndicator> = {
   title: 'Components/StatusIndicator',

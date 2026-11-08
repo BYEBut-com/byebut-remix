@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ChatBuildPanel } from '@/components/agent\ChatBuildPanel.tsx';
+import { ChatBuildPanel } from '@/components/agent/ChatBuildPanel';
 
 const meta: Meta<typeof ChatBuildPanel> = {
   title: 'Components/ChatBuildPanel',

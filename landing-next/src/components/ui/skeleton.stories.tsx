@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Skeleton } from '@/components/ui\skeleton.tsx';
+import { skeleton } from '@/components/ui/skeleton';
 
-const meta: Meta<typeof Skeleton> = {
+const meta: Meta<typeof skeleton> = {
   title: 'Components/Skeleton',
-  component: Skeleton,
+  component: skeleton,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof Skeleton> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Skeleton>;
+type Story = StoryObj<typeof skeleton>;
 
 export const Default: Story = {
   args: {

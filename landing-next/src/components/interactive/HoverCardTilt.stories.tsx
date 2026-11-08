@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { HoverCardTilt } from '@/components/interactive\HoverCardTilt.tsx';
+import { HoverCardTilt } from '@/components/interactive/HoverCardTilt';
 
 const meta: Meta<typeof HoverCardTilt> = {
   title: 'Components/HoverCardTilt',

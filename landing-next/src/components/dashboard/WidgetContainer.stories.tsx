@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { WidgetContainer } from '@/components/dashboard\WidgetContainer.tsx';
+import { WidgetContainer } from '@/components/dashboard/WidgetContainer';
 
 const meta: Meta<typeof WidgetContainer> = {
   title: 'Components/WidgetContainer',

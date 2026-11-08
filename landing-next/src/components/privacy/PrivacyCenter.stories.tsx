@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PrivacyCenter } from '@/components/privacy\PrivacyCenter.tsx';
+import { PrivacyCenter } from '@/components/privacy/PrivacyCenter';
 
 const meta: Meta<typeof PrivacyCenter> = {
   title: 'Components/PrivacyCenter',

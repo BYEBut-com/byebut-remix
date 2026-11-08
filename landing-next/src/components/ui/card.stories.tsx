@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Card } from '@/components/ui\card.tsx';
+import { card } from '@/components/ui/card';
 
-const meta: Meta<typeof Card> = {
+const meta: Meta<typeof card> = {
   title: 'Components/card',
   component: card,
   tags: ['autodocs'],
@@ -11,12 +11,10 @@ const meta: Meta<typeof Card> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Card>;
+type Story = StoryObj<typeof card>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

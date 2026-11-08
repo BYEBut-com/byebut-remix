@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SystemHealthIndicator } from '@/components/dashboard\SystemHealthIndicator.tsx';
+import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
 
 const meta: Meta<typeof SystemHealthIndicator> = {
   title: 'Components/SystemHealthIndicator',

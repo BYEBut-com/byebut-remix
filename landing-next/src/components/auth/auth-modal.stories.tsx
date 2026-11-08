@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { AuthModal } from '@/components/auth\auth-modal.tsx';
+import { AuthModal } from '@/components/auth/auth-modal';
 
 const meta: Meta<typeof AuthModal> = {
   title: 'Components/AuthModal',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { HeroQuantumCanvas } from '@/components/sections\HeroQuantumCanvas.tsx';
+import { HeroQuantumCanvas } from '@/components/sections/HeroQuantumCanvas';
 
 const meta: Meta<typeof HeroQuantumCanvas> = {
   title: 'Components/HeroQuantumCanvas',

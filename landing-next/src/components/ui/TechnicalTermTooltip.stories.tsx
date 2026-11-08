@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { TechnicalTermTooltip } from '@/components/ui\TechnicalTermTooltip.tsx';
+import { TechnicalTermTooltip } from '@/components/ui/TechnicalTermTooltip';
 
 const meta: Meta<typeof TechnicalTermTooltip> = {
   title: 'Components/TechnicalTermTooltip',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { StructuredData } from '@/components/seo\StructuredData.tsx';
+import { StructuredData } from '@/components/seo/StructuredData';
 
 const meta: Meta<typeof StructuredData> = {
   title: 'Components/StructuredData',

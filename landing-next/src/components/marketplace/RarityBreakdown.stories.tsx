@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { RarityBreakdown } from '@/components/marketplace\RarityBreakdown.tsx';
+import { RarityBreakdown } from '@/components/marketplace/RarityBreakdown';
 
 const meta: Meta<typeof RarityBreakdown> = {
   title: 'Components/RarityBreakdown',

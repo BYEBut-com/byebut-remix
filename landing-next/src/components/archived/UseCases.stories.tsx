@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { UseCases } from '@/components/archived\UseCases.tsx';
+import { UseCases } from '@/components/archived/UseCases';
 
 const meta: Meta<typeof UseCases> = {
   title: 'Components/UseCases',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof UseCases>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

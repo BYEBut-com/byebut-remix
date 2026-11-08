@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { InstallWizard } from '@/components/dashboard\InstallWizard.tsx';
+import { InstallWizard } from '@/components/dashboard/InstallWizard';
 
 const meta: Meta<typeof InstallWizard> = {
   title: 'Components/InstallWizard',

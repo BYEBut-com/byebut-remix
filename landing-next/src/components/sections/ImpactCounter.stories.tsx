@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Elapsed } from '@/components/sections\ImpactCounter.tsx';
+import { ImpactCounter } from '@/components/sections/ImpactCounter';
 
-const meta: Meta<typeof Elapsed> = {
+const meta: Meta<typeof ImpactCounter> = {
   title: 'Components/elapsed',
-  component: elapsed,
+  component: ImpactCounter,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof Elapsed> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Elapsed>;
+type Story = StoryObj<typeof ImpactCounter>;
 
 export const Default: Story = {
   args: {

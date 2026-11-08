@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VirtualList } from '@/components/ui\VirtualList.tsx';
+import { VirtualList } from '@/components/ui/VirtualList';
 
 const meta: Meta<typeof VirtualList> = {
   title: 'Components/VirtualList',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof VirtualList>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

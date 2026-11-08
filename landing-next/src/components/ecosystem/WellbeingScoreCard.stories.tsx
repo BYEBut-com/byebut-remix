@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { WellbeingScoreCard } from '@/components/ecosystem\WellbeingScoreCard.tsx';
+import { WellbeingScoreCard } from '@/components/ecosystem/WellbeingScoreCard';
 
 const meta: Meta<typeof WellbeingScoreCard> = {
   title: 'Components/WellbeingScoreCard',

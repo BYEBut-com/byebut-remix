@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DashboardTable } from '@/components/dashboard\DashboardTable.tsx';
+import { DashboardTable } from '@/components/dashboard/DashboardTable';
 
 const meta: Meta<typeof DashboardTable> = {
   title: 'Components/DashboardTable',

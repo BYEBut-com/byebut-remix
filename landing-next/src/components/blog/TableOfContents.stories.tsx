@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { TableOfContents } from '@/components/blog\TableOfContents.tsx';
+import { TableOfContents } from '@/components/blog/TableOfContents';
 
 const meta: Meta<typeof TableOfContents> = {
   title: 'Components/TableOfContents',

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { useCommandRegistry } from '@/components/dashboard\CommandPalette.tsx';
+import { CommandPalette } from '@/components/dashboard/CommandPalette';
 
-const meta: Meta<typeof useCommandRegistry> = {
+const meta: Meta<typeof CommandPalette> = {
   title: 'Components/useCommandRegistry',
-  component: useCommandRegistry,
+  component: CommandPalette,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof useCommandRegistry> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof useCommandRegistry>;
+type Story = StoryObj<typeof CommandPalette>;
 
 export const Default: Story = {
   args: {

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { GoogleOAuthButton } from '@/components/auth\google-oauth-button.tsx';
+import { GoogleOauthButton } from '@/components/auth/google-oauth-button';
 
-const meta: Meta<typeof GoogleOAuthButton> = {
+const meta: Meta<typeof GoogleOauthButton> = {
   title: 'Components/GoogleOAuthButton',
-  component: GoogleOAuthButton,
+  component: GoogleOauthButton,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof GoogleOAuthButton> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof GoogleOAuthButton>;
+type Story = StoryObj<typeof GoogleOauthButton>;
 
 export const Default: Story = {
   args: {

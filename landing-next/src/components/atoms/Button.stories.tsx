@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Button } from '@/components/atoms\Button.tsx';
+import { Button } from '@/components/atoms/Button';
 
 const meta: Meta<typeof Button> = {
   title: 'Components/Button',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof Button>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SecuritySentryBadge } from '@/components/agent\SecuritySentryBadge.tsx';
+import { SecuritySentryBadge } from '@/components/agent/SecuritySentryBadge';
 
 const meta: Meta<typeof SecuritySentryBadge> = {
   title: 'Components/SecuritySentryBadge',

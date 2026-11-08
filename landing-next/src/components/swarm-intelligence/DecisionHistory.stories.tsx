@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DecisionHistory } from '@/components/swarm-intelligence\DecisionHistory.tsx';
+import { DecisionHistory } from '@/components/swarm-intelligence/DecisionHistory';
 
 const meta: Meta<typeof DecisionHistory> = {
   title: 'Components/DecisionHistory',

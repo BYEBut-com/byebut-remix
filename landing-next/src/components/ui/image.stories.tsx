@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { OptimizedImage } from '@/components/ui\image.tsx';
+import { image } from '@/components/ui/image';
 
-const meta: Meta<typeof OptimizedImage> = {
+const meta: Meta<typeof image> = {
   title: 'Components/OptimizedImage',
-  component: OptimizedImage,
+  component: image,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof OptimizedImage> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof OptimizedImage>;
+type Story = StoryObj<typeof image>;
 
 export const Default: Story = {
   args: {

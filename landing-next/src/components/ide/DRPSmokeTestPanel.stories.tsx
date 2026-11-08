@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PlayIcon } from '@/components/ide\DRPSmokeTestPanel.tsx';
+import { DRPSmokeTestPanel } from '@/components/ide/DRPSmokeTestPanel';
 
-const meta: Meta<typeof PlayIcon> = {
+const meta: Meta<typeof DRPSmokeTestPanel> = {
   title: 'Components/PlayIcon',
-  component: PlayIcon,
+  component: DRPSmokeTestPanel,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof PlayIcon> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof PlayIcon>;
+type Story = StoryObj<typeof DRPSmokeTestPanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

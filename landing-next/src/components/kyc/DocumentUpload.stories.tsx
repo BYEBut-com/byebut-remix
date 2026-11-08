@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DocumentUpload } from '@/components/kyc\DocumentUpload.tsx';
+import { DocumentUpload } from '@/components/kyc/DocumentUpload';
 
 const meta: Meta<typeof DocumentUpload> = {
   title: 'Components/DocumentUpload',

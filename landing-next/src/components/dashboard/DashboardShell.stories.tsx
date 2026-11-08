@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DashboardShell } from '@/components/dashboard\DashboardShell.tsx';
+import { DashboardShell } from '@/components/dashboard/DashboardShell';
 
 const meta: Meta<typeof DashboardShell> = {
   title: 'Components/DashboardShell',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof DashboardShell>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

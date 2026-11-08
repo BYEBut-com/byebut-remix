@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { OverviewModule } from '@/components/admin\OverviewModule.tsx';
+import { OverviewModule } from '@/components/admin/OverviewModule';
 
 const meta: Meta<typeof OverviewModule> = {
   title: 'Components/OverviewModule',

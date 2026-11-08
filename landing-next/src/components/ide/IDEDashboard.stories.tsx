@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PanelLoadingFallback } from '@/components/ide\IDEDashboard.tsx';
+import { IDEDashboard } from '@/components/ide/IDEDashboard';
 
-const meta: Meta<typeof PanelLoadingFallback> = {
+const meta: Meta<typeof IDEDashboard> = {
   title: 'Components/PanelLoadingFallback',
-  component: PanelLoadingFallback,
+  component: IDEDashboard,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof PanelLoadingFallback> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof PanelLoadingFallback>;
+type Story = StoryObj<typeof IDEDashboard>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

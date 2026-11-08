@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CarbonCreditsCard } from '@/components/ecosystem\CarbonCreditsCard.tsx';
+import { CarbonCreditsCard } from '@/components/ecosystem/CarbonCreditsCard';
 
 const meta: Meta<typeof CarbonCreditsCard> = {
   title: 'Components/CarbonCreditsCard',

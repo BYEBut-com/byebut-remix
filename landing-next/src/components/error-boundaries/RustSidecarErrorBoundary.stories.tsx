@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { RustSidecarErrorBoundary } from '@/components/error-boundaries\RustSidecarErrorBoundary.tsx';
+import { RustSidecarErrorBoundary } from '@/components/error-boundaries/RustSidecarErrorBoundary';
 
 const meta: Meta<typeof RustSidecarErrorBoundary> = {
   title: 'Components/RustSidecarErrorBoundary',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CompanySetup } from '@/components/onboarding\company-setup.tsx';
+import { CompanySetup } from '@/components/onboarding/company-setup';
 
 const meta: Meta<typeof CompanySetup> = {
   title: 'Components/CompanySetup',

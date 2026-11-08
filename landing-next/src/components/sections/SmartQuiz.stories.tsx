@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { sanitizeQuizOptions } from '@/components/sections\SmartQuiz.tsx';
+import { SmartQuiz } from '@/components/sections/SmartQuiz';
 
-const meta: Meta<typeof sanitizeQuizOptions> = {
+const meta: Meta<typeof SmartQuiz> = {
   title: 'Components/sanitizeQuizOptions',
-  component: sanitizeQuizOptions,
+  component: SmartQuiz,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof sanitizeQuizOptions> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof sanitizeQuizOptions>;
+type Story = StoryObj<typeof SmartQuiz>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

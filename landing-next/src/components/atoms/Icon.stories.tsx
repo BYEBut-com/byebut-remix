@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Icon } from '@/components/atoms\Icon.tsx';
+import { Icon } from '@/components/atoms/Icon';
 
 const meta: Meta<typeof Icon> = {
   title: 'Components/Icon',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof Icon>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

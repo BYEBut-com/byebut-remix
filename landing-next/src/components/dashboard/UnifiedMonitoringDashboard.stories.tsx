@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { UnifiedMonitoringDashboard } from '@/components/dashboard\UnifiedMonitoringDashboard.tsx';
+import { UnifiedMonitoringDashboard } from '@/components/dashboard/UnifiedMonitoringDashboard';
 
 const meta: Meta<typeof UnifiedMonitoringDashboard> = {
   title: 'Components/UnifiedMonitoringDashboard',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof UnifiedMonitoringDashboard>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PredictedRecommendations } from '@/components/blog\PredictedRecommendations.tsx';
+import { PredictedRecommendations } from '@/components/blog/PredictedRecommendations';
 
 const meta: Meta<typeof PredictedRecommendations> = {
   title: 'Components/PredictedRecommendations',

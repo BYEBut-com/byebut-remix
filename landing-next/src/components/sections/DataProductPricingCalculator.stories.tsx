@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DataProductPricingCalculator } from '@/components/sections\DataProductPricingCalculator.tsx';
+import { DataProductPricingCalculator } from '@/components/sections/DataProductPricingCalculator';
 
 const meta: Meta<typeof DataProductPricingCalculator> = {
   title: 'Components/DataProductPricingCalculator',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof DataProductPricingCalculator>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

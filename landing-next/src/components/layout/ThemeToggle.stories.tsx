@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ThemeToggle } from '@/components/layout\ThemeToggle.tsx';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 
 const meta: Meta<typeof ThemeToggle> = {
   title: 'Components/ThemeToggle',

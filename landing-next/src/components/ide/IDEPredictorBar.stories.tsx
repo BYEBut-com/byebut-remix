@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { RefreshIcon } from '@/components/ide\IDEPredictorBar.tsx';
+import { IDEPredictorBar } from '@/components/ide/IDEPredictorBar';
 
-const meta: Meta<typeof RefreshIcon> = {
+const meta: Meta<typeof IDEPredictorBar> = {
   title: 'Components/RefreshIcon',
-  component: RefreshIcon,
+  component: IDEPredictorBar,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof RefreshIcon> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof RefreshIcon>;
+type Story = StoryObj<typeof IDEPredictorBar>;
 
 export const Default: Story = {
   args: {

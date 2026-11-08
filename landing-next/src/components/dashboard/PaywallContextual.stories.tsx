@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PaywallContextual } from '@/components/dashboard\PaywallContextual.tsx';
+import { PaywallContextual } from '@/components/dashboard/PaywallContextual';
 
 const meta: Meta<typeof PaywallContextual> = {
   title: 'Components/PaywallContextual',

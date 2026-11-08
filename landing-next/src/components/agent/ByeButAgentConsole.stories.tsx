@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { injectPremiumStyles } from '@/components/agent\ByeButAgentConsole.tsx';
+import { ByeButAgentConsole } from '@/components/agent/ByeButAgentConsole';
 
-const meta: Meta<typeof injectPremiumStyles> = {
+const meta: Meta<typeof ByeButAgentConsole> = {
   title: 'Components/injectPremiumStyles',
-  component: injectPremiumStyles,
+  component: ByeButAgentConsole,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof injectPremiumStyles> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof injectPremiumStyles>;
+type Story = StoryObj<typeof ByeButAgentConsole>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

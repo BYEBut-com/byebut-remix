@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SelfieCapture } from '@/components/kyc\SelfieCapture.tsx';
+import { SelfieCapture } from '@/components/kyc/SelfieCapture';
 
 const meta: Meta<typeof SelfieCapture> = {
   title: 'Components/SelfieCapture',

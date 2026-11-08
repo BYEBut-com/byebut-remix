@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Label } from '@/components/ui\label.tsx';
+import { label } from '@/components/ui/label';
 
-const meta: Meta<typeof Label> = {
+const meta: Meta<typeof label> = {
   title: 'Components/label',
   component: label,
   tags: ['autodocs'],
@@ -11,12 +11,10 @@ const meta: Meta<typeof Label> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Label>;
+type Story = StoryObj<typeof label>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Input } from '@/components/ui\input.tsx';
+import { input } from '@/components/ui/input';
 
-const meta: Meta<typeof Input> = {
+const meta: Meta<typeof input> = {
   title: 'Components/input',
   component: input,
   tags: ['autodocs'],
@@ -11,12 +11,10 @@ const meta: Meta<typeof Input> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Input>;
+type Story = StoryObj<typeof input>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

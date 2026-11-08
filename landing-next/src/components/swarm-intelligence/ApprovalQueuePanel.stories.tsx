@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ApprovalQueuePanel } from '@/components/swarm-intelligence\ApprovalQueuePanel.tsx';
+import { ApprovalQueuePanel } from '@/components/swarm-intelligence/ApprovalQueuePanel';
 
 const meta: Meta<typeof ApprovalQueuePanel> = {
   title: 'Components/ApprovalQueuePanel',

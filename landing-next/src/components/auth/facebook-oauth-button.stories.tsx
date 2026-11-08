@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { FacebookOAuthButton } from '@/components/auth\facebook-oauth-button.tsx';
+import { FacebookOauthButton } from '@/components/auth/facebook-oauth-button';
 
-const meta: Meta<typeof FacebookOAuthButton> = {
+const meta: Meta<typeof FacebookOauthButton> = {
   title: 'Components/FacebookOAuthButton',
-  component: FacebookOAuthButton,
+  component: FacebookOauthButton,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof FacebookOAuthButton> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof FacebookOAuthButton>;
+type Story = StoryObj<typeof FacebookOauthButton>;
 
 export const Default: Story = {
   args: {

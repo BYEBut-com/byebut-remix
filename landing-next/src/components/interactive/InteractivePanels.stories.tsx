@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { InteractivePanels } from '@/components/interactive\InteractivePanels.tsx';
+import { InteractivePanels } from '@/components/interactive/InteractivePanels';
 
 const meta: Meta<typeof InteractivePanels> = {
   title: 'Components/InteractivePanels',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { FullStackPanel } from '@/components/ide\FullStackPanel.tsx';
+import { FullStackPanel } from '@/components/ide/FullStackPanel';
 
 const meta: Meta<typeof FullStackPanel> = {
   title: 'Components/FullStackPanel',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof FullStackPanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

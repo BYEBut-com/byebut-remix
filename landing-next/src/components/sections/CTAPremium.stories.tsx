@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CTAPremium } from '@/components/sections\CTAPremium.tsx';
+import { CTAPremium } from '@/components/sections/CTAPremium';
 
 const meta: Meta<typeof CTAPremium> = {
   title: 'Components/CTAPremium',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof CTAPremium>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

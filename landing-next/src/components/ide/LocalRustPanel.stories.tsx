@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { LocalRustPanel } from '@/components/ide\LocalRustPanel.tsx';
+import { LocalRustPanel } from '@/components/ide/LocalRustPanel';
 
 const meta: Meta<typeof LocalRustPanel> = {
   title: 'Components/LocalRustPanel',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof LocalRustPanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

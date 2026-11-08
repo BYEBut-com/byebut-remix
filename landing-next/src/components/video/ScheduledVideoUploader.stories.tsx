@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ScheduledVideoUploader } from '@/components/video\ScheduledVideoUploader.tsx';
+import { ScheduledVideoUploader } from '@/components/video/ScheduledVideoUploader';
 
 const meta: Meta<typeof ScheduledVideoUploader> = {
   title: 'Components/ScheduledVideoUploader',

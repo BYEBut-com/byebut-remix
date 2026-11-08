@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CinematicGamingPortal } from '@/components/sections\CinematicGamingPortal.tsx';
+import { CinematicGamingPortal } from '@/components/sections/CinematicGamingPortal';
 
 const meta: Meta<typeof CinematicGamingPortal> = {
   title: 'Components/CinematicGamingPortal',

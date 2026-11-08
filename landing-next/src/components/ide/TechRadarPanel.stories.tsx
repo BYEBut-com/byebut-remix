@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { minutesAgo } from '@/components/ide\TechRadarPanel.tsx';
+import { TechRadarPanel } from '@/components/ide/TechRadarPanel';
 
-const meta: Meta<typeof minutesAgo> = {
+const meta: Meta<typeof TechRadarPanel> = {
   title: 'Components/minutesAgo',
-  component: minutesAgo,
+  component: TechRadarPanel,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof minutesAgo> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof minutesAgo>;
+type Story = StoryObj<typeof TechRadarPanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

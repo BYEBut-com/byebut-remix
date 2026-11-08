@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ExitIntentModal } from '@/components/ui\ExitIntentModal.tsx';
+import { ExitIntentModal } from '@/components/ui/ExitIntentModal';
 
 const meta: Meta<typeof ExitIntentModal> = {
   title: 'Components/ExitIntentModal',

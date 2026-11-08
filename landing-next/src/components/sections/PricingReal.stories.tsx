@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PricingReal } from '@/components/sections\PricingReal.tsx';
+import { PricingReal } from '@/components/sections/PricingReal';
 
 const meta: Meta<typeof PricingReal> = {
   title: 'Components/PricingReal',

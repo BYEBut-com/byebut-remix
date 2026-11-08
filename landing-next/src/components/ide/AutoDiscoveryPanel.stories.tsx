@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { AutoDiscoveryPanel } from '@/components/ide\AutoDiscoveryPanel.tsx';
+import { AutoDiscoveryPanel } from '@/components/ide/AutoDiscoveryPanel';
 
 const meta: Meta<typeof AutoDiscoveryPanel> = {
   title: 'Components/AutoDiscoveryPanel',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof AutoDiscoveryPanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

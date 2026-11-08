@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { HeroInnovation } from '@/components/sections\HeroInnovation.tsx';
+import { HeroInnovation } from '@/components/sections/HeroInnovation';
 
 const meta: Meta<typeof HeroInnovation> = {
   title: 'Components/HeroInnovation',

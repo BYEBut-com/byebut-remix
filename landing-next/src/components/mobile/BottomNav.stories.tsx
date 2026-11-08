@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { BottomNav } from '@/components/mobile\BottomNav.tsx';
+import { BottomNav } from '@/components/mobile/BottomNav';
 
 const meta: Meta<typeof BottomNav> = {
   title: 'Components/BottomNav',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof BottomNav>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

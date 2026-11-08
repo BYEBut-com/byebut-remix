@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { TechnicalDebtPanel } from '@/components/ide\TechnicalDebtPanel.tsx';
+import { TechnicalDebtPanel } from '@/components/ide/TechnicalDebtPanel';
 
 const meta: Meta<typeof TechnicalDebtPanel> = {
   title: 'Components/TechnicalDebtPanel',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof TechnicalDebtPanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

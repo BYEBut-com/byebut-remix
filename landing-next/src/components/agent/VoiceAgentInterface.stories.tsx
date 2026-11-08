@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VoiceAgentInterface } from '@/components/agent\VoiceAgentInterface.tsx';
+import { VoiceAgentInterface } from '@/components/agent/VoiceAgentInterface';
 
 const meta: Meta<typeof VoiceAgentInterface> = {
   title: 'Components/VoiceAgentInterface',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof VoiceAgentInterface>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

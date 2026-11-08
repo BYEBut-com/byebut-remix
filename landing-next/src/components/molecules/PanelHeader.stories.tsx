@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PanelHeader } from '@/components/molecules\PanelHeader.tsx';
+import { PanelHeader } from '@/components/molecules/PanelHeader';
 
 const meta: Meta<typeof PanelHeader> = {
   title: 'Components/PanelHeader',

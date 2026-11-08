@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CodeInspectionPanel } from '@/components/agent\CodeInspectionPanel.tsx';
+import { CodeInspectionPanel } from '@/components/agent/CodeInspectionPanel';
 
 const meta: Meta<typeof CodeInspectionPanel> = {
   title: 'Components/CodeInspectionPanel',

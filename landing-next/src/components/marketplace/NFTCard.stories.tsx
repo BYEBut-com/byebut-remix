@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { NFTCard } from '@/components/marketplace\NFTCard.tsx';
+import { NFTCard } from '@/components/marketplace/NFTCard';
 
 const meta: Meta<typeof NFTCard> = {
   title: 'Components/NFTCard',

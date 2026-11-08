@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { QuantumSpeculativePanel } from '@/components/ide\QuantumSpeculativePanel.tsx';
+import { QuantumSpeculativePanel } from '@/components/ide/QuantumSpeculativePanel';
 
 const meta: Meta<typeof QuantumSpeculativePanel> = {
   title: 'Components/QuantumSpeculativePanel',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof QuantumSpeculativePanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

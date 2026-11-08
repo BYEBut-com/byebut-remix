@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SegmentSelector } from '@/components/segments\SegmentSelector.tsx';
+import { SegmentSelector } from '@/components/segments/SegmentSelector';
 
 const meta: Meta<typeof SegmentSelector> = {
   title: 'Components/SegmentSelector',

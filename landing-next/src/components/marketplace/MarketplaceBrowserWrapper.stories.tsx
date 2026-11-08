@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { MarketplaceBrowserWrapper } from '@/components/marketplace\MarketplaceBrowserWrapper.tsx';
+import { MarketplaceBrowserWrapper } from '@/components/marketplace/MarketplaceBrowserWrapper';
 
 const meta: Meta<typeof MarketplaceBrowserWrapper> = {
   title: 'Components/MarketplaceBrowserWrapper',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof MarketplaceBrowserWrapper>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

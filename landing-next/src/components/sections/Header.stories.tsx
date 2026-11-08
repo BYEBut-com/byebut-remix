@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Header } from '@/components/sections\Header.tsx';
+import { Header } from '@/components/sections/Header';
 
 const meta: Meta<typeof Header> = {
   title: 'Components/Header',

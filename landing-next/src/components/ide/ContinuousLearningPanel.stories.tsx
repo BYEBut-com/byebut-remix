@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ContinuousLearningPanel } from '@/components/ide\ContinuousLearningPanel.tsx';
+import { ContinuousLearningPanel } from '@/components/ide/ContinuousLearningPanel';
 
 const meta: Meta<typeof ContinuousLearningPanel> = {
   title: 'Components/ContinuousLearningPanel',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof ContinuousLearningPanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

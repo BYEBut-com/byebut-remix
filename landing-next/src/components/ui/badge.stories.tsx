@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Badge } from '@/components/ui\badge.tsx';
+import { badge } from '@/components/ui/badge';
 
-const meta: Meta<typeof Badge> = {
+const meta: Meta<typeof badge> = {
   title: 'Components/badge',
   component: badge,
   tags: ['autodocs'],
@@ -11,12 +11,10 @@ const meta: Meta<typeof Badge> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Badge>;
+type Story = StoryObj<typeof badge>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

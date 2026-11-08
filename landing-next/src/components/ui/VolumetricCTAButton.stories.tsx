@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VolumetricCTAButton } from '@/components/ui\VolumetricCTAButton.tsx';
+import { VolumetricCTAButton } from '@/components/ui/VolumetricCTAButton';
 
 const meta: Meta<typeof VolumetricCTAButton> = {
   title: 'Components/VolumetricCTAButton',

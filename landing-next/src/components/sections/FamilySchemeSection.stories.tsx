@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { FamilySchemeSection } from '@/components/sections\FamilySchemeSection.tsx';
+import { FamilySchemeSection } from '@/components/sections/FamilySchemeSection';
 
 const meta: Meta<typeof FamilySchemeSection> = {
   title: 'Components/FamilySchemeSection',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof FamilySchemeSection>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

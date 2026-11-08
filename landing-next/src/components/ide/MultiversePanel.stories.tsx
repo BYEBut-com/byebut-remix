@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { MultiversePanel } from '@/components/ide\MultiversePanel.tsx';
+import { MultiversePanel } from '@/components/ide/MultiversePanel';
 
 const meta: Meta<typeof MultiversePanel> = {
   title: 'Components/MultiversePanel',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof MultiversePanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

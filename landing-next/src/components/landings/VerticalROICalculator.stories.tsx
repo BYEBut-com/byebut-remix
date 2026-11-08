@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VerticalROICalculator } from '@/components/landings\VerticalROICalculator.tsx';
+import { VerticalROICalculator } from '@/components/landings/VerticalROICalculator';
 
 const meta: Meta<typeof VerticalROICalculator> = {
   title: 'Components/VerticalROICalculator',

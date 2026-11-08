@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DisruptiveAppGenerator } from '@/components/ide\DisruptiveAppGenerator.tsx';
+import { DisruptiveAppGenerator } from '@/components/ide/DisruptiveAppGenerator';
 
 const meta: Meta<typeof DisruptiveAppGenerator> = {
   title: 'Components/DisruptiveAppGenerator',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof DisruptiveAppGenerator>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

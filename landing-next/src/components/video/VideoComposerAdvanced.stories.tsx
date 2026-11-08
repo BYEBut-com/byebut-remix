@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VideoComposerAdvanced } from '@/components/video\VideoComposerAdvanced.tsx';
+import { VideoComposerAdvanced } from '@/components/video/VideoComposerAdvanced';
 
 const meta: Meta<typeof VideoComposerAdvanced> = {
   title: 'Components/VideoComposerAdvanced',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof VideoComposerAdvanced>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

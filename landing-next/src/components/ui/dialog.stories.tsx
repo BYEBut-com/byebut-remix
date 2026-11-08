@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DialogHeader } from '@/components/ui\dialog.tsx';
+import { dialog } from '@/components/ui/dialog';
 
-const meta: Meta<typeof DialogHeader> = {
+const meta: Meta<typeof dialog> = {
   title: 'Components/DialogHeader',
-  component: DialogHeader,
+  component: dialog,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof DialogHeader> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof DialogHeader>;
+type Story = StoryObj<typeof dialog>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

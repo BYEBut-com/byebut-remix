@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { AuthenticationForm } from '@/components/auth\authentication-form.tsx';
+import { AuthenticationForm } from '@/components/auth/authentication-form';
 
 const meta: Meta<typeof AuthenticationForm> = {
   title: 'Components/AuthenticationForm',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof AuthenticationForm>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

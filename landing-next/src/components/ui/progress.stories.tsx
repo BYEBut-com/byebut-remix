@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Progress } from '@/components/ui\progress.tsx';
+import { progress } from '@/components/ui/progress';
 
-const meta: Meta<typeof Progress> = {
+const meta: Meta<typeof progress> = {
   title: 'Components/progress',
   component: progress,
   tags: ['autodocs'],
@@ -11,12 +11,10 @@ const meta: Meta<typeof Progress> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Progress>;
+type Story = StoryObj<typeof progress>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

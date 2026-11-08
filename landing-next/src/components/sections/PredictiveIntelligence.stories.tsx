@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PredictiveIntelligence } from '@/components/sections\PredictiveIntelligence.tsx';
+import { PredictiveIntelligence } from '@/components/sections/PredictiveIntelligence';
 
 const meta: Meta<typeof PredictiveIntelligence> = {
   title: 'Components/PredictiveIntelligence',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof PredictiveIntelligence>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

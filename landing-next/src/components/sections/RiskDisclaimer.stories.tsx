@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { RiskDisclaimer } from '@/components/sections\RiskDisclaimer.tsx';
+import { RiskDisclaimer } from '@/components/sections/RiskDisclaimer';
 
 const meta: Meta<typeof RiskDisclaimer> = {
   title: 'Components/RiskDisclaimer',

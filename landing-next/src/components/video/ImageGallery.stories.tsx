@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ImageGallery } from '@/components/video\ImageGallery.tsx';
+import { ImageGallery } from '@/components/video/ImageGallery';
 
 const meta: Meta<typeof ImageGallery> = {
   title: 'Components/ImageGallery',

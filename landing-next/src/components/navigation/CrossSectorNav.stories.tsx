@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CrossSectorNav } from '@/components/navigation\CrossSectorNav.tsx';
+import { CrossSectorNav } from '@/components/navigation/CrossSectorNav';
 
 const meta: Meta<typeof CrossSectorNav> = {
   title: 'Components/CrossSectorNav',

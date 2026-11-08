@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ArchitectureSection } from '@/components/landings\ArchitectureSection.tsx';
+import { ArchitectureSection } from '@/components/landings/ArchitectureSection';
 
 const meta: Meta<typeof ArchitectureSection> = {
   title: 'Components/ArchitectureSection',

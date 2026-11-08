@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { WalletConnectButton } from '@/components/web3\WalletConnectButton.tsx';
+import { WalletConnectButton } from '@/components/web3/WalletConnectButton';
 
 const meta: Meta<typeof WalletConnectButton> = {
   title: 'Components/WalletConnectButton',

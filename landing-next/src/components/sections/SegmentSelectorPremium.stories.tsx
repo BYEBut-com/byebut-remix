@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SegmentSelectorPremium } from '@/components/sections\SegmentSelectorPremium.tsx';
+import { SegmentSelectorPremium } from '@/components/sections/SegmentSelectorPremium';
 
 const meta: Meta<typeof SegmentSelectorPremium> = {
   title: 'Components/SegmentSelectorPremium',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof SegmentSelectorPremium>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

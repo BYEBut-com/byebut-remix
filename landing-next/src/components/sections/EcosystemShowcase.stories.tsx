@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { EcosystemShowcase } from '@/components/sections\EcosystemShowcase.tsx';
+import { EcosystemShowcase } from '@/components/sections/EcosystemShowcase';
 
 const meta: Meta<typeof EcosystemShowcase> = {
   title: 'Components/EcosystemShowcase',

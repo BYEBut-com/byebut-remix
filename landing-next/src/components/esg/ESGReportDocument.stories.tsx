@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ESGReportDocument } from '@/components/esg\ESGReportDocument.tsx';
+import { ESGReportDocument } from '@/components/esg/ESGReportDocument';
 
 const meta: Meta<typeof ESGReportDocument> = {
   title: 'Components/ESGReportDocument',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof ESGReportDocument>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

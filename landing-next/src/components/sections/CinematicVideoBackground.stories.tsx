@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CinematicVideoBackground } from '@/components/sections\CinematicVideoBackground.tsx';
+import { CinematicVideoBackground } from '@/components/sections/CinematicVideoBackground';
 
 const meta: Meta<typeof CinematicVideoBackground> = {
   title: 'Components/CinematicVideoBackground',

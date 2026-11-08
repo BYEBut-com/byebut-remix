@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DataMetric } from '@/components/molecules\DataMetric.tsx';
+import { DataMetric } from '@/components/molecules/DataMetric';
 
 const meta: Meta<typeof DataMetric> = {
   title: 'Components/DataMetric',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PredictorMetricsCard } from '@/components/ecosystem\PredictorMetricsCard.tsx';
+import { PredictorMetricsCard } from '@/components/ecosystem/PredictorMetricsCard';
 
 const meta: Meta<typeof PredictorMetricsCard> = {
   title: 'Components/PredictorMetricsCard',

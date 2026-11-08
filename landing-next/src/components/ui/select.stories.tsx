@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Select } from '@/components/ui\select.tsx';
+import { select } from '@/components/ui/select';
 
-const meta: Meta<typeof Select> = {
+const meta: Meta<typeof select> = {
   title: 'Components/select',
   component: select,
   tags: ['autodocs'],
@@ -11,12 +11,10 @@ const meta: Meta<typeof Select> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Select>;
+type Story = StoryObj<typeof select>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

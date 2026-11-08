@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DisruptiveStatCard } from '@/components/dashboard\DisruptiveStatCard.tsx';
+import { DisruptiveStatCard } from '@/components/dashboard/DisruptiveStatCard';
 
 const meta: Meta<typeof DisruptiveStatCard> = {
   title: 'Components/DisruptiveStatCard',

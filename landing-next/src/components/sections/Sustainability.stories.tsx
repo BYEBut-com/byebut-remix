@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Sustainability } from '@/components/sections\Sustainability.tsx';
+import { Sustainability } from '@/components/sections/Sustainability';
 
 const meta: Meta<typeof Sustainability> = {
   title: 'Components/Sustainability',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof Sustainability>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

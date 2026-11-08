@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CursorReactive } from '@/components/interactive\CursorReactive.tsx';
+import { CursorReactive } from '@/components/interactive/CursorReactive';
 
 const meta: Meta<typeof CursorReactive> = {
   title: 'Components/CursorReactive',

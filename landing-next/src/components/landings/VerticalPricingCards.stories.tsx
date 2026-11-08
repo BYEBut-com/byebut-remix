@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VerticalPricingCards } from '@/components/landings\VerticalPricingCards.tsx';
+import { VerticalPricingCards } from '@/components/landings/VerticalPricingCards';
 
 const meta: Meta<typeof VerticalPricingCards> = {
   title: 'Components/VerticalPricingCards',

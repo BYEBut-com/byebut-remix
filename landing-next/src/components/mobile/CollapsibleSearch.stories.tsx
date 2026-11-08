@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CollapsibleSearch } from '@/components/mobile\CollapsibleSearch.tsx';
+import { CollapsibleSearch } from '@/components/mobile/CollapsibleSearch';
 
 const meta: Meta<typeof CollapsibleSearch> = {
   title: 'Components/CollapsibleSearch',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { KYCFlow } from '@/components/kyc\KYCFlow.tsx';
+import { KYCFlow } from '@/components/kyc/KYCFlow';
 
 const meta: Meta<typeof KYCFlow> = {
   title: 'Components/KYCFlow',

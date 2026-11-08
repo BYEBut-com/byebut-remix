@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DashboardMockup } from '@/components/ui\DashboardMockup.tsx';
+import { DashboardMockup } from '@/components/ui/DashboardMockup';
 
 const meta: Meta<typeof DashboardMockup> = {
   title: 'Components/DashboardMockup',

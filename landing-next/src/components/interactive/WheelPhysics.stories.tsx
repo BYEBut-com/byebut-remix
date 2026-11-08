@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { WheelPhysics } from '@/components/interactive\WheelPhysics.tsx';
+import { WheelPhysics } from '@/components/interactive/WheelPhysics';
 
 const meta: Meta<typeof WheelPhysics> = {
   title: 'Components/WheelPhysics',

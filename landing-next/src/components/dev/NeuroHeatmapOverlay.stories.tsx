@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { NeuroHeatmapOverlay } from '@/components/dev\NeuroHeatmapOverlay.tsx';
+import { NeuroHeatmapOverlay } from '@/components/dev/NeuroHeatmapOverlay';
 
 const meta: Meta<typeof NeuroHeatmapOverlay> = {
   title: 'Components/NeuroHeatmapOverlay',

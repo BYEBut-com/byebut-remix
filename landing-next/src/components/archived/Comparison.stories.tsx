@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Comparison } from '@/components/archived\Comparison.tsx';
+import { Comparison } from '@/components/archived/Comparison';
 
 const meta: Meta<typeof Comparison> = {
   title: 'Components/Comparison',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof Comparison>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

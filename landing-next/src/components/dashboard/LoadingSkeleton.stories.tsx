@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CardSkeleton } from '@/components/dashboard\LoadingSkeleton.tsx';
+import { LoadingSkeleton } from '@/components/dashboard/LoadingSkeleton';
 
-const meta: Meta<typeof CardSkeleton> = {
+const meta: Meta<typeof LoadingSkeleton> = {
   title: 'Components/CardSkeleton',
-  component: CardSkeleton,
+  component: LoadingSkeleton,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof CardSkeleton> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof CardSkeleton>;
+type Story = StoryObj<typeof LoadingSkeleton>;
 
 export const Default: Story = {
   args: {

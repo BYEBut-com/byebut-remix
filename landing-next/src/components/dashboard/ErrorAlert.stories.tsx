@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ErrorAlert } from '@/components/dashboard\ErrorAlert.tsx';
+import { ErrorAlert } from '@/components/dashboard/ErrorAlert';
 
 const meta: Meta<typeof ErrorAlert> = {
   title: 'Components/ErrorAlert',

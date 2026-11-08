@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { AgentActionCard } from '@/components/agent\AgentActionCard.tsx';
+import { AgentActionCard } from '@/components/agent/AgentActionCard';
 
 const meta: Meta<typeof AgentActionCard> = {
   title: 'Components/AgentActionCard',

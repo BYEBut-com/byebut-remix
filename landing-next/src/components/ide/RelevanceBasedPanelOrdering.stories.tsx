@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { useRelevanceBasedOrdering } from '@/components/ide\RelevanceBasedPanelOrdering.tsx';
+import { RelevanceBasedPanelOrdering } from '@/components/ide/RelevanceBasedPanelOrdering';
 
-const meta: Meta<typeof useRelevanceBasedOrdering> = {
+const meta: Meta<typeof RelevanceBasedPanelOrdering> = {
   title: 'Components/useRelevanceBasedOrdering',
-  component: useRelevanceBasedOrdering,
+  component: RelevanceBasedPanelOrdering,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof useRelevanceBasedOrdering> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof useRelevanceBasedOrdering>;
+type Story = StoryObj<typeof RelevanceBasedPanelOrdering>;
 
 export const Default: Story = {
   args: {

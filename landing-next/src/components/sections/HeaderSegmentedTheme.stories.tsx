@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { HeaderSegmentedTheme } from '@/components/sections\HeaderSegmentedTheme.tsx';
+import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
 
 const meta: Meta<typeof HeaderSegmentedTheme> = {
   title: 'Components/HeaderSegmentedTheme',

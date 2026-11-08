@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { AgentWorkspace } from '@/components/agent\AgentWorkspace.tsx';
+import { AgentWorkspace } from '@/components/agent/AgentWorkspace';
 
 const meta: Meta<typeof AgentWorkspace> = {
   title: 'Components/AgentWorkspace',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof AgentWorkspace>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

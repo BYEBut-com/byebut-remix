@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Start } from '@/components/marketplace\MarketplaceBrowser.tsx';
+import { MarketplaceBrowser } from '@/components/marketplace/MarketplaceBrowser';
 
-const meta: Meta<typeof Start> = {
+const meta: Meta<typeof MarketplaceBrowser> = {
   title: 'Components/start',
-  component: start,
+  component: MarketplaceBrowser,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof Start> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Start>;
+type Story = StoryObj<typeof MarketplaceBrowser>;
 
 export const Default: Story = {
   args: {

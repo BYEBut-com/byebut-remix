@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VideoPlayer } from '@/components/video\VideoPlayer.tsx';
+import { VideoPlayer } from '@/components/video/VideoPlayer';
 
 const meta: Meta<typeof VideoPlayer> = {
   title: 'Components/VideoPlayer',

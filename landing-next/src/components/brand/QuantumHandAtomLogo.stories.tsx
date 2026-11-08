@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { QuantumHandAtomLogo } from '@/components/brand\QuantumHandAtomLogo.tsx';
+import { QuantumHandAtomLogo } from '@/components/brand/QuantumHandAtomLogo';
 
 const meta: Meta<typeof QuantumHandAtomLogo> = {
   title: 'Components/QuantumHandAtomLogo',

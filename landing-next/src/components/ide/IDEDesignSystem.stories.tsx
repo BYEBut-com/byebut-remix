@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { IDE_TOKENS } from '@/components/ide\IDEDesignSystem.tsx';
+import { IDEDesignSystem } from '@/components/ide/IDEDesignSystem';
 
-const meta: Meta<typeof IDE_TOKENS> = {
+const meta: Meta<typeof IDEDesignSystem> = {
   title: 'Components/IDE_TOKENS',
-  component: IDE_TOKENS,
+  component: IDEDesignSystem_TOKENS,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof IDE_TOKENS> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof IDE_TOKENS>;
+type Story = StoryObj<typeof IDEDesignSystem>;
 
 export const Default: Story = {
   args: {

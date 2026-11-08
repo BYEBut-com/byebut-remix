@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { FadeIn } from '@/components/ui\animations.tsx';
+import { animations } from '@/components/ui/animations';
 
-const meta: Meta<typeof FadeIn> = {
+const meta: Meta<typeof animations> = {
   title: 'Components/FadeIn',
-  component: FadeIn,
+  component: animations,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof FadeIn> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof FadeIn>;
+type Story = StoryObj<typeof animations>;
 
 export const Default: Story = {
   args: {

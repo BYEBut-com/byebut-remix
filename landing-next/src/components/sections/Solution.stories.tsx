@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Solution } from '@/components/sections\Solution.tsx';
+import { Solution } from '@/components/sections/Solution';
 
 const meta: Meta<typeof Solution> = {
   title: 'Components/Solution',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof Solution>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

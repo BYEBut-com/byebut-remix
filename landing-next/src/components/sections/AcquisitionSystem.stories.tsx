@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { AcquisitionSystem } from '@/components/sections\AcquisitionSystem.tsx';
+import { AcquisitionSystem } from '@/components/sections/AcquisitionSystem';
 
 const meta: Meta<typeof AcquisitionSystem> = {
   title: 'Components/AcquisitionSystem',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof AcquisitionSystem>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

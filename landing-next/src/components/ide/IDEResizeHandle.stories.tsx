@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { IDEResizeHandle } from '@/components/ide\IDEResizeHandle.tsx';
+import { IDEResizeHandle } from '@/components/ide/IDEResizeHandle';
 
 const meta: Meta<typeof IDEResizeHandle> = {
   title: 'Components/IDEResizeHandle',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { TokensEarnedCard } from '@/components/ecosystem\TokensEarnedCard.tsx';
+import { TokensEarnedCard } from '@/components/ecosystem/TokensEarnedCard';
 
 const meta: Meta<typeof TokensEarnedCard> = {
   title: 'Components/TokensEarnedCard',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CopyLinkButton } from '@/components/blog\CopyLinkButton.tsx';
+import { CopyLinkButton } from '@/components/blog/CopyLinkButton';
 
 const meta: Meta<typeof CopyLinkButton> = {
   title: 'Components/CopyLinkButton',

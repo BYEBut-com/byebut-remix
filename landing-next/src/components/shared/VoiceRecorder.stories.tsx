@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VoiceRecorder } from '@/components/shared\VoiceRecorder.tsx';
+import { VoiceRecorder } from '@/components/shared/VoiceRecorder';
 
 const meta: Meta<typeof VoiceRecorder> = {
   title: 'Components/VoiceRecorder',

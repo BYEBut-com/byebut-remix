@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { AutonomousAgentPanel } from '@/components/ide\AutonomousAgentPanel.tsx';
+import { AutonomousAgentPanel } from '@/components/ide/AutonomousAgentPanel';
 
 const meta: Meta<typeof AutonomousAgentPanel> = {
   title: 'Components/AutonomousAgentPanel',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof AutonomousAgentPanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

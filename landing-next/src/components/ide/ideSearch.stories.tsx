@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { fuzzyMatchScore } from '@/components/ide\ideSearch.ts';
+import { ideSearch } from '@/components/ide/ideSearch';
 
-const meta: Meta<typeof fuzzyMatchScore> = {
+const meta: Meta<typeof ideSearch> = {
   title: 'Components/fuzzyMatchScore',
-  component: fuzzyMatchScore,
+  component: ideSearch,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof fuzzyMatchScore> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof fuzzyMatchScore>;
+type Story = StoryObj<typeof ideSearch>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

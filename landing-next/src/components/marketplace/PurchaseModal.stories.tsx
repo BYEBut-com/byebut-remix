@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { PurchaseModal } from '@/components/marketplace\PurchaseModal.tsx';
+import { PurchaseModal } from '@/components/marketplace/PurchaseModal';
 
 const meta: Meta<typeof PurchaseModal> = {
   title: 'Components/PurchaseModal',

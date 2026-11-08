@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VideoSearch } from '@/components/video\VideoSearch.tsx';
+import { VideoSearch } from '@/components/video/VideoSearch';
 
 const meta: Meta<typeof VideoSearch> = {
   title: 'Components/VideoSearch',

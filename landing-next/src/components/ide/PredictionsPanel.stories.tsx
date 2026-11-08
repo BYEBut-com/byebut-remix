@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { getColor } from '@/components/ide\PredictionsPanel.tsx';
+import { PredictionsPanel } from '@/components/ide/PredictionsPanel';
 
-const meta: Meta<typeof getColor> = {
+const meta: Meta<typeof PredictionsPanel> = {
   title: 'Components/getColor',
-  component: getColor,
+  component: PredictionsPanel,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof getColor> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof getColor>;
+type Story = StoryObj<typeof PredictionsPanel>;
 
 export const Default: Story = {
   args: {

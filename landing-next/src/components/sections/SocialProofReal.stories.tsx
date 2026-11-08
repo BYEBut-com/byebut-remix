@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SocialProofReal } from '@/components/sections\SocialProofReal.tsx';
+import { SocialProofReal } from '@/components/sections/SocialProofReal';
 
 const meta: Meta<typeof SocialProofReal> = {
   title: 'Components/SocialProofReal',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof SocialProofReal>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

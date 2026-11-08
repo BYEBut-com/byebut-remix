@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { TierSelector } from '@/components/kyc\TierSelector.tsx';
+import { TierSelector } from '@/components/kyc/TierSelector';
 
 const meta: Meta<typeof TierSelector> = {
   title: 'Components/TierSelector',

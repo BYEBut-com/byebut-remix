@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ESGReportButton } from '@/components/esg\ESGReportButton.tsx';
+import { ESGReportButton } from '@/components/esg/ESGReportButton';
 
 const meta: Meta<typeof ESGReportButton> = {
   title: 'Components/ESGReportButton',

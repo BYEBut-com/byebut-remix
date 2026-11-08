@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { EnforcementLevelIndicator } from '@/components/dashboard\EnforcementLevelIndicator.tsx';
+import { EnforcementLevelIndicator } from '@/components/dashboard/EnforcementLevelIndicator';
 
 const meta: Meta<typeof EnforcementLevelIndicator> = {
   title: 'Components/EnforcementLevelIndicator',

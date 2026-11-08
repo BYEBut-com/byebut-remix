@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { API_URL } from '@/components/sections\EsgCalculatorSection.tsx';
+import { EsgCalculatorSection } from '@/components/sections/EsgCalculatorSection';
 
-const meta: Meta<typeof API_URL> = {
+const meta: Meta<typeof EsgCalculatorSection> = {
   title: 'Components/API_URL',
-  component: API_URL,
+  component: EsgCalculatorSection_URL,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof API_URL> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof API_URL>;
+type Story = StoryObj<typeof EsgCalculatorSection>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

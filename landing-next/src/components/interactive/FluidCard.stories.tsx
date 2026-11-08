@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { FluidCard } from '@/components/interactive\FluidCard.tsx';
+import { FluidCard } from '@/components/interactive/FluidCard';
 
 const meta: Meta<typeof FluidCard> = {
   title: 'Components/FluidCard',

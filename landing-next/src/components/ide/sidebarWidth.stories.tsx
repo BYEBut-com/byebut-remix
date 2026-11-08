@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { IDE_SIDEBAR_WIDTH } from '@/components/ide\sidebarWidth.ts';
+import { sidebarWidth } from '@/components/ide/sidebarWidth';
 
-const meta: Meta<typeof IDE_SIDEBAR_WIDTH> = {
+const meta: Meta<typeof sidebarWidth> = {
   title: 'Components/IDE_SIDEBAR_WIDTH',
-  component: IDE_SIDEBAR_WIDTH,
+  component: sidebarWidth_SIDEBAR_WIDTH,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof IDE_SIDEBAR_WIDTH> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof IDE_SIDEBAR_WIDTH>;
+type Story = StoryObj<typeof sidebarWidth>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

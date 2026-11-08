@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { GamificationPreview } from '@/components/sections\GamificationPreview.tsx';
+import { GamificationPreview } from '@/components/sections/GamificationPreview';
 
 const meta: Meta<typeof GamificationPreview> = {
   title: 'Components/GamificationPreview',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof GamificationPreview>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

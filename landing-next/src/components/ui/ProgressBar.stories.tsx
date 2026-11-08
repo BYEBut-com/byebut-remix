@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ProgressBar } from '@/components/ui\ProgressBar.tsx';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 
 const meta: Meta<typeof ProgressBar> = {
   title: 'Components/ProgressBar',

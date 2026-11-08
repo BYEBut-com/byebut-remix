@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DashboardModeToggle } from '@/components/dashboard\DashboardModeToggle.tsx';
+import { DashboardModeToggle } from '@/components/dashboard/DashboardModeToggle';
 
 const meta: Meta<typeof DashboardModeToggle> = {
   title: 'Components/DashboardModeToggle',

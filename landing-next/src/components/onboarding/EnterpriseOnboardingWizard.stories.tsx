@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { EnterpriseOnboardingWizard } from '@/components/onboarding\EnterpriseOnboardingWizard.tsx';
+import { EnterpriseOnboardingWizard } from '@/components/onboarding/EnterpriseOnboardingWizard';
 
 const meta: Meta<typeof EnterpriseOnboardingWizard> = {
   title: 'Components/EnterpriseOnboardingWizard',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof EnterpriseOnboardingWizard>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SubscriptionManager } from '@/components/payment\SubscriptionManager.tsx';
+import { SubscriptionManager } from '@/components/payment/SubscriptionManager';
 
 const meta: Meta<typeof SubscriptionManager> = {
   title: 'Components/SubscriptionManager',

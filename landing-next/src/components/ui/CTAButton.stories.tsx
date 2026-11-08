@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CTAButton } from '@/components/ui\CTAButton.tsx';
+import { CTAButton } from '@/components/ui/CTAButton';
 
 const meta: Meta<typeof CTAButton> = {
   title: 'Components/CTAButton',

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { RippleButton } from '@/components/ui\RippleButton.tsx';
+import { RippleButton } from '@/components/ui/RippleButton';
 
 const meta: Meta<typeof RippleButton> = {
   title: 'Components/RippleButton',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof RippleButton>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

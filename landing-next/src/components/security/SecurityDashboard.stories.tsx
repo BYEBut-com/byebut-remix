@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SecurityDashboard } from '@/components/security\SecurityDashboard.tsx';
+import { SecurityDashboard } from '@/components/security/SecurityDashboard';
 
 const meta: Meta<typeof SecurityDashboard> = {
   title: 'Components/SecurityDashboard',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof SecurityDashboard>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ThemeSwitcher } from '@/components/interactive\ThemeSwitcher.tsx';
+import { ThemeSwitcher } from '@/components/interactive/ThemeSwitcher';
 
 const meta: Meta<typeof ThemeSwitcher> = {
   title: 'Components/ThemeSwitcher',

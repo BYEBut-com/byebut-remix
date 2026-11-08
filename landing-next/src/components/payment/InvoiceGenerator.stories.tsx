@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { InvoiceGenerator } from '@/components/payment\InvoiceGenerator.tsx';
+import { InvoiceGenerator } from '@/components/payment/InvoiceGenerator';
 
 const meta: Meta<typeof InvoiceGenerator> = {
   title: 'Components/InvoiceGenerator',

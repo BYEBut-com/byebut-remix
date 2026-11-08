@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { RefreshIcon } from '@/components/ide\DRPStatusPanel.tsx';
+import { DRPStatusPanel } from '@/components/ide/DRPStatusPanel';
 
-const meta: Meta<typeof RefreshIcon> = {
+const meta: Meta<typeof DRPStatusPanel> = {
   title: 'Components/RefreshIcon',
-  component: RefreshIcon,
+  component: DRPStatusPanel,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof RefreshIcon> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof RefreshIcon>;
+type Story = StoryObj<typeof DRPStatusPanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

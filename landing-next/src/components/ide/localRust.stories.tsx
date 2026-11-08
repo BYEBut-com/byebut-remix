@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ingestLocalRustEvidence } from '@/components/ide\localRust.ts';
+import { localRust } from '@/components/ide/localRust';
 
-const meta: Meta<typeof ingestLocalRustEvidence> = {
+const meta: Meta<typeof localRust> = {
   title: 'Components/ingestLocalRustEvidence',
-  component: ingestLocalRustEvidence,
+  component: localRust,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof ingestLocalRustEvidence> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof ingestLocalRustEvidence>;
+type Story = StoryObj<typeof localRust>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

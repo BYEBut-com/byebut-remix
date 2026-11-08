@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { OptimizedThumbnail } from '@/components/video\OptimizedThumbnail.tsx';
+import { OptimizedThumbnail } from '@/components/video/OptimizedThumbnail';
 
 const meta: Meta<typeof OptimizedThumbnail> = {
   title: 'Components/OptimizedThumbnail',

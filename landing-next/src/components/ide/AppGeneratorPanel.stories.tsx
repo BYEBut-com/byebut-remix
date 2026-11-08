@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { AppGeneratorPanel } from '@/components/ide\AppGeneratorPanel.tsx';
+import { AppGeneratorPanel } from '@/components/ide/AppGeneratorPanel';
 
 const meta: Meta<typeof AppGeneratorPanel> = {
   title: 'Components/AppGeneratorPanel',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof AppGeneratorPanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { HighContrastToggle } from '@/components/ui\HighContrastToggle.tsx';
+import { HighContrastToggle } from '@/components/ui/HighContrastToggle';
 
 const meta: Meta<typeof HighContrastToggle> = {
   title: 'Components/HighContrastToggle',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof HighContrastToggle>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

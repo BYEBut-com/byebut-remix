@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VerticalLandingTemplate } from '@/components/landings\VerticalLandingTemplate.tsx';
+import { VerticalLandingTemplate } from '@/components/landings/VerticalLandingTemplate';
 
 const meta: Meta<typeof VerticalLandingTemplate> = {
   title: 'Components/VerticalLandingTemplate',

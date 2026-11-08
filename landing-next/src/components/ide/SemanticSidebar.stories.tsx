@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Folder } from '@/components/ide\SemanticSidebar.tsx';
+import { SemanticSidebar } from '@/components/ide/SemanticSidebar';
 
-const meta: Meta<typeof Folder> = {
+const meta: Meta<typeof SemanticSidebar> = {
   title: 'Components/Folder',
-  component: Folder,
+  component: SemanticSidebar,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof Folder> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Folder>;
+type Story = StoryObj<typeof SemanticSidebar>;
 
 export const Default: Story = {
   args: {

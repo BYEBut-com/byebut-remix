@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SegmentSelectorGamified } from '@/components/archived\SegmentSelectorGamified.tsx';
+import { SegmentSelectorGamified } from '@/components/archived/SegmentSelectorGamified';
 
 const meta: Meta<typeof SegmentSelectorGamified> = {
   title: 'Components/SegmentSelectorGamified',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof SegmentSelectorGamified>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { reorderEditorTabs } from '@/components/ide\editorTabs.ts';
+import { editorTabs } from '@/components/ide/editorTabs';
 
-const meta: Meta<typeof reorderEditorTabs> = {
+const meta: Meta<typeof editorTabs> = {
   title: 'Components/reorderEditorTabs',
-  component: reorderEditorTabs,
+  component: editorTabs,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof reorderEditorTabs> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof reorderEditorTabs>;
+type Story = StoryObj<typeof editorTabs>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

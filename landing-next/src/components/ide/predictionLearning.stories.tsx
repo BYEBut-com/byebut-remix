@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { parsePredictionLearningSnapshot } from '@/components/ide\predictionLearning.ts';
+import { predictionLearning } from '@/components/ide/predictionLearning';
 
-const meta: Meta<typeof parsePredictionLearningSnapshot> = {
+const meta: Meta<typeof predictionLearning> = {
   title: 'Components/parsePredictionLearningSnapshot',
-  component: parsePredictionLearningSnapshot,
+  component: predictionLearning,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,12 +11,10 @@ const meta: Meta<typeof parsePredictionLearningSnapshot> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof parsePredictionLearningSnapshot>;
+type Story = StoryObj<typeof predictionLearning>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { HeatmapVisualizer } from '@/components/security\HeatmapVisualizer.tsx';
+import { HeatmapVisualizer } from '@/components/security/HeatmapVisualizer';
 
 const meta: Meta<typeof HeatmapVisualizer> = {
   title: 'Components/HeatmapVisualizer',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof HeatmapVisualizer>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

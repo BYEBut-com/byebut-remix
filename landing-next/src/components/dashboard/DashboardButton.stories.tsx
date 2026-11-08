@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DashboardButton } from '@/components/dashboard\DashboardButton.tsx';
+import { DashboardButton } from '@/components/dashboard/DashboardButton';
 
 const meta: Meta<typeof DashboardButton> = {
   title: 'Components/DashboardButton',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof DashboardButton>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

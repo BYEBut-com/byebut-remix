@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ByeButLiveFeed } from '@/components/sections\ByeButLiveFeed.tsx';
+import { ByeButLiveFeed } from '@/components/sections/ByeButLiveFeed';
 
 const meta: Meta<typeof ByeButLiveFeed> = {
   title: 'Components/ByeButLiveFeed',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof ByeButLiveFeed>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

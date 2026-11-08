@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { CollectionGrid } from '@/components/marketplace\CollectionGrid.tsx';
+import { CollectionGrid } from '@/components/marketplace/CollectionGrid';
 
 const meta: Meta<typeof CollectionGrid> = {
   title: 'Components/CollectionGrid',

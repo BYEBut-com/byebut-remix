@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { MorphingButton } from '@/components/interactive\MorphingButton.tsx';
+import { MorphingButton } from '@/components/interactive/MorphingButton';
 
 const meta: Meta<typeof MorphingButton> = {
   title: 'Components/MorphingButton',

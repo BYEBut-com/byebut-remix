@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { BlogSearch } from '@/components/blog\BlogSearch.tsx';
+import { BlogSearch } from '@/components/blog/BlogSearch';
 
 const meta: Meta<typeof BlogSearch> = {
   title: 'Components/BlogSearch',

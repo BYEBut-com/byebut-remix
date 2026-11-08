@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SOWSOFUpload } from '@/components/kyc\SOWSOFUpload.tsx';
+import { SOWSOFUpload } from '@/components/kyc/SOWSOFUpload';
 
 const meta: Meta<typeof SOWSOFUpload> = {
   title: 'Components/SOWSOFUpload',

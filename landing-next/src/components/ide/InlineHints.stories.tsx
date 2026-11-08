@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { InlineHints } from '@/components/ide\InlineHints.tsx';
+import { InlineHints } from '@/components/ide/InlineHints';
 
 const meta: Meta<typeof InlineHints> = {
   title: 'Components/InlineHints',

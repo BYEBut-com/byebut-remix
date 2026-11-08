@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Tabs } from '@/components/ui\tabs.tsx';
+import { tabs } from '@/components/ui/tabs';
 
-const meta: Meta<typeof Tabs> = {
+const meta: Meta<typeof tabs> = {
   title: 'Components/tabs',
   component: tabs,
   tags: ['autodocs'],
@@ -11,12 +11,10 @@ const meta: Meta<typeof Tabs> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Tabs>;
+type Story = StoryObj<typeof tabs>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

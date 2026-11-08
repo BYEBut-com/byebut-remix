@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ErrorIllustration } from '@/components/errors\ErrorIllustration.tsx';
+import { ErrorIllustration } from '@/components/errors/ErrorIllustration';
 
 const meta: Meta<typeof ErrorIllustration> = {
   title: 'Components/ErrorIllustration',

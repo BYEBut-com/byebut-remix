@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { BiologicalSystemsPanel } from '@/components/ide\BiologicalSystemsPanel.tsx';
+import { BiologicalSystemsPanel } from '@/components/ide/BiologicalSystemsPanel';
 
 const meta: Meta<typeof BiologicalSystemsPanel> = {
   title: 'Components/BiologicalSystemsPanel',
@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof BiologicalSystemsPanel>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {

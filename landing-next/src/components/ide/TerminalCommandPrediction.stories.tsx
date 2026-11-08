@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { useTerminalCommandPrediction } from '@/components/ide\TerminalCommandPrediction.tsx';
+import { TerminalCommandPrediction } from '@/components/ide/TerminalCommandPrediction';
 
-const meta: Meta<typeof useTerminalCommandPrediction> = {
+const meta: Meta<typeof TerminalCommandPrediction> = {
   title: 'Components/useTerminalCommandPrediction',
-  component: useTerminalCommandPrediction,
+  component: TerminalCommandPrediction,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof useTerminalCommandPrediction> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof useTerminalCommandPrediction>;
+type Story = StoryObj<typeof TerminalCommandPrediction>;
 
 export const Default: Story = {
   args: {

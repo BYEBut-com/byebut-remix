@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { DigitalWellbeingIcon } from '@/components/ui\DigitalWellbeingIcon.tsx';
+import { DigitalWellbeingIcon } from '@/components/ui/DigitalWellbeingIcon';
 
 const meta: Meta<typeof DigitalWellbeingIcon> = {
   title: 'Components/DigitalWellbeingIcon',

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Loading } from '@/components/ui\loading.tsx';
+import { loading } from '@/components/ui/loading';
 
-const meta: Meta<typeof Loading> = {
+const meta: Meta<typeof loading> = {
   title: 'Components/Loading',
-  component: Loading,
+  component: loading,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof Loading> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Loading>;
+type Story = StoryObj<typeof loading>;
 
 export const Default: Story = {
   args: {

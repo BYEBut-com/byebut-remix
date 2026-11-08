@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { VideoComposer } from '@/components/video\VideoComposer.tsx';
+import { VideoComposer } from '@/components/video/VideoComposer';
 
 const meta: Meta<typeof VideoComposer> = {
   title: 'Components/VideoComposer',
