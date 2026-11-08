@@ -133,6 +133,44 @@ impl AgentRegistry {
             "ChronosAgent".to_string(),
             vec!["chronos".to_string(), "build".to_string(), "dag".to_string(), "dependency_resolution".to_string(), "orchestrate_build".to_string()],
         );
+        // Fase 1.1: Agentes de Testing REALES (reemplazando mocks)
+        agents.insert(
+            "IntegrationTestAgent".to_string(),
+            vec!["integration".to_string(), "api_tests".to_string(), "db_tests".to_string(), "integration_tests".to_string()],
+        );
+        agents.insert(
+            "E2ETestAgent".to_string(),
+            vec!["e2e".to_string(), "end_to_end".to_string(), "playwright".to_string(), "cypress".to_string()],
+        );
+        agents.insert(
+            "PerformanceTestAgent".to_string(),
+            vec!["performance".to_string(), "perf".to_string(), "load_test".to_string(), "k6".to_string(), "artillery".to_string()],
+        );
+        agents.insert(
+            "SecurityTestAgent".to_string(),
+            vec!["security_scan".to_string(), "audit".to_string(), "vulnerability_scan".to_string()],
+        );
+        agents.insert(
+            "AccessibilityTestAgent".to_string(),
+            vec!["a11y".to_string(), "accessibility".to_string(), "wcag".to_string(), "axe".to_string()],
+        );
+        agents.insert(
+            "UnitTestAgent".to_string(),
+            vec!["unit".to_string(), "unit_tests".to_string()],
+        );
+        // Predicción y análisis
+        agents.insert(
+            "PredictionsAgent".to_string(),
+            vec!["predict".to_string(), "prediction".to_string(), "bug_prediction".to_string()],
+        );
+        agents.insert(
+            "CodeAnalysisAgent".to_string(),
+            vec!["analyze".to_string(), "analysis".to_string(), "static_analysis".to_string(), "code_quality".to_string()],
+        );
+        agents.insert(
+            "WorkflowAgent".to_string(),
+            vec!["workflow".to_string(), "workflow_analysis".to_string(), "bottleneck".to_string()],
+        );
         Self { agents }
     }
 
@@ -246,6 +284,19 @@ impl SubagentOrchestrator {
         agents.insert("PredictionValidationAgent".to_string(), Box::new(prediction_validation_agent::PredictionValidationAgent::new()));
         // CHRONOS - orquestación de builds (resolution + conflictos + DAG + BICC)
         agents.insert("ChronosAgent".to_string(), Box::new(chronos_agent::ChronosAgent::new()));
+        
+        // Fase 1.1: Agentes de Testing REALES (reemplazando mocks)
+        agents.insert("IntegrationTestAgent".to_string(), Box::new(testing::IntegrationTestAgent));
+        agents.insert("E2ETestAgent".to_string(), Box::new(testing::E2ETestAgent));
+        agents.insert("PerformanceTestAgent".to_string(), Box::new(testing::PerformanceTestAgent));
+        agents.insert("SecurityTestAgent".to_string(), Box::new(testing::SecurityTestAgent));
+        agents.insert("AccessibilityTestAgent".to_string(), Box::new(testing::AccessibilityTestAgent));
+        agents.insert("UnitTestAgent".to_string(), Box::new(testing::UnitTestAgent));
+        
+        // Predicción y análisis
+        agents.insert("PredictionsAgent".to_string(), Box::new(predictions::PredictionsAgent::new()));
+        agents.insert("CodeAnalysisAgent".to_string(), Box::new(predictions::CodeAnalysisAgent));
+        agents.insert("WorkflowAgent".to_string(), Box::new(predictions::WorkflowAgent::new()));
 
         Self {
             registry: AgentRegistry::new(),

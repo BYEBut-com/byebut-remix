@@ -47,6 +47,7 @@ El **Prediction Bridge** conecta `rust-autonomous-sidecar:8084` con `rust-predic
 ## Request Flow
 
 1. **User calls PredictionsAgent**
+
    ```bash
    POST /api/v1/autonomous/execute
    {
@@ -61,6 +62,7 @@ El **Prediction Bridge** conecta `rust-autonomous-sidecar:8084` con `rust-predic
    - Construye un `reqwest::Client` con timeout configurable
 
 3. **Client calls prediction-sidecar:8087/api/v1/predictions/forecast**
+
    ```json
    {
      "domain": "Technology",
@@ -101,12 +103,12 @@ El **Prediction Bridge** conecta `rust-autonomous-sidecar:8084` con `rust-predic
 
 ### Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `RUST_PREDICTION_SIDECAR_URL` | `http://localhost:8087` | Endpoint del prediction sidecar |
-| `PREDICTION_TIMEOUT_SECS` | `30` | Timeout para requests individuales |
-| `PREDICTION_RETRY_MAX` | `3` | Max intentos con retry logic |
-| `RUST_LOG` | `info` | Log level (debug para más verbosidad) |
+| Variable                      | Default                 | Description                           |
+| ----------------------------- | ----------------------- | ------------------------------------- |
+| `RUST_PREDICTION_SIDECAR_URL` | `http://localhost:8087` | Endpoint del prediction sidecar       |
+| `PREDICTION_TIMEOUT_SECS`     | `30`                    | Timeout para requests individuales    |
+| `PREDICTION_RETRY_MAX`        | `3`                     | Max intentos con retry logic          |
+| `RUST_LOG`                    | `info`                  | Log level (debug para más verbosidad) |
 
 ### .env Example
 
@@ -120,16 +122,19 @@ RUST_LOG=debug
 ## Circuit Breaker States
 
 ### Closed (Normal Operation)
+
 - ✅ Envía requests al prediction-sidecar
 - 📊 Rastrea métricas
 - 🔄 Transición a OPEN si success_rate < 50% por 30s
 
 ### Open (Failure Mode)
+
 - ❌ Rechaza nuevas requests
 - 📍 Retorna fallback predictions
 - 🔄 Transición a HALF_OPEN cada 60s
 
 ### Half-Open (Recovery Attempt)
+
 - ⚠️ Permite 1 request de prueba
 - ✅ Si éxito: → CLOSED
 - ❌ Si fallo: → OPEN (después de 30s)
@@ -169,6 +174,7 @@ curl http://localhost:8084/api/v1/autonomous/metrics | jq .prediction_bridge
 ```
 
 **Response:**
+
 ```json
 {
   "prediction_bridge": {
@@ -201,6 +207,7 @@ prediction_bridge_latency_ms_bucket{le="500"} 142
 ## Architecture Components
 
 ### PredictionClient
+
 ```rust
 pub struct PredictionClient {
     pub client: reqwest::Client,
@@ -209,11 +216,13 @@ pub struct PredictionClient {
 ```
 
 Responsabilidades:
+
 - HTTP POST a `/api/v1/predictions/forecast`
 - Timeout & error handling
 - JSON serialization/deserialization
 
 ### PredictionBridgeMetrics
+
 ```rust
 pub struct PredictionBridgeMetrics {
     pub successful_calls: AtomicU32,
@@ -223,11 +232,13 @@ pub struct PredictionBridgeMetrics {
 ```
 
 Responsabilidades:
+
 - Atomic tracking de éxito/fallo
 - Cálculo de success_rate & avg_latency
 - Lock-free (Relaxed ordering)
 
 ### CircuitBreaker
+
 ```rust
 pub struct CircuitBreaker {
     pub metrics: Arc<PredictionBridgeMetrics>,
@@ -238,11 +249,13 @@ pub struct CircuitBreaker {
 ```
 
 Responsabilidades:
+
 - State machine: Closed → Open → Half-Open → Closed
 - Time-based transitions (30s fail, 60s recover)
 - Threshold monitoring (default: 50%)
 
 ### PredictionsAgent
+
 ```rust
 pub struct PredictionsAgent {
     ollama: OllamaClient,
@@ -250,6 +263,7 @@ pub struct PredictionsAgent {
 ```
 
 Responsabilidades:
+
 - Orquestar llamada al bridge
 - Fallback a RAG si bridge falla
 - Declarar fuente en resultado
@@ -257,22 +271,26 @@ Responsabilidades:
 ## Testing
 
 ### Unit Tests
+
 ```bash
 cargo test -p rust-autonomous-sidecar --lib prediction_bridge
 ```
 
 Tests:
+
 - ✅ Metrics tracking (success, failure, latency)
 - ✅ Circuit breaker state transitions
 - ✅ Exponential backoff timing
 - ✅ Fallback behavior
 
 ### Integration Tests
+
 ```bash
 cargo test -p rust-autonomous-sidecar --test prediction_bridge_integration
 ```
 
 Tests:
+
 - ✅ Client initialization
 - ✅ Real predictions fetch (requiere 8087 alive)
 - ✅ Retry logic with failures
@@ -281,6 +299,7 @@ Tests:
 ### Manual Testing
 
 **1. Verify services are running**
+
 ```bash
 # Terminal 1
 cargo run -p rust-prediction-sidecar
@@ -290,12 +309,14 @@ cargo run -p rust-autonomous-sidecar
 ```
 
 **2. Health check**
+
 ```bash
 curl http://localhost:8087/health  # prediction-sidecar
 curl http://localhost:8084/health  # autonomous-sidecar
 ```
 
 **3. Fetch real predictions**
+
 ```bash
 curl -X POST http://localhost:8084/api/v1/autonomous/execute \
   -H "Content-Type: application/json" \
@@ -307,6 +328,7 @@ curl -X POST http://localhost:8084/api/v1/autonomous/execute \
 ```
 
 **Expected response (REAL predictions from 8087):**
+
 ```json
 {
   "agent_name": "PredictionAgent",
@@ -325,11 +347,13 @@ curl -X POST http://localhost:8084/api/v1/autonomous/execute \
 ```
 
 **4. Check metrics**
+
 ```bash
 curl http://localhost:8084/api/v1/autonomous/metrics | grep prediction
 ```
 
 **5. Simulate circuit breaker opening**
+
 ```bash
 # Kill prediction-sidecar
 # Make multiple requests to autonomous-sidecar
@@ -350,14 +374,14 @@ services:
   prediction-sidecar:
     image: byebut:rust-prediction-sidecar
     ports:
-      - "8087:8087"
+      - '8087:8087'
     environment:
       - RUST_LOG=info
       - DATABASE_URL=postgresql://user:pass@db:5432/predictions
     networks:
       - byebut
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8087/health"]
+      test: ['CMD', 'curl', '-f', 'http://localhost:8087/health']
       interval: 10s
       timeout: 5s
       retries: 3
@@ -365,7 +389,7 @@ services:
   autonomous-sidecar:
     image: byebut:rust-autonomous-sidecar
     ports:
-      - "8084:8084"
+      - '8084:8084'
     environment:
       - RUST_LOG=info
       - RUST_PREDICTION_SIDECAR_URL=http://prediction-sidecar:8087
@@ -377,7 +401,7 @@ services:
     networks:
       - byebut
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8084/health"]
+      test: ['CMD', 'curl', '-f', 'http://localhost:8084/health']
       interval: 10s
       timeout: 5s
       retries: 3
@@ -390,34 +414,41 @@ networks:
 ## Troubleshooting
 
 ### "Prediction service error: 503"
+
 - **Causa**: prediction-sidecar está overloaded o sin recursos
 - **Solución**: Verificar CPU/memoria, increase pool size en 8087
 
 ### "HTTP request timeout"
+
 - **Causa**: Red lenta o prediction-sidecar no responde
 - **Solución**: Increase `PREDICTION_TIMEOUT_SECS`, verificar conectividad
 
 ### "Circuit breaker stuck in OPEN"
+
 - **Causa**: prediction-sidecar offline por >60s
 - **Solución**: Traer prediction-sidecar online, circuit breaker auto-recovers
 
 ### "success_rate 0.0"
+
 - **Causa**: Todos los requests fallan
 - **Solución**: Verificar logs en 8087, revisar network, aumentar timeout
 
 ## Performance Considerations
 
 ### Latency Budget
+
 - Ideal: 50-150ms (network + processing)
 - Acceptable: 150-500ms (includes retry wait)
 - Timeout: 30s (muy raro, indica grave problema)
 
 ### Throughput
+
 - Single connection: ~10-20 predictions/sec @ 100ms avg latency
 - With connection pooling: ~100+ predictions/sec
 - Circuit breaker overhead: <1ms state check
 
 ### Resource Usage
+
 - Memory: ~10 MB (client + metrics + circuit breaker state)
 - CPU: <1% (async I/O, not CPU-bound)
 - Network: ~1 KB per request/response

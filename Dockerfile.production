@@ -1,0 +1,194 @@
+# ==============================================================================
+# PRODUCTION DOCKERFILE - Multi-Stage Build
+# ByeBut Remix - Complete Stack
+# Stages:
+#   1. frontend-builder  → landing-next (Next.js)
+#   2. backend-builder   → server (Express.js + TypeScript)
+#   3. rust-builder      → Rust sidecar compilation
+#   4. runtime           → Final image (all-in-one or separated)
+# ==============================================================================
+
+# ==============================================================================
+# STAGE 1: Frontend Builder (Next.js)
+# ==============================================================================
+FROM node:22-alpine AS frontend-builder
+
+WORKDIR /build/frontend
+
+# Install dependencies for Next.js build
+COPY landing-next/package*.json ./
+RUN npm ci
+
+# Copy application source
+COPY landing-next/ .
+
+# Build Next.js application
+RUN npm run build
+
+# ==============================================================================
+# STAGE 2: Backend Builder (Express + TypeScript)
+# ==============================================================================
+FROM node:22-alpine AS backend-builder
+
+WORKDIR /build/backend
+
+# Install build tools for native modules
+RUN apk add --no-cache --virtual .build-deps python3 make g++
+
+# Copy workspace files
+COPY package*.json ./
+COPY server/package*.json ./server/
+COPY packages/pricing/ ./packages/pricing/
+
+# Install dependencies
+RUN npm ci --prefix server
+
+# Compile TypeScript pricing runtime
+RUN ./server/node_modules/.bin/tsc -p packages/pricing/tsconfig.json
+
+# Copy source
+COPY server/ ./server/
+COPY packages/ ./packages/
+
+# Keep build tools for runtime if needed
+# (Comment out to reduce image size)
+# RUN apk del .build-deps
+
+# ==============================================================================
+# STAGE 3: Rust Sidecars Builder
+# ==============================================================================
+FROM rust:1.82-bookworm AS rust-builder
+
+WORKDIR /build/rust
+
+# Install build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    pkg-config \
+    libssl-dev \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy Cargo workspace
+COPY Cargo.toml Cargo.lock ./
+COPY rust-shared-modules/ ./rust-shared-modules/
+COPY rust-sidecar-core/ ./rust-sidecar-core/
+COPY rust-prediction-sidecar/ ./rust-prediction-sidecar/
+COPY rust-autonomous-sidecar/ ./rust-autonomous-sidecar/
+COPY rust-media-sidecar/ ./rust-media-sidecar/
+COPY rust-dev-core-gateway/ ./rust-dev-core-gateway/
+
+# Build all Rust crates in release mode
+RUN cargo build --release --workspace
+
+# Extract binaries to known locations
+RUN cp target/release/rust-sidecar-core /workspace-bins/rust-sidecar-core || true && \
+    cp target/release/rust-prediction-sidecar /workspace-bins/rust-prediction-sidecar || true && \
+    cp target/release/rust-autonomous-sidecar /workspace-bins/rust-autonomous-sidecar || true && \
+    cp target/release/rust-media-sidecar /workspace-bins/rust-media-sidecar || true && \
+    cp target/release/rust-dev-core-gateway /workspace-bins/rust-dev-core-gateway || true
+
+# ==============================================================================
+# STAGE 4: Runtime - All-in-One Container
+# ==============================================================================
+FROM debian:bookworm-slim AS runtime
+
+WORKDIR /app
+
+# Install runtime dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    libssl3 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy frontend build artifacts
+COPY --from=frontend-builder /build/frontend/.next /app/frontend/.next
+COPY --from=frontend-builder /build/frontend/public /app/frontend/public
+COPY --from=frontend-builder /build/frontend/node_modules /app/frontend/node_modules
+COPY --from=frontend-builder /build/frontend/package*.json /app/frontend/
+
+# Copy backend artifacts
+COPY --from=backend-builder /build/backend/server /app/backend/server
+COPY --from=backend-builder /build/backend/node_modules /app/backend/node_modules
+COPY --from=backend-builder /build/backend/packages /app/backend/packages
+
+# Copy Rust binaries
+COPY --from=rust-builder /workspace-bins/ /app/sidecars/
+
+# Create necessary directories
+RUN mkdir -p /app/data /app/logs /app/var/lib/byebut/swarm
+
+# Expose ports
+EXPOSE 3000 3002 8080 8083 8084 8087 4040
+
+# Health check (backend)
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:3002/health || exit 1
+
+# Default entrypoint - can be overridden
+CMD ["node", "--import", "tsx", "/app/backend/server/index.ts"]
+
+# ==============================================================================
+# STAGE 5: OPTIONAL - Separate Runtime Images
+# ==============================================================================
+
+# Frontend only
+FROM node:22-alpine AS frontend-runtime
+
+WORKDIR /app
+
+COPY --from=frontend-builder /build/frontend/.next /app/.next
+COPY --from=frontend-builder /build/frontend/public /app/public
+COPY --from=frontend-builder /build/frontend/node_modules /app/node_modules
+COPY --from=frontend-builder /build/frontend/package*.json /app/
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
+  CMD curl -f http://localhost:3000/api/health || exit 1
+
+CMD ["npm", "start"]
+
+# Backend only
+FROM node:22-alpine AS backend-runtime
+
+WORKDIR /app
+
+RUN apk add --no-cache curl
+
+COPY --from=backend-builder /build/backend/server /app/server
+COPY --from=backend-builder /build/backend/node_modules /app/node_modules
+COPY --from=backend-builder /build/backend/packages /app/packages
+
+EXPOSE 3002
+
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
+  CMD curl -f http://localhost:3002/health || exit 1
+
+CMD ["node", "--import", "tsx", "server/index.ts"]
+
+# Rust sidecars only
+FROM debian:bookworm-slim AS rust-runtime
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    libssl3 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=rust-builder /workspace-bins/ /app/
+
+RUN mkdir -p /var/lib/byebut/swarm
+
+EXPOSE 8080 8083 8084 8087 4040
+
+# Individual binary selection via environment variable
+ENV SIDECAR_BINARY=rust-sidecar-core
+
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
+  CMD curl -f http://localhost:8080/health || exit 1
+
+CMD ["/app/${SIDECAR_BINARY}"]
