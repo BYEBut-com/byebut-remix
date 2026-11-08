@@ -72,6 +72,7 @@ pub mod subagents; // NEW: Subagent Orchestrator API (2026-09-30)
 pub mod sustainable_materials; // NEW: Geology & Graphene structural simulation
 pub mod swarm;
 pub mod technology_fusion;
+pub mod training;  // NEW: Training Orchestrator API (Phase 1-2, 2026-11-06)
 pub mod ui_optimization;
 pub mod ui_generation; // NEW: Adaptive UI Component Library (AUG-MF) API (2026-10-20)
 pub mod unified;

@@ -77,10 +77,13 @@ async fn main() -> std::io::Result<()> {
         App::new()
             .wrap(Logger::default())
             .route("/live", actix_web::web::get().to(liveness_check))
-            .configure(|cfg| rust_prediction_sidecar::api::predictions::configure_predictions_with_tracker(cfg, tracker))
+            .configure(|cfg| rust_prediction_sidecar::api::predictions::configure_predictions_with_tracker(cfg, tracker.clone()))
             .configure(|cfg| rust_prediction_sidecar::api::messaging::configure_messaging(cfg, msg_state))
             .configure(|cfg| rust_prediction_sidecar::api::state::configure_state(cfg, st_store))
             .configure(|cfg| rust_prediction_sidecar::api::validation::configure_validation(cfg, val_state))
+            .configure(|cfg| {
+                rust_prediction_sidecar::api::configure_domain_predictors(cfg, tracker.clone())
+            })
             .app_data(actix_web::web::Data::from(mkt_state))
             .app_data(actix_web::web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.4: Meta-Orchestrator registration
             .configure(rust_prediction_sidecar::api::configure_marketplace)

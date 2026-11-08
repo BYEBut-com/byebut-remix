@@ -148,6 +148,7 @@ import metricsRoutes from './metrics.js';
 import blockchainRoutes from './blockchain.js';
 import speechRoutes from './speech.js';
 import gifRoutes from './gif_explanations.js';
+import trainingFeedbackLoopsRoutes from './training-feedback-loops.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -237,6 +238,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/ai', aiOrchestratorRoutes);
   // Rust Subagents API (for IDE Predictive UX and Learning Loops)
   apiV1Router.use('/subagents', subagentsRoutes);
+  // Training Feedback Loops API (Phase 1-2: Continuous LLM Training for Agents, 2026-11-06)
+  apiV1Router.use('/training', trainingFeedbackLoopsRoutes);
   // AI Sovereign Orchestrator - AutoRouter with NEXUS (Multi-Agent Swarm Intelligence)
   apiV1Router.use('/autorouter', autorouterRoutes);
   // Schnorr proof-of-knowledge verifier; it does not authorize dispatch.

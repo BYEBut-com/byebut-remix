@@ -1,5 +1,8 @@
 //! Digital Fatigue Predictor — Anticipatory Curfew Engine
 //!
+//! MIGRATED 2026-11-06 → `rust-prediction-sidecar/src/prediction_modules/fatigue.rs`
+//! (workspace crate activo; este archivo es legacy de referencia — NO editar aquí).
+//!
 //! Calculates the usage acceleration curve and predicts when a user will
 //! reach their daily screen-time threshold 15–20 minutes in advance.
 //! Enables graduated interventions (dimming, breathing pauses, nudges)
@@ -457,7 +460,6 @@ impl FatiguePredictor {
     pub fn get_metrics(&self) -> Option<PredictorMetrics> {
         self.tracking_system.get_metrics("FatiguePredictor")
     }
-}
 
     /// Select the appropriate intervention based on minutes until threshold.
     fn select_intervention(&self, minutes_until: u32) -> InterventionType {

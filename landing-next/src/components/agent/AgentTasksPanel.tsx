@@ -1,11 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  useAgentTasks,
-  type AgentTaskRecord,
-  type EngineName,
-} from '@/hooks/useAgentTasks';
+import { useAgentTasks, type AgentTaskRecord, type EngineName } from '@/hooks/useAgentTasks';
 
 const ENGINES: { id: EngineName; label: string; icon: string; hint: string }[] = [
   { id: 'guardian', label: 'Guardian', icon: '🛡️', hint: 'Auditoría de seguridad' },
@@ -35,12 +31,17 @@ function statusBadge(task: AgentTaskRecord | null) {
   if (!task) return null;
   const map: Record<string, { label: string; cls: string }> = {
     running: { label: '⚡ Ejecutando', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-    completed: { label: '✅ Completado', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+    completed: {
+      label: '✅ Completado',
+      cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    },
     failed: { label: '❌ Fallido', cls: 'bg-red-500/15 text-red-300 border-red-500/30' },
   };
   const s = map[task.status] ?? map.running;
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${s.cls}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${s.cls}`}
+    >
       {s.label}
       {task.agent_name ? <span className="opacity-70">· {task.agent_name}</span> : null}
     </span>
@@ -48,8 +49,17 @@ function statusBadge(task: AgentTaskRecord | null) {
 }
 
 export function AgentTasksPanel() {
-  const { task, isSubmitting, error, isRunning, result, taskError, submitEngineTask, submitTask, reset } =
-    useAgentTasks();
+  const {
+    task,
+    isSubmitting,
+    error,
+    isRunning,
+    result,
+    taskError,
+    submitEngineTask,
+    submitTask,
+    reset,
+  } = useAgentTasks();
   const [mode, setMode] = useState<'engine' | 'agent'>('engine');
   const [engine, setEngine] = useState<EngineName>('guardian');
   const [agentName, setAgentName] = useState('InsightsAgent');
@@ -74,8 +84,8 @@ export function AgentTasksPanel() {
       <div>
         <h1 className="text-xl font-bold text-slate-100">Delegación de agentes en tiempo real</h1>
         <p className="mt-1 text-sm text-slate-400">
-          Submit async → <code className="text-slate-300">task_id</code> → progreso por SSE.
-          Los agentes LLM pueden tardar minutos en CPU; el modo rápido usa un modelo de 1.5B.
+          Submit async → <code className="text-slate-300">task_id</code> → progreso por SSE. Los
+          agentes LLM pueden tardar minutos en CPU; el modo rápido usa un modelo de 1.5B.
         </p>
       </div>
 

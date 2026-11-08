@@ -901,11 +901,6 @@ impl TechnologyFusionEngine {
             tracking_system: Arc::new(PredictionTrackingSystem::new()),
         }
     }
-            niche_insights: Arc::new(RwLock::new(build_niche_insights())),
-            fusion_patterns: Arc::new(RwLock::new(build_fusion_patterns())),
-            generated_fusions: Arc::new(RwLock::new(Vec::new())),
-        }
-    }
 
     /// Detectar fusiones de tecnología
     pub fn detect_fusions(&self) -> Result<Vec<TechnologyFusion>, String> {

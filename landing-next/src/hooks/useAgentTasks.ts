@@ -154,10 +154,7 @@ export function useAgentTasks() {
   );
 
   const submitEngineTask = useCallback(
-    async (
-      engine: EngineName,
-      payload: AgentTaskSubmitPayload = {}
-    ): Promise<string | null> => {
+    async (engine: EngineName, payload: AgentTaskSubmitPayload = {}): Promise<string | null> => {
       setIsSubmitting(true);
       setError(null);
       setTask(null);

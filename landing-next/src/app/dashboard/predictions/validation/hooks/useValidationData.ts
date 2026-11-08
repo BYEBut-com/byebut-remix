@@ -32,6 +32,17 @@ export interface CalibrationAdjustment {
   reason: string;
 }
 
+export interface CalibrationExample {
+  task_id?: string;
+  domain?: string;
+  input?: { query?: string };
+  expected_output?: {
+    predictor?: string;
+    recommended_action?: string;
+    verified?: boolean;
+  };
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api/v1';
 const VALIDATION_BASE = `${API_BASE}/predictions/validation`;
 
@@ -53,6 +64,8 @@ export function useValidationData() {
   const [metrics, setMetrics] = useState<Record<string, PredictorMetrics>>({});
   const [drift, setDrift] = useState<Record<string, DriftInfo['drift']>>({});
   const [calibrations, setCalibrations] = useState<Record<string, CalibrationAdjustment>>({});
+  const [calibrationExamples, setCalibrationExamples] = useState<CalibrationExample[]>([]);
+  const [datasetTotal, setDatasetTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,6 +94,28 @@ export function useValidationData() {
         })
       );
       setDrift(Object.fromEntries(driftEntries));
+
+      // Calibration Monitor (sidecar autónomo :8084): ejemplos de
+      // calibración ingestados al dataset canónico. Best-effort — si el
+      // sidecar está caído la página sigue funcionando sin esta sección.
+      try {
+        const [dsInfo, dsExamples] = await Promise.all([
+          fetchJson<{ examples: number; self_generated: number }>(
+            `${API_BASE}/autonomous-rust/dataset`
+          ),
+          fetchJson<{ examples: CalibrationExample[] }>(
+            `${API_BASE}/autonomous-rust/dataset/examples?limit=50`
+          ),
+        ]);
+        setDatasetTotal(dsInfo.examples);
+        setCalibrationExamples(
+          (dsExamples.examples || []).filter(
+            (e) => e.domain === 'repo:predictor_calibration'
+          )
+        );
+      } catch {
+        // Sidecar autónomo no disponible — sección queda vacía.
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
     } finally {
@@ -101,5 +136,16 @@ export function useValidationData() {
     refetch();
   }, [refetch]);
 
-  return { status, metrics, drift, calibrations, loading, error, refetch, calibrate };
+  return {
+    status,
+    metrics,
+    drift,
+    calibrations,
+    calibrationExamples,
+    datasetTotal,
+    loading,
+    error,
+    refetch,
+    calibrate,
+  };
 }

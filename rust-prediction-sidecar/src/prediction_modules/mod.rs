@@ -1,5 +1,18 @@
+pub mod biological_engine;
+pub mod business_context;
+pub mod domain_type;
+pub mod fatigue;
+pub mod general_knowledge;
+pub mod imperial_intelligence_engine;
+pub mod learning_engine;
+pub mod market_research_engine;
+pub mod multi_domain;
+pub mod neural_learning_types;
 pub mod prediction_engine;
 pub mod prediction_types;
+pub mod specialized_predictors;
+pub mod timing;
+pub mod unified_engine;
 pub mod validation;
 
 pub use prediction_engine::PredictionEngine;

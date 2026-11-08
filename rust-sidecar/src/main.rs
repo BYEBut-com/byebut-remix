@@ -453,6 +453,12 @@ async fn main() -> std::io::Result<()> {
     .with_cohesion_bridge(_cohesion_bridge.clone());
     tracing::info!("[NeuralLearningBridge] Inicializado - Conectado con Cohesion Layer para aprendizaje multi-agente");
 
+    // ─── TRAINING ORCHESTRATOR (Phase 1-2, 2026-11-06) ────────────────────
+    let training_orchestrator = Arc::new(
+        byebut_sidecar::modules::training_orchestrator::TrainingOrchestrator::new(),
+    );
+    tracing::info!("[TrainingOrchestrator] Inicializado - Listo para entrenar 12 agentes con progressive curriculum");
+
     // Use first available client (Groq preferred, then OpenAI)
     let llm_client = llm_clients.first().cloned();
 
@@ -1838,7 +1844,9 @@ async fn main() -> std::io::Result<()> {
                     .service(
                         web::scope("/api/v1/training")
                             .app_data(web::Data::new(interactive_training_bot.clone()))
-                            .configure(api::interactive_training::configure_training_routes),
+                            .app_data(web::Data::new(training_orchestrator.clone()))
+                            .configure(api::interactive_training::configure_training_routes)
+                            .configure(api::training::configure_training_routes),
                     )
                     .service(api::heartbeat::heartbeat_routes())
                     .service(api::context::context_routes())

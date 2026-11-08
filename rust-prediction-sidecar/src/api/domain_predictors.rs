@@ -1,0 +1,466 @@
+//! Domain Predictors API — expone los predictores migrados desde el legacy
+//! `rust-sidecar` al workspace (`prediction_modules::{timing, fatigue}`).
+//!
+//! Instancias globales vía `OnceLock` (mismo patrón que `dimension_registry`):
+//! actix crea un `App` por worker y cada worker necesita ver el MISMO estado
+//! de los predictores para que tracking/métricas no se fragmenten.
+//!
+//! Rutas (bajo /api/v1/predictions/):
+//! - POST /timing/record        — registrar duración de un step
+//! - GET  /timing/predict       — predecir duración total de ejecución
+//! - POST /timing/actualize     — reportar duración real (cierra el loop)
+//! - POST /fatigue/ingest       — ingerir muestra de uso de pantalla
+//! - POST /fatigue/predict      — predecir cuándo se alcanza el límite diario
+//! - POST /fatigue/actualize    — reportar minutos reales hasta el umbral
+//! - GET  /domain/metrics       — métricas de ambos predictores
+
+use actix_web::{web, HttpResponse, Responder};
+use serde::Deserialize;
+use std::sync::OnceLock;
+
+use crate::prediction_modules::fatigue::{FatiguePredictor, UsageSample};
+use crate::prediction_modules::timing::TimingPredictor;
+use crate::prediction_modules::validation::PredictionTrackingSystem;
+use std::sync::Arc;
+
+/// Tracker compartido (Postgres-backed) inyectado por `configure_domain_predictors`.
+/// Los predictores migrados reportan a ESTE tracker — mismas métricas,
+/// drift y calibración que el resto del validation layer.
+static SHARED_TRACKER: OnceLock<Arc<PredictionTrackingSystem>> = OnceLock::new();
+
+fn shared_tracker() -> Option<Arc<PredictionTrackingSystem>> {
+    SHARED_TRACKER.get().cloned()
+}
+
+fn timing() -> &'static TimingPredictor {
+    static INSTANCE: OnceLock<TimingPredictor> = OnceLock::new();
+    INSTANCE.get_or_init(|| match shared_tracker() {
+        Some(t) => TimingPredictor::with_shared_tracking(t),
+        None => TimingPredictor::new(),
+    })
+}
+
+fn fatigue() -> &'static FatiguePredictor {
+    static INSTANCE: OnceLock<FatiguePredictor> = OnceLock::new();
+    INSTANCE.get_or_init(|| match shared_tracker() {
+        Some(t) => FatiguePredictor::with_shared_tracking(t),
+        None => FatiguePredictor::new(),
+    })
+}
+
+fn learning_engine() -> Arc<crate::prediction_modules::learning_engine::PredictionLearningEngine> {
+    static INSTANCE: OnceLock<
+        Arc<crate::prediction_modules::learning_engine::PredictionLearningEngine>,
+    > = OnceLock::new();
+    INSTANCE
+        .get_or_init(|| {
+            Arc::new(crate::prediction_modules::learning_engine::PredictionLearningEngine::new())
+        })
+        .clone()
+}
+
+// ─── Request types ────────────────────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct TimingRecordRequest {
+    pub step_name: String,
+    pub duration_ms: u64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct TimingActualizeRequest {
+    pub prediction_id: uuid::Uuid,
+    pub actual_duration_ms: f64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct FatigueIngestRequest {
+    /// Minutos acumulados de pantalla desde medianoche.
+    pub screen_minutes: f64,
+    #[serde(default)]
+    pub app_category: Option<String>,
+    #[serde(default)]
+    pub device_id: Option<String>,
+    /// ISO-8601; default ahora.
+    #[serde(default)]
+    pub timestamp: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct FatiguePredictRequest {
+    pub daily_limit_minutes: u32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct FatigueActualizeRequest {
+    pub prediction_id: uuid::Uuid,
+    pub actual_minutes_until: f64,
+}
+
+/// El body es el JSON de `BusinessContext` (segment, market_tier, etc.).
+
+// ─── Handlers ─────────────────────────────────────────────────────────────────
+
+async fn timing_record(body: web::Json<TimingRecordRequest>) -> impl Responder {
+    if body.step_name.trim().is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error",
+            "message": "step_name is required"
+        }));
+    }
+    timing()
+        .record_step_timing(body.step_name.clone(), body.duration_ms)
+        .await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "step_name": body.step_name,
+        "duration_ms": body.duration_ms,
+        "sample_count": timing().get_sample_count(),
+    }))
+}
+
+async fn timing_predict() -> impl Responder {
+    match timing().predict_execution_duration().await {
+        Some(prediction) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "ok",
+            "prediction": prediction,
+        })),
+        None => HttpResponse::Ok().json(serde_json::json!({
+            "status": "insufficient_samples",
+            "sample_count": timing().get_sample_count(),
+            "min_samples": 3,
+        })),
+    }
+}
+
+async fn timing_actualize(body: web::Json<TimingActualizeRequest>) -> impl Responder {
+    match timing().actualize_prediction(body.prediction_id, body.actual_duration_ms) {
+        Ok(()) => HttpResponse::Ok().json(serde_json::json!({"status": "ok"})),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error",
+            "message": e,
+        })),
+    }
+}
+
+async fn fatigue_ingest(body: web::Json<FatigueIngestRequest>) -> impl Responder {
+    let sample = UsageSample {
+        timestamp: body.timestamp.unwrap_or_else(chrono::Utc::now),
+        screen_minutes: body.screen_minutes,
+        app_category: body.app_category.clone(),
+        device_id: body.device_id.clone().unwrap_or_else(|| "api".to_string()),
+    };
+    fatigue().ingest_sample(sample);
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "sample_count": fatigue().sample_count(),
+    }))
+}
+
+async fn fatigue_predict(body: web::Json<FatiguePredictRequest>) -> impl Responder {
+    match fatigue().predict_threshold(body.daily_limit_minutes) {
+        Some(prediction) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "ok",
+            "prediction": prediction,
+        })),
+        None => HttpResponse::Ok().json(serde_json::json!({
+            "status": "insufficient_samples",
+            "sample_count": fatigue().sample_count(),
+            "min_samples": 3,
+        })),
+    }
+}
+
+async fn fatigue_actualize(body: web::Json<FatigueActualizeRequest>) -> impl Responder {
+    match fatigue().actualize_prediction(body.prediction_id, body.actual_minutes_until) {
+        Ok(()) => HttpResponse::Ok().json(serde_json::json!({"status": "ok"})),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error",
+            "message": e,
+        })),
+    }
+}
+
+/// POST /api/v1/predictions/segment — predicciones por segmento de negocio
+/// (ParentalControl/ESG/COPPA/GDPRK/CarbonFootprint/DeviceAgentSecurity).
+async fn segment_predictions(
+    body: web::Json<crate::prediction_modules::business_context::BusinessContext>,
+) -> impl Responder {
+    let context = body.into_inner();
+    let predictions = match shared_tracker() {
+        Some(t) => crate::prediction_modules::specialized_predictors::generate_segment_predictions_with_tracking(
+            &context,
+            t,
+        ),
+        None => crate::prediction_modules::specialized_predictors::generate_segment_predictions(
+            &context,
+        ),
+    };
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "segment": context.segment,
+        "count": predictions.len(),
+        "predictions": predictions,
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BiologicalRequest {
+    pub data: Vec<crate::prediction_modules::biological_engine::HistoricalDataPoint>,
+}
+
+/// POST /api/v1/predictions/biological/predict — forecast ARIMA 7 días.
+async fn biological_predict(
+    body: web::Json<BiologicalRequest>,
+) -> impl Responder {
+    match crate::prediction_modules::biological_engine::BiologicalPredictionEngine::predict_efficiency_7days(
+        &body.data,
+    ) {
+        Ok(result) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "ok",
+            "result": result,
+        })),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error",
+            "message": e,
+        })),
+    }
+}
+
+/// POST /api/v1/predictions/biological/degradation — análisis MTBF/degradación.
+async fn biological_degradation(
+    body: web::Json<BiologicalRequest>,
+) -> impl Responder {
+    match crate::prediction_modules::biological_engine::BiologicalPredictionEngine::analyze_degradation(
+        &body.data,
+    ) {
+        Ok(result) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "ok",
+            "result": result,
+        })),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error",
+            "message": e,
+        })),
+    }
+}
+
+/// POST /api/v1/predictions/biological/recovery — trayectoria de recuperación.
+async fn biological_recovery(
+    body: web::Json<BiologicalRequest>,
+) -> impl Responder {
+    match crate::prediction_modules::biological_engine::BiologicalPredictionEngine::estimate_recovery_trajectory(
+        &body.data,
+    ) {
+        Ok(result) => HttpResponse::Ok().json(serde_json::json!({
+            "status": "ok",
+            "result": result,
+        })),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error",
+            "message": e,
+        })),
+    }
+}
+
+/// GET /api/v1/predictions/learning/metrics — accuracy metrics por dominio.
+async fn learning_metrics() -> impl Responder {
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "global": learning_engine().get_metrics(),
+        "by_domain": learning_engine().get_all_domain_metrics(),
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CalibrateRequest {
+    pub base_confidence: f64,
+    #[serde(default)]
+    pub domain: Option<crate::prediction_modules::domain_type::DomainType>,
+}
+
+/// POST /api/v1/predictions/learning/calibrate — ajusta confianza según
+/// la accuracy histórica del dominio (feedback loop del learning engine).
+async fn learning_calibrate(
+    body: web::Json<CalibrateRequest>,
+) -> impl Responder {
+    let calibrated = learning_engine()
+        .calibrate_confidence(body.base_confidence, body.domain);
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "base_confidence": body.base_confidence,
+        "domain": body.domain,
+        "calibrated_confidence": calibrated,
+    }))
+}
+
+/// POST /api/v1/predictions/learning/feedback — registra la ejecución real
+/// de una predicción (impact/cost/time predichos vs reales) → alimenta
+/// las métricas por dominio y la calibración dinámica.
+async fn learning_feedback(
+    body: web::Json<crate::prediction_modules::learning_engine::PredictionExecutionRecord>,
+) -> impl Responder {
+    let record = body.into_inner();
+    learning_engine().record_execution(record);
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "metrics": learning_engine().get_metrics(),
+    }))
+}
+
+async fn domain_metrics() -> impl Responder {
+    HttpResponse::Ok().json(serde_json::json!({
+        "timing": {
+            "sample_count": timing().get_sample_count(),
+            "metrics": timing().get_metrics(),
+        },
+        "fatigue": {
+            "sample_count": fatigue().sample_count(),
+            "metrics": fatigue().get_metrics(),
+        },
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+// ─── Unified engine (legacy PredictionEngine + Orchestrator) ──────────────────
+
+fn orchestrator() -> &'static crate::prediction_modules::unified_engine::PredictionOrchestrator {
+    static INSTANCE: OnceLock<crate::prediction_modules::unified_engine::PredictionOrchestrator> =
+        OnceLock::new();
+    INSTANCE.get_or_init(|| match (shared_tracker(), Some(learning_engine())) {
+        (Some(t), Some(l)) => crate::prediction_modules::unified_engine::PredictionOrchestrator::with_shared_systems(None, t, l),
+        _ => crate::prediction_modules::unified_engine::PredictionOrchestrator::new(None),
+    })
+}
+
+fn market_research() -> &'static crate::prediction_modules::market_research_engine::MarketResearchEngine {
+    static INSTANCE: OnceLock<crate::prediction_modules::market_research_engine::MarketResearchEngine> =
+        OnceLock::new();
+    INSTANCE.get_or_init(|| match shared_tracker() {
+        Some(t) => crate::prediction_modules::market_research_engine::MarketResearchEngine::with_shared_tracking(t),
+        None => crate::prediction_modules::market_research_engine::MarketResearchEngine::new(),
+    })
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UnifiedPredictRequest {
+    /// "CodeOnly" | "CodeWithKnowledge" | "DomainSpecific" | "Comprehensive"
+    /// (serde del enum legacy — PascalCase). Default: Comprehensive.
+    #[serde(default)]
+    pub scope: Option<crate::prediction_modules::unified_engine::PredictionScope>,
+    #[serde(default)]
+    pub context: Option<crate::prediction_modules::business_context::BusinessContext>,
+}
+
+/// POST /api/v1/predictions/unified/predict — orquestador completo:
+/// code + knowledge + dominio + métricas de producción, con calibración
+/// del learning engine aplicada a cada confianza.
+async fn unified_predict(body: web::Json<UnifiedPredictRequest>) -> impl Responder {
+    let scope = body.scope.clone().unwrap_or(
+        crate::prediction_modules::unified_engine::PredictionScope::Comprehensive,
+    );
+    match orchestrator()
+        .generate_comprehensive_predictions(scope, body.context.clone())
+        .await
+    {
+        Ok(batch) => HttpResponse::Ok().json(batch),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "status": "error",
+            "error": e,
+        })),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct MarketResearchRequest {
+    pub niche: String,
+}
+
+/// POST /api/v1/predictions/unified/market-research — investigación de nicho
+/// (market size, growth, oportunidades) con tracking en el validation layer.
+async fn unified_market_research(body: web::Json<MarketResearchRequest>) -> impl Responder {
+    match market_research().research_niche(body.niche.clone()) {
+        Ok(result) => HttpResponse::Ok().json(result),
+        Err(e) => HttpResponse::UnprocessableEntity().json(serde_json::json!({
+            "status": "error",
+            "error": e,
+        })),
+    }
+}
+
+// ─── Config ───────────────────────────────────────────────────────────────────
+
+/// Registra los endpoints de los predictores de dominio migrados.
+/// `tracker` es el PredictionTrackingSystem compartido del validation layer
+/// (Postgres-backed si DATABASE_URL está configurada).
+pub fn configure_domain_predictors(
+    cfg: &mut web::ServiceConfig,
+    tracker: Arc<PredictionTrackingSystem>,
+) {
+    // Se llama una vez por worker — el primer set gana, el resto se ignora.
+    let _ = SHARED_TRACKER.set(tracker);
+    cfg.route(
+        "/api/v1/predictions/timing/record",
+        web::post().to(timing_record),
+    )
+    .route(
+        "/api/v1/predictions/timing/predict",
+        web::get().to(timing_predict),
+    )
+    .route(
+        "/api/v1/predictions/timing/actualize",
+        web::post().to(timing_actualize),
+    )
+    .route(
+        "/api/v1/predictions/fatigue/ingest",
+        web::post().to(fatigue_ingest),
+    )
+    .route(
+        "/api/v1/predictions/fatigue/predict",
+        web::post().to(fatigue_predict),
+    )
+    .route(
+        "/api/v1/predictions/fatigue/actualize",
+        web::post().to(fatigue_actualize),
+    )
+    .route(
+        "/api/v1/predictions/domain/metrics",
+        web::get().to(domain_metrics),
+    )
+    .route(
+        "/api/v1/predictions/segment",
+        web::post().to(segment_predictions),
+    )
+    .route(
+        "/api/v1/predictions/biological/predict",
+        web::post().to(biological_predict),
+    )
+    .route(
+        "/api/v1/predictions/biological/degradation",
+        web::post().to(biological_degradation),
+    )
+    .route(
+        "/api/v1/predictions/biological/recovery",
+        web::post().to(biological_recovery),
+    )
+    .route(
+        "/api/v1/predictions/learning/metrics",
+        web::get().to(learning_metrics),
+    )
+    .route(
+        "/api/v1/predictions/learning/calibrate",
+        web::post().to(learning_calibrate),
+    )
+    .route(
+        "/api/v1/predictions/learning/feedback",
+        web::post().to(learning_feedback),
+    )
+    .route(
+        "/api/v1/predictions/unified/predict",
+        web::post().to(unified_predict),
+    )
+    .route(
+        "/api/v1/predictions/unified/market-research",
+        web::post().to(unified_market_research),
+    );
+}

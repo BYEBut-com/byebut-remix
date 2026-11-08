@@ -516,6 +516,62 @@ impl LegislativePredictionEngine {
     pub fn get_metrics(&self) -> Option<super::prediction_tracking::PredictorMetrics> {
         self.tracking_system.get_metrics("UDLP_LegislativePredictionEngine")
     }
+
+    /// Auto-calibración dinámica basada en calibration error
+    pub fn auto_calibrate(&self) -> Result<CalibrationAdjustment, String> {
+        let metrics = self.get_metrics()
+            .ok_or("No metrics found for UDLP predictor")?;
+
+        if metrics.calibration_error > 0.15 {
+            // Sobreconfidente → reducir confidence
+            Ok(CalibrationAdjustment {
+                confidence_factor: 0.9,
+                reason: format!("Overconfident detected: calibration_error={:.2}", metrics.calibration_error),
+            })
+        } else if metrics.calibration_error < -0.15 {
+            // Subconfidente → aumentar confidence
+            Ok(CalibrationAdjustment {
+                confidence_factor: 1.1,
+                reason: format!("Underconfident detected: calibration_error={:.2}", metrics.calibration_error),
+            })
+        } else {
+            Ok(CalibrationAdjustment {
+                confidence_factor: 1.0,
+                reason: "Well calibrated".to_string(),
+            })
+        }
+    }
+
+    /// Drift detection - detectar degradación del modelo
+    pub fn detect_drift(&self) -> DriftStatus {
+        let metrics = match self.get_metrics() {
+            Some(m) => m,
+            None => return DriftStatus::None,
+        };
+
+        // Si MAPE > 10%, hay drift moderado
+        if metrics.mape > 10.0 {
+            DriftStatus::Moderate
+        } else if metrics.mape > 20.0 {
+            DriftStatus::Severe
+        } else {
+            DriftStatus::None
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CalibrationAdjustment {
+    pub confidence_factor: f64,
+    pub reason: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DriftStatus {
+    None,
+    Moderate,
+    Severe,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

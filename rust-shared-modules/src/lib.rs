@@ -48,6 +48,10 @@ pub mod post_quantum_lattice;
 pub mod proptest_utils;
 #[cfg(test)]
 pub mod property_tests_wave2;
+// Orchestrator & Training Loop Modules (NEW 2026-11-07)
+pub mod prediction_orchestrator_maestro;
+pub mod supabase_training_loop;
+pub mod orchestrator_coordinator;
 
 // Traits - Shared contracts for all sidecars
 pub mod traits;
@@ -148,3 +152,4 @@ pub use post_quantum_lattice::{
     LatticeCryptoEngine, PqPublicKey, PqSecretKey, PqCiphertext, Polynomial,
     QuantumProtectedBioTelemetry, RING_DIMENSION, LATTICE_Q,
 };
+

@@ -16,6 +16,9 @@ mod api;
 mod modules;
 mod services;
 
+#[cfg(test)]
+mod tests;
+
 use api::configure_routes;
 use modules::game_learning_engine::{GameLearningEngine, GameLearningBridge};
 

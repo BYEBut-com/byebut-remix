@@ -1,5 +1,8 @@
 //! Timing Predictor - Statistical Execution Duration Forecasting
 //!
+//! MIGRATED 2026-11-06 → `rust-prediction-sidecar/src/prediction_modules/timing.rs`
+//! (workspace crate activo; este archivo es legacy de referencia — NO editar aquí).
+//!
 //! Predicts execution duration based on historical step timings
 //! Uses simple statistical model: mean ± σ with confidence intervals
 //! No external ML dependencies (lightweight, deterministic)

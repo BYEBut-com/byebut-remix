@@ -128,10 +128,11 @@ impl PredictionTrackingSystem {
 
         let mut records = self.records.write().unwrap();
         let mut loaded = 0usize;
+        let mut predictor_names = std::collections::HashSet::new();
         for row in rows {
             let record = PredictionRecord {
                 prediction_id: row.prediction_id,
-                predictor_name: row.predictor_name,
+                predictor_name: row.predictor_name.clone(),
                 prediction_type: row.prediction_type,
                 predicted_value: row.predicted_value,
                 predicted_confidence: row.predicted_confidence,
@@ -142,8 +143,16 @@ impl PredictionTrackingSystem {
                 error_pct: row.error_pct,
                 is_calibrated: row.is_calibrated,
             };
+            predictor_names.insert(row.predictor_name);
             records.insert(record.prediction_id, record);
             loaded += 1;
+        }
+        drop(records);
+
+        // Los métricas viven en un mapa incremental — hay que recomputarlas
+        // desde los registros cargados o los endpoints devuelven vacío.
+        for name in predictor_names {
+            self.update_metrics(&name);
         }
         Ok(loaded)
     }

@@ -1,5 +1,36 @@
 //! Unified Prediction Engine - Motor de predicciones unificado
 //!
+//! MIGRACIÓN PARCIAL 2026-11-06 → `rust-prediction-sidecar/src/prediction_modules/`:
+//! - Líneas ~1398-2336 (6 predictores especializados: ParentalControl, ESG,
+//!   COPPA, GDPRK, CarbonFootprint, DeviceAgentSecurity + generate_segment_predictions)
+//!   → `specialized_predictors.rs` + `business_context.rs`
+//! - Líneas ~2283-2665 (BiologicalRiskLevel, HistoricalDataPoint,
+//!   BiologicalPredictionResult, DegradationAnalysis, RecoveryTrajectory,
+//!   BiologicalPredictionEngine ARIMA) → `biological_engine.rs`
+//! - Líneas ~2108-2280 (MultiDomainPrediction + 6 tipos académicos:
+//!   Psychological/Sociological/Philosophical/Economic/Cognitive/Neuroscientific)
+//!   → `multi_domain.rs`
+//! - Líneas ~2663-3092 (PredictionAccuracyMetrics, PredictionExecutionRecord,
+//!   UnknownUnknownRecord, PredictionLearningEngine, PredictionFeedbackLoop)
+//!   → `learning_engine.rs` + `domain_type.rs` (DomainType extraído de
+//!   interactive_training_bot)
+//! - Líneas ~3106-3697 (MetricsDataSource, ProductionMetrics,
+//!   PredictionMetricsEngine, PredictionOptimizer, ModalityDecision,
+//!   PredictionScope, ComprehensivePredictionBatch, PredictionMetadata,
+//!   DomainPredictionEngines, PredictionOrchestrator) → `unified_engine.rs`
+//! - Líneas ~3698-3745 (check_ollama, generate_with_ollama) → `unified_engine.rs`
+//! - Dependencias del core migradas como módulos propios:
+//!   `general_knowledge.rs` (572L), `imperial_intelligence_engine.rs` (1831L),
+//!   `market_research_engine.rs` (607L), `neural_learning_types.rs` (696L)
+//!
+//! **ARCHIVO COMPLETAMENTE MIGRADO** — todas las secciones tienen destino en
+//! `rust-prediction-sidecar/src/prediction_modules/`. Se conserva solo como
+//! referencia histórica; no compila ni debe usarse.
+//! - Tipos base (OptimizationPrediction, PredictionCategory, PredictionSource)
+//!   extendidos en `prediction_types.rs` del workspace.
+//! Pendiente de migrar: PredictionEngine core (~420-1397), BiologicalPredictionEngine,
+//! PredictionLearningEngine, PredictionMetricsEngine. NO editar aquí — migrar al workspace.
+//!
 //! Este módulo fusiona 8 módulos de predicción en un solo motor cohesivo:
 //! - prediction_engine.rs (motor general)
 //! - domain_prediction_engines.rs (predicciones por dominio ByeBut)
@@ -437,7 +468,7 @@ impl PredictionEngine {
         let tracking_system = Arc::new(PredictionTrackingSystem::new());
         Self {
             predictions: Arc::new(RwLock::new(HashMap::new())),
-            execution_history: Arc<RwLock::new(HashMap::new())),
+            execution_history: Arc::new(RwLock::new(HashMap::new())),
             batches: Arc::new(RwLock::new(HashMap::new())),
             general_knowledge: Arc::new(GeneralKnowledgeEngine::new()),
             business_context: None,
@@ -3111,6 +3142,12 @@ pub struct ProductionMetrics {
 }
 
 /// Metrics Engine
+///
+/// PLACEHOLDER: `generate_metrics_based_predictions` devuelve 3 predicciones
+/// hardcodeadas (texto fijo del legacy, p.ej. "Detected 15 queries > 500ms").
+/// NO persistir estas predicciones en Postgres/Supabase como métricas reales —
+/// son datos fabricados. Reemplazar por métricas reales de producción
+/// (Prometheus/OTLP, ver docs de producción 2026-11-02) antes de trackear.
 pub struct PredictionMetricsEngine {
     #[allow(dead_code)]
     data_sources: Vec<MetricsDataSource>,

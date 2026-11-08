@@ -254,15 +254,28 @@ router.get('/validation/metrics', async (req: Request, res: Response) => {
 });
 
 router.get('/validation/metrics/:name', async (req: Request, res: Response) => {
-  await proxyToSidecar(`/api/v1/validation/metrics/${encodeURIComponent(String(req.params.name))}`, req, res);
+  await proxyToSidecar(
+    `/api/v1/validation/metrics/${encodeURIComponent(String(req.params.name))}`,
+    req,
+    res
+  );
 });
 
 router.get('/validation/drift/:name', async (req: Request, res: Response) => {
-  await proxyToSidecar(`/api/v1/validation/drift/${encodeURIComponent(String(req.params.name))}`, req, res);
+  await proxyToSidecar(
+    `/api/v1/validation/drift/${encodeURIComponent(String(req.params.name))}`,
+    req,
+    res
+  );
 });
 
 router.post('/validation/calibrate/:name', async (req: Request, res: Response) => {
-  await proxyToSidecar(`/api/v1/validation/calibrate/${encodeURIComponent(String(req.params.name))}`, req, res, 'POST');
+  await proxyToSidecar(
+    `/api/v1/validation/calibrate/${encodeURIComponent(String(req.params.name))}`,
+    req,
+    res,
+    'POST'
+  );
 });
 
 router.post('/validation/validate', async (req: Request, res: Response) => {
@@ -279,6 +292,74 @@ router.post('/validation/backtest', async (req: Request, res: Response) => {
 
 router.get('/validation/status', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/validation/status', req, res);
+});
+
+// ============ DOMAIN PREDICTORS (migrados desde rust-sidecar legacy) ============
+
+router.post('/timing/record', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/timing/record', req, res, 'POST');
+});
+
+router.get('/timing/predict', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/timing/predict', req, res);
+});
+
+router.post('/timing/actualize', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/timing/actualize', req, res, 'POST');
+});
+
+router.post('/fatigue/ingest', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/fatigue/ingest', req, res, 'POST');
+});
+
+router.post('/fatigue/predict', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/fatigue/predict', req, res, 'POST');
+});
+
+router.post('/fatigue/actualize', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/fatigue/actualize', req, res, 'POST');
+});
+
+router.get('/domain/metrics', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/domain/metrics', req, res);
+});
+
+router.post('/segment', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/segment', req, res, 'POST');
+});
+
+router.post('/biological/predict', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/biological/predict', req, res, 'POST');
+});
+
+router.post('/biological/degradation', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/biological/degradation', req, res, 'POST');
+});
+
+router.post('/biological/recovery', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/biological/recovery', req, res, 'POST');
+});
+
+router.get('/learning/metrics', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/learning/metrics', req, res);
+});
+
+router.post('/learning/calibrate', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/learning/calibrate', req, res, 'POST');
+});
+
+router.post('/learning/feedback', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/learning/feedback', req, res, 'POST');
+});
+
+// ============ UNIFIED ENGINE (legacy PredictionEngine + Orchestrator) ============
+
+router.post('/unified/predict', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/unified/predict', req, res, 'POST');
+});
+
+router.post('/unified/market-research', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/unified/market-research', req, res, 'POST');
 });
 
 // ============ STRATEGIC QUERIES (AD-HOC) ============

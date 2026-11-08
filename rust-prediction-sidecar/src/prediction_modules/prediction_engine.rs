@@ -69,6 +69,13 @@ impl PredictionEngine {
                 "Test and validate".to_string(),
                 "Deploy to production".to_string(),
             ],
+            validation_status:
+                crate::prediction_modules::validation::ValidationStatus::InsufficientData,
+            data_sources: vec![],
+            methodology: None,
+            confidence_interval: None,
+            error_margin: None,
+            assumptions: vec![],
         };
 
         // Guardar predicción
@@ -173,5 +180,6 @@ fn format_category(category: &PredictionCategory) -> String {
         PredictionCategory::RevenueGrowth => "Revenue Growth".to_string(),
         PredictionCategory::CustomerRetention => "Customer Retention".to_string(),
         PredictionCategory::CarbonFootprint => "Carbon Footprint".to_string(),
+        other => format!("{:?}", other),
     }
 }

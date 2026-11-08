@@ -16,11 +16,12 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// Estado de validación de una predicción
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ValidationStatus {
-    Validated,
+    #[default]
     InsufficientData,
+    Validated,
     HighUncertainty,
     ContradictoryEvidence,
     Failed,

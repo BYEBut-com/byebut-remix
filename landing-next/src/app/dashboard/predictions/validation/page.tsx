@@ -18,10 +18,22 @@ import {
 
 function driftBadge(drift: string | undefined) {
   if (drift === 'severe')
-    return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">DRIFT SEVERO</span>;
+    return (
+      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+        DRIFT SEVERO
+      </span>
+    );
   if (drift === 'moderate')
-    return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">DRIFT MODERADO</span>;
-  return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">OK</span>;
+    return (
+      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+        DRIFT MODERADO
+      </span>
+    );
+  return (
+    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">
+      OK
+    </span>
+  );
 }
 
 function calibrationBadge(calibrationError: number) {
@@ -80,10 +92,7 @@ function PredictorRow({
         <MetricCard label="MAE" value={metrics.mae.toFixed(2)} />
         <MetricCard label="RMSE" value={metrics.rmse.toFixed(2)} />
         <MetricCard label="MAPE" value={metrics.mape.toFixed(2)} suffix="%" />
-        <MetricCard
-          label="Calib. Error"
-          value={metrics.calibration_error.toFixed(3)}
-        />
+        <MetricCard label="Calib. Error" value={metrics.calibration_error.toFixed(3)} />
         <MetricCard label="Predicciones" value={String(metrics.total_predictions)} />
       </div>
 
@@ -111,8 +120,18 @@ function PredictorRow({
 export default function PredictionValidationPage() {
   const { isAuthenticated } = useAuthStore();
   const { toast } = useToast();
-  const { status, metrics, drift, calibrations, loading, error, refetch, calibrate } =
-    useValidationData();
+  const {
+    status,
+    metrics,
+    drift,
+    calibrations,
+    calibrationExamples,
+    datasetTotal,
+    loading,
+    error,
+    refetch,
+    calibrate,
+  } = useValidationData();
   const [isMounted, setIsMounted] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [calibratingName, setCalibratingName] = useState<string | null>(null);
@@ -210,8 +229,8 @@ export default function PredictionValidationPage() {
             </h1>
           </div>
           <p className="text-white/80 text-lg max-w-2xl">
-            Cada predicción emitida se trackea (impact/cost/time), se actualiza con
-            resultados reales y alimenta drift detection y auto-calibración.
+            Cada predicción emitida se trackea (impact/cost/time), se actualiza con resultados
+            reales y alimenta drift detection y auto-calibración.
           </p>
 
           <div className="flex items-center gap-4 mt-6">
@@ -268,11 +287,57 @@ export default function PredictionValidationPage() {
         </div>
       )}
 
+      {/* Calibration Monitor — loop de evolución (sidecar autónomo) */}
+      {datasetTotal !== null && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <TrendingDown className="w-6 h-6 text-violet-600" />
+              <div>
+                <h2 className="text-lg font-semibold">Calibration Monitor</h2>
+                <p className="text-sm text-slate-500">
+                  Ejemplos de calibración ingestados al dataset canónico por el loop de evolución
+                </p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-2xl font-bold text-slate-900">{calibrationExamples.length}</p>
+              <p className="text-xs text-slate-500">dataset: {datasetTotal} ejemplos</p>
+            </div>
+          </div>
+          {calibrationExamples.length === 0 ? (
+            <p className="text-sm text-slate-500">
+              Ningún predictor descalibrado detectado todavía — el monitor ingesta un ejemplo
+              cuando calibration_error &gt; 0.15, MAPE &gt; 10% o hay drift.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {calibrationExamples.slice(0, 5).map((ex, i) => (
+                <div
+                  key={ex.task_id || i}
+                  className="flex items-center justify-between px-4 py-3 bg-slate-50 rounded-xl text-sm"
+                >
+                  <div>
+                    <span className="font-medium text-slate-800">
+                      {ex.expected_output?.predictor || 'predictor'}
+                    </span>
+                    <span className="text-slate-500 ml-2">
+                      {ex.input?.query?.match(/cal_err=[^)]*/)?.[0] || ''}
+                    </span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-100 text-violet-700">
+                    {ex.expected_output?.recommended_action || 'monitor'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Predictors */}
       <div>
-        <h2 className="text-lg font-semibold mb-4">
-          Predictores ({predictorEntries.length})
-        </h2>
+        <h2 className="text-lg font-semibold mb-4">Predictores ({predictorEntries.length})</h2>
         {predictorEntries.length === 0 ? (
           <div className="text-center py-12 bg-slate-50 rounded-2xl">
             <Activity className="w-12 h-12 text-slate-400 mx-auto mb-4" />

@@ -90,6 +90,7 @@ pub mod legal_compliance_engine;
 pub mod market_research_engine;
 pub mod meta_learning_engine; // Meta-Learning Engine - Fusión de learning_engine, neural_learning_bridge, roadmap_auto_learner, cross_agent_learning
 pub mod neural_learning_types; // Tipos base para sistema de aprendizaje neural
+pub mod training_orchestrator; // Training Orchestrator - Orquestador central de entrenamiento LLM de agentes (FASE 1-2, 2026-11-06)
 
 // ========== KNOWLEDGE & PERSISTENCE ==========
 pub mod hybrid_knowledge_storage; // Persistencia híbrida SQLite + Supabase sync
@@ -238,8 +239,6 @@ pub mod byebut_rag_enhanced;
 pub mod cohesion_bridge;
 pub mod sidecar_mesh; // Sidecar Mesh - Conexión entre todos los sidecars Rust (2026-11-03)
 pub mod multi_agent_capture; // Captures events from ALL agents (Swarm, Autonomous, Biological, Blockchain)
-#[deprecated(note = "Use unified_knowledge_engine instead")]
-pub mod universal_knowledge_graph; // In-memory knowledge graph fed by all agents // Bidirectional connections: Swarm↔Autonomous, Biological↔Autonomous, Blockchain↔Swarm, CodeGen↔KG, RAG↔KG, Orchestrator↔All, Learning↔All
 
 // Legacy modules removed - use consolidated versions:
 // - curfew_engine + habit_tracker → wellness_engine
