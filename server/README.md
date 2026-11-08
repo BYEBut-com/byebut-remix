@@ -4,6 +4,15 @@
 
 ---
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Rust Bridge & Sidecar Architecture](#rust-bridge--sidecar-architecture)
+- [Quick Start](#quick-start)
+- [API Endpoints](#api-endpoints)
+
+---
+
 ## Overview
 
 ### Segmentos Atendidos
@@ -35,11 +44,112 @@ This is a production-ready Node.js/Express backend that:
 Frontend (React, port 3000)
     ↓
 Backend (Express, port 3002) ← YOU ARE HERE
-    ↓
-Rust Sidecar (port 8080) ← Heavy computation
+    ├─ RustBridge (Circuit Breaker + Retry)
+    │  ├─ Prediction Sidecar (8087)
+    │  ├─ Autonomous Sidecar (8084)
+    │  ├─ Media Sidecar (8083)
+    │  ├─ Core Gateway (8080)
+    │  └─ Dev Gateway (4040)
     ↓
 PostgreSQL (port 5432) ← Data storage
 ```
+
+---
+
+## Rust Bridge & Sidecar Architecture
+
+The **Rust Bridge** is a TypeScript/Express proxy layer that safely integrates Rust sidecars with resilience patterns.
+
+### Why Rust Sidecars?
+
+Rust handles compute-intensive tasks:
+- **CO₂ calculations** with dynamic device profiles
+- **Sentiment analysis** for child safety
+- **Prediction engines** for autonomous agents
+- **Media generation** (images, videos, audio)
+
+### Key Features
+
+| Feature | Benefit |
+|---------|---------|
+| **Circuit Breaker** | Fail gracefully if sidecar is down (CLOSED → OPEN → HALF_OPEN) |
+| **Exponential Backoff** | Retry with increasing delays + jitter to avoid thundering herd |
+| **Comprehensive Logging** | Every call logged with latency, status, retries |
+| **Prometheus Metrics** | Monitor `rust_bridge_*` metrics at `/api/metrics` |
+| **Timeout Protection** | Default 30s, configurable per endpoint |
+
+### Sidecar Services
+
+| Service | Port | Purpose | Timeout |
+|---------|------|---------|---------|
+| **Prediction** | 8087 | Code analysis, risk assessment, ML predictions | 500ms |
+| **Autonomous** | 8084 | Autonomous agent execution, dataset reload | 30s |
+| **Media** | 8083 | Image/video/audio generation | 120s |
+| **Core** | 8080 | Health checks, system status | 10s |
+| **Dev** | 4040 | Admin/debug endpoints | 30s |
+
+### Circuit Breaker States
+
+```
+CLOSED (✅ Normal)  →  (5 failures)  →  OPEN (🚫 Blocked)
+                                          ↓ (60s timeout)
+                                          HALF_OPEN (🧪 Testing)
+                                          ↓ (2 successes)  ↓ (failures)
+                                          CLOSED ✅      OPEN 🚫
+```
+
+### Usage Example
+
+```typescript
+import { rustBridge } from './services/rustBridge.js';
+
+try {
+  const result = await rustBridge.analyze(code, modulePath, featureType);
+  res.json(result);
+} catch (error) {
+  if (error instanceof CircuitBreakerOpenError) {
+    // Sidecar is down — show degraded UI
+    res.status(503).json({ error: 'Service unavailable' });
+  } else if (error instanceof SidecarUnavailableError) {
+    // Sidecar timeout after retries
+    res.status(504).json({ error: 'Request timeout' });
+  }
+}
+```
+
+### Monitoring
+
+**Live Metrics**:
+```bash
+# Check Rust Bridge health
+curl http://localhost:3002/api/metrics | grep rust_bridge
+```
+
+**Expected Output**:
+```json
+{
+  "rust_bridge_requests_total": 12345,
+  "rust_bridge_success_rate": 0.987,
+  "rust_bridge_latency_p95_ms": 87,
+  "rust_bridge_circuit_breaker_state": "CLOSED"
+}
+```
+
+**Troubleshooting**:
+- Circuit OPEN? Restart the affected sidecar
+- Timeouts? Check CPU/memory usage
+- Metrics missing? Verify `/metrics` endpoint is live
+
+### Detailed Documentation
+
+See [`docs/RUST_BRIDGE_ARCHITECTURE.md`](./docs/RUST_BRIDGE_ARCHITECTURE.md) for:
+- Complete endpoint mapping
+- Latency SLOs (local vs production)
+- Retry logic (exponential backoff + jitter)
+- Integration patterns with autonomous agent
+- Troubleshooting guide
+
+---
 
 ---
 

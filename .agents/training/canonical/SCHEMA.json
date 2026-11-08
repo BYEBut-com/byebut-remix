@@ -1,0 +1,139 @@
+{
+  "version": "2.0",
+  "specification": {
+    "canonical": "Single source of truth for ByeBut agent training",
+    "created": "2026-11-07T00:00:00Z",
+    "last_updated": "2026-11-07T00:00:00Z",
+    "fingerprint": "sha256:canonical-dataset-v2"
+  },
+  "field_schema": {
+    "prompt": {
+      "type": "string",
+      "description": "User query or instruction",
+      "required": true
+    },
+    "response": {
+      "type": "string",
+      "description": "Expected output or correct answer",
+      "required": true
+    },
+    "domain": {
+      "type": "enum",
+      "values": [
+        "Technology",
+        "Business",
+        "Product",
+        "Autonomous",
+        "Prediction",
+        "Media",
+        "GameDev",
+        "Blockchain",
+        "Legal",
+        "ESG",
+        "Construction",
+        "Operations",
+        "Knowledge",
+        "Fusion",
+        "Codebase",
+        "General"
+      ],
+      "description": "Primary domain or capability"
+    },
+    "confidence": {
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "description": "Confidence score for this example (1.0 = verified, <1.0 = contextual)"
+    },
+    "source": {
+      "type": "enum",
+      "values": [
+        "user",
+        "agent",
+        "automated",
+        "verified",
+        "doc",
+        "codebase"
+      ],
+      "description": "Origin of the example"
+    }
+  },
+  "alternative_schemas": {
+    "knowledge_record": {
+      "fields": [
+        "domain",
+        "pain_point",
+        "solution",
+        "capability_byebut",
+        "region",
+        "vertical"
+      ],
+      "description": "For cross-agent learning and market research examples"
+    },
+    "sft_record": {
+      "fields": [
+        "input.query",
+        "expected_output",
+        "domain",
+        "confidence"
+      ],
+      "description": "Standard supervised fine-tuning format"
+    },
+    "doc_chunk": {
+      "fields": [
+        "domain",
+        "source_file",
+        "query",
+        "output"
+      ],
+      "description": "Markdown docs chunked by headers (repo canonical facts)"
+    }
+  },
+  "statistics": {
+    "total_examples": 210,
+    "by_domain": {
+      "codebase": 20,
+      "cross_agent": 68,
+      "fusion": 4,
+      "operations": 18,
+      "pricing": 6,
+      "prompts": 20,
+      "research": 55,
+      "self_generated": 19
+    },
+    "directory_distribution": {
+      "canonical/codebase": 16,
+      "canonical/cross_agent": 38,
+      "canonical/fusion": 4,
+      "canonical/operations": 18,
+      "canonical/pricing": 6,
+      "canonical/prompts": 20,
+      "canonical/research": 65,
+      "canonical/self_generated": 19
+    }
+  },
+  "validation_rules": {
+    "no_simulated_outputs": "Any example marked [SIMULATED] is excluded (see rust-autonomous-sidecar tests)",
+    "utf8_required": "All text must be valid UTF-8",
+    "no_null_fields": "Fields marked required must not be null",
+    "domain_normalized": "Domain must match enum values (case-sensitive)"
+  },
+  "versioning": {
+    "v1": "Initial heterogeneous schema (legacy, pre-2026-11)",
+    "v2": "Unified schema with explicit field definitions and validation (2026-11-07)",
+    "upgrade_path": "Automated conversion: load v1 → validate → emit v2"
+  },
+  "integration": {
+    "rag_module": "rust-shared-modules::llm::canonical_rag",
+    "reload_endpoint": "POST /api/v1/autonomous/reload-dataset",
+    "ollama_model": "byebut-mistral:latest",
+    "system_prompt_origin": "canonical_rag.rs::BYEBUT_SYSTEM_PROMPT",
+    "semantic_index": "Optional: Ollama embeddings for hybrid retrieval"
+  },
+  "maintenance": {
+    "deduplication": "Hash-based detection of duplicate prompts across files",
+    "update_frequency": "As-needed append to self_generated/; monthly review of other domains",
+    "append_only_path": "self_generated/self_training.jsonl (agent-written, validated)",
+    "manual_curation": "research/, prompts/, operations/ reviewed by humans before merge"
+  }
+}
