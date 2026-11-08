@@ -284,19 +284,6 @@ impl SubagentOrchestrator {
         agents.insert("PredictionValidationAgent".to_string(), Box::new(prediction_validation_agent::PredictionValidationAgent::new()));
         // CHRONOS - orquestación de builds (resolution + conflictos + DAG + BICC)
         agents.insert("ChronosAgent".to_string(), Box::new(chronos_agent::ChronosAgent::new()));
-        
-        // Fase 1.1: Agentes de Testing REALES (reemplazando mocks)
-        agents.insert("IntegrationTestAgent".to_string(), Box::new(testing::IntegrationTestAgent));
-        agents.insert("E2ETestAgent".to_string(), Box::new(testing::E2ETestAgent));
-        agents.insert("PerformanceTestAgent".to_string(), Box::new(testing::PerformanceTestAgent));
-        agents.insert("SecurityTestAgent".to_string(), Box::new(testing::SecurityTestAgent));
-        agents.insert("AccessibilityTestAgent".to_string(), Box::new(testing::AccessibilityTestAgent));
-        agents.insert("UnitTestAgent".to_string(), Box::new(testing::UnitTestAgent));
-        
-        // Predicción y análisis
-        agents.insert("PredictionsAgent".to_string(), Box::new(predictions::PredictionsAgent::new()));
-        agents.insert("CodeAnalysisAgent".to_string(), Box::new(predictions::CodeAnalysisAgent));
-        agents.insert("WorkflowAgent".to_string(), Box::new(predictions::WorkflowAgent::new()));
 
         Self {
             registry: AgentRegistry::new(),
