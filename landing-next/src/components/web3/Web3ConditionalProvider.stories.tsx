@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Web3ConditionalProvider } from '@/components/web3/Web3ConditionalProvider';
+import { WebConditionalProvider } from '@/components/web3/WebConditionalProvider';
 
-const meta: Meta<typeof Web3ConditionalProvider> = {
-  title: 'Components/Web3ConditionalProvider',
-  component: Web3ConditionalProvider3ConditionalProvider3ConditionalProvider,
+const meta: Meta<typeof WebConditionalProvider> = {
+  title: 'Components/WebConditionalProvider',
+  component: Web3ConditionalProvider3ConditionalProviderConditionalProvider,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof Web3ConditionalProvider> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof Web3ConditionalProvider>;
+type Story = StoryObj<typeof WebConditionalProvider>;
 
 export const Default: Story = {
   args: {
