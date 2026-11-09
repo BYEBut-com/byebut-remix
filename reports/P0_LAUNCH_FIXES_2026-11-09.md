@@ -5,15 +5,15 @@
 
 ## Estado del stack autónomo (levantado para esta sesión)
 
-| Servicio | Puerto | Estado |
-|---|---|---|
-| rust-autonomous-sidecar | 8084 | ✅ 12 agentes, dataset 286 ejemplos |
-| rust-prediction-sidecar | 8087 | ✅ |
-| rust-dev-core-gateway | 4040 | ✅ |
-| rust-sidecar-core | 8080 | ✅ (Postgres degraded, esperado sin docker) |
-| Express `server/` | **3004** (no 3002) | ✅ degraded sin Redis/PG local |
-| WebSocket family-chat | 8082 | ✅ reactivado CON auth JWT |
-| Ollama byebut-mistral | 11434 | ✅ |
+| Servicio                | Puerto             | Estado                                      |
+| ----------------------- | ------------------ | ------------------------------------------- |
+| rust-autonomous-sidecar | 8084               | ✅ 12 agentes, dataset 286 ejemplos         |
+| rust-prediction-sidecar | 8087               | ✅                                          |
+| rust-dev-core-gateway   | 4040               | ✅                                          |
+| rust-sidecar-core       | 8080               | ✅ (Postgres degraded, esperado sin docker) |
+| Express `server/`       | **3004** (no 3002) | ✅ degraded sin Redis/PG local              |
+| WebSocket family-chat   | 8082               | ✅ reactivado CON auth JWT                  |
+| Ollama byebut-mistral   | 11434              | ✅                                          |
 
 ## Commits
 
@@ -33,7 +33,7 @@
 
 ## Decisiones del usuario aplicadas
 
-- Dead weight: eliminado (Candle, agent/, KIRO_HARNESS/, .next-*, bin/*.exe, generated_apps archives).
+- Dead weight: eliminado (Candle, agent/, KIRO_HARNESS/, .next-_, bin/_.exe, generated_apps archives).
 - Apps satélite (mobile, byebut_app, byebut-pwa, src-tauri) + go-backend: archivadas en `_attic/` (gitignored, recuperables en disco).
 - WebSocket: auth JWT Supabase implementada (handshake `{token}` → `auth_ok`/`auth_error`, timeout 10s, `user_id` forzado desde token verificado) + reactivado en index.ts.
 
