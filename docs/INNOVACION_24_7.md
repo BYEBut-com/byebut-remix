@@ -116,10 +116,105 @@ El "premeditación" ya tiene infraestructura: PredictionLearningEngine con feedb
 
 ## 6. ORDEN DE BATALLA REVISADO (visión fundacional > auditoría genérica)
 
-| Fase | Foco | Por qué primero |
-|---|---|---|
-| **Ahora** | Cerrar P0 (hecho) + P1 deuda (dashboard, TS server) | Sin build limpio no hay nada que vender |
-| **Q1** | App Foundry formalizado + 1 piloto EdTech (escuela/liceo UY o LatAm) | El wedge puerta-entrada es el canal más barato a miles de usuarios cautivos |
-| **Q2** | DIANA-as-a-Service empaquetado (ingreso B2B temprano mientras EdTech madura en procurement) | Revenue mientras el Estado tarda 6-18 meses |
-| **Q3+** | Proof-of-Impact público + chain testnet + filings provisionales | Posicionamiento L1 solo cuando haya audit |
+| Fase      | Foco                                                                                        | Por qué primero                                                             |
+| --------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| **Ahora** | Cerrar P0 (hecho) + P1 deuda (dashboard, TS server)                                         | Sin build limpio no hay nada que vender                                     |
+| **Q1**    | App Foundry formalizado + 1 piloto EdTech (escuela/liceo UY o LatAm)                        | El wedge puerta-entrada es el canal más barato a miles de usuarios cautivos |
+| **Q2**    | DIANA-as-a-Service empaquetado (ingreso B2B temprano mientras EdTech madura en procurement) | Revenue mientras el Estado tarda 6-18 meses                                 |
+| **Q3+**   | Proof-of-Impact público + chain testnet + filings provisionales                             | Posicionamiento L1 solo cuando haya audit                                   |
 
+---
+
+## 7. EXPANSIÓN DE VISIÓN — FÍSICA, ROBÓTICA Y MERCADOS EN TIEMPO REAL
+
+> Digestión 2026-11-09 (segunda iteración). La visión del fundador excede software: herramientas físicas, energía, robots, comprensión de mercado en tiempo real, velocidad como arma.
+
+### 7.1 Dónde el stack ByeBut SÍ aplica al mundo físico (honesto)
+
+| Capa                                              | Quién gana hoy                       | Dónde entra ByeBut                                                                                                               |
+| ------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Control en tiempo real (kHz, PID, MPC)            | Firmware/chip dedicado del robot     | **NO** — un LLM 7B en CPU jamás compite ahí. No es la arena de ByeBut.                                                           |
+| Estrategia/predicción (qué hacer antes del golpe) | Equipos con scouts humanos o scripts | **SÍ** — prediction-sidecar (105 rutas) + TimingPredictor + motores de simulación pueden modelar escenarios y predecir outcomes. |
+| Comprensión de mercado/entorno                    | Analistas lentos                     | **SÍ** — market_research_engine + agents + canonical RAG pueden escanear y predecir oportunidades.                               |
+| Orquestación multi-sistema                        | Operadores humanos                   | **SÍ** — meta_orchestrator + nexus mesh coordinan agentes heterogéneos.                                                          |
+
+**Traducción**: en robot-combat, el "taladro de cráneo" no lo gana el que tiene el LLM más rápido sino el que tiene mejor capa de decisión predictiva ENCIMA del control loop. ByeBut puede ser esa capa de decisión para sistemas físicos — eso es licenciable (B2B robotics/industrial).
+
+### 7.2 "Estufa que vuela" — predicción de implementación física
+
+El founder pide: poder predecir CÓMO implementar algo físico (no solo código). Mapeo realista:
+
+- **Lo que existe**: `quantum_speculative_engine`, `technology_fusion_engine`, `ecosystem_fusion_engine` (verificar contra disco post-limpieza — vivían en rust-sidecar borrado; chequear si migraron a sidecar-core), `market_research_engine`, `timing_predictor`.
+- **Lo que faltaría**: un motor de "technology readiness" — input: descripción de dispositivo físico → output: `{feasibility_score, physics_constraints, component_candidates, energy_budget, risk_factors, prototype_path}`. Eso es implementable como un nuevo prediction module alimentado por el RAG canónico + web_search bridge.
+- **Honestidad**: predecir factibilidad física es mucho más duro que predecir código — los LLM alucinan física. El enfoque correcto es **simulation-first**: modelar en engine (los fusion engines DPG/RDF/EPS ya simulan sistemas) + validar contra datos reales antes de afirmar.
+
+### 7.3 Mercados en tiempo real — "que el código entienda los mercados y nos guíe"
+
+Pipeline implementable con activos existentes:
+
+```
+market_research_engine (scan)
+  → prediction-sidecar (forecast por vertical/mercado)
+  → InsightsAgent/TechnologyAgent (síntesis)
+  → canonical dataset (cada ciclo alimenta al modelo)
+  → output: ranking de oportunidades con confidence + evidence
+```
+
+Endpoint propuesto: `POST /api/v1/market/pulse` → `{opportunities: [{market, signal, confidence, evidence_urls, recommended_action}], generated_at}`. Corre como task async del autonomous sidecar (patrón ya probado con los 12 agentes).
+
+**Ventaja estructural**: el loop ya existe — cada market pulse genera un self-training example → el modelo mejora solo. Eso ES "entrenar todo el tiempo" hecho sistema.
+
+### 7.4 Velocidad como narrativa (con precisión)
+
+- **Real y defendible**: iteración autónoma 24/7 (agentes trabajan sin humano), dataset que aprende por ciclo, deploy local-first sin latencia de cloud. Eso es velocidad _de desarrollo y decisión_, medible.
+- **No real**: "más veloz que robots de combate" en control loop — categoría distinta. La formulación ganadora es: "ByeBut es la capa de predicción/orquestación que los sistemas físicos de próxima generación necesitan" — eso sí es una categoría donde nadie más está.
+- **33.3% del mercado global**: aspiración de posicionamiento, no métrica. La métrica honesta es: % de un vertical específico donde ByeBut sea el default (ej: "% de escuelas públicas LatAm con protección verificable local-first").
+
+### 7.5 Estándar anti-hype para TODO lo físico
+
+Cada claim físico requiere el mismo estándar que el resto: **simulación → validación → evidencia antes de prometer**. El founder lo dijo: "que se pueda probar en nuestro código que eso es real" — ese es exactamente el estándar del repo. R&D track separado del core SaaS para no diluir el wedge EdTech/B2B.
+
+---
+
+## 8. CORRECCIÓN VERIFICADA — SISTEMAS NO-LLM QUE YA EXISTEN (disco, 2026-11-09)
+
+> El founder corrigió una simplificación mía: NO todo el stack depende del LLM. Verificado contra código:
+
+### 8.1 Motores de fusión — matemática pura, CERO Ollama
+
+`rust-shared-modules/src/fusion/` — **0 referencias a Ollama/11434** (grep verificado):
+
+| Engine | Qué es | Costo de inferencia |
+|---|---|---|
+| `dpg_engine.rs` | Differentiable Procedural Generation | Matemática Rust pura — CPU, microsegundos |
+| `rdf_engine.rs` | Reaction-Diffusion Neural Fields | Ídem — simulación de campos, no tokens |
+| `eps_engine.rs` | Evolutionary Procedural Systems | Ídem — **iteración evolutiva = auto-mejora sin LLM** |
+| `cag_engine.rs` | Carbon-Aware Generation | Ídem |
+| `qsp/dqg/bnf` | Quantum/Diffusion/Boolean engines | Ídem |
+
+Expuextos vía `rust-media-sidecar/src/fusion_api.rs` (`/api/.../qsp/optimize`, `/dqg/generate`, `/bnf/sample`).
+
+### 8.2 Prediction Learning Engine — feedback loop estadístico, no LLM
+
+`rust-prediction-sidecar/src/prediction_modules/learning_engine.rs`:
+- `PredictionAccuracyMetrics` por dominio (accuracy, cost/time/impact estimates, confidence calibration)
+- `calibrate_confidence` — ajusta confianza según resultados reales
+- Persistencia PostgreSQL opcional
+- **El loop predicción→ejecución→métrica→recalibración no necesita Ollama** — es estadística pura. El LLM solo enriquece texto alrededor.
+
+### 8.3 La "placa con microchip" — por qué esto es la visión correcta
+
+Los fusion engines son **Rust puro sin dependencias de red ni GPU**. Eso significa:
+
+- Compilan a `no_std`/embedded → pueden correr en microcontroladores
+- Costo de inferencia ≈ 0 (solo batería) — exactamente lo que el founder describió
+- EPS (evolutivo) + learning_engine (calibración) = **iteración y beneficio creciente sin LLM** — el sistema mejora solo con cada ciclo
+- Esto es la base real para hardware propio: ByeBut no necesita la nube para su núcleo predictivo/generativo
+
+### 8.4 Corrección al §7.1
+
+Mi tabla anterior implicaba que el stack entero pasa por el LLM. **Incorrecto**: la arquitectura real es híbrida —
+- **Capa no-LLM (rápida, gratis, edge)**: fusion engines + learning/calibration loops + prediction engines estadísticos
+- **Capa LLM (lenta, CPU, cloud-local)**: byebut-mistral para lenguaje, síntesis, agentes conversacionales
+
+La velocidad que el founder describe vive en la capa no-LLM — que es la que puede ir a silicio.
