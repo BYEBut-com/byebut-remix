@@ -12,7 +12,14 @@
 export { Spinner, FullPageSpinner } from './Spinner';
 export type { SpinnerSize } from './Spinner';
 
-export { Skeleton, SkeletonCard, SkeletonText, SkeletonAvatar, SkeletonTable, DeviceCardSkeleton } from './skeleton';
+export {
+  Skeleton,
+  SkeletonCard,
+  SkeletonText,
+  SkeletonAvatar,
+  SkeletonTable,
+  DeviceCardSkeleton,
+} from './skeleton';
 
 export { ProgressBar, CircularProgress } from './ProgressBar';
 

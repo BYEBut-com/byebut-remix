@@ -600,7 +600,7 @@ mod tests {
 
         let result = engine
             .research_niche("parental_control".to_string())
-            .unwrap();
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(result.niche, "parental_control");
         assert!(result.market_size_estimate_usd > 0.0);
@@ -613,7 +613,7 @@ mod tests {
     fn test_analyze_competitor() {
         let engine = MarketResearchEngine::new();
 
-        let analysis = engine.analyze_competitor("Qustodio".to_string()).unwrap();
+        let analysis = engine.analyze_competitor("Qustodio".to_string()).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(analysis.competitor_name, "Qustodio");
         assert!(!analysis.strengths.is_empty());

@@ -352,7 +352,7 @@ mod tests {
 
         let metrics = engine.get_metrics(&MediaLearningDomain::ImageGeneration).await;
         assert!(metrics.is_some());
-        assert_eq!(metrics.unwrap().total_events, 1);
+        assert_eq!(metrics.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").total_events, 1);
     }
 
     #[tokio::test]

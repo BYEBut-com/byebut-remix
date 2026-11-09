@@ -5,9 +5,7 @@
 //!
 //! Modules:
 //! - common: Basic utilities (storage, validation, scoring)
-//! - intelligence: Intelligence engine (NLP, sentiment analysis)
 //! - crypto: Crypto envelope (ZK proofs, AES-256-GCM)
-//! - co2: CO2 tracker (batch tracking, Merkle certificates)
 //! - web_search: Web search bridge (Brave Search API)
 //! - llm: LLM integration (Ollama client)
 //! - fusion: Shared DPG, RDF, EPS, and CAG engines
@@ -22,7 +20,6 @@ pub mod bicc;
 pub mod build_verifier;
 pub mod build_verifier_executor;
 pub mod chronos;
-pub mod co2;
 pub mod common;
 pub mod crypto;
 pub mod diana;
@@ -31,7 +28,6 @@ pub mod drift_detector_comparators;
 pub mod excellence_standard;
 pub mod fusion;
 pub mod guardian;
-pub mod intelligence;
 pub mod knowledge;
 pub mod llm;
 pub mod marketing;
@@ -66,10 +62,6 @@ pub use traits::persistable::Persistable;
 
 // Re-export common types for convenience
 pub use common::{InMemoryStorage, ScoringUtils, TimeValidator, ValidationResult};
-
-pub use intelligence::{IntelligenceEngine, SafetyClassification, Severity};
-
-pub use co2::{CO2Record, CO2Tracker};
 
 pub use web_search::{SearchResult, WebSearchBridge};
 

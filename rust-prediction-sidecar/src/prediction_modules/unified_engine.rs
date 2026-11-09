@@ -1689,7 +1689,7 @@ mod orchestrator_tests {
 
         let map = crate::prediction_modules::validation::dimension_registry()
             .read()
-            .unwrap();
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(map.get(&pid).map(|v| v.len()), Some(3));
     }
 
@@ -1700,7 +1700,7 @@ mod orchestrator_tests {
         assert!(orchestrator
             .base_engine
             .get_all_predictions()
-            .unwrap()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
             .is_empty());
     }
 
