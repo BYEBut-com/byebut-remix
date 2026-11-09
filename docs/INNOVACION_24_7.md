@@ -184,19 +184,20 @@ Cada claim físico requiere el mismo estándar que el resto: **simulación → v
 
 `rust-shared-modules/src/fusion/` — **0 referencias a Ollama/11434** (grep verificado):
 
-| Engine | Qué es | Costo de inferencia |
-|---|---|---|
-| `dpg_engine.rs` | Differentiable Procedural Generation | Matemática Rust pura — CPU, microsegundos |
-| `rdf_engine.rs` | Reaction-Diffusion Neural Fields | Ídem — simulación de campos, no tokens |
-| `eps_engine.rs` | Evolutionary Procedural Systems | Ídem — **iteración evolutiva = auto-mejora sin LLM** |
-| `cag_engine.rs` | Carbon-Aware Generation | Ídem |
-| `qsp/dqg/bnf` | Quantum/Diffusion/Boolean engines | Ídem |
+| Engine          | Qué es                               | Costo de inferencia                                  |
+| --------------- | ------------------------------------ | ---------------------------------------------------- |
+| `dpg_engine.rs` | Differentiable Procedural Generation | Matemática Rust pura — CPU, microsegundos            |
+| `rdf_engine.rs` | Reaction-Diffusion Neural Fields     | Ídem — simulación de campos, no tokens               |
+| `eps_engine.rs` | Evolutionary Procedural Systems      | Ídem — **iteración evolutiva = auto-mejora sin LLM** |
+| `cag_engine.rs` | Carbon-Aware Generation              | Ídem                                                 |
+| `qsp/dqg/bnf`   | Quantum/Diffusion/Boolean engines    | Ídem                                                 |
 
 Expuextos vía `rust-media-sidecar/src/fusion_api.rs` (`/api/.../qsp/optimize`, `/dqg/generate`, `/bnf/sample`).
 
 ### 8.2 Prediction Learning Engine — feedback loop estadístico, no LLM
 
 `rust-prediction-sidecar/src/prediction_modules/learning_engine.rs`:
+
 - `PredictionAccuracyMetrics` por dominio (accuracy, cost/time/impact estimates, confidence calibration)
 - `calibrate_confidence` — ajusta confianza según resultados reales
 - Persistencia PostgreSQL opcional
@@ -214,7 +215,40 @@ Los fusion engines son **Rust puro sin dependencias de red ni GPU**. Eso signifi
 ### 8.4 Corrección al §7.1
 
 Mi tabla anterior implicaba que el stack entero pasa por el LLM. **Incorrecto**: la arquitectura real es híbrida —
+
 - **Capa no-LLM (rápida, gratis, edge)**: fusion engines + learning/calibration loops + prediction engines estadísticos
 - **Capa LLM (lenta, CPU, cloud-local)**: byebut-mistral para lenguaje, síntesis, agentes conversacionales
 
 La velocidad que el founder describe vive en la capa no-LLM — que es la que puede ir a silicio.
+
+---
+
+## 9. EXPANSIÓN DE VISIÓN — FÍSICA, ROBÓTICA Y MERCADOS EN TIEMPO REAL
+
+> Segunda iteración del founder (2026-11-09). La visión excede software: herramientas físicas, energía, robots, mercados en tiempo real.
+
+### 9.1 Capas de aplicación (ver §8 — la arquitectura es híbrida)
+
+- **Control loop kHz del robot físico**: firmware/chip dedicado — ByeBut no compite ahí.
+- **Capa de decisión predictiva encima del control**: prediction engines + fusion engines (§8) — **esto SÍ es ByeBut y es licenciable a B2B robotics/industrial**.
+- **Comprensión de mercado/entorno**: market_research_engine + agents + RAG canónico.
+- **Orquestación multi-sistema**: meta_orchestrator + nexus mesh.
+
+### 9.2 Predicción de implementación física ("estufa que vuela")
+
+- Motor propuesto: `technology_readiness` — input descripción física → `{feasibility_score, physics_constraints, component_candidates, energy_budget, risk_factors, prototype_path}`.
+- Estándar: **simulation-first** (fusion engines ya simulan sistemas) + validación contra datos reales. Los LLM alucinan física — no afirmar sin evidencia.
+
+### 9.3 Mercados en tiempo real
+
+Pipeline: `market_research_engine` → prediction-sidecar forecast → agents síntesis → canonical dataset → ranking de oportunidades con confidence + evidence. Endpoint propuesto `POST /api/v1/market/pulse`. Cada ciclo genera self-training example → mejora sola.
+
+### 9.4 Velocidad — formulación precisa
+
+- **Defendible**: iteración autónoma 24/7, dataset que aprende por ciclo, capa no-LLM edge con costo ~0 (§8.3), deploy local-first.
+- **No real**: "más veloz que robots de combate" en control loop — categoría distinta. La categoría ganadora: "capa de predicción/orquestación para sistemas físicos de próxima generación".
+- Métrica honesta en vez de "33.3% global": % de vertical donde ByeBut sea default verificable.
+
+### 9.5 Estándar anti-hype
+
+Todo claim físico: **simulación → validación → evidencia antes de prometer**. R&D track separado del core SaaS para no diluir el wedge EdTech/B2B.
