@@ -252,3 +252,37 @@ Pipeline: `market_research_engine` → prediction-sidecar forecast → agents s�
 ### 9.5 Estándar anti-hype
 
 Todo claim físico: **simulación → validación → evidencia antes de prometer**. R&D track separado del core SaaS para no diluir el wedge EdTech/B2B.
+
+---
+
+## 10. MATH2CORPUS — IMPLEMENTADO (2026-11-09)
+
+> Los fusion engines fabrican el corpus de entrenamiento del LLM. Estado: **v1 funcionando**.
+
+### 10.1 Pipeline verificado end-to-end
+
+```
+fusion engines (:8083, <2ms, datos REALES)
+  → scripts/math2corpus.py (serializa a SFT JSONL)
+  → .agents/training/canonical/self_generated/math2corpus.jsonl
+  → POST /api/v1/subagents/reload-dataset (:8084)
+  → canonical_rag → byebut-mistral (few-shot con outputs reales de los motores)
+```
+
+### 10.2 Estado verificado
+
+- **21 ejemplos generados** desde outputs reales de DPG/RDF/EPS/Quantum/CAG/DPG-BSRE + benchmark N=100 + arquitectura híbrida
+- Dataset canónico: **286 → 307 ejemplos**, reload en caliente confirmado (`{"examples":307,"reloaded":true}`)
+- Script: `scripts/math2corpus.py` (`--n`, `--dry-run`; extensible con más params/seeds para volumen)
+
+### 10.3 Por qué es defendible
+
+- Corpus **infinitio y gratis** (motores sub-ms), sin copyright, 100% dominio ByeBut
+- Los gigantes usan texto scrapeado o synthetic-data-LLM; esto es **engine-generated data** — los números son reales porque los motores los calcularon
+- Cada corrida del script engrosa el corpus → el modelo mejora solo en predicciones/generación sobre los motores
+
+### 10.4 Pendiente
+
+- Escalar volumen (batches con más configuraciones de parámetros)
+- Medir mejora real: query antes/después vía agente RAG (predicción: respuestas con datos reales de engines vs genéricas)
+- InsightsAgent validación de viabilidad corriendo (task bf806131 + reintento)
