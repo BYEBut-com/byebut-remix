@@ -5,7 +5,7 @@
     ".env.example.staging",
     "landing-next/.env.local.example",
     "server/.env.example",
-    "rust-sidecar/.env.example"
+    "rust-sidecar-core/.env.example"
   ],
   "runtimeFiles": [
     ".env",

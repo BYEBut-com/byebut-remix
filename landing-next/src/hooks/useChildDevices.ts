@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { childDevicesApi, screenTimeApi, type ChildDevice } from '@/lib/api';
 import { useWebSocket } from '@/hooks/useWebSocket';
+import { useAuthStore } from '@/contexts/auth-store';
 
 interface UseChildDevicesProps {
   tenantId?: string;
@@ -148,8 +149,11 @@ export function useChildDevices({ tenantId }: UseChildDevicesProps = {}): UseChi
       ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.hostname}:8082`
       : 'ws://localhost:8082');
 
+  const session = useAuthStore((s) => s.session);
   const { on, off } = useWebSocket({
     url: wsUrl,
+    token: session?.access_token,
+    accountId: session?.user?.id,
     autoReconnect: true,
   });
 

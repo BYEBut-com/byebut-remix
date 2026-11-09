@@ -740,9 +740,12 @@ async function startServer() {
       logger.info(`📖 API Docs: http://localhost:${PORT}/api/docs`);
     });
 
-    // Temporarily disabled WebSocket server for auth testing
-    // initializeWebSocketServer();
-    // logger.info(`🔌 WebSocket server initialized on port 8082`);
+    try {
+      initializeWebSocketServer();
+      logger.info(`🔌 WebSocket server initialized on port ${process.env.WS_PORT || 8082}`);
+    } catch (error) {
+      logger.error('Failed to initialize WebSocket server', { error });
+    }
     logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
 
     server.on('error', (error: any) => {

@@ -384,26 +384,6 @@ export default function LandingPageClient() {
         <PricingReal segment={selectedSegment} />
         <SmartQuiz />
       </SmoothScroll>
-      {selectedSegment && (
-        <>
-          <CinematicGamingPortal segment={selectedSegment} />
-          <BenefitsPremium segment={selectedSegment} />
-          <SocialProofReal segment={selectedSegment} />
-        </>
-      )}
-      {!selectedSegment && (
-        <>
-          <CinematicGamingPortal segment={null} />
-          <BenefitsPremium segment={null} />
-          <EcosystemShowcase
-            segment={null}
-            metrics={landingMetrics.metrics}
-            isRealTime={landingMetrics.isRealTime}
-          />
-        </>
-      )}
-      <PricingReal segment={selectedSegment} />
-      <SmartQuiz />
 
       <FooterPremium segment={selectedSegment ?? undefined} />
 

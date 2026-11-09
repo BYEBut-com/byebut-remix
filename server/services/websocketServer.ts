@@ -7,6 +7,10 @@
 
 import { WebSocketServer, WebSocket } from 'ws';
 import { logger } from '../services/logger.js';
+import { verifySupabaseToken } from './supabaseClient.js';
+
+const WS_AUTH_TIMEOUT_MS = 10_000;
+const DEFAULT_WS_PORT = 8082;
 
 interface WebSocketMessage {
   type:
@@ -30,6 +34,8 @@ interface ClientInfo {
   conversationId?: string;
   organizationId?: string;
   ws: WebSocket;
+  authenticated: boolean;
+  authTimer: NodeJS.Timeout | null;
 }
 
 class FamilyChatWebSocket {
@@ -37,7 +43,7 @@ class FamilyChatWebSocket {
   private clients: Map<string, ClientInfo> = new Map();
   private clientIdCounter = 0;
 
-  constructor(port: number = 8082) {
+  constructor(port: number = DEFAULT_WS_PORT) {
     this.wss = new WebSocketServer({ port });
     this.setupServer();
   }
@@ -46,20 +52,30 @@ class FamilyChatWebSocket {
     this.wss.on('connection', (ws: WebSocket, req) => {
       const clientId = `client_${++this.clientIdCounter}`;
 
-      // Initialize client placeholder
-      this.clients.set(clientId, { userId: '', ws });
+      const authTimer = setTimeout(() => {
+        logger.warn('WebSocket auth timeout', { clientId });
+        ws.close(1008, 'Authentication timeout');
+      }, WS_AUTH_TIMEOUT_MS);
+
+      // Initialize client placeholder — unauthenticated until JWT handshake
+      this.clients.set(clientId, { userId: '', ws, authenticated: false, authTimer });
 
       ws.on('message', (data: string) => {
         try {
-          const message: WebSocketMessage = JSON.parse(data);
-          // Register user ID if provided
-          if (message.user_id) {
-            const existing = this.clients.get(clientId);
-            if (existing) {
-              existing.userId = message.user_id;
-              if (message.conversation_id) existing.conversationId = message.conversation_id;
-            }
+          const client = this.clients.get(clientId);
+          if (!client) return;
+
+          const parsed = JSON.parse(data);
+
+          // First message must be the auth handshake: { token, account_id? }
+          if (!client.authenticated) {
+            this.handleAuth(clientId, ws, parsed);
+            return;
           }
+
+          const message = parsed as WebSocketMessage;
+          // Identity comes from the verified token, never from the client payload
+          message.user_id = client.userId;
           this.handleMessage(clientId, message);
         } catch (error) {
           logger.error('WebSocket message parse error', { error, clientId });
@@ -67,6 +83,8 @@ class FamilyChatWebSocket {
       });
 
       ws.on('close', () => {
+        const client = this.clients.get(clientId);
+        if (client?.authTimer) clearTimeout(client.authTimer);
         this.handleDisconnect(clientId);
       });
 
@@ -74,7 +92,7 @@ class FamilyChatWebSocket {
         logger.error('WebSocket error', { error, clientId });
       });
 
-      logger.info('WebSocket client connected', { clientId });
+      logger.info('WebSocket client connected (pending auth)', { clientId });
     });
 
     this.wss.on('error', (error) => {
@@ -84,9 +102,39 @@ class FamilyChatWebSocket {
     logger.info('WebSocket server started', { port: 8082 });
   }
 
+  private async handleAuth(clientId: string, ws: WebSocket, payload: any) {
+    const token = typeof payload?.token === 'string' ? payload.token : null;
+    const fail = (reason: string) => {
+      ws.send(JSON.stringify({ type: 'auth_error', message: reason }));
+      ws.close(1008, 'Authentication failed');
+    };
+
+    if (!token) {
+      fail('Missing token');
+      return;
+    }
+
+    const user = await verifySupabaseToken(token);
+    const client = this.clients.get(clientId);
+    if (!client || !user) {
+      fail('Invalid token');
+      return;
+    }
+
+    if (client.authTimer) {
+      clearTimeout(client.authTimer);
+      client.authTimer = null;
+    }
+    client.authenticated = true;
+    client.userId = user.id;
+
+    ws.send(JSON.stringify({ type: 'auth_ok', user_id: user.id }));
+    logger.info('WebSocket client authenticated', { clientId, userId: user.id });
+  }
+
   private handleMessage(clientId: string, message: WebSocketMessage) {
     const client = this.clients.get(clientId);
-    if (!client) return;
+    if (!client || !client.authenticated) return;
 
     switch (message.type) {
       case 'message':
@@ -118,11 +166,7 @@ class FamilyChatWebSocket {
     if (!client || !message.conversation_id || !message.user_id) return;
 
     // Store client info
-    this.clients.set(clientId, {
-      userId: message.user_id,
-      conversationId: message.conversation_id,
-      ws: client.ws,
-    });
+    client.conversationId = message.conversation_id;
 
     // Broadcast to all clients in the same conversation
     this.broadcastToConversation(
@@ -130,7 +174,7 @@ class FamilyChatWebSocket {
       {
         type: 'message',
         data: message.data,
-        sender_id: message.user_id,
+        sender_id: client.userId,
         timestamp: new Date().toISOString(),
       },
       clientId
@@ -170,13 +214,9 @@ class FamilyChatWebSocket {
 
   private handlePresence(clientId: string, message: WebSocketMessage) {
     const client = this.clients.get(clientId);
-    if (!client || !message.user_id) return;
+    if (!client) return;
 
-    this.clients.set(clientId, {
-      userId: message.user_id,
-      conversationId: message.conversation_id,
-      ws: client.ws,
-    });
+    client.conversationId = message.conversation_id;
 
     // Broadcast presence to conversation
     if (message.conversation_id) {
@@ -209,11 +249,7 @@ class FamilyChatWebSocket {
     if (!client || !message.organization_id) return;
 
     // Register organization
-    this.clients.set(clientId, {
-      userId: client.userId,
-      organizationId: message.organization_id,
-      ws: client.ws,
-    });
+    client.organizationId = message.organization_id;
 
     // Broadcast metrics update to all clients in the organization
     this.broadcastToOrganization(
@@ -320,7 +356,8 @@ let wsServer: FamilyChatWebSocket | null = null;
 
 export function initializeWebSocketServer(): FamilyChatWebSocket {
   if (!wsServer) {
-    wsServer = new FamilyChatWebSocket(8082);
+    const port = Number(process.env.WS_PORT) || DEFAULT_WS_PORT;
+    wsServer = new FamilyChatWebSocket(port);
   }
   return wsServer;
 }

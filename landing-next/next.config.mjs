@@ -199,10 +199,6 @@ const nextConfig = {
         destination: `${rustSidecarUrl}/api/v1/co2/:path*`,
       },
       {
-        source: '/api/v1/esg/:path*',
-        destination: `${rustSidecarUrl}/api/v1/esg/:path*`,
-      },
-      {
         source: '/api/v1/blind-relay/:path*',
         destination: `${rustSidecarUrl}/api/v1/blind-relay/:path*`,
       },
