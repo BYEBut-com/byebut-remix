@@ -42,7 +42,7 @@ export function useMarketingMetrics(
       setLoading(true);
       setError(null);
 
-      if (!finalCampaignId) {
+      if (!finalCampaignId || !supabase) {
         setMetrics([]);
         setLoading(false);
         return;
@@ -102,7 +102,7 @@ export function useMarketingMetrics(
   }, [finalCampaignId, platform, pollInterval]);
 
   useEffect(() => {
-    if (!finalCampaignId) return;
+    if (!finalCampaignId || !supabase) return;
 
     // Subscribe to real-time updates
     const subscription = supabase
@@ -153,7 +153,7 @@ export function usePostMetrics(postId: string) {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    if (!postId) {
+    if (!postId || !supabase) {
       setMetrics([]);
       setLoading(false);
       return;
@@ -161,6 +161,7 @@ export function usePostMetrics(postId: string) {
 
     const fetchMetrics = async () => {
       try {
+        if (!supabase) return;
         const { data, error: fetchError } = await supabase
           .from('platform_metrics')
           .select('*')

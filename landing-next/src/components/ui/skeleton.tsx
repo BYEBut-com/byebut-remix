@@ -94,3 +94,26 @@ export const SkeletonTable: React.FC<{ rows?: number; cols?: number }> = ({
     ))}
   </div>
 );
+
+/**
+ * DeviceCardSkeleton - Placeholder for child device cards in dashboard lists
+ */
+export const DeviceCardSkeleton: React.FC = () => (
+  <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 space-y-4">
+    <div className="flex items-center gap-4">
+      <Skeleton circle width={48} height={48} />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-4 w-2/3" />
+        <Skeleton className="h-3 w-1/3" />
+      </div>
+    </div>
+    <div className="space-y-2">
+      <Skeleton className="h-3 w-full" />
+      <Skeleton className="h-3 w-4/5" />
+    </div>
+    <div className="flex gap-2">
+      <Skeleton className="h-8 flex-1 rounded-xl" />
+      <Skeleton className="h-8 flex-1 rounded-xl" />
+    </div>
+  </div>
+);

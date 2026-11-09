@@ -40,6 +40,8 @@
     "node_modules_old_*",
     "**/*.test.ts",
     "**/*.test.tsx",
+    "**/*.stories.ts",
+    "**/*.stories.tsx",
     "**/__tests__/**",
     "src/__tests__/**"
   ]

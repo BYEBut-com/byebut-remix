@@ -14,7 +14,7 @@
 
 import { supabase } from './supabase';
 import { authenticatedFetch } from './api';
-import type { ContentBrief } from '../../server/routes/marketing';
+import type { ContentBrief } from '@/types/marketing';
 
 /**
  * Create a new marketing campaign
@@ -186,6 +186,9 @@ export async function createCampaignDirectly(
   brief: ContentBrief,
   platforms: string[]
 ) {
+  if (!supabase) {
+    throw new Error('Supabase is not configured');
+  }
   const { data, error } = await supabase
     .from('marketing_campaigns')
     .insert({
@@ -212,6 +215,9 @@ export async function createCampaignDirectly(
  * @deprecated Use getCampaigns() HTTP method instead for consistency
  */
 export async function getCampaignsDirectly(segment?: string) {
+  if (!supabase) {
+    throw new Error('Supabase is not configured');
+  }
   let query = supabase.from('marketing_campaigns').select('*');
 
   if (segment) {
