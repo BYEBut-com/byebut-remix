@@ -84,6 +84,16 @@ import { supabaseAdmin } from '../services/supabaseClient.js';
 
 const router = express.Router();
 
+const SIMULATION_MODE = process.env.FORCE_SIMULATION_MODE === 'true';
+
+function canManagePayment(req: Request, payment: unknown): boolean {
+  if (SIMULATION_MODE) return true;
+  if (req.user?.role === 'admin') return true;
+  const payerEmail = (payment as { payer?: { email?: string } } | null)?.payer?.email?.toLowerCase();
+  const userEmail = req.user?.email?.toLowerCase();
+  return !!payerEmail && !!userEmail && payerEmail === userEmail;
+}
+
 // ─── Zod Schemas for Validation ────────────────────────────────────────────
 
 /**
@@ -435,7 +445,7 @@ router.post('/checkout', requireAuth, async (req: Request, res: Response) => {
  * GET /api/payments/order/:orderId
  * Get order details by ID
  */
-router.get('/order/:orderId', optionalAuth, async (req: Request, res: Response) => {
+router.get('/order/:orderId', requireAuth, async (req: Request, res: Response) => {
   try {
     const { orderId } = req.params;
 
@@ -549,7 +559,7 @@ router.post(
  * GET /api/payments/payment/:paymentId
  * Get payment details by ID
  */
-router.get('/payment/:paymentId', optionalAuth, async (req: Request, res: Response) => {
+router.get('/payment/:paymentId', requireAuth, async (req: Request, res: Response) => {
   try {
     const { paymentId } = req.params;
 
@@ -583,7 +593,7 @@ router.get('/payment/:paymentId', optionalAuth, async (req: Request, res: Respon
  * GET /api/payments/search
  * Search payments with filters
  */
-router.get('/search', optionalAuth, async (req: Request, res: Response) => {
+router.get('/search', requireAuth, async (req: Request, res: Response) => {
   try {
     const {
       externalReference,
@@ -624,7 +634,7 @@ router.get('/search', optionalAuth, async (req: Request, res: Response) => {
  * GET /api/payments/recent
  * Get recent payments (last 24 hours)
  */
-router.get('/recent', optionalAuth, async (req: Request, res: Response) => {
+router.get('/recent', requireAuth, async (req: Request, res: Response) => {
   try {
     const limit = parseInt(req.query.limit as string) || 50;
 
@@ -691,7 +701,7 @@ router.get(
  * GET /api/payments/recurring
  * Get recurring payments
  */
-router.get('/recurring', optionalAuth, async (req: Request, res: Response) => {
+router.get('/recurring', requireAuth, async (req: Request, res: Response) => {
   try {
     const days = parseInt(req.query.days as string) || 30;
 
@@ -715,7 +725,7 @@ router.get('/recurring', optionalAuth, async (req: Request, res: Response) => {
  * GET /api/payments/email/:payerEmail
  * Search payments by payer email
  */
-router.get('/email/:payerEmail', optionalAuth, async (req: Request, res: Response) => {
+router.get('/email/:payerEmail', requireAuth, async (req: Request, res: Response) => {
   try {
     const { payerEmail } = req.params;
 
@@ -750,7 +760,7 @@ router.get('/email/:payerEmail', optionalAuth, async (req: Request, res: Respons
  * GET /api/payments/metrics/revenue
  * Get revenue metrics for a date range
  */
-router.get('/metrics/revenue', optionalAuth, async (req: Request, res: Response) => {
+router.get('/metrics/revenue', requireAuth, async (req: Request, res: Response) => {
   try {
     const { startDate, endDate } = req.query;
 
@@ -783,7 +793,7 @@ router.get('/metrics/revenue', optionalAuth, async (req: Request, res: Response)
  * GET /api/payments/metrics/approval-rate
  * Get approval rate by payment method
  */
-router.get('/metrics/approval-rate', optionalAuth, async (req: Request, res: Response) => {
+router.get('/metrics/approval-rate', requireAuth, async (req: Request, res: Response) => {
   try {
     const { startDate, endDate } = req.query;
 
@@ -818,7 +828,7 @@ router.get('/metrics/approval-rate', optionalAuth, async (req: Request, res: Res
  * POST /api/payments/cancel-payment
  * Cancel a payment (only for pending or in_process payments)
  */
-router.post('/cancel-payment', optionalAuth, async (req: Request, res: Response) => {
+router.post('/cancel-payment', requireAuth, async (req: Request, res: Response) => {
   try {
     const { paymentId, reason } = req.body;
     const userId = req.user?.id;
@@ -832,6 +842,13 @@ router.post('/cancel-payment', optionalAuth, async (req: Request, res: Response)
 
     // Verificar estado del pago antes de cancelar
     const payment = await getPaymentById(paymentId);
+
+    if (!canManagePayment(req, payment)) {
+      return res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'You do not have permission to manage this payment',
+      });
+    }
 
     if (payment.status !== 'pending' && payment.status !== 'in_process') {
       return res.status(400).json({
@@ -881,7 +898,7 @@ router.post('/cancel-payment', optionalAuth, async (req: Request, res: Response)
  * POST /api/payments/refund-payment
  * Full refund of a payment
  */
-router.post('/refund-payment', optionalAuth, async (req: Request, res: Response) => {
+router.post('/refund-payment', requireAuth, async (req: Request, res: Response) => {
   try {
     const { paymentId, reason } = req.body;
     const userId = req.user?.id;
@@ -895,6 +912,13 @@ router.post('/refund-payment', optionalAuth, async (req: Request, res: Response)
 
     // Verificar estado del pago
     const payment = await getPaymentById(paymentId);
+
+    if (!canManagePayment(req, payment)) {
+      return res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'You do not have permission to manage this payment',
+      });
+    }
 
     if (payment.status !== 'approved') {
       return res.status(400).json({
@@ -947,7 +971,7 @@ router.post('/refund-payment', optionalAuth, async (req: Request, res: Response)
  * POST /api/payments/partial-refund
  * Partial refund of a payment
  */
-router.post('/partial-refund', optionalAuth, async (req: Request, res: Response) => {
+router.post('/partial-refund', requireAuth, async (req: Request, res: Response) => {
   try {
     const { paymentId, amount, reason } = req.body;
     const userId = req.user?.id;
@@ -961,6 +985,13 @@ router.post('/partial-refund', optionalAuth, async (req: Request, res: Response)
 
     // Verificar estado del pago
     const payment = await getPaymentById(paymentId);
+
+    if (!canManagePayment(req, payment)) {
+      return res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'You do not have permission to manage this payment',
+      });
+    }
 
     if (payment.status !== 'approved') {
       return res.status(400).json({
@@ -1021,7 +1052,7 @@ router.post('/partial-refund', optionalAuth, async (req: Request, res: Response)
  * POST /api/payments/refund-with-balance-check
  * Refund with balance verification
  */
-router.post('/refund-with-balance-check', optionalAuth, async (req: Request, res: Response) => {
+router.post('/refund-with-balance-check', requireAuth, async (req: Request, res: Response) => {
   try {
     const { paymentId, amount } = req.body;
 
@@ -1034,6 +1065,13 @@ router.post('/refund-with-balance-check', optionalAuth, async (req: Request, res
 
     // Obtener monto del pago si no se especifica
     const payment = await getPaymentById(paymentId);
+
+    if (!canManagePayment(req, payment)) {
+      return res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'You do not have permission to manage this payment',
+      });
+    }
     const refundAmount = amount || payment.transaction_amount;
 
     // Verificar saldo disponible
@@ -1066,7 +1104,7 @@ router.post('/refund-with-balance-check', optionalAuth, async (req: Request, res
  * GET /api/payments/refund-details/:paymentId
  * Get refund details for a payment
  */
-router.get('/refund-details/:paymentId', optionalAuth, async (req: Request, res: Response) => {
+router.get('/refund-details/:paymentId', requireAuth, async (req: Request, res: Response) => {
   try {
     const { paymentId } = req.params;
 
@@ -1100,7 +1138,7 @@ router.get('/refund-details/:paymentId', optionalAuth, async (req: Request, res:
  * POST /api/payments/cancel-expired
  * Cancel expired payments (admin only)
  */
-router.post('/cancel-expired', optionalAuth, async (req: Request, res: Response) => {
+router.post('/cancel-expired', requireAuth, async (req: Request, res: Response) => {
   try {
     // Verificar que sea admin
     if (req.user?.role !== 'admin') {
@@ -1190,7 +1228,7 @@ router.post('/family-subscription-with-card', requireAuth, async (req: Request, 
  * POST /api/payments/subscription-with-card
  * Create enterprise subscription with card token
  */
-router.post('/subscription-with-card', optionalAuth, async (req: Request, res: Response) => {
+router.post('/subscription-with-card', requireAuth, async (req: Request, res: Response) => {
   try {
     const { preapprovalPlanId, cardTokenId, payerEmail, externalReference, reason } = req.body;
 
@@ -1236,7 +1274,7 @@ router.post('/subscription-with-card', optionalAuth, async (req: Request, res: R
  * POST /api/payments/validate-card-token
  * Validate a card token before using it
  */
-router.post('/validate-card-token', optionalAuth, async (req: Request, res: Response) => {
+router.post('/validate-card-token', requireAuth, async (req: Request, res: Response) => {
   try {
     const { cardTokenId } = req.body;
 
@@ -1268,7 +1306,7 @@ router.post('/validate-card-token', optionalAuth, async (req: Request, res: Resp
  * POST /api/payments/calculate-prorating
  * Calculate prorating for plan change
  */
-router.post('/calculate-prorating', optionalAuth, async (req: Request, res: Response) => {
+router.post('/calculate-prorating', requireAuth, async (req: Request, res: Response) => {
   try {
     const { subscriptionId, newPlanAmount } = req.body;
 
@@ -1298,7 +1336,7 @@ router.post('/calculate-prorating', optionalAuth, async (req: Request, res: Resp
  * POST /api/payments/change-family-plan
  * Change family plan with prorating
  */
-router.post('/change-family-plan', optionalAuth, async (req: Request, res: Response) => {
+router.post('/change-family-plan', requireAuth, async (req: Request, res: Response) => {
   try {
     const { subscriptionId, newBillingCycle, enableProrating = true } = req.body;
     const userId = req.user?.id;
@@ -1334,7 +1372,7 @@ router.post('/change-family-plan', optionalAuth, async (req: Request, res: Respo
  * POST /api/payments/change-enterprise-plan
  * Change enterprise plan with prorating
  */
-router.post('/change-enterprise-plan', optionalAuth, async (req: Request, res: Response) => {
+router.post('/change-enterprise-plan', requireAuth, async (req: Request, res: Response) => {
   try {
     const { subscriptionId, newSeats, newBillingCycle, enableProrating = true } = req.body;
     const userId = req.user?.id;
@@ -1380,20 +1418,18 @@ import {
  * GET /api/payments/invoices
  * Get all invoices for the authenticated user
  */
-router.get('/invoices', optionalAuth, async (req: Request, res: Response) => {
+router.get('/invoices', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
-    const queryUserId = req.query.user_id as string;
 
-    if (!userId && !queryUserId) {
-      return res.status(400).json({
-        error: 'VALIDATION_ERROR',
-        message: 'user_id is required (either from auth or query param)',
+    if (!userId) {
+      return res.status(401).json({
+        error: 'UNAUTHORIZED',
+        message: 'Authentication required',
       });
     }
 
-    const targetUserId = userId || queryUserId;
-    const invoices = await getUserInvoices(targetUserId);
+    const invoices = await getUserInvoices(userId);
 
     res.status(200).json({
       success: true,
@@ -1413,7 +1449,7 @@ router.get('/invoices', optionalAuth, async (req: Request, res: Response) => {
  * POST /api/payments/invoices/generate
  * Generate an invoice for a payment
  */
-router.post('/invoices/generate', optionalAuth, async (req: Request, res: Response) => {
+router.post('/invoices/generate', requireAuth, async (req: Request, res: Response) => {
   try {
     const { payment_id, user_id } = req.body;
     const userId = req.user?.id;
@@ -1452,7 +1488,7 @@ router.post('/invoices/generate', optionalAuth, async (req: Request, res: Respon
  * GET /api/payments/invoices/:id
  * Get invoice by ID
  */
-router.get('/invoices/:id', optionalAuth, async (req: Request, res: Response) => {
+router.get('/invoices/:id', requireAuth, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const userId = req.user?.id;
@@ -1492,7 +1528,7 @@ router.get('/invoices/:id', optionalAuth, async (req: Request, res: Response) =>
  * POST /api/payments/invoices/:id/regenerate
  * Regenerate an existing invoice
  */
-router.post('/invoices/:id/regenerate', optionalAuth, async (req: Request, res: Response) => {
+router.post('/invoices/:id/regenerate', requireAuth, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const userId = req.user?.id;
@@ -1534,7 +1570,7 @@ router.post('/invoices/:id/regenerate', optionalAuth, async (req: Request, res: 
  * POST /api/payments/cancel-subscription
  * Cancel a subscription (cancels at end of current period)
  */
-router.post('/cancel-subscription', optionalAuth, async (req: Request, res: Response) => {
+router.post('/cancel-subscription', requireAuth, async (req: Request, res: Response) => {
   try {
     const { subscriptionId, reason } = req.body;
     const userId = req.user?.id;

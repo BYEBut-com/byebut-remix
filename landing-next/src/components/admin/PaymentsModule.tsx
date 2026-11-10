@@ -24,6 +24,13 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { getBackendBaseUrl } from '@/lib/backendUrl';
+import { supabase } from '@/lib/supabase';
+
+async function authHeaders(): Promise<Record<string, string>> {
+  const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
+  const token = data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 interface Payment {
   id: string;
@@ -83,7 +90,8 @@ export function PaymentsModule() {
       }
 
       const response = await fetch(
-        `${backendUrl}/api/payments/search?beginDate=${startDate.toISOString().split('T')[0]}&endDate=${endDate.toISOString().split('T')[0]}&limit=100`
+        `${backendUrl}/api/payments/search?beginDate=${startDate.toISOString().split('T')[0]}&endDate=${endDate.toISOString().split('T')[0]}&limit=100`,
+        { headers: await authHeaders() }
       );
 
       const data = await response.json();
@@ -123,7 +131,8 @@ export function PaymentsModule() {
   const handleExport = async () => {
     try {
       const response = await fetch(
-        `${backendUrl}/api/reports/financial/export/account-money?beginDate=${new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}&endDate=${new Date().toISOString().split('T')[0]}`
+        `${backendUrl}/api/reports/financial/export/account-money?beginDate=${new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}&endDate=${new Date().toISOString().split('T')[0]}`,
+        { headers: await authHeaders() }
       );
 
       if (response.ok) {

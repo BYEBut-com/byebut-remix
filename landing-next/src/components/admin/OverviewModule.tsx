@@ -22,6 +22,13 @@ import {
   Bell,
 } from 'lucide-react';
 import { getBackendBaseUrl } from '@/lib/backendUrl';
+import { supabase } from '@/lib/supabase';
+
+async function authHeaders(): Promise<Record<string, string>> {
+  const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
+  const token = data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 interface KPIData {
   mrr: number;
@@ -114,7 +121,8 @@ export function OverviewModule() {
   const fetchRevenueMetrics = async () => {
     try {
       const response = await fetch(
-        `${backendUrl}/api/reports/financial/metrics?beginDate=2026-08-01&endDate=2026-08-14`
+        `${backendUrl}/api/reports/financial/metrics?beginDate=2026-08-01&endDate=2026-08-14`,
+        { headers: await authHeaders() }
       );
       const data = await response.json();
 
@@ -132,7 +140,8 @@ export function OverviewModule() {
   const fetchPaymentMetrics = async () => {
     try {
       const response = await fetch(
-        `${backendUrl}/api/payments/metrics/approval-rate?startDate=2026-08-01&endDate=2026-08-14`
+        `${backendUrl}/api/payments/metrics/approval-rate?startDate=2026-08-01&endDate=2026-08-14`,
+        { headers: await authHeaders() }
       );
       const data = await response.json();
 

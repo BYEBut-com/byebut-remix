@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle, Clock, XCircle, Loader2 } from 'lucide-react';
 import { getBackendBaseUrl } from '@/lib/backendUrl';
+import { supabase } from '@/lib/supabase';
 
 interface PaymentStatus {
   success: boolean;
@@ -37,7 +38,11 @@ export default function PaymentStatusCard({ paymentId }: { paymentId?: string })
 
     const fetchStatus = async () => {
       try {
-        const response = await fetch(`${BACKEND_URL}/api/payments/payment/${paymentId}`);
+        const { data: sessionData } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
+        const accessToken = sessionData.session?.access_token;
+        const response = await fetch(`${BACKEND_URL}/api/payments/payment/${paymentId}`, {
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+        });
         const data = await response.json();
         setStatus(data);
       } catch (error) {
