@@ -68,7 +68,8 @@ def gen_examples(n_target: int) -> list[dict]:
     i = 0
 
     # --- EPS: evolución — el motor que "aprende solo" ---
-    for pop, gen_size, gens in [(30, 16, 10), (50, 20, 20), (80, 24, 15), (40, 32, 25)]:
+    for pop, gen_size, gens in [(30, 16, 10), (50, 20, 20), (80, 24, 15), (40, 32, 25),
+                                 (60, 20, 30), (100, 16, 20), (45, 40, 12), (70, 28, 35)]:
         r = post("eps/evolve", {
             "population_size": pop, "genome_size": gen_size,
             "generations": gens, "mutation_rate": 0.1,
@@ -89,7 +90,7 @@ def gen_examples(n_target: int) -> list[dict]:
              "note": "Motor no-LLM: matemática pura, corre en CPU commodity en milisegundos."}, i))
 
     # --- DPG: generación procedural diferenciable ---
-    for size, iters in [(32, 50), (64, 100), (128, 200)]:
+    for size, iters in [(32, 50), (64, 100), (128, 200), (16, 30), (96, 150), (256, 300)]:
         r = post("dpg/generate", {
             "prompt": f"bench_{size}_{iters}", "param_size": size, "iterations": iters,
         })
@@ -106,7 +107,8 @@ def gen_examples(n_target: int) -> list[dict]:
             }, i))
 
     # --- RDF: campos de reacción-difusión (patrones naturales) ---
-    for w, h, steps, pat in [(32, 32, 30, "spots"), (64, 64, 50, "stripes"), (48, 48, 40, "waves")]:
+    for w, h, steps, pat in [(32, 32, 30, "spots"), (64, 64, 50, "stripes"), (48, 48, 40, "waves"),
+                              (96, 96, 60, "spots"), (24, 24, 20, "stripes"), (80, 40, 45, "waves")]:
         r = post("rdf/generate", {
             "width": w, "height": h, "steps": steps, "pattern_type": pat,
         })
@@ -122,7 +124,7 @@ def gen_examples(n_target: int) -> list[dict]:
             }, i))
 
     # --- Quantum: simulador de qubits ---
-    for nq in [4, 8, 10]:
+    for nq in [4, 8, 10, 6, 12]:
         r = post("quantum/simulate", {
             "num_qubits": nq, "apply_hadamard": True, "apply_cnot": True,
         })
