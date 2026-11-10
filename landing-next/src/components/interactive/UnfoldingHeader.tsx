@@ -52,8 +52,8 @@ const menuItems: MenuItem[] = [
     label: 'Ecosistema',
     submenu: [
       { label: 'Blockchain', description: 'ByeBut Chain L1', href: '/blockchain' },
-      { label: 'Marketplace', description: 'NFT Marketplace', href: '/marketplace' },
-      { label: 'CO2 Tracker', description: 'Huella de carbono', href: '/carbon' },
+      { label: 'Marketplace', description: 'NFT Marketplace', href: '/dashboard/marketplace/nft' },
+      { label: 'CO2 Tracker', description: 'Huella de carbono', href: '/dashboard/carbon/consumer' },
       { label: 'Wellness', description: 'Bienestar predictivo', href: '/wellness' },
     ],
   },
