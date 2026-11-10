@@ -195,18 +195,21 @@ impl CircuitBreaker {
 pub async fn init_prediction_client() -> Result<PredictionClient, String> {
     let base_url = std::env::var("RUST_PREDICTION_SIDECAR_URL")
         .unwrap_or_else(|_| "http://localhost:8087".to_string());
+    init_prediction_client_with_url(&base_url)
+}
 
+pub fn init_prediction_client_with_url(base_url: &str) -> Result<PredictionClient, String> {
     // Verificar que sea una URL válida
     if !base_url.starts_with("http://") && !base_url.starts_with("https://") {
         return Err(format!(
-            "Invalid RUST_PREDICTION_SIDECAR_URL: {} (must start with http:// or https://)",
+            "Invalid prediction sidecar URL: {} (must start with http:// or https://)",
             base_url
         ));
     }
 
     Ok(PredictionClient {
         client: reqwest::Client::new(),
-        base_url,
+        base_url: base_url.to_string(),
     })
 }
 

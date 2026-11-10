@@ -11,6 +11,6 @@ pub use predictor_service::{PredictorConfig, PredictorService, PredictionRequest
 pub use service_bridge::{ServiceBridge, ServiceBridgeError, ServiceHealth, ServiceRegistry};
 pub use prediction_bridge::{
     PredictionClient, PredictionResult, PredictionBridgeMetrics, CircuitBreaker, CircuitState,
-    ForecastRequest, init_prediction_client, fetch_predictions_for_domain, fetch_with_retry,
+    ForecastRequest, init_prediction_client, init_prediction_client_with_url, fetch_predictions_for_domain, fetch_with_retry,
     default_predictions,
 };

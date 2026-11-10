@@ -4,7 +4,7 @@
 //! rust-autonomous-sidecar (8084) y rust-prediction-sidecar (8087)
 
 use rust_autonomous_sidecar::services::{
-    init_prediction_client, fetch_predictions_for_domain, fetch_with_retry,
+    init_prediction_client, init_prediction_client_with_url, fetch_predictions_for_domain, fetch_with_retry,
     PredictionBridgeMetrics, CircuitBreaker, CircuitState,
 };
 use std::sync::Arc;
@@ -24,10 +24,9 @@ async fn test_prediction_client_initialization() {
 
 #[tokio::test]
 async fn test_invalid_prediction_sidecar_url() {
-    // Verificar que URLs inválidas se rechazan
-    std::env::set_var("RUST_PREDICTION_SIDECAR_URL", "invalid://localhost:8087");
-
-    let result = init_prediction_client().await;
+    // Verificar que URLs inválidas se rechazan — sin mutar env vars del proceso
+    // (las env vars son globales y otros tests corren en paralelo → flakes).
+    let result = init_prediction_client_with_url("invalid://localhost:8087");
     assert!(result.is_err(), "Should reject invalid URL");
 }
 
