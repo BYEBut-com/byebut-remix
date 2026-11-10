@@ -16,6 +16,7 @@ import {
 } from '../middleware/extractTenantId.js';
 import { logger } from '../services/logger.js';
 import { RustSidecarBridge } from '../services/rustBridge.js';
+import { requireAuth } from '../middleware/auth.js';
 
 // Rate limiter Map for policy execution (TODO: replace with Redis on 2027-01-01)
 const policyExecutionRateLimiter = new Map<string, { count: number; resetTime: number }>();
@@ -118,6 +119,8 @@ const InviteOrgMemberSchema = z.object({
 // === ROUTER ===
 
 const router = Router();
+
+router.use(requireAuth);
 
 // === HELPER FUNCTIONS ===
 

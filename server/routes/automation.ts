@@ -17,8 +17,11 @@
 import { Router, Request, Response } from 'express';
 import { RustSidecarBridge } from '../services/rustBridge.js';
 import { logger } from '../services/logger.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
+
+router.use(requireAuth);
 const rustBridge = new RustSidecarBridge();
 
 /**

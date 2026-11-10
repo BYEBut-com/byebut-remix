@@ -13,8 +13,11 @@
 
 import express from 'express';
 import { aiMLService } from '../services/aiMLService.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = express.Router();
+
+router.use(requireAuth);
 
 // ─── Churn Prediction Endpoints ─────────────────────────────────────────────
 

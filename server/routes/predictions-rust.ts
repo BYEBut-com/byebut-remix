@@ -8,8 +8,11 @@
 import { Router, Request, Response } from 'express';
 import axios from 'axios';
 import logger from '../services/logger.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
+
+router.use(requireAuth);
 
 const RUST_PREDICTION_SIDECAR_URL =
   process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';

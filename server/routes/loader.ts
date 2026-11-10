@@ -241,9 +241,9 @@ export function loadRoutes(app: Express) {
   // AI Orchestrator Core (Conversational Chat, Intent Routing & Workflows)
   apiV1Router.use('/ai', aiOrchestratorRoutes);
   // Rust Subagents API (for IDE Predictive UX and Learning Loops)
-  apiV1Router.use('/subagents', subagentsRoutes);
+  apiV1Router.use('/subagents', extractJWT(), authenticateUser(), subagentsRoutes);
   // Training Feedback Loops API (Phase 1-2: Continuous LLM Training for Agents, 2026-11-06)
-  apiV1Router.use('/training', trainingFeedbackLoopsRoutes);
+  apiV1Router.use('/training', extractJWT(), authenticateUser(), trainingFeedbackLoopsRoutes);
   // AI Sovereign Orchestrator - AutoRouter with NEXUS (Multi-Agent Swarm Intelligence)
   apiV1Router.use('/autorouter', autorouterRoutes);
   // Schnorr proof-of-knowledge verifier; it does not authorize dispatch.
@@ -331,7 +331,7 @@ export function loadRoutes(app: Express) {
   // Prediction Learning with Domain Support (2026-10-15) — requieren auth
   apiV1Router.use('/predictions', predictionLearningRoutes);
   // Autonomous Sidecar - Proxy to rust-autonomous-sidecar (2026-10-28)
-  apiV1Router.use('/autonomous-rust', autonomousRustRoutes);
+  apiV1Router.use('/autonomous-rust', extractJWT(), authenticateUser(), autonomousRustRoutes);
   apiV1Router.use('/audit', auditRoutes);
   apiV1Router.use('/learning', learningRoutes);
 
@@ -366,7 +366,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/webhooks', platformWebhooksRoutes);
 
   // Code Clone Army - License and Payment Backend
-  apiV1Router.use('/code-clone-army', codeCloneArmyRoutes);
+  apiV1Router.use('/code-clone-army', extractJWT(), authenticateUser(), codeCloneArmyRoutes);
 
   // Internal broadcast endpoint (no /api/v1 prefix — internal only)
   // POST /broadcast  →  forward WebSocket event to Rust sidecar
