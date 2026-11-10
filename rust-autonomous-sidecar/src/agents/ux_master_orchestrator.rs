@@ -224,26 +224,35 @@ impl UXMasterOrchestrator {
 
     /// Get current phase progress
     pub fn track_progress(&self) -> PhaseProgress {
-        let tasks = self.tasks.lock().unwrap();
-        
-        let total = tasks.len();
-        let completed = tasks.iter().filter(|(_, t)| t.status == TaskStatus::Completed).count();
-        let in_progress = tasks.iter().filter(|(_, t)| t.status == TaskStatus::InProgress).count();
-        let blocked = tasks.iter().filter(|(_, t)| t.status == TaskStatus::Blocked).count();
-        let failed = tasks.iter().filter(|(_, t)| t.status == TaskStatus::Failed).count();
-        
+        // Calcular stats en scope acotado: detect_blockers() re-toma el mismo
+        // Mutex y std::sync::Mutex no es reentrante — sostener el guard aquí
+        // producía deadlock (test_progress_tracking colgaba el test suite).
+        let (total, completed, in_progress, blocked, failed, estimated_hours_remaining) = {
+            let tasks = self.tasks.lock().unwrap();
+
+            let total = tasks.len();
+            let completed =
+                tasks.iter().filter(|(_, t)| t.status == TaskStatus::Completed).count();
+            let in_progress =
+                tasks.iter().filter(|(_, t)| t.status == TaskStatus::InProgress).count();
+            let blocked = tasks.iter().filter(|(_, t)| t.status == TaskStatus::Blocked).count();
+            let failed = tasks.iter().filter(|(_, t)| t.status == TaskStatus::Failed).count();
+
+            let estimated_hours_remaining: f32 = tasks
+                .iter()
+                .filter(|(_, t)| t.status != TaskStatus::Completed)
+                .map(|(_, t)| t.estimated_hours)
+                .sum();
+
+            (total, completed, in_progress, blocked, failed, estimated_hours_remaining)
+        };
+
         let completion_percentage = if total > 0 {
             (completed as f32 / total as f32) * 100.0
         } else {
             0.0
         };
-        
-        let estimated_hours_remaining: f32 = tasks
-            .iter()
-            .filter(|(_, t)| t.status != TaskStatus::Completed)
-            .map(|(_, t)| t.estimated_hours)
-            .sum();
-        
+
         let blockers = self.detect_blockers();
         
         PhaseProgress {
