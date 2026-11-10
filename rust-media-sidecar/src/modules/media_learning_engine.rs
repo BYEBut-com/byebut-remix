@@ -97,20 +97,26 @@ impl MediaLearningEngine {
     /// Registrar un evento de aprendizaje
     pub async fn record_event(&self, event: MediaLearningEvent) {
         let domain = event.domain.clone();
-        let mut history = self.learning_history.write().await;
-        let domain_events = history.entry(domain.clone()).or_insert_with(Vec::new);
-        domain_events.push(event.clone());
+        let event_count = {
+            let mut history = self.learning_history.write().await;
+            let domain_events = history.entry(domain.clone()).or_insert_with(Vec::new);
+            domain_events.push(event.clone());
 
-        // Mantener historial limitado
-        if domain_events.len() > self.max_history_size {
-            domain_events.remove(0);
-        }
+            // Mantener historial limitado
+            if domain_events.len() > self.max_history_size {
+                domain_events.remove(0);
+            }
+            domain_events.len()
+        };
 
-        // Actualizar métricas
+        // Actualizar métricas (fuera del write lock: update_metrics/learn_adaptive_config
+        // adquieren learning_history.read() — mantener el write lock aquí es
+        // self-deadlock porque tokio::sync::RwLock no es reentrante)
         self.update_metrics(domain.clone()).await;
 
-        // Aprender configuración adaptativa
-        if domain_events.len() % 20 == 0 {
+        // Aprender configuración adaptativa (cada 10 eventos; learn_adaptive_config
+        // requiere >= 10 eventos en el dominio)
+        if event_count >= 10 && event_count % 10 == 0 {
             self.learn_adaptive_config(domain.clone()).await;
         }
 
