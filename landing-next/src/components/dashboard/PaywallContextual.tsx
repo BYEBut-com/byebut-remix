@@ -13,7 +13,7 @@ import {
   Lock,
   ArrowRight,
 } from 'lucide-react';
-import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/lib/pricing';
+import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/pricing';
 import GlobalUniversalCheckoutModal from '@/components/payment/GlobalUniversalCheckoutModal';
 
 export type PaywallTrigger =

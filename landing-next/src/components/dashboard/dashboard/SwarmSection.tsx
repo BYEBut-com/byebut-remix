@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { Brain, Zap, RefreshCw, AlertTriangle, CheckCircle } from 'lucide-react';
-import { useSwarmDecisions } from '@/hooks/hooks/useSwarmDecisions';
+import { useSwarmDecisions } from '@/hooks/useSwarmDecisions';
 import type { SwarmDecision } from '@/types';
 
 interface SwarmSectionProps {

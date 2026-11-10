@@ -15,7 +15,7 @@ import {
   CheckCircle,
   Wifi,
 } from 'lucide-react';
-import { useSwarmDecisions } from '@/hooks/hooks/useSwarmDecisions';
+import { useSwarmDecisions } from '@/hooks/useSwarmDecisions';
 import { useDeviceManagement } from '@/hooks/useDeviceManagement';
 import { useChildDevices } from '@/hooks/useChildDevices';
 import { useConnectivityMonitoring } from '@/hooks/useConnectivityMonitoring';

@@ -26,7 +26,7 @@ import {
   Camera,
   Zap,
 } from 'lucide-react';
-import { useDeviceEnrollment } from '../../../hooks/hooks/useDeviceEnrollment';
+import { useDeviceEnrollment } from '../../../hooks/useDeviceEnrollment';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface DeviceEnrollmentWizardProps {

@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import InvoiceGenerator from '@/components/payment/InvoiceGenerator';
 
-import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/lib/pricing';
+import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/pricing';
 
 interface SubscriptionStatus {
   plan: string;

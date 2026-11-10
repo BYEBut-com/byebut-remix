@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { useAuthStore } from '@/contexts/auth-store';
-import { FREE_LIMITS, PREMIUM_UNLOCKS } from '@/lib/lib/pricing';
+import { FREE_LIMITS, PREMIUM_UNLOCKS } from '@/lib/pricing';
 import type { PaywallTrigger } from '@/components/dashboard/PaywallContextual';
 
 /**

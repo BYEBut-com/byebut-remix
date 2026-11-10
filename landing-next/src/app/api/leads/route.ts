@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { persistLeadEvent, getLeadAttribution } from '@/lib/leadAttribution';
-import { retrySubmitLead } from '@/lib/lib/crmIntegration';
+import { retrySubmitLead } from '@/lib/crmIntegration';
 import { recordLeadSubmission, recordEnterpriseInquiry } from '@/lib/metrics';
 
 export async function POST(request: Request) {

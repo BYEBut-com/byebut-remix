@@ -12,8 +12,8 @@ import { supabase } from './supabase';
 import { useAuthStore } from '@/contexts/auth-store';
 import type { AppSegmentType } from '../types';
 import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
-import { localDB, type StorageMode } from './lib/localDatabase';
-import { syncEngine } from './lib/syncEngine';
+import { localDB, type StorageMode } from './localDatabase';
+import { syncEngine } from './syncEngine';
 
 // Local development defaults to Express; deployments may configure a backend URL.
 const API_BASE_URL =

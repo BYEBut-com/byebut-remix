@@ -21,7 +21,7 @@ import {
   Users,
 } from 'lucide-react';
 import { paymentsApi } from '@/lib/api';
-import { FAMILY_PRICING } from '@/lib/lib/pricing';
+import { FAMILY_PRICING } from '@/lib/pricing';
 
 interface SubscriptionManagerProps {
   isOpen?: boolean;

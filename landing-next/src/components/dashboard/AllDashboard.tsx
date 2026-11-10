@@ -23,7 +23,7 @@ import {
   type ChildDevice,
 } from '@/lib/api';
 import api from '@/lib/api';
-import { useSwarmDecisions } from '@/hooks/hooks/useSwarmDecisions';
+import { useSwarmDecisions } from '@/hooks/useSwarmDecisions';
 import { useUserContext } from '@/hooks/useUserContext';
 import { FamilyChild, SwarmDecision } from '@/types/dashboard';
 import ExecutiveDashboard from '@/components/dashboard/ExecutiveDashboard';

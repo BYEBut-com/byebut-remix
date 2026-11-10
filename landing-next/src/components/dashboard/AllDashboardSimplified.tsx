@@ -21,7 +21,7 @@ import {
   type Device,
   type ChildDevice,
 } from '@/lib/api';
-import { useSwarmDecisions } from '@/hooks/hooks/useSwarmDecisions';
+import { useSwarmDecisions } from '@/hooks/useSwarmDecisions';
 import type { FamilyChild } from '@/types/dashboard';
 
 // Lazy-load componentes avanzados

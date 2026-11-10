@@ -31,8 +31,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useGamification } from '../../../hooks/hooks/useGamification';
-import type { GamificationState } from '../../../lib/lib/gamification/types';
+import { useGamification } from '../../../hooks/useGamification';
+import type { GamificationState } from '../../../lib/gamification/types';
 import {
   AreaChart,
   Area,

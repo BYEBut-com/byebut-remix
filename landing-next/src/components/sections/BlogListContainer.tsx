@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { BlogPost } from '@/data/blogPosts';
-import { captureNewsletterLead } from '@/lib/lib/crmIntegration';
+import { captureNewsletterLead } from '@/lib/crmIntegration';
 import { Search, Calendar, Clock, ArrowRight, X, TrendingUp, BookOpen } from 'lucide-react';
 
 interface BlogListContainerProps {

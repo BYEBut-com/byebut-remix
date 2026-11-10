@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Check, Shield, Zap, Sparkles } from 'lucide-react';
-import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/lib/pricing';
+import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/pricing';
 
 type PlanChoice = 'annual' | 'monthly' | 'lifetime';
 

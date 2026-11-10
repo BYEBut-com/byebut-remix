@@ -20,7 +20,7 @@ import {
   Target,
   TrendingUp,
 } from 'lucide-react';
-import { useSwarmAIReal } from '../../../hooks/hooks/useSwarmAIReal';
+import { useSwarmAIReal } from '../../../hooks/useSwarmAIReal';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface SwarmAIDashboardProps {

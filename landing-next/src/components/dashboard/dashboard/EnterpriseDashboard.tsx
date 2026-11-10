@@ -28,7 +28,7 @@ import {
   Check,
   X,
 } from 'lucide-react';
-import { useOrganization } from '../../../hooks/hooks/useOrganization';
+import { useOrganization } from '../../../hooks/useOrganization';
 import { type Organization } from '../../../lib/api';
 
 export default function EnterpriseDashboard({ organizationId }: { organizationId?: string }) {
