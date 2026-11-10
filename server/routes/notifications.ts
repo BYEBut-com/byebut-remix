@@ -11,8 +11,11 @@
 
 import { Router, Request, Response } from 'express';
 import { notificationService } from '../services/notificationService.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
+
+router.use(requireAuth);
 
 // ============================================
 // POST /api/notifications/send
