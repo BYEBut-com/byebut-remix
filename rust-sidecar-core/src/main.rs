@@ -296,9 +296,14 @@ async fn health_check(
         },
         dependencies,
     };
-    // Always return 200 OK for health check, even in degraded mode
-    // This allows the service to be monitored even when dependencies are down
-    HttpResponse::Ok().json(response)
+    // 503 cuando la base de datos está caída: /ready y /health son probes de
+    // readiness — reportar healthy sin DB rompería el balanceo de carga.
+    // El body sigue detallando "degraded" para monitoreo.
+    if database_healthy {
+        HttpResponse::Ok().json(response)
+    } else {
+        HttpResponse::ServiceUnavailable().json(response)
+    }
 }
 
 #[actix_web::main]
