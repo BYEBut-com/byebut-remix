@@ -13,7 +13,7 @@
 //!
 //! ## Arquitectura
 //!
-//! ```
+//! ```text
 //! MetaOrchestrator (Central dispatcher)
 //!     ↓
 //!     ├─ UserFlowPlugin (states, transitions)
