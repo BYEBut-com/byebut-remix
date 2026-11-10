@@ -89,9 +89,32 @@ const SIMULATION_MODE = process.env.FORCE_SIMULATION_MODE === 'true';
 function canManagePayment(req: Request, payment: unknown): boolean {
   if (SIMULATION_MODE) return true;
   if (req.user?.role === 'admin') return true;
-  const payerEmail = (payment as { payer?: { email?: string } } | null)?.payer?.email?.toLowerCase();
+  const payerEmail = (
+    payment as { payer?: { email?: string } } | null
+  )?.payer?.email?.toLowerCase();
   const userEmail = req.user?.email?.toLowerCase();
   return !!payerEmail && !!userEmail && payerEmail === userEmail;
+}
+
+const paymentOpLocks = new Map<string, Promise<void>>();
+
+async function withPaymentLock<T>(paymentId: string, fn: () => Promise<T>): Promise<T> {
+  const prev = paymentOpLocks.get(paymentId) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const tail = prev.then(() => current);
+  paymentOpLocks.set(paymentId, tail);
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (paymentOpLocks.get(paymentId) === tail) {
+      paymentOpLocks.delete(paymentId);
+    }
+  }
 }
 
 // ─── Zod Schemas for Validation ────────────────────────────────────────────
@@ -857,7 +880,7 @@ router.post('/cancel-payment', requireAuth, async (req: Request, res: Response) 
       });
     }
 
-    const cancelledPayment = await cancelPayment(paymentId);
+    const cancelledPayment = await withPaymentLock(paymentId, () => cancelPayment(paymentId));
 
     // Actualizar suscripción si aplica
     if (payment.external_reference) {
@@ -939,24 +962,40 @@ router.post('/refund-payment', requireAuth, async (req: Request, res: Response) 
       });
     }
 
-    const refund = await refundPayment(paymentId);
+    const refundResult = await withPaymentLock(paymentId, async () => {
+      const { data: existingRefunds } = await supabaseAdmin
+        .from('refund_log')
+        .select('id')
+        .eq('payment_id', paymentId)
+        .eq('refund_type', 'total')
+        .limit(1);
 
-    // Log de reembolso
-    if (userId) {
-      await supabaseAdmin.from('refund_log').insert({
-        user_id: userId,
-        payment_id: paymentId,
-        refund_amount: payment.transaction_amount ?? 0,
-        original_amount: payment.transaction_amount ?? 0,
-        reason: reason || 'Reembolso total',
-        refund_type: 'total',
-        refunded_at: new Date().toISOString(),
-      });
-    }
+      if (existingRefunds && existingRefunds.length > 0) {
+        return { idempotent: true as const };
+      }
+
+      const refund = await refundPayment(paymentId);
+
+      if (userId) {
+        await supabaseAdmin.from('refund_log').insert({
+          user_id: userId,
+          payment_id: paymentId,
+          refund_amount: payment.transaction_amount ?? 0,
+          original_amount: payment.transaction_amount ?? 0,
+          reason: reason || 'Reembolso total',
+          refund_type: 'total',
+          refunded_at: new Date().toISOString(),
+        });
+      }
+
+      return { refund };
+    });
 
     res.status(200).json({
       success: true,
-      refund,
+      ...('idempotent' in refundResult
+        ? { idempotent: true }
+        : { refund: (refundResult as { refund: unknown }).refund }),
     });
   } catch (error) {
     console.error('[Payments] Error refunding payment:', error);
@@ -1020,7 +1059,9 @@ router.post('/partial-refund', requireAuth, async (req: Request, res: Response) 
       });
     }
 
-    const refund = await partialRefundPayment(paymentId, amount, reason);
+    const refund = await withPaymentLock(paymentId, () =>
+      partialRefundPayment(paymentId, amount, reason)
+    );
 
     // Log de reembolso parcial
     if (userId) {
@@ -1085,7 +1126,7 @@ router.post('/refund-with-balance-check', requireAuth, async (req: Request, res:
     }
 
     // Procesar reembolso
-    const refund = await refundPayment(paymentId);
+    const refund = await withPaymentLock(paymentId, () => refundPayment(paymentId));
 
     res.status(200).json({
       success: true,
