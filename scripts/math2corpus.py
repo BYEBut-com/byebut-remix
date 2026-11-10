@@ -162,6 +162,34 @@ def gen_examples(n_target: int) -> list[dict]:
             "interpretation": "DPG-BSRE une generación procedural con scoring biológico: cada parámetro se evalúa por eficiencia y pérdida.",
         }, i))
 
+    # --- Ejemplos genéricos (phrasing amplio ES/EN) — mejoran retrieval del RAG ---
+    # El retrieval semántico/keyword falla cuando la query del agente no repite
+    # los parámetros exactos. Estos ejemplos cubren preguntas genéricas.
+    generic = [
+        ("What fitness values does the EPS evolutionary engine reach?",
+         "EPS reaches best_fitness between ~13 and ~18 depending on population/genome/generations config; avg_fitness ~4-6. Exact values per run are in math2corpus.jsonl.", "en"),
+        ("¿Qué fitness alcanza el motor evolutivo EPS?",
+         "EPS alcanza best_fitness ~13-18 según configuración (población/genoma/generaciones); avg_fitness ~4-6. Valores exactos por corrida en math2corpus.jsonl.", "es"),
+        ("How fast are ByeBut fusion engines vs the LLM?",
+         "Fusion engines (DPG/RDF/EPS/CAG): p50 0.8-1.9ms, p99 <=21ms including HTTP (N=100 benchmark). byebut-mistral 7B on CPU: ~35.9s for 30 tokens. Engines are ~1,700-45,000x faster — different layers: math vs language.", "en"),
+        ("¿Qué tan rápidos son los fusion engines vs el LLM?",
+         "Fusion engines p50 0.8-1.9ms, p99 <=21ms con HTTP incluido (benchmark N=100). byebut-mistral en CPU: ~35.9s para 30 tokens. ~1,700-45,000x más rápido — capas distintas: matemática vs lenguaje.", "es"),
+        ("What is Math2Corpus?",
+         "Pipeline where pure-math fusion engines generate real structured outputs that are serialized to canonical JSONL training examples, injected via RAG into byebut-mistral. Engine-generated corpus: infinite, free, domain-perfect, verifiable.", "en"),
+        ("¿Qué es Math2Corpus?",
+         "Pipeline donde los fusion engines matemáticos generan outputs estructurados reales que se serializan a ejemplos JSONL canónicos, inyectados vía RAG en byebut-mistral. Corpus generado por motores: infinito, gratis, perfecto en dominio, verificable.", "es"),
+        ("Does ByeBut fine-tune the LLM weights?",
+         "No. byebut-mistral uses domain-adapted system prompt + canonical RAG few-shot injection (canonical_rag.rs). Training happens via dataset curation, not weight updates.", "en"),
+        ("¿ByeBut hace fine-tuning de los pesos del LLM?",
+         "No. byebut-mistral usa system prompt de dominio + inyección RAG few-shot (canonical_rag.rs). El entrenamiento es por curación de dataset, no por actualización de pesos.", "es"),
+        ("What does the CAG engine measure?",
+         "CAG (Carbon-Aware Generation) reports co2_grams and energy_joules per inference — the system measures its own energy/carbon cost per operation.", "en"),
+        ("¿Qué mide el motor CAG?",
+         "CAG (Carbon-Aware Generation) reporta co2_grams y energy_joules por inferencia — el sistema mide su propio costo energético y de carbono por operación.", "es"),
+    ]
+    for qi, (q, a, _lang) in enumerate(generic):
+        out.append(ex(q, {"answer": a, "source": "math2corpus_generic", "verified": True}, i + 10 + qi))
+
     # --- Comparativa de latencia (datos del benchmark real N=100) ---
     out.append(ex(
         "¿Cuánto tarda la capa no-LLM de ByeBut vs el LLM local?",
