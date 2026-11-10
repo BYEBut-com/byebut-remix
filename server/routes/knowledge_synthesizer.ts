@@ -3,7 +3,7 @@ import { z } from 'zod';
 import axios from 'axios';
 import { getRedisClient } from '../lib/redis.js';
 import { logger } from '../services/logger.js';
-import { optionalAuth } from '../middleware/auth.js';
+import { requireAuth } from '../middleware/auth.js';
 import { RUST_SIDECAR_URL, SIDECAR_API_PATHS, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 
 // === Zod Schemas ===
@@ -169,7 +169,7 @@ async function invalidateKeys(pattern: string): Promise<void> {
 
 // === Router ===
 const router = Router();
-router.use(optionalAuth);
+router.use(requireAuth);
 
 // POST /api/v1/knowledge/rag/process
 router.post('/rag/process', async (req: Request, res: Response) => {

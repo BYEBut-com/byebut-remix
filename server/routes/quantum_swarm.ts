@@ -7,7 +7,7 @@ import axios, { AxiosError } from 'axios';
 import { z } from 'zod';
 import crypto from 'crypto';
 import { asyncHandler } from '../middleware/errorHandler.js';
-import { optionalAuth } from '../middleware/auth.js';
+import { requireAuth } from '../middleware/auth.js';
 import { logger } from '../services/logger.js';
 import { RUST_SIDECAR_URL, SIDECAR_API_PATHS, SIDECAR_TIMEOUTS } from '../config/sidecar.js';
 
@@ -15,7 +15,7 @@ const DEFAULT_TIMEOUT_MS = SIDECAR_TIMEOUTS.DEFAULT * 3; // 30s for quantum oper
 const SCAN_TIMEOUT_MS = SIDECAR_TIMEOUTS.SCAN;
 
 const router = Router();
-router.use(optionalAuth);
+router.use(requireAuth);
 
 // Zod schemas
 const SwarmDiscoverSchema = z.object({
