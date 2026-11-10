@@ -7,9 +7,9 @@ import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { OrgProvider } from '@/lib/OrgContext';
 
 export default async function DashboardRouteLayout({ children }: { children: ReactNode }) {
-  // DISABLE AUTH FOR DEVELOPMENT
-  const isDevelopment =
-    process.env.NODE_ENV === 'development' || process.env.DISABLE_AUTH === 'true';
+  // Auth bypass solo en desarrollo real — DISABLE_AUTH no debe abrir el
+  // dashboard en producción aunque la env var quede seteada por error.
+  const isDevelopment = process.env.NODE_ENV === 'development';
 
   if (isDevelopment) {
     // Skip authentication in development mode

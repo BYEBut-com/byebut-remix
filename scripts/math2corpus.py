@@ -188,6 +188,14 @@ def gen_examples(n_target: int) -> list[dict]:
          "CAG (Carbon-Aware Generation) reports co2_grams and energy_joules per inference — the system measures its own energy/carbon cost per operation.", "en"),
         ("¿Qué mide el motor CAG?",
          "CAG (Carbon-Aware Generation) reporta co2_grams y energy_joules por inferencia — el sistema mide su propio costo energético y de carbono por operación.", "es"),
+        ("What fitness range and avg_fitness does the EPS evolutionary engine reach?",
+         "EPS best_fitness ranges ~13-18 across configs; avg_fitness ~4-6. Exact per-run values in math2corpus.jsonl (585+ engine-generated examples).", "en"),
+        ("¿Cuál es el rango de fitness y avg_fitness del motor evolutivo EPS?",
+         "EPS best_fitness ~13-18 según configuración; avg_fitness ~4-6. Valores exactos por corrida en math2corpus.jsonl.", "es"),
+        ("EPS evolutionary engine fitness results",
+         "EPS (Evolutionary Procedural Systems) evolves solutions via mutation + survival of the fittest. Measured: best_fitness ~13-18, avg_fitness ~4-6, execution_time_ms ~0-2 (sub-millisecond math, no LLM).", "en"),
+        ("Resultados de fitness del motor EPS",
+         "EPS evoluciona soluciones por mutación + supervivencia del más apto. Medido: best_fitness ~13-18, avg_fitness ~4-6, execution_time_ms ~0-2 (matemática sub-milisegundo, sin LLM).", "es"),
     ]
     for qi, (q, a, _lang) in enumerate(generic):
         out.append(ex(q, {"answer": a, "source": "math2corpus_generic", "verified": True}, i + 10 + qi))
