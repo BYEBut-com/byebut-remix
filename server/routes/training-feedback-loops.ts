@@ -17,6 +17,7 @@
 import { Router, Request, Response } from 'express';
 import axios, { AxiosError } from 'axios';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import { getRedisClient } from '../utils/redis.js';
 
 const router = Router();
 
@@ -89,6 +90,7 @@ interface CoherenceMetricsResponse {
 router.post('/prediction-feedback', async (req: Request, res: Response) => {
   try {
     const feedback: PredictionFeedbackRequest = req.body;
+    const redis = await getRedisClient();
 
     console.log(
       `[TrainingFeedbackLoop] Registrando feedback: prediction=${feedback.prediction_id}, domain=${feedback.domain}, predicted=${feedback.predicted_value}, actual=${feedback.actual_value}`
@@ -116,7 +118,7 @@ router.post('/prediction-feedback', async (req: Request, res: Response) => {
     const rustData = rustResponse?.data || {};
 
     // 3. Persistir en Supabase
-    const { data: feedbackRecord, error: dbError } = await supabase
+    const { data: feedbackRecord, error: dbError } = await supabaseAdmin
       .from('training_feedback')
       .insert([
         {
@@ -242,7 +244,7 @@ router.post('/broadcast-insight', async (req: Request, res: Response) => {
     );
 
     // 1. Persistir en Supabase
-    const { data: insightRecord, error: dbError } = await supabase
+    const { data: insightRecord, error: dbError } = await supabaseAdmin
       .from('cross_agent_insights')
       .insert([
         {
@@ -327,7 +329,7 @@ router.post('/extract-unknown-unknowns', async (req: Request, res: Response) => 
     console.log('[ExtractUnknownUnknowns] Iniciando extracción de anomalías...');
 
     // 1. Consultar anomalías no procesadas
-    const { data: unknownUnknowns, error: queryError } = await supabase
+    const { data: unknownUnknowns, error: queryError } = await supabaseAdmin
       .from('unknown_unknowns')
       .select('*')
       .eq('status', 'detected')
@@ -383,7 +385,7 @@ router.post('/extract-unknown-unknowns', async (req: Request, res: Response) => 
         };
 
         // 4. Persistir investigación completada en Supabase
-        await supabase
+        await supabaseAdmin
           .from('unknown_unknowns')
           .update({ status: 'investigating', sft_entry: sftEntry })
           .eq('id', anomaly.id);
@@ -435,6 +437,7 @@ router.post('/extract-unknown-unknowns', async (req: Request, res: Response) => 
 router.post('/train-agent', async (req: Request, res: Response) => {
   try {
     const task: TrainingTaskRequest = req.body;
+    const redis = await getRedisClient();
 
     console.log(
       `[TrainingOrchestrator] Training ${task.agent_name} in domain ${task.domain} with corpus_size=${task.corpus_size}`
@@ -519,7 +522,7 @@ router.post('/train-agent', async (req: Request, res: Response) => {
 router.get('/coherence-metrics', async (req: Request, res: Response) => {
   try {
     // 1. Consultar métricas de Supabase (o cacheadas en Redis)
-    const { data: latestMetrics } = await supabase
+    const { data: latestMetrics } = await supabaseAdmin
       .from('coherence_metrics')
       .select('*')
       .order('measured_at', { ascending: false })

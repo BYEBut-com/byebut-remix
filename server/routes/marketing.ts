@@ -183,9 +183,8 @@ router.post(
         .single();
 
       if (error) {
-        return res
-          .status(...(handleSupabaseError(error, correlationId).status as [number]))
-          .json(handleSupabaseError(error, correlationId).body);
+        const supabaseError = handleSupabaseError(error, correlationId);
+        return res.status(supabaseError.status).json(supabaseError.body);
       }
 
       logger.info('[Marketing] Campaign created', {
@@ -201,9 +200,8 @@ router.post(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res
-        .status(...(handleSupabaseError(error, correlationId).status as [number]))
-        .json(handleSupabaseError(error, correlationId).body);
+      const supabaseError = handleSupabaseError(error, correlationId);
+      return res.status(supabaseError.status).json(supabaseError.body);
     }
   })
 );
@@ -245,9 +243,8 @@ router.get(
             correlation_id: correlationId,
           });
         }
-        return res
-          .status(...(handleSupabaseError(error, correlationId).status as [number]))
-          .json(handleSupabaseError(error, correlationId).body);
+        const supabaseError = handleSupabaseError(error, correlationId);
+        return res.status(supabaseError.status).json(supabaseError.body);
       }
 
       return res.status(200).json({
@@ -256,9 +253,8 @@ router.get(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res
-        .status(...(handleSupabaseError(error, correlationId).status as [number]))
-        .json(handleSupabaseError(error, correlationId).body);
+      const supabaseError = handleSupabaseError(error, correlationId);
+      return res.status(supabaseError.status).json(supabaseError.body);
     }
   })
 );
@@ -297,9 +293,8 @@ router.get(
       const { data, error } = await query;
 
       if (error) {
-        return res
-          .status(...(handleSupabaseError(error, correlationId).status as [number]))
-          .json(handleSupabaseError(error, correlationId).body);
+        const supabaseError = handleSupabaseError(error, correlationId);
+        return res.status(supabaseError.status).json(supabaseError.body);
       }
 
       return res.status(200).json({
@@ -308,9 +303,8 @@ router.get(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res
-        .status(...(handleSupabaseError(error, correlationId).status as [number]))
-        .json(handleSupabaseError(error, correlationId).body);
+      const supabaseError = handleSupabaseError(error, correlationId);
+      return res.status(supabaseError.status).json(supabaseError.body);
     }
   })
 );
@@ -353,9 +347,8 @@ router.post(
             correlation_id: correlationId,
           });
         }
-        return res
-          .status(...(handleSupabaseError(campaignError, correlationId).status as [number]))
-          .json(handleSupabaseError(campaignError, correlationId).body);
+        const supabaseError = handleSupabaseError(campaignError, correlationId);
+        return res.status(supabaseError.status).json(supabaseError.body);
       }
 
       // Insert posts into marketing_queue for each platform
@@ -375,9 +368,8 @@ router.post(
         .select();
 
       if (queueError) {
-        return res
-          .status(...(handleSupabaseError(queueError, correlationId).status as [number]))
-          .json(handleSupabaseError(queueError, correlationId).body);
+        const supabaseError = handleSupabaseError(queueError, correlationId);
+        return res.status(supabaseError.status).json(supabaseError.body);
       }
 
       // Update campaign status to "queued"
@@ -408,9 +400,8 @@ router.post(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res
-        .status(...(handleSupabaseError(error, correlationId).status as [number]))
-        .json(handleSupabaseError(error, correlationId).body);
+      const supabaseError = handleSupabaseError(error, correlationId);
+      return res.status(supabaseError.status).json(supabaseError.body);
     }
   })
 );
@@ -443,9 +434,8 @@ router.get(
         .order('created_at', { ascending: true });
 
       if (error) {
-        return res
-          .status(...(handleSupabaseError(error, correlationId).status as [number]))
-          .json(handleSupabaseError(error, correlationId).body);
+        const supabaseError = handleSupabaseError(error, correlationId);
+        return res.status(supabaseError.status).json(supabaseError.body);
       }
 
       return res.status(200).json({
@@ -454,9 +444,8 @@ router.get(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res
-        .status(...(handleSupabaseError(error, correlationId).status as [number]))
-        .json(handleSupabaseError(error, correlationId).body);
+      const supabaseError = handleSupabaseError(error, correlationId);
+      return res.status(supabaseError.status).json(supabaseError.body);
     }
   })
 );
@@ -506,9 +495,8 @@ router.get(
             correlation_id: correlationId,
           });
         }
-        return res
-          .status(...(handleSupabaseError(campaignError, correlationId).status as [number]))
-          .json(handleSupabaseError(campaignError, correlationId).body);
+        const supabaseError = handleSupabaseError(campaignError, correlationId);
+        return res.status(supabaseError.status).json(supabaseError.body);
       }
 
       // Fetch metrics
@@ -518,9 +506,8 @@ router.get(
         .eq('campaign_id', campaign_id);
 
       if (metricsError) {
-        return res
-          .status(...(handleSupabaseError(metricsError, correlationId).status as [number]))
-          .json(handleSupabaseError(metricsError, correlationId).body);
+        const supabaseError = handleSupabaseError(metricsError, correlationId);
+        return res.status(supabaseError.status).json(supabaseError.body);
       }
 
       return res.status(200).json({
@@ -537,9 +524,8 @@ router.get(
         correlation_id: correlationId,
       });
     } catch (error: any) {
-      return res
-        .status(...(handleSupabaseError(error, correlationId).status as [number]))
-        .json(handleSupabaseError(error, correlationId).body);
+      const supabaseError = handleSupabaseError(error, correlationId);
+      return res.status(supabaseError.status).json(supabaseError.body);
     }
   })
 );
