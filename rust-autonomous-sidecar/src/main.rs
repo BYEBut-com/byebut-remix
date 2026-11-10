@@ -892,6 +892,40 @@ async fn dependency_health() -> HttpResponse {
 
 // ─── Main ─────────────────────────────────────────────────────────────
 
+static SIDECAR_API_KEY: OnceLock<Option<String>> = OnceLock::new();
+
+async fn sidecar_api_key_guard(
+    req: actix_web::dev::ServiceRequest,
+    next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
+) -> Result<
+    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
+    actix_web::Error,
+> {
+    if matches!(req.path(), "/live" | "/ready" | "/health") {
+        return next.call(req).await;
+    }
+
+    if let Some(expected) = SIDECAR_API_KEY.get().and_then(|k| k.as_deref()) {
+        let header_key = req
+            .headers()
+            .get("x-sidecar-key")
+            .and_then(|v| v.to_str().ok());
+        let query_key = req
+            .query_string()
+            .split('&')
+            .find_map(|pair| pair.strip_prefix("key=").map(str::to_string));
+        let provided = header_key.map(str::to_string).or(query_key);
+
+        if provided.as_deref() != Some(expected) {
+            return Err(actix_web::error::ErrorUnauthorized(
+                "invalid or missing X-Sidecar-Key",
+            ));
+        }
+    }
+
+    next.call(req).await
+}
+
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     // Initialize tracing
@@ -912,6 +946,16 @@ async fn main() -> std::io::Result<()> {
         Err(error) => return Err(std::io::Error::other(error)),
     };
     let bind_address = format!("{}:{}", host, port);
+
+    let sidecar_api_key = env::var("SIDECAR_API_KEY").ok().filter(|k| !k.is_empty());
+    if host != DEFAULT_HOST && sidecar_api_key.is_none() {
+        tracing::warn!(
+            host = %host,
+            "SIDECAR WARNING: bound to non-localhost interface WITHOUT SIDECAR_API_KEY — \
+             all API routes are reachable by anyone who can connect"
+        );
+    }
+    let _ = SIDECAR_API_KEY.set(sidecar_api_key);
 
     // Fase 2: Scalability - Optimizar Tokio runtime
     let threads = env::var("TOKIO_WORKER_THREADS")
@@ -948,6 +992,7 @@ async fn main() -> std::io::Result<()> {
         App::new()
             .wrap(cors)
             .wrap(middleware::Logger::default())
+            .wrap(middleware::from_fn(sidecar_api_key_guard))
             .route("/live", web::get().to(liveness_check))
             .route("/ready", web::get().to(health_check))
             .route("/health", web::get().to(health_check))

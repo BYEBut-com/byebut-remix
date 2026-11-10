@@ -4,6 +4,7 @@
 //! Propósito: Motor de predicciones separado del monolito
 
 use actix_web::{middleware::Logger, App, HttpResponse, HttpServer};
+use std::sync::OnceLock;
 use rust_prediction_sidecar::services::ServiceBridge;
 use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.4: Meta-Orchestrator integration
 use tracing::info;
@@ -18,6 +19,41 @@ async fn liveness_check() -> HttpResponse {
     }))
 }
 
+static SIDECAR_API_KEY: OnceLock<Option<String>> = OnceLock::new();
+static DEFAULT_HOST: &str = "127.0.0.1";
+
+async fn sidecar_api_key_guard(
+    req: actix_web::dev::ServiceRequest,
+    next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
+) -> Result<
+    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
+    actix_web::Error,
+> {
+    if matches!(req.path(), "/live" | "/ready" | "/health") {
+        return next.call(req).await;
+    }
+
+    if let Some(expected) = SIDECAR_API_KEY.get().and_then(|k| k.as_deref()) {
+        let header_key = req
+            .headers()
+            .get("x-sidecar-key")
+            .and_then(|v| v.to_str().ok());
+        let query_key = req
+            .query_string()
+            .split('&')
+            .find_map(|pair| pair.strip_prefix("key=").map(str::to_string));
+        let provided = header_key.map(str::to_string).or(query_key);
+
+        if provided.as_deref() != Some(expected) {
+            return Err(actix_web::error::ErrorUnauthorized(
+                "invalid or missing X-Sidecar-Key",
+            ));
+        }
+    }
+
+    next.call(req).await
+}
+
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     // Inicializar logging
@@ -28,12 +64,22 @@ async fn main() -> std::io::Result<()> {
 
     fmt().with_env_filter(env_filter).init();
 
-    let host = std::env::var("HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
+    let host = std::env::var("HOST").unwrap_or_else(|_| DEFAULT_HOST.to_string());
     let port = match std::env::var("RUST_PREDICTION_SIDECAR_PORT") {
         Ok(port) => port.parse::<u16>().map_err(std::io::Error::other)?,
         Err(std::env::VarError::NotPresent) => 8087,
         Err(error) => return Err(std::io::Error::other(error)),
     };
+
+    let sidecar_api_key = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.is_empty());
+    if host != DEFAULT_HOST && sidecar_api_key.is_none() {
+        tracing::warn!(
+            host = %host,
+            "SIDECAR WARNING: bound to non-localhost interface WITHOUT SIDECAR_API_KEY — \
+             all API routes are reachable by anyone who can connect"
+        );
+    }
+    let _ = SIDECAR_API_KEY.set(sidecar_api_key);
 
     info!("Starting rust-prediction-sidecar on {}:{}", host, port);
 
@@ -76,6 +122,7 @@ async fn main() -> std::io::Result<()> {
 
         App::new()
             .wrap(Logger::default())
+            .wrap(actix_web::middleware::from_fn(sidecar_api_key_guard))
             .route("/live", actix_web::web::get().to(liveness_check))
             .configure(|cfg| rust_prediction_sidecar::api::predictions::configure_predictions_with_tracker(cfg, tracker.clone()))
             .configure(|cfg| rust_prediction_sidecar::api::messaging::configure_messaging(cfg, msg_state))

@@ -3,7 +3,7 @@ use actix_web::{web, App, HttpResponse, HttpServer, Responder};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::env;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.2: Meta-Orchestrator integration
 
 pub mod modules;
@@ -27,6 +27,40 @@ use modules::media_learning_engine::{MediaLearningEngine, MediaLearningBridge};
 
 const DEFAULT_HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 8083;
+
+static SIDECAR_API_KEY: OnceLock<Option<String>> = OnceLock::new();
+
+async fn sidecar_api_key_guard(
+    req: actix_web::dev::ServiceRequest,
+    next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
+) -> Result<
+    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
+    actix_web::Error,
+> {
+    if matches!(req.path(), "/live" | "/ready" | "/health") {
+        return next.call(req).await;
+    }
+
+    if let Some(expected) = SIDECAR_API_KEY.get().and_then(|k| k.as_deref()) {
+        let header_key = req
+            .headers()
+            .get("x-sidecar-key")
+            .and_then(|v| v.to_str().ok());
+        let query_key = req
+            .query_string()
+            .split('&')
+            .find_map(|pair| pair.strip_prefix("key=").map(str::to_string));
+        let provided = header_key.map(str::to_string).or(query_key);
+
+        if provided.as_deref() != Some(expected) {
+            return Err(actix_web::error::ErrorUnauthorized(
+                "invalid or missing X-Sidecar-Key",
+            ));
+        }
+    }
+
+    next.call(req).await
+}
 
 fn bind_address(host: &str, port: &str) -> Result<String, std::num::ParseIntError> {
     let port = port.parse::<u16>()?;
@@ -807,6 +841,16 @@ async fn main() -> std::io::Result<()> {
     let port = env::var("RUST_MEDIA_SIDECAR_PORT").unwrap_or_else(|_| DEFAULT_PORT.to_string());
     let bind_address = bind_address(&host, &port).map_err(std::io::Error::other)?;
 
+    let sidecar_api_key = env::var("SIDECAR_API_KEY").ok().filter(|k| !k.is_empty());
+    if host != DEFAULT_HOST && sidecar_api_key.is_none() {
+        tracing::warn!(
+            host = %host,
+            "SIDECAR WARNING: bound to non-localhost interface WITHOUT SIDECAR_API_KEY — \
+             all API routes are reachable by anyone who can connect"
+        );
+    }
+    let _ = SIDECAR_API_KEY.set(sidecar_api_key);
+
     tracing::info!("Starting Rust Media Sidecar on {bind_address}");
 
     // Initialize Media Learning Engine
@@ -836,6 +880,7 @@ async fn main() -> std::io::Result<()> {
 
         App::new()
             .wrap(cors)
+            .wrap(actix_web::middleware::from_fn(sidecar_api_key_guard))
             .app_data(adaptive_video_engine.clone())
             .app_data(web::Data::new(engine))
             .app_data(web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.2: Meta-Orchestrator registration
