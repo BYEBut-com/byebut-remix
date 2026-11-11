@@ -258,6 +258,16 @@ fn infer_allowed_files(goal: &str, description: &str) -> Option<serde_json::Valu
         if token.is_empty() || token.contains("..") || token.starts_with('/') || token.starts_with('\\') || token.contains(':') {
             continue;
         }
+        // Nunca inferir como output archivos de datos/logs de entrenamiento:
+        // un goal que dice "usá los datos de reports/x.jsonl" está pidiendo
+        // LEERLO — si entra en allowed_files el codegen lo sobrescribe
+        // (visto en goal-fast-e2e: delegation_loop.jsonl fue destruido).
+        if token.ends_with(".jsonl")
+            || token.starts_with(".agents/")
+            || token.starts_with("reports/") && token.ends_with(".json")
+        {
+            continue;
+        }
         let looks_like_path = token.contains('/') || {
             token.rsplit('.').next().map(|e| EXTS.contains(&e)).unwrap_or(false)
                 && token.rsplit('.').nth(1).map(|n| !n.is_empty()).unwrap_or(false)
@@ -764,12 +774,22 @@ fn goal_data_snapshot(goal: &str) -> Option<String> {
                             ms_sum += ms;
                             ms_n += 1;
                         }
-                        let key = v
-                            .get("mission")
-                            .or_else(|| v.get("agent_name"))
-                            .or_else(|| v.get("agent"))
-                            .and_then(|s| s.as_str())
-                            .unwrap_or("?")
+                        // Las líneas del loop pueden anidar el payload en
+                        // `detail` (JSON escapado) — desenvolver una capa.
+                        let inner = v
+                            .get("detail")
+                            .and_then(|d| d.as_str())
+                            .and_then(|s| serde_json::from_str::<serde_json::Value>(s).ok());
+                        let pick = |k: &str| {
+                            v.get(k)
+                                .or_else(|| inner.as_ref().and_then(|i| i.get(k)))
+                                .and_then(|s| s.as_str())
+                        };
+                        let key = pick("mission")
+                            .or_else(|| pick("agent_name"))
+                            .or_else(|| pick("agent"))
+                            .or_else(|| pick("task_type"))
+                            .unwrap_or("record")
                             .to_string();
                         let e = by_key.entry(key).or_insert((0, 0));
                         e.0 += 1;
