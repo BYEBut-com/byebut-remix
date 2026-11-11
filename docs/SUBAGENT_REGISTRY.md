@@ -22,8 +22,8 @@ Health endpoint: `GET /health` → `subagents_count` (puerto default 8084).
   paso anterior en `task.context` (`previous_result` +
   `assembled_context`). Uso típico:
   `{"task_type":"deep_context","parameters":{"chain":[
-  {"agent_name":"ContextBrokerAgent"},
-  {"agent_name":"PredictionsAgent","context_from_previous":true,"parameters":{"mode":"llm"}}]}}`
+{"agent_name":"ContextBrokerAgent"},
+{"agent_name":"PredictionsAgent","context_from_previous":true,"parameters":{"mode":"llm"}}]}}`
 - **PanelRagAgent consume contexto externo**: en modo LLM, si
   `task.context.assembled_context` (o `previous_result.assembled_context`)
   está presente, genera con ese paquete como prompt base en vez de
@@ -37,9 +37,18 @@ Health endpoint: `GET /health` → `subagents_count` (puerto default 8084).
   siguen con min=1.
 - **Flywheel del broker**: `ContextBrokerAgent` destila su contexto
   mergeado a `.agents/training/canonical/self_generated/
-  broker_contexts.jsonl` (esquema SFT canónico, dedup por query,
+broker_contexts.jsonl` (esquema SFT canónico, dedup por query,
   confidence 0.5, opt-out `learn=false`). Verificado: el registro se
   auto-indexa en el próximo reload del dataset (1042→1043 ejemplos).
+- **Corpus doc canónico expandido** (`canonical_rag.rs`):
+  `CANONICAL_DOCS` ahora indexa 13 docs vivos de dominio (marketing
+  autónomo, UDLP/patente, capability inventory, innovaciones,
+  monetización, pitch) además de los 5 operativos — dataset 1.043 →
+  1.193 ejemplos. `BYEBUT_RAG_EXTRA_DOCS` (separado por `;`/`,`,
+  rutas relativas) agrega docs sin recompilar;
+  `canonical_doc_relpaths()` es la fuente única compartida por
+  `load_docs` y el fingerprint de reload (sin lista duplicada).
+  Verificado: "sistema de marketing autonomo" 0 → 4 hits del plan.
 - **`assemble_context()` compartido**: `context_agent.rs` expone la
   función de retrieval+formato que usan ContextAgent, el broker y el
   fast-path de los PanelRagAgent — una sola implementación.

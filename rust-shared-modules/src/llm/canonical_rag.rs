@@ -21,6 +21,44 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 /// `ai_predictor/Modelfile` (SYSTEM directive).
 pub const BYEBUT_SYSTEM_PROMPT: &str = "Sos el asistente local de ByeBut: plataforma de bienestar digital con blockchain L1, predictores y agentes autónomos.\n\nREGLAS DURAS:\n- NUNCA inventes métricas, coverage de tests, benchmarks ni resultados. Si no tenés datos reales, declaralo explicitamente.\n- Los agentes marcados [SIMULATED] devuelven placeholders estaticos; no los cites como resultados reales.\n- Política NO ESPECULACIÓN: toda predicción debe declarar fuentes de datos, metodología y margen de error.\n\nRespondé en el idioma del usuario (español por defecto). Sé conciso y técnico.";
 
+/// Docs canónicos indexados como corpus RAG (chunks por headers markdown,
+/// body >= 200 chars, output truncado a 2200). Solo docs VIVOS de dominio —
+/// no auditorías fechadas ni reportes one-shot (esos son ruido de retrieval).
+///
+/// `BYEBUT_RAG_EXTRA_DOCS` (separado por `;` o `,`, rutas relativas al
+/// workspace) agrega docs sin recompilar — útil para pilots de nuevos
+/// verticales. `canonical_doc_relpaths()` es la fuente única: la usan
+/// `load_docs` y el fingerprint de reload del autonomous-sidecar.
+pub const CANONICAL_DOCS: &[&str] = &[
+    "AGENTS.md",
+    "deploy/CANONICAL.md",
+    "docs/RUST_MODULE_OWNERSHIP.md",
+    "docs/SUBAGENT_REGISTRY.md",
+    "docs/TRAINING_LOOP.md",
+    // Dominio ByeBut — cubren los vacíos de retrieval detectados en bench
+    // (marketing, UDLP/patente, monetización, innovaciones, capabilities).
+    "docs/PLAN_SISTEMA_MARKETING_AUTONOMO_2026-11-08.md",
+    "docs/THEME_SYSTEM.md",
+    "docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md",
+    "docs/CAPABILITY_INVENTORY_2026-11-11.md",
+    "docs/INNOVACIONES_DISRUPTIVAS_50_2026-11-11.md",
+    "docs/MONETIZACION_CERTIFICACIONES_INDUSTRIAS_2026-11-08.md",
+    // Narrativa de producto para agentes de contenido/marketing.
+    "pitch/ONE_PAGER_ANII.md",
+    "pitch/LANDING_PAGE_COPY.md",
+];
+
+/// Paths de docs canónicos: const curada + extras vía `BYEBUT_RAG_EXTRA_DOCS`.
+pub fn canonical_doc_relpaths() -> Vec<String> {
+    let mut paths: Vec<String> = CANONICAL_DOCS.iter().map(|s| s.to_string()).collect();
+    if let Ok(extra) = std::env::var("BYEBUT_RAG_EXTRA_DOCS") {
+        for p in extra.split([';', ',']).map(str::trim).filter(|s| !s.is_empty()) {
+            paths.push(p.to_string());
+        }
+    }
+    paths
+}
+
 /// Ejemplo recuperable del dataset canónico.
 #[derive(Debug, Clone)]
 pub struct CanonicalExample {
@@ -207,15 +245,8 @@ impl CanonicalDataset {
 
     /// Indexar docs canónicos chunked por headers markdown.
     fn load_docs(&mut self, repo_root: &Path) -> Result<(), String> {
-        const DOCS: &[&str] = &[
-            "AGENTS.md",
-            "deploy/CANONICAL.md",
-            "docs/RUST_MODULE_OWNERSHIP.md",
-            "docs/SUBAGENT_REGISTRY.md",
-            "docs/TRAINING_LOOP.md",
-        ];
-        for rel in DOCS {
-            let path = repo_root.join(rel);
+        for rel in canonical_doc_relpaths() {
+            let path = repo_root.join(&rel);
             let Ok(content) = fs::read_to_string(&path) else {
                 continue;
             };

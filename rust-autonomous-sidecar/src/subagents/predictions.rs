@@ -162,13 +162,9 @@ pub fn canonical_source_fingerprint() -> u64 {
     if canonical.is_dir() {
         let _ = collect_jsonl_paths(&canonical, &mut files);
     }
-    for rel in [
-        "AGENTS.md",
-        "deploy/CANONICAL.md",
-        "docs/RUST_MODULE_OWNERSHIP.md",
-        "docs/SUBAGENT_REGISTRY.md",
-        "docs/TRAINING_LOOP.md",
-    ] {
+    // Misma fuente que CanonicalDataset::load_docs — CANONICAL_DOCS +
+    // BYEBUT_RAG_EXTRA_DOCS (canonical_doc_relpaths).
+    for rel in rust_shared_modules::llm::canonical_rag::canonical_doc_relpaths() {
         files.push(root.join(rel));
     }
     for f in files {
