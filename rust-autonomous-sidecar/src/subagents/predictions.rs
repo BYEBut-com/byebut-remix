@@ -250,6 +250,59 @@ async fn execute_rag_agent(
         return execute_external_agent(&dataset, task, agent_name, output_key, &query, start).await;
     }
 
+    // Fast path determinista (~ms): síntesis directa desde los ejemplos
+    // recuperados del dataset canónico, sin generación LLM — mismo principio
+    // que el predictor (velocidad por no-generación). Default ON; la
+    // generación LLM se restaura con BYEBUT_PANEL_MODE=llm o
+    // parameters.mode="llm". Cubre PredictionsAgent + los 5 PanelRagAgent.
+    let want_llm = task
+        .parameters
+        .get("mode")
+        .and_then(|v| v.as_str())
+        .map(|m| m.eq_ignore_ascii_case("llm"))
+        .unwrap_or(false)
+        || std::env::var("BYEBUT_PANEL_MODE")
+            .map(|v| v.eq_ignore_ascii_case("llm"))
+            .unwrap_or(false);
+    if !want_llm {
+        let examples = dataset.retrieve(&query, 3);
+        let synthesis = if examples.is_empty() {
+            format!(
+                "[fast-path] {} — sin evidencia canónica recuperada para esta consulta.",
+                agent_name
+            )
+        } else {
+            let mut s = format!(
+                "[fast-path determinista — sin generación LLM] {} — {}. Evidencia canónica ({} ejemplos):\n",
+                agent_name,
+                focus,
+                examples.len()
+            );
+            for (i, e) in examples.iter().enumerate() {
+                let out: String = e.output.chars().take(300).collect();
+                s.push_str(&format!(
+                    "{}. [{}] P: {} → S: {}\n",
+                    i + 1,
+                    e.domain,
+                    e.query.chars().take(120).collect::<String>(),
+                    out
+                ));
+            }
+            s
+        };
+        return SubagentResult::success(
+            task.task_id.clone(),
+            agent_name.to_string(),
+            serde_json::json!({
+                "simulated": false,
+                "mode": "fast_deterministic",
+                "rag_examples": examples.len(),
+                output_key: synthesis,
+            }),
+            start.elapsed().as_millis() as u64,
+        );
+    }
+
     // Model tiering: si la tarea pide otro modelo (parameters.model/fast),
     // construir un cliente dedicado; si no, reusar el del agente.
     let model = model_for_task(task);
