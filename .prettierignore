@@ -8,3 +8,8 @@ dist/
 .next/
 coverage/
 _attic/
+
+# Legacy restored monolith artifacts: plain-text reports saved with .json extension
+rust-sidecar/load_test_baseline_20261002_013629.json
+rust-sidecar/load_test_peak_20261002_013628.json
+rust-sidecar/profiling_run_20261002_013627.json

@@ -1,0 +1,36 @@
+    Checking intelligence-feed-poc v0.1.0 (C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\crates\intelligence-feed-poc)
+error[E0533]: expected unit struct, unit variant or constant, found struct variant `Comando::EscanearFeeds`
+  --> crates\intelligence-feed-poc\src\cli\commands.rs:11:9
+   |
+11 |         Comando::EscanearFeeds => {
+   |         ^^^^^^^^^^^^^^^^^^^^^^ not a unit struct, unit variant or constant
+   |
+help: the struct variant's fields are being ignored
+   |
+11 |         Comando::EscanearFeeds { sources: _, limit: _, force: _ } => {
+   |                                ++++++++++++++++++++++++++++++++++
+
+error[E0533]: expected unit struct, unit variant or constant, found struct variant `Comando::ReValidarTodos`
+  --> crates\intelligence-feed-poc\src\cli\commands.rs:26:9
+   |
+26 |         Comando::ReValidarTodos => {
+   |         ^^^^^^^^^^^^^^^^^^^^^^^ not a unit struct, unit variant or constant
+   |
+help: the struct variant's fields are being ignored
+   |
+26 |         Comando::ReValidarTodos { limit: _, older_than: _, dry_run: _ } => {
+   |                                 +++++++++++++++++++++++++++++++++++++++
+
+error[E0533]: expected unit struct, unit variant or constant, found struct variant `Comando::MetricasPrecision`
+  --> crates\intelligence-feed-poc\src\cli\commands.rs:29:9
+   |
+29 |         Comando::MetricasPrecision => {
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^ not a unit struct, unit variant or constant
+   |
+help: the struct variant's fields are being ignored
+   |
+29 |         Comando::MetricasPrecision { categoria: _, last_n: _, export: _, graphs: _ } => {
+   |                                    +++++++++++++++++++++++++++++++++++++++++++++++++
+
+For more information about this error, try `rustc --explain E0533`.
+error: could not compile `intelligence-feed-poc` (lib) due to 3 previous errors

@@ -1,0 +1,32 @@
+[package]
+name = "byebut-contracts-sdk"
+version = "0.1.0"
+edition = "2021"
+authors = ["ByeBut LATAM Team"]
+description = "SDK for developing smart contracts for ByeBut Chain L1"
+license = "MIT"
+repository = "https://github.com/byebut-latam/rust-sidecar"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# WASM bindings
+wasm-bindgen = "0.2"
+
+# Small allocator for WASM (reduces binary size)
+# Using dlmalloc instead of wee_alloc (wee_alloc is unmaintained)
+dlmalloc = { version = "0.2", features = ["global"] }
+
+# Serialization (for contract data)
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Error handling
+thiserror = "1.0"
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ['-Oz']
+
+[package.metadata.wasm-pack.profile.dev]
+wasm-opt = ['-O']

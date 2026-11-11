@@ -1,0 +1,94 @@
+# ByeBut Rust Sidecar Configuration
+# Zero-Egress Security & DPI Settings
+
+[server]
+bind_address = "0.0.0.0"
+port = 8080
+log_level = "info"
+
+[security]
+# Zero-Trust Authentication
+device_jwt_validation = true
+require_device_auth = true
+
+# Zero-Egress Filtering
+zero_egress_enabled = true
+block_all_egress = true
+
+# DPI (Deep Packet Inspection) Configuration
+[dpi]
+# Enable DPI for content inspection
+enabled = true
+
+# Packet inspection settings
+inspect_packets = true
+max_packet_size_bytes = 1048576  # 1MB max packet size for inspection
+
+# Sensitive data pattern detection
+[sensitive_data]
+# Enable detection of sensitive data patterns
+credit_card_detection = true
+ssn_detection = true
+api_key_detection = true
+email_detection = true
+
+# Risk scoring thresholds
+high_risk_threshold = 0.7
+medium_risk_threshold = 0.5
+low_risk_threshold = 0.3
+
+# DLP (Data Loss Prevention) Configuration
+[dlp]
+# Enable DLP for export validation
+enabled = true
+
+# Email attachment filtering
+block_email_attachments = true
+max_email_attachment_size_mb = 10
+
+# S3 export validation
+block_s3_exports = false  # Allow by default with validation
+allowed_s3_buckets = [
+  "byebut-secure-backup",
+  "byebut-logs-archive",
+]
+
+# Content scanning
+require_content_scan = true
+
+# Blocked file types
+blocked_file_types = [
+  ".exe",
+  ".bat",
+  ".sh",
+  ".scr",
+]
+
+# Egress Allowlist
+[egress]
+# Allowed ports (zero-egress by default)
+allowed_ports = [443]  # HTTPS for payments
+
+# Allowed domains (payment gateways, etc.)
+allowed_domains = [
+  "api.mercadopago.com",
+  "api.stripe.com",
+  "paypal.com",
+]
+
+# Monitoring & Alerting
+[monitoring]
+# Enable egress logging
+log_egress_attempts = true
+
+# Enable violation logging
+log_dlp_violations = true
+
+# Alert thresholds
+exfiltration_alert_threshold = 0.5
+egress_alert_threshold = 10  # Alert after 10 blocked attempts
+
+# Experimental Features
+[experimental]
+enable_swarm_agents = false
+enable_ai_local_processing = false

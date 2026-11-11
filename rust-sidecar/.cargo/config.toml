@@ -1,0 +1,72 @@
+# Cargo Build Configuration for Rust Sidecar
+# Optimized for faster compilation times while maintaining runtime performance
+
+[build]
+# Use sccache for distributed compilation caching (requires: cargo install sccache)
+# Temporarily disabled due to OOM during compilation
+# rustc-wrapper = "sccache"
+
+# Max number of compiler jobs (default: logical cores)
+# Increased for better parallelism on Windows with sufficient RAM
+jobs = 8
+
+[profile.dev]
+# Incremental compilation for faster rebuilds
+incremental = true
+
+# More codegen units = faster compile, slower binary
+codegen-units = 256
+
+# Optimize for compile time (0 = no optimization)
+opt-level = 0
+
+# Reduce debug info for faster compilation (trade-off: less debug info)
+debug = 0
+
+# Faster linking with fewer checks
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+# Maximum optimization for production
+opt-level = 3
+
+# Link Time Optimization for smaller, faster binaries
+lto = "fat"
+
+# Single codegen unit for max optimization (slower compile)
+codegen-units = 1
+
+# Strip debug symbols
+strip = true
+
+# Abort on panic for smaller binary
+panic = "abort"
+
+[profile.release-opt]
+# Inherits from release with specific overrides
+inherits = "release"
+
+# No incremental for clean releases
+incremental = false
+
+# Windows-specific linker optimization with LLD
+[target.'cfg(windows)']
+# LLD linker can cause STATUS_STACK_BUFFER_OVERRUN on large monolithic test binaries
+# rustflags = ["-C", "link-arg=-fuse-ld=lld"]
+
+# Linux-specific linker optimization (for Linux builds)
+[target.'cfg(target_os = "linux")']
+# Use mold linker on Linux (3-5x faster than lld, 10-20x faster than ld)
+# Requires: sudo apt install mold (or equivalent)
+# rustflags = ["-C", "link-arg=-fuse-ld=mold"]
+
+# macOS-specific linker optimization
+[target.'cfg(target_os = "macos")']
+# macOS linker (ld64) is already fast; use sold if needed
+# Requires: brew install sold
+# rustflags = ["-C", "link-arg=-fuse-ld=sold"]
+
+[env]
+# Set default panic behavior for dev builds
+RUST_BACKTRACE = "1"
