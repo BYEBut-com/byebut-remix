@@ -366,7 +366,13 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/webhooks', platformWebhooksRoutes);
 
   // Code Clone Army - License and Payment Backend
-  apiV1Router.use('/code-clone-army', extractJWT(), authenticateUser(), codeCloneArmyRoutes);
+  // Router público a propósito: el CLI `cca` y la landing /code-clone-army
+  // llaman sin sesión. La seguridad es inherente al recurso:
+  //  - /validate: license key de 32 chars CSPRNG (~160 bits), lookup por hash SHA-256
+  //  - /checkout: crea preferencia MP (rate-limited globalmente)
+  //  - /generate: verifica el pago server-side contra la API de MP antes de emitir
+  //  - /status: requiere external_reference "cca-<uuid>" (unguessable)
+  apiV1Router.use('/code-clone-army', codeCloneArmyRoutes);
 
   // Internal broadcast endpoint (no /api/v1 prefix — internal only)
   // POST /broadcast  →  forward WebSocket event to Rust sidecar

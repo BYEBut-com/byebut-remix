@@ -100,9 +100,11 @@ router.post('/prediction-feedback', async (req: Request, res: Response) => {
     const accuracy_delta = feedback.actual_value - feedback.predicted_value;
     const abs_error_pct = (Math.abs(accuracy_delta) / Math.max(1, feedback.predicted_value)) * 100;
 
-    // 2. Llamar a Rust backend para actualizar metrics
+    // 2. Llamar al prediction-sidecar (:8087) — endpoint real de learning.
+    // Antes apuntaba a RUST_SIDECAR_URL:/api/v1/training/feedback que no
+    // existía en ningún servicio (código muerto).
     const rustResponse = await axios
-      .post(`${process.env.RUST_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/feedback`, {
+      .post(`${process.env.RUST_PREDICTION_SIDECAR_URL || 'http://localhost:8087'}/api/v1/predictions/learning/feedback-scalar`, {
         prediction_id: feedback.prediction_id,
         domain: feedback.domain,
         predicted_value: feedback.predicted_value,
@@ -267,31 +269,30 @@ router.post('/broadcast-insight', async (req: Request, res: Response) => {
 
     const insight_id = insightRecord?.[0]?.id || 'unknown';
 
-    // 2. Emitir a Redis para cada agente target
-    // TODO: Emit to Redis streams when Redis is available
-    // const redisClient = getRedisClient();
-    // if (redisClient) {
-    //   for (const target_agent of insight.applicable_to_agents) {
-    //     try {
-    //       await redisClient.xadd(
-    //         `byebut:agent_insights:${target_agent}`,
-    //         '*',
-    //         'insight_id',
-    //         insight_id,
-    //         'source_agent',
-    //         insight.source_agent,
-    //         'content',
-    //         insight.insight_content,
-    //         'confidence',
-    //         String(insight.confidence),
-    //         'timestamp',
-    //         new Date().toISOString()
-    //       );
-    //     } catch (err) {
-    //       console.warn(`[Redis] Failed to broadcast to ${target_agent}:`, err);
-    //     }
-    //   }
-    // }
+    // 2. Emitir a Redis para cada agente target (stream: agente:insights:{name})
+    const redisClient = await getRedisClient();
+    if (redisClient) {
+      for (const target_agent of insight.applicable_to_agents) {
+        try {
+          await redisClient.xadd(
+            `byebut:agent_insights:${target_agent}`,
+            '*',
+            'insight_id',
+            insight_id,
+            'source_agent',
+            insight.source_agent,
+            'content',
+            insight.insight_content,
+            'confidence',
+            String(insight.confidence),
+            'timestamp',
+            new Date().toISOString()
+          );
+        } catch (err) {
+          console.warn(`[Redis] Failed to broadcast to ${target_agent}:`, err);
+        }
+      }
+    }
 
     // 3. Audit trail
     console.log(
@@ -384,15 +385,33 @@ router.post('/extract-unknown-unknowns', async (req: Request, res: Response) => 
           ],
         };
 
-        // 4. Persistir investigación completada en Supabase
+        // 4. Ingesta REAL al dataset canónico: POST al autonomous-sidecar
+        // /api/v1/subagents/dataset/examples → self_generated/self_training.jsonl
+        // → reload del CanonicalDataset en memoria. Antes era un stub que
+        // solo hacía console.log y el conocimiento se perdía.
+        const autonomousUrl = process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084';
+        await axios
+          .post(`${autonomousUrl}/api/v1/subagents/dataset/examples`, {
+            query: sftEntry.input.query,
+            output: sftEntry.expected_output,
+            domain: sftEntry.domain,
+            source_agent: sftEntry.source_agent,
+          })
+          .catch((ingestErr: AxiosError) => {
+            console.warn(`[ExtractUnknownUnknowns] Dataset ingest failed for ${anomaly.id}:`, ingestErr.message);
+          });
+
+        // 5. Marcar la anomalía como procesada
         await supabaseAdmin
           .from('unknown_unknowns')
-          .update({ status: 'investigating', sft_entry: sftEntry })
+          .update({
+            status: 'processed',
+            sft_entry: sftEntry,
+            processed_at: new Date().toISOString(),
+          })
           .eq('id', anomaly.id);
 
-        // 5. (Stub) Append a canonical/self_generated/unknown_unknowns_learned.jsonl
-        // En implementación real, escribiría a disco o a API de ingesta
-        console.log(`[ExtractUnknownUnknowns] Created SFT entry from anomaly ${anomaly.id}`);
+        console.log(`[ExtractUnknownUnknowns] Ingested SFT entry from anomaly ${anomaly.id}`);
 
         extracted++;
       } catch (err) {
@@ -400,10 +419,10 @@ router.post('/extract-unknown-unknowns', async (req: Request, res: Response) => 
       }
     }
 
-    // 6. (Stub) Reload dataset
-    // curl -X POST http://localhost:8084/api/v1/subagents/reload-dataset
+    // 6. El dataset se recarga solo: append_example() en el sidecar llama
+    // reload_canonical_dataset() tras cada ingest (no hace falta reload manual).
     console.log(
-      `[ExtractUnknownUnknowns] Extracted ${extracted} anomalies. Triggering dataset reload...`
+      `[ExtractUnknownUnknowns] Extracted ${extracted} anomalies into canonical dataset.`
     );
 
     res.json({
@@ -561,9 +580,10 @@ router.post('/consolidate-metrics', async (req: Request, res: Response) => {
   try {
     console.log('[ConsolidateMetrics] Consolidating training metrics...');
 
-    // (Stub) Llamar a Rust backend para computar métricas
+    // (Stub) Llamar al autonomous-sidecar (:8084) para métricas reales del
+    // pipeline de entrenamiento (dataset, agentes, fingerprint).
     const rustResponse = await axios
-      .get(`${process.env.RUST_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/metrics`, {
+      .get(`${process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/metrics`, {
         timeout: 60000,
       })
       .catch((err) => {
