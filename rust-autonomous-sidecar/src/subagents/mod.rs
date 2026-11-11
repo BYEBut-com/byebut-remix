@@ -18,7 +18,9 @@ pub mod code_generation_agent;
 pub mod compiler_fix_agent;
 pub mod debt_tracker;
 pub mod document_writer_agent;
+pub mod goal_pipeline;
 pub mod migration_validator_agent;
+pub mod patch_agent;
 pub mod nexus_agent;
 pub mod planning_agent;
 pub mod prediction_validation_agent;
@@ -34,6 +36,7 @@ pub use document_writer_agent::{
     DocumentWriteResult, DocumentWriteTask, DocumentWriterAgent, WriteMode, WriteStatus,
     WorkspaceWriterAgent,
 };
+pub use goal_pipeline::{GoalRequest, PipelineStepRequest};
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -55,6 +58,12 @@ pub struct Task {
     /// Los agentes que la exigen rechazan tareas sin ella.
     #[serde(default)]
     pub required_capability: Option<String>,
+    /// Agente explícito para esta tarea. Si es `Some`, `execute()` lo usa
+    /// por encima del routing por `task_type` — necesario para pipelines
+    /// donde cada step ya sabe qué agente lo ejecuta (planes de
+    /// PlanningAgent, pipelines predefinidos).
+    #[serde(default)]
+    pub agent_name: Option<String>,
 }
 
 /// Result from subagent execution
@@ -272,6 +281,11 @@ impl AgentRegistry {
             || normalized.contains("clean_warnings")
         {
             return Some("WarningCleanerAgent".to_string());
+        }
+        if normalized.contains("code_patch") || normalized.contains("surgical_edit")
+            || normalized.contains("apply_patch") || normalized == "patch"
+        {
+            return Some("PatchAgent".to_string());
         }
         if normalized.contains("web_search") || normalized.contains("search_web")
             || normalized.contains("research_web")
@@ -560,6 +574,13 @@ impl SubagentOrchestrator {
                 workspace_root.to_string_lossy().to_string(),
             )),
         );
+        // PatchAgent: edición quirúrgica search/replace — la capacidad que
+        // permite al swarm modificar su propio código (auto-modificación).
+        // Generado por el propio swarm vía CodeGenerationAgent (2026-11-11).
+        agents.insert(
+            "PatchAgent".to_string(),
+            Box::new(patch_agent::PatchAgent::new(workspace_root.clone())),
+        );
         // DocumentWriterAgent: escritura real de docs acotada al workspace
         // (WriteScope::Workspace excluye archivos sensibles). Reemplaza al
         // DocumentationAgent stub de investigation.rs (JSON hardcodeado).
@@ -643,7 +664,7 @@ impl SubagentOrchestrator {
         {
             return self.execute_chain(task, chain).await;
         }
-        self.execute_for_agent(task, None).await
+        self.execute_for_agent(task, task.agent_name.as_deref()).await
     }
 
     /// Ejecuta task + pasos encadenados. Devuelve un SubagentResult sintético
@@ -653,8 +674,10 @@ impl SubagentOrchestrator {
         let start = std::time::Instant::now();
         let mut results = Vec::with_capacity(chain.len() + 1);
 
-        // Paso 0: la tarea base
-        let base = self.execute_for_agent(task, None).await;
+        // Paso 0: la tarea base — respeta task.agent_name si fue explícito.
+        let base = self
+            .execute_for_agent(task, task.agent_name.as_deref())
+            .await;
         let base_success = base.success;
         results.push(serde_json::json!({
             "step": 0,
@@ -695,6 +718,7 @@ impl SubagentOrchestrator {
                 parameters,
                 context,
                 required_capability: None,
+                agent_name: agent_name.map(str::to_string),
             };
             let step_result = self
                 .execute_for_agent(&chained_task, agent_name)

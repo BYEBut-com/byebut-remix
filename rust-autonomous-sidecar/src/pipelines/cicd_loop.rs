@@ -40,6 +40,7 @@ impl Pipeline for CICDLoopPipeline {
                 parameters: security_params,
                 context: None,
                 required_capability: None,
+                agent_name: None,
             },
             Task {
                 task_id: format!("test_exec_{}", uuid::Uuid::new_v4()),
@@ -47,6 +48,7 @@ impl Pipeline for CICDLoopPipeline {
                 parameters: test_params,
                 context: None,
                 required_capability: None,
+                agent_name: None,
             },
             Task {
                 task_id: format!("dep_fix_{}", uuid::Uuid::new_v4()),
@@ -54,6 +56,7 @@ impl Pipeline for CICDLoopPipeline {
                 parameters: dep_params,
                 context: None,
                 required_capability: None,
+                agent_name: None,
             },
         ]
     }

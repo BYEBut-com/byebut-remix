@@ -1,0 +1,369 @@
+//! Goal Pipeline — entrypoint end-to-end del swarm.
+//!
+//! Cierra el loop que faltaba: `POST /api/v1/subagents/goal` recibe un goal
+//! de alto nivel, el `PlanningAgent` lo descompone (consultando al
+//! prediction-sidecar :8087 vía `consult_predictor`), los pasos del plan se
+//! convierten en `Task`s ejecutables y `execute_pipeline` los corre en
+//! secuencia con el pipeline completo del orchestrator (predictor,
+//! PredictionBridge feedback, carbon tracking) por cada paso.
+//!
+//! `POST /api/v1/subagents/pipeline` ejecuta una lista explícita de pasos
+//! sin pasar por planning — útil cuando el caller ya tiene el DAG.
+
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::time::Instant;
+
+use super::{SubagentOrchestrator, SubagentResult, Task};
+
+/// Un paso de pipeline tal como llega por HTTP. Es un `Task` más la
+/// capacidad de fijar el agente explícito (`agent_name` tiene prioridad
+/// sobre el routing por `task_type`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PipelineStepRequest {
+    #[serde(default)]
+    pub task_id: Option<String>,
+    #[serde(default)]
+    pub agent_name: Option<String>,
+    #[serde(default)]
+    pub task_type: Option<String>,
+    /// Alias libre de `task_type` (mismo criterio que AgentExecutionRequest).
+    #[serde(default)]
+    pub task: Option<String>,
+    #[serde(default)]
+    pub parameters: Option<serde_json::Map<String, serde_json::Value>>,
+    #[serde(default)]
+    pub context: Option<serde_json::Map<String, serde_json::Value>>,
+    #[serde(default)]
+    pub required_capability: Option<String>,
+}
+
+impl PipelineStepRequest {
+    /// Convierte el step HTTP en un `Task` ejecutable. `fallback_type` se usa
+    /// cuando el step no declara `task_type` ni `task`.
+    pub fn into_task(self, fallback_type: &str, index: usize, base_id: &str) -> Task {
+        let task_type = self
+            .task_type
+            .or(self.task)
+            .filter(|t| !t.trim().is_empty())
+            .unwrap_or_else(|| fallback_type.to_string());
+        Task {
+            task_id: self
+                .task_id
+                .filter(|id| !id.trim().is_empty())
+                .unwrap_or_else(|| format!("{base_id}-step-{index}")),
+            task_type,
+            parameters: self
+                .parameters
+                .map(|m| m.into_iter().collect::<HashMap<_, _>>())
+                .unwrap_or_default(),
+            context: self
+                .context
+                .map(|m| m.into_iter().collect::<HashMap<_, _>>()),
+            required_capability: self.required_capability,
+            agent_name: self
+                .agent_name
+                .map(|n| n.trim().to_string())
+                .filter(|n| !n.is_empty()),
+        }
+    }
+}
+
+/// Request del endpoint `/goal`: un objetivo en lenguaje natural que el
+/// swarm planifica y ejecuta de punta a punta.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GoalRequest {
+    pub goal: String,
+    #[serde(default)]
+    pub domain: Option<String>,
+    /// Si es false, solo devuelve el plan generado sin ejecutarlo.
+    #[serde(default = "default_true")]
+    pub auto_execute: bool,
+    #[serde(default)]
+    pub task_id: Option<String>,
+    /// Parámetros extra que se propagan a cada step del plan (p.ej.
+    /// `target_path` del repo, `file_path`, credenciales de contexto).
+    #[serde(default)]
+    pub step_parameters: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// Convierte los `steps` de un `GeneratedPlan` (JSON serializado por
+/// PlanningAgent) en `PipelineStepRequest`s ejecutables.
+///
+/// Cada PlannedStep aporta: `assigned_agent` → `agent_name`,
+/// `title`/`description`/`acceptance_criteria`/`priority` → `parameters`,
+/// y conserva `step_id` para trazabilidad. Los `step_parameters` del caller
+/// actúan como base que el plan puede pisar con claves propias.
+pub fn plan_to_pipeline_steps(
+    plan: &serde_json::Value,
+    base_id: &str,
+    step_parameters: Option<&serde_json::Map<String, serde_json::Value>>,
+) -> Vec<PipelineStepRequest> {
+    let Some(steps) = plan.get("steps").and_then(|v| v.as_array()) else {
+        return Vec::new();
+    };
+    let base_params = step_parameters.cloned().unwrap_or_default();
+
+    steps
+        .iter()
+        .enumerate()
+        .map(|(i, step)| {
+            let mut parameters = base_params.clone();
+            if let Some(title) = step.get("title").and_then(|v| v.as_str()) {
+                parameters.insert("step_title".to_string(), serde_json::json!(title));
+            }
+            if let Some(description) = step.get("description").and_then(|v| v.as_str()) {
+                parameters.insert("step_description".to_string(), serde_json::json!(description));
+            }
+            if let Some(criteria) = step.get("acceptance_criteria") {
+                parameters.insert("acceptance_criteria".to_string(), criteria.clone());
+            }
+            if let Some(priority) = step.get("priority").and_then(|v| v.as_str()) {
+                parameters.insert("priority".to_string(), serde_json::json!(priority));
+            }
+            let step_id = step
+                .get("step_id")
+                .and_then(|v| v.as_str())
+                .map(|id| format!("{base_id}-{id}"));
+            let agent_name = step
+                .get("assigned_agent")
+                .and_then(|v| v.as_str())
+                .map(str::to_string);
+            // Propagar required_capability: CodeGenerationAgent la exige en
+            // execute() y sin ella el step del plan siempre falla.
+            let required_capability = match agent_name.as_deref() {
+                Some("CodeGenerationAgent") => Some("local_code_generation".to_string()),
+                _ => None,
+            };
+            // CodeGenerationAgent parsea CodeGenerationRequest
+            // {instruction, allowed_files}: la descripción del paso es la
+            // instrucción (entry() no pisa una instruction del caller);
+            // allowed_files debe venir de step_parameters.
+            // CodeGenerationAgent exige CodeGenerationRequest exacto
+            // {instruction, allowed_files} (deny_unknown_fields): los pasos
+            // de plan arrastran metadatos (step_title, acceptance_criteria…)
+            // que romperían el parse — reconstruir params solo con el
+            // contrato del agente.
+            if agent_name.as_deref() == Some("CodeGenerationAgent") {
+                let instruction = parameters
+                    .get("instruction")
+                    .cloned()
+                    .or_else(|| {
+                        step.get("description")
+                            .and_then(|v| v.as_str())
+                            .map(|d| serde_json::json!(d))
+                    })
+                    .unwrap_or_else(|| serde_json::json!("Implement the solution"));
+                let mut codegen_params = serde_json::Map::new();
+                codegen_params.insert("instruction".to_string(), instruction);
+                if let Some(allowed) = parameters.get("allowed_files") {
+                    codegen_params.insert("allowed_files".to_string(), allowed.clone());
+                }
+                parameters = codegen_params;
+            }
+            PipelineStepRequest {
+                task_id: step_id.or_else(|| Some(format!("{base_id}-step-{i}"))),
+                agent_name,
+                task_type: Some("plan_step".to_string()),
+                task: None,
+                parameters: Some(parameters),
+                context: None,
+                required_capability,
+            }
+        })
+        .collect()
+}
+
+/// Resumen agregado de una corrida de pipeline.
+fn pipeline_summary(results: &[SubagentResult], elapsed_ms: u128) -> serde_json::Value {
+    let total = results.len();
+    let succeeded = results.iter().filter(|r| r.success).count();
+    serde_json::json!({
+        "total_steps": total,
+        "succeeded": succeeded,
+        "failed": total - succeeded,
+        "duration_ms": elapsed_ms,
+        "all_succeeded": succeeded == total && total > 0,
+    })
+}
+
+impl SubagentOrchestrator {
+    /// Ejecuta una lista explícita de pasos en secuencia. Cada paso pasa por
+    /// el pipeline completo del orchestrator (predictor → agent → feedback
+    /// a :8087). Si `stop_on_failure` es true, el pipeline se detiene en el
+    /// primer step fallido; si no, continúa (resiliencia estilo
+    /// `execute_pipeline`).
+    pub async fn execute_pipeline_steps(
+        &self,
+        steps: Vec<PipelineStepRequest>,
+        base_id: &str,
+        stop_on_failure: bool,
+    ) -> Vec<SubagentResult> {
+        let mut results = Vec::with_capacity(steps.len());
+        for (index, step) in steps.into_iter().enumerate() {
+            let task = step.into_task("workflow", index, base_id);
+            tracing::info!(
+                "pipeline step {}/{} → agent={:?} type={}",
+                index + 1,
+                results.capacity(),
+                task.agent_name,
+                task.task_type
+            );
+            let result = self.execute(&task).await;
+            let failed = !result.success;
+            results.push(result);
+            if failed && stop_on_failure {
+                tracing::warn!("pipeline step {} failed — stopping (stop_on_failure)", index + 1);
+                break;
+            }
+        }
+        results
+    }
+
+    /// Entry point end-to-end: goal → PlanningAgent (consultor del
+    /// predictor) → pipeline de steps → resultados agregados.
+    ///
+    /// `auto_execute=false` devuelve solo el plan (fase de revisión).
+    /// El output siempre incluye `plan` + `summary` + `results` para que el
+    /// caller (humano u otro agente) tenga el trabajo completo devuelto.
+    pub async fn execute_goal(&self, request: GoalRequest) -> serde_json::Value {
+        let started = Instant::now();
+        let base_id = request
+            .task_id
+            .clone()
+            .unwrap_or_else(|| format!("goal-{}", uuid::Uuid::new_v4()));
+
+        if request.goal.trim().is_empty() {
+            return serde_json::json!({
+                "success": false,
+                "error": "goal must not be empty",
+                "error_code": "EMPTY_GOAL",
+            });
+        }
+
+        // 1. PlanningAgent — descompone el goal y consulta al predictor :8087.
+        let mut plan_params = HashMap::new();
+        plan_params.insert("goal".to_string(), serde_json::json!(request.goal));
+        if let Some(domain) = &request.domain {
+            plan_params.insert("domain".to_string(), serde_json::json!(domain));
+        }
+        let plan_task = Task {
+            task_id: format!("{base_id}-plan"),
+            task_type: "strategic planning".to_string(),
+            parameters: plan_params,
+            context: None,
+            required_capability: None,
+            agent_name: Some("PlanningAgent".to_string()),
+        };
+        let plan_result = self.execute_for_agent(&plan_task, Some("PlanningAgent")).await;
+
+        if !plan_result.success {
+            return serde_json::json!({
+                "success": false,
+                "goal": request.goal,
+                "plan_error": plan_result.error,
+                "duration_ms": started.elapsed().as_millis() as u64,
+            });
+        }
+
+        let plan = plan_result.result.clone();
+        let steps = plan_to_pipeline_steps(&plan, &base_id, request.step_parameters.as_ref());
+
+        // 2. Fase de revisión: devolver el plan sin ejecutar.
+        if !request.auto_execute {
+            return serde_json::json!({
+                "success": true,
+                "mode": "plan_only",
+                "goal": request.goal,
+                "plan": plan,
+                "steps_planned": steps.len(),
+                "duration_ms": started.elapsed().as_millis() as u64,
+            });
+        }
+
+        // 3. Ejecutar el plan como pipeline secuencial.
+        let results = self.execute_pipeline_steps(steps, &base_id, false).await;
+        let summary = pipeline_summary(&results, started.elapsed().as_millis());
+        let success = summary["all_succeeded"].as_bool().unwrap_or(false);
+
+        serde_json::json!({
+            "success": success,
+            "mode": "goal_executed",
+            "goal": request.goal,
+            "plan": plan,
+            "summary": summary,
+            "results": results,
+            "duration_ms": started.elapsed().as_millis() as u64,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plan_steps_map_assigned_agent_and_metadata() {
+        let plan = serde_json::json!({
+            "plan_id": "p1",
+            "steps": [
+                {
+                    "step_id": "step_1",
+                    "title": "Analyze requirements",
+                    "description": "Create specification",
+                    "assigned_agent": "CodeAnalysisAgent",
+                    "priority": "high",
+                    "acceptance_criteria": ["spec done"]
+                },
+                {
+                    "step_id": "step_2",
+                    "title": "Implement",
+                    "description": "Write code",
+                    "assigned_agent": "CodeGenerationAgent",
+                    "priority": "critical",
+                    "acceptance_criteria": []
+                }
+            ]
+        });
+        let mut extra = serde_json::Map::new();
+        extra.insert("target_path".to_string(), serde_json::json!("."));
+
+        let steps = plan_to_pipeline_steps(&plan, "g1", Some(&extra));
+        assert_eq!(steps.len(), 2);
+        assert_eq!(steps[0].agent_name.as_deref(), Some("CodeAnalysisAgent"));
+        assert_eq!(steps[1].agent_name.as_deref(), Some("CodeGenerationAgent"));
+        assert_eq!(steps[0].task_type.as_deref(), Some("plan_step"));
+        assert!(steps[0].task_id.as_deref().unwrap().starts_with("g1-step_1"));
+        let params = steps[0].parameters.as_ref().unwrap();
+        assert_eq!(params["target_path"], serde_json::json!("."));
+        assert_eq!(params["step_title"], serde_json::json!("Analyze requirements"));
+        assert_eq!(params["priority"], serde_json::json!("high"));
+    }
+
+    #[test]
+    fn plan_without_steps_returns_empty() {
+        let plan = serde_json::json!({"plan_id": "p2"});
+        assert!(plan_to_pipeline_steps(&plan, "g2", None).is_empty());
+    }
+
+    #[test]
+    fn step_without_agent_still_builds_task() {
+        let step = PipelineStepRequest {
+            task_id: None,
+            agent_name: None,
+            task_type: Some("security audit".to_string()),
+            task: None,
+            parameters: None,
+            context: None,
+            required_capability: None,
+        };
+        let task = step.into_task("workflow", 0, "base");
+        assert_eq!(task.task_type, "security audit");
+        assert_eq!(task.task_id, "base-step-0");
+        assert!(task.agent_name.is_none());
+    }
+}

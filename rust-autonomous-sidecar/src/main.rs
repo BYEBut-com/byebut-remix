@@ -331,6 +331,33 @@ async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpRespons
     HttpResponse::build(status).json(response)
 }
 
+/// Construye el orchestrator con la config canónica del servicio:
+/// PredictionBridge siempre activo (loop predict→execute→learn contra
+/// :8087) y caché Redis cuando REDIS_URL está definido. Compartido por
+/// execute, pipeline y goal para que todos los endpoints corran con la
+/// misma instrumentación (predictor, feedback, carbon).
+async fn build_orchestrator() -> SubagentOrchestrator {
+    let prediction_bridge =
+        std::sync::Arc::new(rust_autonomous_sidecar::learning::PredictionBridge::new());
+    if env::var("REDIS_URL").is_ok() {
+        match SubagentOrchestrator::with_cache_and_bridge(Some(prediction_bridge.clone())).await {
+            Ok(orch) => {
+                tracing::info!("Redis cache + PredictionBridge enabled for autonomous sidecar");
+                orch
+            }
+            Err(e) => {
+                tracing::warn!(
+                    "Failed to initialize Redis cache, proceeding with bridge only: {}",
+                    e
+                );
+                SubagentOrchestrator::with_prediction_bridge(Some(prediction_bridge))
+            }
+        }
+    } else {
+        SubagentOrchestrator::with_prediction_bridge(Some(prediction_bridge))
+    }
+}
+
 /// Núcleo de ejecución compartido por el endpoint síncrono y el async.
 /// Devuelve la respuesta serializable; el caller decide el status HTTP.
 async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecutionResponse {
@@ -358,48 +385,14 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
             .as_ref()
             .map(|ctx| ctx.clone().into_iter().collect()),
         required_capability: payload.required_capability.clone(),
+        agent_name: payload.agent_name.clone(),
     };
 
-    // Fase 2: Scalability - Habilitar caché Redis si REDIS_URL está configurado.
-    // PredictionBridge siempre activo: alimenta el loop predict→execute→learn
-    // contra :8087 (/agent-performance + /agent-performance/record).
-    let prediction_bridge = std::sync::Arc::new(rust_autonomous_sidecar::learning::PredictionBridge::new());
-    let orchestrator = if env::var("REDIS_URL").is_ok() {
-        match SubagentOrchestrator::with_cache_and_bridge(Some(prediction_bridge.clone())).await {
-            Ok(orch) => {
-                tracing::info!("Redis cache + PredictionBridge enabled for autonomous sidecar");
-                orch
-            }
-            Err(e) => {
-                tracing::warn!(
-                    "Failed to initialize Redis cache, proceeding with bridge only: {}",
-                    e
-                );
-                SubagentOrchestrator::with_prediction_bridge(Some(prediction_bridge))
-            }
-        }
-    } else {
-        SubagentOrchestrator::with_prediction_bridge(Some(prediction_bridge))
-    };
+    let orchestrator = build_orchestrator().await;
 
-    let requested_agent = payload
-        .agent_name
-        .as_deref()
-        .map(str::trim)
-        .filter(|name| !name.is_empty());
-
-    // Si hay parameters.chain, pasar por orchestrator.execute() que dispara
-    // execute_chain — execute_for_agent lo salta y el chain nunca correría.
-    let has_chain = task
-        .parameters
-        .get("chain")
-        .and_then(|v| v.as_array())
-        .is_some_and(|c| !c.is_empty());
-    let result = if has_chain {
-        orchestrator.execute(&task).await
-    } else {
-        orchestrator.execute_for_agent(&task, requested_agent).await
-    };
+    // execute() cubre ambos casos: parameters.chain → execute_chain,
+    // y agent_name explícito (payload o task.agent_name) → execute_for_agent.
+    let result = orchestrator.execute(&task).await;
     let agent_not_registered = result
         .error
         .as_deref()
@@ -799,7 +792,197 @@ async fn execute_engine(
     execute_agent(payload).await
 }
 
+// ─── Pipeline & Goal Endpoints (entrypoints end-to-end del swarm) ──────
+//
+// POST /api/v1/subagents/pipeline — ejecuta una lista explícita de steps
+//   (cada uno con agent_name opcional) en secuencia vía
+//   SubagentOrchestrator::execute_pipeline_steps.
+// POST /api/v1/subagents/goal — goal en lenguaje natural → PlanningAgent
+//   (consulta al predictor :8087) → pipeline automático → output agregado.
+// Ambos aceptan `"background": true` para correr async (202 + poll en
+// /api/v1/subagents/tasks/{id}, igual que /execute).
+
+#[derive(Debug, Deserialize)]
+struct PipelineRequest {
+    #[serde(default)]
+    task_id: Option<String>,
+    steps: Vec<rust_autonomous_sidecar::subagents::PipelineStepRequest>,
+    #[serde(default)]
+    stop_on_failure: bool,
+    #[serde(default)]
+    background: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct GoalHttpRequest {
+    #[serde(flatten)]
+    request: rust_autonomous_sidecar::subagents::GoalRequest,
+    #[serde(default)]
+    background: bool,
+}
+
+/// Corre un pipeline y devuelve la respuesta serializable estándar.
+async fn run_pipeline_request(req: PipelineRequest) -> AgentExecutionResponse {
+    let started = std::time::Instant::now();
+    let task_id = req
+        .task_id
+        .clone()
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    let step_count = req.steps.len();
+    let orchestrator = build_orchestrator().await;
+    let results = orchestrator
+        .execute_pipeline_steps(req.steps, &task_id, req.stop_on_failure)
+        .await;
+
+    let total = results.len();
+    let succeeded = results.iter().filter(|r| r.success).count();
+    let all_succeeded = total > 0 && succeeded == total;
+    TOTAL_REQUESTS.fetch_add(1, Ordering::Relaxed);
+    TOTAL_EXECUTION_TIME_MS.fetch_add(started.elapsed().as_millis() as u64, Ordering::Relaxed);
+
+    AgentExecutionResponse {
+        success: all_succeeded,
+        task_id: task_id.clone(),
+        agent_name: "PipelineOrchestrator".to_string(),
+        result: serde_json::json!({
+            "mode": "pipeline",
+            "steps_submitted": step_count,
+            "summary": {
+                "total_steps": total,
+                "succeeded": succeeded,
+                "failed": total - succeeded,
+                "duration_ms": started.elapsed().as_millis() as u64,
+                "all_succeeded": all_succeeded,
+            },
+            "results": results,
+        }),
+        execution_time_ms: started.elapsed().as_millis() as u64,
+        error: if all_succeeded {
+            None
+        } else {
+            Some(format!("{}/{} pipeline steps failed — see results", total - succeeded, total))
+        },
+        error_code: if all_succeeded {
+            None
+        } else {
+            Some("PIPELINE_PARTIAL_FAILURE")
+        },
+    }
+}
+
+/// Corre un goal end-to-end y devuelve la respuesta serializable estándar.
+async fn run_goal_request(mut req: rust_autonomous_sidecar::subagents::GoalRequest) -> AgentExecutionResponse {
+    let started = std::time::Instant::now();
+    let task_id = req
+        .task_id
+        .clone()
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    req.task_id = Some(task_id.clone());
+    let orchestrator = build_orchestrator().await;
+    let out = orchestrator.execute_goal(req).await;
+
+    let success = out.get("success").and_then(|v| v.as_bool()).unwrap_or(false);
+    TOTAL_REQUESTS.fetch_add(1, Ordering::Relaxed);
+    TOTAL_EXECUTION_TIME_MS.fetch_add(started.elapsed().as_millis() as u64, Ordering::Relaxed);
+
+    AgentExecutionResponse {
+        success,
+        task_id,
+        agent_name: "GoalOrchestrator".to_string(),
+        result: out,
+        execution_time_ms: started.elapsed().as_millis() as u64,
+        error: if success {
+            None
+        } else {
+            Some("goal execution failed — see result".to_string())
+        },
+        error_code: if success { None } else { Some("GOAL_FAILED") },
+    }
+}
+
+fn accepted_response(task_id: &str, agent_name: &str) -> HttpResponse {
+    HttpResponse::Accepted().json(serde_json::json!({
+        "accepted": true,
+        "task_id": task_id,
+        "agent_name": agent_name,
+        "status": "running",
+        "poll": format!("/api/v1/subagents/tasks/{}", task_id),
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+async fn execute_pipeline_endpoint(payload: web::Json<PipelineRequest>) -> HttpResponse {
+    let mut req = payload.into_inner();
+    if req.steps.is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": "steps must not be empty",
+            "error_code": "EMPTY_PIPELINE",
+        }));
+    }
+    if req.steps.len() > 64 {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": "pipeline exceeds 64 steps",
+            "error_code": "PIPELINE_TOO_LARGE",
+        }));
+    }
+
+    let task_id = req
+        .task_id
+        .clone()
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    req.task_id = Some(task_id.clone());
+
+    if req.background {
+        submit_tracked_task(
+            task_id.clone(),
+            Some("PipelineOrchestrator".to_string()),
+            run_pipeline_request(req),
+        );
+        return accepted_response(&task_id, "PipelineOrchestrator");
+    }
+
+    let response = run_pipeline_request(req).await;
+    // Un pipeline con steps fallidos es un resultado válido (parcial), no un
+    // error HTTP: el detalle va en response.result.summary.
+    HttpResponse::Ok().json(response)
+}
+
+async fn execute_goal_endpoint(payload: web::Json<GoalHttpRequest>) -> HttpResponse {
+    let GoalHttpRequest {
+        mut request,
+        background,
+    } = payload.into_inner();
+    if request.goal.trim().is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": "goal must not be empty",
+            "error_code": "EMPTY_GOAL",
+        }));
+    }
+
+    let task_id = request
+        .task_id
+        .clone()
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    request.task_id = Some(task_id.clone());
+
+    if background {
+        submit_tracked_task(
+            task_id.clone(),
+            Some("GoalOrchestrator".to_string()),
+            run_goal_request(request),
+        );
+        return accepted_response(&task_id, "GoalOrchestrator");
+    }
+
+    let response = run_goal_request(request).await;
+    HttpResponse::Ok().json(response)
+}
+
 // ─── Async Agent Tasks (fire-and-forget + polling) ────────────────────
+
 //
 // Los agentes RAG pueden tardar minutos en CPU. En vez de mantener el
 // request HTTP abierto, POST .../tasks devuelve 202 + task_id al instante
@@ -864,6 +1047,52 @@ fn prune_async_tasks(map: &mut HashMap<String, AsyncTaskRecord>) {
     }
 }
 
+/// Registra una tarea async en estado Running y devuelve su id.
+fn register_async_task(task_id: &str, agent_name: Option<String>) {
+    let mut map = async_tasks().write().unwrap();
+    map.insert(
+        task_id.to_string(),
+        AsyncTaskRecord {
+            task_id: task_id.to_string(),
+            status: AsyncTaskStatus::Running,
+            agent_name,
+            response: None,
+            created_at: chrono::Utc::now().to_rfc3339(),
+            completed_at: None,
+        },
+    );
+    prune_async_tasks(&mut map);
+}
+
+/// Cierra el registro async con la response final (completed/failed).
+fn complete_async_task(task_id: &str, response: AgentExecutionResponse) {
+    let status = if response.success {
+        AsyncTaskStatus::Completed
+    } else {
+        AsyncTaskStatus::Failed
+    };
+    let mut map = async_tasks().write().unwrap();
+    if let Some(record) = map.get_mut(task_id) {
+        record.status = status;
+        record.response = Some(response);
+        record.completed_at = Some(chrono::Utc::now().to_rfc3339());
+    }
+}
+
+/// Versión genérica de submit_async_task para futures que ya producen un
+/// AgentExecutionResponse (pipeline, goal). Misma semántica: 202 + poll.
+fn submit_tracked_task(
+    task_id: String,
+    agent_name: Option<String>,
+    fut: impl std::future::Future<Output = AgentExecutionResponse> + Send + 'static,
+) {
+    register_async_task(&task_id, agent_name);
+    tokio::spawn(async move {
+        let response = fut.await;
+        complete_async_task(&task_id, response);
+    });
+}
+
 fn submit_async_task(mut payload: AgentExecutionRequest) -> (String, Option<String>) {
     let task_id = payload
         .task_id
@@ -872,36 +1101,12 @@ fn submit_async_task(mut payload: AgentExecutionRequest) -> (String, Option<Stri
     payload.task_id = Some(task_id.clone());
     let agent_name = payload.agent_name.clone();
 
-    {
-        let mut map = async_tasks().write().unwrap();
-        map.insert(
-            task_id.clone(),
-            AsyncTaskRecord {
-                task_id: task_id.clone(),
-                status: AsyncTaskStatus::Running,
-                agent_name: agent_name.clone(),
-                response: None,
-                created_at: chrono::Utc::now().to_rfc3339(),
-                completed_at: None,
-            },
-        );
-        prune_async_tasks(&mut map);
-    }
+    register_async_task(&task_id, agent_name.clone());
 
     let spawned_id = task_id.clone();
     tokio::spawn(async move {
         let response = execute_agent_request(payload).await;
-        let status = if response.success {
-            AsyncTaskStatus::Completed
-        } else {
-            AsyncTaskStatus::Failed
-        };
-        let mut map = async_tasks().write().unwrap();
-        if let Some(record) = map.get_mut(&spawned_id) {
-            record.status = status;
-            record.response = Some(response);
-            record.completed_at = Some(chrono::Utc::now().to_rfc3339());
-        }
+        complete_async_task(&spawned_id, response);
     });
 
     (task_id, agent_name)
@@ -1234,6 +1439,14 @@ async fn main() -> std::io::Result<()> {
                 web::get().to(get_capabilities),
             )
             .route("/api/v1/subagents/dataset", web::get().to(dataset_info))
+            .route(
+                "/api/v1/subagents/pipeline",
+                web::post().to(execute_pipeline_endpoint),
+            )
+            .route(
+                "/api/v1/subagents/goal",
+                web::post().to(execute_goal_endpoint),
+            )
             .route(
                 "/api/v1/subagents/dataset/examples",
                 web::get().to(list_dataset_examples),

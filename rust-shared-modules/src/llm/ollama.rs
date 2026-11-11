@@ -24,10 +24,17 @@ pub struct OllamaConfig {
 
 impl Default for OllamaConfig {
     fn default() -> Self {
+        // BYEBUT_OLLAMA_TIMEOUT_SECS permite subir el timeout en hardware
+        // lento (p.ej. codegen de archivos completos en CPU tarda >120s).
+        let timeout_secs = std::env::var("BYEBUT_OLLAMA_TIMEOUT_SECS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .filter(|v| *v > 0)
+            .unwrap_or(120);
         Self {
             base_url: "http://localhost:11434".to_string(),
             model: "mistral:7b-instruct-q4_K_M".to_string(),
-            timeout: Duration::from_secs(120),
+            timeout: Duration::from_secs(timeout_secs),
         }
     }
 }

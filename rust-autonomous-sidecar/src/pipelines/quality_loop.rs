@@ -36,6 +36,7 @@ impl Pipeline for CodeQualityLoopPipeline {
                 parameters: debt_params,
                 context: None,
                 required_capability: None,
+                agent_name: None,
             },
             Task {
                 task_id: format!("security_scan_{}", uuid::Uuid::new_v4()),
@@ -43,6 +44,7 @@ impl Pipeline for CodeQualityLoopPipeline {
                 parameters: security_params,
                 context: None,
                 required_capability: None,
+                agent_name: None,
             },
             Task {
                 task_id: format!("perf_opt_{}", uuid::Uuid::new_v4()),
@@ -50,6 +52,7 @@ impl Pipeline for CodeQualityLoopPipeline {
                 parameters: spark_params,
                 context: None,
                 required_capability: None,
+                agent_name: None,
             },
         ]
     }
