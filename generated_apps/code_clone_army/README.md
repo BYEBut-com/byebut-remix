@@ -6,13 +6,37 @@ Herramienta CLI de escritorio que genera múltiples variaciones de código optim
 
 ## Características
 
+- **Motor LLM real**: Genera variaciones con `byebut-mistral` vía Ollama local — código real, no templates
+- **Verification loop**: Cada variación se compila (`rustc` / `tsc` / `py_compile`) y se reintenta con feedback del error hasta `--max-attempts`
+- **Few-shot opcional**: `--dataset DIR` recupera ejemplos relevantes (.txt/.md/.jsonl) para guiar la generación
 - **Multi-lenguaje**: Soporta Rust, TypeScript, Python
-- **Múltiples variaciones**: Genera hasta 10 variaciones optimizadas en un solo comando
+- **Múltiples variaciones**: Genera hasta 10 variaciones en un solo comando
+- **Manifest**: `variations_manifest.json` con estado de verificación por variante
+- **Engine heuristic**: `--engine heuristic` conserva el modo legacy sin LLM
 - **Optimizaciones**: Niveles de optimización (basic, aggressive, experimental)
 - **Tipos de variación**: Performance, memoria, legibilidad, error handling, async
 - **Lifetime license**: $49 USD (pago único)
 - **Cross-platform**: Windows, Mac, Linux
 - **Backend integration**: ByeBut server with Mercado Pago
+
+## Requisitos para el motor LLM
+
+- [Ollama](https://ollama.com) corriendo en `localhost:11434`
+- Modelo `byebut-mistral` (o el que definas en `CCA_OLLAMA_MODEL`):
+
+```bash
+ollama pull byebut-mistral   # o: ollama create byebut-mistral -f Modelfile
+```
+
+Variables de entorno:
+
+| Var | Default | Descripción |
+| --- | ------- | ----------- |
+| `CCA_OLLAMA_URL` | `http://localhost:11434` | URL del servidor Ollama |
+| `CCA_OLLAMA_MODEL` | `byebut-mistral:latest` | Modelo a usar |
+| `CCA_MAX_TOKENS` | `4096` | Máximo de tokens de salida por generación |
+| `CCA_OLLAMA_TIMEOUT` | `300` | Timeout por request (segundos) |
+| `CCA_API_URL` | backend Railway | URL del backend de licencias |
 
 ## Tech Stack
 
@@ -58,8 +82,14 @@ sudo mv cca /usr/local/bin/
 ### Comandos principales
 
 ```bash
-# Generar variaciones de código
+# Generar variaciones de código (motor LLM + verificación)
 cca generate --input src/main.rs --count 10 --optimization basic
+
+# Con dataset few-shot y más reintentos de verificación
+cca generate -i src/main.rs -c 5 --dataset ../../.agents/training/canonical --max-attempts 3
+
+# Engine legacy sin LLM (sin verificación)
+cca generate -i src/main.rs -c 10 --engine heuristic
 
 # Con salida personalizada
 cca generate -i src/main.ts -o ./variations -c 5 -l typescript

@@ -14,6 +14,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
+mod llm;
+mod rag;
+mod verify;
+
 // ============================================================================
 // COMMAND LINE INTERFACE
 // ============================================================================
@@ -50,6 +54,18 @@ enum Commands {
         /// Optimization level (basic, aggressive, experimental)
         #[arg(short, long, default_value = "basic")]
         optimization: String,
+
+        /// Generation engine: llm (Ollama, verified) or heuristic (legacy)
+        #[arg(long, default_value = "llm")]
+        engine: String,
+
+        /// Optional directory of examples for few-shot retrieval (.txt/.md/.jsonl)
+        #[arg(long)]
+        dataset: Option<PathBuf>,
+
+        /// Max LLM attempts per variation when verification fails
+        #[arg(long, default_value = "3")]
+        max_attempts: usize,
     },
 
     /// Validate license
@@ -87,6 +103,14 @@ struct CodeVariation {
     code: String,
     optimizations: Vec<String>,
     generated_at: String,
+    #[serde(default)]
+    engine: Option<String>,
+    #[serde(default)]
+    verified: Option<bool>,
+    #[serde(default)]
+    attempts: Option<u32>,
+    #[serde(default)]
+    verification: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -171,6 +195,10 @@ impl CodeCloneEngine {
                 code: optimized_code,
                 optimizations,
                 generated_at: Utc::now().to_rfc3339(),
+                engine: None,
+                verified: None,
+                attempts: None,
+                verification: None,
             });
         }
 
@@ -300,6 +328,213 @@ impl CodeCloneEngine {
 
         opts
     }
+}
+
+// ============================================================================
+// LLM GENERATION ENGINE (Ollama + verification loop)
+// ============================================================================
+
+fn variation_type_description(variation_type: &str) -> &'static str {
+    match variation_type {
+        "performance_optimized" => {
+            "Improve runtime performance: better algorithms, fewer allocations, avoid unnecessary clones, leverage iterators"
+        }
+        "memory_efficient" => {
+            "Reduce memory usage: box large structs, avoid copies, use iterators instead of collecting, share data with references"
+        }
+        "readability_improved" => {
+            "Improve clarity and maintainability: better naming, extract helpers, add idiomatic comments, simplify control flow"
+        }
+        "error_handling_enhanced" => {
+            "Improve error handling: replace unwrap/panic with proper Result/Option handling, add context to errors, handle edge cases"
+        }
+        "async_converted" => {
+            "Convert blocking/synchronous patterns to async/await where it is idiomatic and beneficial"
+        }
+        _ => "Apply a reasonable, idiomatic improvement to the code",
+    }
+}
+
+fn system_prompt_for(language: Language) -> &'static str {
+    match language {
+        Language::Rust => "You are an expert Rust engineer. You rewrite Rust source code applying a specific transformation while preserving its public API and behavior. Output ONLY the complete rewritten Rust source code: no markdown fences, no explanations, no commentary.",
+        Language::TypeScript => "You are an expert TypeScript engineer. You rewrite TypeScript source code applying a specific transformation while preserving its public API and behavior. Output ONLY the complete rewritten TypeScript source code: no markdown fences, no explanations, no commentary.",
+        Language::Python => "You are an expert Python engineer. You rewrite Python source code applying a specific transformation while preserving its public API and behavior. Output ONLY the complete rewritten Python source code: no markdown fences, no explanations, no commentary.",
+        Language::Unknown => "You are an expert software engineer. You rewrite source code applying a specific transformation while preserving its public API and behavior. Output ONLY the complete rewritten source code: no markdown fences, no explanations, no commentary.",
+    }
+}
+
+fn build_generation_prompt(
+    code: &str,
+    language: Language,
+    variation_type: &str,
+    optimization: &str,
+    few_shot: &str,
+    error_feedback: Option<&str>,
+) -> String {
+    // Cap input size to keep prompts reasonable for local models
+    const MAX_INPUT_CHARS: usize = 12000;
+    let code_block: String = if code.chars().count() > MAX_INPUT_CHARS {
+        let truncated: String = code.chars().take(MAX_INPUT_CHARS).collect();
+        format!("{}\n// ... [truncated for prompt size]", truncated)
+    } else {
+        code.to_string()
+    };
+
+    let mut prompt = format!(
+        "Rewrite the following {} code.\n\nTransformation: {}\nDescription: {}\nOptimization level: {}\n\nOriginal code:\n```\n{}\n```\n\nReturn the complete rewritten file only.",
+        language.as_str(),
+        variation_type,
+        variation_type_description(variation_type),
+        optimization,
+        code_block
+    );
+
+    if !few_shot.is_empty() {
+        prompt = format!("{}\n\n{}", few_shot, prompt);
+    }
+
+    if let Some(err) = error_feedback {
+        prompt.push_str(&format!(
+            "\n\nThe previous output FAILED to compile/parse with this error:\n{}\n\nFix the code and return the complete corrected file only.",
+            err
+        ));
+    }
+
+    prompt
+}
+
+/// Generate one variation via Ollama with a compile-verification retry loop.
+/// Returns the variation plus final verification status.
+fn generate_variation_llm(
+    client: &llm::OllamaClient,
+    dataset_examples: &[rag::Example],
+    code: &str,
+    language: Language,
+    variation_type: &str,
+    optimization: &str,
+    output_dir: &Path,
+    max_attempts: usize,
+) -> Result<CodeVariation> {
+    let few_shot = if dataset_examples.is_empty() {
+        String::new()
+    } else {
+        let query = format!("{} {} code {}", language.as_str(), variation_type, optimization);
+        let top = rag::retrieve(dataset_examples, &query, 2);
+        rag::format_few_shot(&top, 800)
+    };
+
+    let vdir = verify::verify_dir(output_dir);
+    let mut last_error: Option<String> = None;
+    let mut last_generated = String::new();
+    let mut attempts = 0u32;
+    let mut final_verification = verify::Verification::Unavailable("not attempted".to_string());
+
+    for attempt in 0..max_attempts.max(1) {
+        attempts += 1;
+        let temperature = if attempt == 0 { 0.7 } else { 0.3 };
+        let prompt = build_generation_prompt(
+            code,
+            language,
+            variation_type,
+            optimization,
+            &few_shot,
+            last_error.as_deref(),
+        );
+
+        let raw = client.generate_with_system(
+            system_prompt_for(language),
+            &prompt,
+            temperature,
+        )?;
+        let generated = llm::extract_code(&raw);
+        if generated.trim().is_empty() {
+            last_error = Some("LLM returned empty output".to_string());
+            continue;
+        }
+        last_generated = generated.clone();
+
+        match verify::verify(language, &generated, &vdir) {
+            Ok(verify::Verification::Passed) => {
+                return Ok(CodeVariation {
+                    id: Uuid::new_v4().to_string(),
+                    original_path: String::new(),
+                    language: language.as_str().to_string(),
+                    variation_type: variation_type.to_string(),
+                    code: generated,
+                    optimizations: vec![
+                        format!("engine: ollama/{}", client.config().model),
+                        format!("variation_type: {}", variation_type),
+                        format!("optimization_level: {}", optimization),
+                        format!("attempts: {}", attempts),
+                    ],
+                    generated_at: Utc::now().to_rfc3339(),
+                    engine: Some("llm".to_string()),
+                    verified: Some(true),
+                    attempts: Some(attempts),
+                    verification: Some("passed".to_string()),
+                });
+            }
+            Ok(verify::Verification::Failed(err)) => {
+                final_verification = verify::Verification::Failed(err.clone());
+                last_error = Some(err);
+            }
+            Ok(verify::Verification::Unavailable(reason)) => {
+                // Toolchain missing — accept the code but flag it unverified
+                return Ok(CodeVariation {
+                    id: Uuid::new_v4().to_string(),
+                    original_path: String::new(),
+                    language: language.as_str().to_string(),
+                    variation_type: variation_type.to_string(),
+                    code: generated,
+                    optimizations: vec![
+                        format!("engine: ollama/{}", client.config().model),
+                        format!("variation_type: {}", variation_type),
+                        format!("optimization_level: {}", optimization),
+                        format!("attempts: {}", attempts),
+                    ],
+                    generated_at: Utc::now().to_rfc3339(),
+                    engine: Some("llm".to_string()),
+                    verified: None,
+                    attempts: Some(attempts),
+                    verification: Some(format!("unverified: {}", reason)),
+                });
+            }
+            Err(e) => {
+                last_error = Some(format!("verification error: {}", e));
+            }
+        }
+    }
+
+    // All attempts exhausted — still write the last generated code flagged failed
+    let verification_msg = match &final_verification {
+        verify::Verification::Failed(e) => format!("failed: {}", e),
+        verify::Verification::Unavailable(r) => format!("unverified: {}", r),
+        verify::Verification::Passed => "passed".to_string(),
+    };
+
+    Ok(CodeVariation {
+        id: Uuid::new_v4().to_string(),
+        original_path: String::new(),
+        language: language.as_str().to_string(),
+        variation_type: variation_type.to_string(),
+        code: if last_generated.trim().is_empty() {
+            code.to_string()
+        } else {
+            last_generated
+        },
+        optimizations: vec![
+            format!("engine: ollama/{}", client.config().model),
+            format!("variation_type: {}", variation_type),
+            format!("optimization_level: {}", optimization),
+            format!("attempts: {}", attempts),
+        ],
+        generated_at: Utc::now().to_rfc3339(),
+        engine: Some("llm".to_string()),
+        verified: Some(false),
+        attempts: Some(attempts),
+        verification: Some(verification_msg),
+    })
 }
 
 // ============================================================================
@@ -532,7 +767,7 @@ impl LicenseManager {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    let engine = CodeCloneEngine::new();
+    let clone_engine = CodeCloneEngine::new();
     let license_manager = LicenseManager::new();
 
     match cli.command {
@@ -542,6 +777,9 @@ fn main() -> Result<()> {
             count,
             language,
             optimization,
+            engine,
+            dataset,
+            max_attempts,
         } => {
             // Check license (revalidates against server when online)
             let license = license_manager.check_license()?;
@@ -563,7 +801,7 @@ fn main() -> Result<()> {
             // Detect language
             let lang = language
                 .map(|l| Language::from_name(&l))
-                .unwrap_or_else(|| engine.detect_language(input_path));
+                .unwrap_or_else(|| clone_engine.detect_language(input_path));
 
             if lang == Language::Unknown {
                 println!("{}", "⚠️  Could not detect language. Use --language to specify.".yellow());
@@ -573,9 +811,7 @@ fn main() -> Result<()> {
             println!("   Language: {}", lang.as_str().cyan());
             println!("   Variations: {}", count.to_string().cyan());
             println!("   Optimization: {}", optimization.cyan());
-
-            // Generate variations
-            let variations = engine.generate_variations(&code, lang, count, &optimization)?;
+            println!("   Engine: {}", engine.cyan());
 
             // Determine output directory
             let output_dir = output.unwrap_or_else(|| {
@@ -585,6 +821,68 @@ fn main() -> Result<()> {
             });
 
             fs::create_dir_all(&output_dir)?;
+
+            let variations: Vec<CodeVariation> = match engine.as_str() {
+                "heuristic" => {
+                    let vars = clone_engine.generate_variations(&code, lang, count, &optimization)?;
+                    vars.into_iter()
+                        .map(|mut v| {
+                            v.engine = Some("heuristic".to_string());
+                            v.verified = None;
+                            v
+                        })
+                        .collect()
+                }
+                _ => {
+                    // LLM engine: requires Ollama
+                    let client = llm::OllamaClient::new(llm::OllamaConfig::default())?;
+                    if !client.health_check().unwrap_or(false) {
+                        println!("{}", "❌ Ollama is not reachable. Start it with `ollama serve` or use --engine heuristic".red());
+                        return Ok(());
+                    }
+                    if !client.check_model().unwrap_or(false) {
+                        println!("{}", format!("⚠️  Model '{}' not found locally — generation may fail. Run: ollama pull {}", client.config().model, client.config().model).yellow());
+                    }
+
+                    let dataset_examples = dataset
+                        .as_ref()
+                        .map(|d| rag::load_dataset(d))
+                        .unwrap_or_default();
+                    if !dataset_examples.is_empty() {
+                        println!("   Dataset examples loaded: {}", dataset_examples.len().to_string().cyan());
+                    }
+
+                    let mut vars = Vec::new();
+                    for i in 0..count {
+                        let variation_type = match i % 5 {
+                            0 => "performance_optimized",
+                            1 => "memory_efficient",
+                            2 => "readability_improved",
+                            3 => "error_handling_enhanced",
+                            _ => "async_converted",
+                        };
+                        println!("   [{}/{}] {} ...", i + 1, count, variation_type.cyan());
+                        let v = generate_variation_llm(
+                            &client,
+                            &dataset_examples,
+                            &code,
+                            lang,
+                            variation_type,
+                            &optimization,
+                            &output_dir,
+                            max_attempts,
+                        )?;
+                        let status = match v.verified {
+                            Some(true) => "✅ verified".green().to_string(),
+                            Some(false) => "❌ failed verification".red().to_string(),
+                            None => "⚠️  unverified".yellow().to_string(),
+                        };
+                        println!("      {}", status);
+                        vars.push(v);
+                    }
+                    vars
+                }
+            };
 
             // Write variations
             for (i, variation) in variations.iter().enumerate() {
@@ -600,8 +898,37 @@ fn main() -> Result<()> {
                 println!("   ✅ Generated: {}", filename.green());
             }
 
+            // Write manifest with verification metadata
+            let manifest_path = output_dir.join("variations_manifest.json");
+            let manifest_meta: Vec<serde_json::Value> = variations
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    serde_json::json!({
+                        "file": format!("{}_variation_{}.{}", input_path.file_stem().unwrap().to_str().unwrap(), i + 1, lang.as_str()),
+                        "variation_type": v.variation_type,
+                        "engine": v.engine,
+                        "verified": v.verified,
+                        "attempts": v.attempts,
+                        "verification": v.verification,
+                    })
+                })
+                .collect();
+            fs::write(&manifest_path, serde_json::to_string_pretty(&manifest_meta)?)?;
+
+            let verified = variations.iter().filter(|v| v.verified == Some(true)).count();
+            let failed = variations.iter().filter(|v| v.verified == Some(false)).count();
+            let unverified = variations.len() - verified - failed;
+
             println!("\n{}", "✨ Done! Variations saved to:".green());
             println!("   {}", output_dir.display().to_string().cyan());
+            println!(
+                "   Summary: {} verified, {} failed, {} unverified",
+                verified.to_string().green(),
+                failed.to_string().red(),
+                unverified.to_string().yellow()
+            );
+            println!("   Manifest: {}", manifest_path.display().to_string().cyan());
         }
 
         Commands::License { key } => {
