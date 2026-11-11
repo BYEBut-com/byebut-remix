@@ -38,6 +38,30 @@ impl RedisCache {
         Ok(cache)
     }
 
+    /// Verifica conectividad real con Redis (PING con timeout corto).
+    /// `new()` no conecta — la conexión multiplexed es lazy — así que sin
+    /// este probe un Redis caído deja la cache "enabled" y cada get/set
+    /// paga ~2s de timeout por operación (~4s por tarea).
+    pub async fn ping(&self) -> Result<(), anyhow::Error> {
+        let mut conn = tokio::time::timeout(
+            Duration::from_secs(2),
+            self.client.get_multiplexed_async_connection(),
+        )
+        .await
+        .map_err(|_| anyhow::anyhow!("Redis connect timeout"))??;
+        let pong: String = tokio::time::timeout(
+            Duration::from_secs(2),
+            redis::cmd("PING").query_async(&mut conn),
+        )
+        .await
+        .map_err(|_| anyhow::anyhow!("Redis PING timeout"))??;
+        if pong.eq_ignore_ascii_case("PONG") {
+            Ok(())
+        } else {
+            Err(anyhow::anyhow!("Redis PING unexpected: {}", pong))
+        }
+    }
+
     /// Get async connection (con timeout: un listener TCP que no habla RESP
     /// — p.ej. puerto ocupado por otro servicio — colgaba la ejecución).
     async fn get_conn(&self) -> Result<redis::aio::MultiplexedConnection, anyhow::Error> {

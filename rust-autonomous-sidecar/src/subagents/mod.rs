@@ -615,7 +615,20 @@ impl SubagentOrchestrator {
     ) -> Result<Self, anyhow::Error> {
         let mut orchestrator = Self::with_prediction_bridge(bridge);
         let cache = RedisCache::new().await?;
-        orchestrator.cache = Some(Arc::new(cache));
+        // Probe real: si Redis está caído, cada cache.get/set pagaría ~2s
+        // de timeout por operación — mejor deshabilitar la cache que
+        // cobrar ~4s de penalidad en CADA tarea.
+        match cache.ping().await {
+            Ok(()) => {
+                orchestrator.cache = Some(Arc::new(cache));
+            }
+            Err(e) => {
+                tracing::warn!(
+                    "Redis cache disabled (ping failed: {}); proceeding bridge-only",
+                    e
+                );
+            }
+        }
         Ok(orchestrator)
     }
 

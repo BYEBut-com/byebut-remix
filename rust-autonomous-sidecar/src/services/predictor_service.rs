@@ -117,14 +117,23 @@ impl PredictorService {
         &self,
         request: PredictionRequest,
     ) -> Result<PredictionResponse> {
-        let url = format!("{}/api/v1/predictions/analyze", self.config.base_url);
+        // /agent-performance: predicción en memoria (<10ms) con schema
+        // {agent_name, task_type}. El viejo /analyze esperaba {code} y
+        // devolvía 400 en TODA ejecución — el risk-check nunca funcionó.
+        let url = format!(
+            "{}/api/v1/predictions/agent-performance",
+            self.config.base_url
+        );
 
         let start = std::time::Instant::now();
 
         let response = self
             .client
             .post(&url)
-            .json(&request)
+            .json(&serde_json::json!({
+                "agent_name": request.agent_context.clone(),
+                "task_type": request.task_type.clone(),
+            }))
             .send()
             .await
             .context("Failed to send prediction request")?;
@@ -150,12 +159,40 @@ impl PredictorService {
             anyhow::bail!("Predictor returned {}: {}", status, error_text);
         }
 
-        let prediction: PredictionResponse = response
+        let value: serde_json::Value = response
             .json()
             .await
             .context("Failed to parse prediction response")?;
 
-        Ok(prediction)
+        // Mapear {predicted_performance, confidence, source} → PredictionResponse.
+        // risk_level derivado honestamente del score; sin samples el
+        // predictor devuelve prior 0.5 / confidence 0.1 (source=prior_uninformed).
+        let perf = value["predicted_performance"].as_f64().unwrap_or(0.5);
+        let confidence = value["confidence"].as_f64().unwrap_or(0.1);
+        let source = value["source"].as_str().unwrap_or("unknown").to_string();
+        let (risk_level, suggested_action) = if perf < 0.4 {
+            ("high", "Review agent fitness before executing")
+        } else if perf < 0.7 {
+            ("medium", "Proceed with monitoring")
+        } else {
+            ("low", "Proceed")
+        };
+        Ok(PredictionResponse {
+            prediction_id: format!(
+                "agentperf-{}-{}",
+                request.agent_context, request.task_type
+            ),
+            confidence,
+            risk_level: risk_level.to_string(),
+            suggested_action: suggested_action.to_string(),
+            tech_radar_signals: vec![],
+            technical_debt_score: None,
+            performance_risk: Some(format!(
+                "predicted_performance={:.2} source={}",
+                perf, source
+            )),
+            security_risk: None,
+        })
     }
 
 }
