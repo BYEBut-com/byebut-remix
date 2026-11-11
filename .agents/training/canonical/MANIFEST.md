@@ -21,11 +21,11 @@
 | `operations/`     | `agent_operations.jsonl`                      | How-tos operativos: endpoints, engines, research/LLM pipeline, self-training | 25      |
 | `pricing/`        | `pricing_calculations.jsonl`                  | Fórmulas SSOT: corporate tiers, ROI, calculatePerformanceBill, ESG share     | 7       |
 | `fusion/`         | `fusion_calculations.jsonl`                   | Lógica matemática de DPG, CAG, CO2 loss y motores de fusión                  | 5       |
-| `self_generated/` | `self_training.jsonl`                         | Ejemplos SFT auto-generados por agentes (append-only, validados)             | 25      |
+| `self_generated/` | `self_training.jsonl`                         | Ejemplos SFT auto-generados por agentes (append-only, validados)             | 26      |
 | `self_generated/` | `math2corpus.jsonl`                           | Corpus matemático ES/EN para retrieval de fusion engines                     | 636     |
-| `self_generated/` | `research_learnings.jsonl`                    | Conocimiento destilado por el research endpoint (knowledge flywheel)         | 3       |
+| `self_generated/` | `research_learnings.jsonl`                    | Conocimiento destilado por el research endpoint (knowledge flywheel)         | 4       |
 
-**Total canonical**: 16 files / 908 records (13 curated + `self_generated/` auto-generados; 244 curated records + 664 self-generated).
+**Total canonical**: 16 files / 910 records (13 curated + `self_generated/` auto-generados; 244 curated records + 666 self-generated).
 
 ## NOT included here (by design)
 
@@ -62,8 +62,9 @@ When building the fine-tune set, filter to instruction-format records or convert
 Tres vías de crecimiento del dataset, todas append-only en `self_generated/`:
 
 1. `self_training.jsonl` — `rust-autonomous-sidecar` vía `POST /api/v1/subagents/dataset/examples` (`subagents/self_training.rs`). Rechaza outputs con `"simulated": true` o `[SIMULATED]`; recarga el dataset en memoria inmediatamente.
-2. `research_learnings.jsonl` — knowledge flywheel del prediction engine: `rust-prediction-sidecar` `interpretation::record_learning` escribe una síntesis+autocrítica destilada por LLM tras cada `POST /api/v1/predictions/research/query` exitosa (confidence 0.55, `source: "automated"`). Desactivable con `learn=false` en el request.
+2. `research_learnings.jsonl` — knowledge flywheel del prediction engine: `rust-prediction-sidecar` `interpretation::record_learning` escribe un ejemplo SFT (`task_id`/`domain`/`input.query`/`expected_output`) tras cada `POST /api/v1/predictions/research/query` exitosa (confidence 0.55, `source: "automated"`, dedup por query). **Fix 2026-11-11**: antes escribía `{prompt,response}` que el dataset no indexaba; `CanonicalDataset` ahora también parsea ese schema legacy (Schema 3). Desactivable con `learn=false`.
 3. `math2corpus.jsonl` — corpus matemático generado por fusion engines (commit `6eb7109f`), curado offline.
+4. `self_training.jsonl` también recibe ingesta del oráculo de entrenamiento: `scripts/training_oracle.py` + `GET/POST :8084 /api/v1/training/{gap-analysis,generate-questions}` (ver `docs/TRAINING_LOOP.md`).
 
 No editar los archivos de `self_generated/` a mano salvo curación explícita.
 

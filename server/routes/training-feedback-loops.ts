@@ -104,14 +104,17 @@ router.post('/prediction-feedback', async (req: Request, res: Response) => {
     // Antes apuntaba a RUST_SIDECAR_URL:/api/v1/training/feedback que no
     // existía en ningún servicio (código muerto).
     const rustResponse = await axios
-      .post(`${process.env.RUST_PREDICTION_SIDECAR_URL || 'http://localhost:8087'}/api/v1/predictions/learning/feedback-scalar`, {
-        prediction_id: feedback.prediction_id,
-        domain: feedback.domain,
-        predicted_value: feedback.predicted_value,
-        actual_value: feedback.actual_value,
-        confidence_pct: feedback.confidence_pct,
-        was_successful: feedback.was_successful,
-      })
+      .post(
+        `${process.env.RUST_PREDICTION_SIDECAR_URL || 'http://localhost:8087'}/api/v1/predictions/learning/feedback-scalar`,
+        {
+          prediction_id: feedback.prediction_id,
+          domain: feedback.domain,
+          predicted_value: feedback.predicted_value,
+          actual_value: feedback.actual_value,
+          confidence_pct: feedback.confidence_pct,
+          was_successful: feedback.was_successful,
+        }
+      )
       .catch((err) => {
         console.warn(`[TrainingFeedbackLoop] Rust backend unavailable:`, err.message);
         return null;
@@ -398,7 +401,10 @@ router.post('/extract-unknown-unknowns', async (req: Request, res: Response) => 
             source_agent: sftEntry.source_agent,
           })
           .catch((ingestErr: AxiosError) => {
-            console.warn(`[ExtractUnknownUnknowns] Dataset ingest failed for ${anomaly.id}:`, ingestErr.message);
+            console.warn(
+              `[ExtractUnknownUnknowns] Dataset ingest failed for ${anomaly.id}:`,
+              ingestErr.message
+            );
           });
 
         // 5. Marcar la anomalía como procesada
@@ -583,9 +589,12 @@ router.post('/consolidate-metrics', async (req: Request, res: Response) => {
     // (Stub) Llamar al autonomous-sidecar (:8084) para métricas reales del
     // pipeline de entrenamiento (dataset, agentes, fingerprint).
     const rustResponse = await axios
-      .get(`${process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/metrics`, {
-        timeout: 60000,
-      })
+      .get(
+        `${process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/metrics`,
+        {
+          timeout: 60000,
+        }
+      )
       .catch((err) => {
         console.warn('[ConsolidateMetrics] Rust backend unavailable:', err.message);
         return null;

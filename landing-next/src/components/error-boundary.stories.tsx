@@ -3,7 +3,7 @@ import { ErrorBoundary } from '@/components/error-boundary';
 
 const meta: Meta<typeof ErrorBoundary> = {
   title: 'Components/error-boundary',
-  component: ErrorBoundary-boundary,
+  component: ErrorBoundary - boundary,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

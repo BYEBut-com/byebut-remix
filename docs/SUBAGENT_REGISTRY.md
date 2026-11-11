@@ -1,39 +1,111 @@
-# SUBAGENT REGISTRY — rust-autonomous-sidecar (verificado 2026-11-06)
+# SUBAGENT REGISTRY — rust-autonomous-sidecar (verificado 2026-11-11, v3)
 
-Registry ejecutable: `rust-autonomous-sidecar/src/subagents/mod.rs` (`AgentRegistry::new`).
-Health endpoint: `GET /health` → `subagents_count: 12` (puerto default 8084).
+Registry ejecutable: `rust-autonomous-sidecar/src/subagents/mod.rs` (`SubagentOrchestrator::with_prediction_bridge`).
+Health endpoint: `GET /health` → `subagents_count` (puerto default 8084).
 
-## Los 12 agentes registrados
+## Estado 2026-11-11 v3 — 29 agentes (runtime-verified)
 
-| #   | Agente                    | Archivo                                    | Estado                                                                                                                                                          |
-| --- | ------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | AutoDiscoveryAgent        | `subagents/autodiscovery.rs`               | REAL — escanea deps/tests/config/security/debt; excluye node_modules/target/dirs ocultos (fix Ola 3)                                                            |
-| 2   | SecurityAgent             | `subagents/security_agent.rs`              | REAL — wrapper GUARDIAN                                                                                                                                         |
-| 3   | TestExecutionAgent        | `subagents/test_execution_agent.rs`        | REAL (2026-11-06) — OMNI-TEST (análisis impacto/flaky) + ejecución real de tests con `target_path` (cargo/npm/pytest/go, timeout, exit code real)               |
-| 4   | DocumentationAgent        | `subagents/documentation_agent.rs`         | REAL                                                                                                                                                            |
-| 5   | InsightsAgent             | `subagents/predictions.rs`                 | REAL — Ollama `byebut-mistral` + RAG canónico (`generate_with_rag`)                                                                                             |
-| 6   | TechnologyAgent           | `subagents/predictions.rs`                 | REAL — Ollama `byebut-mistral` + RAG canónico                                                                                                                   |
-| 7   | NexusAgent                | `subagents/nexus_agent.rs`                 | REAL — routing/mesh                                                                                                                                             |
-| 8   | DebtTrackerAgent          | `subagents/debt_tracker.rs`                | REAL — wrapper DIANA (`rust-shared-modules::diana`)                                                                                                             |
-| 9   | AutoRepairAgent           | `subagents/auto_repair_agent.rs`           | REAL — findings estilo SPARK                                                                                                                                    |
-| 10  | PlanningAgent             | `subagents/planning_agent.rs`              | REAL — realineado al registry; mapea asignaciones aspiracionales a agentes reales                                                                               |
-| 11  | PredictionValidationAgent | `subagents/prediction_validation_agent.rs` | REAL — valida predictores, política NO ESPECULACIÓN                                                                                                             |
-| 12  | ChronosAgent              | `subagents/chronos_agent.rs`               | REAL — orquestación de builds CHRONOS (DependencyResolver, ConflictDetector, BuildOptimizer, manifest BICC); `auto_workspace` deriva inputs del Cargo.toml raíz |
+Tercera ola — smoke runtime ejecutado contra los binarios rebuild:
 
-## Reglas para consumidores del registry
+- **`WebSearchAgent` + `DocumentationAgent` REALES** (`search_agents.rs`):
+  reemplazan los stubs de `investigation.rs`. Delegan en
+  `POST :8087 /api/v1/predictions/research/query` → 7 APIs públicas
+  (HackerNews, Wikipedia es/en, arXiv, DuckDuckGo, GitHub, Reddit,
+  StackExchange). `interpret=false` por defecto (evidencia rápida);
+  `parameters.interpret=true` pide síntesis LLM. `doc_source`:
+  auto/rust/js/ms/python/crate:<name>. Smoke real: 2 fuentes,
+  `simulated:false`.
+- **Bug HTTP del chain corregido**: `execute_agent_request` llamaba
+  `execute_for_agent` directo y `parameters.chain` nunca se disparaba
+  por HTTP. Ahora detecta `chain` y pasa por `orchestrator.execute()`.
+  Verificado en vivo: `ChainOrchestrator` con `chain_results[]` por paso.
+- **Bug de routing corregido**: `task_type:"migration_validation"`
+  contenía `"validation"` → caía a `TestExecutionAgent`. Reglas
+  específicas para migration/compiler-fix/warning-cleaner/web-search/
+  doc-search agregadas ANTES de los branches genéricos. Verificado:
+  paso 0 del chain ahora resuelve `MigrationValidatorAgent`.
+- **PredictionState compartido en :8087**: el state se creaba dentro del
+  factory de `HttpServer::new` → cada worker Actix tenía su propia copia
+  y `/agent-performance/record` no era visible para `/agent-performance`.
+  State hoisteado fuera del factory (`Arc` compartido). Verificado:
+  record → predict muestra `samples` incrementando, `source` cambia de
+  `prior_uninformed` a `agent_metrics`.
+- **MetaOrchestrator stats reales** (`dispatcher.rs`): `total_requests`,
+  `successful_requests`, `failed_requests`, `average_execution_time_ms`
+  ahora se computan de contadores actualizados en `execute()` — antes
+  devolvían 0 hardcodeado. Verificado: 3 requests → 2 ok / 1 fail / 0.06ms.
+- **BlockchainPlugin honesto**: `get_chain_status` devuelve contadores
+  reales por estado + `backend:"in_memory_ledger"` +
+  `chain_deployed:false`. `byebut-chain-node` existe como librería MVP
+  (sin red/persistencia/HTTP) — no se infla el claim.
 
-- **NO están registrados** en `SubagentOrchestrator` los structs del panel de predicciones `PredictionsAgent`, `WorkflowAgent`, `CreativityAgent`, `MarketAgent` (`predictions.rs`) — son agentes del PredictionsPanel, no del orchestrator. Desde 2026-11-06 son **REALES** (Ollama `byebut-mistral` + RAG canónico, `"simulated": false`); antes devolvían placeholders.
-- **Los 12 agentes registrados son REALES**: InsightsAgent y TechnologyAgent usan Ollama + RAG canónico; TestExecutionAgent ejecuta análisis OMNI-TEST real (`test_execution_agent.rs`); ChronosAgent orquesta builds vía `ChronosIntegration`.
-- `testing.rs`: `UnitTestAgent` es REAL (ejecuta el test runner del ecosistema: cargo/npm/pytest/go, timeout, exit code, output tail) pero **no está registrado** — sus helpers `detect_test_command`/`run_test_command`/`parse_test_summary` son usados por `TestExecutionAgent`. Siguen `[SIMULATED]` y no registrados: `IntegrationTestAgent`, `E2ETestAgent`, `PerformanceTestAgent`, `SecurityTestAgent`, `AccessibilityTestAgent`. Sus outputs llevan `"simulated": true` — no citarlos como resultados reales ni alimentar datasets.
-- `CodeQualityAgent` está deshabilitado (dependencias faltantes) — `DebtTrackerAgent` cubre deuda técnica vía DIANA.
+## Los 29 agentes registrados
 
-## Canonical dataset wiring (2026-11-06)
+| #  | Agente                    | Implementación | Estado |
+|----|---------------------------|----------------|--------|
+| 1  | AutoDiscoveryAgent        | `autodiscovery.rs` | REAL — escaneo deps/tests/config/security/debt |
+| 2  | SecurityAgent             | `security_agent.rs` | REAL — wrapper GUARDIAN |
+| 3  | TestExecutionAgent        | `test_execution_agent.rs` | REAL — OMNI-TEST + runner real |
+| 4  | CodeAnalysisAgent         | `predictions.rs` | REAL — métricas regex por archivo (Complementa DIANA: AST vs métricas) |
+| 5  | PredictionsAgent          | `predictions.rs` | REAL — :8087 `/predictions/generate` + fallback RAG |
+| 6–10| PanelRagAgent ×5          | `predictions.rs` | REAL — Ollama+RAG canónico (insights/workflow/creativity/technology/market) |
+| 11 | UnitTestAgent             | `testing.rs` | REAL — cargo/npm/pytest/go |
+| 12 | IntegrationTestAgent      | `testing.rs` | REAL |
+| 13 | E2ETestAgent              | `testing.rs` | REAL |
+| 14 | PerformanceTestAgent      | `testing.rs` | REAL |
+| 15 | SecurityTestAgent         | `testing.rs` | REAL — cargo audit + npm audit |
+| 16 | AccessibilityTestAgent    | `testing.rs` | REAL |
+| 17 | NexusAgent                | `nexus_agent.rs` | REAL — routing/mesh |
+| 18 | DebtTrackerAgent          | `debt_tracker.rs` | REAL — DIANA AST scan |
+| 19 | AutoRepairAgent           | `auto_repair_agent.rs` | REAL — SPARK findings |
+| 20 | PlanningAgent             | `planning_agent.rs` | REAL — planes + consulta :8087 |
+| 21 | PredictionValidationAgent | `prediction_validation_agent.rs` | REAL — NO ESPECULACIÓN, paths derivados de CARGO_MANIFEST_DIR |
+| 22 | ChronosAgent              | `chronos_agent.rs` | REAL — builds BICC |
+| 23 | CompilerFixAgent          | `compiler_fix_agent.rs` | REAL (rescatado) — parsea errores rustc E-codes + cargo check |
+| 24 | MigrationValidatorAgent   | `migration_validator_agent.rs` | REAL (rescatado) — validación SQL por dialecto |
+| 25 | WarningCleanerAgent       | `warning_cleaner_agent.rs` | REAL (rescatado) — rustfmt + clippy --fix, conteo real de warnings |
+| 26 | CodeGenerationAgent       | `code_generation_agent.rs` | REAL (condicional) — Ollama `qwen2.5-coder:7b` (BYEBUT_CODEGEN_MODEL) + escritura acotada |
+| 27 | WorkspaceWriterAgent      | `document_writer_agent.rs` | REAL (condicional) — escritura docs acotada |
+| 28 | WebSearchAgent            | `search_agents.rs` | REAL — :8087 research/query, 7 APIs públicas, `simulated:false` |
+| 29 | DocumentationAgent        | `search_agents.rs` | REAL — búsqueda docs técnica con `doc_source` (rust/js/ms/python/crate) |
 
-- `predictions.rs` expone `canonical_dataset()` (cache `RwLock<Arc<CanonicalDataset>>`), `reload_canonical_dataset()`, `canonical_dataset_len()` y `canonical_source_fingerprint()`.
-- Endpoints dataset: `GET /api/v1/subagents/dataset` (examples + self_generated + fingerprint), `POST /api/v1/subagents/reload-dataset`, `GET/POST /api/v1/subagents/dataset/examples` (self-training, ver `subagents/self_training.rs`). Aliases `/api/v1/autonomous/*` y proxy Express `/api/v1/autonomous-rust/dataset*`.
-- `main.rs` precarga el dataset al startup y `spawn_dataset_refresher()` lo recarga automáticamente cuando cambia el fingerprint del corpus (intervalo `DATASET_REFRESH_SECS`, default 600s).
-- `/health` ahora reporta `dataset_examples`.
+## Capacidades transversales
 
-## Innovation Engines endpoint (2026-11-06)
+- **Loop predict→execute→learn** (verificado en vivo):
+  `POST :8087 /api/v1/predictions/agent-performance` predice score
+  `0.75·success_rate + 0.25·speed_score` por (agent, task_type); sin datos
+  → `source:"prior_uninformed"`. `PredictionBridge` reporta
+  `/agent-performance/record` tras cada ejecución — `samples` crece y el
+  `source` cambia a `agent_metrics`.
+- **`next_steps` en cada resultado**: continuaciones ejecutables
+  (agent/endpoint/hint) para encadenar trabajo sin interpretar output.
+- **Chain multi-agente**: `parameters.chain = [{agent_name|task_type,
+  parameters?, context?}]` — cada paso pasa por predictor + cache +
+  feedback. Respuesta en `result.chain_results[]` (agente
+  `ChainOrchestrator`).
+- **Engine aliases** (:8084 `engine/{engine}/execute`): diana, spark,
+  omni-test, nexus, chronos, guardian, code_analysis, predictions,
+  insights, workflow, creativity, technology, market, unit-test,
+  integration-test, e2e, performance-test, security-test,
+  accessibility-test, document-writer, code-generation, compiler-fix,
+  migration-validator, warning-cleaner, web-search, documentation.
+- **MetaOrchestrator :8087**: `/execute`, `/plugins`, `/health`,
+  `/stats` — stats reales desde v3; plugins user_flow/ai/
+  biological_recovery/blockchain/drp.
 
-`POST /api/v1/subagents/engine/{engine}/execute` (alias `/api/v1/autonomous/engine/{engine}/execute`) mapea los 6 engines a agentes registrados: `diana`→DebtTrackerAgent, `spark`→AutoRepairAgent, `omni-test`→TestExecutionAgent, `nexus`→NexusAgent, `chronos`→ChronosAgent, `guardian`→SecurityAgent. Body = `AgentExecutionRequest` (`task_type`, `parameters`, `context`, `task_id`); `agent_name` se fuerza al del engine salvo override explícito. Engine desconocido → 404 `ENGINE_NOT_FOUND`. Proxy Express: `POST /api/v1/autonomous-rust/engine/:engine/execute`.
+## `_attic/` — código preservado fuera del build
+
+27+ archivos: stubs hardcodeados, demos, o código que importa módulos del
+monolito `rust-sidecar/` eliminado. Rescatados los que tenían capacidad
+única. Para revivir algo del attic hay que re-escribir dependencias
+contra `rust-shared-modules` — nada se perdió definitivamente.
+
+## Reglas para consumidores
+
+- La fuente de verdad de lo ejecutable es `subagents/mod.rs` + este archivo.
+- `agent_registry.rs` (metadata) ya no existe en build — era el catálogo
+  inflado que causaba confusión de conteos.
+- Outputs con `"simulated": true` no alimentan datasets canónicos.
+- Dataset canónico: `GET /api/v1/subagents/dataset`,
+  `POST /api/v1/subagents/reload-dataset`.
+- Proxy Express: `/api/v1/autonomous-rust/*` → :8084.

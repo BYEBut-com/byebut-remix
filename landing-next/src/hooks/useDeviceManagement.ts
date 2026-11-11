@@ -62,7 +62,7 @@ function mapDeviceToChild(d: Device, isTransitioning = false): FamilyChild {
 
 export function useDeviceManagement({
   tenantId,
-  enableWebSocket = true,
+  enableWebSocket = false,
 }: UseDeviceManagementProps = {}): UseDeviceManagementReturn {
   const [children, setChildren] = useState<FamilyChild[]>([]);
   const [loading, setLoading] = useState<boolean>(true);

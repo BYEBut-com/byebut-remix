@@ -14,9 +14,7 @@ export default meta;
 type Story = StoryObj<typeof ResizeHandle>;
 
 export const Default: Story = {
-  args: {
-    
-  },
+  args: {},
 };
 
 export const Interactive: Story = {
