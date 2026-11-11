@@ -10,10 +10,9 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 
 > **AVISO DE VERIFICACIÓN (2026-11-06)**: Este archivo tiene 1,700+ líneas acumuladas y **contiene secciones desactualizadas**. Auditoría completa en `reports/FLOW_INCONSISTENCY_AUDIT_2026-11-06.md`. Reglas prácticas:
 >
-> - **`rust-sidecar/` es LEGACY**: excluido del workspace de Cargo (`exclude` en `Cargo.toml`), no compila en CI, 1,800+ `unwrap()` pendientes. Código nuevo va en crates del workspace (`rust-sidecar-core`, `rust-shared-modules`, sidecars dedicados).
-> - **Motores de fusión**: los 4 core (DPG, RDF, EPS, CAG) viven en `rust-shared-modules/src/fusion/`; `rust-sidecar/src/modules/fusion/` solo tiene stubs de tiers y re-exports.
+> - **`rust-sidecar/` fue ELIMINADO** (2026-11): el directorio ya no existe en el workspace — los módulos migraron a `rust-prediction-sidecar`, `rust-sidecar-core`, `rust-shared-modules` y `rust-autonomous-sidecar`, o se perdieron (marcados ELIMINADO en este archivo). Los 7 fusion engines viven en `rust-shared-modules/src/fusion/` y se exponen vía `rust-media-sidecar` `/api/v1/fusion/*`.
 > - **`hybrid_rag*` fue ELIMINADO** del código (2026-11); cualquier referencia a él en este archivo es histórica.
-> - **Subagents reales**: `rust-autonomous-sidecar` registra **12 agentes, TODOS REALES** (2026-11-06): los 7 del panel de predicciones (`predictions.rs`) usan Ollama `byebut-mistral` + RAG canónico con dataset recargable en caliente (`POST /api/v1/subagents/reload-dataset`, refresh periódico por fingerprint); TestExecutionAgent = OMNI-TEST + ejecución real de tests con `target_path`. Los `[SIMULATED]` restantes no están registrados — ver `docs/SUBAGENT_REGISTRY.md`.
+> - **Subagents**: `rust-autonomous-sidecar` registra **21 agentes** (`agent_registry.rs`); ~8 son REALES — los 7 del panel de predicciones (`predictions.rs`) usan Ollama `byebut-mistral` + RAG canónico con dataset recargable en caliente (`POST /api/v1/subagents/reload-dataset`), y TestExecutionAgent ejecuta tests reales con `target_path`. Los 5 de testing restantes son `[SIMULATED]` — ver `docs/SUBAGENT_REGISTRY.md`.
 > - **Training data canónico**: `.agents/training/canonical/` (ver su `MANIFEST.md`).
 > - Si una sección contradice al disco, gana el disco — corregí este archivo al detectarlo.
 
@@ -27,100 +26,83 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 
 ## 0.1 PREDICTORES, ORCHESTRADORS Y CAPACIDADES EXTRAORDINARIAS
 
-> **Última actualización**: 2026-11-02 — Inventario completo de predictores, orquestadores y capacidades extraordinarias en `rust-sidecar/src/modules/`
+> **Última actualización**: 2026-11-10 — Rutas corregidas contra disco. `rust-sidecar/` fue ELIMINADO (directorio vacío); los módulos migraron a `rust-prediction-sidecar`, `rust-sidecar-core`, `rust-shared-modules` y `rust-autonomous-sidecar`, o se perdieron (marcados ELIMINADO).
 
 ### PREDICTORES (Engines) que ya existen
 
-#### **1. Unified Prediction Engine** (Motor principal - fusiona 8 módulos)
+#### **1. Unified Prediction Engine** (Motor principal — Prediction Engine + validación)
 
-- **Archivo**: `rust-sidecar/src/modules/unified_prediction_engine.rs`
+- **Archivo**: `rust-prediction-sidecar/src/prediction_modules/unified_engine.rs` (1.8K líneas) + `prediction_modules/` completo (~9.4K líneas: `timing.rs`, `fatigue.rs`, `biological_engine.rs`, `multi_domain.rs`, `learning_engine.rs`, `market_research_engine.rs`, `imperial_intelligence_engine.rs`, `specialized_predictors.rs`, `interpretation.rs`, `web_research.rs`, `validation/`)
 - **Componentes**:
-  - `PredictionEngine`: Motor general de predicciones
-  - `DomainPredictionEngines`: Predicciones por dominio ByeBut
-  - `MultiDomainEngine`: Predicciones multi-dominio académico
-  - `BiologicalPredictionEngine`: Motor biológico con ARIMA
-  - `PredictionLearningEngine`: Learning engine con feedback loop
-  - `PredictionOrchestrator`: Orquestador de predicciones
-  - `PredictionMetricsEngine`: Métricas de producción
-  - `PredictionOptimizer`: Optimizador de modalidad
-- **API**: `/api/v1/predictions/*` (feedback, metrics, tune, thresholds)
+  - `PredictionEngine`: Motor general de predicciones (Arc<RwLock> stores, feedback loop, tuner, tracking Postgres-backed)
+  - `DomainPredictionEngines` / `MultiDomainEngine`: Predicciones por dominio
+  - `BiologicalPredictionEngine`: Motor biológico con ARIMA (`biological_engine.rs`)
+  - `PredictionLearningEngine` + `PredictionFeedbackLoop`: Learning con feedback verificable (`learning_engine.rs`)
+  - `PredictionMetricsEngine` / `PredictionOptimizer`: Métricas y tuning de thresholds
+  - `PredictionTrackingSystem` / `PredictionValidator`: Validation layer con backtesting (`validation/`)
+  - `WebResearchClient` (`web_research.rs`): investigación web real — 7 APIs públicas en paralelo (HackerNews Algolia, Wikipedia es/en, arXiv, DuckDuckGo, GitHub Search, Reddit, StackExchange); mejor esfuerzo, nunca inventa
+  - `interpretation` (`interpretation.rs`): capa LLM de dos pasadas sobre Ollama `byebut-mistral` — síntesis de evidencia + autocrítica de coherencia; `english_search_keywords` normaliza queries; `record_learning` alimenta el knowledge flywheel → `.agents/training/canonical/self_generated/research_learnings.jsonl`
+- **API**: `/api/v1/predictions/*` en `rust-prediction-sidecar` (puerto 8087). Destacado: `POST /api/v1/predictions/research/query` {query, interpret=true, learn=true} — research web + interpretación LLM + destilación al dataset canónico
 
 #### **2. Predictores Especializados**
 
-- **TimingPredictor**: `rust-sidecar/src/modules/timing_predictor.rs` — Predicción estadística de duración de ejecución
-- **FatiguePredictor**: `rust-sidecar/src/modules/fatigue_predictor.rs` — Predicción de fatiga
-- **ImperialIntelligenceEngine**: `rust-sidecar/src/modules/imperial_intelligence_engine.rs` — Motor de inteligencia imperial
-- **MarketResearchEngine**: `rust-sidecar/src/modules/market_research_engine.rs` — Motor de investigación de mercado
-- **IntelligenceEngine**: `rust-sidecar/src/modules/intelligence_engine.rs` — Motor de inteligencia consolidado (local AI + rule engine)
-- **QuantumSpeculativeEngine**: `rust-sidecar/src/modules/quantum_speculative_engine.rs` — Motor de realidad especulativa cuántica
-- **MetaLearningEngine**: `rust-sidecar/src/modules/meta_learning_engine.rs` — Motor de meta-learning
-- **ContentGenerationEngine**: `rust-sidecar/src/modules/content_generation_engine.rs` — Motor de generación de contenido
-- **TechnologyFusionEngine**: `rust-sidecar/src/modules/technology_fusion_engine.rs` — Motor de fusión tecnológica
-- **EcosystemFusionEngine**: `rust-sidecar/src/modules/ecosystem_fusion_engine.rs` — Motor de fusión de ecosistema
-- **WellnessEngine**: `rust-sidecar/src/modules/wellness_engine.rs` — Motor de bienestar (curfew + habits)
-- **TrainingEngine**: `rust-sidecar/src/modules/training_engine.rs` — Motor de entrenamiento
-- **Anticipation**: `rust-sidecar/src/modules/anticipation.rs` — Motor de detección predictiva de riesgo
-- **Investigation**: `rust-sidecar/src/modules/investigation.rs` — Motor de inspección de código y búsqueda web
-- **SelfPlayTraining**: `rust-sidecar/src/modules/self_play_training.rs` — Modo de entrenamiento proactivo continuo
-- **DeepSeekLoader**: `rust-sidecar/src/modules/deepseek_loader.rs` — Inferencia local DeepSeek-V2 a través de Candle
+- **TimingPredictor**: `rust-prediction-sidecar/src/prediction_modules/timing.rs` — Predicción estadística de duración (mean ± σ, EMA decay)
+- **FatiguePredictor**: `rust-prediction-sidecar/src/prediction_modules/fatigue.rs` — Predicción de fatiga
+- **ImperialIntelligenceEngine**: `rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs` — Motor de inteligencia imperial
+- **MarketResearchEngine**: `rust-prediction-sidecar/src/prediction_modules/market_research_engine.rs` — Motor de investigación de mercado
+- **IntelligenceEngine**: `rust-sidecar-core/src/modules/intelligence_engine.rs` — Motor de inteligencia consolidado (1K líneas, sin superficie API propia)
+- **Investigation**: `rust-autonomous-sidecar/src/subagents/investigation.rs` — Inspección de código y búsqueda web
+- **WellnessEngine**: `rust-sidecar-core/src/modules/wellness_engine.rs` — Motor de bienestar (curfew + habits)
+- **ELIMINADOS con `rust-sidecar/`** (no migrados, sin rastro en workspace): QuantumSpeculativeEngine, MetaLearningEngine, ContentGenerationEngine, TechnologyFusionEngine, EcosystemFusionEngine, TrainingEngine, Anticipation, SelfPlayTraining, DeepSeekLoader
 
-#### **3. Fusion Engines** (Ultimate Fusion Engine - 10 fusiones revolucionarias)
+#### **3. Fusion Engines** (7 engines reales, expuestos vía `rust-media-sidecar` :8083)
 
-- **DPGEngine**: `rust-shared-modules/src/fusion/dpg_engine.rs` (re-exportado por `rust-sidecar/src/modules/fusion/`) — Differentiable Procedural Generation
+- **DPGEngine**: `rust-shared-modules/src/fusion/dpg_engine.rs` — Differentiable Procedural Generation (gradient descent manual sobre f32)
 - **RDFEngine**: `rust-shared-modules/src/fusion/rdf_engine.rs` — Reaction-Diffusion Neural Fields
 - **EPSEngine**: `rust-shared-modules/src/fusion/eps_engine.rs` — Evolutionary Procedural Systems
 - **CAGEngine**: `rust-shared-modules/src/fusion/cag_engine.rs` — Carbon-Aware Generation
-- **Tiers 1-3** (QSP, DQG, BNF, BVG, EPQ, EVM, ARG, IAF, UFE): stubs en `rust-sidecar/src/modules/fusion/*/mod.rs` — estructura creada 2026-11-02, implementación pendiente
+- **QSPEngine / DQGEngine / BNFEngine**: `rust-shared-modules/src/fusion/{qsp,dqg,bnf}_engine.rs`
+- **API**: `/api/v1/fusion/{dpg,rdf,eps,cag,qsp,dqg,bnf}/...` + `/dpg-bsre/pipeline` en `rust-media-sidecar/src/main.rs` (~línea 907)
+- **Nota**: "10 fusiones" es marketing — hay 7 engines de ~150-330 líneas c/u. BVG, EPQ, EVM, ARG, IAF, UFE **no existen**.
 
-#### **4. Presentation Agent Engines**
+#### **4. Presentation Agent Engines** — ⚠️ ELIMINADO 2026-11
 
-- **EmotionalEngine**: `rust-sidecar/src/modules/presentation_agent/emotional_engine.rs` — Motor emocional
-- **ContextEngine**: `rust-sidecar/src/modules/presentation_agent/context_engine.rs` — Motor de contexto
-- **RAGEngine**: `rust-sidecar/src/modules/presentation_agent/rag_engine.rs` — Motor de Retrieval-Augmented Generation
-- **RealtimeOrchestrator**: `rust-sidecar/src/modules/presentation_agent/realtime_orchestrator.rs` — Orquestador en tiempo real
+- `emotional_engine.rs`, `context_engine.rs`, `rag_engine.rs`, `realtime_orchestrator.rs` vivían en `rust-sidecar/src/modules/presentation_agent/` — borrados con el monolito, no migrados.
 
-#### **5. Blockchain L1 Engines**
+#### **5. Blockchain L1 Engines** — ⚠️ MAYORÍA ELIMINADA
 
-- **Sharding**: `rust-sidecar/src/modules/blockchain/sharding.rs` — Motor de sharding
-- **P2PNetwork**: `rust-sidecar/src/modules/blockchain/p2p_network_new.rs` — Motor de red P2P
-- **Layer1TokenEngine**: `rust-sidecar/src/modules/blockchain/layer1_token_engine.rs` — Motor de token L1
-- **ImpactVerification**: `rust-sidecar/src/modules/blockchain/impact_verification.rs` — Motor de verificación de impacto
-- **CarbonCredits**: `rust-sidecar/src/modules/blockchain/carbon_credits.rs` — Motor de créditos de carbono
-- **ProofOfReserves**: `rust-sidecar/src/modules/proof_of_reserves.rs` — Merkle Tree para auditoría de custodia $BYE
+- **Sharding, P2PNetwork, Layer1TokenEngine, ImpactVerification, CarbonCredits, ProofOfReserves**: vivían en `rust-sidecar/src/modules/blockchain/` — **borrados, no migrados**.
+- **Lo que sobrevive**: `crates/byebut-chain-node/` (1.767 líneas, 20 tests — MVP de nodo con `consensus.rs`); `contracts/` (~580 líneas de contratos); `rust-sidecar-core/src/api/` scope blockchain declarado pero no configurado.
 
-#### **6. Fusión Divina (2026-10-20) - Socío Fundador Local Cerrado**
+#### **6. Fusión Divina (2026-10-20) - Socío Fundador Local Cerrado** — ⚠️ ELIMINADO 2026-11
 
-- **SentientArchitect**: `rust-sidecar/src/modules/sentient_architect.rs` — Arquitecto Consciente
-- **CodeCloneArmy**: `rust-sidecar/src/modules/code_clone_army.rs` — Ejército de Clones de Código
-- **OmniscientTester**: `rust-sidecar/src/modules/omniscient_tester.rs` — Tester Omnisciente
-- **PredictiveDebugger**: `rust-sidecar/src/modules/predictive_debugger.rs` — Debugger Predictivo
-- **QuantumPerformanceOptimizer**: `rust-sidecar/src/modules/quantum_performance_optimizer.rs` — Optimizador de Rendimiento Cuántico
-- **SentinelSecurity**: `rust-sidecar/src/modules/sentinel_security.rs` — Centinela de Seguridad
-- **CentralNervousSystem**: `rust-sidecar/src/modules/central_nervous_system.rs` — Sistema Nervioso Central - Cerebro divino
+- SentientArchitect, OmniscientTester, PredictiveDebugger, QuantumPerformanceOptimizer, SentinelSecurity, CentralNervousSystem: **borrados con `rust-sidecar/`**.
+- **CodeCloneArmy SOBREVIVE como producto**: no es el módulo Rust original — es un CLI Rust standalone en `generated_apps/code_clone_army/` (689 líneas, `cca` bin) + backend de licencias `server/routes/codeCloneArmy.ts` + `server/services/codeCloneArmyLicenseService.ts` ($49 lifetime, Mercado Pago, keys SHA-256 en Supabase). Landing: `landing-next/src/app/code-clone-army/`.
+- `ux_master_orchestrator.rs` (autonomous-sidecar) solo usa los nombres como labels de `assigned_agent`.
 
-#### **7. Nuevos Módulos (2026-10-21)**
+#### **7. Nuevos Módulos (2026-10-21)** — rutas corregidas
 
-- **OllamaClient**: `rust-sidecar/src/modules/ollama_client.rs` — Cliente Ollama - CPU-only LLM (Mistral 7B Q4_K_M)
-- **ByeButRAG**: `rust-sidecar/src/modules/byebut_rag.rs` — Retrieval-Augmented Generation para código ByeBut
-- **LandingGenerator**: `rust-sidecar/src/modules/landing_generator.rs` — Generador de landing pages
+- **OllamaClient**: `rust-shared-modules/src/llm/ollama.rs` — Cliente Ollama CPU-only
+- **ByeButRAG** → **CanonicalRAG**: `rust-shared-modules/src/llm/canonical_rag.rs` — RAG canónico (dataset + docs del repo, `generate_with_rag`)
+- **LandingGenerator**: `generated_apps/landing_generator/backend` — Generador de landing pages (crate del workspace)
 
-#### **8. NUCLEAR IAEA Integration Modules**
+#### **8. NUCLEAR IAEA Integration Modules** — migrados a `rust-sidecar-core`
 
-- **IAEADataClient**: `rust-sidecar/src/modules/iaea_data_client.rs` — Cliente de datos IAEA
-- **IAEAKnowledgeScraper**: `rust-sidecar/src/modules/iaea_knowledge_scraper.rs` — IKS - IAEA Knowledge Scraper
-- **NuclearEnhancedClimateTracker**: `rust-sidecar/src/modules/nuclear_enhanced_climate_tracker.rs` — NECT
-- **NuclearMaterialScience**: `rust-sidecar/src/modules/nuclear_material_science.rs` — NMS
-- **NuclearSecurityIntegration**: `rust-sidecar/src/modules/nuclear_security_integration.rs` — NSI
-- **NuclearWaterIntelligence**: `rust-sidecar/src/modules/nuclear_water_intelligence.rs` — NWI
+- **IAEADataClient**: `rust-sidecar-core/src/modules/iaea_data_client.rs`
+- **IAEAKnowledgeScraper**: `rust-sidecar-core/src/modules/iaea_knowledge_scraper.rs` — IKS
+- **NuclearEnhancedClimateTracker**: `rust-sidecar-core/src/modules/nuclear_enhanced_climate_tracker.rs` — NECT
+- **NuclearMaterialScience**: `rust-sidecar-core/src/modules/nuclear_material_science.rs` — NMS
+- **NuclearSecurityIntegration**: `rust-sidecar-core/src/modules/nuclear_security_integration.rs` — NSI
+- **NuclearWaterIntelligence**: `rust-sidecar-core/src/modules/nuclear_water_intelligence.rs` — NWI
+- **⚠️ Estado**: los archivos existen en sidecar-core pero **no tienen superficie API** (`api/mod.rs` solo monta blind_relay, co2, esg_drp, imperial_intelligence, wellness, zkp).
 
-#### **9. Uruguay Digital Legislative Protocol (UDLP)** (2026-11-06)
+#### **9. Uruguay Digital Legislative Protocol (UDLP)** (2026-11-06) — ⚠️ 0% IMPLEMENTADO
 
-- **UruguayDigitalLegislativeProtocol**: `rust-sidecar/src/modules/uruguay_digital_legislative_protocol.rs` — Sistema de transformación digital gubernamental
-- **Patent Disclosure**: `docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md` — Trade Secret - Patent Pending
-- **Valuación**: $1,088,303,000,000 USD (ByeBut Prediction Engine)
+- **Estado real verificado 2026-11-10**: NO existe implementación. `uruguay_digital_legislative_protocol.rs` nunca existió en el workspace actual. Lo único en código: flags de valuación sin usar en `rust-prediction-sidecar/src/api/predictions.rs` (`has_agesic_pdi`, `digital_nations_uruguay`, `uruguay_case_value`) y un bin de simulación `rust-autonomous-sidecar/src/bin/full_delegation.rs` que imprime "UDLP functional" hardcodeado (marcado como simulation harness).
+- **Patent Disclosure**: `docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md` — Trade Secret - Patent Pending (documento de disclosure, no código)
+- **Valuación declarada**: $1,088,303,000,000 USD — **cifra insostenible**, el propio repo la recalibró a $1.07B–$5.52B (WIPO). Ver `reports/MASTER_AUDIT_2026-11-08.md` §7.
 - **Prioridad**: Priority Patent #1 en roadmap de patentamiento
-- **Estado**: Trade Secret - Patent Pending (Priority Date: 2026-11-06)
-- **8 Claims Principales**:
+- **8 Claims Principales** (aspiracionales, sin implementación):
   1. Unified Prediction Engine (8 predictores) para predicción legislativa
   2. Blockchain L1 Proof-of-Impact para integridad de votaciones
   3. Meta-Orchestrator (5 orquestadores) para coordinación autónoma
@@ -134,43 +116,41 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 
 #### **1. Meta-Orchestrator** (Fusión de 5 orquestadores)
 
-- **Archivo**: `rust-sidecar/src/modules/meta_orchestrator.rs`
-- **Arquitectura de Plugins**:
-  - `UserFlowOrchestrator`: Onboarding y estados de usuario
-  - `ExtraordinaryOrchestrator`: Ejecución autónoma sin humano
-  - `AIOrchestrator`: Motor de inteligencia unificado
-  - `NuclearOrchestrator`: Coordinación nuclear IAEA
-  - `BiologicalRecoveryOrchestrator`: Auto-recuperación biológica
-- **Trait**: `OrchestratorPlugin` — Base para todos los plugins
+- **Archivo**: `rust-shared-modules/src/meta_orchestrator/` (`core.rs`, `plugins.rs`, `dispatcher.rs`)
+- **Arquitectura de Plugins** (todos en `plugins.rs`):
+  - `UserFlowPlugin`: Onboarding y estados de usuario
+  - `AiPlugin`: Motor de inteligencia unificado
+  - `BiologicalRecoveryPlugin`: Auto-recuperación biológica
+  - `BlockchainPlugin`: Coordinación blockchain
+  - `DRPPlugin`: Disaster Recovery & Predictability
+- **Trait**: `OrchestratorPlugin` — Base para todos los plugins (`core.rs`)
 - **Dispatch**: Solicitud genérica → Plugin apropiado
+- **Nota**: los nombres "NuclearOrchestrator"/"ExtraordinaryOrchestrator" del inventario viejo no existen; el set real es el de arriba.
 
 #### **2. Otros Orquestadores**
 
-- **SwarmOrchestrator**: `rust-sidecar/src/swarm/orchestrator.rs` — Orquestador de swarm
-- **AutonomousFullStackOrchestrator**: `rust-sidecar/src/autonomous/full_stack_orchestrator.rs` — Orquestador full-stack autónomo
-- **SelfHealingOrchestrator**: `rust-sidecar/src/autonomous/self_healing_orchestrator.rs` — Orquestador de auto-recuperación
-- **DRPOrchestrator**: `rust-sidecar/src/modules/drp_orchestrator.rs` — Disaster Recovery & Test Recovery Orchestrator
-- **BiologicalRecoveryOrchestrator**: `rust-sidecar/src/modules/biological/recovery_orchestrator.rs` — Orquestador de recuperación biológica
+- **Orchestrator genérico**: `rust-autonomous-sidecar/src/subagents/orchestrator.rs` — Orquestador de subagentes
+- **DRPOrchestrator**: `rust-sidecar-core/src/modules/drp_orchestrator.rs` — Disaster Recovery & Test Recovery Orchestrator
+- **MetaOrchestrator init**: helper compartido en `rust-shared-modules` (los mains de los sidecars llaman `with_all_plugins`)
+- **ELIMINADOS con `rust-sidecar/`**: SwarmOrchestrator (`src/swarm/orchestrator.rs`), AutonomousFullStackOrchestrator, SelfHealingOrchestrator, BiologicalRecoveryOrchestrator (su funcionalidad vive como `BiologicalRecoveryPlugin` del Meta-Orchestrator)
 
 ### CAPACIDADES EXTRAORDINARIAS
 
-#### **1. Fusión Divina (Socío Fundador Local Cerrado)**
+#### **1. Fusión Divina (Socío Fundador Local Cerrado)** — ⚠️ ELIMINADO 2026-11
 
-Arquitecto Consciente, Ejército de Clones, Tester Omnisciente, Debugger Predictivo, Optimizador Cuántico, Centinela de Seguridad, Sistema Nervioso Central
+Arquitecto Consciente, Ejército de Clones, Tester Omnisciente, Debugger Predictivo, Optimizador Cuántico, Centinela de Seguridad, Sistema Nervioso Central — **borrados con `rust-sidecar/`**. Solo sobrevive CodeCloneArmy como producto CLI (`generated_apps/code_clone_army/`).
 
-#### **2. Unified Knowledge Engine** (Fusión de 5 sistemas)
+#### **2. Unified Knowledge Engine** — ⚠️ ELIMINADO / reemplazado
 
-- **Archivo**: `rust-sidecar/src/modules/unified_knowledge_engine.rs`
-- **Reemplaza**: universal_knowledge_graph, hybrid_rag (eliminado 2026-11), knowledge_synthesizer, knowledge_ingester, local_knowledge
+- `unified_knowledge_engine.rs` fue borrado con `rust-sidecar/`. El conocimiento canónico hoy es: `rust-shared-modules/src/llm/canonical_rag.rs` (RAG) + `.agents/training/canonical/` (datasets). `rust-shared-modules/src/knowledge/mod.rs` es stub deprecado.
 
-#### **3. Cohesion Layer** (2026-10-16)
+#### **3. Cohesion Layer** (2026-10-16) — ⚠️ ELIMINADO
 
-- **CohesionBridge**: `rust-sidecar/src/modules/cohesion_bridge.rs` — Conexión bidirectional entre Swarm, Autonomous, Biological, Blockchain, CodeGen, RAG, Orchestrator, Learning
-- **MultiAgentCapture**: `rust-sidecar/src/modules/multi_agent_capture.rs` — Captura eventos de TODOS los agentes
+- `cohesion_bridge.rs` y `multi_agent_capture.rs` borrados con `rust-sidecar/`; no migrados.
 
-#### **4. Fusión de 10 Fusiones Revolucionarias** (Fusion Engine)
+#### **4. Fusión de 7 Fusion Engines** (no 10)
 
-DPG, RDF, EPS, CAG y 6 más en `rust-sidecar/src/modules/fusion/`
+DPG, RDF, EPS, CAG, QSP, DQG, BNF en `rust-shared-modules/src/fusion/` — expuestos vía `rust-media-sidecar` `/api/v1/fusion/*`.
 
 #### **5. Operaciones y Sostenibilidad**
 
@@ -202,7 +182,7 @@ Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executo
 
 ## 0.2 SISTEMAS DE ENTRENAMIENTO DE AGENTES
 
-> **Última actualización**: 2026-11-02 — Inventario completo de sistemas de training/learning en `rust-sidecar/src/modules/`
+> **Última actualización**: 2026-11-10 — rutas corregidas contra disco (`rust-sidecar/` eliminado; módulos viven en `rust-prediction-sidecar`, `rust-sidecar-core`, `rust-autonomous-sidecar`, `rust-shared-modules`)
 
 ### Referencia de diseño IDE, dashboards y UX
 
@@ -212,77 +192,54 @@ Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executo
 
 ### SISTEMAS DE LEARNING PRINCIPALES
 
-#### **1. Meta-Learning Engine** (Fusión de 4 sistemas)
+#### **1. Meta-Learning Engine** — ⚠️ ELIMINADO 2026-11
 
-- **Archivo**: `rust-sidecar/src/modules/meta_learning_engine.rs`
-- **Componentes**:
-  - **Learning Engine**: Feedback loop & model updates (timing predictor + anomaly detector)
-  - **Neural Learning Bridge**: Orquestador inteligente de aprendizaje multi-modal
-  - **Roadmap Auto-Learner**: Motor de aprendizaje especializado en roadmaps
-  - **Cross-Agent Learning**: Aprendizaje cruzado entre TODOS los agentes
-- **Función**: Punto único de transferencia de aprendizaje cross-domain
-- **Persistencia**: Optional database (PostgreSQL) + Redis cache
+- `meta_learning_engine.rs` fue borrado con `rust-sidecar/`; no migrado. El learning cross-domain vigente es `rust-prediction-sidecar/src/prediction_modules/learning_engine.rs` + `rust-autonomous-sidecar/src/learning/` (`autonomous_learning_engine.rs`, `cross_agent_learning_layer.rs`).
 
 #### **2. Prediction Learning Engine**
 
-- **Archivo**: `rust-sidecar/src/modules/prediction_learning.rs`
+- **Archivo**: `rust-prediction-sidecar/src/prediction_modules/learning_engine.rs` (+ `neural_learning_types.rs`, `validation/`)
 - **Función**: Aprendizaje continuo de predicciones con feedback loop verificable
 - **Métricas**: PredictionAccuracyMetrics (accuracy, cost estimate, time estimate, impact estimate, confidence calibration)
 - **Por dominio**: HashMap<DomainType, PredictionAccuracyMetrics>
 - **Unknown Unknowns**: Registro de anomalías no anticipadas
 
-#### **3. Self-Play Training**
+#### **3. Self-Play Training** — ⚠️ ELIMINADO 2026-11
 
-- **Archivo**: `rust-sidecar/src/modules/self_play_training.rs`
-- **Función**: Modo de entrenamiento proactivo continuo
-- **Self-Play**: El sistema aprende jugando contra sí mismo
-- **Aplicación**: Autonomous agents, code generation, predictions
+- `self_play_training.rs` borrado con `rust-sidecar/`; no migrado.
 
 #### **4. Timing Predictor**
 
-- **Archivo**: `rust-sidecar/src/modules/timing_predictor.rs`
+- **Archivo**: `rust-prediction-sidecar/src/prediction_modules/timing.rs`
 - **Función**: Predicción estadística de duración de ejecución
 - **Método**: Mean ± σ con confidence intervals (EMA decay)
 - **Confidence**: 3→50%, 10→80%, 30→95%, 100→99%
 
-#### **5. Code Trainer**
+#### **5. Code Trainer** — ⚠️ ELIMINADO
 
-- **Archivo**: `rust-sidecar/src/bin/code_trainer.rs`
-- **Función**: Entrenamiento de código con dataset
-- **Dataset**: JSONL con ejemplos de código
+- `rust-sidecar/src/bin/code_trainer.rs` no existe; no migrado.
 
-#### **6. Training Engine**
+#### **6. Training Engine** — ⚠️ ELIMINADO
 
-- **Archivo**: `rust-sidecar/src/modules/training_engine.rs`
-- **Función**: Motor de entrenamiento general
-- **Integración**: Con Autonomous Development
+- `training_engine.rs` borrado con `rust-sidecar/`; no migrado.
 
-#### **7. Interactive Training Bot**
+#### **7. Interactive Training Bot** — ⚠️ ELIMINADO
 
-- **Archivo**: `rust-sidecar/src/modules/interactive_training_bot/`
-- **Función**: Bot de entrenamiento interactivo con self-questioning engine
-- **Dominios**: DomainType (Technology, Business, Product, etc.)
+- `interactive_training_bot/` borrado con `rust-sidecar/`; no migrado.
 
 ### SISTEMAS DE CONOCIMIENTO
 
-#### **8. Unified Knowledge Engine** (Fusión de 5 sistemas)
+#### **8. Unified Knowledge Engine** — ⚠️ ELIMINADO
 
-- **Archivo**: `rust-sidecar/src/modules/unified_knowledge_engine.rs`
-- **Componentes**:
-  - Universal Knowledge Graph
-  - Hybrid RAG (Local + cloud)
-  - Knowledge Synthesizer
-  - Knowledge Ingester
-  - Local Knowledge
-- **Función**: Sistema unificado de conocimiento para retrieval y generation
+- `unified_knowledge_engine.rs` borrado con `rust-sidecar/`; `rust-shared-modules/src/knowledge/` es stub deprecado. Conocimiento canónico actual: `rust-shared-modules/src/llm/canonical_rag.rs` + `.agents/training/canonical/`.
 
 #### **9. Hybrid RAG** — ⚠️ ELIMINADO 2026-11
 
-- **Estado**: `hybrid_rag.rs`, `hybrid_rag_metrics.rs`, `hybrid_rag_prompts.rs` fueron borrados del working tree. La funcionalidad quedó absorbida por `unified_knowledge_engine.rs` (ver §8). Referencias históricas a este sistema en secciones posteriores del documento son stale.
+- **Estado**: `hybrid_rag.rs`, `hybrid_rag_metrics.rs`, `hybrid_rag_prompts.rs` fueron borrados. La funcionalidad RAG vigente es `rust-shared-modules/src/llm/canonical_rag.rs` (`generate_with_rag` / `generate_with_rag_semantic`). Referencias históricas a este sistema o a `unified_knowledge_engine` son stale.
 
 #### **10. Neural Learning Types**
 
-- **Archivo**: `rust-sidecar/src/modules/neural_learning_types.rs`
+- **Archivo**: `rust-prediction-sidecar/src/prediction_modules/neural_learning_types.rs`
 - **Función**: Tipos base para sistema de aprendizaje neural
 - **Tipos**: LearningContext, LearningDomain, Modality, RoadmapContext, UrgencyLevel
 
@@ -290,49 +247,45 @@ Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executo
 
 #### **11. Agent Evolution**
 
-- **Archivo**: `rust-sidecar/src/autonomous/subagents/agent_evolution.rs`
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/agent_evolution.rs`
 - **Función**: Evolución de agentes con mutación y selección
 
 #### **12. Auto-Repair Agent**
 
-- **Archivo**: `rust-sidecar/src/autonomous/subagents/auto_repair_agent.rs`
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/auto_repair_agent.rs`
 - **Función**: Agente de auto-reparación de código
 
 #### **13. Continuous Feedback Loop**
 
-- **Archivo**: `rust-sidecar/src/autonomous/subagents/continuous_feedback_loop.rs`
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/continuous_feedback_loop.rs`
 - **Función**: Loop de feedback continuo para aprendizaje
 
-#### **14. Model Persistence**
+#### **14. Model Persistence** — ⚠️ ELIMINADO
 
-- **Archivo**: `rust-sidecar/src/modules/model_persistence.rs`
-- **Función**: Checkpoint & recovery para ML models
+- `model_persistence.rs` borrado con `rust-sidecar/`; no migrado.
 
 ### SISTEMAS ESPECIALIZADOS
 
-#### **15. Code Clone Army**
+#### **15. Code Clone Army** — producto, no módulo Rust
 
-- **Archivo**: `rust-sidecar/src/modules/code_clone_army.rs`
-- **Función**: Ejército de Clones de Código - Fusión divina
-- **Capacidad**: Generar múltiples variaciones de código en paralelo
+- **Motor**: `generated_apps/code_clone_army/src/main.rs` (689 líneas, CLI `cca` en Rust+Clap)
+- **Licencias/pagos**: `server/routes/codeCloneArmy.ts` + `server/services/codeCloneArmyLicenseService.ts` ($49 lifetime, Mercado Pago, keys SHA-256 en Supabase `cca_purchases`/`cca_licenses`)
+- **Landing**: `landing-next/src/app/code-clone-army/`
+- **El módulo `code_clone_army.rs` original** (Fusión Divina) fue borrado con `rust-sidecar/`.
 
-#### **16. Cohesion Bridge**
+#### **16. Cohesion Bridge** — ⚠️ ELIMINADO
 
-- **Archivo**: `rust-sidecar/src/modules/cohesion_bridge.rs`
-- **Función**: Bridge de cohesión con transferencia de aprendizaje
-- **Conexiones**: Swarm↔Autonomous, Biological↔Autonomous, Blockchain↔Swarm, CodeGen↔KG, RAG↔KG, Orchestrator↔All, Learning↔All
+- `cohesion_bridge.rs` borrado con `rust-sidecar/`; no migrado.
 
-#### **17. Executor con Learning Metrics**
+#### **17. Executor con Learning Metrics** — ⚠️ ELIMINADO / reemplazado
 
-- **Archivo**: `rust-sidecar/src/modules/executor.rs`
-- **Función**: Ejecutor con métricas de aprendizaje integradas
-- **Learning**: 48 matches con learning en el código
+- `executor.rs` de `rust-sidecar` borrado. Existe `rust-autonomous-sidecar/src/subagents/executor_engine.rs` y el trait `rust-shared-modules/src/traits/executor.rs`.
 
 #### **18. Blockchain Consensus Engine**
 
-- **Archivo**: `rust-sidecar/src/modules/blockchain/consensus_engine.rs`
-- **Función**: Motor de consenso con learning (53 matches)
-- **Learning**: Aprendizaje de patrones de consenso y validación
+- **Archivo**: `crates/byebut-chain-node/src/consensus.rs` (MVP, 3 TODOs pendientes)
+- **Función**: Motor de consenso del nodo ByeBut Chain
+- **Learning**: sin implementación de aprendizaje de patrones (claim histórico)
 
 ### SISTEMAS DE FUSIÓN
 
@@ -360,7 +313,7 @@ Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executo
 | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Express Backend**              | LIVE — puerto 3002                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `server/package.json`                                                                                                                                                                                                                                                                                     |
 | **Next.js Frontend**             | LIVE — puerto 3000                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `landing-next/package.json`                                                                                                                                                                                                                                                                               |
-| **Rust Sidecar Original**        | INACTIVO — timeout                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `rust-sidecar/src/main.rs:319`                                                                                                                                                                                                                                                                            |
+| **Rust Sidecar Original**        | ELIMINADO 2026-11 — `rust-sidecar/` borrado del workspace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | directorio vacío; módulos migrados a sidecars dedicados                                                                                                                                                                                                                     |
 | **rust-sidecar-core**            | LIVE — puerto 8080                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `rust-sidecar-core/`                                                                                                                                                                                                                                                                                      |
 | **rust-media-sidecar**           | ONLINE — puerto 8083                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `rust-media-sidecar/`                                                                                                                                                                                                                                                                                     |
 | **rust-autonomous-sidecar**      | ONLINE — puerto 8084                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `rust-autonomous-sidecar/src/main.rs`                                                                                                                                                                                                                                                                     |
@@ -374,21 +327,21 @@ Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executo
 | **Tabla canónica**               | `devices_unified`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `supabase/migrations/20260827000001_devices_unified_master.sql`                                                                                                                                                                                                                                           |
 | **Billing ledger**               | `billing_ledger` (verified)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `supabase/migrations/20261007000001_verified_billing_ledger.sql`                                                                                                                                                                                                                                          |
 | **ByeBut Chain L1**              | STRATEGY — Blockchain propia (0% built)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `docs/BYEBUT_BLOCKCHAIN_L1_ARCHITECTURE_2026-10-14.md` — Proof-of-Impact, Rust + Tokio + libp2p                                                                                                                                                                                                           |
-| **$BYE Token Engine**            | DEPRECATED — Layer 2 replaced by L1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `rust-sidecar/src/modules/layer2_token_engine.rs` — legacy, will be replaced                                                                                                                                                                                                                              |
+| **$BYE Token Engine**            | ELIMINADO 2026-11 — `layer2_token_engine.rs` borrado con `rust-sidecar/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | pricing/revenue viven en migraciones Supabase (`20261014000001/2_bye_token_*.sql`)                                                                                                                                                                                          |
 | **$BYE Pricing**                 | ✅ LIVE — USD conversion (100% verified)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `supabase/migrations/20261014000001_bye_token_pricing.sql` — migration aplicada, tabla creada con precio inicial 1.0 USD                                                                                                                                                                                  |
 | **$BYE Revenue**                 | ✅ LIVE — Revenue tracking (100% verified)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `supabase/migrations/20261014000002_bye_token_revenue.sql` — migration aplicada, tabla creada con funciones de revenue tracking                                                                                                                                                                           |
 | **Inactive Rewards**             | LIVE — Device agent (100% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `device-agent/inactive_rewards.py` — conservative formula 0.00001 $BYE/30s                                                                                                                                                                                                                                |
-| **Ecosystem Fusion**             | ✅ LIVE — Fusion engine (100% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `rust-sidecar/src/modules/ecosystem_fusion_engine.rs` — integración Supabase completa, SupabaseTokenEngine implementado, minting real de $BYE tokens                                                                                                                                                      |
-| **Media Generation**             | LIVE — 7 endpoints `/api/v1/media/*`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `rust-sidecar/src/modules/media_generation/` + `src/api/neural_media.rs` — RE-ENABLED 2026-10-14                                                                                                                                                                                                          |
-| **Nuclear IAEA**                 | ✅ LIVE — 7 módulos (100% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `rust-sidecar/src/modules/iaea_*.rs` — Data client, scraper, climate tracker, material science — verificado sin TODOs críticos                                                                                                                                                                            |
-| **Biological Biomimetic**        | LIVE — 10 submódulos (85% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `rust-sidecar/src/modules/biological/` — Biomimetic simulator, ARIMA, auto-recovery                                                                                                                                                                                                                       |
-| **Hybrid RAG**                   | REMOVED 2026-11 — módulos borrados; funcionalidad en Unified Knowledge Engine                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | antes `rust-sidecar/src/modules/hybrid_rag*.rs`                                                                                                                                                                                                                                                           |
-| **Post-Quantum Lattice**         | ✅ LIVE — 2 módulos (100% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `rust-sidecar/src/modules/post_quantum_lattice.rs` + `multiverse_router.rs` — Quantum-resistant crypto — verificado sin TODOs críticos                                                                                                                                                                    |
-| **Extraordinary Orchestrator**   | ✅ LIVE (100% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `rust-sidecar/src/modules/extraordinary_orchestrator.rs` — Autonomous execution sin humano — verificado sin TODOs críticos, 7-step workflow completo                                                                                                                                                      |
-| **Prediction Learning (Domain)** | LIVE — Learning por dominio (95% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `rust-sidecar/src/modules/prediction_learning.rs` — HashMap<DomainType, PredictionAccuracyMetrics>, migración 20261015000003                                                                                                                                                                              |
+| **Ecosystem Fusion**             | ⚠️ STALE — `ecosystem_fusion_engine.rs` fue borrado con `rust-sidecar/`; el claim "LIVE 100%" ya no es verificable                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | —                                                                                                                                                                                                                                                                           |
+| **Media Generation**             | LIVE — endpoints `/api/v1/media/*` en `rust-media-sidecar` :8083 (`main.rs` rutas generate-image/generate-video/batch-generate/quality-check)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `rust-media-sidecar/src/main.rs` + `src/modules/`                                                                                                                                                                                                                          |
+| **Nuclear IAEA**                 | ⚠️ PARCIAL — 6 módulos existen en `rust-sidecar-core/src/modules/` (iaea_*, nuclear_*) pero **sin superficie API** (no montados en `api/mod.rs`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `rust-sidecar-core/src/modules/`                                                                                                                                                                                                                                                                            |
+| **Biological Biomimetic**        | ⚠️ STALE — `rust-sidecar/src/modules/biological/` borrado; no existe equivalente migrado                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | —                                                                                                                                                                                                                                                                           |
+| **Hybrid RAG**                   | REMOVED 2026-11 — módulos borrados; RAG vigente = `rust-shared-modules/src/llm/canonical_rag.rs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | —                                                                                                                                                                                                                                                                           |
+| **Post-Quantum Lattice**         | ⚠️ PARCIAL — `rust-shared-modules/src/post_quantum_lattice/` existe como crate compartido; el claim "LIVE en API" no es verificable (sin rutas dedicadas)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `rust-shared-modules/src/post_quantum_lattice/`                                                                                                                                                                                                                            |
+| **Extraordinary Orchestrator**   | ⚠️ STALE — `extraordinary_orchestrator.rs` borrado con `rust-sidecar/`; ejecución autónoma vive en `rust-autonomous-sidecar` (21 agentes)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `rust-autonomous-sidecar/src/subagents/`                                                                                                                                                                                                                                                                    |
+| **Prediction Learning (Domain)** | LIVE — `rust-prediction-sidecar/src/prediction_modules/learning_engine.rs` — HashMap<DomainType, PredictionAccuracyMetrics>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | migración 20261015000003                                                                                                                                                                                                                                                                                   |
 | **Prediction Learning API**      | LIVE — Endpoints multi-dominio (100% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Rust: `/api/v1/predictions/feedback`, `/api/v1/predictions/metrics`, `/api/v1/predictions/metrics/domain/:domain`, `/api/v1/predictions/metrics/all-domains`, `/api/v1/predictions/tune`, `/api/v1/predictions/thresholds`                                                                                |
 | **Prediction Dashboard**         | LIVE — Dashboard multi-dominio (100% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Next.js: `/dashboard/predictions` — Tabs: Overview, Por Dominio, Auto-Tuning                                                                                                                                                                                                                              |
-| **AI Orchestrator Core**         | LIVE — Sovereign Rust Hub (100% functional)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `rust-sidecar/src/modules/ai_orchestrator/` + `src/api/ai_orchestrator.rs` + Express `/api/v1/ai/*` + Next.js `/dashboard/ai`                                                                                                                                                                             |
+| **AI Orchestrator Core**         | ⚠️ STALE — `ai_orchestrator/` de `rust-sidecar` borrado; verificar si Express `/api/v1/ai/*` proxya a un sidecar vivo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `server/routes/` (Express)                                                                                                                                                                                                                                                                                |
 | **BICC (Intelligent Cache)**     | ✅ PRODUCTION COMPLETADO — core, predictor persistente/autoentrenable, prefetch opt-in con métricas, artefactos Cargo, servicio HTTP (bicc-http-service), handler Next.js, almacenamiento/restauración de assets Webpack, deduplicación avanzada de Node.js, benchmark de producción (bicc-production-bench), CI/CD pipeline GitHub Actions (7 jobs), métricas Prometheus (12 métricas), dashboard Grafana (11 paneles), Helm chart Kubernetes (HPA, PVC, ServiceMonitor), Docker multi-stage build, scripts de deployment, alertas Prometheus (15 reglas, 3 niveles de severidad), detección de anomalías (hit rate, latency, ops rate), OpenTelemetry distributed tracing (Jaeger/OTLP), tuning dinámico automático (ajuste de compresión, tiers, thresholds), multi-region deployment (3 regiones: US-East, EU-West, AP-South), disaster recovery (backups S3, restore automático, verificación), documentación completa producción | `rust-shared-modules/src/bicc/` + `landing-next/src/lib/cache/` + `rust-shared-modules/src/bin/bicc-http-service.rs` — HTTP endpoints: GET/PUT/DELETE /v1/cache/:key, POST /v1/tags/revalidate, POST /webpack/store, POST /webpack/restore, POST /node/index, POST /node/restore, GET /stats, GET /health |
 
 **DECISIÓN ESTRATÉGICA 2026-10-14**: ByeBut Chain L1 (blockchain propia) reemplaza Layer 2 de terceros. Ventajas: control total, Proof-of-Impact (novedad mundial), carbon-negative, diferenciación masiva.
@@ -397,7 +350,7 @@ Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executo
 
 - `rust-sidecar-core` (8080) — 5 Superpoderes + DRP + ESG — candidate para producción
 - `rust-media-sidecar` (8083) — Neural Media Studio — startup rápido (<1s)
-- `rust-autonomous-sidecar` (8084) — 41 nombres registrados; health y listado implementados; ejecución autónoma aún no integrada
+- `rust-autonomous-sidecar` (8084) — 21 agentes registrados; health y listado implementados
 - `rust-prediction-sidecar` (8087) — Prediction Engine independiente + 6 Motores de Innovación Activos (DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS, GUARDIAN)
 - `rust-game-dev-sidecar` (8090) — Game development tools
 - `rust-dev-core-gateway` (4040) — Aduana Central de Tráfico & Orquestador de Entorno de Desarrollo (SPARK Sentinel, Route Inspector, Diana, Guardian, BICC, Nexus, Chronos)
@@ -421,16 +374,16 @@ Cache Manager, Document Analyzer, Metrics Dashboard, Perf Profiler, Task Executo
 
 **SISTEMA AUTÓNOMO 2026-10-14**: Executor + Prediction Engine + Observer + Learning Engine configurados para ejecutar roadmaps:
 
-- `rust-sidecar/src/modules/executor.rs` — 7-step workflow (UNDERSTAND → PLAN → EXECUTE → VERIFY → DIAGNOSE → ITERATE → REPORT)
-- `rust-sidecar/src/roadmap_execution_config.json` — Config de 3 roadmaps en paralelo
+- `rust-sidecar/src/modules/executor.rs` — ELIMINADO con `rust-sidecar/` (7-step workflow ya no existe en Rust; verificar equivalente en autonomous-sidecar)
+- `rust-sidecar/src/roadmap_execution_config.json` — ELIMINADO con `rust-sidecar/`
 - `docs/AUTONOMOUS_EXECUTION_CONFIG_2026-10-14.md` — Configuración extraordinaria del sistema
 - Prediction Engine check: risk/cost/effort/confidence antes de ejecutar
 - Observer: compara predicciones vs resultados reales (varianza aceptable 20%)
 - Learning Engine: feedback loop y actualización de modelos
-  | **ESG Reporting** | LIVE — GRI/SASB/TCFD/ESRS | `rust-sidecar/src/modules/esg_reporting_engine.rs` |
-  | **Wave actual** | Wave 6 DRP+ESG — LIVE | `rust-sidecar/src/modules/drp_orchestrator.rs` + `esg_reporting_engine.rs` |
+  | **ESG Reporting** | LIVE — GRI/SASB/TCFD/ESRS | `rust-sidecar-core/src/modules/esg_reporting_engine.rs` |
+  | **Wave actual** | Wave 6 DRP+ESG — LIVE | `rust-sidecar-core/src/modules/drp_orchestrator.rs` + `esg_reporting_engine.rs` |
   | **Next.js versión** | `^16.3.0` (React 19) | `landing-next/package.json` |
-  | **Binario Rust** | `byebut-sidecar` | `rust-sidecar/Cargo.toml:[[bin]]` |
+  | **Binario Rust core** | `rust-sidecar-core` | `rust-sidecar-core/Cargo.toml:[[bin]]` |
 
 ### Endpoints activos confirmados (Express `server/routes/`)
 
@@ -490,19 +443,19 @@ GET  /api/v1/subagents/state
 
 Contrato verificado del proxy de subagentes: `GET /health` y `GET /list` reenvían la salud y el registro disponibles; las rutas de ejecución (`POST /execute`, `/task`, `/route`, `/executor/run-all-roadmaps`) conservan el `501` del sidecar porque ejecutar tareas aún no está implementado. `GET /metrics`, `GET /executor/metrics`, `GET /state` y `POST /:taskId/cancel` responden `501` explícito; no se presentan datos del registro como métricas ni como estado de tareas. Errores de transporte del sidecar responden `502`.
 
-### Módulos Rust activos (confirmados en `rust-sidecar/src/modules/`)
+### Módulos Rust activos (verificados 2026-11-10 en `rust-sidecar-core/src/modules/`)
 
-Los 5 Superpoderes core:
+Los 5 Superpoderes core (los 5 existen como archivos en sidecar-core):
 
-1. `intelligence_engine.rs` — NLP child safety (consolida `local_ai.rs` + `rule_engine.rs`)
-2. `crypto_envelope.rs` — ZK envelope AES-256-GCM anti-replay
-3. `co2_tracker.rs` — CO2 batch + Merkle ESG certificates
+1. `intelligence_engine.rs` — NLP child safety (1.013 líneas)
+2. `crypto_envelope.rs` — Zero-Knowledge Envelope Ed25519 + SHA-256 anti-replay (372 líneas, con tests — es REAL, no placeholder)
+3. `co2_tracker.rs` — CO2 batch + Merkle ESG certificates (2.727 líneas)
 4. `security_sentry.rs` — AtomicBool Kill-Switch + audit SHA-256
 5. `energy_discovery_v2.rs` — Análisis molecular + quantum simulation
 
-Módulos adicionales activos: `drp_orchestrator.rs`, `esg_reporting_engine.rs`, `layer2_token_engine.rs`, `prediction_engine.rs`, `domain_prediction_engines.rs`, `learning_engine.rs`, `autonomous_mode.rs`, `code_generator.rs`, `web_search_bridge.rs`.
+Módulos adicionales en sidecar-core: `drp_orchestrator.rs`, `esg_reporting_engine.rs`, `iaea_*.rs` + `nuclear_*.rs` (sin API surface), `wellness_engine.rs`, `blockchain_consensus.rs`/`blockchain_types.rs`, `auth.rs`, `blind_relay.rs`, `policy_validator.rs`, `xp_calculator.rs`, `system_bridge.rs`, `logging_engine.rs`.
 
-Binarios Rust: `byebut-sidecar` (main), `agent-cli`, `ws-server`, `headless-generator`.
+Otros crates con módulos activos: `rust-prediction-sidecar/src/prediction_modules/` (motor de predicción), `rust-autonomous-sidecar/src/subagents/` (21 agentes), `rust-shared-modules/src/{fusion,llm,bicc,diana,spark,nexus,omni_test,guardian,chronos,meta_orchestrator}/`.
 
 ---
 
@@ -634,11 +587,7 @@ server/               Express backend, puerto 3002
   services/           rustBridge.ts, y otros servicios
   index.ts            Entrypoint — monta todos los routers
 
-rust-sidecar/         Rust sidecar monolito LEGACY (excluido del workspace Cargo), puerto 8080
-  src/main.rs         Entrypoint
-  src/modules/        ~162 módulos — código nuevo NO va aquí (ver Cargo.toml exclude)
-  src/api/            REST API endpoints
-  src/autonomous/     subagentes legacy (el orchestrator activo está en rust-autonomous-sidecar)
+rust-sidecar/         ⚠️ ELIMINADO 2026-11 — el directorio fue borrado; solo queda un archivo `nul` basura untracked. NO referenciar paths dentro de él.
 
 rust-sidecar-core/    Rust sidecar core (LIVE — shadow candidate), puerto 8080
   5 Superpoderes     intelligence_engine, crypto_envelope, co2_tracker, security_sentry, energy_discovery_v2
@@ -650,11 +599,10 @@ rust-media-sidecar/   Rust media sidecar (OFFLINE), puerto 8083
   Startup rápido      <1 segundo, sin subagentes
 
 rust-autonomous-sidecar/ Rust autonomous sidecar (LIVE en :8084, verificado 2026-11-06), puerto 8084
-  12 agentes          AgentRegistry real — TODOS REALES (AutoDiscovery, Security,
-                      TestExecution[OMNI-TEST + runner real], Documentation,
-                      Insights/Technology/Predictions/Workflow/Creativity/Market
-                      [panel: Ollama+RAG], Nexus, DebtTracker/DIANA, AutoRepair/SPARK,
-                      Planning, PredictionValidation, Chronos[build orchestration])
+  21 agentes          AgentRegistry (`agent_registry.rs`); ~8 REALES — los 7 del panel
+                      de predicciones (Ollama byebut-mistral + canonical RAG) y
+                      TestExecutionAgent (OMNI-TEST + runner real). Los 5 de testing
+                      restantes son [SIMULATED]. Ver `docs/SUBAGENT_REGISTRY.md`.
   Orchestration       SubagentOrchestrator con predictor + PredictionBridge + Redis cache opcional
 
 rust-prediction-sidecar/ Rust prediction sidecar (OFFLINE), puerto 8087
@@ -670,12 +618,7 @@ scripts/setup/         Scripts de configuración y arranque
   start-all-sidecars.ps1 Levanta todos los sidecars Rust en paralelo
   local-ports.mjs     Dinámicamente asigna puertos disponibles
 
-rust-sidecar/         Rust Local-First Engine, puerto 8080
-  src/main.rs         Entrypoint Actix-Web REST
-  src/lib.rs          Re-exports públicos
-  src/modules/        150+ módulos (core + especializados)
-  src/api/            Handlers REST organizados por dominio
-  src/bin/            Binarios adicionales (ws-server, agent-cli, headless-generator)
+rust-sidecar/         ⚠️ ELIMINADO 2026-11 — monolito borrado; sus ~150 módulos migraron a sidecars dedicados o se perdieron (ver secciones 0.1/0.2)
 
 device-agent/         Python agent — corre en laptop/TV del menor
   main.py             Entrypoint (psutil, requests, APScheduler)
@@ -698,9 +641,12 @@ scripts/              Hygiene, seed, smoke tests
 | ------------ | ------------------------------------------------------ | ------ |
 | Next.js      | `cd landing-next && npm run dev`                       | 3000   |
 | Express      | `cd server && npm run dev` o `ts-node server/index.ts` | 3002   |
-| Rust         | `cd rust-sidecar && cargo run --bin byebut-sidecar`    | 8080   |
-| Python Agent | `cd device-agent && python main.py`                    | —      |
-| WS Server    | `cd rust-sidecar && cargo run --bin ws-server`         | —      |
+| Rust core   | `cargo run -p rust-sidecar-core` (bin `rust-sidecar-core`) | 8080   |
+| Rust media  | `cargo run -p rust-media-sidecar`                          | 8083   |
+| Rust autono | `cargo run -p rust-autonomous-sidecar`                     | 8084   |
+| Rust predic | `cargo run -p rust-prediction-sidecar`                     | 8087   |
+| Python Agent | `cd device-agent && python main.py`                        | —      |
+| WS Server   | automático con Express (`server/index.ts` → :8082, family chat) | 8082   |
 
 ### ⚠️ Ruido en la raíz (estado actual)
 
@@ -846,17 +792,7 @@ Un enum que el usuario elige, no una arquitectura paralela:
 - `cargo test --workspace --all-targets` (compila todo)
 - Operaciones que modifican `target/` o Cargo locks
 
-**Configuración activa** (`rust-sidecar/.cargo/config.toml`):
-
-- dev: `incremental = true`, `codegen-units = 256`, `opt-level = 0`
-- release: `opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `strip = true`
-- Linker: `lld` en Windows
-
-**Configuración activa** (`rust-sidecar/.cargo/config.toml`):
-
-- dev: `incremental = true`, `codegen-units = 256`, `opt-level = 0`
-- release: `opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `strip = true`
-- Linker: `lld` en Windows
+**Configuración cargo (⚠️ STALE 2026-11-10)**: el `rust-sidecar/.cargo/config.toml` descrito aquí **ya no existe** — `rust-sidecar/` fue eliminado y ningún crate del workspace tiene `.cargo/config.toml` propio. Si se quiere recuperar el perfil (dev incremental / release lto+strip / lld), hay que crearlo a nivel workspace (`./.cargo/config.toml`).
 
 ---
 
@@ -1520,7 +1456,7 @@ Predicción → Ejecución → Verificación → Learning → Pattern Mining →
 - Redis → Upstash (10k commands/día gratis)
 
 Docs: `docs/VERCEL_RENDER_HYBRID_DEPLOYMENT.md`
-Config: `server/render.yaml` + `rust-sidecar/render.yaml`
+Config: `server/render.yaml` (el `rust-sidecar/render.yaml` ya no existe — sidecar eliminado)
 CI/CD: `.github/workflows/railway-vercel-integrated-deploy.yml`
 
 ### Opción Alternativa: Hetzner + Coolify (~$21/mes)
