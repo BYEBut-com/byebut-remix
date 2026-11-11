@@ -1194,7 +1194,7 @@ async fn main() -> std::io::Result<()> {
     let investigation_engine =
         Arc::new(byebut_sidecar::modules::investigation::InvestigationEngine::new());
     let web_search_bridge =
-        Arc::new(byebut_sidecar::modules::web_search_bridge::WebSearchBridge::new());
+        Arc::new(rust_shared_modules::web_search::WebSearchBridge::new());
 
     // Initialize ByBotBot Runtime (2026-09-30)
     let bybotbot_config = ByBotBotConfig::default();
@@ -1859,7 +1859,7 @@ async fn main() -> std::io::Result<()> {
                     .service(landing_assets::landing_assets_routes())
                     .service(landing_composition::landing_composition_routes())
                     .service(landing_copy::landing_copy_routes())
-                    .service(landing_optimization::configure_landing_optimization_routes())
+                    .configure(api::landing_optimization::configure_landing_optimization_routes)
                     .service(api::evolution::evolution_routes())
                     // Dashboard routes (multi-vertical metrics)
                     .service(

@@ -762,7 +762,7 @@ mod tests {
     #[test]
     fn test_nlp_latency_sync() {
         let text = "quiero jugar fortnite";
-        let classification = rust_shared_modules::intelligence::IntelligenceEngine::new()
+        let classification = crate::modules::intelligence_engine::IntelligenceEngine::new()
             .classify_content(text);
 
         assert_eq!(classification.text_length, text.len());

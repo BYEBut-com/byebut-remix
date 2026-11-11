@@ -716,6 +716,7 @@ impl Default for CrossPlatformExporter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use image::{ImageBuffer, Rgb};
 
     fn create_test_image() -> Vec<u8> {
         let img: ImageBuffer<Rgb<u8>, Vec<u8>> = ImageBuffer::new(100, 100);

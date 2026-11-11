@@ -749,6 +749,12 @@ pub async fn run_iterative_loop(
                         "Implement".to_string(),
                         "Test".to_string(),
                     ],
+                                        validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                        data_sources: vec![],
+                        methodology: None,
+                        confidence_interval: None,
+                        error_margin: None,
+                        assumptions: vec![],
                 }
             });
 

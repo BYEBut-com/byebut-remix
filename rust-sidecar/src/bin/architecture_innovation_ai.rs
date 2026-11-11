@@ -140,7 +140,7 @@ async fn get_project_context() -> String {
     // Listar estructura de directorios
     context.push_str("\n=== ESTRUCTURA DEL PROYECTO ===\n");
     if let Ok(mut entries) = fs::read_dir(".").await {
-        while let Some(entry) = entries.next_entry().await? {
+        while let Ok(Some(entry)) = entries.next_entry().await {
             if let Ok(name) = entry.file_name().into_string() {
                 if Path::new(&name).is_dir() && !name.starts_with('.') {
                     context.push_str(&format!("- Directorio: {}\n", name));

@@ -9,13 +9,15 @@
 //! - Dynamic Theming
 //! - Code Clone Army variations
 
-use byebut_sidecar::modules::landing_generator_v2::{
-    LandingGeneratorV2, RevolutionaryLandingSpec,
-};
-use byebut_sidecar::modules::technology_fusion_engine::TechnologyFusionEngine;
+use byebut_sidecar::llm_integration::{AdvancedLLMClient, LLMConfig};
+use byebut_sidecar::modules::anomaly_detector::AnomalyDetector;
 use byebut_sidecar::modules::code_clone_army::CodeCloneArmy;
+use byebut_sidecar::modules::code_generator::CodeGenerator;
+use byebut_sidecar::modules::landing_generator_v2::LandingGeneratorV2;
+use byebut_sidecar::modules::meta_learning_engine::LearningEngine;
+use byebut_sidecar::modules::technology_fusion_engine::TechnologyFusionEngine;
+use byebut_sidecar::modules::timing_predictor::TimingPredictor;
 use std::sync::Arc;
-use serde_json;
 
 fn main() {
     println!("🚀 Landing Generator 2.0 - Revolutionary Landing Page Generation");
@@ -23,10 +25,14 @@ fn main() {
     
     // Initialize engines
     let tech_fusion = Arc::new(TechnologyFusionEngine::new());
-    let code_clone_army = Arc::new(CodeCloneArmy::new(
-        Arc::new(byebut_sidecar::modules::code_generator::CodeGenerator::new()),
-        Arc::new(byebut_sidecar::modules::meta_learning_engine::LearningEngine::new()),
-    ));
+
+    let llm_client = Arc::new(AdvancedLLMClient::new(LLMConfig::default()));
+    let code_generator = Arc::new(CodeGenerator::new(llm_client));
+    let timing_predictor = Arc::new(TimingPredictor::new());
+    let anomaly_detector = Arc::new(AnomalyDetector::new(1000));
+    let learning_engine = Arc::new(LearningEngine::new(timing_predictor, anomaly_detector));
+
+    let code_clone_army = Arc::new(CodeCloneArmy::new(code_generator, learning_engine));
     
     let landing_v2 = LandingGeneratorV2::new(tech_fusion, code_clone_army);
     
@@ -39,7 +45,7 @@ fn main() {
     
     for (app_name, domain, features) in domains {
         println!("📦 Generating revolutionary landing for: {} ({})", app_name, domain);
-        println!("─".repeat(60));
+        println!("{}", "─".repeat(60));
         
         let spec = landing_v2.generate_revolutionary_landing(app_name, domain, &features);
         
@@ -119,7 +125,7 @@ fn main() {
         println!("  Micro-interactions: {}", spec.motion_config.micro_interactions.len());
         for micro in &spec.motion_config.micro_interactions {
             println!("    - {} on {:?} → {:?} ({}ms)",
-                micro.element, micro.trigger, micro.animation_type, micro.duration_ms
+                micro.element, micro.trigger, micro.animation, micro.duration_ms
             );
         }
         
@@ -147,7 +153,7 @@ fn main() {
         println!("{}", &json.chars().take(500).collect::<String>());
         println!("...\n");
         
-        println!("═".repeat(60));
+        println!("{}", "═".repeat(60));
         println!("\n");
     }
     

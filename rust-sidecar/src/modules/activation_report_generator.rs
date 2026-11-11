@@ -491,6 +491,12 @@ impl ActivationReportGenerator {
                     "Agregar NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID".to_string(),
                     "Test local con npm run dev".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             });
         }
 
@@ -517,6 +523,12 @@ impl ActivationReportGenerator {
                     "Renombrar removiendo .disabled".to_string(),
                     "Verificar configuración de secrets en GitHub".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             });
         }
 
@@ -543,6 +555,12 @@ impl ActivationReportGenerator {
                     "Agregar variables en Vercel Settings".to_string(),
                     "Agregar variables en Railway Variables".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             });
         }
 

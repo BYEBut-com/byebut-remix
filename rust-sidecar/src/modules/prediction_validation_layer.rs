@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use uuid::Uuid;
 
 /// Estado de validación de una predicción
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ValidationStatus {
     Validated,
@@ -336,7 +336,7 @@ impl PredictionValidator {
         data_sources: Vec<DataSource>,
         methodology: Methodology,
         confidence: ConfidenceInterval,
-        error_margin: ErrorMargin,
+        error_margin: Option<ErrorMargin>,
         assumptions: Vec<String>,
     ) -> ValidationResult {
         // Validar fuentes de datos
@@ -346,31 +346,33 @@ impl PredictionValidator {
         }
 
         // Validar metodología
-        let method_validation = self.validate_methodology(methodology);
+        let method_validation = self.validate_methodology(methodology.clone());
         if method_validation.status != ValidationStatus::Validated {
             return method_validation;
         }
 
         // Validar confianza
-        let confidence_validation = self.validate_confidence(confidence);
+        let confidence_validation = self.validate_confidence(confidence.clone());
         if confidence_validation.status != ValidationStatus::Validated {
             return confidence_validation;
         }
 
         // Validar margen de error
-        if error_margin.relative > 0.5 {
-            return ValidationResult {
-                status: ValidationStatus::HighUncertainty,
-                reason: Some(format!(
-                    "Error margin too high: {:.2}% (maximum 50%)",
-                    error_margin.relative * 100.0
-                )),
-                data_sources: data_validation.data_sources,
-                methodology: Some(methodology),
-                confidence: Some(confidence),
-                error_margin: Some(error_margin),
-                assumptions,
-            };
+        if let Some(ref em) = error_margin {
+            if em.relative > 0.5 {
+                return ValidationResult {
+                    status: ValidationStatus::HighUncertainty,
+                    reason: Some(format!(
+                        "Error margin too high: {:.2}% (maximum 50%)",
+                        em.relative * 100.0
+                    )),
+                    data_sources: data_validation.data_sources,
+                    methodology: Some(methodology),
+                    confidence: Some(confidence),
+                    error_margin,
+                    assumptions,
+                };
+            }
         }
 
         ValidationResult {
@@ -379,7 +381,7 @@ impl PredictionValidator {
             data_sources: data_validation.data_sources,
             methodology: Some(methodology),
             confidence: Some(confidence),
-            error_margin: Some(error_margin),
+            error_margin,
             assumptions,
         }
     }

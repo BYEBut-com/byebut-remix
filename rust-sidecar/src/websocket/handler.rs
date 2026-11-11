@@ -433,7 +433,7 @@ fn handle_co2_savings(
     device_type: String,
     client_id: &str,
 ) -> WebSocketMessage {
-    use rust_shared_modules::co2::{Co2CalculationParams, Co2Tracker, DeviceType};
+    use crate::modules::co2_tracker::{Co2CalculationParams, Co2Tracker, DeviceType};
 
     let tracker = Co2Tracker::new();
     let device = match device_type.as_str() {

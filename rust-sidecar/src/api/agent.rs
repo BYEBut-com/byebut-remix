@@ -13,7 +13,7 @@ use crate::agent_interface::{
 };
 use crate::extraordinary::IntelligenceCore;
 use crate::modules::dialogue_gate::{ConversationMode, ConversationState};
-use rust_shared_modules::intelligence::{LocalAiClassifier, LocalAiConfig};
+use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
 use crate::modules::system_bridge::SystemBridge;
 use actix_web::dev::Payload;
 use actix_web::{web, Error, FromRequest, HttpRequest, HttpResponse, Responder};
@@ -1609,8 +1609,8 @@ pub async fn local_ai_analyze_handler(req: web::Json<LocalAiAnalysisRequest>) ->
     // Set strictness if provided
     if let Some(strictness) = &req.strictness {
         config.strictness_level = match strictness.as_str() {
-            "low" => rust_shared_modules::intelligence::RiskSeverity::Low,
-            "high" => rust_shared_modules::intelligence::RiskSeverity::High,
+            "low" => crate::modules::intelligence_engine::RiskSeverity::Low,
+            "high" => crate::modules::intelligence_engine::RiskSeverity::High,
             _ => crate::modules::intelligence_engine::RiskSeverity::Moderate,
         };
     }
@@ -1651,7 +1651,7 @@ pub async fn local_ai_analyze_handler(req: web::Json<LocalAiAnalysisRequest>) ->
 // 🚀 SUSTAINABILITY EXCELLENCE HANDLERS
 // ============================================================================
 
-use rust_shared_modules::co2::{
+use crate::modules::co2_tracker::{
     CertifierPartnership, Co2Tracker, ImpactTokenType, RegionalGridIntensity, ReportType,
     ReportingPeriod,
 };

@@ -23,7 +23,7 @@ async fn main() -> anyhow::Result<()> {
     // 1. Inicializar Cohesion Bridge
     println!("📦 Inicializando Cohesion Bridge...");
     let capture = Arc::new(MultiAgentCapture::new());
-    let knowledge_graph = Arc::new(UniversalKnowledgeGraph::new().await?);
+    let knowledge_graph = Arc::new(UniversalKnowledgeGraph::new());
     let cross_learning = Arc::new(CrossAgentLearning::new(knowledge_graph.clone()));
 
     let cohesion_bridge = Arc::new(CohesionBridge::new(
@@ -104,7 +104,7 @@ async fn main() -> anyhow::Result<()> {
     let timing_predictor =
         Arc::new(byebut_sidecar::modules::timing_predictor::TimingPredictor::new());
     let anomaly_detector =
-        Arc::new(byebut_sidecar::modules::anomaly_detector::AnomalyDetector::new());
+        Arc::new(byebut_sidecar::modules::anomaly_detector::AnomalyDetector::new(1000));
 
     let learning_engine = Arc::new(LearningEngine::new(timing_predictor, anomaly_detector));
 

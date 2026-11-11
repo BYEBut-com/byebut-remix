@@ -37,7 +37,7 @@
 //! Performance optimization applied: Optimize maintainability
 //! Applied by ByeBut Prediction Engine - 2026-10-14
 
-use rust_shared_modules::co2::{
+use crate::modules::co2_tracker::{
     BatchScreenTimeEvent, Co2Tracker, DeviceType, RegionalGridIntensity,
 };
 use crate::modules::esg_reporting_engine::{EsgReportingEngine, ReportPeriod};

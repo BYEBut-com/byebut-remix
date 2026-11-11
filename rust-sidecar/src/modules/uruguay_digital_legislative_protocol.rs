@@ -90,6 +90,17 @@ pub enum LegislativeChamber {
     Comisiones,
 }
 
+impl AsRef<str> for LegislativeChamber {
+    fn as_ref(&self) -> &str {
+        match self {
+            Self::CamaraDiputados => "camara_diputados",
+            Self::Senado => "senado",
+            Self::AsambleaGeneral => "asamblea_general",
+            Self::Comisiones => "comisiones",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum VoteType {
@@ -725,6 +736,12 @@ impl RealTimeLegislativeOrchestrator {
                 confidence_pct: prediction.confidence_pct,
                 source: super::unified_prediction_engine::PredictionSource::Manual,
                 implementation_steps: vec![],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             }, chamber)
             .await?;
 
@@ -751,6 +768,12 @@ impl RealTimeLegislativeOrchestrator {
                 confidence_pct: prediction.confidence_pct,
                 source: super::unified_prediction_engine::PredictionSource::Manual,
                 implementation_steps: vec![],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             }, chamber)
             .await?;
 
@@ -780,7 +803,11 @@ impl RealTimeLegislativeOrchestrator {
             metadata: None,
         };
 
-        let _response = self.meta_orchestrator.execute(request).await?;
+        let _response = self
+            .meta_orchestrator
+            .execute(request)
+            .await
+            .map_err(|e| e.to_string())?;
 
         Ok(LegislativeSessionResult {
             bill_id,

@@ -1002,6 +1002,17 @@ impl TechnologyFusionEngine {
                 description: "First mover in AI-powered WebGL landing generation".to_string(),
                 sustainability_months: 24.0,
             },
+            validation_result: crate::modules::prediction_validation_layer::ValidationResult {
+                status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                reason: Some("Synthetic fusion descriptor — not run through PredictionValidator".to_string()),
+                data_sources: vec![],
+                methodology: None,
+                confidence: None,
+                error_margin: None,
+                assumptions: vec![],
+            },
+            data_sources: vec![],
+            prediction_id: None,
         }
     }
 }

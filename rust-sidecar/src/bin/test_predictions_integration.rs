@@ -190,9 +190,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             executed_at: Utc::now(),
         };
 
-        learning_engine
-            .record_execution_with_persistence(record)
-            .await?;
+        learning_engine.record_execution(record);
     }
     println!("✅ 10 feedback records registrados para Education (Families)");
 
@@ -215,9 +213,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             executed_at: Utc::now(),
         };
 
-        learning_engine
-            .record_execution_with_persistence(record)
-            .await?;
+        learning_engine.record_execution(record);
     }
     println!("✅ 10 feedback records registrados para ESGCompliance (ESG)");
     println!();
@@ -228,7 +224,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("📊 FASE 4: Obteniendo métricas por dominio");
     println!("─────────────────────────────────────────────────────────────");
 
-    let metrics = learning_engine.get_metrics();
+    let metrics = learning_engine.get_all_domain_metrics();
     println!("✅ Métricas por dominio obtenidas:");
 
     for (domain, metrics) in metrics.iter() {
@@ -340,7 +336,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("🔍 FASE 8: Validando consistencia memoria vs DB");
     println!("─────────────────────────────────────────────────────────────");
 
-    let memory_metrics = learning_engine.get_metrics();
+    let memory_metrics = learning_engine.get_all_domain_metrics();
     let db_metrics = sqlx::query(
         "SELECT domain, total_predictions_executed, prediction_accuracy_pct::FLOAT8 as prediction_accuracy_pct 
          FROM prediction_accuracy_metrics_by_domain"

@@ -835,6 +835,48 @@ impl Default for L1TokenEngine {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// PROOF-OF-IMPACT (referenciado por uruguay_digital_legislative_protocol)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Generador de Proof-of-Impact para registros de impacto en cadena.
+///
+/// NOTA DE RESTAURACIÓN (2026-11-11): `uruguay_digital_legislative_protocol.rs`
+/// importa `ProofOfImpact` desde este módulo, pero el tipo no existía aquí al
+/// momento de la migración (referencia rota en el snapshot). Se define una
+/// implementación mínima que produce un proof JSON determinista; la versión
+/// completa con firma criptográfica debe implementarse sobre
+/// `consensus_engine::ProofOfImpactConsensus`.
+#[derive(Debug, Default)]
+pub struct ProofOfImpact;
+
+impl ProofOfImpact {
+    pub fn new() -> Self {
+        Self
+    }
+
+    /// Genera un proof-of-impact para el payload dado.
+    pub fn generate_proof(
+        &self,
+        data: serde_json::Value,
+    ) -> Result<serde_json::Value, String> {
+        let payload = serde_json::to_string(&data).map_err(|e| e.to_string())?;
+        let hash = {
+            use sha2::{Digest, Sha256};
+            let mut hasher = Sha256::new();
+            hasher.update(b"byebut-proof-of-impact-v1\0");
+            hasher.update(payload.as_bytes());
+            format!("{:x}", hasher.finalize())
+        };
+        Ok(serde_json::json!({
+            "proof_type": "proof_of_impact",
+            "impact_hash": hash,
+            "data": data,
+            "generated_at": Utc::now().to_rfc3339(),
+        }))
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // TESTS
 // ─────────────────────────────────────────────────────────────────────────────
 

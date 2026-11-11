@@ -26,7 +26,7 @@ pub enum Language {
 }
 
 /// Build artifact type
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ArtifactType {
     Binary,
     Library,

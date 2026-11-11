@@ -123,6 +123,7 @@ impl AppBlueprint {
 
 // ─── Landing Generator ────────────────────────────────────────────────────────
 
+#[derive(Clone, Copy, Default)]
 pub struct LandingGenerator;
 
 impl LandingGenerator {
@@ -446,12 +447,6 @@ impl LandingGenerator {
             og_title: format!("{} | ByeBut", name),
             og_description: description,
         }
-    }
-}
-
-impl Default for LandingGenerator {
-    fn default() -> Self {
-        Self::new()
     }
 }
 

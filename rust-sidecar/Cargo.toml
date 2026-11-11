@@ -24,10 +24,16 @@ async-trait = "0.1"
 nervio = { path = "crates/nervio" }
 
 # Swarm Harness - Safety guarantees for Swarm Orchestrator
-swarm-harness = { path = "crates/swarm-harness" }
+# (apunta a la copia canónica en rust-sidecar-core para evitar colisión
+# de lockfile: mismo nombre+versión, distinto path)
+swarm-harness = { path = "../rust-sidecar-core/crates/swarm-harness" }
 
 # Rust Shared Modules - Common functionality for 42 subagents
 rust-shared-modules = { path = "../rust-shared-modules" }
+
+# Rust Sidecar Core - Real implementations (CO2 tracker, intelligence engine,
+# crypto envelope) migrated out of this monolith; re-exported via module shims.
+rust-sidecar-core = { path = "../rust-sidecar-core" }
 
 # Axum WebSocket server (dashboard real-time sidecar — task 3.21)
 axum = { version = "0.7", features = ["ws"] }
@@ -173,7 +179,7 @@ gif = "0.13"
 candle-core = "0.11"
 candle-nn = "0.11"
 candle-transformers = "0.11"
-candle-examples = "0.11"
+candle-examples = "=0.11.0"
 symphonia = { version = "0.5", features = ["all"] }
 tokenizers = "0.22.2"
 

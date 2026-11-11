@@ -228,7 +228,7 @@ pub struct LayoutIntent {
     pub target_audience: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LayoutStyle {
     Minimal,

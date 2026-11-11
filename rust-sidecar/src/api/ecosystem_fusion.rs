@@ -13,7 +13,7 @@
 //! - GET /api/v1/ecosystem/fusion/metrics - Métricas de accuracy del predictor
 //! - POST /api/v1/ecosystem/fusion/tune - Auto-tune thresholds (usar predictor)
 
-use rust_shared_modules::co2::DeviceType;
+use crate::modules::co2_tracker::DeviceType;
 use crate::modules::ecosystem_fusion_engine::{
     EcosystemFusionEngine, FusionResult, SustainableAction, UserEcosystemImpact,
 };

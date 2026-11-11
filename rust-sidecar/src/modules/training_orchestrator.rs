@@ -78,7 +78,7 @@ pub struct TrainingExample {
 }
 
 /// Nivel de dificultad para curriculum learning
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, PartialOrd, Ord)]
 pub enum DifficultyLevel {
     Beginner = 1,
     Intermediate = 2,
@@ -492,7 +492,7 @@ pub struct TrainingOrchestrator {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct AuditLogEntry {
+pub struct AuditLogEntry {
     timestamp: chrono::DateTime<Utc>,
     event_type: String,
     agent_name: Option<String>,

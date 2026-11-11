@@ -214,7 +214,7 @@ pub enum HashtagStrategy {
 }
 
 /// Trait para LLM client
-#[allow(async_fn_in_trait)]
+#[async_trait::async_trait]
 pub trait LLMClient: Send + Sync {
     async fn generate_completion(&self, prompt: &str) -> Result<String, String>;
 }

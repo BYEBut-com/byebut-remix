@@ -11,7 +11,7 @@ use std::sync::{Arc, RwLock};
 use uuid::Uuid;
 
 use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus, ValidationResult};
-use super::prediction_tracking::PredictionTrackingSystem;
+use super::prediction_tracking::{PredictionTrackingSystem, PredictorMetrics};
 
 // ============================================================================
 // STATIC LOOKUP TABLES — feature strings keyed by Debug repr of enum variants
@@ -1022,7 +1022,7 @@ impl TechnologyFusionEngine {
             data_sources.clone(),
             methodology.clone(),
             confidence_interval.clone(),
-            error_margin.clone(),
+            Some(error_margin.clone()),
             vec![
                 format!("Pattern success probability: {}", pattern.success_probability),
                 "Patent data is representative of innovation".to_string(),

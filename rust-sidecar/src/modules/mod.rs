@@ -31,7 +31,8 @@ pub mod blind_relay;
 pub mod blockchain; // ByeBut Chain L1 - Proof-of-Impact consensus engine
 pub mod business_context;
 // CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
-// pub mod co2_tracker; // → rust_shared_modules::co2::*
+// → implementación real en rust-sidecar-core; shim de compatibilidad
+pub mod co2_tracker;
 pub mod common;
 pub mod financial_sovereignty; // Sovereign Financial & Cap Table Engine
 pub mod content_generation_engine;
@@ -61,7 +62,8 @@ pub mod landing_dpg_optimizer; // NEW: Landing DPG Optimizer - DPG + BSRE integr
 pub mod landing_learning_engine; // NEW: Landing Learning Engine - Engagement tracking & learning (Phase 2 - T5, 2026-11-03)
 pub mod logging_engine; // NEW: Logging engine con rotación de archivos (2026-10-19)
 // CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
-// pub mod crypto_envelope; // → rust_shared_modules::crypto::*
+// → implementación real en rust-sidecar-core; shim de compatibilidad
+pub mod crypto_envelope;
 pub mod data_loss_prevention;
 pub mod data_sovereignty;
 pub mod decision_fabric;
@@ -83,7 +85,8 @@ pub mod uruguay_digital_legislative_protocol;
 // ========== CORE ENGINES ==========
 pub mod imperial_intelligence_engine;
 // CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
-// pub mod intelligence_engine; // → rust_shared_modules::intelligence::*
+// → implementación real en rust-sidecar-core; shim de compatibilidad
+pub mod intelligence_engine;
 pub mod intelligent_cache;
 pub mod interactive_training_bot;
 pub mod legal_compliance_engine;
@@ -192,7 +195,7 @@ pub mod database_service; // Supabase persistence
 pub mod search_processor; // SQLite cache and local Candle result ranking
 pub mod task_health_monitor;
 // CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
-// pub mod web_search_client; // → rust_shared_modules::web_search::*
+pub mod web_search_client; // Brave Search local-first (restaurado 2026-11-11; SearchResult vía rust_shared_modules)
 
 // Autonomous Agent Modules (Week 4 - 2026-09-28)
 pub mod batch_persistence; // Grouped database writes optimization
@@ -244,8 +247,8 @@ pub mod multi_agent_capture; // Captures events from ALL agents (Swarm, Autonomo
 // - curfew_engine + habit_tracker → wellness_engine
 // - local_ai + rule_engine → intelligence_engine
 // - layer2_token_engine → blockchain::layer1_token_engine
-// - co2_tracker → rust_shared_modules::co2::*
+// - co2_tracker → crate::modules::co2_tracker::*
 // - crypto_envelope → rust_shared_modules::crypto::*
-// - intelligence_engine → rust_shared_modules::intelligence::*
+// - intelligence_engine → crate::modules::intelligence_engine::*
 // - llm_adapter → rust_shared_modules::llm::*
 // - web_search_bridge, web_search_client → rust_shared_modules::web_search::*

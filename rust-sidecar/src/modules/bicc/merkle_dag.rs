@@ -167,15 +167,16 @@ impl MerkleDAGStorage {
         
         if let Some(entry) = entries.get_mut(storage_id) {
             // Increment reference count
-            let mut ref_count = entry.ref_count.lock().await;
+            let mut ref_count = entry.ref_count.blocking_lock();
             *ref_count += 1;
-            *entry.last_accessed.lock().await = std::time::Instant::now();
+            *entry.last_accessed.blocking_lock() = std::time::Instant::now();
         } else {
             // New entry
+            let size_bytes = content.len();
             let entry = StorageEntry {
                 content,
                 ref_count: Arc::new(AsyncMutex::new(1)),
-                size_bytes: content.len(),
+                size_bytes,
                 last_accessed: Arc::new(AsyncMutex::new(std::time::Instant::now())),
             };
             entries.insert(storage_id.to_string(), entry);

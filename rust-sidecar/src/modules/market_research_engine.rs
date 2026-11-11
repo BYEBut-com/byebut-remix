@@ -9,7 +9,7 @@ use std::sync::{Arc, RwLock};
 use uuid::Uuid;
 
 use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus, ValidationResult};
-use super::prediction_tracking::PredictionTrackingSystem;
+use super::prediction_tracking::{PredictionTrackingSystem, PredictorMetrics};
 
 /// Resultado de investigación de mercado
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -426,7 +426,7 @@ impl MarketResearchEngine {
             data_sources.clone(),
             methodology.clone(),
             confidence_interval.clone(),
-            error_margin.clone(),
+            Some(error_margin.clone()),
             vec![
                 format!("Market growth follows CAGR pattern: {}%", growth_rate),
                 "No major regulatory changes expected".to_string(),

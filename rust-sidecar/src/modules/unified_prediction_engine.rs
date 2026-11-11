@@ -65,11 +65,23 @@ use super::interactive_training_bot::self_questioning_engine::DomainType;
 use super::market_research_engine::{CompetitionLevel, DemandLevel, MarketOpportunity};
 use super::neural_learning_types::{LearningContext, LearningDomain, Modality};
 use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus};
-use super::prediction_tracking::PredictionTrackingSystem;
+use super::prediction_tracking::{PredictionTrackingSystem, PredictorMetrics};
 
 // ============================================================================
 // TIPOS COMUNES DE PREDICCIÓN (Core Prediction Engine)
 // ============================================================================
+
+/// Umbrales aprendidos por el PredictionTuner.
+/// (El struct fue extraído con la migración parcial — se define aquí igual
+/// que en `rust-prediction-sidecar/src/prediction_modules/prediction_types.rs`)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LearnedThresholds {
+    pub confidence_adjustment_factor: f64,
+    pub impact_weight_adjustment: f64,
+    pub risk_weight_adjustment: f64,
+    pub effort_weight_adjustment: f64,
+    pub last_updated: DateTime<Utc>,
+}
 
 /// Predicción de optimización
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -601,7 +613,7 @@ impl PredictionEngine {
                 vec![data_source.clone()],
                 methodology.clone(),
                 confidence_interval.clone(),
-                error_margin.clone(),
+                Some(error_margin.clone()),
                 vec!["Knowledge base is regularly updated".to_string()],
             );
 
@@ -770,7 +782,7 @@ Sin texto extra. Solo JSON array."#,
                 vec![data_source.clone()],
                 methodology.clone(),
                 confidence_interval.clone(),
-                error_margin.clone(),
+                Some(error_margin.clone()),
                 vec![
                     "Model trained on ByeBut codebase and AGENTS.md".to_string(),
                     "Prediction based on project-specific context".to_string(),
@@ -909,7 +921,7 @@ Sin texto extra. Solo JSON array."#,
         let confidence_interval = ConfidenceInterval {
             value: confidence_pct / 100.0,
             interval: ((confidence_pct / 100.0) * 0.9, (confidence_pct / 100.0) * 1.1),
-            sample_size: opportunity.execution_count.max(10),
+            sample_size: opportunity.execution_count.max(10) as u64,
             method: "statistical_confidence_interval".to_string(),
         };
 
@@ -923,7 +935,7 @@ Sin texto extra. Solo JSON array."#,
             vec![data_source.clone()],
             methodology.clone(),
             confidence_interval.clone(),
-            error_margin.clone(),
+            Some(error_margin.clone()),
             vec![
                 format!("Complexity: {:?}", opportunity.implementation_complexity),
                 format!("Execution count: {}", opportunity.execution_count),
@@ -1139,7 +1151,7 @@ Sin texto extra. Solo JSON array."#,
             vec![data_source.clone()],
             methodology.clone(),
             confidence_interval.clone(),
-            error_margin.clone(),
+            Some(error_margin.clone()),
             vec![
                 format!("Market demand: {:?}", opportunity.market_demand),
                 format!("Competition level: {:?}", opportunity.competition_level),
@@ -1429,6 +1441,7 @@ fn category_to_knowledge_category(category: &PredictionCategory) -> KnowledgeCat
 pub struct ParentalControlPredictor {
     #[allow(dead_code)]
     safety_predictions: Vec<SafetyPrediction>,
+    tracking_system: Arc<PredictionTrackingSystem>,
 }
 
 #[derive(Debug, Clone)]
@@ -1484,6 +1497,7 @@ impl ParentalControlPredictor {
     pub fn new() -> Self {
         Self {
             safety_predictions: vec![],
+            tracking_system: Arc::new(PredictionTrackingSystem::new()),
         }
     }
 
@@ -1528,7 +1542,7 @@ impl ParentalControlPredictor {
             vec![data_source1.clone()],
             methodology1.clone(),
             confidence_interval1.clone(),
-            error_margin1.clone(),
+            Some(error_margin1.clone()),
             vec!["Child safety dataset is representative".to_string()],
         );
 
@@ -1602,7 +1616,7 @@ impl ParentalControlPredictor {
             vec![data_source2.clone()],
             methodology2.clone(),
             confidence_interval2.clone(),
-            error_margin2.clone(),
+            Some(error_margin2.clone()),
             vec!["WHO screen time guidelines are followed".to_string()],
         );
 
@@ -1691,6 +1705,12 @@ impl ESGReportingPredictor {
                     "Implement GRI 305 templates".to_string(),
                     "Automate Merkle Root generation".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             },
             OptimizationPrediction {
                 id: Uuid::new_v4(),
@@ -1777,7 +1797,7 @@ impl COPPACompliancePredictor {
             vec![data_source.clone()],
             methodology.clone(),
             confidence_interval.clone(),
-            error_margin.clone(),
+            Some(error_margin.clone()),
             vec!["COPPA requirements are legally binding".to_string()],
         );
 
@@ -1853,6 +1873,12 @@ impl GDPRKCompliancePredictor {
                 "Implement data retention policies".to_string(),
                 "Add user data export functionality".to_string(),
             ],
+                        validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                data_sources: vec![],
+                methodology: None,
+                confidence_interval: None,
+                error_margin: None,
+                assumptions: vec![],
         }]
     }
 }
@@ -1894,6 +1920,12 @@ impl CarbonFootprintPredictor {
                 "Research green hosting providers".to_string(),
                 "Migrate to renewable energy provider".to_string(),
             ],
+                        validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                data_sources: vec![],
+                methodology: None,
+                confidence_interval: None,
+                error_margin: None,
+                assumptions: vec![],
         }]
     }
 }
@@ -1934,6 +1966,12 @@ impl DeviceAgentSecurityPredictor {
                 "Add device certificate validation".to_string(),
                 "Implement revocation checking".to_string(),
             ],
+                        validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                data_sources: vec![],
+                methodology: None,
+                confidence_interval: None,
+                error_margin: None,
+                assumptions: vec![],
         }]
     }
 }
@@ -1968,6 +2006,12 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                     "Implement aggregation queries".to_string(),
                     "Add teacher reporting".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             }]
         }
         super::business_context::BusinessSegment::Healthcare => {
@@ -1994,6 +2038,12 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                     "Implement encryption at rest and in transit".to_string(),
                     "Add audit logging".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             }]);
             predictions
         }
@@ -2018,6 +2068,12 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                     "Implement required controls".to_string(),
                     "Prepare evidence collection".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             }]
         }
         super::business_context::BusinessSegment::Casino => {
@@ -2041,6 +2097,12 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                     "Implement geo-fence logic".to_string(),
                     "Test in casino environment".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             }]
         }
         super::business_context::BusinessSegment::Retail => {
@@ -2066,6 +2128,12 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                     "Implement device enrollment flow".to_string(),
                     "Add location-based policies".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             }]
         }
         super::business_context::BusinessSegment::Office => {
@@ -2091,6 +2159,12 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                     "Implement focus time tracking".to_string(),
                     "Add break reminders".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             }]
         }
         super::business_context::BusinessSegment::Enterprise => {
@@ -2117,6 +2191,12 @@ pub fn generate_segment_predictions(context: &BusinessContext) -> Vec<Optimizati
                     "Add SCIM provisioning".to_string(),
                     "Test with corporate directory".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             }]);
             predictions
         }
@@ -3186,6 +3266,12 @@ impl PredictionMetricsEngine {
                     "Add appropriate indexes".to_string(),
                     "Optimize query structure".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             },
             OptimizationPrediction {
                 id: uuid::Uuid::new_v4(),
@@ -3209,6 +3295,12 @@ impl PredictionMetricsEngine {
                     "Implement response streaming".to_string(),
                     "Add memory monitoring alerts".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             },
             OptimizationPrediction {
                 id: uuid::Uuid::new_v4(),
@@ -3232,6 +3324,12 @@ impl PredictionMetricsEngine {
                     "Update asset URLs".to_string(),
                     "Implement cache invalidation".to_string(),
                 ],
+                                validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                    data_sources: vec![],
+                    methodology: None,
+                    confidence_interval: None,
+                    error_margin: None,
+                    assumptions: vec![],
             },
         ]
     }
@@ -3704,6 +3802,12 @@ mod orchestrator_tests {
             confidence_pct: 85.0,
             source: PredictionSource::CodeAnalysis,
             implementation_steps: vec![],
+                        validation_status: crate::modules::prediction_validation_layer::ValidationStatus::InsufficientData,
+                data_sources: vec![],
+                methodology: None,
+                confidence_interval: None,
+                error_margin: None,
+                assumptions: vec![],
         }];
 
         assert_eq!(

@@ -25,7 +25,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Conectar a Supabase
     let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgresql://postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres".to_string());
+        .expect("DATABASE_URL no configurada — este demo requiere Postgres/Supabase");
 
     println!("📊 Conectando a Supabase...");
     let pool = PgPool::connect(&database_url).await?;
@@ -159,9 +159,7 @@ mod tests {
         record.actual_time_hours = actual_time / 60.0;
         record.was_successful = was_successful;
 
-        learning_engine
-            .record_execution_with_persistence(record)
-            .await?;
+        learning_engine.record_execution(record);
 
         println!("✅ Feedback registrado para predicción: {}", prediction_id);
     }
@@ -173,35 +171,32 @@ mod tests {
     println!("📈 FASE 5: Métricas de Aprendizaje del Sistema");
     println!("─────────────────────────────────────────────────────────────");
 
-    let metrics = learning_engine.get_metrics();
-
-    if let Some(tech_metrics) = metrics.get(&DomainType::Technology) {
-        println!("📊 Métricas del dominio Technology:");
-        println!(
-            "   - Total predicciones ejecutadas: {}",
-            tech_metrics.total_predictions_executed
-        );
-        println!(
-            "   - Accuracy predicción: {:.2}%",
-            tech_metrics.prediction_accuracy_pct
-        );
-        println!(
-            "   - Accuracy costo: {:.2}%",
-            tech_metrics.cost_estimate_accuracy_pct
-        );
-        println!(
-            "   - Accuracy tiempo: {:.2}%",
-            tech_metrics.time_estimate_accuracy_pct
-        );
-        println!(
-            "   - Accuracy impacto: {:.2}%",
-            tech_metrics.impact_estimate_accuracy_pct
-        );
-        println!(
-            "   - Calibración confianza: {:.3}",
-            tech_metrics.confidence_calibration
-        );
-    }
+    let tech_metrics = learning_engine.get_domain_metrics(DomainType::Technology);
+    println!("📊 Métricas del dominio Technology:");
+    println!(
+        "   - Total predicciones ejecutadas: {}",
+        tech_metrics.total_predictions_executed
+    );
+    println!(
+        "   - Accuracy predicción: {:.2}%",
+        tech_metrics.prediction_accuracy_pct
+    );
+    println!(
+        "   - Accuracy costo: {:.2}%",
+        tech_metrics.cost_estimate_accuracy_pct
+    );
+    println!(
+        "   - Accuracy tiempo: {:.2}%",
+        tech_metrics.time_estimate_accuracy_pct
+    );
+    println!(
+        "   - Accuracy impacto: {:.2}%",
+        tech_metrics.impact_estimate_accuracy_pct
+    );
+    println!(
+        "   - Calibración confianza: {:.3}",
+        tech_metrics.confidence_calibration
+    );
     println!();
 
     // ============================================

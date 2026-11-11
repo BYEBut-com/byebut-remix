@@ -17,9 +17,11 @@
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::Arc;
+use uuid::Uuid;
 
 use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus};
-use super::prediction_tracking::PredictionTrackingSystem;
+use super::prediction_tracking::{PredictionTrackingSystem, PredictorMetrics};
 
 // ── Smoothing constants ──────────────────────────────────────────────
 const ALPHA: f64 = 0.3; // level smoothing
@@ -132,6 +134,7 @@ impl FatiguePredictor {
             samples: std::sync::Mutex::new(Vec::with_capacity(max_samples.min(256))),
             smoothing: std::sync::Mutex::new(None),
             max_samples,
+            tracking_system: Arc::new(PredictionTrackingSystem::new()),
         }
     }
 
@@ -259,6 +262,7 @@ impl FatiguePredictor {
                 recommended_intervention: InterventionType::HardBlock,
                 acceleration_rate: state.trend,
                 current_rate: state.level,
+                prediction_id: None,
             });
         }
 

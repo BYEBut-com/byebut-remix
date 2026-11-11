@@ -11,9 +11,11 @@ members = [
     "rust-prediction-sidecar",
     "rust-game-dev-sidecar",
     "rust-dev-core-gateway",
+    "rust-sidecar",
 ]
 # Legacy monoliths and uncompilable crates are excluded
-exclude = []
+exclude = [
+]
 
 resolver = "2"
 

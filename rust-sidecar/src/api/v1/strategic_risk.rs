@@ -301,7 +301,7 @@ pub async fn create_mvp(
     let mvp = TechnicalMVP {
         id: Uuid::new_v4(),
         name: req.name.clone(),
-        phase: req.phase,
+        phase: req.phase.clone(),
         target_completion,
         value_proposition: req.value_proposition.clone(),
         monetization_potential: req.monetization_potential,

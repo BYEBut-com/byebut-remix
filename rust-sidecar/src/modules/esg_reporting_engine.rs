@@ -17,7 +17,7 @@
 //! ## Endpoint asociado: POST /api/v1/esg/report
 //! ## Dashboard: /dashboard/esg
 
-use rust_shared_modules::co2::{
+use crate::modules::co2_tracker::{
     compute_merkle_root, BatchScreenTimeEvent, Co2Tracker, DeviceType, RegionalGridIntensity,
 };
 use chrono::{DateTime, Datelike, Utc};

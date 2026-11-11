@@ -826,6 +826,7 @@ pub async fn style_transfer_handler(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use image::Rgba;
 
     /// Helper: create a simple test image (1x1 PNG with solid color)
     fn create_test_image(r: u8, g: u8, b: u8) -> String {

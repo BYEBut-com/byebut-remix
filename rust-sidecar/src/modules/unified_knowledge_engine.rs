@@ -18,7 +18,7 @@ use futures::FutureExt;
 // DATA SOVEREIGNTY: Todo el conocimiento permanece dentro del territorio nacional.
 // Zero egress durante operación autónoma.
 use crate::llm_integration::{AdvancedLLMClient, ChatMessage, GenerationParams, MessageRole};
-use rust_shared_modules::intelligence::{LocalAiClassifier, LocalAiEvaluation, RiskSeverity};
+use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiEvaluation, RiskSeverity};
 use crate::modules::multi_agent_capture::AgentType;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

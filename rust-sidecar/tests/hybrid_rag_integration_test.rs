@@ -8,7 +8,9 @@
 //! - Tests de circuit breakers
 //! - Tests de perfiles adaptativos
 
-use byebut_sidecar::modules::hybrid_rag::{HybridRAG, HybridRAGConfig, ProcessingDecision};
+use byebut_sidecar::modules::unified_knowledge_engine::{
+    HybridRAG, HybridRAGConfig, ProcessingDecision,
+};
 #[allow(deprecated)]
 use byebut_sidecar::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
 use byebut_sidecar::modules::unified_knowledge_engine::{
@@ -109,7 +111,7 @@ async fn test_hybrid_rag_critical_self_harm_case() {
     assert!(result.savings_usd >= 0.0, "El ahorro no puede ser negativo");
     assert!(matches!(
         result.processing_path,
-        byebut_sidecar::modules::hybrid_rag::ProcessingPath::LocalOnly
+        byebut_sidecar::modules::unified_knowledge_engine::ProcessingPath::LocalOnly
     ));
 
     println!(

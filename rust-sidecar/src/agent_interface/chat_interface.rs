@@ -348,7 +348,7 @@ impl ChatInterface {
                 ),
                 requires_approval: Some(
                     risk_analysis.highest_severity
-                        >= rust_shared_modules::intelligence::RiskSeverity::High,
+                        >= crate::modules::intelligence_engine::RiskSeverity::High,
                 ),
                 auto_executed: Some(false),
                 reasoning_trace: Some(
@@ -368,7 +368,7 @@ impl ChatInterface {
                 ),
                 token_metering: None,
                 action_suggested: if risk_analysis.highest_severity
-                    >= rust_shared_modules::intelligence::RiskSeverity::High
+                    >= crate::modules::intelligence_engine::RiskSeverity::High
                 {
                     Some(serde_json::json!({
                         "type": "risk_alert",

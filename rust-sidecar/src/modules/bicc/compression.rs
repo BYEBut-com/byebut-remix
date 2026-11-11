@@ -81,7 +81,7 @@ impl CompressionEngine {
             let mut stats = self.stats.write().unwrap();
             stats.total_input_bytes += data.len() as u64;
             stats.total_compressed_bytes += compressed.len() as u64;
-            stats.compression_time_ms += elapsed;
+            stats.compression_time_ms += elapsed as u64;
             
             if data.len() > 0 {
                 stats.compression_ratio = compressed.len() as f64 / data.len() as f64;
@@ -107,7 +107,7 @@ impl CompressionEngine {
         {
             let mut stats = self.stats.write().unwrap();
             stats.total_decompressed_bytes += decompressed.len() as u64;
-            stats.decompression_time_ms += elapsed;
+            stats.decompression_time_ms += elapsed as u64;
             
             if elapsed > 0 {
                 stats.avg_decompression_speed_mbps = (decompressed.len() as f64 / 1_000_000.0) / (elapsed as f64 / 1000.0);

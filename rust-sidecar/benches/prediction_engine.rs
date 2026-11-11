@@ -9,7 +9,7 @@
 use byebut_sidecar::modules::imperial_intelligence_engine::{
     Complexity, ImpactEstimate, OptimizationCategory, OptimizationOpportunity,
 };
-use byebut_sidecar::modules::prediction_engine::PredictionEngine;
+use byebut_sidecar::modules::unified_prediction_engine::PredictionEngine;
 use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
 
 fn bench_batch_prediction_generation(c: &mut Criterion) {

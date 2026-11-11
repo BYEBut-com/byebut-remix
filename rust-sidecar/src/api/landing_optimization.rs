@@ -27,7 +27,7 @@ use crate::modules::landing_learning_engine::{
 // ============================================================================
 
 /// Request to optimize landing layout with DPG
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct OptimizeLayoutRequest {
     pub blueprint: AppBlueprint,
     pub user_intent: Option<String>,
@@ -44,7 +44,7 @@ pub struct OptimizeLayoutResponse {
 }
 
 /// Request to generate landing copy
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct GenerateCopyRequest {
     pub app_name: String,
     pub domain: String,
