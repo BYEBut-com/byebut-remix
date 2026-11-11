@@ -12,8 +12,10 @@ pub mod prediction_engine;
 pub mod prediction_types;
 pub mod specialized_predictors;
 pub mod timing;
+pub mod interpretation;
 pub mod unified_engine;
 pub mod validation;
+pub mod web_research;
 
 pub use prediction_engine::PredictionEngine;
 pub use prediction_types::*;

@@ -379,7 +379,7 @@ pub struct MarketResearchRequest {
 /// POST /api/v1/predictions/unified/market-research — investigación de nicho
 /// (market size, growth, oportunidades) con tracking en el validation layer.
 async fn unified_market_research(body: web::Json<MarketResearchRequest>) -> impl Responder {
-    match market_research().research_niche(body.niche.clone()) {
+    match market_research().research_niche(body.niche.clone()).await {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => HttpResponse::UnprocessableEntity().json(serde_json::json!({
             "status": "error",
@@ -462,5 +462,84 @@ pub fn configure_domain_predictors(
     .route(
         "/api/v1/predictions/unified/market-research",
         web::post().to(unified_market_research),
+    )
+    .route(
+        "/api/v1/predictions/research/query",
+        web::post().to(research_query),
     );
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ResearchQueryRequest {
+    pub query: String,
+    /// Si es false, devuelve solo las fuentes sin interpretación LLM.
+    /// Default: true.
+    #[serde(default = "default_true")]
+    pub interpret: bool,
+    /// Si es true (default), una interpretación exitosa se destila al dataset
+    /// canónico (`self_generated/research_learnings.jsonl`) — knowledge flywheel.
+    #[serde(default = "default_true")]
+    pub learn: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// POST /api/v1/predictions/research/query — investigación web libre.
+///
+/// 1. Recolecta evidencia real (HackerNews, Wikipedia, arXiv, DuckDuckGo,
+///    GitHub, Reddit, StackExchange) como DataSources validados.
+/// 2. Si `interpret` (default true), el LLM local interpreta los hallazgos
+///    junto con el conocimiento interno canónico de ByeBut, y luego se
+///    auto-evalúa la coherencia de su interpretación (segunda pasada).
+async fn research_query(body: web::Json<ResearchQueryRequest>) -> impl Responder {
+    // Las APIs de research rinden mejor con keywords en inglés — se intenta
+    // traducción vía LLM (barata, ~40 tokens) y se cae al heurístico si falla.
+    let search_query = crate::prediction_modules::interpretation::english_search_keywords(&body.query)
+        .await
+        .unwrap_or_else(|| body.query.clone());
+
+    let client = crate::prediction_modules::web_research::WebResearchClient::new();
+    let sources = client.research(&search_query).await;
+
+    let findings: Vec<String> = sources
+        .iter()
+        .flat_map(|s| s.data_points.iter().cloned())
+        .collect();
+
+    let mut response = serde_json::json!({
+        "status": "ok",
+        "query": body.query,
+        "sources_retrieved": sources.len(),
+        "sources": sources,
+        "findings": findings,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    });
+
+    if body.interpret {
+        let interpretation = crate::prediction_modules::interpretation::interpret(
+            &body.query,
+            &sources,
+        )
+        .await;
+        response["interpretation"] = serde_json::to_value(&interpretation)
+            .unwrap_or_else(|_| serde_json::json!({"degraded": "serialization failed"}));
+
+        if body.learn {
+            match crate::prediction_modules::interpretation::record_learning(
+                &body.query,
+                &interpretation,
+                sources.len(),
+            ) {
+                Ok(()) => response["learning_recorded"] = serde_json::json!(true),
+                Err(e) => {
+                    tracing::warn!("[ResearchQuery] learning record failed: {}", e);
+                    response["learning_recorded"] = serde_json::json!(false);
+                }
+            }
+        }
+    }
+
+    HttpResponse::Ok().json(response)
 }
