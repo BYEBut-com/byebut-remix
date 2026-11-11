@@ -148,6 +148,33 @@ pub fn plan_to_pipeline_steps(
             // de plan arrastran metadatos (step_title, acceptance_criteria…)
             // que romperían el parse — reconstruir params solo con el
             // contrato del agente.
+            // UnitTestAgent: inyectar scope del test (crate dir + target +
+            // timeout) inferido del goal — sin esto `cargo test` compila la
+            // suite entera y excede el timeout default de 300s.
+            if agent_name.as_deref() == Some("UnitTestAgent") {
+                let goal_text = plan
+                    .get("goal")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                let desc_text = step
+                    .get("description")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                let combined = format!("{} {}", goal_text, desc_text);
+                if !parameters.contains_key("target_path") {
+                    if let Some(tp) = infer_crate_dir(&combined) {
+                        parameters.insert("target_path".to_string(), serde_json::json!(tp));
+                    }
+                }
+                if !parameters.contains_key("test_target") {
+                    if let Some(tt) = infer_test_target(&combined) {
+                        parameters.insert("test_target".to_string(), serde_json::json!(tt));
+                    }
+                }
+                parameters
+                    .entry("timeout_secs".to_string())
+                    .or_insert(serde_json::json!(600));
+            }
             if agent_name.as_deref() == Some("CodeGenerationAgent") {
                 let instruction = parameters
                     .get("instruction")
@@ -250,8 +277,46 @@ fn infer_allowed_files(goal: &str, description: &str) -> Option<serde_json::Valu
     }
     Some(serde_json::json!(paths
         .iter()
-        .map(|p| serde_json::json!({"path": p, "mode": "Create"}))
+        .map(|p| serde_json::json!({"path": p, "mode": "Overwrite"}))
         .collect::<Vec<_>>()))
+}
+
+/// Primer segmento tipo-crate de un path del goal ("crate/tests/x.rs" → "crate").
+fn infer_crate_dir(text: &str) -> Option<String> {
+    for token in text.split(|c: char| {
+        c.is_whitespace() || c == ',' || c == ';' || c == '(' || c == ')'
+    }) {
+        let t = token.trim_matches(|c: char| c == '"' || c == '\'' || c == '`');
+        let mut parts = t.split('/');
+        if let (Some(first), Some(second)) = (parts.next(), parts.next()) {
+            if !first.is_empty()
+                && first
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || c == '_' || c == '-' || c == '.')
+                && second == "tests"
+            {
+                return Some(first.to_string());
+            }
+        }
+    }
+    None
+}
+
+/// Nombre del target de test desde un path ".../tests/<name>.rs" → "<name>".
+fn infer_test_target(text: &str) -> Option<String> {
+    for token in text.split(|c: char| {
+        c.is_whitespace() || c == ',' || c == ';' || c == '(' || c == ')'
+    }) {
+        let t = token.trim_matches(|c: char| c == '"' || c == '\'' || c == '`');
+        if let Some(stem) = t.strip_suffix(".rs") {
+            if let Some(name) = stem.rsplit('/').next() {
+                if !name.is_empty() && name != "lib" && name != "main" {
+                    return Some(name.to_string());
+                }
+            }
+        }
+    }
+    None
 }
 
 /// Resumen agregado de una corrida de pipeline.

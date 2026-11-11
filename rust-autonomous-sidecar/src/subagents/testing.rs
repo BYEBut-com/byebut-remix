@@ -189,7 +189,25 @@ impl Subagent for UnitTestAgent {
         let dir = if dir.is_absolute() { dir } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(&dir) };
         let dir = dir.canonicalize().unwrap_or(dir);
 
-        let Some((prog, args)) = detect_test_command(&dir, test_filter) else {
+        // test_target: corre solo ese target de integración
+        // (`cargo test --test <name>`) en vez de compilar TODA la suite —
+        // un `cargo test` completo del crate supera los 300s de timeout.
+        let test_target = task
+            .parameters
+            .get("test_target")
+            .and_then(|v| v.as_str());
+        let detected = match test_target {
+            Some(target) if dir.join("Cargo.toml").exists() => Some((
+                "cargo".to_string(),
+                vec![
+                    "test".to_string(),
+                    "--test".to_string(),
+                    target.to_string(),
+                ],
+            )),
+            _ => detect_test_command(&dir, test_filter),
+        };
+        let Some((prog, args)) = detected else {
             return SubagentResult::failure(
                 task.task_id.clone(),
                 self.name(),
