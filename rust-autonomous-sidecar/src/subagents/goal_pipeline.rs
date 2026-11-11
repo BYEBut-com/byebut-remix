@@ -409,6 +409,49 @@ impl SubagentOrchestrator {
             });
         }
 
+        // 0. Contexto del broker: antes de planificar, el swarm obtiene
+        // contexto real (canónico + web :8087) sobre el goal — el plan y
+        // cada step se ejecutan fundamentados, no en el vacío. ~0.5-3s vs
+        // minutos de pipeline; opt-out con BYEBUT_GOAL_CONTEXT=0.
+        let mut goal_context: Option<serde_json::Map<String, serde_json::Value>> = None;
+        let context_enabled = std::env::var("BYEBUT_GOAL_CONTEXT")
+            .map(|v| v != "0")
+            .unwrap_or(true);
+        if context_enabled {
+            let broker_task = Task {
+                task_id: format!("{base_id}-context"),
+                task_type: "deep_context".to_string(),
+                parameters: {
+                    let mut p = HashMap::new();
+                    p.insert("query".to_string(), serde_json::json!(request.goal));
+                    p.insert("k".to_string(), serde_json::json!(6));
+                    p.insert("learn".to_string(), serde_json::json!(false));
+                    p
+                },
+                context: None,
+                required_capability: None,
+                agent_name: Some("ContextBrokerAgent".to_string()),
+            };
+            let broker_result = self
+                .execute_for_agent(&broker_task, Some("ContextBrokerAgent"))
+                .await;
+            if broker_result.success {
+                if let Some(ctx) = broker_result
+                    .result
+                    .get("assembled_context")
+                    .and_then(|v| v.as_str())
+                {
+                    let mut m = serde_json::Map::new();
+                    m.insert(
+                        "assembled_context".to_string(),
+                        serde_json::json!(ctx),
+                    );
+                    m.insert("context_source".to_string(), serde_json::json!("ContextBrokerAgent"));
+                    goal_context = Some(m);
+                }
+            }
+        }
+
         // 1. PlanningAgent — descompone el goal y consulta al predictor :8087.
         let mut plan_params = HashMap::new();
         plan_params.insert("goal".to_string(), serde_json::json!(request.goal));
@@ -419,7 +462,9 @@ impl SubagentOrchestrator {
             task_id: format!("{base_id}-plan"),
             task_type: "strategic planning".to_string(),
             parameters: plan_params,
-            context: None,
+            context: goal_context
+                .as_ref()
+                .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect()),
             required_capability: None,
             agent_name: Some("PlanningAgent".to_string()),
         };
@@ -435,7 +480,58 @@ impl SubagentOrchestrator {
         }
 
         let plan = plan_result.result.clone();
-        let steps = plan_to_pipeline_steps(&plan, &base_id, request.step_parameters.as_ref());
+        let mut steps = plan_to_pipeline_steps(&plan, &base_id, request.step_parameters.as_ref());
+
+        // Propagar el contexto del broker a cada step: los agentes que
+        // consumen task.context (PanelRagAgent modo LLM, search_agents,
+        // predictions) reciben el paquete canónico+web ya ensamblado.
+        // Steps con context propio lo mergean (no se pisa).
+        if let Some(gc) = &goal_context {
+            for step in steps.iter_mut() {
+                let ctx = step.context.get_or_insert_with(serde_json::Map::new);
+                for (k, v) in gc.iter() {
+                    ctx.entry(k.clone()).or_insert_with(|| v.clone());
+                }
+            }
+        }
+
+        // Snapshot determinista de datos: si el goal referencia archivos
+        // .jsonl/.json (p.ej. reports/delegation_loop.jsonl), se computan
+        // agregados reales en Rust y se inyectan en la instrucción de los
+        // steps generadores — los agentes no pueden leer archivos, sin esto
+        // inventan números. Acotado: máx 2 archivos, 4000 líneas c/u.
+        if let Some(snapshot) = goal_data_snapshot(&request.goal) {
+            for step in steps.iter_mut() {
+                let is_generator = step
+                    .agent_name
+                    .as_deref()
+                    .map(|a| {
+                        a.contains("CodeGeneration")
+                            || a.contains("Writer")
+                            || a.contains("Documentation")
+                    })
+                    .unwrap_or(false);
+                if !is_generator {
+                    continue;
+                }
+                if let Some(params) = step.parameters.as_mut() {
+                    if let Some(serde_json::Value::String(instr)) =
+                        params.get_mut("instruction")
+                    {
+                        let suffix = format!("\n\nDATOS REALES (computados, usar tal cual):\n{snapshot}");
+                        if instr.len() + suffix.len() > 1_950 {
+                            let keep = 1_950usize.saturating_sub(suffix.len());
+                            let mut end = keep.min(instr.len());
+                            while !instr.is_char_boundary(end) {
+                                end -= 1;
+                            }
+                            instr.truncate(end);
+                        }
+                        instr.push_str(&suffix);
+                    }
+                }
+            }
+        }
 
         // 2. Fase de revisión: devolver el plan sin ejecutar.
         if !request.auto_execute {
@@ -611,6 +707,109 @@ impl SubagentOrchestrator {
             "repair_rounds": repair_rounds,
             "duration_ms": started.elapsed().as_millis() as u64,
         })
+    }
+}
+
+/// Extrae paths `.jsonl`/`.json` mencionados en el goal y computa agregados
+/// reales (conteos, ok/fail, latencias por clave si el esquema los tiene).
+/// Devuelve un string compacto para inyectar en instrucciones de generación.
+/// Nunca inventa: si el archivo no existe o no parsea, no aporta datos.
+fn goal_data_snapshot(goal: &str) -> Option<String> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()?
+        .to_path_buf();
+    let mut out = String::new();
+    let mut found = 0usize;
+
+    for token in goal.split_whitespace() {
+        if found >= 2 || out.len() > 1_400 {
+            break;
+        }
+        let path_str = token.trim_matches(|c: char| {
+            matches!(c, '"' | '\'' | '(' | ')' | '[' | ']' | '{' | '}' | ',' | ';' | ':')
+        });
+        if !(path_str.ends_with(".jsonl") || path_str.ends_with(".json")) {
+            continue;
+        }
+        let path = root.join(path_str);
+        if !path.is_file() {
+            continue;
+        }
+        found += 1;
+        let meta = std::fs::metadata(&path).ok();
+        let size = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+        out.push_str(&format!("\n== {path_str} ({size} bytes) ==\n"));
+
+        if path_str.ends_with(".jsonl") {
+            // Agregación por campo `mission`/`agent`/`ok`/`ms` si existen.
+            let mut total = 0usize;
+            let mut ok = 0usize;
+            let mut ms_sum = 0u64;
+            let mut ms_n = 0usize;
+            let mut by_key: std::collections::BTreeMap<String, (usize, usize)> =
+                std::collections::BTreeMap::new();
+            if let Ok(content) = std::fs::read_to_string(&path) {
+                for line in content.lines().take(4_000) {
+                    let line = line.trim();
+                    if line.is_empty() {
+                        continue;
+                    }
+                    total += 1;
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(line) {
+                        let is_ok = v.get("ok").and_then(|b| b.as_bool()).unwrap_or(true);
+                        if is_ok {
+                            ok += 1;
+                        }
+                        if let Some(ms) = v.get("ms").and_then(|n| n.as_u64()) {
+                            ms_sum += ms;
+                            ms_n += 1;
+                        }
+                        let key = v
+                            .get("mission")
+                            .or_else(|| v.get("agent_name"))
+                            .or_else(|| v.get("agent"))
+                            .and_then(|s| s.as_str())
+                            .unwrap_or("?")
+                            .to_string();
+                        let e = by_key.entry(key).or_insert((0, 0));
+                        e.0 += 1;
+                        if is_ok {
+                            e.1 += 1;
+                        }
+                    }
+                }
+            }
+            out.push_str(&format!(
+                "lineas: {total}, ok: {ok}, fail: {}, avg_ms: {}\n",
+                total.saturating_sub(ok),
+                if ms_n > 0 { ms_sum / ms_n as u64 } else { 0 }
+            ));
+            for (k, (n, nok)) in by_key.iter().take(15) {
+                out.push_str(&format!("  {k}: {n} runs ({nok} ok)\n"));
+            }
+        } else {
+            // .json: count top-level keys / array length.
+            if let Ok(content) = std::fs::read_to_string(&path) {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&content) {
+                    match &v {
+                        serde_json::Value::Array(a) => {
+                            out.push_str(&format!("array con {} elementos\n", a.len()));
+                        }
+                        serde_json::Value::Object(m) => {
+                            out.push_str(&format!("objeto con {} claves: {}\n", m.len(),
+                                m.keys().take(10).cloned().collect::<Vec<_>>().join(", ")));
+                        }
+                        _ => out.push_str("json escalar\n"),
+                    }
+                }
+            }
+        }
+    }
+
+    if found == 0 {
+        None
+    } else {
+        Some(out)
     }
 }
 
