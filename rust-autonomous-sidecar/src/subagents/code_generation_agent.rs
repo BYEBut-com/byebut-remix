@@ -60,6 +60,12 @@ impl CodeGenerationAgent {
             writer: WorkspaceWriterAgent::new_workspace(project_root)?,
             ollama: OllamaClient::new(OllamaConfig {
                 model,
+                timeout: std::env::var("BYEBUT_CODEGEN_TIMEOUT_SECS")
+                    .ok()
+                    .and_then(|v| v.parse::<u64>().ok())
+                    .filter(|v| *v > 0)
+                    .map(std::time::Duration::from_secs)
+                    .unwrap_or_else(|| std::time::Duration::from_secs(600)),
                 ..OllamaConfig::default()
             }),
         })
@@ -72,11 +78,34 @@ impl CodeGenerationAgent {
     ) -> Result<serde_json::Value, String> {
         validate_request(&request)?;
         let prompt = build_prompt(&request)?;
-        let response = self
+        let response = match self
             .ollama
             .generate_with_max_tokens(&prompt, MAX_GENERATION_TOKENS)
             .await
-            .map_err(|error| format!("Falló la generación local con Ollama: {error}"))?;
+        {
+            Ok(response) => response,
+            Err(primary_error) => {
+                // Fallback: si el modelo primario se cuelga o falla (p.ej.
+                // 14B en CPU), reintentar una vez con el modelo liviano.
+                let fallback_model = std::env::var("BYEBUT_CODEGEN_FALLBACK_MODEL")
+                    .ok()
+                    .filter(|v| !v.trim().is_empty())
+                    .unwrap_or_else(|| "qwen2.5-coder:7b".to_string());
+                tracing::warn!(
+                    "[CodeGenerationAgent] modelo primario falló ({primary_error}); reintentando con {fallback_model}"
+                );
+                OllamaClient::new(OllamaConfig {
+                    model: fallback_model,
+                    timeout: std::time::Duration::from_secs(300),
+                    ..OllamaConfig::default()
+                })
+                .generate_with_max_tokens(&prompt, MAX_GENERATION_TOKENS)
+                .await
+                .map_err(|error| {
+                    format!("Falló la generación local con Ollama (primario y fallback): {error}")
+                })?
+            }
+        };
         let normalized = normalize_json_response(&response)?;
         let files = parse_generated_files(&normalized, &request.allowed_files)?;
 

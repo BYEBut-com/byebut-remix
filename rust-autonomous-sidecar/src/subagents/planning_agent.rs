@@ -215,7 +215,7 @@ Goal: {goal}"
         );
         let raw = self
             .ollama
-            .generate_with_max_tokens(&prompt, 2048)
+            .generate_with_max_tokens(&prompt, 1024)
             .await
             .ok()?;
 
@@ -298,6 +298,90 @@ Goal: {goal}"
             return Some("DocumentationAgent".to_string());
         }
         None
+    }
+
+    /// Descomposición determinista goal-aware (~0ms). Detecta intents por
+    /// keywords y emite steps específicos del goal con el agente correcto.
+    /// Es el modo por defecto: el LLM genera ~600 tokens en CPU (~90-130s)
+    /// mientras el predictor responde en ~2s con matemática — la velocidad
+    /// exige planning no-generativo salvo opt-in explícito.
+    fn decompose_goal_fast(&self, goal: &str, _domain: &str) -> Vec<PlannedStep> {
+        let t = goal.to_lowercase();
+        let short: String = t.chars().take(80).collect();
+        let mut specs: Vec<(String, String, &'static str, f64, &'static str)> = Vec::new();
+
+        specs.push((
+            format!("Analizar requerimientos: {}", short),
+            format!(
+                "Descomponer el objetivo '{}' en unidades ejecutables y validar supuestos.",
+                goal
+            ),
+            "CodeAnalysisAgent",
+            1.0,
+            "high",
+        ));
+
+        const INTENTS: &[(&[&str], &str, &'static str, f64, &'static str)] = &[
+            (&["endpoint", "api", "ruta", "handler", "rest"], "Implementar endpoint/API", "CodeGenerationAgent", 4.0, "high"),
+            (&["test", "testear", "verificar", "qa"], "Verificar con tests", "TestExecutionAgent", 2.0, "high"),
+            (&["document", "readme"], "Actualizar documentación", "DocumentationAgent", 1.0, "medium"),
+            (&["seguridad", "security", "vulnerab"], "Auditar seguridad", "SecurityAgent", 2.0, "medium"),
+            (&["performance", "rendimiento", "latencia", "optim"], "Medir y optimizar performance", "PerformanceTestAgent", 2.0, "medium"),
+            (&["migrat", "database", "esquema", "sql"], "Validar migración/esquema", "MigrationValidatorAgent", 3.0, "high"),
+            (&["deploy", "devops", "ci/cd"], "Verificar pipeline CI/CD", "WorkflowAgent", 1.5, "medium"),
+            (&["bug", "error", "fix", "rompe"], "Reparar defecto", "AutoRepairAgent", 3.0, "high"),
+        ];
+        for (keys, title, agent, hours, prio) in INTENTS {
+            if keys.iter().any(|k| t.contains(k)) {
+                specs.push((
+                    format!("{}: {}", title, short),
+                    format!("{}. Objetivo: '{}'.", title, goal),
+                    agent,
+                    *hours,
+                    prio,
+                ));
+            }
+        }
+        if specs.len() == 1 {
+            specs.push((
+                format!("Implementar: {}", short),
+                format!("Implementar el objetivo '{}'.", goal),
+                "CodeGenerationAgent",
+                4.0,
+                "high",
+            ));
+            specs.push((
+                format!("Verificar: {}", short),
+                format!("Verificar que '{}' funciona correctamente.", goal),
+                "TestExecutionAgent",
+                2.0,
+                "high",
+            ));
+        }
+        specs.push((
+            format!("Reporte final: {}", short),
+            format!("Consolidar outputs y reportar cumplimiento de '{}'.", goal),
+            "DocumentationAgent",
+            0.5,
+            "low",
+        ));
+
+        specs
+            .iter()
+            .enumerate()
+            .map(|(i, (title, desc, agent, hours, prio))| PlannedStep {
+                step_id: format!("fast_step_{}", i + 1),
+                step_number: i + 1,
+                title: title.clone(),
+                description: desc.clone(),
+                assigned_agent: agent.to_string(),
+                estimated_duration_hours: *hours,
+                estimated_cost_usd: 0.0,
+                dependencies: Vec::new(),
+                priority: prio.to_string(),
+                acceptance_criteria: Vec::new(),
+            })
+            .collect()
     }
 
     /// Descomponer el goal en pasos
@@ -658,11 +742,18 @@ Goal: {goal}"
     /// Generar plan completo
     pub async fn generate_plan(&self, request: &PlanningRequest) -> GeneratedPlan {
         let domain = request.domain.clone().unwrap_or_else(|| self.analyze_domain(&request.goal));
-        // LLM-first: descomposición real vía Ollama local; si el modelo no
-        // responde o devuelve JSON inválido, cae al template determinista.
-        let mut steps = match self.llm_decompose(&request.goal, &domain).await {
-            Some(steps) if !steps.is_empty() => steps,
-            _ => self.decompose_goal(&request.goal, &domain),
+        // Fast path por defecto (~0ms): descomposición determinista
+        // goal-aware por keywords — mismo principio que el predictor
+        // (rápido porque no genera tokens). BYEBUT_PLANNING_MODE=llm
+        // habilita el modo generativo (~90-130s en CPU) con fallback.
+        let mode = std::env::var("BYEBUT_PLANNING_MODE")
+            .unwrap_or_else(|_| "fast".to_string());
+        let mut steps = match mode.as_str() {
+            "llm" => match self.llm_decompose(&request.goal, &domain).await {
+                Some(steps) if !steps.is_empty() => steps,
+                _ => self.decompose_goal_fast(&request.goal, &domain),
+            },
+            _ => self.decompose_goal_fast(&request.goal, &domain),
         };
         // Alinear assigned_agent con el registry real del orchestrator
         for step in steps.iter_mut() {
