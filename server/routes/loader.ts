@@ -392,12 +392,7 @@ export function loadRoutes(app: Express) {
   // NOTE: routes/runMigrations.ts intentionally NOT mounted — self-described
   // temporary admin endpoint that executes raw SQL migrations.
   apiV1Router.use('/eco-points', extractJWT(), authenticateUser(), ecoPointsRoutes);
-  apiV1Router.use(
-    '/content-generation',
-    extractJWT(),
-    authenticateUser(),
-    contentGenerationRoutes
-  );
+  apiV1Router.use('/content-generation', extractJWT(), authenticateUser(), contentGenerationRoutes);
 
   // Internal broadcast endpoint (no /api/v1 prefix — internal only)
   // POST /broadcast  →  forward WebSocket event to Rust sidecar

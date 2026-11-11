@@ -27,7 +27,13 @@ function param(req: Request, name: string): string {
   return Array.isArray(value) ? String(value[0]) : String(value ?? '');
 }
 
-async function proxy(req: Request, res: Response, method: 'get' | 'post', path: string, body?: unknown) {
+async function proxy(
+  req: Request,
+  res: Response,
+  method: 'get' | 'post',
+  path: string,
+  body?: unknown
+) {
   try {
     const response =
       method === 'get'
