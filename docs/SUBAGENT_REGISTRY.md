@@ -1,7 +1,51 @@
-# SUBAGENT REGISTRY — rust-autonomous-sidecar (verificado 2026-11-11, v3)
+# SUBAGENT REGISTRY — rust-autonomous-sidecar (verificado 2026-11-11, v5)
 
 Registry ejecutable: `rust-autonomous-sidecar/src/subagents/mod.rs` (`SubagentOrchestrator::with_prediction_bridge`).
 Health endpoint: `GET /health` → `subagents_count` (puerto default 8084).
+
+## Estado 2026-11-11 v5 — 31 agentes
+
+- **`ContextBrokerAgent` NUEVO** (`context_broker.rs`): el broker
+  multi-fuente que conecta "buscar" con "generar". En UNA llamada
+  delega en paralelo a: (a) dataset canónico vía
+  `context_agent::assemble_context` (~22ms) y (b) investigación web vía
+  `search_agents::run_research` → `:8087 /research/query` → 7 APIs
+  públicas (~0.5s medido en vivo). Mergea con provenance
+  (`origin: canonical|web`), deduplica findings y devuelve UN paquete:
+  `result.context`/`assembled_context` + `canonical{}` + `web{}` +
+  `timings_ms` por branch. Degrada honesto: si :8087 cae devuelve el
+  canónico con `web.degraded`; solo falla si ambas fuentes fallan.
+  Medido en vivo: **504ms total** (canonical 22ms + web 481ms,
+  6 ejemplos + 10 findings de 2 fuentes).
+- **Handoff agente→agente real**: `parameters.chain` ahora soporta
+  `context_from_previous: true` por step — inyecta el resultado del
+  paso anterior en `task.context` (`previous_result` +
+  `assembled_context`). Uso típico:
+  `{"task_type":"deep_context","parameters":{"chain":[
+    {"agent_name":"ContextBrokerAgent"},
+    {"agent_name":"PredictionsAgent","context_from_previous":true,"parameters":{"mode":"llm"}}]}}`
+- **PanelRagAgent consume contexto externo**: en modo LLM, si
+  `task.context.assembled_context` (o `previous_result.assembled_context`)
+  está presente, genera con ese paquete como prompt base en vez de
+  re-hacer retrieve — el broker ya mergeó canónico + web. Resultado
+  marca `external_context:true`.
+- **`assemble_context()` compartido**: `context_agent.rs` expone la
+  función de retrieval+formato que usan ContextAgent, el broker y el
+  fast-path de los PanelRagAgent — una sola implementación.
+
+## Estado 2026-11-11 v4 — 30 agentes
+
+- **`ContextAgent` NUEVO** (`context_agent.rs`): ensamblado de contexto
+  canónico SIN generación LLM (~ms vs ~300s de Ollama en CPU). Retrieval
+  sobre `.agents/training/canonical` + docs del repo vía
+  `predictions::canonical_dataset()` (dataset compartido ya cacheado).
+  Parámetros: `query`/`focus`, `k` (default 8, max 25), `semantic`
+  (opt-in, embeddings nomic-embed-text con fallback a keyword).
+  Devuelve `result.context` (bloque few-shot listo para prompt) +
+  `result.examples[]` estructurado + `llm_generation:false`.
+  Routing: task_type contiene `context`/`rag_context`/`context_pack` o
+  es `retrieve`. Es la respuesta directa a "necesitamos velocidad": el
+  contexto canónico ya no exige pagar inferencia local.
 
 ## Estado 2026-11-11 v3 — 29 agentes (runtime-verified)
 
@@ -39,7 +83,7 @@ Tercera ola — smoke runtime ejecutado contra los binarios rebuild:
   `chain_deployed:false`. `byebut-chain-node` existe como librería MVP
   (sin red/persistencia/HTTP) — no se infla el claim.
 
-## Los 29 agentes registrados
+## Los 31 agentes registrados
 
 | #    | Agente                    | Implementación                   | Estado                                                                                    |
 | ---- | ------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -68,6 +112,8 @@ Tercera ola — smoke runtime ejecutado contra los binarios rebuild:
 | 27   | WorkspaceWriterAgent      | `document_writer_agent.rs`       | REAL (condicional) — escritura docs acotada                                               |
 | 28   | WebSearchAgent            | `search_agents.rs`               | REAL — :8087 research/query, 7 APIs públicas, `simulated:false`                           |
 | 29   | DocumentationAgent        | `search_agents.rs`               | REAL — búsqueda docs técnica con `doc_source` (rust/js/ms/python/crate)                   |
+| 30   | ContextAgent              | `context_agent.rs`               | REAL (v4) — contexto canónico determinista, sin LLM (~22ms)                             |
+| 31   | ContextBrokerAgent        | `context_broker.rs`              | REAL (v5) — canónico+web en paralelo, handoff por chain (~0.5s medido)                  |
 
 ## Capacidades transversales
 

@@ -196,7 +196,7 @@ fn collect_jsonl_paths(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String>
 }
 
 /// Construye la query de retrieval desde la task (task_type + parameters + context).
-fn rag_query(task: &Task, focus: &str) -> String {
+pub(crate) fn rag_query(task: &Task, focus: &str) -> String {
     let mut q = format!("{} — {}", task.task_type, focus);
     for (k, v) in &task.parameters {
         q.push_str(&format!(" {}={}", k, v));
@@ -265,7 +265,10 @@ async fn execute_rag_agent(
             .map(|v| v.eq_ignore_ascii_case("llm"))
             .unwrap_or(false);
     if !want_llm {
-        let examples = dataset.retrieve(&query, 3);
+        // Mismo ensamblado que ContextAgent (assemble_context) — una sola
+        // implementación de retrieval+formato para todo el sidecar.
+        let pack = super::context_agent::assemble_context(&dataset, &query, 3, false).await;
+        let examples = &pack.examples;
         let synthesis = if examples.is_empty() {
             format!(
                 "[fast-path] {} — sin evidencia canónica recuperada para esta consulta.",
@@ -314,12 +317,38 @@ async fn execute_rag_agent(
         &fast_client
     };
 
+    // Contexto recibido por handoff (chain context_from_previous o caller
+    // externo, p.ej. ContextBrokerAgent): si viene `assembled_context`, la
+    // generación LLM lo usa como prompt base en vez de re-hacer retrieve —
+    // el broker ya mergeó canónico + web.
+    let external_ctx = task
+        .context
+        .as_ref()
+        .and_then(|c| c.get("assembled_context"))
+        .or_else(|| {
+            task.context
+                .as_ref()
+                .and_then(|c| c.get("previous_result"))
+                .and_then(|p| p.get("assembled_context").or_else(|| p.get("context")))
+        })
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+
     // Semantic RAG híbrido (embeddings nomic-embed-text + keyword).
     // Opt-out: RAG_SEMANTIC=0. Degrada a keyword si embeddings fallan.
     let semantic = std::env::var("RAG_SEMANTIC")
         .map(|v| v != "0")
         .unwrap_or(true);
-    let gen = if semantic {
+    let gen = if let Some(ctx) = &external_ctx {
+        let prompt = format!("{}\n\nPregunta: {}", ctx, query);
+        client
+            .generate_with_system(
+                rust_shared_modules::llm::canonical_rag::BYEBUT_SYSTEM_PROMPT,
+                &prompt,
+                512,
+            )
+            .await
+    } else if semantic {
         client
             .generate_with_rag_semantic(&dataset, &query, 3, 512)
             .await
@@ -336,6 +365,7 @@ async fn execute_rag_agent(
                 "model": model,
                 "rag_examples": 3,
                 "semantic_rag": semantic && dataset.semantic_index_ready(),
+                "external_context": external_ctx.is_some(),
                 output_key: text,
             }),
             start.elapsed().as_millis() as u64,

@@ -27,7 +27,7 @@ fn sidecar_url() -> String {
 
 /// Timeout generoso: la investigación toca 7 APIs externas en paralelo;
 /// en la práctica responde en ~30-120s.
-fn timeout_secs(task: &Task) -> u64 {
+pub(crate) fn timeout_secs(task: &Task) -> u64 {
     task.parameters
         .get("timeout_secs")
         .and_then(|v| v.as_u64())
@@ -38,7 +38,7 @@ fn timeout_secs(task: &Task) -> u64 {
 /// de fuentes + findings. `interpret` queda en false por defecto — el
 /// caller puede pedir interpretación LLM con `parameters.interpret=true`
 /// (tarda minutos en CPU; preferir el endpoint async para eso).
-async fn run_research(task: &Task, query: &str) -> Result<serde_json::Value, String> {
+pub(crate) async fn run_research(task: &Task, query: &str) -> Result<serde_json::Value, String> {
     let interpret = task
         .parameters
         .get("interpret")
@@ -73,7 +73,7 @@ async fn run_research(task: &Task, query: &str) -> Result<serde_json::Value, Str
         .map_err(|e| format!("research/query bad JSON: {e}"))
 }
 
-fn extract_query(task: &Task, fallback: &str) -> String {
+pub(crate) fn extract_query(task: &Task, fallback: &str) -> String {
     task.parameters
         .get("query")
         .and_then(|v| v.as_str())

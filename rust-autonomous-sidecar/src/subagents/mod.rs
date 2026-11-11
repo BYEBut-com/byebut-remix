@@ -1,6 +1,6 @@
 //! Subagents Module - Autonomous Development Agents
 //!
-//! Estado verificado 2026-11-11 (v3): hasta 29 agentes ejecutables en
+//! Estado verificado 2026-11-11 (v5): hasta 31 agentes ejecutables en
 //! `SubagentOrchestrator.agents` — AutoDiscovery, Security/GUARDIAN,
 //! TestExecution/OMNI-TEST, DocumentWriter, Insights, Technology,
 //! Predictions, Workflow, Creativity, Market, CodeAnalysis, Nexus,
@@ -15,6 +15,8 @@ pub mod autodiscovery;
 pub mod auto_repair_agent;
 pub mod chronos_agent;
 pub mod code_generation_agent;
+pub mod context_agent;
+pub mod context_broker;
 pub mod compiler_fix_agent;
 pub mod debt_tracker;
 pub mod document_writer_agent;
@@ -217,6 +219,18 @@ impl AgentRegistry {
             "CodeGenerationAgent".to_string(),
             vec!["code_generation".to_string(), "generate_code".to_string(), "local_code_generation".to_string()],
         );
+        // ContextAgent: ensamblado de contexto canónico determinista (ms),
+        // sin generación LLM — la alternativa rápida al pipeline RAG+Ollama.
+        agents.insert(
+            "ContextAgent".to_string(),
+            vec!["context".to_string(), "context_assembly".to_string(), "retrieve".to_string(), "rag_context".to_string(), "context_pack".to_string()],
+        );
+        // ContextBrokerAgent: broker multi-fuente — canónico + web (:8087)
+        // en paralelo, merge con provenance, handoff vía chain.
+        agents.insert(
+            "ContextBrokerAgent".to_string(),
+            vec!["broker".to_string(), "deep_context".to_string(), "research_context".to_string(), "context_broker".to_string(), "full_context".to_string()],
+        );
         agents.insert(
             "WorkspaceWriterAgent".to_string(),
             vec!["document_write".to_string(), "write_document".to_string(), "documentation_write".to_string()],
@@ -260,6 +274,18 @@ impl AgentRegistry {
         }
         if normalized.contains("chronos") || normalized.contains("orchestrate_build") || normalized.contains("dependency_resolution") {
             return Some("ChronosAgent".to_string());
+        }
+        // Broker ANTES que ContextAgent: "research_context"/"deep_context"
+        // contienen "context" y deben rutear al multi-fuente, no al canónico.
+        if normalized.contains("broker") || normalized.contains("deep_context")
+            || normalized.contains("research_context") || normalized.contains("full_context")
+        {
+            return Some("ContextBrokerAgent".to_string());
+        }
+        if normalized.contains("context") || normalized.contains("rag_context")
+            || normalized == "retrieve" || normalized.contains("context_pack")
+        {
+            return Some("ContextAgent".to_string());
         }
         if normalized.contains("build") || normalized.contains("dag") {
             return Some("ChronosAgent".to_string());
@@ -428,6 +454,14 @@ fn next_steps_for(agent_name: &str, success: bool, result: &serde_json::Value) -
                 push(&mut steps, "Depurar el fallo: output tail en result.output", "POST /api/v1/subagents/engine/compiler-fix/execute", "Si es error de compilación, CompilerFixAgent lo parsea");
             }
         }
+        "ContextBrokerAgent" => {
+            push(&mut steps, "Generar respuesta con el contexto ensamblado", "chain: ContextBrokerAgent → PredictionsAgent con context_from_previous:true", "result.context ya incluye canónico + evidencia web deduplicada");
+            push(&mut steps, "Solo canónico (sin web) si :8087 está caído", "POST /api/v1/subagents/execute {\"agent_name\":\"ContextAgent\"}", "~22ms; el broker ya degrada solo pero esto es más directo");
+        }
+        "ContextAgent" => {
+            push(&mut steps, "Sintetizar el contexto con un LLM (opcional, lento en CPU)", "POST /api/v1/subagents/execute {\"agent_name\":\"PredictionsAgent\",\"parameters\":{\"mode\":\"llm\"}}", "Solo si se necesita texto generado; result.context ya es el few-shot listo");
+            push(&mut steps, "Reintentar con más ejemplos o semantic=true", "POST /api/v1/subagents/execute {\"agent_name\":\"ContextAgent\",\"parameters\":{\"k\":15,\"semantic\":true}}", "k default 8 (max 25); semantic usa embeddings nomic-embed-text");
+        }
         "PredictionsAgent" => {
             push(&mut steps, "Profundizar con interpretación LLM", "POST :8087 /api/v1/predictions/research/query {\"interpret\":true}", "Síntesis + autocrítica sobre los findings");
         }
@@ -528,6 +562,13 @@ impl SubagentOrchestrator {
         agents.insert("InsightsAgent".to_string(), Box::new(predictions::PanelRagAgent::insights()));
         agents.insert("TechnologyAgent".to_string(), Box::new(predictions::PanelRagAgent::technology()));
         agents.insert("MarketAgent".to_string(), Box::new(predictions::PanelRagAgent::market()));
+        // ContextAgent: retrieval canónico determinista sin LLM (~ms) —
+        // devuelve contexto ensamblado para consumo directo o como
+        // few-shot de un LLM externo/opcional.
+        agents.insert("ContextAgent".to_string(), Box::new(context_agent::ContextAgent));
+        // ContextBrokerAgent: delega en paralelo a canónico + web (:8087)
+        // y devuelve el paquete de contexto unificado para handoff.
+        agents.insert("ContextBrokerAgent".to_string(), Box::new(context_broker::ContextBrokerAgent));
         agents.insert("NexusAgent".to_string(), Box::new(nexus_agent::NexusAgent::new()));
         // DIANA - DebtTrackerAgent (CodeQualityAgent deshabilitado por dependencias faltantes)
         agents.insert("DebtTrackerAgent".to_string(), Box::new(debt_tracker::DebtTrackerAgent::new()));
@@ -716,7 +757,7 @@ impl SubagentOrchestrator {
                         .collect::<HashMap<_, _>>()
                 })
                 .unwrap_or_default();
-            let context = step
+            let mut context = step
                 .get("context")
                 .and_then(|v| v.as_object())
                 .map(|m| {
@@ -724,6 +765,31 @@ impl SubagentOrchestrator {
                         .map(|(k, v)| (k.clone(), v.clone()))
                         .collect::<HashMap<_, _>>()
                 });
+
+            // Handoff agente→agente: context_from_previous:true inyecta el
+            // resultado del paso anterior en task.context — el agente
+            // siguiente recibe el contexto ensamblado (p.ej. del
+            // ContextBrokerAgent) sin re-buscar ni re-parsear.
+            if step
+                .get("context_from_previous")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false)
+            {
+                if let Some(prev) = results.last() {
+                    let ctx = context.get_or_insert_with(HashMap::new);
+                    if let Some(payload) = prev.get("result") {
+                        ctx.insert("previous_result".to_string(), payload.clone());
+                        // Atajo: el string de contexto ya ensamblado, si el
+                        // agente anterior lo expuso (ContextBrokerAgent).
+                        if let Some(c) = payload.get("assembled_context")
+                            .or_else(|| payload.get("context"))
+                            .and_then(|v| v.as_str())
+                        {
+                            ctx.insert("assembled_context".to_string(), serde_json::json!(c));
+                        }
+                    }
+                }
+            }
 
             let chained_task = Task {
                 task_id: format!("{}-chain-{}", task.task_id, i + 1),
