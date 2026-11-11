@@ -738,7 +738,11 @@ fn goal_data_snapshot(goal: &str) -> Option<String> {
         let path_str = token.trim_matches(|c: char| {
             matches!(c, '"' | '\'' | '(' | ')' | '[' | ']' | '{' | '}' | ',' | ';' | ':')
         });
-        if !(path_str.ends_with(".jsonl") || path_str.ends_with(".json")) {
+        if !(path_str.ends_with(".jsonl")
+            || path_str.ends_with(".json")
+            || path_str.ends_with(".md")
+            || path_str.ends_with(".txt"))
+        {
             continue;
         }
         let path = root.join(path_str);
@@ -806,6 +810,36 @@ fn goal_data_snapshot(goal: &str) -> Option<String> {
             ));
             for (k, (n, nok)) in by_key.iter().take(15) {
                 out.push_str(&format!("  {k}: {n} runs ({nok} ok)\n"));
+            }
+        } else if path_str.ends_with(".md") || path_str.ends_with(".txt") {
+            // Docs de texto: extraer estructura real (headings, tablas,
+            // líneas con `backticks`) — el generador necesita los nombres
+            // y task_types verdaderos, no un resumen inventado.
+            if let Ok(content) = std::fs::read_to_string(&path) {
+                let mut kept = 0usize;
+                for line in content.lines() {
+                    let t = line.trim();
+                    let is_struct = t.starts_with('#')
+                        || t.starts_with('|')
+                        || (t.starts_with('-') || t.starts_with('*')) && t.contains('`')
+                        || t.contains("task_type")
+                        || t.contains("Agent");
+                    if is_struct {
+                        out.push_str(t);
+                        out.push('\n');
+                        kept += 1;
+                        if kept >= 60 || out.len() > 1_600 {
+                            break;
+                        }
+                    }
+                }
+                if kept == 0 {
+                    // Doc sin estructura markdown: primeras líneas reales.
+                    for line in content.lines().take(15) {
+                        out.push_str(line.trim());
+                        out.push('\n');
+                    }
+                }
             }
         } else {
             // .json: count top-level keys / array length.
