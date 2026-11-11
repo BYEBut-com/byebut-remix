@@ -12,6 +12,7 @@ members = [
     "rust-game-dev-sidecar",
     "rust-dev-core-gateway",
     "rust-sidecar",
+    "rust-sidecar/crates/intelligence-feed-poc",
 ]
 # Legacy monoliths and uncompilable crates are excluded
 exclude = [

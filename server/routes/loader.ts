@@ -138,11 +138,13 @@ import adaptiveVideoRoutes from './adaptive_video.js';
 // Multi-Model Billing Routes
 import performanceBillingRoutes from './performanceBilling.js';
 import esgCertificationRoutes from './esgCertification.js';
+import esgOnchainRoutes from './esgOnchain.js';
 import dataAnalyticsRoutes from './dataAnalytics.js';
 import biccMonetizationRoutes from './bicc-monetization.js';
 import predictionSaasRoutes from './prediction-saas.js';
 import voiceRoutes from './voice.js';
 import dashboardRoutes from './dashboard.js';
+import dashboardIndexRoutes from './dashboard/index.js';
 import consultingRoutes from './consulting.js';
 import metricsRoutes from './metrics.js';
 import blockchainRoutes from './blockchain.js';
@@ -153,6 +155,8 @@ import marketingRoutes from './marketing.js';
 import publishQueueRoutes from './publish-queue.js';
 import platformWebhooksRoutes from './platform-webhooks.js';
 import codeCloneArmyRoutes from './codeCloneArmy.js';
+import ecoPointsRoutes from './ecoPoints.js';
+import contentGenerationRoutes from './content-generation.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -208,12 +212,21 @@ export function loadRoutes(app: Express) {
   // Multi-Model Billing Routes
   apiV1Router.use('/performance-billing', performanceBillingRoutes);
   apiV1Router.use('/esg-certifications', esgCertificationRoutes);
+  // ESG on-chain surface → rust-sidecar /api/v1/esg-onchain/* (2026-11-11)
+  apiV1Router.use('/esg-onchain', esgOnchainRoutes);
   apiV1Router.use('/data-analytics', dataAnalyticsRoutes);
   apiV1Router.use('/consulting', consultingRoutes);
 
   // 5. Analytics, Admin & Monitoring
   apiV1Router.use('/analytics', analyticsRoutes);
   apiV1Router.use('/dashboard', dashboardRoutes);
+  // Unified platform dashboard sub-routers (accounts, members, config, onboarding,
+  // devices, eco-points, carbon, inactive-rewards). Mounted AFTER dashboardRoutes so
+  // /dashboard/stats|healthcare|casino keep precedence; index.ts applies its own
+  // standardLimiter + extractJWT + authenticateUser. NOTE: challenges and marketplace
+  // are also reachable under /dashboard/* via this router in addition to their
+  // existing top-level mounts (/challenges, /marketplace) — same router, distinct paths.
+  apiV1Router.use('/dashboard', dashboardIndexRoutes);
   apiV1Router.use('/dashboard-analytics', dashboardAnalyticsRoutes);
   apiV1Router.use('/enterprise-metrics', enterpriseMetricsRoutes);
   apiV1Router.use('/performance', performanceRoutes);
@@ -373,6 +386,18 @@ export function loadRoutes(app: Express) {
   //  - /generate: verifica el pago server-side contra la API de MP antes de emitir
   //  - /status: requiere external_reference "cca-<uuid>" (unguessable)
   apiV1Router.use('/code-clone-army', codeCloneArmyRoutes);
+
+  // Recovered orphan routers (2026-11-11) — mounted with auth since they had
+  // no middleware of their own.
+  // NOTE: routes/runMigrations.ts intentionally NOT mounted — self-described
+  // temporary admin endpoint that executes raw SQL migrations.
+  apiV1Router.use('/eco-points', extractJWT(), authenticateUser(), ecoPointsRoutes);
+  apiV1Router.use(
+    '/content-generation',
+    extractJWT(),
+    authenticateUser(),
+    contentGenerationRoutes
+  );
 
   // Internal broadcast endpoint (no /api/v1 prefix — internal only)
   // POST /broadcast  →  forward WebSocket event to Rust sidecar
