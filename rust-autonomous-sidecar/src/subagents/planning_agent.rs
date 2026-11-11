@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 use super::{Subagent, SubagentResult, Task};
+use crate::modules::ollama_client::{OllamaClient, OllamaConfig};
 
 /// Request de planificación estratégica
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -73,6 +74,7 @@ pub struct GeneratedPlan {
 pub struct PlanningAgent {
     agent_registry: Vec<String>,
     prediction_sidecar_url: String,
+    ollama: OllamaClient,
 }
 
 impl PlanningAgent {
@@ -112,6 +114,13 @@ impl PlanningAgent {
             ],
             prediction_sidecar_url: std::env::var("RUST_PREDICTION_SIDECAR_URL")
                 .unwrap_or_else(|_| "http://localhost:8087".to_string()),
+            ollama: OllamaClient::new(OllamaConfig {
+                model: std::env::var("BYEBUT_PLANNING_MODEL")
+                    .ok()
+                    .filter(|v| !v.trim().is_empty())
+                    .unwrap_or_else(|| "byebut-mistral:latest".to_string()),
+                ..OllamaConfig::default()
+            }),
         }
     }
 
@@ -191,6 +200,104 @@ impl PlanningAgent {
         } else {
             "general".to_string()
         }
+    }
+
+    /// Descomposición LLM del goal vía Ollama local (byebut-mistral por
+    /// defecto, override con BYEBUT_PLANNING_MODEL). Devuelve None si el
+    /// modelo no está disponible o la respuesta no es JSON válido — el
+    /// caller cae al template determinista.
+    async fn llm_decompose(&self, goal: &str, domain: &str) -> Option<Vec<PlannedStep>> {
+        let agents = self.agent_registry.join(", ");
+        let prompt = format!(
+            "Decompose this software-engineering goal into 3 to 6 executable steps.              Respond with ONLY a JSON object: {{\"steps\":[{{\"title\":string,\"description\":string,             \"assigned_agent\":string,\"priority\":\"critical|high|medium|low\",             \"estimated_duration_hours\":number}}]}}.              assigned_agent MUST be one of: {agents}. Domain: {domain}.
+
+Goal: {goal}"
+        );
+        let raw = self
+            .ollama
+            .generate_with_max_tokens(&prompt, 2048)
+            .await
+            .ok()?;
+
+        // Extraer el primer objeto JSON (el modelo puede agregar fences/prosa).
+        let start = raw.find('{')?;
+        let end = raw.rfind('}')?;
+        if end <= start {
+            return None;
+        }
+        let parsed: serde_json::Value = serde_json::from_str(&raw[start..=end]).ok()?;
+        let steps_json = parsed.get("steps")?.as_array()?;
+
+        let mut steps = Vec::with_capacity(steps_json.len());
+        for (i, s) in steps_json.iter().enumerate() {
+            let title = s.get("title").and_then(|v| v.as_str()).unwrap_or("Step").to_string();
+            let description = s
+                .get("description")
+                .and_then(|v| v.as_str())
+                .unwrap_or(&title)
+                .to_string();
+            let llm_agent = s.get("assigned_agent").and_then(|v| v.as_str());
+            let text = format!("{} {}", title, description);
+            let assigned_agent = self.resolve_registered_agent(
+                Self::infer_step_agent(&text)
+                    .as_deref()
+                    .or(llm_agent)
+                    .unwrap_or("AutoDiscoveryAgent"),
+            );
+            let priority = s
+                .get("priority")
+                .and_then(|v| v.as_str())
+                .unwrap_or("medium")
+                .to_string();
+            let duration = s
+                .get("estimated_duration_hours")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(4.0);
+            steps.push(PlannedStep {
+                step_id: format!("llm_step_{}", i + 1),
+                step_number: i + 1,
+                title,
+                description,
+                assigned_agent,
+                estimated_duration_hours: duration,
+                estimated_cost_usd: 0.0,
+                dependencies: Vec::new(),
+                priority,
+                acceptance_criteria: Vec::new(),
+            });
+        }
+        if steps.is_empty() {
+            None
+        } else {
+            Some(steps)
+        }
+    }
+
+    /// Inferencia determinista del ejecutor según el contenido del step.
+    /// El LLM propone, pero los keywords mandan: un step de implementación
+    /// no puede terminar asignado a un agente de testing.
+    fn infer_step_agent(text: &str) -> Option<String> {
+        let t = text.to_lowercase();
+        const TEST: &[&str] = &["test", "verif", "validat", "qa "];
+        const CODE: &[&str] = &[
+            "implement", "creat", "writ", "add ", "build", "endpoint",
+            "function", "module", " code", "integrat", "refactor", "fix ",
+        ];
+        const ANALYZE: &[&str] = &["analy", "research", "predict", "assess", "audit"];
+        const DOCS: &[&str] = &["document", "readme"];
+        if TEST.iter().any(|k| t.contains(k)) {
+            return Some("TestExecutionAgent".to_string());
+        }
+        if CODE.iter().any(|k| t.contains(k)) {
+            return Some("CodeGenerationAgent".to_string());
+        }
+        if ANALYZE.iter().any(|k| t.contains(k)) {
+            return Some("CodeAnalysisAgent".to_string());
+        }
+        if DOCS.iter().any(|k| t.contains(k)) {
+            return Some("DocumentationAgent".to_string());
+        }
+        None
     }
 
     /// Descomponer el goal en pasos
@@ -551,7 +658,12 @@ impl PlanningAgent {
     /// Generar plan completo
     pub async fn generate_plan(&self, request: &PlanningRequest) -> GeneratedPlan {
         let domain = request.domain.clone().unwrap_or_else(|| self.analyze_domain(&request.goal));
-        let mut steps = self.decompose_goal(&request.goal, &domain);
+        // LLM-first: descomposición real vía Ollama local; si el modelo no
+        // responde o devuelve JSON inválido, cae al template determinista.
+        let mut steps = match self.llm_decompose(&request.goal, &domain).await {
+            Some(steps) if !steps.is_empty() => steps,
+            _ => self.decompose_goal(&request.goal, &domain),
+        };
         // Alinear assigned_agent con el registry real del orchestrator
         for step in steps.iter_mut() {
             step.assigned_agent = self.resolve_registered_agent(&step.assigned_agent);
