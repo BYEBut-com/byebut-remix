@@ -14,10 +14,9 @@ pub use nexus_integration::NexusIntegration;
 pub use omni_test_integration::OmniTestIntegration;
 pub use spark_integration::SparkIntegration;
 
-// Compatibility re-exports for existing subagents
+// Aliases verificados (2026-11-11): solo re-exports con nombre fiel.
+// Eliminados los aliases mentirosos que apuntaban a módulos equivocados
+// (error_pattern_database→diana, code_quality→spark, dead_code_detector→omni_test,
+// documentation_generator→llm) — solo los usaba código muerto, ahora en _attic/.
 pub use rust_shared_modules::llm::ollama as ollama_client;
-pub use rust_shared_modules::diana as error_pattern_database;
-pub use rust_shared_modules::spark as code_quality;
 pub use rust_shared_modules::guardian as security_scanner;
-pub use rust_shared_modules::omni_test as dead_code_detector;
-pub use rust_shared_modules::llm as documentation_generator;

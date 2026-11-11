@@ -35,18 +35,21 @@ impl Pipeline for CodeQualityLoopPipeline {
                 task_type: "debt_tracking".to_string(),
                 parameters: debt_params,
                 context: None,
+                required_capability: None,
             },
             Task {
                 task_id: format!("security_scan_{}", uuid::Uuid::new_v4()),
                 task_type: "security_scan".to_string(),
                 parameters: security_params,
                 context: None,
+                required_capability: None,
             },
             Task {
                 task_id: format!("perf_opt_{}", uuid::Uuid::new_v4()),
                 task_type: "repair".to_string(),
                 parameters: spark_params,
                 context: None,
+                required_capability: None,
             },
         ]
     }

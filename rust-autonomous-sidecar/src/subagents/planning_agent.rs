@@ -78,21 +78,37 @@ pub struct PlanningAgent {
 impl PlanningAgent {
     pub fn new() -> Self {
         Self {
-            // Registry REAL del SubagentOrchestrator (rust-autonomous-sidecar).
-            // Antes listaba agentes aspiracionales no registrados (CodeGenerationAgent,
-            // PredictionsAgent, etc.) y los planes asignaban trabajo a agentes inexistentes.
+            // Registry REAL del SubagentOrchestrator (rust-autonomous-sidecar,
+            // subagents/mod.rs — 27 agentes verificados 2026-11-11). Si se
+            // registra un agente nuevo, agregarlo aquí también.
             agent_registry: vec![
+                "AccessibilityTestAgent".to_string(),
                 "AutoDiscoveryAgent".to_string(),
                 "AutoRepairAgent".to_string(),
+                "ChronosAgent".to_string(),
+                "CodeAnalysisAgent".to_string(),
+                "CodeGenerationAgent".to_string(),
+                "CompilerFixAgent".to_string(),
+                "CreativityAgent".to_string(),
                 "DebtTrackerAgent".to_string(),
-                "DocumentationAgent".to_string(),
+                "E2ETestAgent".to_string(),
                 "InsightsAgent".to_string(),
+                "IntegrationTestAgent".to_string(),
+                "MarketAgent".to_string(),
+                "MigrationValidatorAgent".to_string(),
                 "NexusAgent".to_string(),
+                "PerformanceTestAgent".to_string(),
                 "PlanningAgent".to_string(),
                 "PredictionValidationAgent".to_string(),
+                "PredictionsAgent".to_string(),
                 "SecurityAgent".to_string(),
+                "SecurityTestAgent".to_string(),
                 "TechnologyAgent".to_string(),
                 "TestExecutionAgent".to_string(),
+                "UnitTestAgent".to_string(),
+                "WarningCleanerAgent".to_string(),
+                "WorkflowAgent".to_string(),
+                "WorkspaceWriterAgent".to_string(),
             ],
             prediction_sidecar_url: std::env::var("RUST_PREDICTION_SIDECAR_URL")
                 .unwrap_or_else(|_| "http://localhost:8087".to_string()),
@@ -109,15 +125,12 @@ impl PlanningAgent {
     /// pasos a agentes que no existen y fallan al ejecutarse.
     fn resolve_registered_agent(&self, name: &str) -> String {
         const MAP: &[(&str, &str)] = &[
-            ("CodeAnalysisAgent", "DebtTrackerAgent"),
-            ("CodeGenerationAgent", "AutoRepairAgent"),
-            ("DocumentWriterAgent", "DocumentationAgent"),
-            ("DataVizAgent", "DocumentationAgent"),
-            ("PredictionsAgent", "PlanningAgent"),
-            ("DependencyFixAgent", "AutoRepairAgent"),
-            ("WorkflowAgent", "AutoDiscoveryAgent"),
-            ("CreativityAgent", "AutoDiscoveryAgent"),
-            ("MarketAgent", "TechnologyAgent"),
+            // Nombres aspiracionales → agentes reales registrados.
+            ("DocumentWriterAgent", "WorkspaceWriterAgent"),
+            ("DocumentationAgent", "WorkspaceWriterAgent"),
+            ("DataVizAgent", "WorkspaceWriterAgent"),
+            ("DependencyFixAgent", "ChronosAgent"),
+            ("CodeReviewAgent", "DebtTrackerAgent"),
         ];
         if self.agent_registry.iter().any(|a| a == name) {
             return name.to_string();

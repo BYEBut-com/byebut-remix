@@ -50,10 +50,16 @@ pub struct CodeGenerationAgent {
 
 impl CodeGenerationAgent {
     pub fn new(project_root: impl AsRef<Path>) -> Result<Self, String> {
+        // Modelo de código: por defecto qwen2.5-coder (instalado localmente);
+        // se puede sobreescribir con BYEBUT_CODEGEN_MODEL.
+        let model = std::env::var("BYEBUT_CODEGEN_MODEL")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| "qwen2.5-coder:7b".to_string());
         Ok(Self {
             writer: WorkspaceWriterAgent::new_workspace(project_root)?,
             ollama: OllamaClient::new(OllamaConfig {
-                model: "byebut-mistral:latest".to_string(),
+                model,
                 ..OllamaConfig::default()
             }),
         })
@@ -71,7 +77,8 @@ impl CodeGenerationAgent {
             .generate_with_max_tokens(&prompt, MAX_GENERATION_TOKENS)
             .await
             .map_err(|error| format!("Falló la generación local con Ollama: {error}"))?;
-        let files = parse_generated_files(&response, &request.allowed_files)?;
+        let normalized = normalize_json_response(&response)?;
+        let files = parse_generated_files(&normalized, &request.allowed_files)?;
 
         let mut written = Vec::with_capacity(files.len());
         for file in files {
@@ -116,11 +123,13 @@ impl Subagent for CodeGenerationAgent {
             return SubagentResult::failure(
                 task.task_id.clone(),
                 self.name(),
-                "La tarea debe solicitar explícitamente la capacidad local_code_generation",
+                "La tarea debe solicitar explícitamente la capacidad local_code_generation"
+                    .to_string(),
                 started.elapsed().as_millis() as u64,
             );
         }
-        let result = serde_json::from_value::<CodeGenerationRequest>(task.parameters.clone())
+        let parameters = serde_json::Value::Object(task.parameters.clone().into_iter().collect());
+        let result = serde_json::from_value::<CodeGenerationRequest>(parameters)
             .map_err(|error| format!("Parámetros inválidos para generación de código: {error}"));
 
         let result = match result {
@@ -150,8 +159,47 @@ impl Subagent for CodeGenerationAgent {
         ]
     }
 
+    fn priority(&self) -> u32 {
+        5
+    }
+
     fn clone_box(&self) -> Box<dyn Subagent> {
         Box::new(self.clone())
+    }
+}
+
+/// Normaliza la respuesta del modelo: recorta whitespace y elimina fences
+/// Markdown (```json ... ```) que los modelos de código suelen agregar.
+/// Devuelve error si no queda un objeto JSON.
+fn normalize_json_response(output: &str) -> Result<String, String> {
+    let trimmed = output.trim();
+    let without_fence = if let Some(rest) = trimmed.strip_prefix("```") {
+        let rest = rest
+            .strip_prefix("json")
+            .or_else(|| rest.strip_prefix("JSON"))
+            .unwrap_or(rest)
+            .trim_start();
+        rest.strip_suffix("```")
+            .map(str::trim_end)
+            .unwrap_or(rest)
+            .trim()
+            .to_string()
+    } else {
+        trimmed.to_string()
+    };
+    if without_fence.starts_with('{') && without_fence.ends_with('}') {
+        Ok(without_fence)
+    } else {
+        // Último recurso: recortar prosa alrededor del primer objeto JSON.
+        if let (Some(start), Some(end)) = (
+            without_fence.find('{'),
+            without_fence.rfind('}'),
+        ) {
+            if end > start {
+                return Ok(without_fence[start..=end].to_string());
+            }
+        }
+        Err("La respuesta del modelo no contiene un objeto JSON válido".to_string())
     }
 }
 

@@ -15,9 +15,8 @@
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use std::path::Path;
 use std::process::Command;
-use tracing::{debug, info, warn};
+use tracing::{info, warn};
 
 /// Tipo de error de Rust
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -73,11 +72,13 @@ impl CompilerFixAgent {
         Self { workspace_path }
     }
 
-    /// Parsear error de Rust compiler
+    /// Parsear error de Rust compiler.
+    /// Formato rustc real: `error[EXXXX]: msg` en una línea y
+    /// `  --> file:line:col` en la línea siguiente.
     fn parse_rust_error(&self, error_message: &str) -> Option<RustCompilerError> {
         let lines: Vec<&str> = error_message.lines().collect();
 
-        for line in lines {
+        for (i, line) in lines.iter().enumerate() {
             // Pattern: error[E0382]: use of moved value: `x`
             if line.contains("error[") && line.contains("]:") {
                 let error_type = if line.contains("E0382") {
@@ -98,22 +99,28 @@ impl CompilerFixAgent {
                     RustErrorType::Other
                 };
 
-                // Extraer file path y línea
-                let file_line = line.split(" --> ").nth(1)?;
-                let parts: Vec<&str> = file_line.split(':').collect();
-                if parts.len() >= 2 {
-                    let file_path = parts[0].to_string();
-                    let line = parts[1].parse().unwrap_or(0);
-                    let column = parts.get(2).and_then(|c| c.parse().ok()).unwrap_or(0);
+                // La ubicación `--> file:line:col` está en las próximas líneas.
+                for loc_line in lines.iter().skip(i + 1).take(4) {
+                    let Some(file_line) = loc_line.split("-->").nth(1) else {
+                        continue;
+                    };
+                    let file_line = file_line.trim();
+                    let parts: Vec<&str> = file_line.split(':').collect();
+                    if parts.len() >= 2 {
+                        if let Ok(line_no) = parts[parts.len() - 2].parse::<usize>() {
+                            let file_path = parts[..parts.len() - 2].join(":");
+                            let column = parts.last().and_then(|c| c.parse().ok()).unwrap_or(0);
 
-                    return Some(RustCompilerError {
-                        error_type,
-                        file_path,
-                        line,
-                        column,
-                        message: line.to_string(),
-                        suggested_fix: self.suggest_fix(&error_type),
-                    });
+                            return Some(RustCompilerError {
+                                error_type,
+                                file_path,
+                                line: line_no,
+                                column,
+                                message: line.to_string(),
+                                suggested_fix: self.suggest_fix(&error_type),
+                            });
+                        }
+                    }
                 }
             }
         }
@@ -155,7 +162,7 @@ impl Subagent for CompilerFixAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        let request = match serde_json::from_value::<CompilerFixRequest>(task.parameters.clone()) {
+        let request = match serde_json::from_value::<CompilerFixRequest>(serde_json::json!(task.parameters.clone())) {
             Ok(r) => r,
             Err(e) => {
                 return SubagentResult::failure(

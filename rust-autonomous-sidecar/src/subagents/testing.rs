@@ -8,10 +8,10 @@
 //! - SecurityTestAgent: OWASP ZAP, dependency check
 //! - AccessibilityTestAgent: axe-core, lighthouse
 //!
-//! NOTE (2026-11-06): UnitTestAgent (= TestExecutionAgent registrado) es REAL:
-//! ejecuta el test runner del ecosistema detectado (cargo/npm/pytest/go) con
-//! timeout, captura exit code y output tail. Los demás agentes del archivo
-//! siguen [SIMULATED] — no presentar sus outputs como resultados reales.
+//! NOTE (actualizado 2026-11-11): los 6 agentes del archivo son REALES —
+//! ejecutan runners del ecosistema detectado (cargo/npm/pytest/go) con
+//! timeout, exit code y output tail (`simulated: false` en resultados).
+//! La nota previa "[SIMULATED]" estaba desactualizada.
 
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;

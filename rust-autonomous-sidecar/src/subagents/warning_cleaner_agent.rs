@@ -22,8 +22,13 @@ pub struct WarningCleanResult {
     pub success: bool,
     pub rustfmt_output: Option<String>,
     pub clippy_output: Option<String>,
+    /// Delta REAL de warnings clippy (before - after). 0 si no se midió.
     pub warnings_fixed: usize,
     pub duration_ms: u64,
+    pub rustfmt_ran: bool,
+    pub clippy_ran: bool,
+    pub warnings_before: Option<usize>,
+    pub warnings_after: Option<usize>,
 }
 
 pub struct WarningCleanerAgent {
@@ -54,6 +59,25 @@ impl WarningCleanerAgent {
 
         Ok(String::from_utf8_lossy(&output.stdout).to_string())
     }
+
+    /// Cuenta warnings de `cargo clippy` en el workspace (stdout+stderr).
+    /// Devuelve None si clippy no está disponible o falla al ejecutarse.
+    fn count_clippy_warnings(&self) -> Option<usize> {
+        let output = Command::new("cargo")
+            .args(["clippy", "--message-format=short", "--all-targets"])
+            .current_dir(&self.workspace_path)
+            .output()
+            .ok()?;
+        if !output.status.success() && output.stdout.is_empty() {
+            return None;
+        }
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        Some(text.matches("warning:").count())
+    }
 }
 
 #[async_trait]
@@ -61,7 +85,7 @@ impl Subagent for WarningCleanerAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        let request = match serde_json::from_value::<WarningCleanRequest>(task.parameters.clone()) {
+        let request = match serde_json::from_value::<WarningCleanRequest>(serde_json::json!(task.parameters.clone())) {
             Ok(r) => r,
             Err(e) => {
                 return SubagentResult::failure(
@@ -75,15 +99,23 @@ impl Subagent for WarningCleanerAgent {
 
         info!("Limpiando warnings en: {}", request.file_path);
 
+        // Conteo REAL de warnings clippy antes/después del fix.
+        let warnings_before = if request.run_clippy_fix {
+            self.count_clippy_warnings()
+        } else {
+            None
+        };
+
         let mut rustfmt_output = None;
         let mut clippy_output = None;
-        let mut warnings_fixed = 0;
+        let mut rustfmt_ran = false;
+        let mut clippy_ran = false;
 
         if request.run_rustfmt {
             match self.run_rustfmt(&request.file_path) {
                 Ok(output) => {
                     rustfmt_output = Some(output);
-                    warnings_fixed += 1;
+                    rustfmt_ran = true;
                 }
                 Err(e) => tracing::warn!("rustfmt falló: {}", e),
             }
@@ -93,11 +125,17 @@ impl Subagent for WarningCleanerAgent {
             match self.run_clippy_fix() {
                 Ok(output) => {
                     clippy_output = Some(output);
-                    warnings_fixed += 1;
+                    clippy_ran = true;
                 }
                 Err(e) => tracing::warn!("clippy --fix falló: {}", e),
             }
         }
+
+        let warnings_after = if clippy_ran { self.count_clippy_warnings() } else { None };
+        let warnings_fixed = match (warnings_before, warnings_after) {
+            (Some(b), Some(a)) => b.saturating_sub(a),
+            _ => 0,
+        };
 
         let result = WarningCleanResult {
             success: true,
@@ -105,6 +143,10 @@ impl Subagent for WarningCleanerAgent {
             clippy_output,
             warnings_fixed,
             duration_ms: start.elapsed().as_millis() as u64,
+            rustfmt_ran,
+            clippy_ran,
+            warnings_before,
+            warnings_after,
         };
 
         let elapsed_ms = start.elapsed().as_millis() as u64;

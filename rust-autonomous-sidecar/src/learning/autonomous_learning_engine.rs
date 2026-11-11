@@ -321,6 +321,40 @@ impl PredictionBridge {
             Err("Prediction request failed".into())
         }
     }
+
+    /// Registra una ejecución real en :8087 (POST /agent-performance/record).
+    /// Es el feedback half del loop predict→execute→learn: sin esto el
+    /// predictor nunca aprende del rendimiento real de los agentes.
+    /// Timeout corto — el feedback nunca debe bloquear la ejecución.
+    pub async fn record_execution(
+        &self,
+        agent_name: &str,
+        task_type: &str,
+        success: bool,
+        execution_time_ms: u64,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(3))
+            .build()?;
+        let url = format!("{}/api/v1/predictions/agent-performance/record", self.prediction_url);
+
+        let response = client
+            .post(&url)
+            .json(&serde_json::json!({
+                "agent_name": agent_name,
+                "task_type": task_type,
+                "success": success,
+                "execution_time_ms": execution_time_ms,
+            }))
+            .send()
+            .await?;
+
+        if response.status().is_success() {
+            Ok(())
+        } else {
+            Err(format!("record failed: {}", response.status()).into())
+        }
+    }
 }
 
 #[cfg(test)]

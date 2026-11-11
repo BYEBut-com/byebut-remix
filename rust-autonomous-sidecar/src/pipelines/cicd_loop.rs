@@ -39,18 +39,21 @@ impl Pipeline for CICDLoopPipeline {
                 task_type: "security_scan".to_string(),
                 parameters: security_params,
                 context: None,
+                required_capability: None,
             },
             Task {
                 task_id: format!("test_exec_{}", uuid::Uuid::new_v4()),
                 task_type: "test".to_string(),
                 parameters: test_params,
                 context: None,
+                required_capability: None,
             },
             Task {
                 task_id: format!("dep_fix_{}", uuid::Uuid::new_v4()),
                 task_type: "dependency_fix".to_string(),
                 parameters: dep_params,
                 context: None,
+                required_capability: None,
             },
         ]
     }

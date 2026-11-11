@@ -12,7 +12,7 @@ use crate::subagents::{Subagent, Task, SubagentResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ValidationResult {
@@ -117,9 +117,13 @@ impl PredictionValidationAgent {
         Ok(changes)
     }
 
-    /// Compila rust-prediction-sidecar para verificar que los predictores compilen
+    /// Compila rust-prediction-sidecar para verificar que los predictores compilen.
+    /// Workspace root derivado de CARGO_MANIFEST_DIR (sin paths hardcodeados).
     fn compile_rust_sidecar(&self) -> Result<String, anyhow::Error> {
-        let workspace_root = Path::new("C:\\Users\\byebu\\Desktop\\ByeBut Remix");
+        let workspace_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| PathBuf::from("."));
 
         // Intentar compilar rust-prediction-sidecar (miembro activo del workspace Cargo)
         let result = std::process::Command::new("cargo")
@@ -271,30 +275,58 @@ impl Subagent for PredictionValidationAgent {
 
         match task_type {
             "validate_predictors" => {
+                // Defaults derivados del workspace real — los predictores viven
+                // en rust-prediction-sidecar/src/prediction_modules/ (rust-sidecar/
+                // fue eliminado; los paths absolutos hardcodeados se eliminaron
+                // el 2026-11-11).
+                let ws = Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .parent()
+                    .map(|p| p.to_path_buf())
+                    .unwrap_or_else(|| PathBuf::from("."));
+                let modules_dir = ws.join("rust-prediction-sidecar/src/prediction_modules");
                 let predictor_files = task.parameters.get("predictor_files")
                     .and_then(|v| v.as_array())
                     .and_then(|arr| serde_json::from_value::<Vec<String>>(serde_json::Value::Array(arr.clone())).ok())
-                    .unwrap_or_else(|| vec![
-                        "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/unified_prediction_engine.rs".to_string(),
-                        "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/market_research_engine.rs".to_string(),
-                        "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/technology_fusion_engine.rs".to_string(),
-                        "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/prediction_validation_layer.rs".to_string(),
-                    ]);
+                    .unwrap_or_else(|| {
+                        [
+                            "unified_engine.rs",
+                            "timing.rs",
+                            "fatigue.rs",
+                            "biological_engine.rs",
+                            "market_research_engine.rs",
+                            "learning_engine.rs",
+                        ]
+                        .iter()
+                        .map(|f| modules_dir.join(f).to_string_lossy().to_string())
+                        .collect()
+                    });
 
                 let policy_path = task.parameters.get("policy_path")
                     .and_then(|v| v.as_str())
-                    .unwrap_or("C:/Users/byebu/Desktop/ByeBut Remix/docs/PREDICTOR_SYSTEM_VALIDATION_POLICY_2026-11-06.md")
-                    .to_string();
+                    .map(|s| s.to_string())
+                    .unwrap_or_else(|| {
+                        ws.join("docs/PREDICTOR_SYSTEM_VALIDATION_POLICY_2026-11-06.md")
+                            .to_string_lossy()
+                            .to_string()
+                    });
 
                 let plan_path = task.parameters.get("plan_path")
                     .and_then(|v| v.as_str())
-                    .unwrap_or("C:/Users/byebu/Desktop/ByeBut Remix/docs/PREDICTOR_VALIDATION_IMPLEMENTATION_PLAN_2026-11-06.md")
-                    .to_string();
+                    .map(|s| s.to_string())
+                    .unwrap_or_else(|| {
+                        ws.join("docs/PREDICTOR_VALIDATION_IMPLEMENTATION_PLAN_2026-11-06.md")
+                            .to_string_lossy()
+                            .to_string()
+                    });
 
                 let validation_layer_path = task.parameters.get("validation_layer_path")
                     .and_then(|v| v.as_str())
-                    .unwrap_or("C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/prediction_validation_layer.rs")
-                    .to_string();
+                    .map(|s| s.to_string())
+                    .unwrap_or_else(|| {
+                        ws.join("rust-prediction-sidecar/src/prediction_modules/validation/mod.rs")
+                            .to_string_lossy()
+                            .to_string()
+                    });
 
                 let validation_task = PredictionValidationTask {
                     predictor_files,
@@ -432,8 +464,13 @@ mod tests {
     #[test]
     fn test_read_file_success() {
         let agent = PredictionValidationAgent::new();
-        // Intentar leer un archivo que sabemos que existe
-        let result = agent.read_file("C:\\Users\\byebu\\Desktop\\ByeBut Remix\\docs\\PREDICTOR_SYSTEM_VALIDATION_POLICY_2026-11-06.md");
+        // Path derivado del workspace — sin absolutos hardcodeados.
+        let ws = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| PathBuf::from("."));
+        let policy = ws.join("docs/PREDICTOR_SYSTEM_VALIDATION_POLICY_2026-11-06.md");
+        let result = agent.read_file(&policy.to_string_lossy());
         assert!(result.is_ok());
         let content = result.unwrap();
         assert!(content.contains("NO SPECULATION"));
@@ -449,11 +486,18 @@ mod tests {
     #[test]
     fn test_integrate_validation_layer() {
         let agent = PredictionValidationAgent::new();
-        let predictor_path = "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-sidecar\\src\\modules\\unified_prediction_engine.rs";
+        let ws = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| PathBuf::from("."));
+        let predictor_path = ws
+            .join("rust-prediction-sidecar/src/prediction_modules/unified_engine.rs")
+            .to_string_lossy()
+            .to_string();
 
         // Este test asume que el archivo existe — si no existe, skip
-        if std::path::Path::new(predictor_path).exists() {
-            let result = agent.integrate_validation_layer(predictor_path, "unified_prediction_engine");
+        if std::path::Path::new(&predictor_path).exists() {
+            let result = agent.integrate_validation_layer(&predictor_path, "unified_prediction_engine");
             assert!(result.is_ok());
 
             let changes = result.unwrap();

@@ -292,6 +292,10 @@ struct AgentExecutionRequest {
     parameters: Option<serde_json::Map<String, serde_json::Value>>,
     #[serde(default)]
     context: Option<serde_json::Map<String, serde_json::Value>>,
+    /// Capacidad explícita requerida por agentes restringidos
+    /// (p.ej. "local_code_generation" para CodeGenerationAgent).
+    #[serde(default)]
+    required_capability: Option<String>,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -311,7 +315,10 @@ async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpRespons
     let agent_not_registered = response
         .error
         .as_deref()
-        .is_some_and(|error| error.contains("is not registered in orchestrator"));
+        .is_some_and(|error| {
+            error.contains("is not registered in orchestrator")
+                || error.contains("No agent matches task_type")
+        });
 
     let status = if response.success {
         actix_web::http::StatusCode::OK
@@ -350,25 +357,29 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
             .context
             .as_ref()
             .map(|ctx| ctx.clone().into_iter().collect()),
+        required_capability: payload.required_capability.clone(),
     };
 
-    // Fase 2: Scalability - Habilitar caché Redis si REDIS_URL está configurado
+    // Fase 2: Scalability - Habilitar caché Redis si REDIS_URL está configurado.
+    // PredictionBridge siempre activo: alimenta el loop predict→execute→learn
+    // contra :8087 (/agent-performance + /agent-performance/record).
+    let prediction_bridge = std::sync::Arc::new(rust_autonomous_sidecar::learning::PredictionBridge::new());
     let orchestrator = if env::var("REDIS_URL").is_ok() {
-        match SubagentOrchestrator::with_cache().await {
+        match SubagentOrchestrator::with_cache_and_bridge(Some(prediction_bridge.clone())).await {
             Ok(orch) => {
-                tracing::info!("Redis cache enabled for autonomous sidecar");
+                tracing::info!("Redis cache + PredictionBridge enabled for autonomous sidecar");
                 orch
             }
             Err(e) => {
                 tracing::warn!(
-                    "Failed to initialize Redis cache, proceeding without cache: {}",
+                    "Failed to initialize Redis cache, proceeding with bridge only: {}",
                     e
                 );
-                SubagentOrchestrator::new()
+                SubagentOrchestrator::with_prediction_bridge(Some(prediction_bridge))
             }
         }
     } else {
-        SubagentOrchestrator::new()
+        SubagentOrchestrator::with_prediction_bridge(Some(prediction_bridge))
     };
 
     let requested_agent = payload
@@ -377,11 +388,25 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
         .map(str::trim)
         .filter(|name| !name.is_empty());
 
-    let result = orchestrator.execute_for_agent(&task, requested_agent).await;
+    // Si hay parameters.chain, pasar por orchestrator.execute() que dispara
+    // execute_chain — execute_for_agent lo salta y el chain nunca correría.
+    let has_chain = task
+        .parameters
+        .get("chain")
+        .and_then(|v| v.as_array())
+        .is_some_and(|c| !c.is_empty());
+    let result = if has_chain {
+        orchestrator.execute(&task).await
+    } else {
+        orchestrator.execute_for_agent(&task, requested_agent).await
+    };
     let agent_not_registered = result
         .error
         .as_deref()
-        .is_some_and(|error| error.contains("is not registered in orchestrator"));
+        .is_some_and(|error| {
+            error.contains("is not registered in orchestrator")
+                || error.contains("No agent matches task_type")
+        });
 
     // Fase 3: Performance - Actualizar métricas
     TOTAL_REQUESTS.fetch_add(1, Ordering::Relaxed);
@@ -542,6 +567,142 @@ async fn list_dataset_examples(
     }
 }
 
+// ─── Training Loop API (/api/v1/training/*) ──────────────────────────
+//
+// Implementa los endpoints que `server/routes/training-feedback-loops.ts`
+// ya llamaba pero que no existían (código muerto hasta 2026-11-11).
+
+/// GET /api/v1/training/metrics — estado real del pipeline de entrenamiento:
+/// dataset canónico, self-generated, agentes registrados y bridge al
+/// prediction-sidecar. Usado por /consolidate-metrics del Express route.
+async fn training_metrics() -> HttpResponse {
+    let dataset_examples =
+        rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len();
+    let self_generated =
+        rust_autonomous_sidecar::subagents::self_training::self_generated_count();
+    let agents = SubagentOrchestrator::new().list_agents();
+    let prediction_url = env::var("RUST_PREDICTION_SIDECAR_URL")
+        .unwrap_or_else(|_| "http://127.0.0.1:8087".to_string());
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "dataset_examples": dataset_examples,
+        "self_generated_examples": self_generated,
+        "agents_registered": agents.len(),
+        "agents": agents,
+        "prediction_sidecar_url": prediction_url,
+        "dataset_fingerprint": rust_autonomous_sidecar::subagents::predictions::canonical_source_fingerprint(),
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+/// Request de training pass (espejo del TrainingTaskRequest del Express route).
+#[derive(Debug, Deserialize)]
+struct TrainAgentRequest {
+    agent_name: String,
+    #[serde(default)]
+    domain: Option<String>,
+    #[serde(default)]
+    corpus_size: Option<usize>,
+    #[serde(default)]
+    validation_enabled: Option<bool>,
+    #[serde(default)]
+    store_results: Option<bool>,
+}
+
+/// GET /api/v1/training/gap-analysis — cobertura del dataset canónico +
+/// unknown unknowns del prediction engine, como gaps priorizados.
+async fn training_gap_analysis() -> HttpResponse {
+    let report = rust_autonomous_sidecar::training::gap_analysis::gap_analysis().await;
+    HttpResponse::Ok().json(report)
+}
+
+/// Request de generación de preguntas de entrenamiento.
+#[derive(Debug, Deserialize)]
+struct GenerateQuestionsRequest {
+    #[serde(default)]
+    limit: Option<usize>,
+    /// Genera preguntas extra con el LLM local (lento en CPU).
+    #[serde(default)]
+    use_llm: Option<bool>,
+}
+
+/// POST /api/v1/training/generate-questions — emite preguntas priorizadas
+/// que un oráculo (LLM externo/agente) puede responder para engordar el
+/// dataset canónico. Las respuestas se ingieren vía
+/// POST /api/v1/subagents/dataset/examples.
+async fn training_generate_questions(
+    payload: web::Json<GenerateQuestionsRequest>,
+) -> HttpResponse {
+    let req = payload.into_inner();
+    let questions = rust_autonomous_sidecar::training::gap_analysis::generate_questions(
+        req.limit.unwrap_or(25),
+        req.use_llm.unwrap_or(false),
+    )
+    .await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "count": questions.len(),
+        "questions": questions,
+        "ingest_endpoint": "/api/v1/subagents/dataset/examples",
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+/// POST /api/v1/training/train-agent — ejecuta una pasada de entrenamiento
+/// real: corre el agente pedido vía el orchestrator (mismo path que
+/// /subagents/execute) con la domain/corpus como parámetros. NO fabrica
+/// accuracy_avg — devuelve las métricas reales de la ejecución.
+async fn train_agent(payload: web::Json<TrainAgentRequest>) -> HttpResponse {
+    let req = payload.into_inner();
+    if req.agent_name.trim().is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "agent_name is required"
+        }));
+    }
+
+    let mut parameters = serde_json::Map::new();
+    if let Some(domain) = &req.domain {
+        parameters.insert("domain".to_string(), serde_json::json!(domain));
+    }
+    if let Some(size) = req.corpus_size {
+        parameters.insert("corpus_size".to_string(), serde_json::json!(size));
+    }
+    if let Some(v) = req.validation_enabled {
+        parameters.insert("validation_enabled".to_string(), serde_json::json!(v));
+    }
+    parameters.insert("training_pass".to_string(), serde_json::json!(true));
+
+    let exec_req = AgentExecutionRequest {
+        task_id: None,
+        agent_name: Some(req.agent_name.clone()),
+        task_type: Some(req.domain.clone().unwrap_or_else(|| "training".to_string())),
+        task: None,
+        parameters: Some(parameters),
+        context: None,
+        required_capability: None,
+    };
+
+    let pass_id = Uuid::new_v4().to_string();
+    let started = std::time::Instant::now();
+    let response = execute_agent_request(exec_req).await;
+    let duration_secs = started.elapsed().as_secs_f64();
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "pass_id": pass_id,
+        "agent_name": req.agent_name,
+        "domain": req.domain,
+        "success": response.success,
+        "duration_secs": duration_secs,
+        "execution_time_ms": response.execution_time_ms,
+        "task_id": response.task_id,
+        "store_results": req.store_results.unwrap_or(false),
+        // Métricas reales de la ejecución — no se fabrican accuracy_avg:
+        // el caller (Express) persiste los campos que existan.
+        "result": response.result,
+        "error": response.error,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
 /// Tarea periódica de fine-tune (CPU-friendly): vigila el fingerprint del
 /// corpus canónico (`.agents/training/canonical/**/*.jsonl` + docs
 /// indexados) y recarga el dataset en memoria cuando cambia.
@@ -589,6 +750,31 @@ fn engine_agent_name(engine: &str) -> Option<&'static str> {
         "nexus" => Some("NexusAgent"),
         "chronos" => Some("ChronosAgent"),
         "guardian" | "security" => Some("SecurityAgent"),
+        // Panel de predicciones (predictions.rs) — registrados 2026-11-11.
+        // Mismos nombres que /api/v1/predictions/{engine}/analyze en :8087.
+        "code_analysis" | "code-analysis" | "codeanalysis" => Some("CodeAnalysisAgent"),
+        "predictions" | "prediction" => Some("PredictionsAgent"),
+        "insights" | "insight" => Some("InsightsAgent"),
+        "workflow" => Some("WorkflowAgent"),
+        "creativity" | "creative" => Some("CreativityAgent"),
+        "technology" | "tech" => Some("TechnologyAgent"),
+        "market" | "market_agent" => Some("MarketAgent"),
+        // Testing agents especializados (testing.rs) — ejecutan runners reales.
+        "unit-test" | "unittest" | "unit_test" => Some("UnitTestAgent"),
+        "integration-test" | "integration_test" => Some("IntegrationTestAgent"),
+        "e2e" | "e2e-test" | "e2etest" => Some("E2ETestAgent"),
+        "performance-test" | "performance_test" | "load-test" => Some("PerformanceTestAgent"),
+        "security-test" | "security_test" => Some("SecurityTestAgent"),
+        "accessibility-test" | "a11y" | "accessibility_test" => Some("AccessibilityTestAgent"),
+        "document-writer" | "workspace-writer" | "doc-writer" => Some("WorkspaceWriterAgent"),
+        "code-generation" | "codegen" | "code_generation" => Some("CodeGenerationAgent"),
+        "compiler-fix" | "rust-fix" | "compiler_fix" => Some("CompilerFixAgent"),
+        "migration-validator" | "migration_check" | "migrationvalidate" => {
+            Some("MigrationValidatorAgent")
+        }
+        "warning-cleaner" | "clippy-fix" | "warning_cleaner" => Some("WarningCleanerAgent"),
+        "web-search" | "websearch" | "search" | "research" => Some("WebSearchAgent"),
+        "documentation" | "docs-search" | "doc-search" => Some("DocumentationAgent"),
         _ => None,
     }
 }
@@ -600,7 +786,7 @@ async fn execute_engine(
     let Some(agent) = engine_agent_name(&engine) else {
         return HttpResponse::NotFound().json(serde_json::json!({
             "success": false,
-            "error": format!("Engine '{}' desconocido. Válidos: diana, spark, omni-test, nexus, chronos, guardian", engine),
+            "error": format!("Engine '{}' desconocido. Válidos: diana, spark, omni-test, nexus, chronos, guardian, code_analysis, predictions, insights, workflow, creativity, technology, market, unit-test, integration-test, e2e, performance-test, security-test, accessibility-test, document-writer, code-generation, compiler-fix, migration-validator, warning-cleaner, web-search, documentation", engine),
             "error_code": "ENGINE_NOT_FOUND",
         }));
     };
@@ -740,7 +926,7 @@ async fn execute_engine_async(
     let Some(agent) = engine_agent_name(&engine) else {
         return HttpResponse::NotFound().json(serde_json::json!({
             "success": false,
-            "error": format!("Engine '{}' desconocido. Válidos: diana, spark, omni-test, nexus, chronos, guardian", engine),
+            "error": format!("Engine '{}' desconocido. Válidos: diana, spark, omni-test, nexus, chronos, guardian, code_analysis, predictions, insights, workflow, creativity, technology, market, unit-test, integration-test, e2e, performance-test, security-test, accessibility-test, document-writer, code-generation, compiler-fix, migration-validator, warning-cleaner, web-search, documentation", engine),
             "error_code": "ENGINE_NOT_FOUND",
         }));
     };
@@ -1084,6 +1270,11 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/subagents/engine/{engine}/tasks",
                 web::post().to(execute_engine_async),
             )
+            // Training loop API — consumido por server/routes/training-feedback-loops.ts
+            .route("/api/v1/training/metrics", web::get().to(training_metrics))
+            .route("/api/v1/training/train-agent", web::post().to(train_agent))
+            .route("/api/v1/training/gap-analysis", web::get().to(training_gap_analysis))
+            .route("/api/v1/training/generate-questions", web::post().to(training_generate_questions))
             // UX Orchestration API
             .route(
                 "/api/v1/ux-orchestration/status",
@@ -1160,11 +1351,19 @@ mod tests {
         assert!(capabilities_json["capabilities"]
             .get("prediction")
             .is_none());
-        assert_eq!(registered_agents.len(), 12);
+        // 2026-11-11: el registry creció a 27 agentes (22 base + 3 rescatados
+        // de _attic + 2 condicionales). El count exacto depende de si el
+        // workspace root resuelve para los condicionales — assert por rango.
+        assert!(registered_agents.len() >= 25, "expected >=25 agents, got {}", registered_agents.len());
         assert!(registered_agents
             .iter()
             .any(|name| name == "AutoDiscoveryAgent"));
-        assert!(!registered_agents.iter().any(|name| name == "WorkflowAgent"));
+        assert!(registered_agents
+            .iter()
+            .any(|name| name == "WorkflowAgent"));
+        assert!(registered_agents
+            .iter()
+            .any(|name| name == "CompilerFixAgent"));
     }
 
     #[actix_web::test]
@@ -1241,12 +1440,12 @@ mod tests {
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["success"], false);
         assert_eq!(json["task_id"], "unknown-task");
-        assert_eq!(json["agent_name"], "WorkflowAgent");
+        assert_eq!(json["agent_name"], "unassigned");
         assert_eq!(json["error_code"], "AGENT_NOT_REGISTERED");
         assert!(json["error"]
             .as_str()
             .unwrap()
-            .contains("not registered in orchestrator"));
+            .contains("No agent matches task_type"));
     }
 
     #[actix_web::test]
@@ -1290,7 +1489,7 @@ mod tests {
                 .set_json(serde_json::json!({
                     "task_id": "unsupported-agent-task",
                     "task_type": "security audit",
-                    "agent_name": "WorkflowAgent",
+                    "agent_name": "NonExistentAgent",
                 }))
                 .to_request(),
         )
@@ -1299,7 +1498,7 @@ mod tests {
 
         let body = to_bytes(response.into_body()).await.unwrap();
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
-        assert_eq!(json["agent_name"], "WorkflowAgent");
+        assert_eq!(json["agent_name"], "NonExistentAgent");
         assert_eq!(json["error_code"], "AGENT_NOT_REGISTERED");
     }
 
@@ -1321,7 +1520,7 @@ mod tests {
                 .set_json(serde_json::json!({
                     "task_id": "async-unknown-agent",
                     "task_type": "security audit",
-                    "agent_name": "WorkflowAgent",
+                    "agent_name": "NonExistentAgent",
                 }))
                 .to_request(),
         )

@@ -87,12 +87,30 @@ impl MigrationValidatorAgent {
 
         let valid = syntax_errors.is_empty();
 
+        // Estimación heurística: ~15ms por statement + overhead de parsing.
+        // NO es una medición — el campo se mantiene por compatibilidad de API.
+        let statement_count = content.matches(';').count() as u64;
+        let estimated_duration_ms = 500 + statement_count.saturating_mul(15);
+
+        // Rollback real: detectable solo si la migración declara compensación
+        // (sección "down"/"rollback"/"revert" o BEGIN...ROLLBACK explícito).
+        let lower = content.to_lowercase();
+        let can_rollback = lower.contains("-- down")
+            || lower.contains("-- rollback")
+            || lower.contains("revert")
+            || lower.contains("begin;") && lower.contains("rollback;");
+        if !can_rollback {
+            warnings.push(
+                "Sin sección down/rollback detectable — la migración puede no ser reversible".to_string(),
+            );
+        }
+
         Ok(MigrationValidationResult {
             valid,
             syntax_errors,
             warnings,
-            estimated_duration_ms: 1000, // Estimación simple
-            can_rollback: true, // Por defecto asumimos que es rollbackeable
+            estimated_duration_ms,
+            can_rollback,
         })
     }
 }
@@ -102,7 +120,7 @@ impl Subagent for MigrationValidatorAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        let request = match serde_json::from_value::<MigrationValidationRequest>(task.parameters.clone()) {
+        let request = match serde_json::from_value::<MigrationValidationRequest>(serde_json::json!(task.parameters.clone())) {
             Ok(r) => r,
             Err(e) => {
                 return SubagentResult::failure(

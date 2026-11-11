@@ -1,21 +1,39 @@
-//! Subagents Module - 42 Autonomous Development Agents
+//! Subagents Module - Autonomous Development Agents
 //!
-//! NOTE: MVP - Subagents files copied but not yet integrated due to dependencies
-//! from rust-sidecar monolith. Will be integrated in Phase 2.
+//! Estado verificado 2026-11-11 (v3): hasta 29 agentes ejecutables en
+//! `SubagentOrchestrator.agents` — AutoDiscovery, Security/GUARDIAN,
+//! TestExecution/OMNI-TEST, DocumentWriter, Insights, Technology,
+//! Predictions, Workflow, Creativity, Market, CodeAnalysis, Nexus,
+//! DebtTracker/DIANA, AutoRepair/SPARK, Planning, PredictionValidation,
+//! Chronos, CodeGeneration (condicional) + 6 testing agents +
+//! WebSearchAgent/DocumentationAgent reales (search_agents.rs → :8087
+//! research/query) + CompilerFix/MigrationValidator/WarningCleaner
+//! rescatados del attic. Código muerto en `subagents/_attic/` (fuera
+//! del build): investigation.rs (stubs), orchestrator.rs, etc.
 
 pub mod autodiscovery;
 pub mod auto_repair_agent;
 pub mod chronos_agent;
+pub mod code_generation_agent;
+pub mod compiler_fix_agent;
 pub mod debt_tracker;
-pub mod investigation;
+pub mod document_writer_agent;
+pub mod migration_validator_agent;
 pub mod nexus_agent;
 pub mod planning_agent;
 pub mod prediction_validation_agent;
 pub mod predictions;
+pub mod search_agents;
 pub mod security_agent;
 pub mod self_training;
 pub mod test_execution_agent;
 pub mod testing;
+pub mod warning_cleaner_agent;
+
+pub use document_writer_agent::{
+    DocumentWriteResult, DocumentWriteTask, DocumentWriterAgent, WriteMode, WriteStatus,
+    WorkspaceWriterAgent,
+};
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -33,6 +51,10 @@ pub struct Task {
     pub task_type: String,
     pub parameters: HashMap<String, serde_json::Value>,
     pub context: Option<HashMap<String, serde_json::Value>>,
+    /// Capacidad explícita requerida (p.ej. "local_code_generation").
+    /// Los agentes que la exigen rechazan tareas sin ella.
+    #[serde(default)]
+    pub required_capability: Option<String>,
 }
 
 /// Result from subagent execution
@@ -95,9 +117,12 @@ impl AgentRegistry {
             "TestExecutionAgent".to_string(),
             vec!["test".to_string(), "verify".to_string(), "validation".to_string()],
         );
+        // WorkspaceWriterAgent: escritura real acotada al workspace
+        // (WriteScope::Workspace con exclusión de archivos sensibles).
+        // Reemplaza al DocumentationAgent stub de investigation.rs.
         agents.insert(
-            "DocumentationAgent".to_string(),
-            vec!["document".to_string(), "docs".to_string(), "writeup".to_string()],
+            "WorkspaceWriterAgent".to_string(),
+            vec!["document".to_string(), "docs".to_string(), "writeup".to_string(), "write_docs".to_string()],
         );
         // Fase 1: Agentes críticos
         agents.insert(
@@ -171,6 +196,22 @@ impl AgentRegistry {
             "WorkflowAgent".to_string(),
             vec!["workflow".to_string(), "workflow_analysis".to_string(), "bottleneck".to_string()],
         );
+        agents.insert(
+            "CreativityAgent".to_string(),
+            vec!["creativity".to_string(), "creative".to_string(), "refactor_suggest".to_string(), "innovation".to_string()],
+        );
+        agents.insert(
+            "MarketAgent".to_string(),
+            vec!["market".to_string(), "market_analysis".to_string(), "trend".to_string(), "benchmark".to_string(), "tam".to_string()],
+        );
+        agents.insert(
+            "CodeGenerationAgent".to_string(),
+            vec!["code_generation".to_string(), "generate_code".to_string(), "local_code_generation".to_string()],
+        );
+        agents.insert(
+            "WorkspaceWriterAgent".to_string(),
+            vec!["document_write".to_string(), "write_document".to_string(), "documentation_write".to_string()],
+        );
         Self { agents }
     }
 
@@ -180,48 +221,131 @@ impl AgentRegistry {
         names
     }
 
-    pub fn resolve_agent(&self, task: &Task) -> String {
+    /// Devuelve `None` cuando ningún agente registrado matchea el task_type —
+    /// antes defaulteaba a WorkflowAgent, lo que ahora (agente real LLM)
+    /// disparaba generaciones costosas para tasks sin match.
+    pub fn resolve_agent(&self, task: &Task) -> Option<String> {
         let normalized = task.task_type.to_ascii_lowercase();
 
         if task.task_type.is_empty() {
-            return "WorkflowAgent".to_string();
+            return None;
         }
 
         // Fase 1: Prioridad alta para agentes críticos
         if normalized.contains("route") || normalized.contains("routing") || normalized.contains("mesh") || normalized.contains("load_balance") || normalized.contains("microservice") {
-            return "NexusAgent".to_string();
+            return Some("NexusAgent".to_string());
         }
         if normalized.contains("insight") || normalized.contains("architecture") || normalized.contains("pattern") || normalized.contains("design") {
-            return "InsightsAgent".to_string();
+            return Some("InsightsAgent".to_string());
+        }
+        // DIANA antes que TechnologyAgent: "technical_debt" contiene "tech"
+        // y antes ruteaba incorrectamente a TechnologyAgent.
+        if normalized.contains("debt") || normalized.contains("technical_debt") || normalized.contains("debt_tracking") || normalized.contains("debt_scan") {
+            return Some("DebtTrackerAgent".to_string());
         }
         if normalized.contains("technology") || normalized.contains("stack") || normalized.contains("tech") || normalized.contains("dependency") {
-            return "TechnologyAgent".to_string();
-        }
-        // DIANA - Debt Tracking
-        if normalized.contains("debt") || normalized.contains("technical_debt") || normalized.contains("debt_tracking") || normalized.contains("debt_scan") {
-            return "DebtTrackerAgent".to_string();
+            return Some("TechnologyAgent".to_string());
         }
         if normalized.contains("validate_predictors") || normalized.contains("prediction_validation") || normalized.contains("no_speculation") {
-            return "PredictionValidationAgent".to_string();
+            return Some("PredictionValidationAgent".to_string());
         }
         if normalized.contains("chronos") || normalized.contains("orchestrate_build") || normalized.contains("dependency_resolution") {
-            return "ChronosAgent".to_string();
+            return Some("ChronosAgent".to_string());
         }
         if normalized.contains("build") || normalized.contains("dag") {
-            return "ChronosAgent".to_string();
+            return Some("ChronosAgent".to_string());
+        }
+
+        // Agentes rescatados — reglas específicas ANTES de los branches
+        // genéricos ("validation"→TestExecution, "docs"→WorkspaceWriter,
+        // "search" implícito). "migration_validation" contiene "validation"
+        // y antes ruteaba erróneamente a TestExecutionAgent.
+        if normalized.contains("migration") {
+            return Some("MigrationValidatorAgent".to_string());
+        }
+        if normalized.contains("compiler_fix") || normalized.contains("fix_compile")
+            || normalized.contains("compile_error") || normalized.contains("cargo_check")
+        {
+            return Some("CompilerFixAgent".to_string());
+        }
+        if normalized.contains("warning_clean") || normalized.contains("clippy_fix")
+            || normalized.contains("clean_warnings")
+        {
+            return Some("WarningCleanerAgent".to_string());
+        }
+        if normalized.contains("web_search") || normalized.contains("search_web")
+            || normalized.contains("research_web")
+        {
+            return Some("WebSearchAgent".to_string());
+        }
+        if normalized.contains("doc_search") || normalized.contains("documentation_search")
+            || normalized.contains("api_docs") || normalized.contains("crate_docs")
+        {
+            return Some("DocumentationAgent".to_string());
+        }
+
+        // Agentes de testing especializados — antes del branch genérico
+        // "test" (que rutea a TestExecutionAgent/OMNI-TEST).
+        // "unit" solo con límites de palabra: "community"/"opportunity"
+        // contienen "unit" como substring y NO deben rutear acá.
+        let is_unit_task = normalized == "unit"
+            || normalized.starts_with("unit_")
+            || normalized.ends_with("_unit")
+            || normalized.contains("unit_test")
+            || normalized.contains("unittest")
+            || normalized.contains("unit-test")
+            || normalized.contains("unit test");
+        if is_unit_task {
+            return Some("UnitTestAgent".to_string());
+        }
+        if normalized.contains("integration") {
+            return Some("IntegrationTestAgent".to_string());
+        }
+        if normalized.contains("e2e") || normalized.contains("end_to_end") || normalized.contains("playwright") || normalized.contains("cypress") {
+            return Some("E2ETestAgent".to_string());
+        }
+        if normalized.contains("performance") || normalized.contains("perf") || normalized.contains("load_test") || normalized.contains("k6") || normalized.contains("artillery") {
+            return Some("PerformanceTestAgent".to_string());
+        }
+        if normalized.contains("security_scan") || normalized.contains("vulnerability_scan") {
+            return Some("SecurityTestAgent".to_string());
+        }
+        if normalized.contains("a11y") || normalized.contains("accessibility") || normalized.contains("wcag") || normalized.contains("axe") {
+            return Some("AccessibilityTestAgent".to_string());
+        }
+
+        // Panel de predicciones (predictions.rs) — antes implementados
+        // pero inalcanzables por HTTP.
+        if normalized.contains("analyze") || normalized.contains("analysis") || normalized.contains("static_analysis") || normalized.contains("code_quality") || normalized.contains("complexity") {
+            return Some("CodeAnalysisAgent".to_string());
+        }
+        if normalized.contains("predict") || normalized.contains("bug_prediction") || normalized.contains("regression") {
+            return Some("PredictionsAgent".to_string());
+        }
+        if normalized.contains("workflow") || normalized.contains("bottleneck") {
+            return Some("WorkflowAgent".to_string());
+        }
+        if normalized.contains("creativ") || normalized.contains("refactor") {
+            return Some("CreativityAgent".to_string());
+        }
+        if normalized.contains("market") || normalized.contains("trend") || normalized.contains("benchmark") || normalized.contains("tam") {
+            return Some("MarketAgent".to_string());
+        }
+        if normalized.contains("code_generation") || normalized.contains("generate_code") || normalized.contains("local_code_generation") {
+            return Some("CodeGenerationAgent".to_string());
         }
 
         if normalized.contains("security") || normalized.contains("vulnerability") || normalized.contains("audit") {
-            return "SecurityAgent".to_string();
+            return Some("SecurityAgent".to_string());
         }
         if normalized.contains("test") || normalized.contains("verify") || normalized.contains("validation") {
-            return "TestExecutionAgent".to_string();
+            return Some("TestExecutionAgent".to_string());
         }
-        if normalized.contains("document") || normalized.contains("readme") || normalized.contains("docs") {
-            return "DocumentationAgent".to_string();
+        if normalized.contains("document") || normalized.contains("readme") || normalized.contains("docs") || normalized.contains("write") {
+            return Some("WorkspaceWriterAgent".to_string());
         }
         if normalized.contains("discover") || normalized.contains("discovery") || normalized.contains("scan") {
-            return "AutoDiscoveryAgent".to_string();
+            return Some("AutoDiscoveryAgent".to_string());
         }
 
         self.agents
@@ -231,8 +355,106 @@ impl AgentRegistry {
                 key.contains(&normalized) || normalized.contains(&key)
             })
             .cloned()
-            .unwrap_or_else(|| "WorkflowAgent".to_string())
     }
+}
+
+/// Sugiere continuaciones concretas tras la ejecución de un agente.
+/// Cada paso referencia un agente/engine REAL del registry — nada de
+/// placeholders. El formato es ejecutable: `via` indica el endpoint.
+fn next_steps_for(agent_name: &str, success: bool, result: &serde_json::Value) -> Vec<serde_json::Value> {
+    let mut steps: Vec<serde_json::Value> = Vec::new();
+    let push = |steps: &mut Vec<serde_json::Value>, action: &str, via: &str, hint: &str| {
+        steps.push(serde_json::json!({
+            "action": action,
+            "via": via,
+            "hint": hint,
+        }));
+    };
+
+    if !success {
+        push(&mut steps,
+            "Revisar el error y reintentar con parámetros corregidos",
+            "POST /api/v1/subagents/execute",
+            "El resultado incluye `error` — ajustar task_type/parameters o pasar agent_name explícito");
+        return steps;
+    }
+
+    match agent_name {
+        "AutoDiscoveryAgent" => {
+            push(&mut steps, "Analizar deuda técnica del repo", "POST /api/v1/subagents/engine/debt/execute", "DebtTrackerAgent (DIANA) escanea AST");
+            push(&mut steps, "Auditar seguridad", "POST /api/v1/subagents/engine/guardian/execute", "SecurityAgent/GUARDIAN");
+        }
+        "DebtTrackerAgent" => {
+            push(&mut steps, "Planificar remediación priorizada", "POST /api/v1/subagents/execute {\"agent_name\":\"PlanningAgent\"}", "PlanningAgent consulta al predictor :8087");
+            push(&mut steps, "Verificar que los fixes no rompan tests", "POST /api/v1/subagents/engine/unit-test/execute {\"parameters\":{\"target_path\":\".\"}}", "UnitTestAgent ejecuta cargo/npm/pytest real");
+        }
+        "CodeAnalysisAgent" => {
+            push(&mut steps, "Escaneo AST profundo de deuda", "POST /api/v1/subagents/engine/debt/execute", "DIANA complementa las métricas regex");
+            push(&mut steps, "Validar migraciones SQL si hay cambios de schema", "POST /api/v1/subagents/engine/migration-validator/execute", "MigrationValidatorAgent");
+        }
+        "CompilerFixAgent" => {
+            push(&mut steps, "Aplicar el fix sugerido y re-verificar", "POST /api/v1/subagents/engine/compiler-fix/execute", "Reenviar con run_cargo_check=true tras editar");
+            push(&mut steps, "Limpiar warnings restantes", "POST /api/v1/subagents/engine/warning-cleaner/execute", "WarningCleanerAgent (rustfmt+clippy --fix)");
+        }
+        "WarningCleanerAgent" => {
+            push(&mut steps, "Re-ejecutar cargo check para confirmar 0 errores", "POST /api/v1/subagents/engine/compiler-fix/execute", "CompilerFixAgent valida compilación");
+        }
+        "MigrationValidatorAgent" => {
+            if result.get("valid").and_then(|v| v.as_bool()) == Some(false) {
+                push(&mut steps, "Corregir los syntax_errors reportados y re-validar", "POST /api/v1/subagents/engine/migration-validator/execute", "Leer result.syntax_errors");
+            } else {
+                push(&mut steps, "Aplicar la migración y correr tests de integración", "POST /api/v1/subagents/engine/integration-test/execute", "IntegrationTestAgent");
+            }
+        }
+        "UnitTestAgent" | "IntegrationTestAgent" | "E2ETestAgent" | "PerformanceTestAgent" | "AccessibilityTestAgent" | "TestExecutionAgent" => {
+            let passed = result.get("passed").or_else(|| result.get("all_passed")).and_then(|v| v.as_bool()).unwrap_or(false);
+            if passed {
+                push(&mut steps, "Registrar el resultado en el loop de aprendizaje", "POST :8087 /api/v1/predictions/agent-performance/record", "Automático vía PredictionBridge; el score mejora las próximas rutas");
+            } else {
+                push(&mut steps, "Depurar el fallo: output tail en result.output", "POST /api/v1/subagents/engine/compiler-fix/execute", "Si es error de compilación, CompilerFixAgent lo parsea");
+            }
+        }
+        "PredictionsAgent" => {
+            push(&mut steps, "Profundizar con interpretación LLM", "POST :8087 /api/v1/predictions/research/query {\"interpret\":true}", "Síntesis + autocrítica sobre los findings");
+        }
+        "PlanningAgent" => {
+            if let Some(steps_json) = result.get("steps").or_else(|| result.get("plan")).and_then(|v| v.as_array()) {
+                if !steps_json.is_empty() {
+                    push(&mut steps, "Ejecutar el plan paso a paso vía execute_pipeline", "POST /api/v1/subagents/pipeline", "Cada step referencia un agente registrado");
+                }
+            }
+        }
+        "CodeGenerationAgent" | "WorkspaceWriterAgent" => {
+            push(&mut steps, "Verificar el código generado", "POST /api/v1/subagents/engine/compiler-fix/execute", "cargo check sobre el workspace");
+            push(&mut steps, "Correr tests del archivo generado", "POST /api/v1/subagents/engine/unit-test/execute", "UnitTestAgent con target_path");
+        }
+        "SecurityAgent" | "SecurityTestAgent" => {
+            push(&mut steps, "Priorizar y remediar vulnerabilidades", "POST /api/v1/subagents/engine/spark/execute", "AutoRepairAgent genera findings accionables");
+        }
+        "NexusAgent" => {
+            push(&mut steps, "Ejecutar la tarea ruteada en el agente sugerido", "POST /api/v1/subagents/execute", "Usar agent_name del resultado de routing");
+        }
+        "WebSearchAgent" => {
+            push(&mut steps, "Profundizar con interpretación LLM + destilar al dataset", "POST :8087 /api/v1/predictions/research/query {\"interpret\":true}", "Síntesis + autocrítica; learn=true alimenta research_learnings.jsonl");
+            push(&mut steps, "Buscar documentación técnica específica", "POST /api/v1/subagents/engine/documentation/execute", "DocumentationAgent con doc_source=rust|js|ms|python");
+        }
+        "DocumentationAgent" => {
+            push(&mut steps, "Interpretar los hallazgos con el LLM local", "POST :8087 /api/v1/predictions/research/query {\"interpret\":true}", "Genera síntesis en español y la registra como learning");
+        }
+        "ChronosAgent" => {
+            push(&mut steps, "Resolver conflictos de dependencias detectados", "POST /api/v1/subagents/execute {\"task_type\":\"dependency_resolution\"}", "ChronosAgent auto_workspace");
+        }
+        "PredictionValidationAgent" => {
+            push(&mut steps, "Revisar changes_made y aplicar validación", "ver result.changes_made por predictor", "Política NO ESPECULACIÓN: solo datos reales");
+        }
+        name if name.ends_with("Agent") => {
+            // Fallback genérico para agentes del panel RAG y futuros:
+            push(&mut steps, "Encadenar con un agente complementario", "POST /api/v1/subagents/execute", "Ver /api/v1/subagents/agents para el registry completo");
+        }
+        _ => {}
+    }
+
+    steps
 }
 
 /// Execution orchestrator for dispatching a task to the correct agent.
@@ -267,13 +489,31 @@ impl SubagentOrchestrator {
         agents.insert("AutoDiscoveryAgent".to_string(), Box::new(autodiscovery::AutoDiscoveryAgent));
         agents.insert("SecurityAgent".to_string(), Box::new(security_agent::SecurityAgent::new()));
         // TestExecutionAgent real: integración OMNI-TEST (rust_shared_modules::omni_test).
-        // Los structs de testing.rs quedan [SIMULATED] y NO registrados.
         agents.insert("TestExecutionAgent".to_string(), Box::new(test_execution_agent::TestExecutionAgent::new()));
-        // DocumentWriterAgent requiere fixes complejos, usar DocumentationAgent de investigation por ahora
-        agents.insert("DocumentationAgent".to_string(), Box::new(investigation::DocumentationAgent));
-        // Fase 1: Agentes críticos
-        agents.insert("InsightsAgent".to_string(), Box::new(predictions::InsightsAgent::new()));
-        agents.insert("TechnologyAgent".to_string(), Box::new(predictions::TechnologyAgent::new()));
+        // Panel de predicciones (predictions.rs): agentes RAG/Llm reales que
+        // estaban implementados pero NO registrados → inalcanzables por HTTP.
+        agents.insert("CodeAnalysisAgent".to_string(), Box::new(predictions::CodeAnalysisAgent));
+        agents.insert("PredictionsAgent".to_string(), Box::new(predictions::PredictionsAgent::new()));
+        agents.insert("WorkflowAgent".to_string(), Box::new(predictions::PanelRagAgent::workflow()));
+        agents.insert("CreativityAgent".to_string(), Box::new(predictions::PanelRagAgent::creativity()));
+        // Agentes de testing especializados (testing.rs): ejecutan runners
+        // reales (cargo/npm/pytest/go) con timeout — el header "[SIMULATED]"
+        // del archivo está desactualizado.
+        agents.insert("UnitTestAgent".to_string(), Box::new(testing::UnitTestAgent));
+        agents.insert("IntegrationTestAgent".to_string(), Box::new(testing::IntegrationTestAgent));
+        agents.insert("E2ETestAgent".to_string(), Box::new(testing::E2ETestAgent));
+        agents.insert("PerformanceTestAgent".to_string(), Box::new(testing::PerformanceTestAgent));
+        agents.insert("SecurityTestAgent".to_string(), Box::new(testing::SecurityTestAgent));
+        agents.insert("AccessibilityTestAgent".to_string(), Box::new(testing::AccessibilityTestAgent));
+        // Agentes de búsqueda reales (:8087 research/query → 7 APIs públicas).
+        // Reemplazan los stubs hardcodeados de investigation.rs (_attic/).
+        agents.insert("WebSearchAgent".to_string(), Box::new(search_agents::WebSearchAgent));
+        agents.insert("DocumentationAgent".to_string(), Box::new(search_agents::DocumentationAgent));
+        // Panel de predicciones unificado (PanelRagAgent — 5 instancias del
+        // mismo código con foco distinto; antes 5 structs duplicados).
+        agents.insert("InsightsAgent".to_string(), Box::new(predictions::PanelRagAgent::insights()));
+        agents.insert("TechnologyAgent".to_string(), Box::new(predictions::PanelRagAgent::technology()));
+        agents.insert("MarketAgent".to_string(), Box::new(predictions::PanelRagAgent::market()));
         agents.insert("NexusAgent".to_string(), Box::new(nexus_agent::NexusAgent::new()));
         // DIANA - DebtTrackerAgent (CodeQualityAgent deshabilitado por dependencias faltantes)
         agents.insert("DebtTrackerAgent".to_string(), Box::new(debt_tracker::DebtTrackerAgent::new()));
@@ -284,6 +524,53 @@ impl SubagentOrchestrator {
         agents.insert("PredictionValidationAgent".to_string(), Box::new(prediction_validation_agent::PredictionValidationAgent::new()));
         // CHRONOS - orquestación de builds (resolution + conflictos + DAG + BICC)
         agents.insert("ChronosAgent".to_string(), Box::new(chronos_agent::ChronosAgent::new()));
+        // CodeGenerationAgent: generación local vía Ollama + escritura real acotada
+        // (WorkspaceWriterAgent con WriteScope::Workspace + allowlist explícita por tarea).
+        // Solo escribe paths relativos no sensibles dentro del workspace root.
+        let workspace_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| std::path::PathBuf::from("."));
+        match code_generation_agent::CodeGenerationAgent::new(&workspace_root) {
+            Ok(agent) => {
+                agents.insert("CodeGenerationAgent".to_string(), Box::new(agent));
+            }
+            Err(error) => {
+                tracing::warn!("CodeGenerationAgent no registrado: {error}");
+            }
+        }
+        // Agentes rescatados de código muerto (2026-11-11): capacidades únicas
+        // verificadas — parseo de errores rustc + cargo check, validación SQL
+        // de migraciones, rustfmt + clippy --fix con conteo real de warnings.
+        agents.insert(
+            "CompilerFixAgent".to_string(),
+            Box::new(compiler_fix_agent::CompilerFixAgent::new(
+                workspace_root.to_string_lossy().to_string(),
+            )),
+        );
+        agents.insert(
+            "MigrationValidatorAgent".to_string(),
+            Box::new(migration_validator_agent::MigrationValidatorAgent::new(
+                workspace_root.to_string_lossy().to_string(),
+            )),
+        );
+        agents.insert(
+            "WarningCleanerAgent".to_string(),
+            Box::new(warning_cleaner_agent::WarningCleanerAgent::new(
+                workspace_root.to_string_lossy().to_string(),
+            )),
+        );
+        // DocumentWriterAgent: escritura real de docs acotada al workspace
+        // (WriteScope::Workspace excluye archivos sensibles). Reemplaza al
+        // DocumentationAgent stub de investigation.rs (JSON hardcodeado).
+        match document_writer_agent::DocumentWriterAgent::new_workspace(&workspace_root) {
+            Ok(agent) => {
+                agents.insert("WorkspaceWriterAgent".to_string(), Box::new(agent));
+            }
+            Err(error) => {
+                tracing::warn!("WorkspaceWriterAgent no registrado: {error}");
+            }
+        }
 
         Self {
             registry: AgentRegistry::new(),
@@ -297,7 +584,15 @@ impl SubagentOrchestrator {
 
     /// Crear orchestrator con caché Redis habilitado (Fase 2: Scalability)
     pub async fn with_cache() -> Result<Self, anyhow::Error> {
-        let mut orchestrator = Self::new();
+        Self::with_cache_and_bridge(None).await
+    }
+
+    /// Orchestrator con caché Redis + PredictionBridge opcional.
+    /// El bridge cierra el loop predict→execute→learn contra :8087.
+    pub async fn with_cache_and_bridge(
+        bridge: Option<Arc<crate::learning::PredictionBridge>>,
+    ) -> Result<Self, anyhow::Error> {
+        let mut orchestrator = Self::with_prediction_bridge(bridge);
         let cache = RedisCache::new().await?;
         orchestrator.cache = Some(Arc::new(cache));
         Ok(orchestrator)
@@ -315,7 +610,7 @@ impl SubagentOrchestrator {
         names
     }
 
-    pub fn resolve_agent(&self, task: &Task) -> String {
+    pub fn resolve_agent(&self, task: &Task) -> Option<String> {
         self.registry.resolve_agent(task)
     }
 
@@ -335,7 +630,102 @@ impl SubagentOrchestrator {
     /// - Instrumentación con tracing para profiling
     /// - Métricas de tiempo por etapa del pipeline
     pub async fn execute(&self, task: &Task) -> SubagentResult {
+        // Chain multi-agente: parameters.chain = [{agent_name?|task_type?,
+        // parameters?, context?}]. Ejecuta la tarea base y luego cada paso
+        // encadenado en secuencia — handoff agente→agente real dentro del
+        // proceso. Cada paso pasa por todo el pipeline (predictor, cache,
+        // feedback a :8087).
+        if let Some(chain) = task
+            .parameters
+            .get("chain")
+            .and_then(|v| v.as_array())
+            .filter(|c| !c.is_empty())
+        {
+            return self.execute_chain(task, chain).await;
+        }
         self.execute_for_agent(task, None).await
+    }
+
+    /// Ejecuta task + pasos encadenados. Devuelve un SubagentResult sintético
+    /// con `chain_results` (array de resultados por paso) — nunca falla el
+    /// conjunto si un paso falla: se reporta por paso.
+    async fn execute_chain(&self, task: &Task, chain: &[serde_json::Value]) -> SubagentResult {
+        let start = std::time::Instant::now();
+        let mut results = Vec::with_capacity(chain.len() + 1);
+
+        // Paso 0: la tarea base
+        let base = self.execute_for_agent(task, None).await;
+        let base_success = base.success;
+        results.push(serde_json::json!({
+            "step": 0,
+            "agent_name": base.agent_name,
+            "success": base.success,
+            "execution_time_ms": base.execution_time_ms,
+            "error": base.error,
+            "result": base.result,
+        }));
+
+        for (i, step) in chain.iter().enumerate() {
+            let agent_name = step.get("agent_name").and_then(|v| v.as_str());
+            let task_type = step
+                .get("task_type")
+                .and_then(|v| v.as_str())
+                .unwrap_or(task.task_type.as_str());
+            let parameters = step
+                .get("parameters")
+                .and_then(|v| v.as_object())
+                .map(|m| {
+                    m.iter()
+                        .map(|(k, v)| (k.clone(), v.clone()))
+                        .collect::<HashMap<_, _>>()
+                })
+                .unwrap_or_default();
+            let context = step
+                .get("context")
+                .and_then(|v| v.as_object())
+                .map(|m| {
+                    m.iter()
+                        .map(|(k, v)| (k.clone(), v.clone()))
+                        .collect::<HashMap<_, _>>()
+                });
+
+            let chained_task = Task {
+                task_id: format!("{}-chain-{}", task.task_id, i + 1),
+                task_type: task_type.to_string(),
+                parameters,
+                context,
+                required_capability: None,
+            };
+            let step_result = self
+                .execute_for_agent(&chained_task, agent_name)
+                .await;
+            results.push(serde_json::json!({
+                "step": i + 1,
+                "agent_name": step_result.agent_name,
+                "success": step_result.success,
+                "execution_time_ms": step_result.execution_time_ms,
+                "error": step_result.error,
+                "result": step_result.result,
+            }));
+        }
+
+        let all_success = base_success && results.iter().skip(1).all(|r| r["success"].as_bool().unwrap_or(false));
+        SubagentResult {
+            task_id: task.task_id.clone(),
+            agent_name: "ChainOrchestrator".to_string(),
+            success: all_success,
+            result: serde_json::json!({
+                "simulated": false,
+                "chain_length": chain.len() + 1,
+                "chain_results": results,
+            }),
+            execution_time_ms: start.elapsed().as_millis() as u64,
+            error: if all_success {
+                None
+            } else {
+                Some("One or more chain steps failed — see chain_results".to_string())
+            },
+        }
     }
 
     pub async fn execute_for_agent(
@@ -357,7 +747,21 @@ impl SubagentOrchestrator {
                     start.elapsed().as_millis() as u64,
                 );
             }
-            None => self.resolve_agent(task),
+            None => match self.resolve_agent(task) {
+                Some(name) => name,
+                None => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        "unassigned".to_string(),
+                        format!(
+                            "No agent matches task_type '{}'. Registra el agente o pasa agent_name explícito. Agentes: {}",
+                            task.task_type,
+                            self.list_agents().join(", ")
+                        ),
+                        start.elapsed().as_millis() as u64,
+                    );
+                }
+            },
         };
         if !self.agents.contains_key(&agent_name) {
             return SubagentResult::failure(
@@ -458,16 +862,31 @@ impl SubagentOrchestrator {
             }
         }
 
-        // 6. Enviar feedback a PredictionBridge
-        if let Some(_bridge) = &self.prediction_bridge {
+        // 6. Feedback real a PredictionBridge → :8087 /agent-performance/record.
+        // Cierra el loop predict→execute→learn: las próximas predicciones de
+        // este (agent, task_type) usan métricas reales, no priors.
+        if let Some(bridge) = &self.prediction_bridge {
             let feedback_start = std::time::Instant::now();
-            // Usar AutonomousLearningEngine para registrar el evento
-            // Esto se hace a través del learning engine, no directamente del bridge
-            tracing::debug!(feedback_latency_ms = feedback_start.elapsed().as_millis(), "Feedback would be sent to PredictionBridge via learning engine");
+            if let Err(e) = bridge
+                .record_execution(
+                    &agent_name,
+                    &task.task_type,
+                    result.success,
+                    result.execution_time_ms,
+                )
+                .await
+            {
+                tracing::debug!(error = %e, "agent-performance feedback failed (non-blocking)");
+            }
+            tracing::debug!(feedback_latency_ms = feedback_start.elapsed().as_millis(), "Feedback sent to PredictionBridge");
         }
 
-        // 7. Enriquecer resultado con metadata de predicción
+        // 7. Enriquecer resultado con metadata de predicción + next_steps.
+        // next_steps: sugerencias de continuación concretas y ejecutables —
+        // el humano (o el propio swarm) puede encadenar el siguiente paso sin
+        // interpretar el output. Solo referencia agentes/engines REALES.
         let mut enriched_result = result;
+        let steps = next_steps_for(&agent_name, enriched_result.success, &enriched_result.result);
         if let Some(result_value) = enriched_result.result.as_object_mut() {
             if let Some(meta) = prediction_metadata {
                 result_value.insert(
@@ -480,6 +899,7 @@ impl SubagentOrchestrator {
                     }),
                 );
             }
+            result_value.insert("next_steps".to_string(), serde_json::json!(steps));
         }
 
         let total_latency = start.elapsed().as_millis();
@@ -557,42 +977,8 @@ pub trait Subagent: Send + Sync {
     fn clone_box(&self) -> Box<dyn Subagent>;
 }
 
-// Subagents will be integrated in Phase 2 when dependencies are resolved
-// pub mod agent_evolution;
-// pub mod agent_mesh;
-// pub mod agent_registry;
-// pub mod auto_format_agent;
-// pub mod auto_repair_agent;
-// pub mod autodiscovery;
-// pub mod cicd_prediction_agent;
-// pub mod code_generation_agent;
-// pub mod code_quality_agent;
-// pub mod compiler_fix_agent;
-// pub mod dataviz;
-// pub mod debt_tracker;
-// pub mod dependency_fix_agent;
-// pub mod document_writer_agent;
-// pub mod documentation_agent;
-// pub mod generator;
-// pub mod investigation; // Depends on web_search_client - needs migration
-// pub mod migration_validator_agent;
-// pub mod review;
-// pub mod security_agent;
-// pub mod test_execution_agent;
-// pub mod testing;
-// pub mod warning_cleaner_agent;
-
-// Additional modules (infrastructure)
-// pub mod cancellation;
-// pub mod code_execution_bridge;
-// pub mod concurrency;
-// pub mod continuous_feedback_loop;
-// pub mod cross_agent_learning_layer;
-// pub mod executor_engine;
-// pub mod performance_monitor;
-// pub mod roadmap_orchestration;
-// pub mod shared_result;
-// pub mod source_snapshot;
-// pub mod state_inspector;
-// pub mod streaming_subagent;
-// pub mod task_router;
+// Los 27 módulos muertos (stubs hardcodeados o dependencias del monolito
+// rust-sidecar/ eliminado) viven en `subagents/_attic/` — fuera del build,
+// preservados para rescate. Los únicos con capacidad única real fueron
+// rescatados y registrados: compiler_fix_agent, migration_validator_agent,
+// warning_cleaner_agent. Ver docs/SUBAGENT_REGISTRY.md.

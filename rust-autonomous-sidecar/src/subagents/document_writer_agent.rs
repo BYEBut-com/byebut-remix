@@ -138,19 +138,37 @@ impl DocumentWriterAgent {
         let resolved = match fs::symlink_metadata(&candidate) {
             Ok(_) => candidate.canonicalize()?,
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                let parent = candidate.parent().ok_or_else(|| {
-                    io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "La ruta no tiene directorio padre",
-                    )
-                })?;
-                let file_name = candidate.file_name().ok_or_else(|| {
-                    io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "La ruta no tiene nombre de archivo",
-                    )
-                })?;
-                parent.canonicalize()?.join(file_name)
+                // El archivo o algún directorio padre no existe: canonicalizar
+                // el ancestro existente más cercano y reconstruir el resto,
+                // manteniendo la protección contra traversal/symlinks.
+                let mut missing_components: Vec<std::ffi::OsString> = Vec::new();
+                let mut cursor = candidate.as_path();
+                let canonical_ancestor = loop {
+                    match fs::symlink_metadata(cursor) {
+                        Ok(_) => break cursor.canonicalize()?,
+                        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                            let name = cursor.file_name().ok_or_else(|| {
+                                io::Error::new(
+                                    io::ErrorKind::InvalidInput,
+                                    "La ruta no tiene nombre de archivo",
+                                )
+                            })?;
+                            missing_components.push(name.to_os_string());
+                            cursor = cursor.parent().ok_or_else(|| {
+                                io::Error::new(
+                                    io::ErrorKind::InvalidInput,
+                                    "La ruta no tiene directorio padre",
+                                )
+                            })?;
+                        }
+                        Err(e) => return Err(e),
+                    }
+                };
+                let mut resolved = canonical_ancestor;
+                for component in missing_components.iter().rev() {
+                    resolved.push(component);
+                }
+                resolved
             }
             Err(error) => return Err(error),
         };
@@ -246,6 +264,12 @@ impl DocumentWriterAgent {
                 };
             }
         };
+
+        if let Some(parent) = target_path.parent() {
+            if let Err(error) = fs::create_dir_all(parent) {
+                return Self::write_error(task, error);
+            }
+        }
 
         let result = match task.mode {
             WriteMode::Create => {
@@ -409,43 +433,40 @@ impl DocumentWriterAgent {
 impl Subagent for DocumentWriterAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start_time = std::time::Instant::now();
-        let subagent_name = self.name();
 
         // Deserializar tarea como DocumentWriteTask desde parameters
-        let doc_task: DocumentWriteTask = match serde_json::from_value(task.parameters.clone()) {
+        let parameters = serde_json::Value::Object(task.parameters.clone().into_iter().collect());
+        let doc_task: DocumentWriteTask = match serde_json::from_value(parameters) {
             Ok(t) => t,
             Err(e) => {
                 error!(error = %e, "Error deserializando DocumentWriteTask");
-                return SubagentResult {
-                    task_id: task.task_id.clone(),
-                    subagent_name: subagent_name.clone(),
-                    success: false,
-                    result: serde_json::Value::Null,
-                    error: Some(format!("Error deserializando tarea: {}", e)),
-                    execution_time_ms: start_time.elapsed().as_millis() as u64,
-                    completed_at: chrono::Utc::now(),
-                    metrics: Default::default(),
-                };
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    format!("Error deserializando tarea: {e}"),
+                    start_time.elapsed().as_millis() as u64,
+                );
             }
         };
 
         // Ejecutar escritura
         let result = self.write_document(doc_task).await;
+        let elapsed_ms = start_time.elapsed().as_millis() as u64;
 
-        // Devolver resultado
-        SubagentResult {
-            task_id: task.task_id.clone(),
-            subagent_name,
-            success: result.status == WriteStatus::Success,
-            result: serde_json::to_value(&result).unwrap_or(serde_json::Value::Null),
-            error: if result.status == WriteStatus::Success {
-                None
-            } else {
-                Some(result.message.clone())
-            },
-            execution_time_ms: start_time.elapsed().as_millis() as u64,
-            completed_at: chrono::Utc::now(),
-            metrics: Default::default(),
+        if result.status == WriteStatus::Success {
+            SubagentResult::success(
+                task.task_id.clone(),
+                self.name(),
+                serde_json::to_value(&result).unwrap_or(serde_json::Value::Null),
+                elapsed_ms,
+            )
+        } else {
+            SubagentResult::failure(
+                task.task_id.clone(),
+                self.name(),
+                result.message.clone(),
+                elapsed_ms,
+            )
         }
     }
 
@@ -466,6 +487,10 @@ impl Subagent for DocumentWriterAgent {
             WriteScope::AllowList(_) => "DocumentWriterAgent".to_string(),
             WriteScope::Workspace => "WorkspaceWriterAgent".to_string(),
         }
+    }
+
+    fn priority(&self) -> u32 {
+        5
     }
 
     fn clone_box(&self) -> Box<dyn Subagent> {

@@ -20,6 +20,7 @@ pub mod modules;
 pub mod pipelines;
 pub mod services;
 pub mod subagents;
+pub mod training;
 
 /// Library version
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

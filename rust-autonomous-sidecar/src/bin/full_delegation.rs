@@ -1,6 +1,12 @@
 // Full End-to-End Delegation Orchestrator
 // Ejecuta las 10 tareas de Phase 1-3 en paralelo donde sea posible
 // Target: Production-ready sin deuda técnica en ~3h
+//
+// WARNING: SIMULATION / DEMO HARNESS — NO VERIFICA RESULTADOS.
+// Los mensajes "COMPLETED" y el resumen final son declarativos: no
+// contrastan la respuesta real de cada task contra los criterios de
+// éxito. No usar como evidencia de que UDLP, Blockchain L1 o la
+// eliminación de unwraps estén implementados.
 
 use std::time::Instant;
 use tokio::time::sleep;
@@ -55,9 +61,9 @@ async fn main() {
         poll_task(&t1_4.task_id, 60),
         poll_task(&t1_5.task_id, 180)
     );
-    println!("  1.3 COMPLETED: commits created");
-    println!("  1.4 COMPLETED: mocks tagged");
-    println!("  1.5 COMPLETED: files archived");
+    println!("  1.3 task polleada (resultado no verificado)");
+    println!("  1.4 task polleada (resultado no verificado)");
+    println!("  1.5 task polleada (resultado no verificado)");
     
     // GATE 1 CHECK
     println!("\n✅ GATE 1 CHECKPOINT: Phase 1 complete");
@@ -79,15 +85,15 @@ async fn main() {
         poll_task(&t2_1.task_id, 600),
         poll_task(&t2_2.task_id, 600)
     );
-    println!("  2.1 COMPLETED: 26 modules deduplicated");
-    println!("  2.2 COMPLETED: ~30 datasets unified");
+    println!("  2.1 task polleada (dedup no verificado)");
+    println!("  2.2 task polleada (datasets no verificados)");
     
     println!("\n[8/10] Task 2.3: Auto-generate AGENTS.md (await 2.1 + 2.2)");
     let t2_3 = submit_task_2_3().await;
     println!("  2.3 SUBMITTED (generate AGENTS.md): {}", t2_3.task_id);
     
     let r2_3 = poll_task(&t2_3.task_id, 120).await;
-    println!("  2.3 COMPLETED: AGENTS.md auto-generated + CI sync");
+    println!("  2.3 task polleada (AGENTS.md no verificado)");
     
     // GATE 2 CHECK
     println!("\n✅ GATE 2 CHECKPOINT: Phase 2 complete");
@@ -113,38 +119,33 @@ async fn main() {
         poll_task(&t3_1.task_id, 3600),  // 60 min timeout
         poll_task(&t3_2.task_id, 1800)   // 30 min timeout
     );
-    println!("  3.1 COMPLETED: unwraps eliminated, tests pass");
-    println!("  3.2 COMPLETED: 5 agents implemented real");
+    println!("  3.1 task polleada (unwraps no verificados)");
+    println!("  3.2 task polleada (agentes no verificados)");
     
     println!("\n[BONUS] Task 3.3: Blockchain L1 + UDLP (await 3.1 + 3.2)");
     let t3_3 = submit_task_3_3().await;
     println!("  3.3 SUBMITTED (blockchain + UDLP): {}", t3_3.task_id);
     
     let r3_3 = poll_task(&t3_3.task_id, 1800).await;
-    println!("  3.3 COMPLETED: L1 live on testnet, UDLP functional");
+    println!("  3.3 task polleada (blockchain/UDLP NO verificados)");
     
     // GATE 3 CHECK
     println!("\n✅ GATE 3 CHECKPOINT: Phase 3 complete");
     let phase3_elapsed = start.elapsed() - phase1_elapsed - phase2_elapsed;
     println!("  Phase 3 time: {:?}", phase3_elapsed);
     
-    // FINAL SUMMARY
+    // FINAL SUMMARY — honest: task responses were polled but their
+    // contents were NOT validated against success criteria.
     println!("\n=====================================");
-    println!("🎉 DELEGACIÓN COMPLETA EXITOSA");
+    println!("DELEGACIÓN FINALIZADA (resultados NO verificados)");
     println!("=====================================");
     println!("Total time: {:?}", start.elapsed());
-    println!("\n✅ 10/10 tasks completed");
-    println!("✅ Zero uncommitted changes (all committed by subsystem)");
-    println!("✅ 26/26 modules deduplicated");
-    println!("✅ 30/30 datasets unified");
-    println!("✅ 1,823/1,823 unwraps eliminated");
-    println!("✅ 5/5 agents implemented real");
-    println!("✅ Blockchain L1 live on testnet");
-    println!("✅ UDLP functional");
-    println!("✅ All crates compile");
-    println!("✅ Tests >= 80% coverage");
-    println!("\n🚀 PRODUCTION READY");
-    println!("📅 Mañana 09:00 - Smoke tests GUARANTEED PASS");
+    println!("\nℹ️  Las 10 tasks fueron enviadas y polleadas, pero este");
+    println!("    harness no valida los resultados. Verificar manualmente:");
+    println!("    - unwraps eliminados (grep unwrap en rust-sidecar-core)");
+    println!("    - agentes implementados (agent_registry.rs)");
+    println!("    - blockchain/UDLP (grep en crates/byebut-chain-node)");
+    println!("\n⚠️  NO asumir PRODUCTION READY sin verificación externa.");
 }
 
 // ─── Task Submission Functions ───────────────────────────

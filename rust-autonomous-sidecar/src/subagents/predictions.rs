@@ -14,10 +14,12 @@
 //! sobre `.agents/training/canonical` + docs del repo):
 //! CodeAnalysisAgent (pattern analysis real), InsightsAgent, TechnologyAgent,
 //! PredictionsAgent, WorkflowAgent, CreativityAgent y MarketAgent.
-//! TestExecutionAgent (testing.rs) sigue [SIMULATED]; el agente registrado
-//! "TestExecutionAgent" en el orchestrator es test_execution_agent.rs
-//! (OMNI-TEST integration, real). No entrenar ni presentar outputs
-//! simulados como resultados reales (Mock Transparency policy).
+//! TestExecutionAgent (test_execution_agent.rs, OMNI-TEST) es REAL y los 6
+//! agentes de testing.rs también ejecutan tests reales. Los 6 agentes de
+//! investigation.rs (CodeSearch/WebSearch/StackOverflow/Documentation/
+//! GitHub/ErrorPattern) son stubs hardcodeados — NO registrados en el
+//! orchestrator. No entrenar ni presentar outputs simulados como resultados
+//! reales (Mock Transparency policy).
 
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
@@ -691,286 +693,136 @@ impl Subagent for PredictionsAgent {
     }
 }
 
-/// Subagente para insights — REAL: Ollama byebut-mistral + RAG canónico.
-/// Antes [SIMULATED]; ahora genera análisis fundamentado en el corpus
-/// canónico (dataset + docs del repo) vía `generate_with_rag`.
-pub struct InsightsAgent {
+/// Agente de panel unificado — UN solo código para los 5 agentes del panel
+/// de predicciones (Insights/Workflow/Creativity/Technology/Market).
+/// Antes eran 5 structs duplicados (~280 líneas) que solo diferían en
+/// name/focus/output_key/capabilities/priority sobre el mismo
+/// `execute_rag_agent`. Ahora: una struct parametrizada, 5 instancias.
+///
+/// Mantiene los nombres públicos históricos — el registry, los aliases
+/// `engine/{engine}/execute` y la API los consumen por nombre.
+pub struct PanelRagAgent {
+    agent_name: &'static str,
+    focus: &'static str,
+    output_key: &'static str,
+    capabilities: &'static [&'static str],
+    priority: u32,
     ollama: OllamaClient,
 }
 
-impl InsightsAgent {
-    pub fn new() -> Self {
+impl PanelRagAgent {
+    fn new(
+        agent_name: &'static str,
+        focus: &'static str,
+        output_key: &'static str,
+        capabilities: &'static [&'static str],
+        priority: u32,
+    ) -> Self {
         Self {
+            agent_name,
+            focus,
+            output_key,
+            capabilities,
+            priority,
             ollama: byebut_llm_client(),
         }
     }
-}
 
-impl Default for InsightsAgent {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-#[async_trait]
-impl Subagent for InsightsAgent {
-    async fn execute(&self, task: &Task) -> SubagentResult {
-        let start = std::time::Instant::now();
-
-        execute_rag_agent(
-            &self.ollama,
-            task,
+    pub fn insights() -> Self {
+        Self::new(
             "InsightsAgent",
             "Generá insights de arquitectura, patrones de diseño y recomendaciones concretas para este contexto del repo ByeBut.",
             "insights_markdown",
-            start,
+            &["architecture_insights", "pattern_detection", "design_recommendations"],
+            3,
         )
-        .await
     }
 
-    fn name(&self) -> String {
-        "InsightsAgent".to_string()
-    }
-
-    fn capabilities(&self) -> Vec<String> {
-        vec![
-            "architecture_insights".to_string(),
-            "pattern_detection".to_string(),
-            "design_recommendations".to_string(),
-        ]
-    }
-
-    fn priority(&self) -> u32 {
-        3
-    }
-
-    fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(InsightsAgent::new())
-    }
-}
-
-/// Subagente para optimización de workflows — REAL: Ollama + RAG canónico.
-pub struct WorkflowAgent {
-    ollama: OllamaClient,
-}
-
-impl WorkflowAgent {
-    pub fn new() -> Self {
-        Self {
-            ollama: byebut_llm_client(),
-        }
-    }
-}
-
-impl Default for WorkflowAgent {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-#[async_trait]
-impl Subagent for WorkflowAgent {
-    async fn execute(&self, task: &Task) -> SubagentResult {
-        let start = std::time::Instant::now();
-
-        execute_rag_agent(
-            &self.ollama,
-            task,
+    pub fn workflow() -> Self {
+        Self::new(
             "WorkflowAgent",
             "Analizá workflows del repo ByeBut, detectá cuellos de botella y proponé optimizaciones concretas y medibles.",
             "workflow_optimizations_markdown",
-            start,
+            &["workflow_analysis", "bottleneck_detection", "optimization_suggestions"],
+            3,
         )
-        .await
     }
 
-    fn name(&self) -> String {
-        "WorkflowAgent".to_string()
-    }
-
-    fn capabilities(&self) -> Vec<String> {
-        vec![
-            "workflow_analysis".to_string(),
-            "bottleneck_detection".to_string(),
-            "optimization_suggestions".to_string(),
-        ]
-    }
-
-    fn priority(&self) -> u32 {
-        3
-    }
-
-    fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(WorkflowAgent::new())
-    }
-}
-
-/// Subagente para sugerencias creativas — REAL: Ollama + RAG canónico.
-pub struct CreativityAgent {
-    ollama: OllamaClient,
-}
-
-impl CreativityAgent {
-    pub fn new() -> Self {
-        Self {
-            ollama: byebut_llm_client(),
-        }
-    }
-}
-
-impl Default for CreativityAgent {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-#[async_trait]
-impl Subagent for CreativityAgent {
-    async fn execute(&self, task: &Task) -> SubagentResult {
-        let start = std::time::Instant::now();
-
-        execute_rag_agent(
-            &self.ollama,
-            task,
+    pub fn creativity() -> Self {
+        Self::new(
             "CreativityAgent",
             "Generá sugerencias creativas de refactor y patrones alternativos para este contexto del repo ByeBut, fundamentadas en el corpus canónico.",
             "creative_suggestions_markdown",
-            start,
+            &["creative_refactor", "pattern_exploration", "alternative_implementations"],
+            2,
         )
-        .await
     }
 
-    fn name(&self) -> String {
-        "CreativityAgent".to_string()
-    }
-
-    fn capabilities(&self) -> Vec<String> {
-        vec![
-            "creative_refactor".to_string(),
-            "pattern_exploration".to_string(),
-            "alternative_implementations".to_string(),
-        ]
-    }
-
-    fn priority(&self) -> u32 {
-        2
-    }
-
-    fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(CreativityAgent::new())
-    }
-}
-
-/// Subagente para recomendaciones de tecnología — REAL: Ollama + RAG canónico.
-pub struct TechnologyAgent {
-    ollama: OllamaClient,
-}
-
-impl TechnologyAgent {
-    pub fn new() -> Self {
-        Self {
-            ollama: byebut_llm_client(),
-        }
-    }
-}
-
-impl Default for TechnologyAgent {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-#[async_trait]
-impl Subagent for TechnologyAgent {
-    async fn execute(&self, task: &Task) -> SubagentResult {
-        let start = std::time::Instant::now();
-
-        execute_rag_agent(
-            &self.ollama,
-            task,
+    pub fn technology() -> Self {
+        Self::new(
             "TechnologyAgent",
             "Recomendá stack tecnológico, dependencias y compatibilidad para este contexto del repo ByeBut (Rust workspace, Express server, Next.js landing).",
             "recommendations_markdown",
-            start,
+            &["stack_recommendation", "dependency_analysis", "compatibility_check"],
+            2,
         )
-        .await
     }
 
-    fn name(&self) -> String {
-        "TechnologyAgent".to_string()
-    }
-
-    fn capabilities(&self) -> Vec<String> {
-        vec![
-            "stack_recommendation".to_string(),
-            "dependency_analysis".to_string(),
-            "compatibility_check".to_string(),
-        ]
-    }
-
-    fn priority(&self) -> u32 {
-        2
-    }
-
-    fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(TechnologyAgent::new())
+    pub fn market() -> Self {
+        Self::new(
+            "MarketAgent",
+            "Analizá tendencias de mercado, benchmarking y oportunidades para este contexto del repo ByeBut, citando solo datos del corpus canónico.",
+            "market_analysis_markdown",
+            &["market_analysis", "benchmarking", "trend_tracking"],
+            1,
+        )
     }
 }
 
-/// Subagente para tendencias de mercado — REAL: Ollama + RAG canónico.
-/// Antes [SIMULATED]; ahora fundamenta análisis de mercado en el corpus
-/// canónico (datasets research/ + emerging markets).
-pub struct MarketAgent {
-    ollama: OllamaClient,
-}
-
-impl MarketAgent {
-    pub fn new() -> Self {
-        Self {
-            ollama: byebut_llm_client(),
-        }
-    }
-}
-
-impl Default for MarketAgent {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+// Aliases de tipo para compatibilidad con consumidores que referencian los
+// nombres históricos (tests, docs, imports externos al crate).
+pub type InsightsAgent = PanelRagAgent;
+pub type WorkflowAgent = PanelRagAgent;
+pub type CreativityAgent = PanelRagAgent;
+pub type TechnologyAgent = PanelRagAgent;
+pub type MarketAgent = PanelRagAgent;
 
 #[async_trait]
-impl Subagent for MarketAgent {
+impl Subagent for PanelRagAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
         execute_rag_agent(
             &self.ollama,
             task,
-            "MarketAgent",
-            "Analizá tendencias de mercado, benchmarking y oportunidades para este contexto del repo ByeBut, citando solo datos del corpus canónico.",
-            "market_analysis_markdown",
+            self.agent_name,
+            self.focus,
+            self.output_key,
             start,
         )
         .await
     }
 
     fn name(&self) -> String {
-        "MarketAgent".to_string()
+        self.agent_name.to_string()
     }
 
     fn capabilities(&self) -> Vec<String> {
-        vec![
-            "market_analysis".to_string(),
-            "benchmarking".to_string(),
-            "trend_tracking".to_string(),
-        ]
+        self.capabilities.iter().map(|c| c.to_string()).collect()
     }
 
     fn priority(&self) -> u32 {
-        1
+        self.priority
     }
 
     fn clone_box(&self) -> Box<dyn Subagent> {
-        Box::new(MarketAgent::new())
+        Box::new(Self {
+            agent_name: self.agent_name,
+            focus: self.focus,
+            output_key: self.output_key,
+            capabilities: self.capabilities,
+            priority: self.priority,
+            ollama: self.ollama.clone(),
+        })
     }
 }
