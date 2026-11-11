@@ -175,11 +175,15 @@ async fn main() {
     let mut stats: BTreeMap<&'static str, Stats> = BTreeMap::new();
     let mut total: Stats = Stats::default();
     let mut idx = 0usize;
+    let mut since_rotation = 0usize;
     let mut consecutive_failures = 0u32;
 
     loop {
-        // Goal real cada rotación completa si hay cola de goals.
-        let mission = if !goals.is_empty() {
+        // Un goal real por rotación completa de misiones (no en cada
+        // iteración — los goals tardan minutos y matarían el ejercicio
+        // de los 22 agentes read-only).
+        let mission = if !goals.is_empty() && since_rotation >= queue.len() {
+            since_rotation = 0;
             let g = goals[goal_idx % goals.len()].clone();
             goal_idx += 1;
             Mission {
@@ -188,6 +192,7 @@ async fn main() {
                 body: Some(json!({ "goal": g })),
             }
         } else {
+            since_rotation += 1;
             let m = &queue[idx % queue.len()];
             idx += 1;
             Mission { name: m.name, path: m.path, body: m.body.clone() }
