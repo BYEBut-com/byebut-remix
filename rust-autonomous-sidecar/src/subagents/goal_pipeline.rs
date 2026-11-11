@@ -158,10 +158,47 @@ pub fn plan_to_pipeline_steps(
                             .map(|d| serde_json::json!(d))
                     })
                     .unwrap_or_else(|| serde_json::json!("Implement the solution"));
+                // allowed_files: del caller o inferido del goal/step.
+                // Además se agregan los paths a la instrucción — si el
+                // modelo inventa otro nombre de archivo, la allowlist lo
+                // rechaza y el step falla (visto en goal-fast-e2e-2).
+                let allowed_value = parameters
+                    .get("allowed_files")
+                    .cloned()
+                    .or_else(|| {
+                        let goal_text = plan
+                            .get("goal")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("");
+                        let desc_text = step
+                            .get("description")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("");
+                        infer_allowed_files(goal_text, desc_text)
+                    });
+                let mut instruction_text = instruction
+                    .as_str()
+                    .unwrap_or("Implement the solution")
+                    .to_string();
+                if let Some(allowed) = &allowed_value {
+                    if let Some(paths) = allowed.as_array() {
+                        let list: Vec<&str> = paths
+                            .iter()
+                            .filter_map(|p| p.get("path").and_then(|v| v.as_str()))
+                            .collect();
+                        if !list.is_empty() {
+                            instruction_text.push_str(&format!(
+                                "\n\nAllowed output paths (use EXACTLY these filenames, no others): {}",
+                                list.join(", ")
+                            ));
+                        }
+                    }
+                }
                 let mut codegen_params = serde_json::Map::new();
-                codegen_params.insert("instruction".to_string(), instruction);
-                if let Some(allowed) = parameters.get("allowed_files") {
-                    codegen_params.insert("allowed_files".to_string(), allowed.clone());
+                codegen_params
+                    .insert("instruction".to_string(), serde_json::json!(instruction_text));
+                if let Some(allowed) = allowed_value {
+                    codegen_params.insert("allowed_files".to_string(), allowed);
                 }
                 parameters = codegen_params;
             }
@@ -176,6 +213,45 @@ pub fn plan_to_pipeline_steps(
             }
         })
         .collect()
+}
+
+/// Infiere `allowed_files` para CodeGenerationAgent desde paths mencionados
+/// en el goal o la descripción del step. Solo acepta rutas relativas al
+/// workspace sin traversal — el writer aplica sus propias guardas.
+fn infer_allowed_files(goal: &str, description: &str) -> Option<serde_json::Value> {
+    const EXTS: &[&str] = &[
+        "md", "markdown", "rs", "ts", "tsx", "js", "jsx", "json", "toml",
+        "yaml", "yml", "py", "txt", "html", "css", "sql",
+    ];
+    let text = format!("{} {}", goal, description).to_lowercase();
+    let mut paths: Vec<String> = Vec::new();
+    for token in text.split(|c: char| c.is_whitespace() || c == ',' || c == ';' || c == '(' || c == ')') {
+        let token = token.trim_matches(|c: char| c == '"' || c == '\'' || c == '`' || c == '.');
+        let token = token.trim_start_matches("./");
+        if token.is_empty() || token.contains("..") || token.starts_with('/') || token.starts_with('\\') || token.contains(':') {
+            continue;
+        }
+        let looks_like_path = token.contains('/') || {
+            token.rsplit('.').next().map(|e| EXTS.contains(&e)).unwrap_or(false)
+                && token.rsplit('.').nth(1).map(|n| !n.is_empty()).unwrap_or(false)
+        };
+        if !looks_like_path {
+            continue;
+        }
+        if !paths.iter().any(|p| p == token) {
+            paths.push(token.to_string());
+        }
+        if paths.len() >= 5 {
+            break;
+        }
+    }
+    if paths.is_empty() {
+        return None;
+    }
+    Some(serde_json::json!(paths
+        .iter()
+        .map(|p| serde_json::json!({"path": p, "mode": "Create"}))
+        .collect::<Vec<_>>()))
 }
 
 /// Resumen agregado de una corrida de pipeline.

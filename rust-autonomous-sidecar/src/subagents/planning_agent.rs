@@ -93,12 +93,14 @@ impl PlanningAgent {
                 "CompilerFixAgent".to_string(),
                 "CreativityAgent".to_string(),
                 "DebtTrackerAgent".to_string(),
+                "DocumentationAgent".to_string(),
                 "E2ETestAgent".to_string(),
                 "InsightsAgent".to_string(),
                 "IntegrationTestAgent".to_string(),
                 "MarketAgent".to_string(),
                 "MigrationValidatorAgent".to_string(),
                 "NexusAgent".to_string(),
+                "PatchAgent".to_string(),
                 "PerformanceTestAgent".to_string(),
                 "PlanningAgent".to_string(),
                 "PredictionValidationAgent".to_string(),
@@ -109,6 +111,7 @@ impl PlanningAgent {
                 "TestExecutionAgent".to_string(),
                 "UnitTestAgent".to_string(),
                 "WarningCleanerAgent".to_string(),
+                "WebSearchAgent".to_string(),
                 "WorkflowAgent".to_string(),
                 "WorkspaceWriterAgent".to_string(),
             ],
@@ -295,7 +298,7 @@ Goal: {goal}"
             return Some("CodeAnalysisAgent".to_string());
         }
         if DOCS.iter().any(|k| t.contains(k)) {
-            return Some("DocumentationAgent".to_string());
+            return Some("CodeGenerationAgent".to_string());
         }
         None
     }
@@ -324,7 +327,7 @@ Goal: {goal}"
         const INTENTS: &[(&[&str], &str, &'static str, f64, &'static str)] = &[
             (&["endpoint", "api", "ruta", "handler", "rest"], "Implementar endpoint/API", "CodeGenerationAgent", 4.0, "high"),
             (&["test", "testear", "verificar", "qa"], "Verificar con tests", "TestExecutionAgent", 2.0, "high"),
-            (&["document", "readme"], "Actualizar documentación", "DocumentationAgent", 1.0, "medium"),
+            (&["documento", "document", "readme"], "Redactar documento/archivo", "CodeGenerationAgent", 1.5, "medium"),
             (&["seguridad", "security", "vulnerab"], "Auditar seguridad", "SecurityAgent", 2.0, "medium"),
             (&["performance", "rendimiento", "latencia", "optim"], "Medir y optimizar performance", "PerformanceTestAgent", 2.0, "medium"),
             (&["migrat", "database", "esquema", "sql"], "Validar migración/esquema", "MigrationValidatorAgent", 3.0, "high"),
@@ -361,7 +364,7 @@ Goal: {goal}"
         specs.push((
             format!("Reporte final: {}", short),
             format!("Consolidar outputs y reportar cumplimiento de '{}'.", goal),
-            "DocumentationAgent",
+            "InsightsAgent",
             0.5,
             "low",
         ));

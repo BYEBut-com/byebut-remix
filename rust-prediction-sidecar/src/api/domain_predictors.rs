@@ -588,6 +588,11 @@ pub struct ResearchQueryRequest {
     /// canónico (`self_generated/research_learnings.jsonl`) — knowledge flywheel.
     #[serde(default = "default_true")]
     pub learn: bool,
+    /// "fast" (default): interpretación determinista sin LLM (~ms).
+    /// "llm": síntesis + autocrítica con byebut-mistral (~min en CPU).
+    /// También configurable con BYEBUT_RESEARCH_MODE=llm.
+    #[serde(default)]
+    pub mode: Option<String>,
 }
 
 fn default_true() -> bool {
@@ -602,11 +607,26 @@ fn default_true() -> bool {
 ///    junto con el conocimiento interno canónico de ByeBut, y luego se
 ///    auto-evalúa la coherencia de su interpretación (segunda pasada).
 async fn research_query(body: web::Json<ResearchQueryRequest>) -> impl Responder {
-    // Las APIs de research rinden mejor con keywords en inglés — se intenta
-    // traducción vía LLM (barata, ~40 tokens) y se cae al heurístico si falla.
-    let search_query = crate::prediction_modules::interpretation::english_search_keywords(&body.query)
-        .await
-        .unwrap_or_else(|| body.query.clone());
+    // Fast path por defecto: sin llamadas LLM. La traducción de keywords
+    // (~90s en CPU) y la interpretación de dos pasadas (~14min worst-case)
+    // son opt-in vía mode="llm" o BYEBUT_RESEARCH_MODE=llm. En fast mode
+    // web_research normaliza la query con su heurística keyword_query.
+    let llm_mode = body
+        .mode
+        .as_deref()
+        .map(|m| m.eq_ignore_ascii_case("llm"))
+        .unwrap_or(false)
+        || std::env::var("BYEBUT_RESEARCH_MODE")
+            .map(|v| v.eq_ignore_ascii_case("llm"))
+            .unwrap_or(false);
+
+    let search_query = if llm_mode {
+        crate::prediction_modules::interpretation::english_search_keywords(&body.query)
+            .await
+            .unwrap_or_else(|| body.query.clone())
+    } else {
+        body.query.clone()
+    };
 
     let client = crate::prediction_modules::web_research::WebResearchClient::new();
     let sources = client.research(&search_query).await;
@@ -615,6 +635,13 @@ async fn research_query(body: web::Json<ResearchQueryRequest>) -> impl Responder
         .iter()
         .flat_map(|s| s.data_points.iter().cloned())
         .collect();
+
+    // Digest determinista pre-computado (sources se mueve al json! de abajo).
+    let fast_digest = if body.interpret && !llm_mode {
+        Some(fast_interpretation(&body.query, &sources))
+    } else {
+        None
+    };
 
     let mut response = serde_json::json!({
         "status": "ok",
@@ -626,28 +653,72 @@ async fn research_query(body: web::Json<ResearchQueryRequest>) -> impl Responder
     });
 
     if body.interpret {
-        let interpretation = crate::prediction_modules::interpretation::interpret(
-            &body.query,
-            &sources,
-        )
-        .await;
-        response["interpretation"] = serde_json::to_value(&interpretation)
-            .unwrap_or_else(|_| serde_json::json!({"degraded": "serialization failed"}));
-
-        if body.learn {
-            match crate::prediction_modules::interpretation::record_learning(
+        if llm_mode {
+            let interpretation = crate::prediction_modules::interpretation::interpret(
                 &body.query,
-                &interpretation,
-                sources.len(),
-            ) {
-                Ok(()) => response["learning_recorded"] = serde_json::json!(true),
-                Err(e) => {
-                    tracing::warn!("[ResearchQuery] learning record failed: {}", e);
-                    response["learning_recorded"] = serde_json::json!(false);
+                &sources,
+            )
+            .await;
+            response["interpretation"] = serde_json::to_value(&interpretation)
+                .unwrap_or_else(|_| serde_json::json!({"degraded": "serialization failed"}));
+
+            if body.learn {
+                match crate::prediction_modules::interpretation::record_learning(
+                    &body.query,
+                    &interpretation,
+                    sources.len(),
+                ) {
+                    Ok(()) => response["learning_recorded"] = serde_json::json!(true),
+                    Err(e) => {
+                        tracing::warn!("[ResearchQuery] learning record failed: {}", e);
+                        response["learning_recorded"] = serde_json::json!(false);
+                    }
                 }
             }
+        } else if let Some(digest) = fast_digest {
+            response["interpretation"] = digest;
+            response["mode"] = serde_json::json!("fast_deterministic");
         }
     }
 
     HttpResponse::Ok().json(response)
 }
+
+/// Interpretación determinista (~ms): digest estructurado de la evidencia
+/// web recolectada, sin generación LLM. Mismo principio que el fast path
+/// del PlanningAgent y del panel RAG — velocidad por no-generación.
+fn fast_interpretation(
+    query: &str,
+    sources: &[crate::prediction_modules::validation::DataSource],
+) -> serde_json::Value {
+    let mut synthesis = format!(
+        "[fast-path determinista — sin interpretación LLM] Consulta: {}\n\n",
+        query
+    );
+    if sources.is_empty() {
+        synthesis.push_str("Sin evidencia web recuperada para esta consulta.\n");
+    }
+    for source in sources.iter().take(7) {
+        synthesis.push_str(&format!("## {}\n", source.name));
+        for dp in source.data_points.iter().take(5) {
+            synthesis.push_str(&format!(
+                "- {}\n",
+                dp.chars().take(200).collect::<String>()
+            ));
+        }
+        synthesis.push('\n');
+    }
+    synthesis.push_str(
+        "NOTA: síntesis determinista de evidencia — no es interpretación LLM.          Usar mode=\"llm\" o BYEBUT_RESEARCH_MODE=llm para síntesis + autocrítica.",
+    );
+    serde_json::json!({
+        "mode": "fast_deterministic",
+        "model": "none",
+        "synthesis": synthesis,
+        "self_critique": "",
+        "internal_context_used": false,
+        "internal_examples_count": 0,
+        "degraded": serde_json::Value::Null,
+    })
+}
+
