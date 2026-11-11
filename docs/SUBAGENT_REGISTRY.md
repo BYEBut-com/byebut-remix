@@ -41,33 +41,33 @@ Tercera ola — smoke runtime ejecutado contra los binarios rebuild:
 
 ## Los 29 agentes registrados
 
-| #  | Agente                    | Implementación | Estado |
-|----|---------------------------|----------------|--------|
-| 1  | AutoDiscoveryAgent        | `autodiscovery.rs` | REAL — escaneo deps/tests/config/security/debt |
-| 2  | SecurityAgent             | `security_agent.rs` | REAL — wrapper GUARDIAN |
-| 3  | TestExecutionAgent        | `test_execution_agent.rs` | REAL — OMNI-TEST + runner real |
-| 4  | CodeAnalysisAgent         | `predictions.rs` | REAL — métricas regex por archivo (Complementa DIANA: AST vs métricas) |
-| 5  | PredictionsAgent          | `predictions.rs` | REAL — :8087 `/predictions/generate` + fallback RAG |
-| 6–10| PanelRagAgent ×5          | `predictions.rs` | REAL — Ollama+RAG canónico (insights/workflow/creativity/technology/market) |
-| 11 | UnitTestAgent             | `testing.rs` | REAL — cargo/npm/pytest/go |
-| 12 | IntegrationTestAgent      | `testing.rs` | REAL |
-| 13 | E2ETestAgent              | `testing.rs` | REAL |
-| 14 | PerformanceTestAgent      | `testing.rs` | REAL |
-| 15 | SecurityTestAgent         | `testing.rs` | REAL — cargo audit + npm audit |
-| 16 | AccessibilityTestAgent    | `testing.rs` | REAL |
-| 17 | NexusAgent                | `nexus_agent.rs` | REAL — routing/mesh |
-| 18 | DebtTrackerAgent          | `debt_tracker.rs` | REAL — DIANA AST scan |
-| 19 | AutoRepairAgent           | `auto_repair_agent.rs` | REAL — SPARK findings |
-| 20 | PlanningAgent             | `planning_agent.rs` | REAL — planes + consulta :8087 |
-| 21 | PredictionValidationAgent | `prediction_validation_agent.rs` | REAL — NO ESPECULACIÓN, paths derivados de CARGO_MANIFEST_DIR |
-| 22 | ChronosAgent              | `chronos_agent.rs` | REAL — builds BICC |
-| 23 | CompilerFixAgent          | `compiler_fix_agent.rs` | REAL (rescatado) — parsea errores rustc E-codes + cargo check |
-| 24 | MigrationValidatorAgent   | `migration_validator_agent.rs` | REAL (rescatado) — validación SQL por dialecto |
-| 25 | WarningCleanerAgent       | `warning_cleaner_agent.rs` | REAL (rescatado) — rustfmt + clippy --fix, conteo real de warnings |
-| 26 | CodeGenerationAgent       | `code_generation_agent.rs` | REAL (condicional) — Ollama `qwen2.5-coder:7b` (BYEBUT_CODEGEN_MODEL) + escritura acotada |
-| 27 | WorkspaceWriterAgent      | `document_writer_agent.rs` | REAL (condicional) — escritura docs acotada |
-| 28 | WebSearchAgent            | `search_agents.rs` | REAL — :8087 research/query, 7 APIs públicas, `simulated:false` |
-| 29 | DocumentationAgent        | `search_agents.rs` | REAL — búsqueda docs técnica con `doc_source` (rust/js/ms/python/crate) |
+| #    | Agente                    | Implementación                   | Estado                                                                                    |
+| ---- | ------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
+| 1    | AutoDiscoveryAgent        | `autodiscovery.rs`               | REAL — escaneo deps/tests/config/security/debt                                            |
+| 2    | SecurityAgent             | `security_agent.rs`              | REAL — wrapper GUARDIAN                                                                   |
+| 3    | TestExecutionAgent        | `test_execution_agent.rs`        | REAL — OMNI-TEST + runner real                                                            |
+| 4    | CodeAnalysisAgent         | `predictions.rs`                 | REAL — métricas regex por archivo (Complementa DIANA: AST vs métricas)                    |
+| 5    | PredictionsAgent          | `predictions.rs`                 | REAL — :8087 `/predictions/generate` + fallback RAG                                       |
+| 6–10 | PanelRagAgent ×5          | `predictions.rs`                 | REAL — Ollama+RAG canónico (insights/workflow/creativity/technology/market)               |
+| 11   | UnitTestAgent             | `testing.rs`                     | REAL — cargo/npm/pytest/go                                                                |
+| 12   | IntegrationTestAgent      | `testing.rs`                     | REAL                                                                                      |
+| 13   | E2ETestAgent              | `testing.rs`                     | REAL                                                                                      |
+| 14   | PerformanceTestAgent      | `testing.rs`                     | REAL                                                                                      |
+| 15   | SecurityTestAgent         | `testing.rs`                     | REAL — cargo audit + npm audit                                                            |
+| 16   | AccessibilityTestAgent    | `testing.rs`                     | REAL                                                                                      |
+| 17   | NexusAgent                | `nexus_agent.rs`                 | REAL — routing/mesh                                                                       |
+| 18   | DebtTrackerAgent          | `debt_tracker.rs`                | REAL — DIANA AST scan                                                                     |
+| 19   | AutoRepairAgent           | `auto_repair_agent.rs`           | REAL — SPARK findings                                                                     |
+| 20   | PlanningAgent             | `planning_agent.rs`              | REAL — planes + consulta :8087                                                            |
+| 21   | PredictionValidationAgent | `prediction_validation_agent.rs` | REAL — NO ESPECULACIÓN, paths derivados de CARGO_MANIFEST_DIR                             |
+| 22   | ChronosAgent              | `chronos_agent.rs`               | REAL — builds BICC                                                                        |
+| 23   | CompilerFixAgent          | `compiler_fix_agent.rs`          | REAL (rescatado) — parsea errores rustc E-codes + cargo check                             |
+| 24   | MigrationValidatorAgent   | `migration_validator_agent.rs`   | REAL (rescatado) — validación SQL por dialecto                                            |
+| 25   | WarningCleanerAgent       | `warning_cleaner_agent.rs`       | REAL (rescatado) — rustfmt + clippy --fix, conteo real de warnings                        |
+| 26   | CodeGenerationAgent       | `code_generation_agent.rs`       | REAL (condicional) — Ollama `qwen2.5-coder:7b` (BYEBUT_CODEGEN_MODEL) + escritura acotada |
+| 27   | WorkspaceWriterAgent      | `document_writer_agent.rs`       | REAL (condicional) — escritura docs acotada                                               |
+| 28   | WebSearchAgent            | `search_agents.rs`               | REAL — :8087 research/query, 7 APIs públicas, `simulated:false`                           |
+| 29   | DocumentationAgent        | `search_agents.rs`               | REAL — búsqueda docs técnica con `doc_source` (rust/js/ms/python/crate)                   |
 
 ## Capacidades transversales
 
@@ -80,7 +80,7 @@ Tercera ola — smoke runtime ejecutado contra los binarios rebuild:
 - **`next_steps` en cada resultado**: continuaciones ejecutables
   (agent/endpoint/hint) para encadenar trabajo sin interpretar output.
 - **Chain multi-agente**: `parameters.chain = [{agent_name|task_type,
-  parameters?, context?}]` — cada paso pasa por predictor + cache +
+parameters?, context?}]` — cada paso pasa por predictor + cache +
   feedback. Respuesta en `result.chain_results[]` (agente
   `ChainOrchestrator`).
 - **Engine aliases** (:8084 `engine/{engine}/execute`): diana, spark,

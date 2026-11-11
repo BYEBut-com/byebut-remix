@@ -53,21 +53,21 @@
 
 ### Servicios y puertos
 
-| Servicio | Puerto | Rol | Estado |
-|---|---|---|---|
-| landing-next (Next.js 16) | 3000/Vercel | App canónica, ~135 páginas, ~90 API routes | Build verde (205 pág.) |
-| Express `server/` | 3002 | ~150 routers, ~61.5K líneas routes | Auth endurecida; ~350 errores TS7030 pre-existentes |
-| **rust-sidecar (monolito)** | 8080 | Servicio completo restaurado + L1 RPC `/api/v1/blockchain/*` | 🟢 LIVE |
-| rust-sidecar-core | 8080 default ⚠️ | Núcleo limpio (co2, esg, wellness, zkp…) | Debe usar `RUST_SIDECAR_CORE_PORT` ≠ 8080 |
-| rust-autonomous-sidecar | 8084 | Swarm: 29 agentes + training loop | 🟢 smoke-verified |
-| rust-prediction-sidecar | 8087 | Prediction engine + research/interpretation + meta-orchestrator | 🟢 smoke-verified |
-| rust-media-sidecar | 8083 | 7 fusion engines reales | 🟢 |
-| dev-core-gateway | 4040 | Reverse proxy | Esqueleto parcial |
-| game-dev-sidecar | 8090 | SDK game dev | Warnings unused |
-| BICC http/cache | 8080/8088 | Observabilidad multi-region | Colisiona 8080 con monolito |
-| Ollama | 11434 | `byebut-mistral`, `qwen2.5-coder:7b`, `nomic-embed-text` | 🟢 |
-| WebSocket | 8082 | Reactivado con JWT Supabase | 🟢 (verificar scope) |
-| Supabase | — | Postgres + Auth + RLS (sin verificar) | Pendiente pentest RLS |
+| Servicio                    | Puerto          | Rol                                                             | Estado                                              |
+| --------------------------- | --------------- | --------------------------------------------------------------- | --------------------------------------------------- |
+| landing-next (Next.js 16)   | 3000/Vercel     | App canónica, ~135 páginas, ~90 API routes                      | Build verde (205 pág.)                              |
+| Express `server/`           | 3002            | ~150 routers, ~61.5K líneas routes                              | Auth endurecida; ~350 errores TS7030 pre-existentes |
+| **rust-sidecar (monolito)** | 8080            | Servicio completo restaurado + L1 RPC `/api/v1/blockchain/*`    | 🟢 LIVE                                             |
+| rust-sidecar-core           | 8080 default ⚠️ | Núcleo limpio (co2, esg, wellness, zkp…)                        | Debe usar `RUST_SIDECAR_CORE_PORT` ≠ 8080           |
+| rust-autonomous-sidecar     | 8084            | Swarm: 29 agentes + training loop                               | 🟢 smoke-verified                                   |
+| rust-prediction-sidecar     | 8087            | Prediction engine + research/interpretation + meta-orchestrator | 🟢 smoke-verified                                   |
+| rust-media-sidecar          | 8083            | 7 fusion engines reales                                         | 🟢                                                  |
+| dev-core-gateway            | 4040            | Reverse proxy                                                   | Esqueleto parcial                                   |
+| game-dev-sidecar            | 8090            | SDK game dev                                                    | Warnings unused                                     |
+| BICC http/cache             | 8080/8088       | Observabilidad multi-region                                     | Colisiona 8080 con monolito                         |
+| Ollama                      | 11434           | `byebut-mistral`, `qwen2.5-coder:7b`, `nomic-embed-text`        | 🟢                                                  |
+| WebSocket                   | 8082            | Reactivado con JWT Supabase                                     | 🟢 (verificar scope)                                |
+| Supabase                    | —               | Postgres + Auth + RLS (sin verificar)                           | Pendiente pentest RLS                               |
 
 ### Números clave
 
@@ -81,24 +81,24 @@
 
 ## 3. MATRIZ REAL / PLACEHOLDER / R&D CONSOLIDADA
 
-| Área | Estado | Nota |
-|---|---|---|
-| Prediction engine :8087 (modules + validation + learning + research + interpretation) | **REAL** | Postgres-backed validation, LLM 2-pasadas |
-| 29 subagentes :8084 | **REAL** | Ollama+RAG / runners / auditorías; smoke-verified |
-| MetaOrchestrator :8087 (5 plugins) | **REAL** | Stats ya no hardcodeados |
-| Fusion engines 7 (:8083, rust-shared) | **REAL** | Matemático, benchmark p99 ≤21ms |
-| CanonicalRAG + semantic index (929 vectores) | **REAL** | `semantic_rag:true` verificado |
-| Blockchain L1 RPC (:8080 monolito) | **REAL-parcial** | ~10 módulos wired; sharding/carbon/bridges/zk compilan sin superficie |
-| `byebut-chain-node` crate | **R&D** | MVP 1.767 líneas, 20 tests, sin P2P/storage/RPC |
-| Solidity contracts | **R&D** | Sin deploy; Hardhat local |
-| UDLP | **REAL-scaffold** | ~1K líneas compiladas, bridges MS/Google/Agesic + vote integrity — **sin rutas API** |
-| presentation_agent, motores Fusión Divina, swarm/, knowledge/, byebut_notebook/ | **Compilan** | Mayormente huérfanos — sin wiring en main.rs |
-| CryptoEnvelope / placeholders shared | **ELIMINADOS** | `f661a8f9` los borró; monolito restaurado tiene copias (`crypto_envelope.rs` etc. untracked→shims) |
-| investigation.rs | **STUB** | En `_attic/`; búsqueda real vive en `search_agents.rs` |
-| GUARDIAN SecurityAgent | **TEMPLATE** | Devuelve reporte fijo — no usar para audits reales |
-| Apps satélite (mobile/, byebut-pwa/, byebut_app/, src-tauri/) | **ROTAS** | Decisión de producto pendiente |
-| go-backend | **ARCHIVADO** | En `_attic/` |
-| api/index.ts (Vercel wrapper) | **HUÉRFANO** | |
+| Área                                                                                  | Estado            | Nota                                                                                               |
+| ------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------- |
+| Prediction engine :8087 (modules + validation + learning + research + interpretation) | **REAL**          | Postgres-backed validation, LLM 2-pasadas                                                          |
+| 29 subagentes :8084                                                                   | **REAL**          | Ollama+RAG / runners / auditorías; smoke-verified                                                  |
+| MetaOrchestrator :8087 (5 plugins)                                                    | **REAL**          | Stats ya no hardcodeados                                                                           |
+| Fusion engines 7 (:8083, rust-shared)                                                 | **REAL**          | Matemático, benchmark p99 ≤21ms                                                                    |
+| CanonicalRAG + semantic index (929 vectores)                                          | **REAL**          | `semantic_rag:true` verificado                                                                     |
+| Blockchain L1 RPC (:8080 monolito)                                                    | **REAL-parcial**  | ~10 módulos wired; sharding/carbon/bridges/zk compilan sin superficie                              |
+| `byebut-chain-node` crate                                                             | **R&D**           | MVP 1.767 líneas, 20 tests, sin P2P/storage/RPC                                                    |
+| Solidity contracts                                                                    | **R&D**           | Sin deploy; Hardhat local                                                                          |
+| UDLP                                                                                  | **REAL-scaffold** | ~1K líneas compiladas, bridges MS/Google/Agesic + vote integrity — **sin rutas API**               |
+| presentation_agent, motores Fusión Divina, swarm/, knowledge/, byebut_notebook/       | **Compilan**      | Mayormente huérfanos — sin wiring en main.rs                                                       |
+| CryptoEnvelope / placeholders shared                                                  | **ELIMINADOS**    | `f661a8f9` los borró; monolito restaurado tiene copias (`crypto_envelope.rs` etc. untracked→shims) |
+| investigation.rs                                                                      | **STUB**          | En `_attic/`; búsqueda real vive en `search_agents.rs`                                             |
+| GUARDIAN SecurityAgent                                                                | **TEMPLATE**      | Devuelve reporte fijo — no usar para audits reales                                                 |
+| Apps satélite (mobile/, byebut-pwa/, byebut_app/, src-tauri/)                         | **ROTAS**         | Decisión de producto pendiente                                                                     |
+| go-backend                                                                            | **ARCHIVADO**     | En `_attic/`                                                                                       |
+| api/index.ts (Vercel wrapper)                                                         | **HUÉRFANO**      |                                                                                                    |
 
 ---
 
@@ -122,29 +122,29 @@
 
 ### P0 — Esta semana (bloqueantes)
 
-| # | Acción | Origen | Estado |
-|---|---|---|---|
-| 0.1 | **Commitear el trabajo pendiente** (149 archivos) — separar en commits lógicos: workspace re-add, subagents/_attic, prediction-sidecar, express, docs | ROADMAP F0.1 / R2 | ⬜ pendiente |
-| 0.2 | **Rotar secretos + sanitizar** `scripts/production-setup/configure-production-env.ts` y scrub de historia git si aplica | AGENT_DELEGATION crítico | ⬜ **urgente — credenciales vivas expuestas** |
-| 0.3 | Definir dueño del puerto **:8080** (monolito vs sidecar-core vs BICC colisionan) | AGENTS.md §0.3 | ⬜ decisión |
-| 0.4 | Runtime smoke pendiente del monolito: ~30 endpoints sin verificar; `cargo test` del monolito no corrido; ~430 warnings lib; payload init ~90s (evaluar lazy-init) | INTEGRACION v4 | ⬜ |
+| #   | Acción                                                                                                                                                            | Origen                   | Estado                                        |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------- |
+| 0.1 | **Commitear el trabajo pendiente** (149 archivos) — separar en commits lógicos: workspace re-add, subagents/_attic, prediction-sidecar, express, docs             | ROADMAP F0.1 / R2        | ⬜ pendiente                                  |
+| 0.2 | **Rotar secretos + sanitizar** `scripts/production-setup/configure-production-env.ts` y scrub de historia git si aplica                                           | AGENT_DELEGATION crítico | ⬜ **urgente — credenciales vivas expuestas** |
+| 0.3 | Definir dueño del puerto **:8080** (monolito vs sidecar-core vs BICC colisionan)                                                                                  | AGENTS.md §0.3           | ⬜ decisión                                   |
+| 0.4 | Runtime smoke pendiente del monolito: ~30 endpoints sin verificar; `cargo test` del monolito no corrido; ~430 warnings lib; payload init ~90s (evaluar lazy-init) | INTEGRACION v4           | ⬜                                            |
 
 ### P1 — Semana 1–2
 
-| # | Acción | Estado |
-|---|---|---|
-| 1.1 | ~~Split-brain `/api/v1/*`~~ → **YA CORREGIDO**: catch-all ahora va a Express, prefijos Rust explícitos antes (verificado en `next.config.mjs:161-216`) | ✅ |
-| 1.2 | WS: reactivado con JWT — verificar cobertura real de eventos | 🟡 |
-| 1.3 | Cleanup peso muerto ~350MB (`Candle/`, `vcpkg/`, `.next-*`, `bin/*.exe`, backups) | ⬜ |
-| 1.4 | Auto-patches DIANA: prediction-sidecar 51 unwraps; **sidecar-core score 38.9 es el peor** (unsafe_block en `swarm_integration.rs`) | ⬜ |
-| 1.5 | Decidir apps satélite: archivar o reparar (mobile, pwa, app, tauri) | ⬜ decisión |
-| 1.6 | `docker-compose.yml` + `config/env-contract.json` desactualizados (apuntan a `rust-sidecar/` borrado — ahora restaurado, re-verificar) | ⬜ re-check |
-| 1.7 | CCA E2E: checkout→webhook pago→license key→`cca validate`→`cca generate` | ⬜ |
-| 1.8 | Curaduría flywheel: revisar `research_learnings.jsonl` (confidence 0.55 LLM no verificado) → promover a `self_training.jsonl` solo lo validado | ⬜ |
-| 1.9 | Model tiering: `parameters.model` por task_type (`qwen2.5-coder:7b` código / `byebut-mistral` dominio) | ⬜ |
-| 1.10 | Frontend: consolidar dashboards duplicados, quitar `Math.random()` fallbacks, Supabase RLS schema canónico | ⬜ |
-| 1.11 | Pricing SSOT (4 implementaciones → una), rate-limiters ×3, auth comentada en generator routes | ⬜ |
-| 1.12 | ~350 errores TS7030 pre-existentes en `server/` | ⬜ |
+| #    | Acción                                                                                                                                                 | Estado      |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| 1.1  | ~~Split-brain `/api/v1/*`~~ → **YA CORREGIDO**: catch-all ahora va a Express, prefijos Rust explícitos antes (verificado en `next.config.mjs:161-216`) | ✅          |
+| 1.2  | WS: reactivado con JWT — verificar cobertura real de eventos                                                                                           | 🟡          |
+| 1.3  | Cleanup peso muerto ~350MB (`Candle/`, `vcpkg/`, `.next-*`, `bin/*.exe`, backups)                                                                      | ⬜          |
+| 1.4  | Auto-patches DIANA: prediction-sidecar 51 unwraps; **sidecar-core score 38.9 es el peor** (unsafe_block en `swarm_integration.rs`)                     | ⬜          |
+| 1.5  | Decidir apps satélite: archivar o reparar (mobile, pwa, app, tauri)                                                                                    | ⬜ decisión |
+| 1.6  | `docker-compose.yml` + `config/env-contract.json` desactualizados (apuntan a `rust-sidecar/` borrado — ahora restaurado, re-verificar)                 | ⬜ re-check |
+| 1.7  | CCA E2E: checkout→webhook pago→license key→`cca validate`→`cca generate`                                                                               | ⬜          |
+| 1.8  | Curaduría flywheel: revisar `research_learnings.jsonl` (confidence 0.55 LLM no verificado) → promover a `self_training.jsonl` solo lo validado         | ⬜          |
+| 1.9  | Model tiering: `parameters.model` por task_type (`qwen2.5-coder:7b` código / `byebut-mistral` dominio)                                                 | ⬜          |
+| 1.10 | Frontend: consolidar dashboards duplicados, quitar `Math.random()` fallbacks, Supabase RLS schema canónico                                             | ⬜          |
+| 1.11 | Pricing SSOT (4 implementaciones → una), rate-limiters ×3, auth comentada en generator routes                                                          | ⬜          |
+| 1.12 | ~350 errores TS7030 pre-existentes en `server/`                                                                                                        | ⬜          |
 
 ### P2 — Continuo / decisiones de producto
 

@@ -7,16 +7,16 @@
 
 ## 1. RESUMEN EJECUTIVO
 
-| Dimensión | Estado hoy (verificado) | Delta vs 08-11 |
-|---|---|---|
-| Workspace Rust | ~105K líneas, `cargo check` verde, 0 `todo!()`/`unimplemented!()`, ~780 `#[test]` | Placeholders shared eliminados; deadlocks async fixeados; `SIDECAR_API_KEY` opt-in en 4 sidecars |
-| Backend Express | ~150 archivos de rutas / ~61.5K líneas en `server/routes/` + ~140 services; ~56 tests TS | **Pentest real ejecutado 10-11**: 22 endpoints de payments sin auth corregidos (IDOR + refunds anónimos), subagents/training/CCA/autonomous tras `requireAuth` |
-| Frontend | `landing-next/` Next.js 16/React 19, ~135 rutas, ~90 API routes — la única app real | `next build` ✅ 205 páginas, `tsc --noEmit` 0 errores; `lib/lib` y `hooks/hooks` eliminados; consolidación `(dashboard)` → `/dashboard/*` |
-| Enjambre de agentes | **12 agentes ejecutables reales** en :8084 + 6 engines (DIANA/SPARK/OMNI-TEST/NEXUS/CHRONOS/GUARDIAN) | Roadmap E2E generado por delegación real; 5 agentes del panel de predicciones siguen **inalcanzables** |
-| Predictor + LLM | `byebut-mistral` (Ollama local) + CanonicalRAG + WebResearchClient (7 APIs) + interpretation 2-pasos + validation Postgres-backed | Pipeline research→interpretación→flywheel implementado y smoke-testeado (26 findings, 5 fuentes, 102s) |
-| Dataset canónico | **16 JSONL / 908–929 ejemplos** en `.agents/training/canonical/` | +Math2Corpus 636 ejemplos; 3 loops de auto-crecimiento activos |
-| Blockchain/Web3 | 2 implementaciones Solidity (~1.1K líneas, sin deploy) + `byebut-chain-node` MVP (~1.8K líneas, 20 tests) | Sin cambios — sigue siendo R&D, no producto |
-| Valoración defendible | **$2M–$8M activo / $10M–$50M seed post-fix** (pre-revenue, $0 ARR) | Los docs internos siguen reclamando hasta $1.09T (UDLP) — desmentido por el propio repo |
+| Dimensión             | Estado hoy (verificado)                                                                                                           | Delta vs 08-11                                                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace Rust        | ~105K líneas, `cargo check` verde, 0 `todo!()`/`unimplemented!()`, ~780 `#[test]`                                                 | Placeholders shared eliminados; deadlocks async fixeados; `SIDECAR_API_KEY` opt-in en 4 sidecars                                                               |
+| Backend Express       | ~150 archivos de rutas / ~61.5K líneas en `server/routes/` + ~140 services; ~56 tests TS                                          | **Pentest real ejecutado 10-11**: 22 endpoints de payments sin auth corregidos (IDOR + refunds anónimos), subagents/training/CCA/autonomous tras `requireAuth` |
+| Frontend              | `landing-next/` Next.js 16/React 19, ~135 rutas, ~90 API routes — la única app real                                               | `next build` ✅ 205 páginas, `tsc --noEmit` 0 errores; `lib/lib` y `hooks/hooks` eliminados; consolidación `(dashboard)` → `/dashboard/*`                      |
+| Enjambre de agentes   | **12 agentes ejecutables reales** en :8084 + 6 engines (DIANA/SPARK/OMNI-TEST/NEXUS/CHRONOS/GUARDIAN)                             | Roadmap E2E generado por delegación real; 5 agentes del panel de predicciones siguen **inalcanzables**                                                         |
+| Predictor + LLM       | `byebut-mistral` (Ollama local) + CanonicalRAG + WebResearchClient (7 APIs) + interpretation 2-pasos + validation Postgres-backed | Pipeline research→interpretación→flywheel implementado y smoke-testeado (26 findings, 5 fuentes, 102s)                                                         |
+| Dataset canónico      | **16 JSONL / 908–929 ejemplos** en `.agents/training/canonical/`                                                                  | +Math2Corpus 636 ejemplos; 3 loops de auto-crecimiento activos                                                                                                 |
+| Blockchain/Web3       | 2 implementaciones Solidity (~1.1K líneas, sin deploy) + `byebut-chain-node` MVP (~1.8K líneas, 20 tests)                         | Sin cambios — sigue siendo R&D, no producto                                                                                                                    |
+| Valoración defendible | **$2M–$8M activo / $10M–$50M seed post-fix** (pre-revenue, $0 ARR)                                                                | Los docs internos siguen reclamando hasta $1.09T (UDLP) — desmentido por el propio repo                                                                        |
 
 **Veredicto**: el proyecto maduró de "núcleo real + mucho humo" a "núcleo real + higiene P0 aplicada + seguridad endurecida". Lo que queda de humo se concentra en: (a) claims externos de valuación/patentes, (b) agentes/engines declarados pero inalcanzables o hardcodeados, (c) superficies satélite (UDLP, chain L1, marketplace, multi-domain prediction) que son R&D o stubs con nombre de producto.
 
@@ -59,28 +59,28 @@
 
 Hay **tres "conteos" inconsistentes** en el propio código:
 
-| Registro | Cantidad | Qué es |
-|---|---|---|
-| `agent_registry.rs` `register_initial_22_subagents` | 22 nombres | **Metadata only** — índice de capacidades, la mayoría sin ejecutor |
-| `subagents/mod.rs` `AgentRegistry` | 22 nombres ruteables | `resolve_agent` puede devolver nombres sin ejecutor → "not registered" |
-| `SubagentOrchestrator.agents` | **12 ejecutables** | Lo único alcanzable vía HTTP (`list_agents` devuelve estos 12) |
+| Registro                                            | Cantidad             | Qué es                                                                 |
+| --------------------------------------------------- | -------------------- | ---------------------------------------------------------------------- |
+| `agent_registry.rs` `register_initial_22_subagents` | 22 nombres           | **Metadata only** — índice de capacidades, la mayoría sin ejecutor     |
+| `subagents/mod.rs` `AgentRegistry`                  | 22 nombres ruteables | `resolve_agent` puede devolver nombres sin ejecutor → "not registered" |
+| `SubagentOrchestrator.agents`                       | **12 ejecutables**   | Lo único alcanzable vía HTTP (`list_agents` devuelve estos 12)         |
 
 **Los 12 ejecutables — veredicto real**:
 
-| Agente | Estado | Backend real |
-|---|---|---|
-| AutoDiscoveryAgent | ✅ | Scan fs/regex del codebase |
-| SecurityAgent (GUARDIAN) | ✅ | SAST `rust_shared_modules::guardian` |
-| TestExecutionAgent (OMNI-TEST) | ✅ | Ejecuta tests reales cargo/go/pytest/npm con timeout y exit code |
-| DebtTrackerAgent (DIANA) | ✅ | AST scan + brief de remediación Ollama |
-| AutoRepairAgent (SPARK) | ✅ | `shared::spark` |
-| NexusAgent | ✅ | `shared::nexus` mesh |
-| ChronosAgent | ✅ | `shared::chronos` build DAG |
-| PlanningAgent | ✅ | Descomposición heurística (remapea nombres muertos → reales) |
-| PredictionValidationAgent | ✅ | Checks fs predictor vs docs de policy |
-| InsightsAgent | ✅ | Ollama `byebut-mistral` + CanonicalRAG |
-| TechnologyAgent | ✅ | Ollama + **semantic RAG verificado** (`semantic_rag:true`, índice 929 vectores `nomic-embed-text`) |
-| DocumentationAgent | ⚠️ **STUB REGISTRADO** | `investigation.rs:172` devuelve JSON **hardcodeado** docs.rs/MDN — alcanzable por HTTP y parece real |
+| Agente                         | Estado                 | Backend real                                                                                         |
+| ------------------------------ | ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| AutoDiscoveryAgent             | ✅                     | Scan fs/regex del codebase                                                                           |
+| SecurityAgent (GUARDIAN)       | ✅                     | SAST `rust_shared_modules::guardian`                                                                 |
+| TestExecutionAgent (OMNI-TEST) | ✅                     | Ejecuta tests reales cargo/go/pytest/npm con timeout y exit code                                     |
+| DebtTrackerAgent (DIANA)       | ✅                     | AST scan + brief de remediación Ollama                                                               |
+| AutoRepairAgent (SPARK)        | ✅                     | `shared::spark`                                                                                      |
+| NexusAgent                     | ✅                     | `shared::nexus` mesh                                                                                 |
+| ChronosAgent                   | ✅                     | `shared::chronos` build DAG                                                                          |
+| PlanningAgent                  | ✅                     | Descomposición heurística (remapea nombres muertos → reales)                                         |
+| PredictionValidationAgent      | ✅                     | Checks fs predictor vs docs de policy                                                                |
+| InsightsAgent                  | ✅                     | Ollama `byebut-mistral` + CanonicalRAG                                                               |
+| TechnologyAgent                | ✅                     | Ollama + **semantic RAG verificado** (`semantic_rag:true`, índice 929 vectores `nomic-embed-text`)   |
+| DocumentationAgent             | ⚠️ **STUB REGISTRADO** | `investigation.rs:172` devuelve JSON **hardcodeado** docs.rs/MDN — alcanzable por HTTP y parece real |
 
 **Código muerto en el mismo crate**: ~33 archivos `.rs` en `src/subagents/` **no compilados** (no declarados en `mod.rs`): agent_evolution, agent_mesh, code_generation_agent, code_quality_agent, compiler_fix_agent, cicd_prediction_agent, concurrency, continuous_feedback_loop, cross_agent_learning_layer, dataviz, etc.
 
@@ -106,19 +106,19 @@ Con `rust-sidecar/` (855 archivos) se perdieron: Fusión Divina (SentientArchite
 
 ### 4.1 `rust-prediction-sidecar` (:8087) — ~18.3K líneas, ~60 rutas `/api/v1/predictions/*`
 
-| Componente | Archivo | Veredicto |
-|---|---|---|
-| `PredictionEngine` + tracking/learning compartido | `prediction_modules/unified_engine.rs` (1.802 líneas) | ✅ Real, migrado del monolito |
-| `WebResearchClient` | `web_research.rs` (567) | ✅ **Real: 7 APIs públicas en paralelo** — HN Algolia, Wikipedia es/en, arXiv, DuckDuckGo, GitHub Search, Reddit, StackExchange; `tokio::join!`, best-effort, nunca inventa |
-| `interpretation.rs` | (397) | ✅ Real: síntesis LLM + autocrítica de coherencia (2 pasadas Ollama), fallback `degraded` honesto |
-| Validation layer | `validation/` (~1.857) | ✅ Real: tracking Postgres-backed (opcional), backtester, ensemble validator, drift/calibration |
-| `timing.rs` / `fatigue.rs` / `biological_engine.rs` | 419/663/388 | ✅ Real: mean±σ+EMA, Holt-Winters, "ARIMA simple"+regresión lineal (hand-rolled, determinista) |
-| `learning_engine.rs` | (445) | ✅ Feedback loop con métricas de accuracy, persistencia PgPool opcional |
-| `imperial_intelligence_engine.rs` | (1.831) | ✅ Scanner regex de codebase (secretos hardcodeados, etc.) |
-| `market_research_engine.rs` | (657) | ⚠️ Mayormente real; TODO línea 533 "análisis real usando web scraping" |
-| `specialized_predictors.rs` | (845) | ⚠️ 6 predictores de dominio (parental, ESG, COPPA, GDPR, carbon, device-security); algunos datasets marcados "(simulated)" |
-| `multi_domain.rs` | (186) | ❌ **Solo types** — "sin lógica de predicción todavía" (psych/socio/economic = structs) |
-| `prediction_engine.rs` | (185) | ❌ MVP stub: scores hardcodeados, `confidence_pct = 75.0` fijo |
+| Componente                                          | Archivo                                               | Veredicto                                                                                                                                                                   |
+| --------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PredictionEngine` + tracking/learning compartido   | `prediction_modules/unified_engine.rs` (1.802 líneas) | ✅ Real, migrado del monolito                                                                                                                                               |
+| `WebResearchClient`                                 | `web_research.rs` (567)                               | ✅ **Real: 7 APIs públicas en paralelo** — HN Algolia, Wikipedia es/en, arXiv, DuckDuckGo, GitHub Search, Reddit, StackExchange; `tokio::join!`, best-effort, nunca inventa |
+| `interpretation.rs`                                 | (397)                                                 | ✅ Real: síntesis LLM + autocrítica de coherencia (2 pasadas Ollama), fallback `degraded` honesto                                                                           |
+| Validation layer                                    | `validation/` (~1.857)                                | ✅ Real: tracking Postgres-backed (opcional), backtester, ensemble validator, drift/calibration                                                                             |
+| `timing.rs` / `fatigue.rs` / `biological_engine.rs` | 419/663/388                                           | ✅ Real: mean±σ+EMA, Holt-Winters, "ARIMA simple"+regresión lineal (hand-rolled, determinista)                                                                              |
+| `learning_engine.rs`                                | (445)                                                 | ✅ Feedback loop con métricas de accuracy, persistencia PgPool opcional                                                                                                     |
+| `imperial_intelligence_engine.rs`                   | (1.831)                                               | ✅ Scanner regex de codebase (secretos hardcodeados, etc.)                                                                                                                  |
+| `market_research_engine.rs`                         | (657)                                                 | ⚠️ Mayormente real; TODO línea 533 "análisis real usando web scraping"                                                                                                      |
+| `specialized_predictors.rs`                         | (845)                                                 | ⚠️ 6 predictores de dominio (parental, ESG, COPPA, GDPR, carbon, device-security); algunos datasets marcados "(simulated)"                                                  |
+| `multi_domain.rs`                                   | (186)                                                 | ❌ **Solo types** — "sin lógica de predicción todavía" (psych/socio/economic = structs)                                                                                     |
+| `prediction_engine.rs`                              | (185)                                                 | ❌ MVP stub: scores hardcodeados, `confidence_pct = 75.0` fijo                                                                                                              |
 
 **⚠️ Hallazgo nuevo — endpoints "engines" fake**: `api/predictions.rs` handlers `code_analysis_engine`, `predictions_engine`, `insights_engine` devuelven **JSON hardcodeado** (maintainability_index 92.0, throughput_rps 1250.0, architecture_score 91.0) — NO llaman a los agentes RAG reales (esos viven en :8084). También "Simulate intelligent recommendations" (:1840) y "Simulate blog post database" (:2248).
 
@@ -189,12 +189,12 @@ Corregido: 22 endpoints payments con `optionalAuth`→`requireAuth` (refunds/can
 
 ### 6.2 generated_apps — 4 proyectos
 
-| App | Veredicto |
-|---|---|
-| `code_clone_army/` | ✅ **Producto real deployado** — CLI Rust + LLM/RAG + licencia MP E2E |
-| `landing_generator/` | ⚠️ Mayormente real pero mínimo — backend Axum + frontend 1 página; README oversella ("WebGL shaders, SDF, AI layout" vs spec struct template) |
-| `parental_control_lite/` | ⚠️ Par — libs Rust crypto/mesh reales; las apps Android/iOS **no existen** (solo README) |
-| `calcpro/` | ❌ Scaffold — frontend sin `page.tsx`, no renderiza |
+| App                      | Veredicto                                                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `code_clone_army/`       | ✅ **Producto real deployado** — CLI Rust + LLM/RAG + licencia MP E2E                                                                         |
+| `landing_generator/`     | ⚠️ Mayormente real pero mínimo — backend Axum + frontend 1 página; README oversella ("WebGL shaders, SDF, AI layout" vs spec struct template) |
+| `parental_control_lite/` | ⚠️ Par — libs Rust crypto/mesh reales; las apps Android/iOS **no existen** (solo README)                                                      |
+| `calcpro/`               | ❌ Scaffold — frontend sin `page.tsx`, no renderiza                                                                                           |
 
 Las "5 Apps" del marketing (cache manager, doc analyzer, metrics, profiler, task executor) **son páginas dentro de landing-next con datos simulados**, no apps standalone — AGENTS.md las lista como apps, eso es drift.
 
@@ -232,18 +232,19 @@ Las "5 Apps" del marketing (cache manager, doc analyzer, metrics, profiler, task
 
 ## 9. IP / PATENTES / VALUACIÓN — LA ZONA DE MAYOR RIESGO REPUTACIONAL
 
-| Claim | Realidad verificada |
-|---|---|
-| $1.088T UDLP (`ip_patent_strategy_summary.json`) | **Desmentido por el propio repo** → recalibrado $1.07B–$5.52B WIPO. Cifra insostenible en docs externos |
-| $213M–$427M valuation (`valuation_summary.json`) | Basada en "1% TAM = $524M", $0 ARR. Auditoría: requiere ejecución perfecta |
-| "Patent Pending" ×28 (`IP_REGISTRY_INDEX.md`) | **Disclosures internas — ninguna filing USPTO/PCT confirmada**. Varios cubren código eliminado (Hybrid RAG, Fusión Divina, Blockchain L1) |
-| "ByeBut Chain L1" / PoI | Library crate MVP sin P2P/storage/RPC/testnet |
-| AGENTS.md "Alertas Prometheus, OTel, multi-region, DR production complete" | Real pero **BICC-only** — no es plataforma completa |
-| GUARDIAN "0 vulns, 100% compliance" | Auto-reporte del propio motor de reglas — el pentest independiente encontró 22+ endpoints sin auth (ya fixeados) |
-| `MIGRATION_COMPLETE_REPORT` "8/8 UDLP claims implementados" | **Falso** — UDLP tiene 0% código (flags sin usar + print hardcodeado en bin de simulación) |
-| FTO patents en ip_patent_strategy (US10,123,456 "Amazon") | Parecen placeholders ilustrativos, no análisis real |
+| Claim                                                                      | Realidad verificada                                                                                                                       |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| $1.088T UDLP (`ip_patent_strategy_summary.json`)                           | **Desmentido por el propio repo** → recalibrado $1.07B–$5.52B WIPO. Cifra insostenible en docs externos                                   |
+| $213M–$427M valuation (`valuation_summary.json`)                           | Basada en "1% TAM = $524M", $0 ARR. Auditoría: requiere ejecución perfecta                                                                |
+| "Patent Pending" ×28 (`IP_REGISTRY_INDEX.md`)                              | **Disclosures internas — ninguna filing USPTO/PCT confirmada**. Varios cubren código eliminado (Hybrid RAG, Fusión Divina, Blockchain L1) |
+| "ByeBut Chain L1" / PoI                                                    | Library crate MVP sin P2P/storage/RPC/testnet                                                                                             |
+| AGENTS.md "Alertas Prometheus, OTel, multi-region, DR production complete" | Real pero **BICC-only** — no es plataforma completa                                                                                       |
+| GUARDIAN "0 vulns, 100% compliance"                                        | Auto-reporte del propio motor de reglas — el pentest independiente encontró 22+ endpoints sin auth (ya fixeados)                          |
+| `MIGRATION_COMPLETE_REPORT` "8/8 UDLP claims implementados"                | **Falso** — UDLP tiene 0% código (flags sin usar + print hardcodeado en bin de simulación)                                                |
+| FTO patents en ip_patent_strategy (US10,123,456 "Amazon")                  | Parecen placeholders ilustrativos, no análisis real                                                                                       |
 
 **Valuación defendible (pre-revenue, $0 ARR confirmado)**:
+
 - **Activo hoy**: $2M–$8M (replication cost ~$0.9–1.4M para ~380K LOC + IP registry con haircut)
 - **Seed post-fix** (split-brain ✅, seguridad ✅, 1 vertical con tracción): $10M–$50M
 - **Series A** (ARR $1–3M, 1–2 verticales): $40M–$100M
@@ -255,18 +256,18 @@ Las "5 Apps" del marketing (cache manager, doc analyzer, metrics, profiler, task
 
 ### 10.1 Mercados ya analizados (docs + código)
 
-| Mercado | TAM | Estado competitivo | Veredicto |
-|---|---|---|---|
-| Parental control/family | $2.5B | **ROJO** — Qustodio, Bark, OurPact, Mobicip, Aura, NetNanny, Apple Screen Time | Sin ventaja clara; producto existe (device-agent Windows + dashboard family + gamificación) pero enforcement no-macOS/Linux |
-| Digital wellness | $1.8B | Headspace, Calm, Wellhub | Diferenciación débil |
-| DevTools/AI-quality | grande | SonarQube, CodeClimate, Semgrep, Datadog | **DIANA+SPARK+BICC compiten con wedge "agentes que detectan Y remedian"** |
-| GovTech/UDLP | — | Palantir, Deloitte, Microsoft Gov | **UDLP 0% implementado — no vender** |
-| Carbon/ESG | mediano | Salesforce Net Zero, suites accounting | Wedge "verificación criptográfica" pero miners-NFT tiene ROI imposible (7–11 años, análisis propio) |
-| Orquestación agentes soberana LatAm | emergente | Nadie SMB | **Blue ocean #1** — mesh+RAG+dataset reload+panel a precio SMB |
-| Deuda técnica como servicio | mediano | Nadie vende auto-remediación agéntica | **Blue ocean #2** — DIANA ya funciona (6.5K findings reales), falta SaaS wrapper |
-| Infra inferencia local gobernada | creciente (GDPR/soberanía) | Nadie empaqueta dominio+agentes+eval | **Blue ocean #3** — byebut-mistral+canonical RAG+eval medible (0.25→1.63) |
-| EdTech parental+school (Plan Ceibal/UY) | — | Canal gobierno | ANII pitch $50–80K existe; school bundle parcialmente implementado |
-| Proof-of-Impact para grants/clima | emergente | Consultoras sí, infra L1 no | Requiere chain-node auditado — hoy R&D |
+| Mercado                                 | TAM                        | Estado competitivo                                                             | Veredicto                                                                                                                   |
+| --------------------------------------- | -------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Parental control/family                 | $2.5B                      | **ROJO** — Qustodio, Bark, OurPact, Mobicip, Aura, NetNanny, Apple Screen Time | Sin ventaja clara; producto existe (device-agent Windows + dashboard family + gamificación) pero enforcement no-macOS/Linux |
+| Digital wellness                        | $1.8B                      | Headspace, Calm, Wellhub                                                       | Diferenciación débil                                                                                                        |
+| DevTools/AI-quality                     | grande                     | SonarQube, CodeClimate, Semgrep, Datadog                                       | **DIANA+SPARK+BICC compiten con wedge "agentes que detectan Y remedian"**                                                   |
+| GovTech/UDLP                            | —                          | Palantir, Deloitte, Microsoft Gov                                              | **UDLP 0% implementado — no vender**                                                                                        |
+| Carbon/ESG                              | mediano                    | Salesforce Net Zero, suites accounting                                         | Wedge "verificación criptográfica" pero miners-NFT tiene ROI imposible (7–11 años, análisis propio)                         |
+| Orquestación agentes soberana LatAm     | emergente                  | Nadie SMB                                                                      | **Blue ocean #1** — mesh+RAG+dataset reload+panel a precio SMB                                                              |
+| Deuda técnica como servicio             | mediano                    | Nadie vende auto-remediación agéntica                                          | **Blue ocean #2** — DIANA ya funciona (6.5K findings reales), falta SaaS wrapper                                            |
+| Infra inferencia local gobernada        | creciente (GDPR/soberanía) | Nadie empaqueta dominio+agentes+eval                                           | **Blue ocean #3** — byebut-mistral+canonical RAG+eval medible (0.25→1.63)                                                   |
+| EdTech parental+school (Plan Ceibal/UY) | —                          | Canal gobierno                                                                 | ANII pitch $50–80K existe; school bundle parcialmente implementado                                                          |
+| Proof-of-Impact para grants/clima       | emergente                  | Consultoras sí, infra L1 no                                                    | Requiere chain-node auditado — hoy R&D                                                                                      |
 
 ### 10.2 Recomendación de foco (del audit + confirmada)
 
@@ -324,19 +325,19 @@ Las "5 Apps" del marketing (cache manager, doc analyzer, metrics, profiler, task
 
 ## 12. BLOQUEOS — POR QUÉ Y QUÉ LOS DESBLOQUEA
 
-| Bloqueo | Causa raíz | Fix |
-|---|---|---|
-| **CCA checkout/validate 401** | Router tras `requireAuth` pero CLI llama sin token | Mount público para `/validate`+`/checkout` o API-key dedicada — **bug P0 de revenue** |
-| **Panel prediction agents muertos** | Structs reales no insertados en `SubagentOrchestrator.agents` | Registrarlos en `mod.rs` (5 líneas) o documentar exclusión |
-| **Meta-Orchestrator huérfano** | Inicializado como app_data sin handler | Exponer `POST /api/v1/meta-orchestrator/execute` o eliminar init de 5 mains |
-| **Engine analyze fake** | Handlers devuelven canned JSON | Cablear a agentes :8084 o renombrar endpoints a `/demo/` |
-| **Ollama serializa inferencia** | CPU-only, 1 modelo = cola; interpret=true >20min | Patrón async `POST /tasks`+polling ya existe; evaluar `BYEBUT_LLM_PROVIDER=external` para prod; tiering qwen2.5 ya implementado |
-| **Split-brain routing** | ✅ RESUELTO P0 (catch-all → Express) | Verificar en runtime que `/api/v1/predictions/*` llega a :8087 y Express al resto |
-| **Schema Supabase ambiguo** | 4 tracks de migraciones + ~200 quarantined | Consolidar a `supabase/migrations/` autoritativo + verificar RLS en DB viva |
-| **Server TS ~350 errores** | TS7030/TS2552 + archivo con imports faltantes | `tsc --noEmit` server + fix `training-feedback-loops.ts` |
-| **P1 staging nunca corrió** | `docker-compose.staging.yml` no existe; sin evidencia de smoke tests | Crear compose staging o validar contra dev stack |
-| **WS :8082** | ✅ REACTIVADO con JWT 10-11 | Verificar clientes frontend apuntan a URL correcta en prod |
-| **DIANA 51 crash-risk en prediction-sidecar** | unwraps en paths críticos | Aplicar los 50 auto-patches (`diana-remediate apply`) |
+| Bloqueo                                       | Causa raíz                                                           | Fix                                                                                                                             |
+| --------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **CCA checkout/validate 401**                 | Router tras `requireAuth` pero CLI llama sin token                   | Mount público para `/validate`+`/checkout` o API-key dedicada — **bug P0 de revenue**                                           |
+| **Panel prediction agents muertos**           | Structs reales no insertados en `SubagentOrchestrator.agents`        | Registrarlos en `mod.rs` (5 líneas) o documentar exclusión                                                                      |
+| **Meta-Orchestrator huérfano**                | Inicializado como app_data sin handler                               | Exponer `POST /api/v1/meta-orchestrator/execute` o eliminar init de 5 mains                                                     |
+| **Engine analyze fake**                       | Handlers devuelven canned JSON                                       | Cablear a agentes :8084 o renombrar endpoints a `/demo/`                                                                        |
+| **Ollama serializa inferencia**               | CPU-only, 1 modelo = cola; interpret=true >20min                     | Patrón async `POST /tasks`+polling ya existe; evaluar `BYEBUT_LLM_PROVIDER=external` para prod; tiering qwen2.5 ya implementado |
+| **Split-brain routing**                       | ✅ RESUELTO P0 (catch-all → Express)                                 | Verificar en runtime que `/api/v1/predictions/*` llega a :8087 y Express al resto                                               |
+| **Schema Supabase ambiguo**                   | 4 tracks de migraciones + ~200 quarantined                           | Consolidar a `supabase/migrations/` autoritativo + verificar RLS en DB viva                                                     |
+| **Server TS ~350 errores**                    | TS7030/TS2552 + archivo con imports faltantes                        | `tsc --noEmit` server + fix `training-feedback-loops.ts`                                                                        |
+| **P1 staging nunca corrió**                   | `docker-compose.staging.yml` no existe; sin evidencia de smoke tests | Crear compose staging o validar contra dev stack                                                                                |
+| **WS :8082**                                  | ✅ REACTIVADO con JWT 10-11                                          | Verificar clientes frontend apuntan a URL correcta en prod                                                                      |
+| **DIANA 51 crash-risk en prediction-sidecar** | unwraps en paths críticos                                            | Aplicar los 50 auto-patches (`diana-remediate apply`)                                                                           |
 
 ---
 
@@ -362,6 +363,7 @@ Las "5 Apps" del marketing (cache manager, doc analyzer, metrics, profiler, task
 **Fase 0 — Hecho (10-11)**: P0 fixes aplicados, pentest, dataset 929, pipeline LLM, roadmap E2E por delegación real.
 
 **Fase 1 — Production unblockers (pendiente)**:
+
 1. Fix CCA auth mismatch (ingresos rotos HOY)
 2. Registrar 5 agentes prediction panel + decidir DocumentationAgent stub
 3. Cablear o archivar Meta-Orchestrator
@@ -371,13 +373,7 @@ Las "5 Apps" del marketing (cache manager, doc analyzer, metrics, profiler, task
 7. Fix server TS ~350 errores + training-feedback-loops
 8. Crear docker-compose.staging.yml + correr P1 smoke tests (nunca evidenciados)
 
-**Fase 2 — Productización**:
-9. Elegir wedge: deuda-técnica-agéntica (DIANA SaaS) u orquestación soberana — código ya funciona
-10. Empaquetar motor B2B con billing Stripe existente
-11. Pentest profundo restante (IDOR family/childProfiles, fuzzing webhooks, sidecars trust boundary)
-12. Eval loop LLM continuo + model routing por task_type
-13. Implementar UDLP de verdad o retirarlo de pitch/IP (hoy es pasivo reputacional)
-14. Patent filings reales o downgrade "Patent Pending" → "Trade Secret — disclosure fecha X"
+**Fase 2 — Productización**: 9. Elegir wedge: deuda-técnica-agéntica (DIANA SaaS) u orquestación soberana — código ya funciona 10. Empaquetar motor B2B con billing Stripe existente 11. Pentest profundo restante (IDOR family/childProfiles, fuzzing webhooks, sidecars trust boundary) 12. Eval loop LLM continuo + model routing por task_type 13. Implementar UDLP de verdad o retirarlo de pitch/IP (hoy es pasivo reputacional) 14. Patent filings reales o downgrade "Patent Pending" → "Trade Secret — disclosure fecha X"
 
 **Fase 3 — Crecimiento**: piloto 3-5 clientes pago en wedge elegido; Proof-of-Impact genérico como segundo frente; chain-node audit antes de mención L1.
 
@@ -385,23 +381,23 @@ Las "5 Apps" del marketing (cache manager, doc analyzer, metrics, profiler, task
 
 ## 15. APÉNDICE — MÉTRICAS DURAS
 
-| Métrica | Valor |
-|---|---|
-| LOC propio total | ~380–400K (Rust ~105K + server ~61.5K routes + landing ~99K + Go ~4.8K + SQL) |
-| `cargo check --workspace` | ✅ verde (warnings solamente) |
-| `next build` | ✅ 205 páginas, tsc 0 errores (post-fix 09-11) |
-| Tests | ~780 `#[test]` Rust + ~56 `*.test.ts` server + Playwright 22 specs + vitest |
-| Placeholders compilación | 0 `todo!()`/`unimplemented!()` en Rust |
-| DIANA global | 6.514 items deuda, score 7.57, 11 críticos, ~3.824h remediación |
-| DIANA prediction-sidecar | 53 items, 51 crash-risk, 50 auto-patches |
-| Subagentes | 22 metadata / 22 ruteables / **12 ejecutables** / 1 stub registrado |
-| Dataset canónico | 16 JSONL / 908–929 ejemplos / 3 growth loops |
-| LLM eval | base 0.25 → domain 0.75 → +RAG 1.63 |
-| Fusion vs LLM | p50 ~1ms vs 35.9s (CPU) |
-| Services | 9 sidecars/gateways + Express + Next + Ollama + Supabase + Redis + PG |
-| Endpoints | ~956 Express + ~105 prediction + ~42 autonomous + ~29 media + ~36 core + ~90 Next API |
-| Archivos repo | ~8.210 declarados; ~6.500 significativos tras limpieza |
-| Peso muerto eliminado | ~350MB (Candle 143MB + vcpkg 199MB + .next builds + bin/*.exe) |
+| Métrica                   | Valor                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| LOC propio total          | ~380–400K (Rust ~105K + server ~61.5K routes + landing ~99K + Go ~4.8K + SQL)         |
+| `cargo check --workspace` | ✅ verde (warnings solamente)                                                         |
+| `next build`              | ✅ 205 páginas, tsc 0 errores (post-fix 09-11)                                        |
+| Tests                     | ~780 `#[test]` Rust + ~56 `*.test.ts` server + Playwright 22 specs + vitest           |
+| Placeholders compilación  | 0 `todo!()`/`unimplemented!()` en Rust                                                |
+| DIANA global              | 6.514 items deuda, score 7.57, 11 críticos, ~3.824h remediación                       |
+| DIANA prediction-sidecar  | 53 items, 51 crash-risk, 50 auto-patches                                              |
+| Subagentes                | 22 metadata / 22 ruteables / **12 ejecutables** / 1 stub registrado                   |
+| Dataset canónico          | 16 JSONL / 908–929 ejemplos / 3 growth loops                                          |
+| LLM eval                  | base 0.25 → domain 0.75 → +RAG 1.63                                                   |
+| Fusion vs LLM             | p50 ~1ms vs 35.9s (CPU)                                                               |
+| Services                  | 9 sidecars/gateways + Express + Next + Ollama + Supabase + Redis + PG                 |
+| Endpoints                 | ~956 Express + ~105 prediction + ~42 autonomous + ~29 media + ~36 core + ~90 Next API |
+| Archivos repo             | ~8.210 declarados; ~6.500 significativos tras limpieza                                |
+| Peso muerto eliminado     | ~350MB (Candle 143MB + vcpkg 199MB + .next builds + bin/*.exe)                        |
 
 ---
 

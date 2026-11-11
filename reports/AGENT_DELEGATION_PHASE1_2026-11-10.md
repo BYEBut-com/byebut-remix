@@ -5,15 +5,15 @@
 
 ## Tasks despachadas y resultados
 
-| task_id | Agente/Engine | Scope | Resultado |
-|---|---|---|---|
-| `f4531c2d` | OMNI-TEST / TestExecutionAgent | `cargo test` en `rust-prediction-sidecar` (filter market_research_engine) | ✅ exit 0, 12s — suite verde post-cambios LLM |
-| `cc466ff1` | DIANA / DebtTrackerAgent | `rust-media-sidecar` | ✅ 72 items, score 21.4, **61 crash-risk unwrap_panic** (mayoría en `modules/.disabled/` — código muerto), ~23.5h |
-| `3e8100db` | DIANA / DebtTrackerAgent | `rust-sidecar-core` | ✅ 64 items, score **38.9** (el peor de los sidecars escaneados), 59 crash-risk incl. `unsafe_block` en `swarm_integration.rs`, ~18.5h |
-| `7710d343` | AutoDiscoveryAgent | `landing-next` (+root scripts) | ✅ **451 needs**: 444 tech-debt (TODOs), 1 dependency, **6 security critical** |
-| `06306493` | GUARDIAN / SecurityAgent | snippet `research_query` | ⚠️ output es reporte template fijo (timestamp 2026-10-26, evidencia cita `rust-sidecar` eliminado) — **no es un audit real del snippet**; bajo valor |
-| `c006cc49` | InsightsAgent (LLM+RAG) | plan split-brain/WS | ✅ `simulated:false`, semantic_rag:true, 135s — output genérico (7B), sin plan accionable |
-| `546c1dce` | DIANA + `llm_summary:true` | `rust-prediction-sidecar` | ✅ brief LLM generado pero **genérico** (no priorizó los 51 unwraps concretos) |
+| task_id    | Agente/Engine                  | Scope                                                                     | Resultado                                                                                                                                            |
+| ---------- | ------------------------------ | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `f4531c2d` | OMNI-TEST / TestExecutionAgent | `cargo test` en `rust-prediction-sidecar` (filter market_research_engine) | ✅ exit 0, 12s — suite verde post-cambios LLM                                                                                                        |
+| `cc466ff1` | DIANA / DebtTrackerAgent       | `rust-media-sidecar`                                                      | ✅ 72 items, score 21.4, **61 crash-risk unwrap_panic** (mayoría en `modules/.disabled/` — código muerto), ~23.5h                                    |
+| `3e8100db` | DIANA / DebtTrackerAgent       | `rust-sidecar-core`                                                       | ✅ 64 items, score **38.9** (el peor de los sidecars escaneados), 59 crash-risk incl. `unsafe_block` en `swarm_integration.rs`, ~18.5h               |
+| `7710d343` | AutoDiscoveryAgent             | `landing-next` (+root scripts)                                            | ✅ **451 needs**: 444 tech-debt (TODOs), 1 dependency, **6 security critical**                                                                       |
+| `06306493` | GUARDIAN / SecurityAgent       | snippet `research_query`                                                  | ⚠️ output es reporte template fijo (timestamp 2026-10-26, evidencia cita `rust-sidecar` eliminado) — **no es un audit real del snippet**; bajo valor |
+| `c006cc49` | InsightsAgent (LLM+RAG)        | plan split-brain/WS                                                       | ✅ `simulated:false`, semantic_rag:true, 135s — output genérico (7B), sin plan accionable                                                            |
+| `546c1dce` | DIANA + `llm_summary:true`     | `rust-prediction-sidecar`                                                 | ✅ brief LLM generado pero **genérico** (no priorizó los 51 unwraps concretos)                                                                       |
 
 ## Hallazgos accionables
 
@@ -31,11 +31,11 @@
 
 ### 🟠 Deuda por sidecar (DIANA real)
 
-| Crate | Items | Crash-risk | Score | Horas |
-|---|---|---|---|---|
-| rust-prediction-sidecar | 53 | 51 | 24.1 | 14.25 |
-| rust-media-sidecar | 72 | 61 | 21.4 | 23.5 |
-| rust-sidecar-core | 64 | 59 | **38.9** | 18.5 |
+| Crate                   | Items | Crash-risk | Score    | Horas |
+| ----------------------- | ----- | ---------- | -------- | ----- |
+| rust-prediction-sidecar | 53    | 51         | 24.1     | 14.25 |
+| rust-media-sidecar      | 72    | 61         | 21.4     | 23.5  |
+| rust-sidecar-core       | 64    | 59         | **38.9** | 18.5  |
 
 `rust-sidecar-core` es el peor score — `unsafe_block` en `src/swarm_integration.rs` + unwraps en `crates/swarm-harness` y `launch_orchestrator.rs`. En media-sidecar la mayoría de unwraps están en `modules/.disabled/` (dead code — refuerza la decisión de borrar).
 

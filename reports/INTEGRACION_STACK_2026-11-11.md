@@ -92,30 +92,30 @@ siguen protegidos por los checks internos del router (verificar en
 
 ## 2. Verificación
 
-| Check | Resultado |
-|---|---|
-| `cargo check -p rust-autonomous-sidecar` | OK (warnings pre-existentes) |
-| `cargo check -p rust-prediction-sidecar` | OK (warnings pre-existentes) |
-| `cargo test -p rust-autonomous-sidecar --lib` | 22/22 passed, 2 ignored |
+| Check                                         | Resultado                                                                                                                                                         |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cargo check -p rust-autonomous-sidecar`      | OK (warnings pre-existentes)                                                                                                                                      |
+| `cargo check -p rust-prediction-sidecar`      | OK (warnings pre-existentes)                                                                                                                                      |
+| `cargo test -p rust-autonomous-sidecar --lib` | 22/22 passed, 2 ignored                                                                                                                                           |
 | `cargo test -p rust-prediction-sidecar --lib` | 99/99 passed (tras actualizar test que assertaba el comportamiento fake: `confidence > 0.5` → ahora ∈ [0,1] + `source` ∈ {computed_files_v2, heuristic_estimate}) |
-| `npx tsc --noEmit -p server/tsconfig.json` | ~350 errores TS7030 **pre-existentes** (documentados en auditoría); ninguno nuevo en `loader.ts`/`codeCloneArmy.ts` |
+| `npx tsc --noEmit -p server/tsconfig.json`    | ~350 errores TS7030 **pre-existentes** (documentados en auditoría); ninguno nuevo en `loader.ts`/`codeCloneArmy.ts`                                               |
 
 ## 3. Matriz realidad/placeholder post-cableado
 
-| Componente | Estado |
-|---|---|
-| 24 subagentes :8084 | REALES (Ollama+RAG / runners / auditorías) |
-| investigation.rs (6 structs) | STUB compilado, inalcanzable — no registrado |
-| MetaOrchestrator execute/plugins/health | REAL (dispatch a 5 plugins) |
-| MetaOrchestrator stats counters | PLACEHOLDER (hardcodeados en dispatcher.rs) |
-| /predictions/{engine}/analyze | REAL con provenance (`computed_files_v2` / `heuristic_estimate`) |
-| /predictions/valuation/analyze | REAL (DCF/comparables explícito) |
-| CCA checkout/validate público | REAL — claves/licencias verificadas server-side |
-| Fusion engines :8083 | REAL (matemático, no-LLM) |
-| CanonicalRAG + byebut-mistral | REAL |
-| prediction_modules (unified/timing/fatigue/biological/validation/web_research) | REAL |
-| Solidity contracts / byebut-chain-node | R&D — sin deploy/audit/testnet |
-| UDLP | 0% implementado — no reclamar |
+| Componente                                                                     | Estado                                                           |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| 24 subagentes :8084                                                            | REALES (Ollama+RAG / runners / auditorías)                       |
+| investigation.rs (6 structs)                                                   | STUB compilado, inalcanzable — no registrado                     |
+| MetaOrchestrator execute/plugins/health                                        | REAL (dispatch a 5 plugins)                                      |
+| MetaOrchestrator stats counters                                                | PLACEHOLDER (hardcodeados en dispatcher.rs)                      |
+| /predictions/{engine}/analyze                                                  | REAL con provenance (`computed_files_v2` / `heuristic_estimate`) |
+| /predictions/valuation/analyze                                                 | REAL (DCF/comparables explícito)                                 |
+| CCA checkout/validate público                                                  | REAL — claves/licencias verificadas server-side                  |
+| Fusion engines :8083                                                           | REAL (matemático, no-LLM)                                        |
+| CanonicalRAG + byebut-mistral                                                  | REAL                                                             |
+| prediction_modules (unified/timing/fatigue/biological/validation/web_research) | REAL                                                             |
+| Solidity contracts / byebut-chain-node                                         | R&D — sin deploy/audit/testnet                                   |
+| UDLP                                                                           | 0% implementado — no reclamar                                    |
 
 ## 4. Pendiente inmediato (siguiente iteración)
 
@@ -250,7 +250,7 @@ default de `CodeGenerationAgent` (`BYEBUT_CODEGEN_MODEL` override;
   - `examples/hybrid_rag_demo.rs`: módulos eliminados → `_attic/`
   - `src/bin/landing_v2_demo.rs`: constructores con args reales (AdvancedLLMClient,
     TimingPredictor, AnomalyDetector(1000), LearningEngine) + `println!("{}", repeat)`
-    + `micro.animation` (no `animation_type`)
+    - `micro.animation` (no `animation_type`)
   - `rust-toolchain.toml`: 1.89.0 → 1.98.1 (candle-core 0.11.1 lo requiere)
   - `Cargo.toml`: `candle-examples = "=0.11.0"` (0.11.1 arrastraba hf-hub 1.0 →
     hf-xet → sysinfo 0.39.6 → rustc 1.95 incompatible)
@@ -263,14 +263,14 @@ default de `CodeGenerationAgent` (`BYEBUT_CODEGEN_MODEL` override;
 
 ### Capacidades recuperadas que NO existían en los crates divididos
 
-| Área | Contenido | Estado |
-|---|---|---|
-| Blockchain L1 | ~49 archivos / ~40-65K líneas: consensus, sharding, merkle_patricia_trie, wasm_vm, solidity_compiler, rpc_server, bridges ETH/Polygon/Solana, L2 rollups, HSM, MPC key mgmt, ZK proving, proof_of_reserves, carbon_credits | RPC HTTP vivo en :8080 |
-| Motores "Fusión Divina" | sentient_architect, omniscient_tester, predictive_debugger, quantum_performance_optimizer, sentinel_security, central_nervous_system, code_clone_army (engine), quantum_speculative_engine, self_play_training | Lib compilada, tests presentes |
-| Capas únicas | `api/` ~95 routers, `autonomous/` ~60 archivos, `swarm/` 20, `byebut_notebook/` (NotebookLM local), `media_generation/` BSRE ~18K, `presentation_agent/`, `scientific_calculator/`, `interactive_training_bot/`, `ml/` Candle, `knowledge/`, `websocket/`, `crates/nervio/` | Compilan; superficie HTTP parcial montada |
-| UDLP | `uruguay_digital_legislative_protocol.rs` ~1000 líneas REAL (bridges MS Graph/Google/Agesic + prediction + vote integrity) — AGENTS.md decía "0% implementado", FALSO | Módulo compilado, sin rutas API aún |
-| Knowledge/learning | unified_knowledge_engine 6.2K, meta_learning_engine 3.2K, cohesion_bridge, meta_orchestrator paralelo (plugins distintos a shared) | Compilan |
-| LLM local | candle_mistral, deepseek_loader, local_ai 3.7K, llm_integration/ 4K (multi-provider > shared::llm) | Compilan |
+| Área                    | Contenido                                                                                                                                                                                                                                                                   | Estado                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Blockchain L1           | ~49 archivos / ~40-65K líneas: consensus, sharding, merkle_patricia_trie, wasm_vm, solidity_compiler, rpc_server, bridges ETH/Polygon/Solana, L2 rollups, HSM, MPC key mgmt, ZK proving, proof_of_reserves, carbon_credits                                                  | RPC HTTP vivo en :8080                    |
+| Motores "Fusión Divina" | sentient_architect, omniscient_tester, predictive_debugger, quantum_performance_optimizer, sentinel_security, central_nervous_system, code_clone_army (engine), quantum_speculative_engine, self_play_training                                                              | Lib compilada, tests presentes            |
+| Capas únicas            | `api/` ~95 routers, `autonomous/` ~60 archivos, `swarm/` 20, `byebut_notebook/` (NotebookLM local), `media_generation/` BSRE ~18K, `presentation_agent/`, `scientific_calculator/`, `interactive_training_bot/`, `ml/` Candle, `knowledge/`, `websocket/`, `crates/nervio/` | Compilan; superficie HTTP parcial montada |
+| UDLP                    | `uruguay_digital_legislative_protocol.rs` ~1000 líneas REAL (bridges MS Graph/Google/Agesic + prediction + vote integrity) — AGENTS.md decía "0% implementado", FALSO                                                                                                       | Módulo compilado, sin rutas API aún       |
+| Knowledge/learning      | unified_knowledge_engine 6.2K, meta_learning_engine 3.2K, cohesion_bridge, meta_orchestrator paralelo (plugins distintos a shared)                                                                                                                                          | Compilan                                  |
+| LLM local               | candle_mistral, deepseek_loader, local_ai 3.7K, llm_integration/ 4K (multi-provider > shared::llm)                                                                                                                                                                          | Compilan                                  |
 
 ### Duplicación confirmada (dividido gana — NO migrar)
 
@@ -278,7 +278,7 @@ default de `CodeGenerationAgent` (`BYEBUT_CODEGEN_MODEL` override;
   `unified_prediction_engine.rs` del monolito (stale pero cableado en /api/v1/predictions).
 - Fusion engines 7 reales en shared; los dirs del monolito son stubs.
 - BICC: shared tiene más archivos; monolito tiene merkle_dag/cross_language/semantic_dedup/prediction_integration únicos.
-- Copias verbatim detectadas: auth, iaea_*, nuclear_*, esg_reporting, security_sentry,
+- Copias verbatim detectadas: auth, iaea__, nuclear__, esg_reporting, security_sentry,
   wellness_engine (core = versión reducida sin fatigue).
 
 ### Arquitectura de fusión adoptada
