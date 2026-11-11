@@ -6,24 +6,24 @@
 
 ## Layout
 
-| Dir               | Files                                         | Domain                                                                   | Records |
-| ----------------- | --------------------------------------------- | ------------------------------------------------------------------------ | ------- |
-| `cross_agent/`    | `cross_agent_learning_dataset.jsonl`          | Cross-agent task→expected_output (legal, ESG, etc.)                      | 58      |
-| `cross_agent/`    | `cross_agent_learning_emerging_markets.jsonl` | Emerging markets / vertical pain points                                  | 34      |
-| `cross_agent/`    | `repo_facts_subagents.jsonl`                  | Repo facts SFT (subagentes, registry, training paths)                    | 4       |
-| `prompts/`        | `ultra_maestro_rust_excellence.jsonl`         | Rust code excellence prompts                                             | 21      |
-| `prompts/`        | `ultra_master_ide_dashboards_ux.jsonl`        | IDE/dashboard/UX design prompts                                          | 10      |
-| `research/`       | `construction_ai_training_dataset.jsonl`      | Construction AI job records                                              | 10      |
-| `research/`       | `esg_research_context.jsonl`                  | ESG standards/certifiers context                                         | 10      |
-| `research/`       | `esg_unified_dataset.jsonl`                   | ESG certification task→output                                            | 27      |
-| `research/`       | `monetization_research_context.jsonl`         | Monetization market context (legal-tech India etc.)                      | 15      |
-| `codebase/`       | `codebase_facts.jsonl`                        | Repo facts SFT (workspace, ports, pipeline, rules)                       | 18      |
-| `operations/`     | `agent_operations.jsonl`                      | How-tos operativos: endpoints, engines, research/LLM pipeline, self-training | 25   |
-| `pricing/`        | `pricing_calculations.jsonl`                  | Fórmulas SSOT: corporate tiers, ROI, calculatePerformanceBill, ESG share | 7       |
-| `fusion/`         | `fusion_calculations.jsonl`                   | Lógica matemática de DPG, CAG, CO2 loss y motores de fusión              | 5       |
-| `self_generated/` | `self_training.jsonl`                         | Ejemplos SFT auto-generados por agentes (append-only, validados)         | 25      |
-| `self_generated/` | `math2corpus.jsonl`                           | Corpus matemático ES/EN para retrieval de fusion engines                 | 636     |
-| `self_generated/` | `research_learnings.jsonl`                    | Conocimiento destilado por el research endpoint (knowledge flywheel)     | 3       |
+| Dir               | Files                                         | Domain                                                                       | Records |
+| ----------------- | --------------------------------------------- | ---------------------------------------------------------------------------- | ------- |
+| `cross_agent/`    | `cross_agent_learning_dataset.jsonl`          | Cross-agent task→expected_output (legal, ESG, etc.)                          | 58      |
+| `cross_agent/`    | `cross_agent_learning_emerging_markets.jsonl` | Emerging markets / vertical pain points                                      | 34      |
+| `cross_agent/`    | `repo_facts_subagents.jsonl`                  | Repo facts SFT (subagentes, registry, training paths)                        | 4       |
+| `prompts/`        | `ultra_maestro_rust_excellence.jsonl`         | Rust code excellence prompts                                                 | 21      |
+| `prompts/`        | `ultra_master_ide_dashboards_ux.jsonl`        | IDE/dashboard/UX design prompts                                              | 10      |
+| `research/`       | `construction_ai_training_dataset.jsonl`      | Construction AI job records                                                  | 10      |
+| `research/`       | `esg_research_context.jsonl`                  | ESG standards/certifiers context                                             | 10      |
+| `research/`       | `esg_unified_dataset.jsonl`                   | ESG certification task→output                                                | 27      |
+| `research/`       | `monetization_research_context.jsonl`         | Monetization market context (legal-tech India etc.)                          | 15      |
+| `codebase/`       | `codebase_facts.jsonl`                        | Repo facts SFT (workspace, ports, pipeline, rules)                           | 18      |
+| `operations/`     | `agent_operations.jsonl`                      | How-tos operativos: endpoints, engines, research/LLM pipeline, self-training | 25      |
+| `pricing/`        | `pricing_calculations.jsonl`                  | Fórmulas SSOT: corporate tiers, ROI, calculatePerformanceBill, ESG share     | 7       |
+| `fusion/`         | `fusion_calculations.jsonl`                   | Lógica matemática de DPG, CAG, CO2 loss y motores de fusión                  | 5       |
+| `self_generated/` | `self_training.jsonl`                         | Ejemplos SFT auto-generados por agentes (append-only, validados)             | 25      |
+| `self_generated/` | `math2corpus.jsonl`                           | Corpus matemático ES/EN para retrieval de fusion engines                     | 636     |
+| `self_generated/` | `research_learnings.jsonl`                    | Conocimiento destilado por el research endpoint (knowledge flywheel)         | 3       |
 
 **Total canonical**: 16 files / 908 records (13 curated + `self_generated/` auto-generados; 244 curated records + 664 self-generated).
 

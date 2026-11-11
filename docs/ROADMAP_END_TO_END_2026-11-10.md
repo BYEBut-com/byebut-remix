@@ -8,13 +8,13 @@
 
 ## 0. Delegación ejecutada (trazabilidad)
 
-| Agente / endpoint | Tipo | Resultado |
-|---|---|---|
-| `PlanningAgent` (`POST /api/v1/subagents/execute`) | Plan estructurado | ✅ plan_id `a3e354fc`, confidence 0.7, risk 43, 4 pasos / 36h estimadas |
-| `InsightsAgent` (RAG + Ollama `byebut-mistral`) | Análisis arquitectura | ✅ `simulated:false`, 427s CPU, `insights_markdown` |
-| `TechnologyAgent` (RAG + Ollama) | Recomendación stack | ✅ `simulated:false`, **semantic_rag:true** (índice de 929 vectores activo), 412s CPU |
-| `DIANA`/`DebtTrackerAgent` (`engine/diana/execute`, scope `rust-prediction-sidecar`) | Scan deuda | ✅ 53 items, score 24.1, 51 crash-risk (unwraps), 50 auto-patches disponibles, ~14h remediación |
-| `POST /api/v1/predictions/research/query` | Evidencia web real | ✅ smoke E2E: 5 fuentes validadas (HN, Wikipedia, arXiv, GitHub, StackExchange), 26 findings en 102s con `interpret=false`. El path `interpret=true` (síntesis+autocrítica, ~2 llamadas LLM extra) está code-verified; primer intento full superó 20min por cola de Ollama |
+| Agente / endpoint                                                                    | Tipo                  | Resultado                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PlanningAgent` (`POST /api/v1/subagents/execute`)                                   | Plan estructurado     | ✅ plan_id `a3e354fc`, confidence 0.7, risk 43, 4 pasos / 36h estimadas                                                                                                                                                                                                    |
+| `InsightsAgent` (RAG + Ollama `byebut-mistral`)                                      | Análisis arquitectura | ✅ `simulated:false`, 427s CPU, `insights_markdown`                                                                                                                                                                                                                        |
+| `TechnologyAgent` (RAG + Ollama)                                                     | Recomendación stack   | ✅ `simulated:false`, **semantic_rag:true** (índice de 929 vectores activo), 412s CPU                                                                                                                                                                                      |
+| `DIANA`/`DebtTrackerAgent` (`engine/diana/execute`, scope `rust-prediction-sidecar`) | Scan deuda            | ✅ 53 items, score 24.1, 51 crash-risk (unwraps), 50 auto-patches disponibles, ~14h remediación                                                                                                                                                                            |
+| `POST /api/v1/predictions/research/query`                                            | Evidencia web real    | ✅ smoke E2E: 5 fuentes validadas (HN, Wikipedia, arXiv, GitHub, StackExchange), 26 findings en 102s con `interpret=false`. El path `interpret=true` (síntesis+autocrítica, ~2 llamadas LLM extra) está code-verified; primer intento full superó 20min por cola de Ollama |
 
 **Nota operativa**: Ollama serializa inferencia por modelo en CPU — las llamadas LLM concurrentes se encolan y pueden superar timeouts de cliente. Patrón recomendado: secuencial o `POST /api/v1/subagents/tasks` (async con polling).
 
@@ -25,6 +25,7 @@
 **Fuerte**: workspace Rust sano (`cargo check` verde, ~800 tests), prediction engine con validation layer + learning engine + research/interpretation LLM recién integrado, 12 subagentes ejecutables + 6 innovation engines, dataset canónico 929 ejemplos con 3 loops de auto-crecimiento, Code Clone Army funcional con licencia MP, DIANA con auto-patches.
 
 **Bloqueante para producción** (de MASTER_AUDIT + DIANA real de hoy):
+
 - Split-brain de endpoints: rewrite catch-all `/api/v1/*` → :8080 bypassea Express; WS muerto en todos los entornos.
 - ~350MB peso muerto (Candle 143MB + vcpkg 199MB + builds commiteados).
 - Apps satélite rotas: `mobile/`, `byebut-pwa/`, `byebut_app/`, `src-tauri/`.
@@ -40,46 +41,46 @@
 
 ### FASE 0 — Congelar y commitear (Hoy)
 
-| # | Acción | Agente sugerido | Criterio de salida |
-|---|---|---|---|
-| 0.1 | Commitear pipeline LLM (interpretation + web_research + research/query + fix test async + dataset canónico + docs) | humano/Devin | `git status` limpio en paths tocados; tests verdes |
+| #   | Acción                                                                                                                                                                                                       | Agente sugerido    | Criterio de salida                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ | ------------------------------------------------------------------ |
+| 0.1 | Commitear pipeline LLM (interpretation + web_research + research/query + fix test async + dataset canónico + docs)                                                                                           | humano/Devin       | `git status` limpio en paths tocados; tests verdes                 |
 | 0.2 | ~~Levantar Express :3002~~ → smoke E2E de `research/query` hecho directo contra :8087: 5 fuentes / 26 findings / 102s (`interpret=false`). Pendiente solo el path `interpret=true` completo por latencia CPU | OMNI-TEST / manual | response 200 con `interpretation.degraded == null` o razón honesta |
-| 0.3 | Snapshot del estado: `reports/` con outputs DIANA/Planning/Insights de hoy | — | trazabilidad (este doc) |
+| 0.3 | Snapshot del estado: `reports/` con outputs DIANA/Planning/Insights de hoy                                                                                                                                   | —                  | trazabilidad (este doc)                                            |
 
 ### FASE 1 — Production unblockers (Semana 1)
 
 Prioridad: lo que impide un lanzamiento real, ordenado por riesgo.
 
-| # | Acción | Por qué | Verificación |
-|---|---|---|---|
-| 1.1 | Fix split-brain: whitelist explícita de rutas Rust en `next.config.mjs` + proxy Express para el resto (plan ya escrito en `LAUNCH_P0_ORCHESTRATION_PLAN.md`) | Es el issue #1 de prod | ruta `/api/v1/predictions/*` llega a :8087; rutas Express llegan a :3002 |
-| 1.2 | Decidir WS: implementar `/ws` en Rust o remover clientes; mientras tanto documentar realtime=caído | Frontend apunta a :8082 muerto | handshake WS 101 o feature flag off |
-| 1.3 | Cleanup peso muerto: `Candle/`, `vcpkg/`, `.next-*` commiteados, `bin/*.exe`, backups tar/zip (~350MB) | Repo hygiene + CI | `du -sh` antes/después; nada referencia las rutas |
-| 1.4 | Aplicar los 50 auto-patches DIANA de `rust-prediction-sidecar` (unwraps → expect/errores) | 51 crash-risk en paths críticos del predictor | `cargo test -p rust-prediction-sidecar` verde; DIANA rescan score ↓ |
-| 1.5 | Archivar o reparar apps satélite (`mobile/`, `byebut-pwa/`, `byebut_app/`, `src-tauri/`) — decisión de producto | ~35% frontend satélite roto | build o README "archived" |
-| 1.6 | `docker-compose.yml`: actualizar referencias a `rust-sidecar/` borrado → sidecars reales | Deploy local mentiroso | `docker compose config` válido |
+| #   | Acción                                                                                                                                                       | Por qué                                       | Verificación                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------ |
+| 1.1 | Fix split-brain: whitelist explícita de rutas Rust en `next.config.mjs` + proxy Express para el resto (plan ya escrito en `LAUNCH_P0_ORCHESTRATION_PLAN.md`) | Es el issue #1 de prod                        | ruta `/api/v1/predictions/*` llega a :8087; rutas Express llegan a :3002 |
+| 1.2 | Decidir WS: implementar `/ws` en Rust o remover clientes; mientras tanto documentar realtime=caído                                                           | Frontend apunta a :8082 muerto                | handshake WS 101 o feature flag off                                      |
+| 1.3 | Cleanup peso muerto: `Candle/`, `vcpkg/`, `.next-*` commiteados, `bin/*.exe`, backups tar/zip (~350MB)                                                       | Repo hygiene + CI                             | `du -sh` antes/después; nada referencia las rutas                        |
+| 1.4 | Aplicar los 50 auto-patches DIANA de `rust-prediction-sidecar` (unwraps → expect/errores)                                                                    | 51 crash-risk en paths críticos del predictor | `cargo test -p rust-prediction-sidecar` verde; DIANA rescan score ↓      |
+| 1.5 | Archivar o reparar apps satélite (`mobile/`, `byebut-pwa/`, `byebut_app/`, `src-tauri/`) — decisión de producto                                              | ~35% frontend satélite roto                   | build o README "archived"                                                |
+| 1.6 | `docker-compose.yml`: actualizar referencias a `rust-sidecar/` borrado → sidecars reales                                                                     | Deploy local mentiroso                        | `docker compose config` válido                                           |
 
 ### FASE 2 — Predictor & LLM end-to-end (Semana 1–2)
 
 El objetivo: que el "predictor realiza el roadmap" sea literal — research + interpretación + flywheel operativos y medidos.
 
-| # | Acción | Detalle |
-|---|---|---|
-| 2.1 | Curaduría del flywheel: revisar `research_learnings.jsonl` (confidence 0.55 = destilado LLM, no verificado); promover a `self_training.jsonl` solo lo validado | Humano + RAG |
-| 2.2 | Semantic RAG: verificado activo — `TechnologyAgent` devolvió `semantic_rag:true` con índice de 929 vectores (`nomic-embed-text`). Monitorear que `rebuild_semantic_index` no degrade tras reloads | índice semántico |
-| 2.3 | Model tiering real: `parameters.model` ya existe en `execute_rag_agent`; usar `qwen2.5-coder:7b` para tareas de código y `byebut-mistral` para dominio ByeBut (CCA ya benchmarkeó: 3/3 vs 0/3) | config por task_type |
-| 2.4 | Registrar en `SubagentOrchestrator` los agentes RAG no registrados (PredictionsAgent, WorkflowAgent, CreativityAgent, MarketAgent — structs reales en `predictions.rs`) o documentar por qué no | 4 agentes LLM más disponibles vía API |
-| 2.5 | Evaluation loop: correr `prediction-orchestrator-maestro` contra :8087 y archivar `PREDICTION_VALIDITY_AUDIT_*` | métricas honestas (Wilson coverage, calibración) |
-| 2.6 | Endpoints LLM restantes: exponer `interpretation`/`web_research` vía Express proxy (`server/routes/`) para que el frontend los consuma | API surface completa |
+| #   | Acción                                                                                                                                                                                            | Detalle                                          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 2.1 | Curaduría del flywheel: revisar `research_learnings.jsonl` (confidence 0.55 = destilado LLM, no verificado); promover a `self_training.jsonl` solo lo validado                                    | Humano + RAG                                     |
+| 2.2 | Semantic RAG: verificado activo — `TechnologyAgent` devolvió `semantic_rag:true` con índice de 929 vectores (`nomic-embed-text`). Monitorear que `rebuild_semantic_index` no degrade tras reloads | índice semántico                                 |
+| 2.3 | Model tiering real: `parameters.model` ya existe en `execute_rag_agent`; usar `qwen2.5-coder:7b` para tareas de código y `byebut-mistral` para dominio ByeBut (CCA ya benchmarkeó: 3/3 vs 0/3)    | config por task_type                             |
+| 2.4 | Registrar en `SubagentOrchestrator` los agentes RAG no registrados (PredictionsAgent, WorkflowAgent, CreativityAgent, MarketAgent — structs reales en `predictions.rs`) o documentar por qué no   | 4 agentes LLM más disponibles vía API            |
+| 2.5 | Evaluation loop: correr `prediction-orchestrator-maestro` contra :8087 y archivar `PREDICTION_VALIDITY_AUDIT_*`                                                                                   | métricas honestas (Wilson coverage, calibración) |
+| 2.6 | Endpoints LLM restantes: exponer `interpretation`/`web_research` vía Express proxy (`server/routes/`) para que el frontend los consuma                                                            | API surface completa                             |
 
 ### FASE 3 — Productización (Semana 2–4)
 
-| # | Acción | Estado base |
-|---|---|---|
+| #   | Acción                                                                                                                     | Estado base                                                                                                 |
+| --- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | 3.1 | Code Clone Army: landing + checkout MP ($49 lifetime) + key issuance ya existen — falta smoke E2E del flujo compra→key→CLI | `server/routes/codeCloneArmy.ts`, `codeCloneArmyLicenseService.ts`, `landing-next/src/app/code-clone-army/` |
-| 3.2 | Landing: consolidar secciones duplicadas, quitar widgets con mock fallback, un solo dashboard shell | audit §3.4 |
-| 3.3 | Pricing SSOT: hay 4 implementaciones de pricing — unificar a `pricing_calculations.jsonl` + un solo endpoint | audit |
-| 3.4 | Auth: revisar rate-limiters ×3 y auth comentada en generator routes | seguridad |
+| 3.2 | Landing: consolidar secciones duplicadas, quitar widgets con mock fallback, un solo dashboard shell                        | audit §3.4                                                                                                  |
+| 3.3 | Pricing SSOT: hay 4 implementaciones de pricing — unificar a `pricing_calculations.jsonl` + un solo endpoint               | audit                                                                                                       |
+| 3.4 | Auth: revisar rate-limiters ×3 y auth comentada en generator routes                                                        | seguridad                                                                                                   |
 
 ### FASE 4 — Agentes & capacidades (Continuo)
 

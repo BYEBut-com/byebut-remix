@@ -30,13 +30,13 @@ ollama pull byebut-mistral   # o: ollama create byebut-mistral -f Modelfile
 
 Variables de entorno:
 
-| Var | Default | Descripción |
-| --- | ------- | ----------- |
-| `CCA_OLLAMA_URL` | `http://localhost:11434` | URL del servidor Ollama |
-| `CCA_OLLAMA_MODEL` | `byebut-mistral:latest` | Modelo a usar |
-| `CCA_MAX_TOKENS` | `4096` | Máximo de tokens de salida por generación |
-| `CCA_OLLAMA_TIMEOUT` | `300` | Timeout por request (segundos) |
-| `CCA_API_URL` | backend Railway | URL del backend de licencias |
+| Var                  | Default                  | Descripción                               |
+| -------------------- | ------------------------ | ----------------------------------------- |
+| `CCA_OLLAMA_URL`     | `http://localhost:11434` | URL del servidor Ollama                   |
+| `CCA_OLLAMA_MODEL`   | `byebut-mistral:latest`  | Modelo a usar                             |
+| `CCA_MAX_TOKENS`     | `4096`                   | Máximo de tokens de salida por generación |
+| `CCA_OLLAMA_TIMEOUT` | `300`                    | Timeout por request (segundos)            |
+| `CCA_API_URL`        | backend Railway          | URL del backend de licencias              |
 
 ## Tech Stack
 
