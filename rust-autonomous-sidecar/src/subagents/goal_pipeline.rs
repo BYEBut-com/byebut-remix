@@ -319,6 +319,29 @@ fn infer_test_target(text: &str) -> Option<String> {
     None
 }
 
+/// Detecta módulos Rust nuevos en el goal ("crate/src/<mod>.rs") que
+/// necesitarán `pub mod <mod>;` en "crate/src/lib.rs" para compilar.
+/// Devuelve pares (lib_path, mod_name) deduplicados.
+fn infer_module_wiring(text: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for token in text.split(|c: char| {
+        c.is_whitespace() || c == ',' || c == ';' || c == '(' || c == ')'
+    }) {
+        let t = token.trim_matches(|c: char| c == '"' || c == '\'' || c == '`');
+        let parts: Vec<&str> = t.split('/').collect();
+        if parts.len() == 3 && parts[1] == "src" && parts[2].ends_with(".rs") {
+            let stem = parts[2].trim_end_matches(".rs");
+            if !stem.is_empty() && stem != "lib" && stem != "main" {
+                let lib_path = format!("{}/src/lib.rs", parts[0]);
+                if !out.iter().any(|(p, _)| *p == lib_path) {
+                    out.push((lib_path, stem.to_string()));
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Resumen agregado de una corrida de pipeline.
 fn pipeline_summary(results: &[SubagentResult], elapsed_ms: u128) -> serde_json::Value {
     let total = results.len();
@@ -427,7 +450,154 @@ impl SubagentOrchestrator {
         }
 
         // 3. Ejecutar el plan como pipeline secuencial.
-        let results = self.execute_pipeline_steps(steps, &base_id, false).await;
+        let steps_backup = steps.clone();
+        let first_results = self.execute_pipeline_steps(steps, &base_id, false).await;
+
+        // Auto-repair acotado: si el plan incluye generación de código y
+        // alguna step falló (típicamente la verificación), se reintenta una
+        // vez con el error real como contexto antes de declarar el goal
+        // fallido. BYEBUT_REPAIR_ROUNDS controla las rondas (default 1).
+        let max_rounds = std::env::var("BYEBUT_REPAIR_ROUNDS")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(1);
+        let codegen_idx = steps_backup
+            .iter()
+            .position(|s| s.agent_name.as_deref() == Some("CodeGenerationAgent"));
+        let mut results = first_results;
+        let mut repair_rounds = 0usize;
+
+        for round in 0..max_rounds {
+            if codegen_idx.is_none() {
+                break;
+            }
+            let failed_idxs: Vec<usize> = results
+                .iter()
+                .enumerate()
+                .take(steps_backup.len())
+                .filter(|(_, r)| !r.success)
+                .map(|(i, _)| i)
+                .collect();
+            if failed_idxs.is_empty() {
+                break;
+            }
+
+            let errors: String = failed_idxs
+                .iter()
+                .map(|&i| {
+                    format!(
+                        "- {}: {}",
+                        results[i].agent_name,
+                        results[i].error.clone().unwrap_or_default()
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+
+            // Paso de reparación: codegen con el error real + instrucción de
+            // reparar wiring (pub mod, imports) además del código.
+            let mut repair_steps: Vec<PipelineStepRequest> = Vec::new();
+            let mut rerun_idxs: Vec<usize> = Vec::new();
+            if let Some(cs) = steps_backup.get(codegen_idx.unwrap()) {
+                let mut params = cs.parameters.clone().unwrap_or_default();
+                let base_instruction = params
+                    .get("instruction")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let mut instruction = format!(
+                    "{base_instruction}\n\nREPARACIÓN (ronda {}): la verificación anterior falló. Errores:\n{errors}\nCorregí los archivos para que compile y pasen los tests. Si el módulo nuevo no está declarado, agregá `pub mod <nombre>;` donde corresponda; si un test importa mal, corregí el import.",
+                    round + 1
+                );
+                if instruction.len() > 1_800 {
+                    let mut end = 1_800;
+                    while !instruction.is_char_boundary(end) {
+                        end -= 1;
+                    }
+                    instruction.truncate(end);
+                }
+                params.insert("instruction".to_string(), serde_json::json!(instruction));
+                repair_steps.push(PipelineStepRequest {
+                    task_id: Some(format!("{base_id}-repair{round}-codegen")),
+                    agent_name: Some("CodeGenerationAgent".to_string()),
+                    task_type: cs.task_type.clone(),
+                    task: cs.task.clone(),
+                    parameters: Some(params),
+                    context: cs.context.clone(),
+                    required_capability: cs.required_capability.clone(),
+                });
+            }
+            // Wiring determinista: los módulos src/*.rs nuevos necesitan
+            // `pub mod` en lib.rs — codegen no puede editarlo (allowlist),
+            // así que se despacha PatchAgent con el edit exacto.
+            let repo_root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+            let mut wire_count = 0usize;
+            for (lib_path, mod_name) in infer_module_wiring(&request.goal) {
+                let full = repo_root.join(&lib_path);
+                let already = std::fs::read_to_string(&full)
+                    .map(|c| c.contains(&format!("pub mod {mod_name};")))
+                    .unwrap_or(true);
+                if already {
+                    continue;
+                }
+                let mut params = serde_json::Map::new();
+                params.insert("file_path".to_string(), serde_json::json!(lib_path));
+                params.insert(
+                    "edits".to_string(),
+                    serde_json::json!([{
+                        "search": "pub mod subagents;",
+                        "replace": format!("pub mod subagents;\npub mod {mod_name};")
+                    }]),
+                );
+                repair_steps.push(PipelineStepRequest {
+                    task_id: Some(format!("{base_id}-repair{round}-wire-{mod_name}")),
+                    agent_name: Some("PatchAgent".to_string()),
+                    task_type: Some("code_patch".to_string()),
+                    task: None,
+                    parameters: Some(params),
+                    context: None,
+                    required_capability: None,
+                });
+                wire_count += 1;
+            }
+            // Re-ejecutar los steps fallidos que no son codegen (tests, etc.)
+            for &i in &failed_idxs {
+                if Some(i) == codegen_idx {
+                    continue;
+                }
+                rerun_idxs.push(i);
+                let mut s = steps_backup[i].clone();
+                s.task_id = Some(format!("{base_id}-repair{round}-step{i}"));
+                repair_steps.push(s);
+            }
+
+            repair_rounds += 1;
+            let repair_results = self
+                .execute_pipeline_steps(repair_steps, &format!("{base_id}-repair{round}"), false)
+                .await;
+
+            // Merge: el resultado de cada step reparado reemplaza al intento
+            // fallido original (reporte honesto del último estado).
+            // Layout de repair_results: [codegen?] + [wire×wire_count] + [rerun×M]
+            let mut merged: HashMap<usize, SubagentResult> = HashMap::new();
+            let mut pos = 0usize;
+            if codegen_idx.is_some() && pos < repair_results.len() {
+                merged.insert(codegen_idx.unwrap(), repair_results[pos].clone());
+                pos += 1;
+            }
+            pos += wire_count;
+            for (j, &orig_idx) in rerun_idxs.iter().enumerate() {
+                if let Some(res) = repair_results.get(pos + j) {
+                    merged.insert(orig_idx, res.clone());
+                }
+            }
+            for (idx, res) in merged {
+                if idx < results.len() {
+                    results[idx] = res;
+                }
+            }
+        }
+
         let summary = pipeline_summary(&results, started.elapsed().as_millis());
         let success = summary["all_succeeded"].as_bool().unwrap_or(false);
 
@@ -438,6 +608,7 @@ impl SubagentOrchestrator {
             "plan": plan,
             "summary": summary,
             "results": results,
+            "repair_rounds": repair_rounds,
             "duration_ms": started.elapsed().as_millis() as u64,
         })
     }

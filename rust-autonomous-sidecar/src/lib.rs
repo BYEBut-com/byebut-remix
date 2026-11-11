@@ -20,6 +20,7 @@ pub mod modules;
 pub mod pipelines;
 pub mod services;
 pub mod subagents;
+pub mod swarm_health;
 pub mod swarm_metrics;
 pub mod training;
 

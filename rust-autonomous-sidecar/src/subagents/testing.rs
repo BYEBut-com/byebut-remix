@@ -239,10 +239,22 @@ impl Subagent for UnitTestAgent {
                         start.elapsed().as_millis() as u64,
                     )
                 } else {
+                    let tail: String = run
+                        .combined_tail
+                        .chars()
+                        .rev()
+                        .take(1_200)
+                        .collect::<String>()
+                        .chars()
+                        .rev()
+                        .collect();
                     SubagentResult::failure(
                         task.task_id.clone(),
                         self.name(),
-                        format!("Tests fallaron o timeout (exit={:?}, timed_out={})", run.exit_code, run.timed_out),
+                        format!(
+                            "Tests fallaron o timeout (exit={:?}, timed_out={}). Output:\n{tail}",
+                            run.exit_code, run.timed_out
+                        ),
                         start.elapsed().as_millis() as u64,
                     )
                 }
