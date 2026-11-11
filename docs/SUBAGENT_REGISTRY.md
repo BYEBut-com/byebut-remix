@@ -22,13 +22,24 @@ Health endpoint: `GET /health` → `subagents_count` (puerto default 8084).
   paso anterior en `task.context` (`previous_result` +
   `assembled_context`). Uso típico:
   `{"task_type":"deep_context","parameters":{"chain":[
-    {"agent_name":"ContextBrokerAgent"},
-    {"agent_name":"PredictionsAgent","context_from_previous":true,"parameters":{"mode":"llm"}}]}}`
+  {"agent_name":"ContextBrokerAgent"},
+  {"agent_name":"PredictionsAgent","context_from_previous":true,"parameters":{"mode":"llm"}}]}}`
 - **PanelRagAgent consume contexto externo**: en modo LLM, si
   `task.context.assembled_context` (o `previous_result.assembled_context`)
   está presente, genera con ese paquete como prompt base en vez de
   re-hacer retrieve — el broker ya mergeó canónico + web. Resultado
   marca `external_context:true`.
+- **Umbral de relevancia en retrieve()** (`canonical_rag.rs`):
+  queries de 3+ términos ahora exigen >=2 matches significativos —
+  una sola palabra coincidente (p.ej. "query", frecuente en el corpus)
+  ya no califica. Verificado en vivo: query basura 5 hits → 0;
+  queries reales mantienen hits relevantes. Queries de 1-2 términos
+  siguen con min=1.
+- **Flywheel del broker**: `ContextBrokerAgent` destila su contexto
+  mergeado a `.agents/training/canonical/self_generated/
+  broker_contexts.jsonl` (esquema SFT canónico, dedup por query,
+  confidence 0.5, opt-out `learn=false`). Verificado: el registro se
+  auto-indexa en el próximo reload del dataset (1042→1043 ejemplos).
 - **`assemble_context()` compartido**: `context_agent.rs` expone la
   función de retrieval+formato que usan ContextAgent, el broker y el
   fast-path de los PanelRagAgent — una sola implementación.
@@ -112,8 +123,8 @@ Tercera ola — smoke runtime ejecutado contra los binarios rebuild:
 | 27   | WorkspaceWriterAgent      | `document_writer_agent.rs`       | REAL (condicional) — escritura docs acotada                                               |
 | 28   | WebSearchAgent            | `search_agents.rs`               | REAL — :8087 research/query, 7 APIs públicas, `simulated:false`                           |
 | 29   | DocumentationAgent        | `search_agents.rs`               | REAL — búsqueda docs técnica con `doc_source` (rust/js/ms/python/crate)                   |
-| 30   | ContextAgent              | `context_agent.rs`               | REAL (v4) — contexto canónico determinista, sin LLM (~22ms)                             |
-| 31   | ContextBrokerAgent        | `context_broker.rs`              | REAL (v5) — canónico+web en paralelo, handoff por chain (~0.5s medido)                  |
+| 30   | ContextAgent              | `context_agent.rs`               | REAL (v4) — contexto canónico determinista, sin LLM (~22ms)                               |
+| 31   | ContextBrokerAgent        | `context_broker.rs`              | REAL (v5) — canónico+web en paralelo, handoff por chain (~0.5s medido)                    |
 
 ## Capacidades transversales
 

@@ -251,8 +251,15 @@ impl CanonicalDataset {
 
     /// Recuperar los `k` ejemplos más relevantes por solapamiento de keywords.
     /// Score = palabras significativas compartidas (len > 3, no stopwords comunes).
+    ///
+    /// Umbral adaptativo (2026-11-11): queries de 3+ términos requieren
+    /// >=2 matches — una sola palabra coincidente (p.ej. "query", que
+    /// aparece en gran parte del corpus) no es evidencia suficiente y
+    /// generaba falsos positivos en queries sin relación. Queries de
+    /// 1-2 términos mantienen min=1 por ambigüedad inherente.
     pub fn retrieve(&self, query: &str, k: usize) -> Vec<&CanonicalExample> {
         let query_terms = tokenize(query);
+        let min_score = if query_terms.len() >= 3 { 2 } else { 1 };
         let mut scored: Vec<(usize, &CanonicalExample)> = self
             .examples
             .iter()
@@ -273,7 +280,7 @@ impl CanonicalDataset {
                     .count();
                 (score, ex)
             })
-            .filter(|(score, _)| *score > 0)
+            .filter(|(score, _)| *score >= min_score)
             .collect();
         scored.sort_by(|a, b| b.0.cmp(&a.0));
         scored.truncate(k);

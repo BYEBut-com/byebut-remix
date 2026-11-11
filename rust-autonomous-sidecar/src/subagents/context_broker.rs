@@ -182,6 +182,23 @@ impl Subagent for ContextBrokerAgent {
         }
 
         let total_ms = start.elapsed().as_millis() as u64;
+
+        // Flywheel: destilar el contexto mergeado al dataset canónico
+        // (self_generated/broker_contexts.jsonl) — mismo esquema SFT que
+        // record_learning de interpretation.rs. Opt-out: learn=false.
+        let learn = task
+            .parameters
+            .get("learn")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
+        let mut learning_recorded = false;
+        if learn {
+            match record_broker_learning(&query, &context, &canonical_json, &web_json, total_ms) {
+                Ok(()) => learning_recorded = true,
+                Err(e) => tracing::warn!("[ContextBrokerAgent] learning record failed: {}", e),
+            }
+        }
+
         SubagentResult::success(
             task.task_id.clone(),
             name,
@@ -197,6 +214,7 @@ impl Subagent for ContextBrokerAgent {
                 "web": web_json,
                 "canonical_degraded": canonical_degraded,
                 "timings_ms": { "canonical": canonical_ms, "web": web_ms, "total": total_ms },
+                "learning_recorded": learning_recorded,
                 "suggested_next": if web_json.get("degraded").and_then(|d| d.as_str()).is_some() {
                     "ContextAgent (canónico puro) o PredictionsAgent con mode=fast"
                 } else {
@@ -228,4 +246,79 @@ impl Subagent for ContextBrokerAgent {
     fn clone_box(&self) -> Box<dyn Subagent> {
         Box::new(ContextBrokerAgent)
     }
+}
+
+/// Destila el contexto mergeado del broker al dataset canónico
+/// (`.agents/training/canonical/self_generated/broker_contexts.jsonl`).
+///
+/// Mismo contrato que `interpretation::record_learning`: esquema SFT
+/// canónico {task_id, domain, input.query, expected_output, confidence,
+/// source, metadata}, dedup por query, confidence baja (0.5) porque es
+/// evidencia mixta canónica+web no verificada — no es conocimiento
+/// curado. El archivo es JSONL append-only; CanonicalDataset::load lo
+/// indexa automáticamente en el próximo reload.
+fn record_broker_learning(
+    query: &str,
+    context: &str,
+    canonical: &serde_json::Value,
+    web: &serde_json::Value,
+    total_ms: u64,
+) -> Result<(), String> {
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(".agents")
+        .join("training")
+        .join("canonical")
+        .join("self_generated");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("mkdir: {}", e))?;
+    let path = dir.join("broker_contexts.jsonl");
+
+    // Dedup: no re-aprender una query ya destilada (append-only).
+    if let Ok(content) = std::fs::read_to_string(&path) {
+        let q = query.trim().to_lowercase();
+        let seen = content.lines().any(|line| {
+            serde_json::from_str::<serde_json::Value>(line)
+                .ok()
+                .and_then(|v| {
+                    v.pointer("/input/query")
+                        .and_then(|x| x.as_str())
+                        .map(|s| s.trim().to_lowercase() == q)
+                })
+                .unwrap_or(false)
+        });
+        if seen {
+            return Ok(());
+        }
+    }
+
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let record = serde_json::json!({
+        "task_id": format!("bc_{nanos}"),
+        "domain": "research:broker_context",
+        "input": { "query": query },
+        "expected_output": context.chars().take(4000).collect::<String>(),
+        "confidence": 0.5,
+        "source": "automated",
+        "metadata": {
+            "type": "broker_context",
+            "canonical_examples": canonical.get("count").and_then(|c| c.as_u64()).unwrap_or(0),
+            "web_findings": web.get("findings_count").and_then(|c| c.as_u64()).unwrap_or(0),
+            "web_sources": web.get("sources_retrieved").and_then(|c| c.as_u64()).unwrap_or(0),
+            "web_degraded": web.get("degraded").and_then(|d| d.as_str()),
+            "broker_ms": total_ms,
+            "recorded_at": chrono::Utc::now().to_rfc3339(),
+        }
+    });
+
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .map_err(|e| format!("open {}: {}", path.display(), e))?;
+    writeln!(file, "{}", serde_json::to_string(&record).unwrap())
+        .map_err(|e| format!("write: {}", e))
 }
