@@ -487,11 +487,70 @@ mod tests {
 
             let body: serde_json::Value = test::read_body_json(resp).await;
             assert!(body.get("engine").is_some(), "{}: engine name must be present", endpoint);
-            assert!(body.get("confidence").and_then(|c| c.as_f64()).unwrap_or(0.0) > 0.5, "{}: confidence must be > 0.5", endpoint);
+            let confidence = body.get("confidence").and_then(|c| c.as_f64())
+                .unwrap_or_else(|| panic!("{}: confidence must be a number", endpoint));
+            assert!((0.0..=1.0).contains(&confidence), "{}: confidence must be in [0,1], got {}", endpoint, confidence);
             assert!(body.get("insights").and_then(|i| i.as_array()).is_some(), "{}: insights array must be present", endpoint);
             assert!(body.get("suggestions").and_then(|s| s.as_array()).is_some(), "{}: suggestions array must be present", endpoint);
             assert!(body.get("metrics").and_then(|m| m.as_object()).is_some(), "{}: metrics object must be present", endpoint);
+            // Los handlers honestos declaran su origen: computed_files_v2
+            // (métricas computadas de generated_files) o heuristic_estimate
+            // (sin datos suficientes — no presentar como medición real).
+            let source = body.get("source").and_then(|s| s.as_str()).unwrap_or("");
+            assert!(
+                matches!(source, "computed_files_v2" | "heuristic_estimate"),
+                "{}: source must declare provenance, got '{}'", endpoint, source
+            );
         }
+    }
+
+    #[actix_web::test]
+    async fn test_agent_performance_loop_record_then_predict() {
+        use actix_web::{test, App};
+        use crate::api::predictions::configure_predictions;
+
+        let app = test::init_service(
+            App::new().configure(configure_predictions)
+        ).await;
+
+        // Sin datos: prior honesto marcado.
+        let req = test::TestRequest::post()
+            .uri("/api/v1/predictions/agent-performance")
+            .set_json(&serde_json::json!({"agent_name": "UnitTestAgent", "task_type": "unit_test"}))
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+        assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
+        let body: serde_json::Value = test::read_body_json(resp).await;
+        assert_eq!(body["source"], "prior_uninformed");
+        assert_eq!(body["samples"], 0);
+
+        // Registrar ejecuciones reales: 4/5 exitosas.
+        for i in 0..5 {
+            let req = test::TestRequest::post()
+                .uri("/api/v1/predictions/agent-performance/record")
+                .set_json(&serde_json::json!({
+                    "agent_name": "UnitTestAgent",
+                    "task_type": "unit_test",
+                    "success": i < 4,
+                    "execution_time_ms": 1200 + i * 100,
+                }))
+                .to_request();
+            let resp = test::call_service(&app, req).await;
+            assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
+        }
+
+        // Predecir de nuevo: ahora source=agent_metrics y score > prior.
+        let req = test::TestRequest::post()
+            .uri("/api/v1/predictions/agent-performance")
+            .set_json(&serde_json::json!({"agent_name": "UnitTestAgent", "task_type": "unit_test"}))
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+        let body: serde_json::Value = test::read_body_json(resp).await;
+        assert_eq!(body["source"], "agent_metrics");
+        assert_eq!(body["samples"], 5);
+        let score = body["predicted_performance"].as_f64().unwrap();
+        // 4/5 success = 0.8 → score ≈ 0.75*0.8 + 0.25*speed(≈0.95) ≈ 0.84
+        assert!(score > 0.7 && score <= 1.0, "score inesperado: {}", score);
     }
 
     #[actix_web::test]

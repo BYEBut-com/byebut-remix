@@ -5,12 +5,10 @@
 //!
 //! Modules:
 //! - common: Basic utilities (storage, validation, scoring)
-//! - crypto: Crypto envelope (ZK proofs, AES-256-GCM)
 //! - web_search: Web search bridge (Brave Search API)
-//! - llm: LLM integration (Ollama client)
-//! - fusion: Shared DPG, RDF, EPS, and CAG engines
-//! - prediction: Unified prediction engine
-//! - knowledge: Unified knowledge engine
+//! - llm: LLM integration (Ollama client + canonical RAG)
+//! - fusion: Shared DPG, RDF, EPS, CAG, QSP, DQG, BNF engines
+//! - crypto/knowledge/prediction: deprecated stubs (moved to sidecars)
 //! - bicc: ByeBut Intelligent Compression Cache (NEW 2026-10-26)
 //! - diana: Debt Intelligence & Automated Remediation Assistant (NEW 2026-10-26)
 //! - spark: Smart Performance & Auto-Recovery Kit (NEW 2026-10-26)

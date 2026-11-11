@@ -264,15 +264,43 @@ pub fn record_learning(
     std::fs::create_dir_all(&dir).map_err(|e| format!("mkdir: {}", e))?;
     let path = dir.join("research_learnings.jsonl");
 
+    // Dedup: no re-aprender una query ya destilada (el archivo crece
+    // append-only; comparar contra input.query y prompt legacy).
+    if let Ok(content) = std::fs::read_to_string(&path) {
+        let q = query.trim().to_lowercase();
+        let seen = content.lines().any(|line| {
+            serde_json::from_str::<serde_json::Value>(line)
+                .ok()
+                .and_then(|v| {
+                    v.pointer("/input/query")
+                        .or_else(|| v.get("prompt"))
+                        .and_then(|x| x.as_str())
+                        .map(|s| s.trim().to_lowercase() == q)
+                })
+                .unwrap_or(false)
+        });
+        if seen {
+            return Ok(());
+        }
+    }
+
     let response = format!(
         "Síntesis: {}\n\nAutocrítica del sistema: {}",
         result.synthesis.trim(),
         result.self_critique.trim()
     );
+    // Formato SFT canónico ({task_id, domain, input.query, expected_output})
+    // — CanonicalDataset::load solo indexa este schema; el formato
+    // {prompt,response} anterior quedaba fuera del retrieval (bug 2026-11-11).
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
     let record = serde_json::json!({
-        "prompt": query,
-        "response": response.chars().take(4000).collect::<String>(),
-        "domain": "Knowledge",
+        "task_id": format!("rl_{nanos}"),
+        "domain": "research:interpretation",
+        "input": { "query": query },
+        "expected_output": response.chars().take(4000).collect::<String>(),
         "confidence": 0.55,
         "source": "automated",
         "metadata": {

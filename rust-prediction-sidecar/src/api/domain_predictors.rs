@@ -54,7 +54,16 @@ fn learning_engine() -> Arc<crate::prediction_modules::learning_engine::Predicti
     > = OnceLock::new();
     INSTANCE
         .get_or_init(|| {
-            Arc::new(crate::prediction_modules::learning_engine::PredictionLearningEngine::new())
+            // Persistencia JSONL: las métricas de accuracy sobreviven
+            // restarts (antes vivían solo en memoria — bug 2026-11-11).
+            let engine = crate::prediction_modules::learning_engine::PredictionLearningEngine::with_store(
+                crate::prediction_modules::learning_engine::default_store_path(),
+            );
+            let loaded = engine.load_persisted();
+            if loaded > 0 {
+                tracing::info!("[LearningEngine] {} execution records restaurados", loaded);
+            }
+            Arc::new(engine)
         })
         .clone()
 }
@@ -308,6 +317,97 @@ async fn learning_feedback(
     }))
 }
 
+/// GET /api/v1/predictions/learning/unknown-unknowns — anomalías detectadas
+/// (desviaciones >50% entre predicción y realidad). Alimenta el gap-analysis
+/// del training loop.
+async fn learning_unknown_unknowns() -> impl Responder {
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "unknown_unknowns": learning_engine().get_unknown_unknowns(),
+    }))
+}
+
+/// Feedback escalar (predicted_value vs actual_value) — payload simple que
+/// usa el Express `training-feedback-loops.ts`. Como el struct canónico
+/// exige impact/cost/time, el escalar se replica en las 3 dimensiones para
+/// que las métricas queden coherentes (mismo error observable en todas).
+#[derive(Debug, Deserialize)]
+pub struct ScalarFeedbackRequest {
+    /// UUID de la predicción, o string arbitrario (se genera UUID nuevo).
+    pub prediction_id: Option<String>,
+    /// Label de dominio libre ("repo:code_quality", "market", ...).
+    #[serde(default)]
+    pub domain: Option<String>,
+    pub predicted_value: f64,
+    pub actual_value: f64,
+    #[serde(default)]
+    pub confidence_pct: f64,
+    #[serde(default)]
+    pub was_successful: bool,
+}
+
+/// Mapea un label de dominio libre al DomainType más cercano.
+fn domain_from_label(label: &str) -> crate::prediction_modules::domain_type::DomainType {
+    use crate::prediction_modules::domain_type::DomainType as D;
+    let l = label.to_lowercase();
+    if l.contains("code") || l.contains("software") || l.contains("repo")
+        || l.contains("test") || l.contains("rust") || l.contains("bug")
+    {
+        D::SoftwareEngineering
+    } else if l.contains("esg") || l.contains("carbon") || l.contains("climate") {
+        D::ESGCompliance
+    } else if l.contains("sustain") || l.contains("environment") {
+        D::Sustainability
+    } else if l.contains("market") || l.contains("business")
+        || l.contains("financ") || l.contains("pricing") || l.contains("revenue")
+    {
+        D::Finance
+    } else if l.contains("health") || l.contains("wellness") || l.contains("biolog") {
+        D::Health
+    } else if l.contains("predict") || l.contains("timing") || l.contains("fatigue") {
+        D::Technology
+    } else {
+        D::Technology
+    }
+}
+
+/// POST /api/v1/predictions/learning/feedback-scalar — versión simplificada
+/// del feedback para callers que solo tienen un par predicted/actual.
+async fn learning_feedback_scalar(
+    body: web::Json<ScalarFeedbackRequest>,
+) -> impl Responder {
+    let b = body.into_inner();
+    let prediction_id = b
+        .prediction_id
+        .as_deref()
+        .and_then(|s| uuid::Uuid::parse_str(s).ok())
+        .unwrap_or_else(uuid::Uuid::new_v4);
+    let domain = b
+        .domain
+        .as_deref()
+        .map(domain_from_label)
+        .unwrap_or(crate::prediction_modules::domain_type::DomainType::Technology);
+
+    let record = crate::prediction_modules::learning_engine::PredictionExecutionRecord {
+        prediction_id,
+        domain,
+        predicted_impact: b.predicted_value,
+        actual_impact: b.actual_value,
+        predicted_cost: b.predicted_value,
+        actual_cost: b.actual_value,
+        predicted_time_hours: b.predicted_value,
+        actual_time_hours: b.actual_value,
+        confidence_pct: b.confidence_pct,
+        was_successful: b.was_successful,
+        executed_at: chrono::Utc::now(),
+    };
+    learning_engine().record_execution(record);
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "metrics": learning_engine().get_metrics(),
+    }))
+}
+
 async fn domain_metrics() -> impl Responder {
     HttpResponse::Ok().json(serde_json::json!({
         "timing": {
@@ -454,6 +554,14 @@ pub fn configure_domain_predictors(
     .route(
         "/api/v1/predictions/learning/feedback",
         web::post().to(learning_feedback),
+    )
+    .route(
+        "/api/v1/predictions/learning/feedback-scalar",
+        web::post().to(learning_feedback_scalar),
+    )
+    .route(
+        "/api/v1/predictions/learning/unknown-unknowns",
+        web::get().to(learning_unknown_unknowns),
     )
     .route(
         "/api/v1/predictions/unified/predict",

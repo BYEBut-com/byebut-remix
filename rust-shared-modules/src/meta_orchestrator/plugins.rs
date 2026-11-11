@@ -572,10 +572,22 @@ impl OrchestratorPlugin for BlockchainPlugin {
                         reason: format!("Lock error: {}", e),
                     })?;
 
+                // Contadores reales por estado — antes devolvía solo el total.
+                let pending = txs.iter().filter(|t| matches!(t.status, TransactionStatus::Pending)).count();
+                let confirmed = txs.iter().filter(|t| matches!(t.status, TransactionStatus::Confirmed)).count();
+                let failed = txs.iter().filter(|t| matches!(t.status, TransactionStatus::Failed)).count();
+
                 Ok(serde_json::json!({
                     "total_transactions": txs.len(),
+                    "pending": pending,
+                    "confirmed": confirmed,
+                    "failed": failed,
+                    // Honestidad: esto es un ledger in-memory del orquestador,
+                    // NO una cadena desplegada. byebut-chain-node existe como
+                    // librería MVP sin red ni persistencia.
+                    "backend": "in_memory_ledger",
+                    "chain_deployed": false,
                     "status": "operational",
-                    "drp_coordinated": true,
                 }))
             }
             _ => Err(MetaOrchestratorError::InvalidRequest(
@@ -595,6 +607,8 @@ impl OrchestratorPlugin for BlockchainPlugin {
             "plugin": self.plugin_name(),
             "plugin_type": "blockchain",
             "transaction_count": txs.len(),
+            "backend": "in_memory_ledger",
+            "chain_deployed": false,
             "initialized": self.initialized,
         }))
     }

@@ -207,9 +207,21 @@ struct RiskAssessmentResponse {
     recommendations: Vec<String>,
 }
 
+/// Estadísticas agregadas de ejecución por (agente, task_type).
+/// Alimentado por POST /agent-performance/record desde rust-autonomous-sidecar.
+#[derive(Default)]
+pub struct AgentPerfBucket {
+    pub samples: u64,
+    pub successes: u64,
+    pub total_ms: u64,
+}
+
 /// Estado global del Prediction Engine
 pub struct PredictionState {
     engine: Arc<PredictionEngine>,
+    /// Métricas reales de ejecución de agentes reportadas por :8084.
+    /// Clave: "{agent_name}|{task_type}" (minúsculas).
+    agent_perf: Arc<RwLock<HashMap<String, AgentPerfBucket>>>,
     /// Tracking system compartido con la validation API: cada predicción
     /// emitida se registra (impact/cost/time) y el feedback la actualiza.
     tracker: Arc<crate::prediction_modules::validation::PredictionTrackingSystem>,
@@ -242,6 +254,7 @@ impl PredictionState {
     ) -> Self {
         Self {
             engine: Arc::new(PredictionEngine::new()),
+            agent_perf: Arc::new(RwLock::new(HashMap::new())),
             tracker,
             learning: Arc::new(RwLock::new(LearningState::new())),
             diana: Arc::new(rust_shared_modules::DianaEngine::default()),
@@ -258,6 +271,7 @@ impl Clone for PredictionState {
     fn clone(&self) -> Self {
         Self {
             engine: Arc::clone(&self.engine),
+            agent_perf: Arc::clone(&self.agent_perf),
             tracker: Arc::clone(&self.tracker),
             learning: Arc::clone(&self.learning),
             diana: Arc::clone(&self.diana),
@@ -625,6 +639,144 @@ pub struct EngineAnalyzeResult {
     pub suggestions: Vec<String>,
     pub warnings: Vec<String>,
     pub metrics: HashMap<String, f64>,
+    /// Origen del análisis: "computed_files_v2" (métricas reales derivadas de
+    /// generated_files) o "heuristic_estimate" (estimación sin datos reales —
+    /// NO presentar como medición). Consumidores deben respetar este campo.
+    #[serde(default = "default_analysis_source")]
+    pub source: String,
+}
+
+fn default_analysis_source() -> String {
+    "computed_files_v2".to_string()
+}
+
+/// Señales reales computadas desde `generated_files` — sin LLM.
+/// Reemplaza las métricas hardcodeadas que devolvían los engine handlers.
+#[derive(Default)]
+struct FileSignals {
+    files: usize,
+    total_lines: usize,
+    function_count: usize,
+    todo_count: usize,
+    long_lines: usize,
+    sync_io_files: usize,
+    secret_hit_files: usize,
+    test_files: usize,
+    route_files: usize,
+    service_files: usize,
+    ts_files: usize,
+    rs_files: usize,
+    import_statements: usize,
+}
+
+fn is_function_line(trimmed: &str) -> bool {
+    trimmed.starts_with("fn ")
+        || trimmed.starts_with("pub fn ")
+        || trimmed.starts_with("async fn ")
+        || trimmed.starts_with("pub async fn ")
+        || trimmed.starts_with("function ")
+        || trimmed.starts_with("def ")
+        || trimmed.starts_with("export function ")
+        || trimmed.starts_with("export async function ")
+        || trimmed.starts_with("const ") && trimmed.contains("=>")
+}
+
+fn looks_secretish(lower: &str) -> bool {
+    lower.contains("api_key")
+        || lower.contains("apikey")
+        || lower.contains("secret")
+        || lower.contains("password")
+        || lower.contains("private_key")
+        || lower.contains("BEGIN RSA PRIVATE KEY")
+        || lower.contains("sk-")
+}
+
+fn is_sync_io(lower: &str) -> bool {
+    lower.contains("readfilesync")
+        || lower.contains("writefilesync")
+        || lower.contains("execsync")
+        || lower.contains("spawnsync")
+        || lower.contains(".sync(")
+        || lower.contains("std::fs::read")
+        || lower.contains("std::fs::write")
+}
+
+fn is_import_line(trimmed: &str) -> bool {
+    trimmed.starts_with("import ")
+        || trimmed.starts_with("use ")
+        || trimmed.starts_with("export * from")
+        || trimmed.starts_with("export { ") && trimmed.contains("from ")
+        || trimmed.starts_with("const ") && trimmed.contains("require(")
+        || trimmed.starts_with("#include")
+}
+
+fn compute_file_signals(files: &HashMap<String, String>) -> FileSignals {
+    let mut s = FileSignals::default();
+    for (name, content) in files {
+        s.files += 1;
+        let lower_name = name.to_lowercase();
+        if lower_name.ends_with(".ts") || lower_name.ends_with(".tsx") {
+            s.ts_files += 1;
+        }
+        if lower_name.ends_with(".rs") {
+            s.rs_files += 1;
+        }
+        if lower_name.contains("test") || lower_name.contains("spec") || lower_name.contains("__tests__") {
+            s.test_files += 1;
+        }
+        if lower_name.contains("route") || lower_name.contains("router") || lower_name.contains("api") {
+            s.route_files += 1;
+        }
+        if lower_name.contains("service") {
+            s.service_files += 1;
+        }
+
+        let lower = content.to_lowercase();
+        let file_has_sync = is_sync_io(&lower);
+        let file_has_secret = looks_secretish(&lower);
+        for line in content.lines() {
+            s.total_lines += 1;
+            let t = line.trim();
+            if is_function_line(t) {
+                s.function_count += 1;
+            }
+            if line.len() > 100 {
+                s.long_lines += 1;
+            }
+            if t.contains("TODO") || t.contains("FIXME") {
+                s.todo_count += 1;
+            }
+            if is_import_line(t) {
+                s.import_statements += 1;
+            }
+        }
+        if file_has_sync {
+            s.sync_io_files += 1;
+        }
+        if file_has_secret {
+            s.secret_hit_files += 1;
+        }
+    }
+    s
+}
+
+/// Maintainability index heurístico (0-100) derivado de señales reales:
+/// parte de 100 y descuenta por líneas largas, TODOs, I/O síncrono y
+/// posibles secretos. NO es el SEI original — es un proxy local.
+fn heuristic_maintainability(s: &FileSignals) -> f64 {
+    if s.files == 0 {
+        return 0.0;
+    }
+    let mut score = 100.0f64;
+    if s.total_lines > 0 {
+        let long_ratio = s.long_lines as f64 / s.total_lines as f64;
+        score -= (long_ratio * 100.0).min(30.0);
+        let todo_ratio = s.todo_count as f64 / s.total_lines as f64;
+        score -= (todo_ratio * 400.0).min(25.0);
+    }
+    score -= (s.sync_io_files as f64 * 4.0).min(20.0);
+    score -= (s.secret_hit_files as f64 * 15.0).min(30.0);
+    score.clamp(0.0, 100.0)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -648,48 +800,72 @@ async fn code_analysis_engine_handler(
     _state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
     let files = req.generated_files.clone().unwrap_or_default();
-    let file_count = files.len() as f64;
+    let sig = compute_file_signals(&files);
+    let file_count = sig.files as f64;
     let mut warnings = Vec::new();
     let mut suggestions = vec![
         "Maintain high test coverage across generated components".to_string(),
         "Validate input schemas at module boundaries".to_string(),
     ];
     let mut insights = vec![format!(
-        "Analyzed {} generated source files for architectural patterns",
-        files.len()
+        "Analyzed {} generated source files: {} functions, {} lines",
+        sig.files, sig.function_count, sig.total_lines
     )];
 
-    let mut total_lines = 0;
-    for (filename, content) in &files {
-        let lines = content.lines().count();
-        total_lines += lines;
-        if content.contains("TODO") || content.contains("FIXME") {
-            warnings.push(format!(
-                "File '{}' contains unaddressed TODO/FIXME markers",
-                filename
-            ));
-        }
-        if lines > 300 {
-            suggestions.push(format!(
-                "Consider modularizing '{}' (exceeds 300 lines)",
-                filename
-            ));
-        }
+    if sig.todo_count > 0 {
+        warnings.push(format!(
+            "{} TODO/FIXME markers found across generated files",
+            sig.todo_count
+        ));
+        suggestions.push("Resolve TODO/FIXME markers before merge".to_string());
+    }
+    if sig.long_lines > 10 {
+        suggestions.push(format!(
+            "{} lines exceed 100 chars — consider wrapping for readability",
+            sig.long_lines
+        ));
+    }
+    if sig.sync_io_files > 0 {
+        warnings.push(format!(
+            "{} file(s) contain synchronous I/O patterns",
+            sig.sync_io_files
+        ));
+    }
+    if sig.secret_hit_files > 0 {
+        warnings.push(format!(
+            "{} file(s) contain secret-like literals — verify no credentials are hardcoded",
+            sig.secret_hit_files
+        ));
+    }
+    if sig.test_files == 0 && sig.files > 0 {
+        suggestions.push("No test files detected in generated output".to_string());
     }
 
+    let avg_fn_len = if sig.function_count > 0 {
+        sig.total_lines as f64 / sig.function_count as f64
+    } else {
+        0.0
+    };
     let mut metrics = HashMap::new();
     metrics.insert("files_analyzed".to_string(), file_count);
-    metrics.insert("lines_of_code".to_string(), total_lines as f64);
+    metrics.insert("lines_of_code".to_string(), sig.total_lines as f64);
+    metrics.insert("functions_detected".to_string(), sig.function_count as f64);
+    metrics.insert("avg_function_length".to_string(), avg_fn_len);
+    metrics.insert("todo_markers".to_string(), sig.todo_count as f64);
+    metrics.insert("long_lines".to_string(), sig.long_lines as f64);
+    metrics.insert("sync_io_files".to_string(), sig.sync_io_files as f64);
+    metrics.insert("secret_like_files".to_string(), sig.secret_hit_files as f64);
+    metrics.insert("test_files".to_string(), sig.test_files as f64);
     metrics.insert(
         "maintainability_index".to_string(),
-        if warnings.is_empty() { 92.0 } else { 78.5 },
+        heuristic_maintainability(&sig),
     );
-    metrics.insert("pattern_conformance".to_string(), 88.0);
 
-    let confidence = if file_count > 0.0 { 0.89 } else { 0.75 };
+    let confidence = if sig.files > 0 { 0.82 } else { 0.6 };
     insights.push(format!(
-        "Code complexity index evaluated across {} total lines",
-        total_lines
+        "Heuristic maintainability {:.0}/100 derived from {} files (proxy local, no es el SEI original)",
+        heuristic_maintainability(&sig),
+        sig.files
     ));
 
     HttpResponse::Ok().json(EngineAnalyzeResult {
@@ -699,6 +875,7 @@ async fn code_analysis_engine_handler(
         suggestions,
         warnings,
         metrics,
+        source: "computed_files_v2".to_string(),
     })
 }
 
@@ -708,12 +885,29 @@ async fn predictions_engine_handler(
     state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
     let files = req.generated_files.clone().unwrap_or_default();
+    let sig = compute_file_signals(&files);
     let predictions_count = state.engine.get_all_predictions().unwrap_or_default().len();
 
     let mut metrics = HashMap::new();
-    metrics.insert("projected_throughput_rps".to_string(), 1250.0);
-    metrics.insert("p95_latency_ms".to_string(), 32.5);
     metrics.insert("cached_predictions".to_string(), predictions_count as f64);
+    metrics.insert("files_analyzed".to_string(), sig.files as f64);
+    metrics.insert("lines_of_code".to_string(), sig.total_lines as f64);
+    metrics.insert("sync_io_files".to_string(), sig.sync_io_files as f64);
+    metrics.insert("todo_markers".to_string(), sig.todo_count as f64);
+    metrics.insert("secret_like_files".to_string(), sig.secret_hit_files as f64);
+    metrics.insert("test_files".to_string(), sig.test_files as f64);
+    // Riesgo de performance derivado de señales reales (0-1):
+    // I/O síncrono + ausencia de tests + densidad de TODOs.
+    let mut risk = 0.0f64;
+    if sig.files > 0 {
+        risk += (sig.sync_io_files as f64 / sig.files as f64) * 0.4;
+        if sig.test_files == 0 {
+            risk += 0.2;
+        }
+        let todo_ratio = sig.todo_count as f64 / sig.total_lines.max(1) as f64;
+        risk += (todo_ratio * 10.0).min(0.3);
+    }
+    metrics.insert("performance_risk_score".to_string(), risk.min(1.0));
 
     let mut warnings = Vec::new();
     for (filename, content) in &files {
@@ -724,12 +918,19 @@ async fn predictions_engine_handler(
             ));
         }
     }
+    if sig.test_files == 0 && sig.files > 0 {
+        warnings.push("No test files detected — regression risk is elevated".to_string());
+    }
 
     HttpResponse::Ok().json(EngineAnalyzeResult {
         engine: "predictions".to_string(),
-        confidence: 0.86,
+        confidence: if sig.files > 0 { 0.7 } else { 0.5 },
         insights: vec![
-            "Expected latency profile remains within target 50ms SLA under normal load".to_string(),
+            format!(
+                "Performance risk score {:.2}/1.0 computed from {} files (sync I/O, test coverage, TODO density)",
+                risk.min(1.0),
+                sig.files
+            ),
             format!(
                 "Historical prediction knowledge base has {} active optimization entries",
                 predictions_count
@@ -741,6 +942,7 @@ async fn predictions_engine_handler(
         ],
         warnings,
         metrics,
+        source: "computed_files_v2".to_string(),
     })
 }
 
@@ -750,28 +952,40 @@ async fn insights_engine_handler(
     _state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
     let files = req.generated_files.clone().unwrap_or_default();
+    let sig = compute_file_signals(&files);
     let mut metrics = HashMap::new();
-    metrics.insert("architecture_score".to_string(), 91.0);
-    metrics.insert("coupling_index".to_string(), 0.18);
-    metrics.insert("cohesion_index".to_string(), 0.84);
+    metrics.insert("files_analyzed".to_string(), sig.files as f64);
+    metrics.insert("route_files".to_string(), sig.route_files as f64);
+    metrics.insert("service_files".to_string(), sig.service_files as f64);
+    metrics.insert("test_files".to_string(), sig.test_files as f64);
+    metrics.insert("import_statements".to_string(), sig.import_statements as f64);
+    metrics.insert("ts_files".to_string(), sig.ts_files as f64);
+    metrics.insert("rs_files".to_string(), sig.rs_files as f64);
+    // Proxy de separación de capas: routes+services presentes = boundaries.
+    let layering_score = if sig.files > 0 {
+        ((sig.route_files + sig.service_files) as f64 / sig.files as f64 * 100.0).min(100.0)
+    } else {
+        0.0
+    };
+    metrics.insert("layering_score".to_string(), layering_score);
 
-    let mut insights = vec![
-        "Clean boundary separation detected between API routers and service layers".to_string(),
-        "Sidecar microservice pattern is well aligned with sovereign runtime boundaries"
-            .to_string(),
-    ];
-    if files
-        .iter()
-        .any(|(k, _)| k.contains("service") || k.contains("routes"))
-    {
+    let mut insights = vec![format!(
+        "Detected {} route file(s), {} service file(s), {} test file(s) across {} generated files",
+        sig.route_files, sig.service_files, sig.test_files, sig.files
+    )];
+    if sig.route_files > 0 && sig.service_files > 0 {
         insights.push(
-            "Multi-tier separation allows independent scaling and isolated testing".to_string(),
+            "Route/service separation detected — boundaries allow independent scaling"
+                .to_string(),
         );
+    }
+    if sig.test_files == 0 && sig.files > 0 {
+        insights.push("No test files in generated output — observability gap".to_string());
     }
 
     HttpResponse::Ok().json(EngineAnalyzeResult {
         engine: "insights".to_string(),
-        confidence: 0.88,
+        confidence: if sig.files > 0 { 0.75 } else { 0.5 },
         insights,
         suggestions: vec![
             "Apply domain-driven module grouping as feature count expands".to_string(),
@@ -779,114 +993,149 @@ async fn insights_engine_handler(
         ],
         warnings: vec![],
         metrics,
+        source: "computed_files_v2".to_string(),
     })
 }
 
 // Handler para Workflow Optimization Engine
+// NOTA: no hay telemetría CI/CD en generated_files — este handler devuelve
+// una estimación heurética marcada como tal. Para análisis real de workflows
+// usar WorkflowAgent en rust-autonomous-sidecar:8084 (Ollama + RAG canónico).
 async fn workflow_engine_handler(
-    _req: web::Json<EngineAnalyzeRequest>,
+    req: web::Json<EngineAnalyzeRequest>,
     _state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
+    let files = req.generated_files.clone().unwrap_or_default();
+    let sig = compute_file_signals(&files);
     let mut metrics = HashMap::new();
-    metrics.insert("ci_pipeline_efficiency".to_string(), 85.0);
-    metrics.insert("build_cache_hit_rate".to_string(), 92.4);
-    metrics.insert("est_time_savings_hrs_per_week".to_string(), 4.5);
+    metrics.insert("files_analyzed".to_string(), sig.files as f64);
+    metrics.insert("test_files".to_string(), sig.test_files as f64);
 
     HttpResponse::Ok().json(EngineAnalyzeResult {
         engine: "workflow".to_string(),
-        confidence: 0.83,
+        confidence: 0.35,
         insights: vec![
-            "Automated test runners and subagent bridges can save up to 4.5 engineering hours/week"
-                .to_string(),
-            "Incremental type-checking and Cargo workspace caching are performing efficiently"
-                .to_string(),
+            format!(
+                "{} generated file(s), {} test file(s) — sin datos de pipeline CI para estimar eficiencia real",
+                sig.files, sig.test_files
+            ),
+            "Las métricas de eficiencia de CI no son computables desde generated_files".to_string(),
         ],
         suggestions: vec![
             "Parallelize integration test runs across independent service suites".to_string(),
             "Automate changelog and specification synchronization upon PR merges".to_string(),
         ],
-        warnings: vec![],
+        warnings: vec![
+            "ESTIMACIÓN HEURÍSTICA — no es medición real de pipeline. Usar WorkflowAgent (:8084) para análisis LLM+RAG.".to_string(),
+        ],
         metrics,
+        source: "heuristic_estimate".to_string(),
     })
 }
 
 // Handler para Creativity / Exploration Engine
+// NOTA: la creatividad es generativa — sin LLM no hay señal real. Devuelve
+// estimación marcada; para sugerencias reales usar CreativityAgent :8084.
 async fn creativity_engine_handler(
     req: web::Json<EngineAnalyzeRequest>,
     _state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
+    let files = req.generated_files.clone().unwrap_or_default();
+    let sig = compute_file_signals(&files);
     let mut metrics = HashMap::new();
-    metrics.insert("novelty_score".to_string(), 87.0);
-    metrics.insert("feasibility_index".to_string(), 79.5);
-    metrics.insert("differentiation_factor".to_string(), 94.0);
+    metrics.insert("files_analyzed".to_string(), sig.files as f64);
 
     let app_id = req.app_id.clone().unwrap_or_else(|| "default".to_string());
 
     HttpResponse::Ok().json(EngineAnalyzeResult {
         engine: "creativity".to_string(),
-        confidence: 0.81,
+        confidence: 0.3,
         insights: vec![
-            format!("Feature synthesis for '{}' shows strong innovative synergy with sovereign AI agents", app_id),
-            "Micro-interaction and predictive inline completions elevate perceived user value".to_string(),
+            format!("app_id='{}': {} archivos — la creatividad requiere generación LLM, no es computable localmente", app_id, sig.files),
+            "Scores de novedad/feasibilidad son NaN: no hay datos reales que los alimenten".to_string(),
         ],
         suggestions: vec![
-            "Incorporate adaptive dark/light ambient contrast based on user session length".to_string(),
-            "Explore real-time carbon offset telemetry badges in generated dashboard exports".to_string(),
+            "Usar CreativityAgent en :8084 (Ollama + RAG canónico) para sugerencias reales".to_string(),
         ],
-        warnings: vec![],
+        warnings: vec![
+            "ESTIMACIÓN — sin LLM no hay análisis creativo real. No presentar scores como medición.".to_string(),
+        ],
         metrics,
+        source: "heuristic_estimate".to_string(),
     })
 }
 
 // Handler para Technology Engine (Stack & Technology Choices)
+// Métricas computadas desde generated_files: lenguajes, imports, tests.
+// Para recomendación de stack con datos reales usar TechnologyAgent :8084.
 async fn technology_engine_handler(
-    _req: web::Json<EngineAnalyzeRequest>,
+    req: web::Json<EngineAnalyzeRequest>,
     _state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
+    let files = req.generated_files.clone().unwrap_or_default();
+    let sig = compute_file_signals(&files);
     let mut metrics = HashMap::new();
-    metrics.insert("stack_modernity_score".to_string(), 96.0);
-    metrics.insert("security_advisory_index".to_string(), 98.2);
-    metrics.insert("dependency_freshness_pct".to_string(), 91.0);
+    metrics.insert("files_analyzed".to_string(), sig.files as f64);
+    metrics.insert("typescript_files".to_string(), sig.ts_files as f64);
+    metrics.insert("rust_files".to_string(), sig.rs_files as f64);
+    metrics.insert("import_statements".to_string(), sig.import_statements as f64);
+    metrics.insert("test_files".to_string(), sig.test_files as f64);
+    metrics.insert("secret_like_files".to_string(), sig.secret_hit_files as f64);
+
+    let mut insights = vec![format!(
+        "Generated output: {} TS/TSX files, {} Rust files, {} import statements, {} test files",
+        sig.ts_files, sig.rs_files, sig.import_statements, sig.test_files
+    )];
+    if sig.secret_hit_files > 0 {
+        insights.push(format!(
+            "{} file(s) contain secret-like literals — security review needed before deploy",
+            sig.secret_hit_files
+        ));
+    }
+    if sig.test_files == 0 && sig.files > 0 {
+        insights.push("No test coverage detected in generated files".to_string());
+    }
 
     HttpResponse::Ok().json(EngineAnalyzeResult {
         engine: "technology".to_string(),
-        confidence: 0.90,
-        insights: vec![
-            "Actix-Web (Rust) + Next.js (React 19) + Express represents an optimal latency and ecosystem balance".to_string(),
-            "Rust memory safety guarantees zero data-race vulnerabilities at prediction ingestion boundary".to_string(),
-        ],
+        confidence: if sig.files > 0 { 0.72 } else { 0.5 },
+        insights,
         suggestions: vec![
             "Evaluate Tokio broadcast channels for real-time telemetry streaming to client IDE".to_string(),
             "Keep dependencies audited regularly via cargo-audit and npm audit".to_string(),
         ],
         warnings: vec![],
         metrics,
+        source: "computed_files_v2".to_string(),
     })
 }
 
 // Handler para Market Research Engine
+// NOTA: TAM/CAGR/moat NO son computables localmente — eran valores fijos
+// hardcodeados. Ahora devuelve estimación marcada; para análisis de mercado
+// real usar MarketAgent :8084 (Ollama+RAG) o POST /api/v1/predictions/research/query.
 async fn market_engine_handler(
     _req: web::Json<EngineAnalyzeRequest>,
     _state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
-    let mut metrics = HashMap::new();
-    metrics.insert("market_tam_billion_usd".to_string(), 32.8);
-    metrics.insert("growth_cagr_pct".to_string(), 24.5);
-    metrics.insert("competitive_moat_score".to_string(), 88.0);
+    let metrics = HashMap::new();
 
     HttpResponse::Ok().json(EngineAnalyzeResult {
         engine: "market".to_string(),
-        confidence: 0.84,
+        confidence: 0.25,
         insights: vec![
-            "Digital wellness and autonomous AI platforms project a 24.5% CAGR over 2026-2030".to_string(),
-            "Proof-of-Impact and sovereign offline-first architectures create substantial barriers to entry".to_string(),
+            "Métricas de mercado (TAM, CAGR, moat) no son computables desde generated_files".to_string(),
+            "Usar MarketAgent en rust-autonomous-sidecar:8084 o /api/v1/predictions/research/query para evidencia web real (7 fuentes)".to_string(),
         ],
         suggestions: vec![
             "Highlight carbon-negative and ethical safety credentials in enterprise offerings".to_string(),
             "Prioritize family and educational verticals for initial adoption momentum".to_string(),
         ],
-        warnings: vec![],
+        warnings: vec![
+            "ESTIMACIÓN — los valores de mercado anteriores eran hardcodeados y fueron removidos. No presentar como dato de mercado.".to_string(),
+        ],
         metrics,
+        source: "heuristic_estimate".to_string(),
     })
 }
 
@@ -2774,6 +3023,99 @@ async fn guardian_remediate_handler(
 }
 
 /// Configurar rutas de predictions
+// ─── Agent Performance Loop (:8084 ↔ :8087) ────────────────────────────
+//
+// Cierra el ciclo predict→execute→learn: el orchestrator de :8084 llama
+// POST /agent-performance antes de ejecutar (routing) y
+// POST /agent-performance/record después (feedback real). Las predicciones
+// se calculan SOLO de métricas registradas — sin samples devuelve prior
+// honesto marcado `source: "prior_uninformed"`, nunca un score inventado.
+
+#[derive(Debug, Deserialize)]
+pub struct AgentPerfQuery {
+    pub agent_name: String,
+    #[serde(default)]
+    pub task_type: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AgentPerfRecord {
+    pub agent_name: String,
+    #[serde(default)]
+    pub task_type: String,
+    pub success: bool,
+    #[serde(default)]
+    pub execution_time_ms: u64,
+}
+
+fn agent_perf_key(agent_name: &str, task_type: &str) -> String {
+    format!("{}|{}", agent_name.to_ascii_lowercase(), task_type.to_ascii_lowercase())
+}
+
+/// POST /api/v1/predictions/agent-performance
+/// Predice performance de un agente para un task_type.
+/// Con samples: score = 0.75·success_rate + 0.25·speed_score (velocidad
+/// normalizada contra 30s — los agentes LLM en CPU tardan ~decenas de s).
+/// Sin samples: prior 0.5 marcado honestamente.
+async fn agent_performance_predict(
+    req: web::Json<AgentPerfQuery>,
+    state: web::Data<Arc<PredictionState>>,
+) -> impl Responder {
+    let key = agent_perf_key(&req.agent_name, &req.task_type);
+    let bucket = state
+        .agent_perf
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&key)
+        .map(|b| (b.samples, b.successes, b.total_ms));
+
+    let (predicted, confidence, source, samples) = match bucket {
+        Some((samples, successes, total_ms)) if samples > 0 => {
+            let success_rate = successes as f64 / samples as f64;
+            let avg_ms = total_ms as f64 / samples as f64;
+            // speed_score: 1.0 si avg ≤ 1s, decae lineal hasta 0 a los 30s.
+            let speed_score = (1.0 - (avg_ms / 30_000.0)).clamp(0.0, 1.0);
+            let score = (0.75 * success_rate + 0.25 * speed_score).clamp(0.0, 1.0);
+            // Confianza crece con samples: 5 samples ≈ 0.5, 20+ ≈ 0.8+.
+            let conf = (samples as f64 / (samples as f64 + 5.0)).min(0.9);
+            (score, conf, "agent_metrics", samples)
+        }
+        _ => (0.5, 0.1, "prior_uninformed", 0u64),
+    };
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "predicted_performance": predicted,
+        "confidence": confidence,
+        "samples": samples,
+        "source": source,
+        "agent_name": req.agent_name,
+        "task_type": req.task_type,
+    }))
+}
+
+/// POST /api/v1/predictions/agent-performance/record
+/// Registra una ejecución real de agente (feedback loop del orchestrator).
+async fn agent_performance_record(
+    req: web::Json<AgentPerfRecord>,
+    state: web::Data<Arc<PredictionState>>,
+) -> impl Responder {
+    let key = agent_perf_key(&req.agent_name, &req.task_type);
+    let mut map = state.agent_perf.write().unwrap_or_else(|e| e.into_inner());
+    let bucket = map.entry(key).or_default();
+    bucket.samples += 1;
+    if req.success {
+        bucket.successes += 1;
+    }
+    bucket.total_ms += req.execution_time_ms;
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "recorded": true,
+        "agent_name": req.agent_name,
+        "task_type": req.task_type,
+        "samples": bucket.samples,
+    }))
+}
+
 pub fn configure_predictions(cfg: &mut web::ServiceConfig) {
     configure_predictions_with_state(cfg, Arc::new(PredictionState::new()));
 }
@@ -2787,7 +3129,11 @@ pub fn configure_predictions_with_tracker(
     configure_predictions_with_state(cfg, Arc::new(PredictionState::with_tracker(tracker)));
 }
 
-fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc<PredictionState>) {
+/// Estado compartido entre TODOS los workers de actix. Debe crearse UNA
+/// vez fuera del factory de HttpServer::new — si se crea adentro, cada
+/// worker tiene su propia instancia y el estado (agent_perf, learning,
+/// engine) se fragmenta por núcleo.
+pub fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc<PredictionState>) {
     info!("[Predictions API] Configuring prediction endpoints");
 
     cfg.app_data(web::Data::new(state))
@@ -2822,6 +3168,15 @@ fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc<Pre
         .route(
             "/api/v1/predictions/feedback",
             web::post().to(register_feedback),
+        )
+        // Agent performance loop (:8084 reporta ejecuciones reales aquí)
+        .route(
+            "/api/v1/predictions/agent-performance",
+            web::post().to(agent_performance_predict),
+        )
+        .route(
+            "/api/v1/predictions/agent-performance/record",
+            web::post().to(agent_performance_record),
         )
         .route("/api/v1/predictions/metrics", web::get().to(get_metrics))
         .route(

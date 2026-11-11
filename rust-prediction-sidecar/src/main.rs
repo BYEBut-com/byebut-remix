@@ -112,6 +112,13 @@ async fn main() -> std::io::Result<()> {
     // las predicciones emitidas alimentan métricas/drift/calibración.
     let shared_tracker = validation_state.tracker.clone();
 
+    // PredictionState compartido entre TODOS los workers — crearla una vez
+    // acá evita que cada worker actix tenga su propio engine/learning/
+    // agent_perf fragmentado (bug encontrado en smoke test 2026-11-11).
+    let predictions_state = std::sync::Arc::new(
+        rust_prediction_sidecar::api::predictions::PredictionState::with_tracker(shared_tracker.clone()),
+    );
+
     HttpServer::new(move || {
         let msg_state = messaging_state.clone();
         let st_store = shared_state.clone();
@@ -119,12 +126,13 @@ async fn main() -> std::io::Result<()> {
         let meta_orchestrator_data = meta_orchestrator_clone.clone(); // Wave 4 Task 6.4
         let val_state = validation_state.clone();
         let tracker = shared_tracker.clone();
+        let pred_state = predictions_state.clone();
 
         App::new()
             .wrap(Logger::default())
             .wrap(actix_web::middleware::from_fn(sidecar_api_key_guard))
             .route("/live", actix_web::web::get().to(liveness_check))
-            .configure(|cfg| rust_prediction_sidecar::api::predictions::configure_predictions_with_tracker(cfg, tracker.clone()))
+            .configure(move |cfg| rust_prediction_sidecar::api::predictions::configure_predictions_with_state(cfg, pred_state.clone()))
             .configure(|cfg| rust_prediction_sidecar::api::messaging::configure_messaging(cfg, msg_state))
             .configure(|cfg| rust_prediction_sidecar::api::state::configure_state(cfg, st_store))
             .configure(|cfg| rust_prediction_sidecar::api::validation::configure_validation(cfg, val_state))
@@ -132,6 +140,7 @@ async fn main() -> std::io::Result<()> {
                 rust_prediction_sidecar::api::configure_domain_predictors(cfg, tracker.clone())
             })
             .configure(rust_prediction_sidecar::api::configure_ollama_inference)
+            .configure(rust_prediction_sidecar::api::configure_meta_orchestrator)
             .app_data(actix_web::web::Data::from(mkt_state))
             .app_data(actix_web::web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.4: Meta-Orchestrator registration
             .configure(rust_prediction_sidecar::api::configure_marketplace)

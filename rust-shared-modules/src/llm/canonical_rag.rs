@@ -55,6 +55,13 @@ struct RawRecord {
     region: Option<String>,
     #[serde(default)]
     vertical: Option<String>,
+    // Schema 3 (legacy flywheel): research_learnings.jsonl escrito por
+    // prediction-sidecar interpretation::record_learning antes del fix
+    // 2026-11-11 — formato {prompt, response} en vez de SFT canónico.
+    #[serde(default)]
+    prompt: Option<String>,
+    #[serde(default)]
+    response: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -160,6 +167,24 @@ impl CanonicalDataset {
                         ),
                         output: format!("{} (capability: {})", solution, capability),
                     });
+                    continue;
+                }
+                // Schema 3: legacy flywheel {prompt, response}
+                // (research_learnings.jsonl pre-2026-11-11; el writer actual
+                // ya emite SFT canónico — esto rescata los registros viejos).
+                if let (Some(prompt), Some(response)) = (&record.prompt, &record.response) {
+                    if !prompt.trim().is_empty() && !response.trim().is_empty() {
+                        examples.push(CanonicalExample {
+                            domain: record.domain.clone().unwrap_or_else(|| "research".into()),
+                            source_file: file
+                                .file_name()
+                                .unwrap_or_default()
+                                .to_string_lossy()
+                                .to_string(),
+                            query: prompt.clone(),
+                            output: response.clone(),
+                        });
+                    }
                 }
             }
         }

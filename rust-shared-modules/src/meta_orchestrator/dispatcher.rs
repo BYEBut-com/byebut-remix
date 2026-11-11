@@ -32,7 +32,17 @@ use tokio::sync::RwLock;
 pub struct MetaOrchestrator {
     plugins: Arc<RwLock<HashMap<OrchestratorPluginType, Box<dyn OrchestratorPlugin>>>>,
     plugin_info: Arc<RwLock<HashMap<OrchestratorPluginType, PluginInfo>>>,
-    request_count: Arc<parking_lot::Mutex<u64>>,
+    /// Contadores reales actualizados en cada execute() (antes eran
+    /// hardcodeados: successful/failed/avg siempre 0).
+    stats: Arc<parking_lot::Mutex<StatsInner>>,
+}
+
+#[derive(Default)]
+struct StatsInner {
+    total: u64,
+    successful: u64,
+    failed: u64,
+    total_ms: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -51,7 +61,7 @@ impl MetaOrchestrator {
         Self {
             plugins: Arc::new(RwLock::new(HashMap::new())),
             plugin_info: Arc::new(RwLock::new(HashMap::new())),
-            request_count: Arc::new(parking_lot::Mutex::new(0)),
+            stats: Arc::new(parking_lot::Mutex::new(StatsInner::default())),
         }
     }
 
@@ -216,18 +226,18 @@ impl MetaOrchestrator {
     ) -> MetaOrchestratorResponse {
         let start = Instant::now();
 
-        // Incrementar contador de solicitudes
-        {
-            let mut count = self.request_count.lock();
-            *count += 1;
-        }
-
         // Obtener plugin
         let plugins = self.plugins.read().await;
         let plugin = match plugins.get(&request.plugin_type) {
             Some(p) => p,
             None => {
                 let duration_ms = start.elapsed().as_secs_f64() * 1000.0;
+                {
+                    let mut s = self.stats.lock();
+                    s.total += 1;
+                    s.failed += 1;
+                    s.total_ms += duration_ms;
+                }
                 return MetaOrchestratorResponse::failure(
                     request.plugin_type,
                     format!("Plugin not found: {:?}", request.plugin_type),
@@ -240,6 +250,16 @@ impl MetaOrchestrator {
         let result = plugin.execute(&request.action, request.payload.clone()).await;
 
         let duration_ms = start.elapsed().as_secs_f64() * 1000.0;
+
+        {
+            let mut s = self.stats.lock();
+            s.total += 1;
+            s.total_ms += duration_ms;
+            match &result {
+                Ok(_) => s.successful += 1,
+                Err(_) => s.failed += 1,
+            }
+        }
 
         match result {
             Ok(data) => MetaOrchestratorResponse::success(request.plugin_type, data, duration_ms),
@@ -275,16 +295,20 @@ impl MetaOrchestrator {
         Ok(health_status)
     }
 
-    /// Obtener estadísticas del orchestrator
+    /// Obtener estadísticas del orchestrator — contadores reales.
     pub async fn get_stats(&self) -> OrchestratorStats {
         let plugins = self.plugins.read().await;
-        let count = self.request_count.lock();
+        let s = self.stats.lock();
 
         OrchestratorStats {
-            total_requests: *count,
-            successful_requests: 0, // Would track separately
-            failed_requests: 0,    // Would track separately
-            average_execution_time_ms: 0.0, // Would calculate from history
+            total_requests: s.total,
+            successful_requests: s.successful,
+            failed_requests: s.failed,
+            average_execution_time_ms: if s.total > 0 {
+                s.total_ms / s.total as f64
+            } else {
+                0.0
+            },
             plugins_initialized: plugins.len(),
             plugins_total: 5, // We always have 5 plugins max
         }

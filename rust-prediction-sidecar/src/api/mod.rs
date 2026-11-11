@@ -1,6 +1,7 @@
 pub mod domain_predictors;
 pub mod marketplace;
 pub mod messaging;
+pub mod meta_orchestrator;
 pub mod predictions;
 pub mod state;
 pub mod validation;
@@ -10,6 +11,7 @@ mod predictions_tests;
 
 pub use domain_predictors::configure_domain_predictors;
 pub use marketplace::configure as configure_marketplace;
+pub use meta_orchestrator::configure as configure_meta_orchestrator;
 pub use messaging::configure_messaging;
 pub use predictions::configure_predictions;
 pub use state::configure_state;

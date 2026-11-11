@@ -10,6 +10,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use std::collections::HashMap;
+use std::path::PathBuf;
 use tracing::warn;
 use std::sync::{Arc, RwLock};
 use uuid::Uuid;
@@ -81,6 +82,19 @@ pub struct PredictionLearningEngine {
     accuracy_metrics: Arc<RwLock<HashMap<DomainType, PredictionAccuracyMetrics>>>,
     unknown_unknowns: Arc<RwLock<Vec<UnknownUnknownRecord>>>,
     pool: Option<Arc<PgPool>>,
+    /// Path JSONL append-only donde se persisten los execution records.
+    /// None = solo memoria (tests, engines efímeros).
+    store_path: Option<PathBuf>,
+}
+
+/// Path default del store: `<workspace>/.agents/state/prediction_execution_records.jsonl`
+/// (`.agents/*` está gitignored — es runtime state, no training data).
+pub fn default_store_path() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(".agents")
+        .join("state")
+        .join("prediction_execution_records.jsonl")
 }
 
 impl PredictionLearningEngine {
@@ -90,6 +104,7 @@ impl PredictionLearningEngine {
             accuracy_metrics: Arc::new(RwLock::new(HashMap::new())),
             unknown_unknowns: Arc::new(RwLock::new(Vec::new())),
             pool: None,
+            store_path: None,
         }
     }
 
@@ -99,10 +114,86 @@ impl PredictionLearningEngine {
             accuracy_metrics: Arc::new(RwLock::new(HashMap::new())),
             unknown_unknowns: Arc::new(RwLock::new(Vec::new())),
             pool: Some(pool),
+            store_path: None,
+        }
+    }
+
+    /// Engine con persistencia JSONL: `record_execution` appenda cada
+    /// registro al archivo y `load_persisted` lo replaya al arranque.
+    pub fn with_store(path: PathBuf) -> Self {
+        let mut engine = Self::new();
+        engine.store_path = Some(path);
+        engine
+    }
+
+    /// Replay de registros persistidos (sin re-escribir el archivo).
+    /// Dedup por prediction_id: queda la ÚLTIMA versión de cada id,
+    /// preservando el orden de primera aparición. Devuelve cuántos
+    /// registros únicos se cargaron.
+    pub fn load_persisted(&self) -> usize {
+        let Some(path) = &self.store_path else {
+            return 0;
+        };
+        let Ok(content) = std::fs::read_to_string(path) else {
+            return 0;
+        };
+        let mut order: Vec<Uuid> = Vec::new();
+        let mut by_id: HashMap<Uuid, PredictionExecutionRecord> = HashMap::new();
+        for line in content.lines() {
+            let line = line.trim();
+            if line.is_empty() {
+                continue;
+            }
+            let Ok(record) = serde_json::from_str::<PredictionExecutionRecord>(line) else {
+                continue;
+            };
+            if !by_id.contains_key(&record.prediction_id) {
+                order.push(record.prediction_id);
+            }
+            by_id.insert(record.prediction_id, record);
+        }
+        let count = order.len();
+        for id in order {
+            if let Some(record) = by_id.get(&id) {
+                self.ingest(record.clone(), false);
+            }
+        }
+        count
+    }
+
+    fn persist_record(&self, record: &PredictionExecutionRecord) {
+        let Some(path) = &self.store_path else {
+            return;
+        };
+        if let Some(parent) = path.parent() {
+            if let Err(e) = std::fs::create_dir_all(parent) {
+                warn!("[LearningEngine] mkdir {} falló: {}", parent.display(), e);
+                return;
+            }
+        }
+        let line = match serde_json::to_string(record) {
+            Ok(l) => l,
+            Err(e) => {
+                warn!("[LearningEngine] serialize record falló: {}", e);
+                return;
+            }
+        };
+        use std::io::Write;
+        match std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            Ok(mut f) => {
+                if let Err(e) = writeln!(f, "{}", line) {
+                    warn!("[LearningEngine] append {} falló: {}", path.display(), e);
+                }
+            }
+            Err(e) => warn!("[LearningEngine] open {} falló: {}", path.display(), e),
         }
     }
 
     pub fn record_execution(&self, record: PredictionExecutionRecord) {
+        self.ingest(record, true);
+    }
+
+    fn ingest(&self, record: PredictionExecutionRecord, persist: bool) {
         {
             let mut history = self.execution_history.write().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
             history.insert(record.prediction_id, record.clone());
@@ -155,6 +246,10 @@ impl PredictionLearningEngine {
             / 3.0;
 
         self.detect_unknown_unknowns(&record);
+
+        if persist {
+            self.persist_record(&record);
+        }
     }
 
     pub fn calibrate_confidence(&self, base_confidence: f64, domain: Option<DomainType>) -> f64 {
