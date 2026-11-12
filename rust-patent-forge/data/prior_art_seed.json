@@ -1,0 +1,128 @@
+[
+  {
+    "id": "US-PAT-SEM-001",
+    "title": "Semantic code search using embedding vectors",
+    "cpc_codes": ["G06F 16/30", "G06N 20/00"],
+    "keywords": ["embedding", "semantic", "code", "search", "vector", "similarity"],
+    "abstract_text": "A system for semantic search over source code using dense vector embeddings of functions and files."
+  },
+  {
+    "id": "US-PAT-CRYPTO-002",
+    "title": "Merkle tree timestamping for document integrity",
+    "cpc_codes": ["H04L 9/32", "G06Q 50/18"],
+    "keywords": ["merkle", "timestamp", "hash", "integrity", "document", "sha256"],
+    "abstract_text": "Cryptographic timestamping of documents using hash trees and trusted time-stamp authorities."
+  },
+  {
+    "id": "US-PAT-ML-003",
+    "title": "Neural network inference accelerator with quantized weights",
+    "cpc_codes": ["G06N 3/08", "G06F 15/80"],
+    "keywords": ["neural", "inference", "quantized", "weights", "accelerator", "model"],
+    "abstract_text": "Hardware-software co-design for low-precision neural network inference."
+  },
+  {
+    "id": "US-PAT-ORCH-004",
+    "title": "Distributed task orchestration with fault-tolerant scheduling",
+    "cpc_codes": ["G06F 9/50", "H04L 67/10"],
+    "keywords": ["orchestration", "scheduler", "distributed", "fault", "tolerant", "task"],
+    "abstract_text": "A scheduler that distributes computational tasks across nodes with automatic failover."
+  },
+  {
+    "id": "US-PAT-IP-005",
+    "title": "Automated patent claim drafting from technical disclosures",
+    "cpc_codes": ["G06Q 50/18", "G06F 40/20"],
+    "keywords": ["patent", "claim", "drafting", "disclosure", "legal", "natural language"],
+    "abstract_text": "Natural-language processing system that drafts patent claims from inventor disclosures."
+  },
+  {
+    "id": "US-PAT-CACHE-006",
+    "title": "Adaptive compression cache with predictive eviction",
+    "cpc_codes": ["G06F 12/08", "G06F 12/12"],
+    "keywords": ["cache", "compression", "eviction", "predictive", "memory", "adaptive"],
+    "abstract_text": "A cache that predicts access patterns to optimize compression and eviction decisions."
+  },
+  {
+    "id": "US-PAT-BLOCK-007",
+    "title": "Proof-of-impact consensus for verifiable computation",
+    "cpc_codes": ["H04L 9/00", "G06Q 20/00"],
+    "keywords": ["blockchain", "consensus", "proof", "impact", "verification", "ledger"],
+    "abstract_text": "Consensus mechanism rewarding measurable real-world impact rather than hash power."
+  },
+  {
+    "id": "US-PAT-ASYNC-008",
+    "title": "Asynchronous pipeline processing for streaming data",
+    "cpc_codes": ["G06F 9/46", "H04L 67/00"],
+    "keywords": ["async", "pipeline", "streaming", "queue", "throughput", "latency"],
+    "abstract_text": "Backpressure-aware asynchronous pipelines for high-throughput stream processing."
+  },
+  {
+    "id": "US-PAT-AUTH-009",
+    "title": "Zero-knowledge authentication for decentralized identity",
+    "cpc_codes": ["H04L 9/32", "G06F 21/60"],
+    "keywords": ["zero", "knowledge", "authentication", "identity", "zk", "proof"],
+    "abstract_text": "Privacy-preserving authentication using zero-knowledge proofs."
+  },
+  {
+    "id": "US-PAT-ANOM-010",
+    "title": "Statistical anomaly detection in time-series metrics",
+    "cpc_codes": ["G06F 18/2433", "G06F 11/30"],
+    "keywords": ["anomaly", "detection", "time", "series", "metrics", "statistical"],
+    "abstract_text": "Online anomaly detection over streaming operational metrics using robust statistics."
+  },
+  {
+    "id": "US-PAT-GEN-011",
+    "title": "Procedural content generation via evolutionary algorithms",
+    "cpc_codes": ["G06N 3/00", "G06T 11/00"],
+    "keywords": ["procedural", "generation", "evolutionary", "genetic", "content", "optimization"],
+    "abstract_text": "Evolutionary procedural generation of visual and structural content."
+  },
+  {
+    "id": "US-PAT-FED-012",
+    "title": "Federated learning with differential privacy guarantees",
+    "cpc_codes": ["G06N 20/00", "G06F 21/62"],
+    "keywords": ["federated", "learning", "privacy", "differential", "distributed", "model"],
+    "abstract_text": "Federated training that bounds privacy leakage via differential privacy."
+  },
+  {
+    "id": "US-PAT-GIT-013",
+    "title": "Version control provenance tracking for code assets",
+    "cpc_codes": ["G06F 8/71", "G06Q 10/06"],
+    "keywords": ["version", "control", "provenance", "code", "history", "git"],
+    "abstract_text": "Tracking authorship and provenance of code changes across distributed repositories."
+  },
+  {
+    "id": "US-PAT-RAG-014",
+    "title": "Retrieval-augmented generation with local knowledge bases",
+    "cpc_codes": ["G06F 16/30", "G06N 5/02"],
+    "keywords": ["retrieval", "augmented", "generation", "knowledge", "rag", "local"],
+    "abstract_text": "LLM generation grounded in a local, non-egress knowledge corpus."
+  },
+  {
+    "id": "US-PAT-TEST-015",
+    "title": "Automated test generation via symbolic execution",
+    "cpc_codes": ["G06F 11/36", "G06F 8/30"],
+    "keywords": ["test", "generation", "symbolic", "execution", "coverage", "path"],
+    "abstract_text": "Symbolic execution engine producing test cases maximizing branch coverage."
+  },
+  {
+    "id": "US-PAT-SWARM-016",
+    "title": "Multi-agent swarm coordination for software engineering tasks",
+    "cpc_codes": ["G06N 20/00", "G06F 9/50"],
+    "keywords": ["swarm", "agent", "coordination", "multi", "software", "engineering"],
+    "abstract_text": "Decentralized agent swarms that partition and execute software tasks."
+  },
+  {
+    "id": "US-PAT-DRP-017",
+    "title": "Disaster recovery orchestration with verified restore points",
+    "cpc_codes": ["G06F 11/14", "G06F 11/20"],
+    "keywords": ["disaster", "recovery", "restore", "backup", "verification", "orchestration"],
+    "abstract_text": "Coordinated backup and restore with cryptographic verification of restore points."
+  },
+  {
+    "id": "US-PAT-LEGIS-018",
+    "title": "Digital legislative document workflow with verifiable voting",
+    "cpc_codes": ["G06Q 50/18", "H04L 9/32"],
+    "keywords": ["legislative", "voting", "document", "workflow", "government", "verification"],
+    "abstract_text": "End-to-end digital legislative pipeline with integrity-verified votes."
+  }
+]

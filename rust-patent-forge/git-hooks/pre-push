@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Patent Forge pre-push hook — cryptographic priority anchor.
+#
+# Seals the exact repository state (SHA-256 Merkle root) into the append-only
+# ledger at .patent-forge/ledger.jsonl on every push. Optionally add TSA
+# anchoring by exporting PATENT_FORGE_TSA_URL before pushing.
+#
+# Install (from repo root):
+#   cp rust-patent-forge/git-hooks/pre-push .git/hooks/pre-push
+#   chmod +x .git/hooks/pre-push
+#
+# Requires the patent-forge binary on PATH, or set PATENT_FORGE_BIN.
+
+set -euo pipefail
+
+PF_BIN="${PATENT_FORGE_BIN:-patent-forge}"
+if ! command -v "$PF_BIN" >/dev/null 2>&1; then
+    # Fall back to cargo run from the workspace root.
+    if command -v cargo >/dev/null 2>&1 && [ -f Cargo.toml ]; then
+        PF_BIN="cargo run -q -p patent-forge --release --"
+    else
+        echo "[patent-forge] binary not found; skipping seal (set PATENT_FORGE_BIN)" >&2
+        exit 0
+    fi
+fi
+
+TSA_ARG=()
+if [ -n "${PATENT_FORGE_TSA_URL:-}" ]; then
+    TSA_ARG=(--tsa-url "$PATENT_FORGE_TSA_URL")
+fi
+
+# Shellcheck disable=SC2086 — PF_BIN may be a multi-word cargo invocation.
+$PF_BIN vault . "${TSA_ARG[@]}" || {
+    echo "[patent-forge] vault failed; push continues unsealed" >&2
+    exit 0
+}

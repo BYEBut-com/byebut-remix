@@ -1,0 +1,57 @@
+[package]
+name = "patent-forge"
+version = "0.1.0"
+edition = "2021"
+description = "Patent Forge - Autonomous IP & Patent Forge. Local-first pipeline that turns source code into patent-ready documents and cryptographic priority anchors."
+authors = ["ByeBut Foundation Sovereign Core"]
+license = "LicenseRef-Proprietary"
+
+[lib]
+name = "patent_forge"
+path = "src/lib.rs"
+
+[[bin]]
+name = "patent-forge"
+path = "src/main.rs"
+
+[dependencies]
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+# Time & UUID
+chrono = { workspace = true }
+
+# Error handling
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+
+# Logging
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+# Cryptography
+sha2 = { workspace = true }
+hex = "0.4"
+
+# CLI
+clap = { version = "4.5", features = ["derive"] }
+
+# Filesystem traversal
+walkdir = { workspace = true }
+regex = { workspace = true }
+
+# Optional RFC 3161 timestamping (enabled via --tsa-url)
+reqwest = { workspace = true, features = ["blocking"] }
+tree-sitter = "0.25"
+tree-sitter-rust = "0.24"
+tree-sitter-typescript = "0.23"
+tree-sitter-go = "0.25"
+tree-sitter-python = "0.23"
+tree-sitter-java = "0.23.5"
+tree-sitter-cpp = "0.23.4"
+tree-sitter-c = "0.24.2"
+tree-sitter-solidity = "1.2.13"
+
+[dev-dependencies]
+tempfile = { workspace = true }

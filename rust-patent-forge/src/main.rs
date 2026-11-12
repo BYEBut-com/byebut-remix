@@ -1,0 +1,235 @@
+//! Patent Forge CLI — local-first patent documentation pipeline.
+//!
+//! Usage:
+//!   patent-forge scan <path>   Full pipeline → .patent-forge/{report,draft}
+//!   patent-forge vault <path>  Cryptographic seal only (merkle + ledger [+ TSA])
+//!   patent-forge claims <path> Claim synthesis only
+//!   patent-forge ledger [path] List seals recorded in the ledger
+
+use anyhow::Result;
+use clap::{Parser, Subcommand, ValueEnum};
+use patent_forge::claims::Jurisdiction;
+use patent_forge::ingest::ingest_repo;
+use patent_forge::report::run_scan;
+use patent_forge::vault;
+use std::path::PathBuf;
+
+#[derive(Parser)]
+#[command(name = "patent-forge", version, about = "Autonomous IP & Patent Forge — local-first")]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Run the full pipeline: ingest → extract → prior art → claims → seal.
+    Scan {
+        /// Repository root to analyze.
+        path: PathBuf,
+        /// Output directory (default: <path>/.patent-forge).
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Target jurisdiction for claim formatting.
+        #[arg(long, value_enum, default_value_t = JurArg::Uspto)]
+        jurisdiction: JurArg,
+        /// Optional RFC 3161 TSA URL (e.g. https://freetsa.org/tsr).
+        #[arg(long)]
+        tsa_url: Option<String>,
+        /// Optional custom prior-art corpus JSON (default: embedded seed).
+        #[arg(long)]
+        corpus: Option<PathBuf>,
+    },
+    /// Compute the cryptographic seal only (merkle root + ledger [+ TSA]).
+    Vault {
+        path: PathBuf,
+        #[arg(long)]
+        tsa_url: Option<String>,
+    },
+    /// Synthesize patent claims only (no sealing).
+    Claims {
+        path: PathBuf,
+        #[arg(long, value_enum, default_value_t = JurArg::Uspto)]
+        jurisdiction: JurArg,
+        /// Write the draft Markdown to this file (default: stdout).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// List cryptographic seals recorded in the ledger.
+    Ledger {
+        /// Directory containing .patent-forge/ledger.jsonl (default: cwd).
+        path: Option<PathBuf>,
+    },
+    /// Fetch real prior-art entries from Google Patents (USPTO/EPO/WIPO
+    /// indexed) into a corpus JSON file usable with `scan --corpus`.
+    CorpusFetch {
+        /// Search query (repeatable for multiple queries).
+        #[arg(long, required = true)]
+        query: Vec<String>,
+        /// Output corpus JSON file.
+        #[arg(long)]
+        out: PathBuf,
+        /// Merge with entries already present in --out (dedup by id).
+        #[arg(long)]
+        merge: bool,
+    },
+    /// Code IP Sentinel: compare a protected codebase against a suspect one.
+    Forensic {
+        /// Protected (reference) codebase.
+        protected: PathBuf,
+        /// Suspect codebase to compare against.
+        suspect: PathBuf,
+        /// Write the forensic report Markdown to this file (default: stdout).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum JurArg {
+    Uspto,
+    Epo,
+}
+
+impl From<JurArg> for Jurisdiction {
+    fn from(j: JurArg) -> Self {
+        match j {
+            JurArg::Uspto => Jurisdiction::Uspto,
+            JurArg::Epo => Jurisdiction::Epo,
+        }
+    }
+}
+
+fn main() -> Result<()> {
+    tracing_subscriber::fmt::init();
+    let cli = Cli::parse();
+
+    match cli.command {
+        Commands::Scan {
+            path,
+            out,
+            jurisdiction,
+            tsa_url,
+            corpus,
+        } => {
+            let report = run_scan(
+                &path,
+                out.as_deref(),
+                jurisdiction.into(),
+                tsa_url.as_deref(),
+                corpus.as_deref(),
+            )?;
+            println!(
+                "Patent Forge scan complete: {} files, {} invariants, novelty delta {:.3}",
+                report.files_ingested,
+                report.invariants_extracted,
+                report.prior_art.novelty_delta
+            );
+            println!("Merkle root: {}", report.seal.merkle_root);
+            let artifact_dir = if path.is_file() {
+                path.parent().unwrap_or(&path).join(".patent-forge")
+            } else {
+                path.join(".patent-forge")
+            };
+            println!("Artifacts: {}", artifact_dir.display());
+        }
+        Commands::Vault { path, tsa_url } => {
+            let files = ingest_repo(&path)?;
+            let root = path.canonicalize()?;
+            let record = vault::seal_repo(&files, &root, &root, tsa_url.as_deref())?;
+            println!("Sealed {} files ({} bytes)", record.file_count, record.total_bytes);
+            println!("Merkle root: {}", record.merkle_root);
+            println!("Ledger: {}", vault::ledger::ledger_path(&root).display());
+        }
+        Commands::Claims {
+            path,
+            jurisdiction,
+            out,
+        } => {
+            let files = ingest_repo(&path)?;
+            let invariants = patent_forge::extractor::extract_repo(&files);
+            let corpus = patent_forge::prior_art::corpus::load_seed()?;
+            let prior = patent_forge::prior_art::novelty::analyze(&invariants, &corpus);
+            let (draft, _) = patent_forge::claims::synthesis::synthesize_full(
+                &invariants,
+                &prior,
+                jurisdiction.into(),
+            );
+            let md = draft.to_markdown();
+            if let Some(out) = out {
+                std::fs::write(&out, &md)?;
+                println!("Draft written to {}", out.display());
+            } else {
+                println!("{md}");
+            }
+        }
+        Commands::CorpusFetch { query, out, merge } => {
+            let client = patent_forge::prior_art::fetch::client()?;
+            let mut entries = Vec::new();
+            for q in &query {
+                let found = patent_forge::prior_art::fetch::search(&client, q)?;
+                println!("'{q}' → {} patents", found.len());
+                entries.extend(found);
+            }
+            if merge && out.exists() {
+                if let Ok(mut existing) =
+                    patent_forge::prior_art::corpus::load_from_path(&out)
+                {
+                    entries.append(&mut existing);
+                }
+            }
+            entries.sort_by(|a, b| a.id.cmp(&b.id));
+            entries.dedup_by(|a, b| a.id == b.id);
+            std::fs::write(&out, serde_json::to_string_pretty(&entries)?)?;
+            println!("Wrote {} entries to {}", entries.len(), out.display());
+        }
+        Commands::Forensic {
+            protected,
+            suspect,
+            out,
+        } => {
+            let fp_of = |dir: &std::path::Path| -> Result<patent_forge::forensic::Fingerprint> {
+                let files = ingest_repo(dir)?;
+                let inv = patent_forge::extractor::extract_repo(&files);
+                let mut flow = std::collections::BTreeSet::new();
+                for f in &files {
+                    if f.language == patent_forge::ingest::Language::Other {
+                        continue;
+                    }
+                    if let Ok(content) = f.content() {
+                        flow.extend(patent_forge::extractor::flow::file_flow_shingles(&content));
+                    }
+                }
+                Ok(patent_forge::forensic::fingerprint(&inv, flow))
+            };
+            let fp_a = fp_of(&protected)?;
+            let fp_b = fp_of(&suspect)?;
+            let report = patent_forge::forensic::compare(&fp_a, &fp_b);
+            let md = patent_forge::forensic::to_markdown(&report);
+            if let Some(out) = out {
+                std::fs::write(&out, &md)?;
+                println!("Forensic report written to {}", out.display());
+            } else {
+                println!("{md}");
+            }
+        }
+        Commands::Ledger { path } => {
+            let dir = path.unwrap_or_else(|| PathBuf::from("."));
+            let records = vault::ledger::read_all(&dir)?;
+            if records.is_empty() {
+                println!("No seals found in {}", vault::ledger::ledger_path(&dir).display());
+            }
+            for r in records {
+                println!(
+                    "{}  root={}  files={}  bytes={}  tsa={}",
+                    r.timestamp.to_rfc3339(),
+                    &r.merkle_root[..16],
+                    r.file_count,
+                    r.total_bytes,
+                    if r.tsa_token.is_some() { "yes" } else { "no" }
+                );
+            }
+        }
+    }
+    Ok(())
+}
