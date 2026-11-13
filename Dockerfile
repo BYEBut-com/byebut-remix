@@ -7,8 +7,9 @@ WORKDIR /app
 # Install wget for health check
 RUN apk add --no-cache wget
 
-# Copy package files
+# Copy package files + workspace packages (npm links @byebut/pricing from here)
 COPY package*.json package-lock.json ./
+COPY packages ./packages/
 
 # Install production dependencies only (devDeps have unresolvable peer conflicts)
 RUN npm install --omit=dev --legacy-peer-deps

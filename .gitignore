@@ -406,3 +406,7 @@ landing-next/.next*/
 generated_apps/**/*.zip
 generated_apps/**/*.tar.gz
 generated_apps/**/*.tgz
+
+# Exception: @byebut/pricing ships prebuilt dist (needed by Railway Docker image)
+!packages/pricing/dist/
+!packages/pricing/dist/**
