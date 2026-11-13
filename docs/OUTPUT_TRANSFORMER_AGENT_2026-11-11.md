@@ -14,10 +14,12 @@ El **OutputTransformerAgent** implementa el concepto de "mierda → pastel":
 ## Innovación de Mercado
 
 ### Qué existe hoy
+
 - **AI Observability**: herramientas que monitorean outputs de modelos (Weights & Biases, Arize, etc.)
 - **"Show HN: OmoiOS–190K lines of Python to stop babysitting AI agents"**: intenta dejar de babysituar agentes pero solo con validación estática
 
 ### Nuestra diferencia
+
 1. **NO solo observación** sino **transformación automática** de la mierda → pastel
 2. **Pre-emptivo**: intercepta antes del output humano, no post-mortem
 3. **Enrutamiento proactivo** al agente correcto antes de que nadie más vea la mierda
@@ -61,29 +63,32 @@ pub struct PackagedTask {
 
 ### Enrutamiento automático
 
-| ShitType | TargetAgent | Priority |
-|----------|-------------|----------|
-| Error | AutoRepairAgent | 9 |
-| Warning | AutoRepairAgent | 5 |
-| Todo | PlanningAgent | 3 |
-| TechnicalDebt | DebtTrackerAgent | 6 |
-| CompilationError | CompilerFixAgent | 10 |
-| TestFailure | TestExecutionAgent | 8 |
-| SecurityIssue | SecurityAgent | 10 |
-| PerformanceIssue | PerformanceTestAgent | 7 |
+| ShitType         | TargetAgent          | Priority |
+| ---------------- | -------------------- | -------- |
+| Error            | AutoRepairAgent      | 9        |
+| Warning          | AutoRepairAgent      | 5        |
+| Todo             | PlanningAgent        | 3        |
+| TechnicalDebt    | DebtTrackerAgent     | 6        |
+| CompilationError | CompilerFixAgent     | 10       |
+| TestFailure      | TestExecutionAgent   | 8        |
+| SecurityIssue    | SecurityAgent        | 10       |
+| PerformanceIssue | PerformanceTestAgent | 7        |
 
 ## Implementación
 
 ### Archivo
+
 `rust-autonomous-sidecar/src/subagents/output_transformer_agent.rs` (514 líneas)
 
 ### Registro en el sistema
+
 - Declarado en `mod.rs` como `pub mod output_transformer_agent;`
 - Registrado en `AgentRegistry` con capacidades: `transform_output`, `auto_route`, `output_transform`, `shit_to_cake`
 - Instanciado en `SubagentOrchestrator` con prioridad 95
 - Routing rule en `resolve_agent()`: PRIORIDAD MÁXIMA antes que cualquier otro agente
 
 ### Capabilities
+
 ```rust
 "transform_output"   // detecta mierda y transforma en pastel
 "auto_route"        // enruta tareas generadas a los agentes correctos
@@ -110,6 +115,7 @@ curl -X POST http://localhost:8087/api/v1/agents/execute \
 ```
 
 Response:
+
 ```json
 {
   "shits_detected": [
@@ -174,6 +180,7 @@ curl -X POST http://localhost:8087/api/v1/agents/execute \
 ```
 
 Response:
+
 ```json
 {
   "routed_tasks": {
@@ -193,6 +200,7 @@ cargo test output_transformer_agent --lib
 ```
 
 Tests unitarios:
+
 - `test_detect_errors`: detecta errores en output
 - `test_detect_todos`: detecta TODOs
 - `test_transform_to_tasks`: transforma mierda en pastel
@@ -202,12 +210,15 @@ Tests unitarios:
 ## Integración con el sistema
 
 ### Self-training
+
 El agente alimenta el dataset canónico con ejemplos de transformaciones:
+
 - `repo:output_transformation` domain
 - Query: "Transform output from {agent}: {N} shits detected"
 - Output: métricas de transformación
 
 ### Prioridad en el orchestrator
+
 ```rust
 if normalized.contains("transform_output") || normalized.contains("auto_route")
     || normalized.contains("output_transform") || normalized.contains("shit_to_cake")
@@ -219,6 +230,7 @@ if normalized.contains("transform_output") || normalized.contains("auto_route")
 ## Roadmap
 
 ### Fase 1 (Actual)
+
 - ✅ Detección de mierda (regex patterns)
 - ✅ Transformación en tareas empaquetadas
 - ✅ Enrutamiento automático por tipo
@@ -226,6 +238,7 @@ if normalized.contains("transform_output") || normalized.contains("auto_route")
 - ✅ Tests unitarios
 
 ### Fase 2 (Próxima)
+
 - ⏳ Observación en tiempo real (WebSocket/event bus)
 - ⏳ Integración con logs de otros sidecars
 - ⏳ Detección de patrones más sofisticados (ML-based)
@@ -233,6 +246,7 @@ if normalized.contains("transform_output") || normalized.contains("auto_route")
 - ⏳ Dashboard de "mierda transformada"
 
 ### Fase 3 (Futuro)
+
 - ⏳ Predicción de "mierda" antes de que ocurra
 - ⏳ Auto-corrección pre-emptiva
 - ⏳ Aprendizaje de patrones de mierda por dominio
@@ -241,17 +255,20 @@ if normalized.contains("transform_output") || normalized.contains("auto_route")
 ## Market Opportunity
 
 **Estado actual del mercado**:
+
 - AI observability = monitoreo pasivo
 - Agent orchestration = ejecución, no transformación
 - Developer tools = reporting post-mortem
 
 **Nuestra ventaja**:
+
 - Transformación automática pre-emptiva
 - Enrutamiento inteligente
 - Integración directa con el swarm de agentes
 - Primero en el mercado con este concepto específico
 
 **Posicionamiento**:
+
 - Product separado: "OutputTransformer" SaaS
 - Feature de ByeBut Enterprise: auto-corrección de outputs
 - Open source core + enterprise features
@@ -259,6 +276,7 @@ if normalized.contains("transform_output") || normalized.contains("auto_route")
 ## Patent Considerations
 
 Este concepto es patentable:
+
 - Method claim: sistema de transformación de outputs en tiempo real
 - System claim: arquitectura de enrutamiento automático
 - Business method: reducción de fricción en desarrollo autónomo

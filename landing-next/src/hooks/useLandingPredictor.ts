@@ -263,35 +263,32 @@ export function useLandingPredictor() {
   /**
    * Personalizar contenido basado en comportamiento del usuario
    */
-  const personalize = useCallback(
-    async (request: LandingPersonalizeRequest) => {
-      if (backendUnavailableRef.current) return null;
+  const personalize = useCallback(async (request: LandingPersonalizeRequest) => {
+    if (backendUnavailableRef.current) return null;
 
-      setIsLoading(true);
-      setError(null);
+    setIsLoading(true);
+    setError(null);
 
-      try {
-        const res = await anonFetch('/api/v1/predictions/landing/personalize', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(request),
-        });
+    try {
+      const res = await anonFetch('/api/v1/predictions/landing/personalize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+      });
 
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-        const data: LandingPersonalizeResponse = await res.json();
-        setPersonalization(data);
-        return data;
-      } catch (err) {
-        backendUnavailableRef.current = true;
-        setError(err instanceof Error ? err.message : 'Failed to personalize landing');
-        return null;
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
+      const data: LandingPersonalizeResponse = await res.json();
+      setPersonalization(data);
+      return data;
+    } catch (err) {
+      backendUnavailableRef.current = true;
+      setError(err instanceof Error ? err.message : 'Failed to personalize landing');
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   /**
    * Obtener métricas de landing

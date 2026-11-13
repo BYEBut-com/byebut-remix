@@ -94,12 +94,12 @@ function fixFile(filePath) {
     const lineStart = content.lastIndexOf('\n', matchIndex) + 1;
     const lineEnd = content.indexOf('\n', matchIndex);
     const line = content.substring(lineStart, lineEnd);
-    
+
     // Skip if already has return
     if (line.trim().startsWith('return')) {
       return match;
     }
-    
+
     modified = true;
     return `${indent}return res.status(${status}).json(${jsonContent});`;
   });
@@ -113,17 +113,17 @@ function fixFile(filePath) {
     const lineStart = content.lastIndexOf('\n', matchIndex) + 1;
     const lineEnd = content.indexOf('\n', matchIndex);
     const line = content.substring(lineStart, lineEnd);
-    
+
     // Skip if already has return
     if (line.trim().startsWith('return')) {
       return match;
     }
-    
+
     // Skip if it's part of a return statement already
     if (line.includes('return ')) {
       return match;
     }
-    
+
     modified = true;
     return `${indent}return res.json(${jsonContent});`;
   });
@@ -137,17 +137,17 @@ function fixFile(filePath) {
     const lineStart = content.lastIndexOf('\n', matchIndex) + 1;
     const lineEnd = content.indexOf('\n', matchIndex);
     const line = content.substring(lineStart, lineEnd);
-    
+
     // Skip if already has return
     if (line.trim().startsWith('return')) {
       return match;
     }
-    
+
     // Skip if it's part of a return statement already
     if (line.includes('return ')) {
       return match;
     }
-    
+
     modified = true;
     return `${indent}return next();`;
   });
@@ -159,13 +159,16 @@ function fixFile(filePath) {
     // Check if the res.status line already has return
     const lines = match.split('\n');
     const lastLine = lines[lines.length - 1];
-    
+
     if (lastLine.trim().startsWith('return')) {
       return match;
     }
-    
+
     modified = true;
-    return match.replace(/res\.status\((\d+)\)\.json\(([^)]+)\);/, 'return res.status($1).json($2);');
+    return match.replace(
+      /res\.status\((\d+)\)\.json\(([^)]+)\);/,
+      'return res.status($1).json($2);'
+    );
   });
 
   if (modified) {

@@ -6,23 +6,24 @@
 
 ## 1. Fotografía del repo (verificada)
 
-| Capa | Archivos | Líneas aprox. | Estado |
-|---|---|---|---|
-| `rust-sidecar/` (monolito restaurado) | 829 `.rs` | ~335.700 | Compila (miembro del workspace), mayoría de módulos huérfanos |
-| `rust-sidecar-core/` | 53 `.rs` | ~20.400 | Canonical para producción (docker-compose) |
-| `rust-prediction-sidecar/` | 41 `.rs` | ~19.500 | Activo, API key guard OK |
-| `rust-autonomous-sidecar/` | 91 `.rs` | ~24.000 | Activo, 30 subagentes |
-| `rust-media-sidecar/` | 30 `.rs` | ~16.800 | Activo, fusion engines |
-| `rust-shared-modules/` | 111 `.rs` | ~26.100 | Biblioteca compartida |
-| Otros crates Rust (game-dev, dev-core-gateway, intelligent-cache, patent-forge, device-agent, byebut-chain-node, ai_predictor, landing_generator) | ~98 `.rs` | ~12.300 | Mixtos |
-| `server/` (Express + TS) | 552 `.ts` | — | Backend principal |
-| `landing-next/` (Next.js 16 + React 19) | 1.306 `.ts/.tsx` | — | Frontend único |
-| `packages/` (npm workspaces) | — | — | pricing, etc. |
-| Total tracked | 5.995 archivos | — | 176 archivos modificados sin commitear |
+| Capa                                                                                                                                              | Archivos         | Líneas aprox. | Estado                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------- | ------------------------------------------------------------- |
+| `rust-sidecar/` (monolito restaurado)                                                                                                             | 829 `.rs`        | ~335.700      | Compila (miembro del workspace), mayoría de módulos huérfanos |
+| `rust-sidecar-core/`                                                                                                                              | 53 `.rs`         | ~20.400       | Canonical para producción (docker-compose)                    |
+| `rust-prediction-sidecar/`                                                                                                                        | 41 `.rs`         | ~19.500       | Activo, API key guard OK                                      |
+| `rust-autonomous-sidecar/`                                                                                                                        | 91 `.rs`         | ~24.000       | Activo, 30 subagentes                                         |
+| `rust-media-sidecar/`                                                                                                                             | 30 `.rs`         | ~16.800       | Activo, fusion engines                                        |
+| `rust-shared-modules/`                                                                                                                            | 111 `.rs`        | ~26.100       | Biblioteca compartida                                         |
+| Otros crates Rust (game-dev, dev-core-gateway, intelligent-cache, patent-forge, device-agent, byebut-chain-node, ai_predictor, landing_generator) | ~98 `.rs`        | ~12.300       | Mixtos                                                        |
+| `server/` (Express + TS)                                                                                                                          | 552 `.ts`        | —             | Backend principal                                             |
+| `landing-next/` (Next.js 16 + React 19)                                                                                                           | 1.306 `.ts/.tsx` | —             | Frontend único                                                |
+| `packages/` (npm workspaces)                                                                                                                      | —                | —             | pricing, etc.                                                 |
+| Total tracked                                                                                                                                     | 5.995 archivos   | —             | 176 archivos modificados sin commitear                        |
 
 **Tests**: ~250 archivos de test (server: 132, landing: 83, Rust: ~78 archivos / ~1.946 atributos `#[test]`).
 
 **Verificación ejecutada en esta auditoría**:
+
 - `cargo check --workspace` → **0 errores**, ~610+ warnings (deprecations masivas en `rust-sidecar`, `unused variables` que confirman stubs en UDLP).
 - `tsc --noEmit -p tsconfig.server.json` → **2 errores** en `server/middleware/apoptosisRateLimiter.ts` (TS2322).
 - No se corrieron las suites de tests (fuera del alcance temporal); la existencia de infra de tests está verificada.
@@ -32,25 +33,30 @@
 ## 2. HALLAZGOS CRÍTICOS (arreglar antes de exponer a producción)
 
 ### C1. Manipulación de precios en checkout — cliente controla `amountUSD`
+
 - `landing-next/src/app/api/payments/stripe-checkout/route.ts:18,46` — `amountUSD` viene del body del request y se usa directo en `unit_amount: Math.round(amountUSD * 100)`. **Cualquier usuario puede pagar $0.01 por una suscripción.**
 - `landing-next/src/app/api/payments/solana-pay/route.ts:18,37` — mismo patrón: `amount=${amountUSD}` en la URL de Solana Pay, sin validación contra el precio del plan.
 - **Fix**: el precio debe resolverse server-side desde `planId` contra una tabla de precios confiable; nunca aceptar montos del cliente.
 
 ### C2. Mint de NFTs sin autenticación y con `userId` controlado por el cliente
+
 - `landing-next/src/app/api/v1/nft/mint/route.ts` — usa `SUPABASE_SERVICE_ROLE_KEY` (bypass total de RLS) y confía en `userId`/`deviceId`/`forceCo2Kg` del body. Cualquiera puede mintear NFTs a nombre de otro usuario o forzar `co2Kg` arbitrario.
 - **Fix**: derivar `userId` del JWT de sesión, validar ownership, y nunca aceptar `forceCo2Kg` del cliente.
 
 ### C3. Proxy abierto de generación de créditos de carbono
+
 - `landing-next/src/app/api/carbon/credits/generate/route.ts` — reenvía el body completo a `GO_BACKEND_URL` (`http://localhost:8081`) **sin auth y sin validación**. Además, **no existe backend Go en el repo** (el puerto 8081 está documentado como "Go backend" en `server/index.ts:18` pero no hay código Go trackeado): la ruta es un callejón sin salida o, peor, un proxy a un servicio fantasma.
 - **Fix**: eliminar la ruta o apuntarla al sidecar Rust real con auth.
 
 ### C4. `rust-sidecar/` monolito sin guard de API key
+
 - Todos los sidecars microservicio (`prediction`, `autonomous`, `media`, `sidecar-core`) implementan `sidecar_api_key_guard` con `SIDECAR_API_KEY`. **`rust-sidecar/src/main.rs` NO tiene ese guard** (verificado: sin `SIDECAR_API_KEY` ni `x-sidecar-key` en todo el crate).
 - Además bindea `:8080` por defecto — **el mismo puerto que `rust-sidecar-core`** (`RUST_SIDECAR_PORT` vs `RUST_SIDECAR_CORE_PORT`, ambos default 8080). Conflicto de puerto real si ambos corren.
 - El monolito (335K líneas) no está en `docker-compose.yml` (que solo levanta `rust-sidecar-core`, `rust-media-sidecar`, backend, db, redis) ni incluye los sidecars de prediction/autonomous — **la topología de deploy está incompleta respecto al código**.
 - **Recomendación del propio repo (auditoría previa, coincido tras verificar): extraer lo útil y archivar el monolito.**
 
 ### C5. Typecheck del server roto
+
 - `server/middleware/apoptosisRateLimiter.ts:26,45` — TS2322 (`Response` no asignable a `void`). `npm run type-check` / builds que validen tipos fallan.
 
 ---
@@ -108,44 +114,35 @@
 ## 5. PLAN DE ACCIÓN PRIORIZADO
 
 **P0 (esta semana)**
+
 1. Arreglar C1 (precios server-side) y C2 (auth en NFT mint) — son explotables hoy.
 2. Resolver C3: borrar o rewirear `api/carbon/credits/generate`.
 3. Arreglar C5 (2 errores tsc en apoptosisRateLimiter).
 4. Decidir el destino de `rust-sidecar/`: o se deploya con `SIDECAR_API_KEY` y puerto propio, o se archiva. Mientras tanto, **no bindearlo a 0.0.0.0** (hoy no tiene auth propia).
 
-**P1**
-5. Default-deny auth en `/api/v1` (S1).
-6. Restringir `next/image` remotePatterns (S4) y sacar `?key=` de los guards Rust (S5).
-7. Completar docker-compose/topología de deploy con los sidecars reales o documentar que producción usa Railway por servicio.
-8. Limpiar archivos basura trackeados y commitear los 176 archivos pendientes.
+**P1** 5. Default-deny auth en `/api/v1` (S1). 6. Restringir `next/image` remotePatterns (S4) y sacar `?key=` de los guards Rust (S5). 7. Completar docker-compose/topología de deploy con los sidecars reales o documentar que producción usa Railway por servicio. 8. Limpiar archivos basura trackeados y commitear los 176 archivos pendientes.
 
-**P2**
-9. Consolidar frontera de servicios (qué va a Express vs Rust vs Next API routes) — hoy hay 3 backends y la decisión es implícita.
-10. Podar `rust-sidecar/` a lo que se usa o extraer crates (blockchain, UDLP, presentation_agent) a crates propios.
-11. Fijar versiones flotantes (`latest`) en landing-next devDeps.
-12. Reducir AGENTS.md a índice + docs temáticas.
+**P2** 9. Consolidar frontera de servicios (qué va a Express vs Rust vs Next API routes) — hoy hay 3 backends y la decisión es implícita. 10. Podar `rust-sidecar/` a lo que se usa o extraer crates (blockchain, UDLP, presentation_agent) a crates propios. 11. Fijar versiones flotantes (`latest`) en landing-next devDeps. 12. Reducir AGENTS.md a índice + docs temáticas.
 
-**P3**
-13. Evaluar migración de `crypto-js` y consolidación bcrypt.
-14. Medir accuracy real del prediction engine con el `validation/` module antes de seguir invirtiendo en predictors "simulated".
-15. Auditoría dedicada de autorización endpoint-por-endpoint (tenant isolation, RLS de Supabase, device tokens).
+**P3** 13. Evaluar migración de `crypto-js` y consolidación bcrypt. 14. Medir accuracy real del prediction engine con el `validation/` module antes de seguir invirtiendo en predictors "simulated". 15. Auditoría dedicada de autorización endpoint-por-endpoint (tenant isolation, RLS de Supabase, device tokens).
 
 ---
 
 ## 6. FIXES APLICADOS (2026-11-12, mismo día de la auditoría)
 
-| # | Hallazgo | Fix aplicado |
-|---|---|---|
-| C1 | Precios manipulables | `stripe-checkout` y `solana-pay` ahora resuelven monto **server-side** desde `planId`/`billingCycle` contra `FAMILY_PRICING` (`@byebut/pricing`, SSOT del repo). Nuevo helper `landing-next/src/lib/plan-pricing.ts`. El campo `amountUSD` del body se ignora. Stripe maneja bien `month`/`year` y modo `payment` para lifetime. Solana Pay rechaza planes lifetime. |
-| C2 | NFT mint sin auth | `api/v1/nft/mint` ahora exige sesión Supabase (`getAuthenticatedUser`, nuevo `src/lib/api-auth.ts` — mismo patrón de extracción de token que `api/checkout`). `userId` se fuerza a `user.id` del JWT; `forceCo2Kg` eliminado (el cliente ya no puede inflar su métrica). |
-| C3 | Proxy fantasma | `api/carbon/credits/generate` ahora responde **410 Gone** con explicación. No se borró el archivo por conservadurismo; si se decide eliminar, borrarlo directamente. |
-| C3b | Solana Pay GET fraudulento | El GET devolvía `confirmed: true` + firma falsa `5VERIFY...`. Ahora devuelve `confirmed: false, status: 'pending_onchain_verification'` hasta que exista verificación RPC real. |
-| C4 | rust-sidecar sin API key | Agregado `sidecar_api_key_guard` idéntico al de los otros sidecars (header `x-sidecar-key`, exime `/live` `/ready` `/health` `/healthz`, **sin** query-param `key=` — más estricto que los hermanos), `SIDECAR_API_KEY` leído de env con warning si bindea a no-localhost sin key, y `.wrap()` en el `App`. Además `server/services/rustBridge.ts` ahora envía `x-sidecar-key` automáticamente cuando `SIDECAR_API_KEY` está seteada (antes el bridge no la mandaba y el guard habría roto la integración). |
-| C5 | Typecheck server | `apoptosisRateLimiter.ts`: `return res.status(429).json(...)` → `res.status(429).json(...); return;` (×2). |
+| #   | Hallazgo                   | Fix aplicado                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | Precios manipulables       | `stripe-checkout` y `solana-pay` ahora resuelven monto **server-side** desde `planId`/`billingCycle` contra `FAMILY_PRICING` (`@byebut/pricing`, SSOT del repo). Nuevo helper `landing-next/src/lib/plan-pricing.ts`. El campo `amountUSD` del body se ignora. Stripe maneja bien `month`/`year` y modo `payment` para lifetime. Solana Pay rechaza planes lifetime.                                                                                                                                        |
+| C2  | NFT mint sin auth          | `api/v1/nft/mint` ahora exige sesión Supabase (`getAuthenticatedUser`, nuevo `src/lib/api-auth.ts` — mismo patrón de extracción de token que `api/checkout`). `userId` se fuerza a `user.id` del JWT; `forceCo2Kg` eliminado (el cliente ya no puede inflar su métrica).                                                                                                                                                                                                                                    |
+| C3  | Proxy fantasma             | `api/carbon/credits/generate` ahora responde **410 Gone** con explicación. No se borró el archivo por conservadurismo; si se decide eliminar, borrarlo directamente.                                                                                                                                                                                                                                                                                                                                        |
+| C3b | Solana Pay GET fraudulento | El GET devolvía `confirmed: true` + firma falsa `5VERIFY...`. Ahora devuelve `confirmed: false, status: 'pending_onchain_verification'` hasta que exista verificación RPC real.                                                                                                                                                                                                                                                                                                                             |
+| C4  | rust-sidecar sin API key   | Agregado `sidecar_api_key_guard` idéntico al de los otros sidecars (header `x-sidecar-key`, exime `/live` `/ready` `/health` `/healthz`, **sin** query-param `key=` — más estricto que los hermanos), `SIDECAR_API_KEY` leído de env con warning si bindea a no-localhost sin key, y `.wrap()` en el `App`. Además `server/services/rustBridge.ts` ahora envía `x-sidecar-key` automáticamente cuando `SIDECAR_API_KEY` está seteada (antes el bridge no la mandaba y el guard habría roto la integración). |
+| C5  | Typecheck server           | `apoptosisRateLimiter.ts`: `return res.status(429).json(...)` → `res.status(429).json(...); return;` (×2).                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 **Verificación post-fix**: `tsc --noEmit` completo de `landing-next` sin errores en los archivos tocados; `rustfmt --check` parsea `main.rs` OK (el `cargo check` completo no pudo re-correrse por un problema de linker del entorno — `/usr/bin/link` de Git Bash shadowea al `link.exe` de MSVC en esta shell; el workspace check previo pasó con 0 errores y el cambio Rust es una copia del patrón ya probado en los otros 4 sidecars).
 
 **Pendiente del P0** (decisión del usuario, no código):
+
 - Puerto :8080 compartido por `rust-sidecar` y `rust-sidecar-core` → hay que decidir cuál servicio lo ocupa en cada entorno (sugerencia: `RUST_SIDECAR_PORT=8085` para el monolito si convive).
 - `docker-compose.yml` no incluye `rust-prediction-sidecar` ni `rust-autonomous-sidecar` → completar topología de deploy.
 
@@ -161,23 +158,24 @@
 
 Decisión del usuario: **ByeBut no usa Stripe** y **no existe plan lifetime** en el modelo de pagos. Estado final:
 
-| Área | Acción |
-|---|---|
-| Dependencia `stripe` | Removida de `package.json` raíz, `server/package.json` y `landing-next/package.json` (+ lockfiles regenerados). |
-| Ruta `api/payments/stripe-checkout` | **Eliminada** (`route.ts` borrado). |
-| `api/stripe/*` (config, checkout, portal, verify, subscription, webhook) | **Eliminadas** (directorio completo borrado en pasada anterior). |
-| `SuccessContent` (`/success`) | Reescrito: ya no llama a `/api/stripe/verify` (endpoint inexistente). Ahora interpreta `collection_status`/`status` que Mercado Pago agrega a la back_url y muestra éxito/pendiente/error honesto. |
-| `GlobalUniversalCheckoutModal` | Tab Stripe eliminado; `CheckoutPlanId` = `annual\|monthly\|enterprise`; plan lifetime eliminado del selector. |
-| `stripeApi` en `lib/api.ts` | Eliminado del cliente API y del objeto `api` exportado. |
-| `OnboardingPaywall` / `PaywallContextual` / `FamilyOnboardingWizard` | Plan lifetime eliminado de los selectores y tipos. |
-| `packages/pricing` `FAMILY_PRICING.lifetime` | Eliminado de `src/constants.ts`; `dist/` recompilado. Ya no hay `oneTimeUSD`/`oneTimeUYU` en planes familiares. |
-| `api/payments/pix` | Mismo agujero que Stripe/Solana (`amountBRL` del cliente) → ahora resuelve monto **server-side** vía `resolvePlan` + mapa BRL provisional (`PIX_PRICE_BRL`, pendiente modelo real de precios BRL). |
-| `api/payments/solana-pay` | `planId` del modal ahora envía `family-premium` + `billingCycle` correcto; `resolvePlan` acepta aliases `annual`/`monthly`/`family-*`. |
+| Área                                                                                                               | Acción                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependencia `stripe`                                                                                               | Removida de `package.json` raíz, `server/package.json` y `landing-next/package.json` (+ lockfiles regenerados).                                                                                                             |
+| Ruta `api/payments/stripe-checkout`                                                                                | **Eliminada** (`route.ts` borrado).                                                                                                                                                                                         |
+| `api/stripe/*` (config, checkout, portal, verify, subscription, webhook)                                           | **Eliminadas** (directorio completo borrado en pasada anterior).                                                                                                                                                            |
+| `SuccessContent` (`/success`)                                                                                      | Reescrito: ya no llama a `/api/stripe/verify` (endpoint inexistente). Ahora interpreta `collection_status`/`status` que Mercado Pago agrega a la back_url y muestra éxito/pendiente/error honesto.                          |
+| `GlobalUniversalCheckoutModal`                                                                                     | Tab Stripe eliminado; `CheckoutPlanId` = `annual\|monthly\|enterprise`; plan lifetime eliminado del selector.                                                                                                               |
+| `stripeApi` en `lib/api.ts`                                                                                        | Eliminado del cliente API y del objeto `api` exportado.                                                                                                                                                                     |
+| `OnboardingPaywall` / `PaywallContextual` / `FamilyOnboardingWizard`                                               | Plan lifetime eliminado de los selectores y tipos.                                                                                                                                                                          |
+| `packages/pricing` `FAMILY_PRICING.lifetime`                                                                       | Eliminado de `src/constants.ts`; `dist/` recompilado. Ya no hay `oneTimeUSD`/`oneTimeUYU` en planes familiares.                                                                                                             |
+| `api/payments/pix`                                                                                                 | Mismo agujero que Stripe/Solana (`amountBRL` del cliente) → ahora resuelve monto **server-side** vía `resolvePlan` + mapa BRL provisional (`PIX_PRICE_BRL`, pendiente modelo real de precios BRL).                          |
+| `api/payments/solana-pay`                                                                                          | `planId` del modal ahora envía `family-premium` + `billingCycle` correcto; `resolvePlan` acepta aliases `annual`/`monthly`/`family-*`.                                                                                      |
 | Server (`payments.ts`, `openapi.ts`, `analytics.ts`, services de billing, `env.d.ts`, `.env.example`, validadores) | Provider unificado a `mercadopago`; referencias Stripe eliminadas de schemas, docs OpenAPI, analytics y validación de seguridad. Quedan solo regex detectores de secrets Stripe (correcto: siguen detectando filtraciones). |
-| `scripts/setup/local-env.mjs` + test | `STRIPE_*` removidas de la lista de env vars. |
-| Docs legales | `DPA.md` (Stripe→Mercado Pago), `refund-policy` (sección Stripe eliminada), `gdpr` (mención eliminada), `ChatBuildPanel`/`app-generator-taxonomy` (tags actualizados). |
+| `scripts/setup/local-env.mjs` + test                                                                               | `STRIPE_*` removidas de la lista de env vars.                                                                                                                                                                               |
+| Docs legales                                                                                                       | `DPA.md` (Stripe→Mercado Pago), `refund-policy` (sección Stripe eliminada), `gdpr` (mención eliminada), `ChatBuildPanel`/`app-generator-taxonomy` (tags actualizados).                                                      |
 
 **Queda fuera de alcance (decisión pendiente):**
+
 - **Code Clone Army**: producto aparte con licencia "$49 lifetime" vendida vía Mercado Pago (`server/services/codeCloneArmyLicenseService.ts`, migración `20261108_code_clone_army_licenses.sql`, landing `code-clone-army/`). Es un flujo de licenciamiento one-time real y funcional — si "no lifetime" aplica también ahí, hay que rediseñarlo (suscripción o precio único sin llamar "lifetime").
 - `supabase/migrations/*billing_schema_reconciliation.sql`: columnas `stripe_session_id`/`stripe_customer_id`/`stripe_subscription_id` ya aplicadas en DB — son historial de schema; dropearlas requiere migración nueva.
 - `docs/api/openapi.json`: export estático desactualizado (la fuente `server/openapi.ts` ya está limpia; el JSON se regenera al servir `/api/openapi.json`).

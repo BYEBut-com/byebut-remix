@@ -395,7 +395,7 @@ impl ABTestingEngine {
 
     /// List all experiments
     pub fn list_experiments(&self) -> Vec<Experiment> {
-        let experiments = self.experiments.read().ok().unwrap();
+        let experiments = self.experiments.read().unwrap_or_else(|e| e.into_inner());
         experiments.values().cloned().collect()
     }
 

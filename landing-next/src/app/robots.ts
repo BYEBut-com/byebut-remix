@@ -12,26 +12,12 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: [
-          '/api/',
-          '/dashboard/',
-          '/admin/',
-          '/ide/',
-          '/auth/',
-          '/_next/',
-          '/static/',
-        ],
+        disallow: ['/api/', '/dashboard/', '/admin/', '/ide/', '/auth/', '/_next/', '/static/'],
       },
       {
         userAgent: 'Googlebot',
         allow: '/',
-        disallow: [
-          '/api/',
-          '/dashboard/',
-          '/admin/',
-          '/ide/',
-          '/auth/',
-        ],
+        disallow: ['/api/', '/dashboard/', '/admin/', '/ide/', '/auth/'],
       },
       {
         userAgent: 'GPTBot',

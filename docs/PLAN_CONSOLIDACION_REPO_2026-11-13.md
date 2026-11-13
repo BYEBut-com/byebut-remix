@@ -10,9 +10,17 @@
 
 DIANA escaneó `rust-sidecar/src` real: **1.984 items, 1.875 crash_risk, score 38.3**. Top prioridades: `unwrap()` en `blockchain/layer1_token_engine.rs` (líneas 484, 651, 921, 924, 967) — camino crítico Financial & Billing.
 
-- [ ] Reemplazar `unwrap()`/`expect()` por manejo de error real en `layer1_token_engine.rs` (el patch automático de DIANA es cosmético: `expect` también paniquea — hay que propagar `Result`).
-- [ ] Barrido de los ~1.875 crash_risk en orden de `business_value_score` (DIANA ya los prioriza: Financial > Security > Sovereign Core).
-- [ ] 10 TODO/FIXME + 1 literal tipo-secret detectado por los engines en la muestra — verificar.
+- [x] **`layer1_token_engine.rs` — COMPLETADO (2026-11-13)**: los 3 unwraps de producción eran las líneas 484 (`transfer`), 651 (`unstake`) y 727 (`advance_block`). Fix real, no cosmético:
+  - `transfer`: `get_mut(from).unwrap()` → `ok_or_else(AccountNotFound)` **+ re-check de saldo bajo write lock** (cierra ventana TOCTOU entre el read-lock de verificación y el write-lock de débito — era una race real en el camino del dinero).
+  - `unstake`: `get_mut(account_id).unwrap()` → `ok_or_else(AccountNotFound)`.
+  - `advance_block`: `.expect("RwLock poisoned")` → `unwrap_or_else(|e| e.into_inner())` (poison recovery, mismo patrón que `get_current_block`).
+  - Los unwraps de las líneas 921+ son `#[cfg(test)]` — idiomáticos, se dejan.
+  - **Tests: 15/15 verdes** (`cargo test -p byebut-sidecar --lib layer1_token_engine`).
+- [x] **Barrido lock-poison — COMPLETADO (2026-11-13)**: los ~1.875 crash_risk de DIANA se desglosan en (a) poison-panic de locks std (`Mutex/RwLock .lock()/.read()/.write().unwrap()`/`expect("RwLock poisoned")`) = **~360 sitios en ~50 archivos, TODOS eliminados** con `unwrap_or_else(|e| e.into_inner())` (recovery, no panic); y (b) unwraps de datos (`Option`/`Result`) que requieren fix por dominio.
+  - Fixes dirigidos primero (business_value DIANA): `webauthn_engine.rs` (8), `api/security.rs` (4), `api/crypto.rs` (1), `websocket/auth.rs` (1, clock `duration_since` → `unwrap_or_default`), `proof_of_reserves.rs` + `api/proof_of_reserves.rs` (24), `blockchain/bug_bounty.rs` (20), `blockchain/validator_onboarding.rs` (22), `blockchain/consensus_engine.rs` (~10).
+  - Sweep mecánico restante: 264 sitios en 42 archivos más (diálogo, curfew, bicc, main.rs, etc.).
+  - **Estado**: 0 panic-paths por lock poisoning en producción. Quedan **429 unwrap/expect de datos** en 157 archivos (347 `unwrap()` + 82 `expect()`) — cola larga, caso por caso con tipo de error del dominio. `cargo check -p byebut-sidecar`: **0 errores** (603 warnings pre-existentes).
+- [x] **TODO/FIXME + literal tipo-secret — VERIFICADO (2026-11-13)**: los TODOs están en los shells de Fusión Divina (`omniscient_tester`, `predictive_debugger` — material de Fase 2, no deuda oculta); los "TODO" de sentient_architect/CNS son la palabra "todo"=everything en docs, falso positivo. El literal tipo-secret era `gsk-your-groq-api-key-here` / `sk-your-openai-api-key-here` en `main.rs` — **sentinelas placeholder** comparados para detectar keys no configuradas, no secretos reales.
 
 ## FASE 1 — Borrado acordado (predictor + auditoría coinciden: ELIMINAR)
 
@@ -63,10 +71,10 @@ El predictor tenía endpoints que devolvían plantillas (strategic-query, valuat
 
 ## Orden de ejecución
 
-| Fase | Riesgo | Depende de |
-|---|---|---|
-| 0 — unwraps vivos | Bajo (tests existentes) | — |
-| 1 — borrado acordado | Nulo-medio | OMNI-TEST review de los 44 tests |
-| 2 — exposición | Medio (código nuevo mínimo) | Decisión producto: notebook, divine |
-| 3 — migraciones | Alto | Backup + verificación DB real |
-| 4 — predictor tooling | Bajo | Hecho / en verificación |
+| Fase                  | Riesgo                      | Depende de                          |
+| --------------------- | --------------------------- | ----------------------------------- |
+| 0 — unwraps vivos     | Bajo (tests existentes)     | —                                   |
+| 1 — borrado acordado  | Nulo-medio                  | OMNI-TEST review de los 44 tests    |
+| 2 — exposición        | Medio (código nuevo mínimo) | Decisión producto: notebook, divine |
+| 3 — migraciones       | Alto                        | Backup + verificación DB real       |
+| 4 — predictor tooling | Bajo                        | Hecho / en verificación             |

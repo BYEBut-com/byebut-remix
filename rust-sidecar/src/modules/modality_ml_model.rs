@@ -79,9 +79,9 @@ impl ModalityMLModel {
         // Ajustar pesos simple
         if accuracy < 0.7 {
             // Si accuracy baja, ajustar pesos
-            *self.weights.get_mut("urgency_weight").unwrap() *= 1.1;
-            *self.weights.get_mut("complexity_weight").unwrap() *= 1.05;
-            *self.weights.get_mut("cost_weight").unwrap() *= 1.05;
+            if let Some(w) = self.weights.get_mut("urgency_weight") { *w *= 1.1; }
+            if let Some(w) = self.weights.get_mut("complexity_weight") { *w *= 1.05; }
+            if let Some(w) = self.weights.get_mut("cost_weight") { *w *= 1.05; }
         }
 
         self.is_trained = true;
@@ -119,8 +119,8 @@ impl ModalityMLModel {
 
         let (modality, score) = scores
             .into_iter()
-            .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
-            .unwrap();
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .unwrap_or((Modality::Http, 0.0));
 
         let confidence = (score / 2.0).min(1.0);
 

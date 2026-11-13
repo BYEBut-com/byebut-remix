@@ -26,7 +26,7 @@ export function ErrorState({
       <div className="rounded-full bg-destructive/10 p-4">
         <AlertCircle className="h-12 w-12 text-destructive" />
       </div>
-      
+
       <div className="space-y-2">
         <h3 className="text-xl font-semibold">{title}</h3>
         <p className="text-muted-foreground max-w-md">{message}</p>
@@ -69,8 +69,6 @@ export function withErrorState<P extends object>(
   errorMessage?: string
 ) {
   return function WrappedComponent(props: P) {
-    return (
-      <Component {...props} />
-    );
+    return <Component {...props} />;
   };
 }

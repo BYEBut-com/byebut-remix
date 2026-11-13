@@ -15,21 +15,21 @@
 
 ### rust-sidecar — módulos declarados en `modules/mod.rs`
 
-| Módulo | Estado |
-|---|---|
-| `ab_testing` | A/B testing coordination (distinto de `ab_testing_engine`) |
-| `autonomous_mode` | Operación 100% local, zero egress |
-| `curfew_engine` | DEPRECATED → usar `wellness_engine` |
-| `event_sourcing` | Event log inmutable / audit trail |
-| `habit_tracker` | DEPRECATED → usar `wellness_engine` |
-| `hybrid_rag_promlines` | Structs residuales de prompts HybridRAG |
-| `local_ai` | DEPRECATED → usar `intelligence_engine` (child-safety classifier) |
-| `marketing_agent` | Agente de marketing en redes sociales (941 líneas) |
-| `orchestrator` | User Flow Orchestrator (landing→signup→onboarding→dashboard) |
-| `physics_simulation` | Core de simulación molecular/cuántica — **reparado**: ~570 líneas de métodos estaban fuera del `impl` |
-| `rule_engine` | DEPRECATED → usar `intelligence_engine` (AST evaluator + DPI) |
-| `smart_cache` | Capa de cache TTL centralizada |
-| `webhook_system` | Dispatcher de webhooks centralizado |
+| Módulo                 | Estado                                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| `ab_testing`           | A/B testing coordination (distinto de `ab_testing_engine`)                                            |
+| `autonomous_mode`      | Operación 100% local, zero egress                                                                     |
+| `curfew_engine`        | DEPRECATED → usar `wellness_engine`                                                                   |
+| `event_sourcing`       | Event log inmutable / audit trail                                                                     |
+| `habit_tracker`        | DEPRECATED → usar `wellness_engine`                                                                   |
+| `hybrid_rag_promlines` | Structs residuales de prompts HybridRAG                                                               |
+| `local_ai`             | DEPRECATED → usar `intelligence_engine` (child-safety classifier)                                     |
+| `marketing_agent`      | Agente de marketing en redes sociales (941 líneas)                                                    |
+| `orchestrator`         | User Flow Orchestrator (landing→signup→onboarding→dashboard)                                          |
+| `physics_simulation`   | Core de simulación molecular/cuántica — **reparado**: ~570 líneas de métodos estaban fuera del `impl` |
+| `rule_engine`          | DEPRECATED → usar `intelligence_engine` (AST evaluator + DPI)                                         |
+| `smart_cache`          | Capa de cache TTL centralizada                                                                        |
+| `webhook_system`       | Dispatcher de webhooks centralizado                                                                   |
 
 ### rust-sidecar — árboles top-level en `lib.rs`
 
@@ -40,12 +40,12 @@
 
 ### rust-sidecar — API montada en `main.rs` + `api/mod.rs`
 
-| Scope | Ruta | Auth |
-|---|---|---|
-| `collaboration_routes()` | `/collaboration/*` | Data con manager (requiere LLM client) |
-| `dialogue_routes()` | `/internal/dialogue/*` | Data Option — "Advanced systems not enabled" sin LLM |
-| `public_agent_routes()` | `/public-agent/*` | Sin auth (público por diseño) |
-| `visualization_routes()` | `/visualization/*` | Data con visualizer |
+| Scope                    | Ruta                   | Auth                                                 |
+| ------------------------ | ---------------------- | ---------------------------------------------------- |
+| `collaboration_routes()` | `/collaboration/*`     | Data con manager (requiere LLM client)               |
+| `dialogue_routes()`      | `/internal/dialogue/*` | Data Option — "Advanced systems not enabled" sin LLM |
+| `public_agent_routes()`  | `/public-agent/*`      | Sin auth (público por diseño)                        |
+| `visualization_routes()` | `/visualization/*`     | Data con visualizer                                  |
 
 Estados creados en `main.rs`: `UnifiedKnowledgeBase` compartida,
 `KnowledgeBridge` + `UnifiedOrchestrator` + `MetaOrchestrator` (biological

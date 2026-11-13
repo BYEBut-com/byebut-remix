@@ -1,4 +1,5 @@
 pub mod biological_engine;
+pub mod battery_regulator;
 pub mod business_context;
 pub mod domain_type;
 pub mod ensemble_forecaster;

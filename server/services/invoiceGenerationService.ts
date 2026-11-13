@@ -76,12 +76,14 @@ export const CreateInvoiceSchema = z.object({
   organization_id: z.string().uuid().optional(),
   billing_model: BillingModelSchema,
   currency: CurrencySchema.optional(),
-  line_items: z.array(z.object({
-    description: z.string(),
-    quantity: z.number().nonnegative(),
-    unit_price_usd: z.number().nonnegative(),
-    metadata: z.record(z.string(), z.unknown()).optional(),
-  })),
+  line_items: z.array(
+    z.object({
+      description: z.string(),
+      quantity: z.number().nonnegative(),
+      unit_price_usd: z.number().nonnegative(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
+    })
+  ),
   due_date: z.string().date(),
   reference_id: z.string().optional(),
   notes: z.string().optional(),
@@ -108,10 +110,7 @@ export type SendInvoiceInput = z.infer<typeof SendInvoiceSchema>;
  *
  * Invariant: Total = sum(quantity * unit_price)
  */
-export function calculateLineItemTotal(
-  quantity: number,
-  unitPriceUSD: number
-): number {
+export function calculateLineItemTotal(quantity: number, unitPriceUSD: number): number {
   return quantity * unitPriceUSD;
 }
 
@@ -152,8 +151,8 @@ export function calculateInvoiceTotal(
  */
 function generateUUID(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = Math.random() * 16 | 0;
-    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
 }
@@ -275,7 +274,11 @@ export async function generateSubscriptionInvoice(
       description: `Subscription (${periodStart} to ${periodEnd})`,
       quantity: 1,
       unit_price_usd: monthlyPriceUSD,
-      metadata: { subscription_id: subscriptionId, period_start: periodStart, period_end: periodEnd },
+      metadata: {
+        subscription_id: subscriptionId,
+        period_start: periodStart,
+        period_end: periodEnd,
+      },
     },
   ];
 

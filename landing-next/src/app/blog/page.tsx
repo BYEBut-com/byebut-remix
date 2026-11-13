@@ -155,8 +155,8 @@ export default function BlogPage() {
             ) : (
               <>
                 <p className="text-center text-slate-500 text-sm mb-8">
-                  {filteredPosts.length}{' '}
-                  {filteredPosts.length === 1 ? 'artículo' : 'artículos'} disponibles
+                  {filteredPosts.length} {filteredPosts.length === 1 ? 'artículo' : 'artículos'}{' '}
+                  disponibles
                 </p>
                 {mounted && <BlogListContainer posts={filteredPosts} />}
               </>

@@ -437,7 +437,7 @@ impl AutonomousLearningSystem {
             }
         }
         
-        gaps.sort_by(|a, b| b.priority.partial_cmp(&a.priority).unwrap());
+        gaps.sort_by(|a, b| b.priority.total_cmp(&a.priority));
         
         gaps
     }
@@ -883,7 +883,7 @@ impl AutonomousLearningSystem {
                 sys.generate_learning_goals()?;
                 
                 // Work on highest priority goal
-                if let Some(goal) = sys.learning_goals.iter_mut().max_by(|a, b| a.priority.partial_cmp(&b.priority).unwrap()) {
+                if let Some(goal) = sys.learning_goals.iter_mut().max_by(|a, b| a.priority.total_cmp(&b.priority)) {
                     tracing::info!("Working on goal: {} (progress: {:.2})", goal.description, goal.progress);
                     goal.progress = (goal.progress + 0.2).min(1.0);
                 }

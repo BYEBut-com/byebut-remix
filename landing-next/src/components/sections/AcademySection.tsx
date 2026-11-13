@@ -71,8 +71,7 @@ export function AcademySection() {
             Academia ByeBut
           </span>
           <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight uppercase leading-[1.1]">
-            La herramienta es una cosa.{' '}
-            <span className="text-slate-500">La práctica es otra.</span>
+            La herramienta es una cosa. <span className="text-slate-500">La práctica es otra.</span>
           </h2>
           <p className="mt-5 text-base sm:text-lg text-slate-300 font-light leading-relaxed">
             ByeBut funciona mejor cuando el equipo —o la familia— comparte criterios. Por eso

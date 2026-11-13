@@ -31,6 +31,7 @@ pub mod predictions;
 pub mod search_agents;
 pub mod security_agent;
 pub mod self_training;
+pub mod strategy_gate;
 pub mod test_execution_agent;
 pub mod testing;
 pub mod warning_cleaner_agent;
@@ -566,6 +567,10 @@ pub struct SubagentOrchestrator {
     prediction_bridge: Option<Arc<crate::learning::PredictionBridge>>,
     cache: Option<Arc<RedisCache>>,
     carbon_engine: Arc<CarbonEngine>,
+    /// Strategy Gate: portfolio de objetivos de negocio (.harness/strategy).
+    /// `None` si el archivo falta o no parsea — el gate degrada a advisory
+    /// sin bloquear nada.
+    strategy_gate: Option<strategy_gate::StrategyGate>,
 }
 
 // Carbon engine global para tracking persistente
@@ -692,6 +697,13 @@ impl SubagentOrchestrator {
             prediction_bridge: bridge,
             cache: None,
             carbon_engine: GLOBAL_CARBON_ENGINE.get_or_init(|| Arc::new(CarbonEngine::new())).clone(),
+            strategy_gate: match strategy_gate::StrategyGate::load() {
+                Ok(gate) => Some(gate),
+                Err(e) => {
+                    tracing::warn!("StrategyGate disabled (advisory off): {e}");
+                    None
+                }
+            },
         }
     }
 

@@ -20,10 +20,7 @@ export interface ResolvedPlan {
  *
  * NOTA: no existe plan "lifetime" — nunca fue parte del modelo de pagos.
  */
-export function resolvePlan(
-  planId: unknown,
-  billingCycle?: unknown
-): ResolvedPlan | null {
+export function resolvePlan(planId: unknown, billingCycle?: unknown): ResolvedPlan | null {
   const rawId = typeof planId === 'string' ? planId : 'family-premium';
 
   // Aliases que además implican el ciclo de facturación

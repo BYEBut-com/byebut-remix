@@ -67,8 +67,7 @@ export function ReferralProgram() {
               Programa de referidos
             </span>
             <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight uppercase leading-[1.1]">
-              Compartilo.{' '}
-              <span className="text-emerald-400">Te conviene a vos también.</span>
+              Compartilo. <span className="text-emerald-400">Te conviene a vos también.</span>
             </h2>
             <p className="mt-5 text-base sm:text-lg text-slate-300 font-light leading-relaxed">
               ByeBut crece cuando las comunidades crecen. Por eso cada cuenta tiene un link de

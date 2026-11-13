@@ -434,7 +434,8 @@ export function ChatBuildPanel({
     },
     {
       label: '🛍️ E-commerce',
-      prompt: 'Crea un e-commerce moderno con catálogo de productos, carrito y checkout con Mercado Pago',
+      prompt:
+        'Crea un e-commerce moderno con catálogo de productos, carrito y checkout con Mercado Pago',
     },
     {
       label: '📊 SaaS Dashboard',

@@ -4,83 +4,55 @@
   "details": [
     {
       "name": "ab_testing",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\subagents\\continuous_feedback_loop.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\subagents\\continuous_feedback_loop.rs"]
     },
     {
       "name": "ab_testing_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "abi_codec",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "activation_report_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\lib.rs",
-        "rust-sidecar\\src\\api\\imperial_intelligence.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\lib.rs", "rust-sidecar\\src\\api\\imperial_intelligence.rs"]
     },
     {
       "name": "adaptive_batching",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\batch_persistence.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\batch_persistence.rs"]
     },
     {
       "name": "adaptive_components",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\ui_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\ui_generation\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "adaptive_decision",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\decision_engine.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\decision_engine.rs"]
     },
     {
       "name": "adversarial_game_theory",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "agent",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\swarm\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\swarm\\mod.rs"],
       "ref_count": 120,
       "refs": [
         "rust-sidecar\\src\\health_check.rs",
@@ -207,9 +179,7 @@
     },
     {
       "name": "agent_commands",
-      "declared_in": [
-        "rust-sidecar\\src\\agent_interface\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\agent_interface\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\chat_interface.rs",
@@ -219,19 +189,13 @@
     },
     {
       "name": "agent_evolution",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\subagents\\continuous_feedback_loop.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\subagents\\continuous_feedback_loop.rs"]
     },
     {
       "name": "agent_http_client",
-      "declared_in": [
-        "rust-sidecar\\src\\agent_interface\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\agent_interface\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -241,9 +205,7 @@
     },
     {
       "name": "agent_interface",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 8,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -258,43 +220,31 @@
     },
     {
       "name": "agent_learning",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "agent_mesh",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "agent_plan",
-      "declared_in": [
-        "rust-sidecar\\src\\agent_interface\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\agent_interface\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "agent_prompt_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "agent_registry",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 8,
       "refs": [
         "rust-sidecar\\src\\autonomous\\subagents\\agent_evolution.rs",
@@ -309,9 +259,7 @@
     },
     {
       "name": "agent_runtime",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\api\\imperial_intelligence.rs",
@@ -322,17 +270,13 @@
     },
     {
       "name": "agent_websocket",
-      "declared_in": [
-        "rust-sidecar\\src\\agent_interface\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\agent_interface\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "agents",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\mod.rs"],
       "ref_count": 52,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -391,9 +335,7 @@
     },
     {
       "name": "ai",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 14,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -414,10 +356,7 @@
     },
     {
       "name": "ai_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -428,18 +367,13 @@
     },
     {
       "name": "alerting_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "analysis",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\lib.rs"],
       "ref_count": 112,
       "refs": [
         "rust-sidecar\\src\\error_handler.rs",
@@ -558,17 +492,13 @@
     },
     {
       "name": "analysis_sed",
-      "declared_in": [
-        "rust-sidecar\\src\\analysis\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\analysis\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "anomaly_detector",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 9,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -584,9 +514,7 @@
     },
     {
       "name": "anticipation",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -600,9 +528,7 @@
     },
     {
       "name": "api",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 78,
       "refs": [
         "rust-sidecar\\src\\config.rs",
@@ -687,115 +613,79 @@
     },
     {
       "name": "app_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\app_generator_demo.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\app_generator_demo.rs"]
     },
     {
       "name": "app_generator_demo",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "approval_system",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\ai_orchestrator\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\ai_orchestrator\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\ai_orchestrator\\workflow_manager.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\ai_orchestrator\\workflow_manager.rs"]
     },
     {
       "name": "apps_5",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\v1\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\v1\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "architecture_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\extraordinary\\intelligence_core.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\extraordinary\\intelligence_core.rs"]
     },
     {
       "name": "arg_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\fusion\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\fusion\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "asset_library",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "ast_analysis",
-      "declared_in": [
-        "rust-sidecar\\src\\code_evolution\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\code_evolution\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "ast_manipulation",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "async_io",
-      "declared_in": [
-        "rust-sidecar\\src\\optimization\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\optimization\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "atomic_cross_chain_swaps",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "audio_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\bin\\predict_gaps_innovation.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\bin\\predict_gaps_innovation.rs"]
     },
     {
       "name": "audio_overview",
-      "declared_in": [
-        "rust-sidecar\\src\\byebut_notebook\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\byebut_notebook\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\byebut_notebook\\notebook.rs",
@@ -804,9 +694,7 @@
     },
     {
       "name": "audit_log",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\bin\\test_logging.rs",
@@ -860,35 +748,25 @@
     },
     {
       "name": "auto_evolution",
-      "declared_in": [
-        "rust-sidecar\\src\\evolution\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\evolution\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "auto_format_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "auto_optimizer",
-      "declared_in": [
-        "rust-sidecar\\src\\code_evolution\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\code_evolution\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "auto_repair_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -897,9 +775,7 @@
     },
     {
       "name": "autodiscovery",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\autonomous\\full_stack_orchestrator.rs",
@@ -908,17 +784,13 @@
     },
     {
       "name": "automated_testing",
-      "declared_in": [
-        "rust-sidecar\\src\\code_evolution\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\code_evolution\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "automation",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 17,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -942,13 +814,9 @@
     },
     {
       "name": "automation_config",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "autonomous",
@@ -1034,17 +902,13 @@
     },
     {
       "name": "autonomous_development_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "autonomous_executor",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_commands.rs",
@@ -1053,35 +917,25 @@
     },
     {
       "name": "autonomous_learning",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "autonomous_legacy",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "autonomous_mode",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\bin\\expand_dataset.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\bin\\expand_dataset.rs"]
     },
     {
       "name": "axum_server",
-      "declared_in": [
-        "rust-sidecar\\src\\websocket\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\websocket\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\bin\\ws-server.rs",
@@ -1090,17 +944,13 @@
     },
     {
       "name": "bacterial_module",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\biological\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\biological\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "batch_persistence",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1111,37 +961,25 @@
     },
     {
       "name": "benchmark_suite",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\omniscient_tester.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\omniscient_tester.rs"]
     },
     {
       "name": "bicc",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\agent_prompt_generator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\agent_prompt_generator.rs"]
     },
     {
       "name": "binary_protocol",
-      "declared_in": [
-        "rust-sidecar\\src\\websocket\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\websocket\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "biological",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 16,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -1164,9 +1002,7 @@
     },
     {
       "name": "biological_defense",
-      "declared_in": [
-        "rust-sidecar\\src\\integration\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\integration\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1177,19 +1013,13 @@
     },
     {
       "name": "biological_healing",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "biomimesis",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 6,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1202,19 +1032,13 @@
     },
     {
       "name": "biomimesis_simulator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\biological\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\biological\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\biomimesis.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\biomimesis.rs"]
     },
     {
       "name": "blind_relay",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -1225,9 +1049,7 @@
     },
     {
       "name": "block",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 51,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1285,9 +1107,7 @@
     },
     {
       "name": "blockchain",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 35,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -1329,27 +1149,19 @@
     },
     {
       "name": "blockchain_esg",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "brand_identity_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "bridge_common",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\modules\\blockchain\\atomic_cross_chain_swaps.rs",
@@ -1363,17 +1175,13 @@
     },
     {
       "name": "bug_bounty",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "bug_detection",
-      "declared_in": [
-        "rust-sidecar\\src\\code_evolution\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\code_evolution\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_commands.rs",
@@ -1383,9 +1191,7 @@
     },
     {
       "name": "build_system",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\autonomous_development_orchestrator.rs",
@@ -1394,9 +1200,7 @@
     },
     {
       "name": "business_context",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -1408,28 +1212,19 @@
     },
     {
       "name": "bvg_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\fusion\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\fusion\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "bybotbot",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "bybotbot_runtime",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\bybotbot\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\bybotbot\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1438,17 +1233,13 @@
     },
     {
       "name": "byebut_notebook",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "byebut_rag",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\bin\\test_byebut_rag.rs",
@@ -1458,9 +1249,7 @@
     },
     {
       "name": "byebut_rag_enhanced",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\autonomous\\subagents\\roadmap_orchestration.rs",
@@ -1470,19 +1259,13 @@
     },
     {
       "name": "cache_manager",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\v1\\apps_5.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\v1\\apps_5.rs"]
     },
     {
       "name": "cancel",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\subagents.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\subagents.rs"],
       "ref_count": 9,
       "refs": [
         "rust-sidecar\\src\\api\\bybotbot.rs",
@@ -1498,9 +1281,7 @@
     },
     {
       "name": "cancellation",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\api\\subagents.rs",
@@ -1511,9 +1292,7 @@
     },
     {
       "name": "candle_mistral",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\autonomous\\subagents\\roadmap_orchestration.rs",
@@ -1523,17 +1302,13 @@
     },
     {
       "name": "capability_runtime",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "carbon_credits",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1544,35 +1319,25 @@
     },
     {
       "name": "carbon_marketplace",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "central_nervous_system",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "character_consistency",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\neural_media.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\neural_media.rs"]
     },
     {
       "name": "chat",
-      "declared_in": [
-        "rust-sidecar\\src\\byebut_notebook\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\byebut_notebook\\mod.rs"],
       "ref_count": 30,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1609,29 +1374,19 @@
     },
     {
       "name": "chat_build",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\agent.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\agent.rs"]
     },
     {
       "name": "chat_editor",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\neural_media.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\neural_media.rs"]
     },
     {
       "name": "chat_interface",
-      "declared_in": [
-        "rust-sidecar\\src\\agent_interface\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\agent_interface\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1641,27 +1396,19 @@
     },
     {
       "name": "cicd_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\code_clone_army.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\code_clone_army.rs"]
     },
     {
       "name": "cicd_prediction_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "circuit_breaker",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\mod.rs"],
       "ref_count": 6,
       "refs": [
         "rust-sidecar\\src\\api\\biological_healing.rs",
@@ -1674,13 +1421,9 @@
     },
     {
       "name": "citations",
-      "declared_in": [
-        "rust-sidecar\\src\\byebut_notebook\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\byebut_notebook\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\byebut_notebook\\chat.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\byebut_notebook\\chat.rs"]
     },
     {
       "name": "cli",
@@ -1698,9 +1441,7 @@
     },
     {
       "name": "co2",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 15,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1722,19 +1463,13 @@
     },
     {
       "name": "co2_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\agents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\agents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\extraordinary_orchestrator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\extraordinary_orchestrator.rs"]
     },
     {
       "name": "co2_tracker",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 23,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -1764,9 +1499,7 @@
     },
     {
       "name": "code_clone_army",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\bin\\landing_v2_demo.rs",
@@ -1776,9 +1509,7 @@
     },
     {
       "name": "code_context_db",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\modules\\code_generator_offline\\code_synthesis.rs",
@@ -1788,9 +1519,7 @@
     },
     {
       "name": "code_evolution",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1801,27 +1530,19 @@
     },
     {
       "name": "code_execution_bridge",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\subagents\\executor_engine.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\subagents\\executor_engine.rs"]
     },
     {
       "name": "code_executor",
-      "declared_in": [
-        "rust-sidecar\\src\\code_evolution\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\code_evolution\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "code_generation",
-      "declared_in": [
-        "rust-sidecar\\src\\code_evolution\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\code_evolution\\mod.rs"],
       "ref_count": 10,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_commands.rs",
@@ -1838,9 +1559,7 @@
     },
     {
       "name": "code_generation_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1875,9 +1594,7 @@
     },
     {
       "name": "code_generator_offline",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1887,9 +1604,7 @@
     },
     {
       "name": "code_graph",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\autonomous_development_orchestrator.rs",
@@ -1899,17 +1614,13 @@
     },
     {
       "name": "code_improvement_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\agents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\agents\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "code_inspector",
-      "declared_in": [
-        "rust-sidecar\\src\\agent_interface\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\agent_interface\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1919,19 +1630,13 @@
     },
     {
       "name": "code_knowledge_base",
-      "declared_in": [
-        "rust-sidecar\\src\\knowledge\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\knowledge\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\knowledge\\unified_knowledge_base.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\knowledge\\unified_knowledge_base.rs"]
     },
     {
       "name": "code_mutator",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -1942,9 +1647,7 @@
     },
     {
       "name": "code_parser",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\autonomous_development_orchestrator.rs",
@@ -1958,9 +1661,7 @@
     },
     {
       "name": "code_quality",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\autonomous\\subagents\\code_quality_agent.rs",
@@ -1969,25 +1670,19 @@
     },
     {
       "name": "code_quality_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "code_synthesis",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "cohesion_bridge",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 10,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -2004,31 +1699,19 @@
     },
     {
       "name": "cohesion_test",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\agent.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\agent.rs"]
     },
     {
       "name": "cohesive_ecosystem",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "collaboration",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\lib.rs"],
       "ref_count": 8,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -2043,13 +1726,9 @@
     },
     {
       "name": "collaboration_system",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\extraordinary\\intelligence_core.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\extraordinary\\intelligence_core.rs"]
     },
     {
       "name": "command_executor",
@@ -2110,43 +1789,31 @@
     },
     {
       "name": "communication_bus",
-      "declared_in": [
-        "rust-sidecar\\src\\integration\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\integration\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "compilation_watcher",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "compile_watcher",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "compiler_fix_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "compression",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\bicc\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\bicc\\mod.rs"],
       "ref_count": 9,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\file_operations.rs",
@@ -2162,9 +1829,7 @@
     },
     {
       "name": "concurrency",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 9,
       "refs": [
         "rust-sidecar\\src\\autonomous\\speed_fusion.rs",
@@ -2402,9 +2067,7 @@
     },
     {
       "name": "consensus_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 18,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -2429,9 +2092,7 @@
     },
     {
       "name": "console_alert_system",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 8,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -2446,9 +2107,7 @@
     },
     {
       "name": "constants",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\physics_simulation.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\physics_simulation.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\api\\auth.rs",
@@ -2462,19 +2121,13 @@
     },
     {
       "name": "content_generation",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "content_generation_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 6,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -2487,9 +2140,7 @@
     },
     {
       "name": "context",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 147,
       "refs": [
         "rust-sidecar\\src\\error.rs",
@@ -2643,9 +2294,7 @@
     },
     {
       "name": "context_analyzer",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\modules\\meta_learning_engine.rs",
@@ -2654,9 +2303,7 @@
     },
     {
       "name": "context_awareness_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -2667,20 +2314,13 @@
     },
     {
       "name": "context_detection",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\lib.rs",
-        "rust-sidecar\\src\\api\\context.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\lib.rs", "rust-sidecar\\src\\api\\context.rs"]
     },
     {
       "name": "context_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\presentation_agent\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\presentation_agent\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\chat_build.rs",
@@ -2690,29 +2330,19 @@
     },
     {
       "name": "contextual_learning",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\extraordinary\\intelligence_core.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\extraordinary\\intelligence_core.rs"]
     },
     {
       "name": "continuous_feedback_loop",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\subagents\\executor_engine.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\subagents\\executor_engine.rs"]
     },
     {
       "name": "continuous_learning",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -2722,29 +2352,19 @@
     },
     {
       "name": "contract_deployment",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\blockchain\\mainnet_genesis.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\blockchain\\mainnet_genesis.rs"]
     },
     {
       "name": "converters",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\agent_runtime.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\agent_runtime.rs"]
     },
     {
       "name": "creativity_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\extraordinary\\intelligence_core.rs",
@@ -2753,37 +2373,25 @@
     },
     {
       "name": "cross_agent_learning_layer",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\subagents\\agent_evolution.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\subagents\\agent_evolution.rs"]
     },
     {
       "name": "cross_language",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\bicc\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\bicc\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "cross_platform_export",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\neural_media.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\neural_media.rs"]
     },
     {
       "name": "crypto",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 11,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -2801,19 +2409,13 @@
     },
     {
       "name": "crypto_batch",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\bin\\blockchain_integration_test.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\bin\\blockchain_integration_test.rs"]
     },
     {
       "name": "crypto_envelope",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -2827,9 +2429,7 @@
     },
     {
       "name": "curfew",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 21,
       "refs": [
         "rust-sidecar\\src\\error.rs",
@@ -2857,19 +2457,13 @@
     },
     {
       "name": "curfew_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\agents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\agents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\extraordinary_orchestrator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\extraordinary_orchestrator.rs"]
     },
     {
       "name": "curfew_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 8,
       "refs": [
         "rust-sidecar\\src\\error.rs",
@@ -2884,9 +2478,7 @@
     },
     {
       "name": "dashboard",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 38,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -2931,20 +2523,13 @@
     },
     {
       "name": "data_aggregation",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\data_products.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\data_products.rs"]
     },
     {
       "name": "data_loss_prevention",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\security.rs",
@@ -2954,19 +2539,13 @@
     },
     {
       "name": "data_products",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "data_sovereignty",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\security.rs",
@@ -2976,9 +2555,7 @@
     },
     {
       "name": "database",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\mod.rs"],
       "ref_count": 72,
       "refs": [
         "rust-sidecar\\src\\error_handler.rs",
@@ -3057,9 +2634,7 @@
     },
     {
       "name": "database_service",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -3070,19 +2645,13 @@
     },
     {
       "name": "dataviz",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\subagents\\example.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\subagents\\example.rs"]
     },
     {
       "name": "date",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"],
       "ref_count": 14,
       "refs": [
         "rust-sidecar\\src\\analysis\\sed_report.rs",
@@ -3103,23 +2672,15 @@
     },
     {
       "name": "dead_code_detector",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\subagents\\code_quality_agent.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\subagents\\code_quality_agent.rs"]
     },
     {
       "name": "debt_tracker",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\mod.rs"]
     },
     {
       "name": "debugger",
@@ -3157,21 +2718,13 @@
     },
     {
       "name": "decision_fabric",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\lib.rs",
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\lib.rs", "rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "deep_search_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\code_generator.rs",
@@ -3183,9 +2736,7 @@
     },
     {
       "name": "deepseek_loader",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -3196,27 +2747,19 @@
     },
     {
       "name": "deepseek_provider",
-      "declared_in": [
-        "rust-sidecar\\src\\llm_integration\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\llm_integration\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "dependency_fix_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "dependency_manager",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\autonomous_development_orchestrator.rs",
@@ -3225,17 +2768,13 @@
     },
     {
       "name": "dht_storage",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "dialogue",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 9,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -3251,9 +2790,7 @@
     },
     {
       "name": "dialogue_gate",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -3263,9 +2800,7 @@
     },
     {
       "name": "dialogue_manager",
-      "declared_in": [
-        "rust-sidecar\\src\\interactive\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\interactive\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -3276,45 +2811,31 @@
     },
     {
       "name": "docker_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "document_analyzer",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\v1\\apps_5.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\v1\\apps_5.rs"]
     },
     {
       "name": "document_writer_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "documentation_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\ai_orchestrator\\decision_engine.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\ai_orchestrator\\decision_engine.rs"]
     },
     {
       "name": "documentation_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -3323,9 +2844,7 @@
     },
     {
       "name": "drp_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -3337,19 +2856,13 @@
     },
     {
       "name": "ecosystem_fusion",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "ecosystem_fusion_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -3359,20 +2872,13 @@
     },
     {
       "name": "emotional_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\presentation_agent\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\presentation_agent\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\presentation_agent\\realtime_orchestrator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\presentation_agent\\realtime_orchestrator.rs"]
     },
     {
       "name": "energy_discovery_v2",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -3383,9 +2889,7 @@
     },
     {
       "name": "engine",
-      "declared_in": [
-        "rust-sidecar\\src\\code_evolution\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\code_evolution\\mod.rs"],
       "ref_count": 187,
       "refs": [
         "rust-sidecar\\src\\error.rs",
@@ -3579,25 +3083,19 @@
     },
     {
       "name": "environment_tests",
-      "declared_in": [
-        "rust-sidecar\\src\\main.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\main.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "epq_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\fusion\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\fusion\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "error",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 409,
       "refs": [
         "rust-sidecar\\src\\error_handler.rs",
@@ -4013,19 +3511,13 @@
     },
     {
       "name": "error_codes",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\common\\response.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\common\\response.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\common\\mod.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\common\\mod.rs"]
     },
     {
       "name": "error_handler",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\autonomous\\subagents\\generator.rs",
@@ -4034,9 +3526,7 @@
     },
     {
       "name": "error_pattern_database",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4046,19 +3536,13 @@
     },
     {
       "name": "esg_drp",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "esg_onchain",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4069,9 +3553,7 @@
     },
     {
       "name": "esg_reporting_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 12,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -4090,52 +3572,37 @@
     },
     {
       "name": "eth_bridge",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\blockchain\\polygon_bridge.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\blockchain\\polygon_bridge.rs"]
     },
     {
       "name": "etl",
-      "declared_in": [
-        "rust-sidecar\\src\\data_aggregation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\data_aggregation\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "event_handlers",
-      "declared_in": [
-        "rust-sidecar\\src\\websocket\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\websocket\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "event_sourcing",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "evm_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\fusion\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\fusion\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "evolution",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\lib.rs"],
       "ref_count": 15,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4157,9 +3624,7 @@
     },
     {
       "name": "example",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 34,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4200,10 +3665,7 @@
     },
     {
       "name": "executor",
-      "declared_in": [
-        "rust-sidecar\\src\\headless\\mod.rs",
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\headless\\mod.rs", "rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 25,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4235,9 +3697,7 @@
     },
     {
       "name": "executor_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\subagents.rs",
@@ -4247,9 +3707,7 @@
     },
     {
       "name": "extraordinary",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 8,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4264,17 +3722,13 @@
     },
     {
       "name": "fast_syntax_checker",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "fatigue_predictor",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\bin\\expand_dataset.rs",
@@ -4285,27 +3739,19 @@
     },
     {
       "name": "feature_flags",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "feedback_system",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "file_operations",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\autonomous_development_orchestrator.rs",
@@ -4316,19 +3762,13 @@
     },
     {
       "name": "file_organizer",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "file_system",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4338,63 +3778,43 @@
     },
     {
       "name": "file_watcher",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "financial_sovereignty",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "flashcards",
-      "declared_in": [
-        "rust-sidecar\\src\\byebut_notebook\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\byebut_notebook\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "formal_verification",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "frontend_executor",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\ui_optimization.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\ui_optimization.rs"]
     },
     {
       "name": "full_stack_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\autonomous.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\autonomous.rs"]
     },
     {
       "name": "fusion",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 13,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4414,9 +3834,7 @@
     },
     {
       "name": "general_knowledge",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\public_agent.rs",
@@ -4426,9 +3844,7 @@
     },
     {
       "name": "generator",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 44,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4479,19 +3895,13 @@
     },
     {
       "name": "generator_predictions",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "genesis",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 10,
       "refs": [
         "rust-sidecar\\src\\bin\\blockchain_integration_test.rs",
@@ -4508,9 +3918,7 @@
     },
     {
       "name": "gif",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4521,19 +3929,13 @@
     },
     {
       "name": "gif_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\gif.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\gif.rs"]
     },
     {
       "name": "git_hook",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
@@ -4555,19 +3957,13 @@
     },
     {
       "name": "goal_validator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\executor.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\executor.rs"]
     },
     {
       "name": "graphing",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\autonomous\\agent_runtime.rs",
@@ -4577,9 +3973,7 @@
     },
     {
       "name": "habit_tracker",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\error.rs",
@@ -4591,9 +3985,7 @@
     },
     {
       "name": "habits",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4607,9 +3999,7 @@
     },
     {
       "name": "handler",
-      "declared_in": [
-        "rust-sidecar\\src\\websocket\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\websocket\\mod.rs"],
       "ref_count": 20,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4636,19 +4026,13 @@
     },
     {
       "name": "headless",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\bin\\headless-generator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\bin\\headless-generator.rs"]
     },
     {
       "name": "health",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 65,
       "refs": [
         "rust-sidecar\\src\\health_check.rs",
@@ -4720,9 +4104,7 @@
     },
     {
       "name": "health_check",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 21,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4750,27 +4132,19 @@
     },
     {
       "name": "health_monitor",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "health_summary",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "heartbeat",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 16,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4793,9 +4167,7 @@
     },
     {
       "name": "historical_analyzer",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\autonomous_development_orchestrator.rs",
@@ -4805,9 +4177,7 @@
     },
     {
       "name": "historical_metrics",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\biological\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\biological\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\biological_healing.rs",
@@ -4817,27 +4187,19 @@
     },
     {
       "name": "history_knowledge_base",
-      "declared_in": [
-        "rust-sidecar\\src\\knowledge\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\knowledge\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\knowledge\\unified_knowledge_base.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\knowledge\\unified_knowledge_base.rs"]
     },
     {
       "name": "hsm_integration",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "http_client",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\common\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\common\\mod.rs"],
       "ref_count": 10,
       "refs": [
         "rust-sidecar\\src\\llm_integration\\llm_client.rs",
@@ -4854,33 +4216,25 @@
     },
     {
       "name": "human_validator",
-      "declared_in": [
-        "rust-sidecar\\src\\interactive\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\interactive\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "hybrid_knowledge_storage",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "hybrid_rag_promlines",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "iaea_data_client",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4891,19 +4245,13 @@
     },
     {
       "name": "iaea_knowledge",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "iaea_knowledge_scraper",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\api\\iaea_knowledge.rs",
@@ -4914,27 +4262,19 @@
     },
     {
       "name": "iaf_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\fusion\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\fusion\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "image_editor",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\neural_media.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\neural_media.rs"]
     },
     {
       "name": "image_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -4944,27 +4284,19 @@
     },
     {
       "name": "immune_system",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\biological\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\biological\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\biological_healing.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\biological_healing.rs"]
     },
     {
       "name": "impact_dao",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "impact_proof",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\api\\blockchain_esg.rs",
@@ -4978,30 +4310,19 @@
     },
     {
       "name": "impact_tracker_integration",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\blockchain\\consensus_engine.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\blockchain\\consensus_engine.rs"]
     },
     {
       "name": "impact_verification",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\blockchain_esg.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\blockchain_esg.rs"]
     },
     {
       "name": "imperial_intelligence",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5010,9 +4331,7 @@
     },
     {
       "name": "imperial_intelligence_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5024,19 +4343,13 @@
     },
     {
       "name": "infographics",
-      "declared_in": [
-        "rust-sidecar\\src\\byebut_notebook\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\byebut_notebook\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\byebut_notebook\\slide_deck.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\byebut_notebook\\slide_deck.rs"]
     },
     {
       "name": "integration",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 74,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5117,19 +4430,13 @@
     },
     {
       "name": "integrity_audit",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\agent.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\agent.rs"]
     },
     {
       "name": "intelligence_core",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5139,9 +4446,7 @@
     },
     {
       "name": "intelligence_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 18,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -5166,17 +4471,13 @@
     },
     {
       "name": "intelligent_cache",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "interactive",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 11,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5194,19 +4495,13 @@
     },
     {
       "name": "interactive_training",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "interactive_training_bot",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 15,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5245,9 +4540,7 @@
     },
     {
       "name": "iterative_refinement",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5257,9 +4550,7 @@
     },
     {
       "name": "knowledge",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 54,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5320,9 +4611,7 @@
     },
     {
       "name": "knowledge_bridge",
-      "declared_in": [
-        "rust-sidecar\\src\\integration\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\integration\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5356,20 +4645,13 @@
     },
     {
       "name": "knowledge_synthesizer",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\modules\\mod.rs"]
     },
     {
       "name": "landing",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 44,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5420,19 +4702,13 @@
     },
     {
       "name": "landing_api",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\agent.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\agent.rs"]
     },
     {
       "name": "landing_asset_coordinator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5442,61 +4718,37 @@
     },
     {
       "name": "landing_assets",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "landing_composition",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "landing_composition_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\landing_composition.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\landing_composition.rs"]
     },
     {
       "name": "landing_copy",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "landing_copy_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\landing_copy.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\landing_copy.rs"]
     },
     {
       "name": "landing_dpg_optimizer",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5506,9 +4758,7 @@
     },
     {
       "name": "landing_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 13,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5528,61 +4778,37 @@
     },
     {
       "name": "landing_generator_v2",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\bin\\landing_v2_demo.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\bin\\landing_v2_demo.rs"]
     },
     {
       "name": "landing_handler",
-      "declared_in": [
-        "rust-sidecar\\src\\websocket\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\websocket\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\websocket\\axum_server.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\websocket\\axum_server.rs"]
     },
     {
       "name": "landing_learning_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\landing_optimization.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\landing_optimization.rs"]
     },
     {
       "name": "landing_optimization",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "launch_config",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\blockchain\\rpc_server.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\blockchain\\rpc_server.rs"]
     },
     {
       "name": "layer1_token_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 11,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5600,53 +4826,37 @@
     },
     {
       "name": "layer2_rollups",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "learning_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\agents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\agents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\swarm\\agents\\web_filter_agent.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\swarm\\agents\\web_filter_agent.rs"]
     },
     {
       "name": "learning_loop",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\interactive_training_bot\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\interactive_training_bot\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "learning_queue",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "learning_sqlite_storage",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\hybrid_knowledge_storage.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\hybrid_knowledge_storage.rs"]
     },
     {
       "name": "legal_compliance",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5657,9 +4867,7 @@
     },
     {
       "name": "legal_compliance_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5670,9 +4878,7 @@
     },
     {
       "name": "lexicon_updater",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5682,9 +4888,7 @@
     },
     {
       "name": "license",
-      "declared_in": [
-        "rust-sidecar\\src\\data_aggregation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\data_aggregation\\mod.rs"],
       "ref_count": 9,
       "refs": [
         "rust-sidecar\\src\\api\\data_products.rs",
@@ -5741,9 +4945,7 @@
     },
     {
       "name": "llm_integration",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 38,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5788,9 +4990,7 @@
     },
     {
       "name": "load_testing",
-      "declared_in": [
-        "rust-sidecar\\src\\optimization\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\optimization\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\autonomous\\subagents\\testing.rs",
@@ -5799,9 +4999,7 @@
     },
     {
       "name": "local_ai",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 10,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -5818,17 +5016,13 @@
     },
     {
       "name": "local_image_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "local_llama",
-      "declared_in": [
-        "rust-sidecar\\src\\llm_integration\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\llm_integration\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\api\\review_api.rs",
@@ -5839,9 +5033,7 @@
     },
     {
       "name": "local_scraper",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_http_client.rs",
@@ -5850,17 +5042,13 @@
     },
     {
       "name": "lock_contention",
-      "declared_in": [
-        "rust-sidecar\\src\\optimization\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\optimization\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "logging_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -5871,25 +5059,19 @@
     },
     {
       "name": "logging_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "logs_ws",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\subagents.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\subagents.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "long_term_memory",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\autonomous_development_orchestrator.rs",
@@ -5899,17 +5081,13 @@
     },
     {
       "name": "mainnet_genesis",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "market_research_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 6,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5922,19 +5100,13 @@
     },
     {
       "name": "marketing_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\lib.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\lib.rs"]
     },
     {
       "name": "media",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 41,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5982,9 +5154,7 @@
     },
     {
       "name": "media_cache",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -5993,9 +5163,7 @@
     },
     {
       "name": "media_generation",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 9,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -6011,17 +5179,13 @@
     },
     {
       "name": "media_subagent",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "memory",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\bybotbot\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\bybotbot\\mod.rs"],
       "ref_count": 103,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -6131,9 +5295,7 @@
     },
     {
       "name": "memory_index",
-      "declared_in": [
-        "rust-sidecar\\src\\knowledge\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\knowledge\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\knowledge\\final_part1.rs",
@@ -6142,39 +5304,25 @@
     },
     {
       "name": "memtable",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\bin\\blockchain_integration_test.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\bin\\blockchain_integration_test.rs"]
     },
     {
       "name": "mentoring_system",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\extraordinary\\intelligence_core.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\extraordinary\\intelligence_core.rs"]
     },
     {
       "name": "merkle_dag",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\bicc\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\bicc\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\bicc\\prediction_integration.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\bicc\\prediction_integration.rs"]
     },
     {
       "name": "merkle_patricia_trie",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 6,
       "refs": [
         "rust-sidecar\\src\\bin\\blockchain_integration_test.rs",
@@ -6187,19 +5335,13 @@
     },
     {
       "name": "message_bus",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\swarm\\orchestrator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\swarm\\orchestrator.rs"]
     },
     {
       "name": "meta_learning",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\autonomous\\autonomous_learning.rs",
@@ -6210,9 +5352,7 @@
     },
     {
       "name": "meta_learning_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 15,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -6234,9 +5374,7 @@
     },
     {
       "name": "meta_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 14,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -6257,9 +5395,7 @@
     },
     {
       "name": "metrics",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\mod.rs"],
       "ref_count": 122,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -6388,9 +5524,7 @@
     },
     {
       "name": "metrics_dashboard",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\api\\v1\\apps_5.rs",
@@ -6399,10 +5533,7 @@
     },
     {
       "name": "middleware",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\common\\mod.rs",
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\common\\mod.rs", "rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 8,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -6417,29 +5548,19 @@
     },
     {
       "name": "migration_validator_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "mind_map",
-      "declared_in": [
-        "rust-sidecar\\src\\byebut_notebook\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\byebut_notebook\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\byebut_notebook\\notebook.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\byebut_notebook\\notebook.rs"]
     },
     {
       "name": "mitochondrial",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\biological\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\biological\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\api\\biological_healing.rs",
@@ -6448,9 +5569,7 @@
     },
     {
       "name": "ml",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 8,
       "refs": [
         "rust-sidecar\\src\\api\\speech.rs",
@@ -6465,25 +5584,19 @@
     },
     {
       "name": "modality_ml_model",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "model_persistence",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "model_provider",
-      "declared_in": [
-        "rust-sidecar\\src\\llm_integration\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\llm_integration\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\autonomous\\review_orchestrator.rs",
@@ -6495,9 +5608,7 @@
     },
     {
       "name": "modules",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 133,
       "refs": [
         "rust-sidecar\\src\\health_check.rs",
@@ -6637,17 +5748,13 @@
     },
     {
       "name": "mpc_key_management",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "multi_agent_capture",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 8,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -6662,29 +5769,19 @@
     },
     {
       "name": "multi_agent_system",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\integration\\unified_orchestrator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\integration\\unified_orchestrator.rs"]
     },
     {
       "name": "multi_product",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "multi_product_pricing_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -6694,29 +5791,19 @@
     },
     {
       "name": "multi_reference",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\neural_media.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\neural_media.rs"]
     },
     {
       "name": "multi_user",
-      "declared_in": [
-        "rust-sidecar\\src\\collaboration\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\collaboration\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\collaboration.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\collaboration.rs"]
     },
     {
       "name": "multiverse",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -6726,9 +5813,7 @@
     },
     {
       "name": "multiverse_router",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -6739,19 +5824,13 @@
     },
     {
       "name": "natural_language_processor",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\code_generator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\code_generator.rs"]
     },
     {
       "name": "nervio_bridge",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -6763,28 +5842,19 @@
     },
     {
       "name": "nervio_conflict_predictor",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "nervio_swarm_interceptor",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\swarm.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\swarm.rs"]
     },
     {
       "name": "neural_learning_types",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 16,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -6807,9 +5877,7 @@
     },
     {
       "name": "neural_media",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -6820,9 +5888,7 @@
     },
     {
       "name": "neuromarketing",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_commands.rs",
@@ -6833,39 +5899,25 @@
     },
     {
       "name": "notebook",
-      "declared_in": [
-        "rust-sidecar\\src\\byebut_notebook\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\byebut_notebook\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\byebut_notebook\\reports.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\byebut_notebook\\reports.rs"]
     },
     {
       "name": "nuclear_base",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "nuclear_climate",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "nuclear_common",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\nuclear_base.rs",
@@ -6875,9 +5927,7 @@
     },
     {
       "name": "nuclear_enhanced_climate_tracker",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\api\\nuclear_climate.rs",
@@ -6888,9 +5938,7 @@
     },
     {
       "name": "nuclear_material_science",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\api\\nuclear_materials.rs",
@@ -6901,39 +5949,25 @@
     },
     {
       "name": "nuclear_materials",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "nuclear_orchestration",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "nuclear_security",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "nuclear_security_integration",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\api\\nuclear_security.rs",
@@ -6944,19 +5978,13 @@
     },
     {
       "name": "nuclear_water",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "nuclear_water_intelligence",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\api\\nuclear_water.rs",
@@ -6967,17 +5995,13 @@
     },
     {
       "name": "octopus_brain",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\biological\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\biological\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "ollama_client",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 10,
       "refs": [
         "rust-sidecar\\src\\autonomous\\subagents\\code_generation_agent.rs",
@@ -6994,19 +6018,13 @@
     },
     {
       "name": "omniscient_tester",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\central_nervous_system.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\central_nervous_system.rs"]
     },
     {
       "name": "onboarding",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 10,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -7023,19 +6041,13 @@
     },
     {
       "name": "openai_adapter",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\media_generation\\image_generator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\media_generation\\image_generator.rs"]
     },
     {
       "name": "optimization",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 81,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -7172,17 +6184,13 @@
     },
     {
       "name": "orchestrator_tests",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\unified_prediction_engine.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\unified_prediction_engine.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "p2p_network",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -7196,19 +6204,13 @@
     },
     {
       "name": "parallel_executor",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\bin\\blockchain_integration_test.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\bin\\blockchain_integration_test.rs"]
     },
     {
       "name": "pattern_matcher",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\modules\\code_generator_offline\\code_context_db.rs",
@@ -7217,29 +6219,19 @@
     },
     {
       "name": "pattern_repository",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\continuous_learning.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\continuous_learning.rs"]
     },
     {
       "name": "perf_profiler",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\v1\\apps_5.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\v1\\apps_5.rs"]
     },
     {
       "name": "performance",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"],
       "ref_count": 86,
       "refs": [
         "rust-sidecar\\src\\heatmap.rs",
@@ -7332,9 +6324,7 @@
     },
     {
       "name": "performance_metrics",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 25,
       "refs": [
         "rust-sidecar\\src\\api\\agent.rs",
@@ -7366,19 +6356,13 @@
     },
     {
       "name": "performance_monitor",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\subagents\\continuous_feedback_loop.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\subagents\\continuous_feedback_loop.rs"]
     },
     {
       "name": "performance_optimizer",
-      "declared_in": [
-        "rust-sidecar\\src\\code_evolution\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\code_evolution\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_commands.rs",
@@ -7388,17 +6372,13 @@
     },
     {
       "name": "permissionless_validators",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "persistence",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\mod.rs"],
       "ref_count": 29,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_commands.rs",
@@ -7434,39 +6414,25 @@
     },
     {
       "name": "personalization_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\extraordinary\\intelligence_core.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\extraordinary\\intelligence_core.rs"]
     },
     {
       "name": "physics_simulation",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\lib.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\lib.rs"]
     },
     {
       "name": "plugin_marketplace",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\plugins.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\plugins.rs"]
     },
     {
       "name": "plugins",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 6,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -7479,9 +6445,7 @@
     },
     {
       "name": "policy",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 23,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -7511,9 +6475,7 @@
     },
     {
       "name": "policy_validator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -7525,27 +6487,19 @@
     },
     {
       "name": "pollinations_adapter",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "polygon_bridge",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\blockchain\\solana_bridge.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\blockchain\\solana_bridge.rs"]
     },
     {
       "name": "post_quantum_lattice",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
@@ -7579,17 +6533,13 @@
     },
     {
       "name": "prediction_integration",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\bicc\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\bicc\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "prediction_tracking",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 6,
       "refs": [
         "rust-sidecar\\src\\modules\\fatigue_predictor.rs",
@@ -7602,9 +6552,7 @@
     },
     {
       "name": "prediction_validation_layer",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 9,
       "refs": [
         "rust-sidecar\\src\\api\\imperial_intelligence.rs",
@@ -7665,17 +6613,13 @@
     },
     {
       "name": "predictive_assets",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "predictive_ci_cd",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\code_generator.rs",
@@ -7684,37 +6628,25 @@
     },
     {
       "name": "predictive_debugger",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\central_nervous_system.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\central_nervous_system.rs"]
     },
     {
       "name": "presentation_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "presentation_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\presentation_agent\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\presentation_agent\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\presentation_agent\\realtime_orchestrator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\presentation_agent\\realtime_orchestrator.rs"]
     },
     {
       "name": "profiler",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 6,
       "refs": [
         "rust-sidecar\\src\\api\\scientific_calculator.rs",
@@ -7727,9 +6659,7 @@
     },
     {
       "name": "profiling",
-      "declared_in": [
-        "rust-sidecar\\src\\optimization\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\optimization\\mod.rs"],
       "ref_count": 12,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -7748,9 +6678,7 @@
     },
     {
       "name": "programmer",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\api\\scientific_calculator.rs",
@@ -7762,29 +6690,19 @@
     },
     {
       "name": "project_knowledge",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\knowledge\\unified_knowledge_base.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\knowledge\\unified_knowledge_base.rs"]
     },
     {
       "name": "prometheus_metrics",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "prompt_loader",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\modules\\agent_prompt_generator.rs",
@@ -7793,10 +6711,7 @@
     },
     {
       "name": "proof_of_reserves",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -7806,9 +6721,7 @@
     },
     {
       "name": "protocol",
-      "declared_in": [
-        "rust-sidecar\\src\\websocket\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\websocket\\mod.rs"],
       "ref_count": 13,
       "refs": [
         "rust-sidecar\\src\\api\\agent.rs",
@@ -7828,9 +6741,7 @@
     },
     {
       "name": "provider_adapter",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 10,
       "refs": [
         "rust-sidecar\\src\\api\\media.rs",
@@ -7847,85 +6758,55 @@
     },
     {
       "name": "public_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\lib.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "quality_checker",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\neural_media.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\neural_media.rs"]
     },
     {
       "name": "quantum_architecture",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "quantum_performance_optimizer",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\central_nervous_system.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\central_nervous_system.rs"]
     },
     {
       "name": "quantum_simulator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\fusion\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\fusion\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "quantum_speculative_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\central_nervous_system.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\central_nervous_system.rs"]
     },
     {
       "name": "quantum_swarm",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "question_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\interactive_training_bot\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\interactive_training_bot\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "rag_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\presentation_agent\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\presentation_agent\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\modules\\presentation_agent\\presentation_generator.rs",
@@ -7934,9 +6815,7 @@
     },
     {
       "name": "rag_system",
-      "declared_in": [
-        "rust-sidecar\\src\\llm_integration\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\llm_integration\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\context.rs",
@@ -7946,17 +6825,13 @@
     },
     {
       "name": "realtime_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\presentation_agent\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\presentation_agent\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "recovery_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\biological\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\biological\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -7967,17 +6842,13 @@
     },
     {
       "name": "redis_cache_service",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "refactoring",
-      "declared_in": [
-        "rust-sidecar\\src\\code_evolution\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\code_evolution\\mod.rs"],
       "ref_count": 13,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_commands.rs",
@@ -7997,27 +6868,19 @@
     },
     {
       "name": "relation_extraction",
-      "declared_in": [
-        "rust-sidecar\\src\\ml\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\ml\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "relay_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\agents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\agents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\extraordinary_orchestrator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\extraordinary_orchestrator.rs"]
     },
     {
       "name": "reports",
-      "declared_in": [
-        "rust-sidecar\\src\\byebut_notebook\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\byebut_notebook\\mod.rs"],
       "ref_count": 15,
       "refs": [
         "rust-sidecar\\src\\api\\blockchain_esg.rs",
@@ -8039,10 +6902,7 @@
     },
     {
       "name": "response",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\common\\mod.rs",
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\common\\mod.rs", "rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 132,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_commands.rs",
@@ -8181,27 +7041,19 @@
     },
     {
       "name": "response_processor",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\interactive_training_bot\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\interactive_training_bot\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\interactive_training_bot\\learning_loop.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\interactive_training_bot\\learning_loop.rs"]
     },
     {
       "name": "rest_api",
-      "declared_in": [
-        "rust-sidecar\\src\\agent_interface\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\agent_interface\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "review",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 25,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -8233,29 +7085,19 @@
     },
     {
       "name": "review_aggregator",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\review_orchestrator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\review_orchestrator.rs"]
     },
     {
       "name": "review_api",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "review_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\nervio_bridge.rs",
@@ -8266,19 +7108,13 @@
     },
     {
       "name": "review_subagent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\review_orchestrator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\review_orchestrator.rs"]
     },
     {
       "name": "review_types",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\api\\review_api.rs",
@@ -8290,19 +7126,13 @@
     },
     {
       "name": "roadmap_orchestration",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\subagents\\executor_engine.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\subagents\\executor_engine.rs"]
     },
     {
       "name": "rollback_manager",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -8311,9 +7141,7 @@
     },
     {
       "name": "rpc_server",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -8325,9 +7153,7 @@
     },
     {
       "name": "rule_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 9,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -8343,9 +7169,7 @@
     },
     {
       "name": "rules",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 30,
       "refs": [
         "rust-sidecar\\src\\error.rs",
@@ -8382,17 +7206,13 @@
     },
     {
       "name": "run_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "runtime_memory",
-      "declared_in": [
-        "rust-sidecar\\src\\knowledge\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\knowledge\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\knowledge\\final_part1.rs",
@@ -8402,9 +7222,7 @@
     },
     {
       "name": "sandbox",
-      "declared_in": [
-        "rust-sidecar\\src\\code_evolution\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\code_evolution\\mod.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\api\\esg_drp.rs",
@@ -8418,9 +7236,7 @@
     },
     {
       "name": "scientific",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\api\\scientific_calculator.rs",
@@ -8434,21 +7250,13 @@
     },
     {
       "name": "scientific_calculator",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\autonomous\\agent_runtime.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\autonomous\\agent_runtime.rs"]
     },
     {
       "name": "scrapping_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -8459,17 +7267,13 @@
     },
     {
       "name": "scrapping_integration",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "screen",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 26,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -8502,20 +7306,13 @@
     },
     {
       "name": "search_processor",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\modules\\web_search_client.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\modules\\web_search_client.rs"]
     },
     {
       "name": "security",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 75,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -8610,13 +7407,9 @@
     },
     {
       "name": "security_middleware",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\bin\\expand_dataset.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\bin\\expand_dataset.rs"]
     },
     {
       "name": "security_scanner",
@@ -8655,19 +7448,13 @@
     },
     {
       "name": "sed_report",
-      "declared_in": [
-        "rust-sidecar\\src\\analysis\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\analysis\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\analysis\\analysis_sed.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\analysis\\analysis_sed.rs"]
     },
     {
       "name": "self_healing_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -8677,20 +7464,13 @@
     },
     {
       "name": "self_play_training",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\agent.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\agent.rs"]
     },
     {
       "name": "self_questioning",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_commands.rs",
@@ -8701,9 +7481,7 @@
     },
     {
       "name": "self_questioning_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\interactive_training_bot\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\interactive_training_bot\\mod.rs"],
       "ref_count": 13,
       "refs": [
         "rust-sidecar\\src\\api\\ecosystem_fusion.rs",
@@ -8723,9 +7501,7 @@
     },
     {
       "name": "self_reflection",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\autonomous\\autonomous_learning.rs",
@@ -8734,37 +7510,25 @@
     },
     {
       "name": "semantic_dedup",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\bicc\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\bicc\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\bicc\\prediction_integration.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\bicc\\prediction_integration.rs"]
     },
     {
       "name": "sentient_architect",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\central_nervous_system.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\central_nervous_system.rs"]
     },
     {
       "name": "sentiment_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\agents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\agents\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "sentiment_analyzer",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -8774,9 +7538,7 @@
     },
     {
       "name": "sentinel_security",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\bin\\expand_dataset.rs",
@@ -8785,9 +7547,7 @@
     },
     {
       "name": "server",
-      "declared_in": [
-        "rust-sidecar\\src\\websocket\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\websocket\\mod.rs"],
       "ref_count": 40,
       "refs": [
         "rust-sidecar\\src\\error.rs",
@@ -8834,17 +7594,13 @@
     },
     {
       "name": "service_bridge",
-      "declared_in": [
-        "rust-sidecar\\src\\services\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\services\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "services",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 18,
       "refs": [
         "rust-sidecar\\src\\error.rs",
@@ -8869,9 +7625,7 @@
     },
     {
       "name": "sharding",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\modules\\agent_prompt_generator.rs",
@@ -8880,17 +7634,13 @@
     },
     {
       "name": "shared_result",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "shark_immune",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\biological\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\biological\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\api\\biological_healing.rs",
@@ -8899,19 +7649,13 @@
     },
     {
       "name": "sidecar_mesh",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "slide_deck",
-      "declared_in": [
-        "rust-sidecar\\src\\byebut_notebook\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\byebut_notebook\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\byebut_notebook\\notebook.rs",
@@ -8920,33 +7664,25 @@
     },
     {
       "name": "smart_cache",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "solana_bridge",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "solidity_compiler",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "source_snapshot",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\autonomous\\subagents\\cicd_prediction_agent.rs",
@@ -8956,9 +7692,7 @@
     },
     {
       "name": "sources",
-      "declared_in": [
-        "rust-sidecar\\src\\byebut_notebook\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\byebut_notebook\\mod.rs"],
       "ref_count": 29,
       "refs": [
         "rust-sidecar\\src\\api\\agent.rs",
@@ -8994,9 +7728,7 @@
     },
     {
       "name": "sovereign_render_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\bin\\predict_gaps_innovation.rs",
@@ -9005,10 +7737,7 @@
     },
     {
       "name": "speech",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\lib.rs"],
       "ref_count": 8,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -9023,9 +7752,7 @@
     },
     {
       "name": "speech_to_text",
-      "declared_in": [
-        "rust-sidecar\\src\\speech\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\speech\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\interactive\\voice_interface.rs",
@@ -9035,9 +7762,7 @@
     },
     {
       "name": "speed_fusion",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_commands.rs",
@@ -9047,27 +7772,19 @@
     },
     {
       "name": "spv_verification",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "stable_diffusion_adapter",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\media_generation\\image_generator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\media_generation\\image_generator.rs"]
     },
     {
       "name": "staging",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 6,
       "refs": [
         "rust-sidecar\\src\\agent_interface\\agent_commands.rs",
@@ -9080,17 +7797,13 @@
     },
     {
       "name": "staking_contract",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "standard",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\scientific_calculator\\mod.rs"],
       "ref_count": 27,
       "refs": [
         "rust-sidecar\\src\\api\\blockchain_esg.rs",
@@ -9124,9 +7837,7 @@
     },
     {
       "name": "state",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\subagents.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\subagents.rs"],
       "ref_count": 124,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -9257,9 +7968,7 @@
     },
     {
       "name": "state_db",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 26,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -9292,9 +8001,7 @@
     },
     {
       "name": "state_inspector",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\subagents.rs",
@@ -9304,19 +8011,13 @@
     },
     {
       "name": "state_tracker",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "static_analysis",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\api\\generator_predictions.rs",
@@ -9330,30 +8031,19 @@
     },
     {
       "name": "strategic_risk",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\v1\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\v1\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "strategic_risk_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\v1\\strategic_risk.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\v1\\strategic_risk.rs"]
     },
     {
       "name": "streaming_subagent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\subagents\\logs_ws.rs",
@@ -9363,19 +8053,13 @@
     },
     {
       "name": "stress_test",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\omniscient_tester.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\omniscient_tester.rs"]
     },
     {
       "name": "style_transfer",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\neural_media.rs",
@@ -9385,9 +8069,7 @@
     },
     {
       "name": "subagent_integration",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\ai_orchestrator\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\ai_orchestrator\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\modules\\cohesive_ecosystem.rs",
@@ -9396,10 +8078,7 @@
     },
     {
       "name": "subagents",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 10,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -9416,9 +8095,7 @@
     },
     {
       "name": "summarization",
-      "declared_in": [
-        "rust-sidecar\\src\\ml\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\ml\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -9430,10 +8107,7 @@
     },
     {
       "name": "sustainable_materials",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -9443,18 +8117,13 @@
     },
     {
       "name": "svm_compatibility",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "swarm",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\lib.rs"],
       "ref_count": 22,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -9483,19 +8152,13 @@
     },
     {
       "name": "swarm_consensus",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\biological\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\biological\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\quantum_swarm.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\quantum_swarm.rs"]
     },
     {
       "name": "swarm_mesh",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\bin\\demo_swarm_mesh.rs",
@@ -9504,9 +8167,7 @@
     },
     {
       "name": "system_bridge",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -9517,38 +8178,25 @@
     },
     {
       "name": "system_prompts",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\lib.rs",
-        "rust-sidecar\\src\\llm_integration\\llm_client.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\lib.rs", "rust-sidecar\\src\\llm_integration\\llm_client.rs"]
     },
     {
       "name": "task_executor",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\v1\\apps_5.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\v1\\apps_5.rs"]
     },
     {
       "name": "task_health_monitor",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "task_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\bybotbot\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\bybotbot\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\api\\bybotbot.rs",
@@ -9557,9 +8205,7 @@
     },
     {
       "name": "task_router",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\autonomous\\subagents\\executor_engine.rs",
@@ -9568,9 +8214,7 @@
     },
     {
       "name": "tech_radar",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\autonomous\\subagents\\agent_registry.rs",
@@ -9579,9 +8223,7 @@
     },
     {
       "name": "technology_fusion",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -9590,9 +8232,7 @@
     },
     {
       "name": "technology_fusion_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -9603,19 +8243,13 @@
     },
     {
       "name": "technology_researcher",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\extraordinary\\intelligence_core.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\extraordinary\\intelligence_core.rs"]
     },
     {
       "name": "telemetry",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 10,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -9632,9 +8266,7 @@
     },
     {
       "name": "template_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\code_generator_offline\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -9646,48 +8278,31 @@
     },
     {
       "name": "tenant_router",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\multi_product.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\multi_product.rs"]
     },
     {
       "name": "terminal_prediction_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "test_execution_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\ai_orchestrator\\decision_engine.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\ai_orchestrator\\decision_engine.rs"]
     },
     {
       "name": "test_executor",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\autonomous\\agent_runtime.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\autonomous\\agent_runtime.rs"]
     },
     {
       "name": "test_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\modules\\code_clone_army.rs",
@@ -9696,9 +8311,7 @@
     },
     {
       "name": "test_runner",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous_legacy\\autonomous\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\autonomous_development_orchestrator.rs",
@@ -9708,9 +8321,7 @@
     },
     {
       "name": "testing",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 59,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -10168,9 +8779,7 @@
     },
     {
       "name": "tick_scheduler",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -10184,19 +8793,13 @@
     },
     {
       "name": "tiered_storage",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\bicc\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\bicc\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\bicc\\prediction_integration.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\bicc\\prediction_integration.rs"]
     },
     {
       "name": "timing_predictor",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 10,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -10213,9 +8816,7 @@
     },
     {
       "name": "tool_composition",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\autonomous_development_orchestrator.rs",
@@ -10224,19 +8825,13 @@
     },
     {
       "name": "topic_modeling",
-      "declared_in": [
-        "rust-sidecar\\src\\ml\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\ml\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\ml\\relation_extraction.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\ml\\relation_extraction.rs"]
     },
     {
       "name": "training",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 11,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -10254,9 +8849,7 @@
     },
     {
       "name": "training_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -10266,30 +8859,19 @@
     },
     {
       "name": "training_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\training.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\training.rs"]
     },
     {
       "name": "training_session",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\interactive_training_bot\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\interactive_training_bot\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\lexicon_updater.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\lexicon_updater.rs"]
     },
     {
       "name": "tree_of_thought",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\mod.rs"],
       "ref_count": 1,
       "refs": [
         "rust-sidecar\\src\\autonomous_legacy\\autonomous\\autonomous_development_orchestrator.rs"
@@ -10297,9 +8879,7 @@
     },
     {
       "name": "tts",
-      "declared_in": [
-        "rust-sidecar\\src\\ml\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\ml\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\api\\speech.rs",
@@ -10404,9 +8984,7 @@
     },
     {
       "name": "typescript_analyzer",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 7,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -10420,38 +8998,25 @@
     },
     {
       "name": "ufe_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\fusion\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\fusion\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "ui_generation",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "ui_optimization",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "ui_prediction_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\api\\ui_optimization.rs",
@@ -10462,9 +9027,7 @@
     },
     {
       "name": "unified",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 9,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -10480,9 +9043,7 @@
     },
     {
       "name": "unified_knowledge_base",
-      "declared_in": [
-        "rust-sidecar\\src\\knowledge\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\knowledge\\mod.rs"],
       "ref_count": 8,
       "refs": [
         "rust-sidecar\\src\\api\\dialogue.rs",
@@ -10497,9 +9058,7 @@
     },
     {
       "name": "unified_knowledge_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 15,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -10521,9 +9080,7 @@
     },
     {
       "name": "unified_orchestrator",
-      "declared_in": [
-        "rust-sidecar\\src\\integration\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\integration\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -10532,9 +9089,7 @@
     },
     {
       "name": "unified_prediction_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 38,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -10579,9 +9134,7 @@
     },
     {
       "name": "uruguay_digital_legislative_protocol",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\modules\\agent_prompt_generator.rs",
@@ -10590,9 +9143,7 @@
     },
     {
       "name": "usage_data_repository",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\swarm\\agents\\sentiment_agent.rs",
@@ -10601,9 +9152,7 @@
     },
     {
       "name": "v1",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 86,
       "refs": [
         "rust-sidecar\\src\\config.rs",
@@ -10696,10 +9245,7 @@
     },
     {
       "name": "validation",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\common\\mod.rs",
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\common\\mod.rs", "rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 119,
       "refs": [
         "rust-sidecar\\src\\error.rs",
@@ -10825,9 +9371,7 @@
     },
     {
       "name": "validator_onboarding",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\modules\\blockchain\\mainnet_genesis.rs",
@@ -10836,10 +9380,7 @@
     },
     {
       "name": "verifiable_credentials",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -10848,9 +9389,7 @@
     },
     {
       "name": "video_generator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\media_generation\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\media_generation\\mod.rs"],
       "ref_count": 3,
       "refs": [
         "rust-sidecar\\src\\api\\neural_media.rs",
@@ -10860,20 +9399,13 @@
     },
     {
       "name": "video_overview",
-      "declared_in": [
-        "rust-sidecar\\src\\byebut_notebook\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\byebut_notebook\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\byebut_notebook\\notebook.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\byebut_notebook\\notebook.rs"]
     },
     {
       "name": "visualization",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\lib.rs"],
       "ref_count": 12,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -10892,19 +9424,13 @@
     },
     {
       "name": "visualization_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\extraordinary\\intelligence_core.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\extraordinary\\intelligence_core.rs"]
     },
     {
       "name": "visualization_templates",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -10916,9 +9442,7 @@
     },
     {
       "name": "voice_interface",
-      "declared_in": [
-        "rust-sidecar\\src\\interactive\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\interactive\\mod.rs"],
       "ref_count": 2,
       "refs": [
         "rust-sidecar\\src\\bin\\predict_gaps_innovation.rs",
@@ -10927,40 +9451,25 @@
     },
     {
       "name": "voice_pipeline",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs",
-        "rust-sidecar\\src\\interactive\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs", "rust-sidecar\\src\\interactive\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "warning_cleaner_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "wasm_compiler",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\blockchain\\contract_deployment.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\blockchain\\contract_deployment.rs"]
     },
     {
       "name": "wasm_vm",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 4,
       "refs": [
         "rust-sidecar\\src\\bin\\blockchain_integration_test.rs",
@@ -10971,68 +9480,43 @@
     },
     {
       "name": "web_browser",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\analysis\\analysis_sed.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\analysis\\analysis_sed.rs"]
     },
     {
       "name": "web_filter_agent",
-      "declared_in": [
-        "rust-sidecar\\src\\swarm\\agents\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\swarm\\agents\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "web_search_client",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\main.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs"]
     },
     {
       "name": "webauthn",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\modules\\webauthn_engine.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\modules\\webauthn_engine.rs"]
     },
     {
       "name": "webauthn_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\webauthn.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\webauthn.rs"]
     },
     {
       "name": "webhook_system",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "websocket",
-      "declared_in": [
-        "rust-sidecar\\src\\lib.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\lib.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\project_knowledge.rs",
@@ -11044,19 +9528,13 @@
     },
     {
       "name": "websocket_broadcaster",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\modules\\drp_orchestrator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\modules\\drp_orchestrator.rs"]
     },
     {
       "name": "wellness_engine",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 13,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -11076,37 +9554,25 @@
     },
     {
       "name": "workflow_agent_tests",
-      "declared_in": [
-        "rust-sidecar\\src\\autonomous\\subagents\\predictions.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\autonomous\\subagents\\predictions.rs"],
       "ref_count": 0,
       "refs": []
     },
     {
       "name": "workflow_manager",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\ai_orchestrator\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\ai_orchestrator\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\api\\ai_orchestrator.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\api\\ai_orchestrator.rs"]
     },
     {
       "name": "workflow_optimizer",
-      "declared_in": [
-        "rust-sidecar\\src\\extraordinary\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\extraordinary\\mod.rs"],
       "ref_count": 1,
-      "refs": [
-        "rust-sidecar\\src\\extraordinary\\intelligence_core.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\extraordinary\\intelligence_core.rs"]
     },
     {
       "name": "xp",
-      "declared_in": [
-        "rust-sidecar\\src\\api\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\api\\mod.rs"],
       "ref_count": 6,
       "refs": [
         "rust-sidecar\\src\\main.rs",
@@ -11119,9 +9585,7 @@
     },
     {
       "name": "xp_calculator",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\mod.rs"],
       "ref_count": 5,
       "refs": [
         "rust-sidecar\\src\\lib.rs",
@@ -11133,14 +9597,9 @@
     },
     {
       "name": "zk_proving_system",
-      "declared_in": [
-        "rust-sidecar\\src\\modules\\blockchain\\mod.rs"
-      ],
+      "declared_in": ["rust-sidecar\\src\\modules\\blockchain\\mod.rs"],
       "ref_count": 2,
-      "refs": [
-        "rust-sidecar\\src\\main.rs",
-        "rust-sidecar\\src\\api\\blockchain_esg.rs"
-      ]
+      "refs": ["rust-sidecar\\src\\main.rs", "rust-sidecar\\src\\api\\blockchain_esg.rs"]
     }
   ]
 }

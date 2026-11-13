@@ -162,49 +162,41 @@ impl Polynomial {
         result
     }
 
-    /// Genera la tabla de raíces de la unidad (twiddle factors) para NTT en Z_{3329}
+    /// Tabla de zetas de la NTT negacíclica (algoritmo de referencia Kyber/ML-KEM).
     ///
-    /// Para Q=3329 la raíz primitiva g=3 satisface g^((Q-1)/2) ≡ -1 (mod Q).
-    /// Usamos ζ = g^((Q-1)/(2N)) como raíz 2N-ésima primitiva para la NTT negacíclica.
-    fn ntt_twiddles_forward() -> [i32; RING_DIMENSION] {
-        // g=3 es raíz primitiva de Z_{3329}; Q-1=3328=2^7*26
-        // ζ = 3^((3329-1)/(2*256)) = 3^6.5... → en kyber se usa ζ=17 (valor canónico NIST)
-        // ζ^256 ≡ -1 (mod 3329) → ζ=17 cumple esto exactamente para Kyber-256
-        const ZETA: i32 = 17;
-        let mut twiddles = [0i32; RING_DIMENSION];
-        twiddles[0] = 1;
-        for i in 1..RING_DIMENSION {
-            twiddles[i] = Self::mulmod(twiddles[i - 1], ZETA);
+    /// zetas[k] = 17^brv7(k) mod 3329, donde brv7 es la permutación bit-reverse
+    /// de 7 bits (la tabla `tree` del ref/ntt.c de pq-crystals/kyber).
+    /// La NTT de Kyber descompone X^256+1 en 128 factores cuadráticos x²-ζ_i;
+    /// la "multiplicación puntual" es `basemul` sobre pares, no producto
+    /// componente a componente.
+    fn ntt_zetas() -> [i32; 128] {
+        fn brv7(x: usize) -> i32 {
+            let mut r = 0i32;
+            for i in 0..7 {
+                r = (r << 1) | ((x >> i) & 1) as i32;
+            }
+            r
         }
-        twiddles
+        let mut zetas = [0i32; 128];
+        for i in 0..128 {
+            zetas[i] = Self::powmod(17, brv7(i));
+        }
+        zetas
     }
 
-    /// Tabla de twiddle factors inversos para INTT
-    fn ntt_twiddles_inverse() -> [i32; RING_DIMENSION] {
-        // ζ_inv = ζ^{-1} mod Q = 17^{-1} mod 3329 = 1978
-        const ZETA_INV: i32 = 1978;
-        let mut twiddles = [0i32; RING_DIMENSION];
-        twiddles[0] = 1;
-        for i in 1..RING_DIMENSION {
-            twiddles[i] = Self::mulmod(twiddles[i - 1], ZETA_INV);
-        }
-        twiddles
-    }
-
-    /// NTT Forward — convierte coeficientes a forma evaluada usando mariposas Cooley-Tukey
+    /// NTT Forward — algoritmo de referencia Kyber (DIF, 7 etapas len=128→2).
     ///
-    /// Aplica la transformación bit-reversa (DIF — Decimation In Frequency)
-    /// estándar de Kyber/CRYSTALS-Kyber para anillo negacíclico mod X^256+1.
+    /// Input en orden estándar, output en orden bit-reverso.
     pub fn ntt_forward(coeffs: &[i32; RING_DIMENSION]) -> [i32; RING_DIMENSION] {
-        let twiddles = Self::ntt_twiddles_forward();
+        let zetas = Self::ntt_zetas();
         let mut a = *coeffs;
-        let mut len = RING_DIMENSION / 2;
         let mut k = 1usize;
+        let mut len = RING_DIMENSION / 2; // 128
 
-        while len >= 1 {
-            let mut start = 0;
+        while len >= 2 {
+            let mut start = 0usize;
             while start < RING_DIMENSION {
-                let zeta = twiddles[k];
+                let zeta = zetas[k];
                 k += 1;
                 for j in start..(start + len) {
                     let t = Self::mulmod(zeta, a[j + len]);
@@ -218,18 +210,23 @@ impl Polynomial {
         a
     }
 
-    /// INTT (NTT Inversa) — convierte forma evaluada de regreso a coeficientes
+    /// INTT — inversa de la NTT Kyber (7 etapas len=2→128) + escala 128^{-1}.
+    ///
+    /// Input en orden bit-reverso, output en orden estándar.
+    /// 128^{-1} mod 3329 = 3303 (el factor f=1441 de Kyber en forma Montgomery
+    /// equivale a esto en aritmética entera simple).
     pub fn ntt_inverse(coeffs: &[i32; RING_DIMENSION]) -> [i32; RING_DIMENSION] {
-        let twiddles = Self::ntt_twiddles_inverse();
+        const N_INV: i32 = 3303; // 128^{-1} mod 3329
+        let zetas = Self::ntt_zetas();
         let mut a = *coeffs;
-        let mut len = 1;
-        let mut k = 0usize;
+        let mut k = 127usize;
+        let mut len = 2usize;
 
-        while len < RING_DIMENSION {
-            let mut start = 0;
+        while len <= RING_DIMENSION / 2 {
+            let mut start = 0usize;
             while start < RING_DIMENSION {
-                let zeta = twiddles[k];
-                k += 1;
+                let zeta = zetas[k];
+                k = k.wrapping_sub(1);
                 for j in start..(start + len) {
                     let t = a[j];
                     a[j] = Self::mod_q(t + a[j + len]);
@@ -240,23 +237,43 @@ impl Polynomial {
             len *= 2;
         }
 
-        // Normalización: multiplicar por N^{-1} mod Q = 256^{-1} mod 3329 = 3303
-        const N_INV: i32 = 3303; // 256^{-1} mod 3329
         for coeff in a.iter_mut() {
             *coeff = Self::mulmod(*coeff, N_INV);
         }
         a
     }
 
-    /// Multiplicación puntual (hadamard) en dominio NTT
+    /// Multiplicación en dominio NTT — `basemul` de Kyber sobre pares.
+    ///
+    /// La salida de ntt_forward está en orden bit-reverso y los 128 factores
+    /// del anillo son cuadráticos x²-ζ_i; cada basemul combina 2 coeficientes
+    /// de cada operando. Índices: par (4i,4i+1) usa zetas[64+i], par
+    /// (4i+2,4i+3) usa -zetas[64+i].
     #[inline]
     fn ntt_pointwise_mul(
         a: &[i32; RING_DIMENSION],
         b: &[i32; RING_DIMENSION],
     ) -> [i32; RING_DIMENSION] {
+        let zetas = Self::ntt_zetas();
         let mut out = [0i32; RING_DIMENSION];
-        for i in 0..RING_DIMENSION {
-            out[i] = Self::mulmod(a[i], b[i]);
+        for i in 0..64 {
+            // basemul(r[2], a[2], b[2], zeta):
+            //   r0 = a1*b1*zeta + a0*b0 ; r1 = a0*b1 + a1*b0
+            let (a0, a1) = (a[4 * i], a[4 * i + 1]);
+            let (b0, b1) = (b[4 * i], b[4 * i + 1]);
+            let zeta = zetas[64 + i];
+            out[4 * i] = Self::mod_q(
+                Self::mulmod(Self::mulmod(a1, b1), zeta) + Self::mulmod(a0, b0),
+            );
+            out[4 * i + 1] = Self::mod_q(Self::mulmod(a0, b1) + Self::mulmod(a1, b0));
+
+            let (a0, a1) = (a[4 * i + 2], a[4 * i + 3]);
+            let (b0, b1) = (b[4 * i + 2], b[4 * i + 3]);
+            let zeta = Self::mod_q(-zetas[64 + i]);
+            out[4 * i + 2] = Self::mod_q(
+                Self::mulmod(Self::mulmod(a1, b1), zeta) + Self::mulmod(a0, b0),
+            );
+            out[4 * i + 3] = Self::mod_q(Self::mulmod(a0, b1) + Self::mulmod(a1, b0));
         }
         out
     }

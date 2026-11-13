@@ -1,1 +1,5 @@
-{"query": "Conveniencia de consolidar los 59 modulos huerfanos candidatos de rust-sidecar en un crate byebut-lab en vez de exponerlos o eliminarlos", "domain": "codebase_governance", "analysis_depth": "deep"}
+{
+  "query": "Conveniencia de consolidar los 59 modulos huerfanos candidatos de rust-sidecar en un crate byebut-lab en vez de exponerlos o eliminarlos",
+  "domain": "codebase_governance",
+  "analysis_depth": "deep"
+}

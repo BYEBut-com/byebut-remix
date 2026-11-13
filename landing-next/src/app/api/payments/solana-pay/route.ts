@@ -44,7 +44,9 @@ export async function POST(request: Request) {
     // Solana Pay URL Spec (BIP-21 style for Solana)
     const label = encodeURIComponent('ByeBut Digital Wellness');
     const message = encodeURIComponent(`Suscripción ${planName}`);
-    const memo = encodeURIComponent(`BB-${String(plan.planKey)}-${Date.now().toString().slice(-6)}`);
+    const memo = encodeURIComponent(
+      `BB-${String(plan.planKey)}-${Date.now().toString().slice(-6)}`
+    );
 
     // Formato estándar Solana Pay URL
     const solanaPayUrl = `solana:${BYEBUT_SOLANA_TREASURY}?amount=${amountUSD}&spl-token=${USDC_SOLANA_MINT}&reference=${reference}&label=${label}&message=${message}&memo=${memo}`;

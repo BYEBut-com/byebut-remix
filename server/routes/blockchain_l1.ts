@@ -18,35 +18,30 @@ function createProxyRouter(upstreamPrefix: string) {
   const router = Router();
   const rustBridge = new RustSidecarBridge();
 
-  router.all(
-    '/*',
-    extractJWT(),
-    authenticateUser(),
-    async (req: Request, res: Response) => {
-      if (!PROXY_METHODS.has(req.method)) {
-        return res.status(405).json({ error: 'method_not_allowed' });
-      }
-      try {
-        const splat = (req.params as Record<string, string>)[0] ?? '';
-        const upstream = `${upstreamPrefix}/${splat}`;
-        const data = await rustBridge.proxyRequest<unknown>(
-          req.method as 'GET' | 'POST' | 'PUT' | 'DELETE',
-          upstream,
-          req.method === 'GET' || req.method === 'DELETE' ? undefined : req.body,
-        );
-        return res.status(200).json(data);
-      } catch (error: any) {
-        const status = error?.response?.status;
-        if (typeof status === 'number' && status >= 400 && status < 600) {
-          return res.status(status).json(error?.response?.data ?? { error: 'upstream_error' });
-        }
-        return res.status(502).json({
-          error: 'upstream_unavailable',
-          message: error?.message || 'Blockchain L1 upstream unavailable',
-        });
-      }
+  router.all('/*', extractJWT(), authenticateUser(), async (req: Request, res: Response) => {
+    if (!PROXY_METHODS.has(req.method)) {
+      return res.status(405).json({ error: 'method_not_allowed' });
     }
-  );
+    try {
+      const splat = (req.params as Record<string, string>)[0] ?? '';
+      const upstream = `${upstreamPrefix}/${splat}`;
+      const data = await rustBridge.proxyRequest<unknown>(
+        req.method as 'GET' | 'POST' | 'PUT' | 'DELETE',
+        upstream,
+        req.method === 'GET' || req.method === 'DELETE' ? undefined : req.body
+      );
+      return res.status(200).json(data);
+    } catch (error: any) {
+      const status = error?.response?.status;
+      if (typeof status === 'number' && status >= 400 && status < 600) {
+        return res.status(status).json(error?.response?.data ?? { error: 'upstream_error' });
+      }
+      return res.status(502).json({
+        error: 'upstream_unavailable',
+        message: error?.message || 'Blockchain L1 upstream unavailable',
+      });
+    }
+  });
 
   return router;
 }

@@ -934,6 +934,10 @@ pub fn configure_domain_predictors(
     .route(
         "/api/v1/battery/record",
         web::post().to(battery_record),
+    )
+    .route(
+        "/api/v1/battery/balance",
+        web::post().to(battery_balance),
     );
 }
 
@@ -1176,5 +1180,26 @@ async fn battery_record(body: web::Json<BatteryRecordRequest>) -> impl Responder
             "error": e,
         })),
     }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BatteryBalanceRequest {
+    /// Limita el balanceo a estos dominios de la watchlist.
+    #[serde(default)]
+    pub domains: Option<Vec<String>>,
+}
+
+/// POST /api/v1/battery/balance — dispara un ciclo del battery regulator
+/// on-demand (mismo motor que el scheduler periódico de main.rs).
+/// Body opcional: {"domains": ["vertical:esg", ...]} para forzar dominios.
+async fn battery_balance(
+    body: Option<web::Json<BatteryBalanceRequest>>,
+) -> impl Responder {
+    let cfg =
+        crate::prediction_modules::battery_regulator::RegulatorConfig::from_env();
+    let domains = body.and_then(|b| b.domains.clone());
+    let report =
+        crate::prediction_modules::battery_regulator::balance_once(&cfg, domains).await;
+    HttpResponse::Ok().json(report)
 }
 

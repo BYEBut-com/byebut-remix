@@ -272,7 +272,7 @@ impl WebhookManager {
 
     /// Increment failure count for a webhook
     fn increment_failure_count(&self, webhook_id: Uuid) {
-        let mut webhooks = self.webhooks.write().ok().unwrap();
+        let mut webhooks = self.webhooks.write().unwrap_or_else(|e| e.into_inner());
         if let Some(webhook) = webhooks.get_mut(&webhook_id) {
             webhook.failure_count += 1;
             webhook.last_triggered = Some(Utc::now());
@@ -286,7 +286,7 @@ impl WebhookManager {
 
     /// Reset failure count for a webhook
     fn reset_failure_count(&self, webhook_id: Uuid) {
-        let mut webhooks = self.webhooks.write().ok().unwrap();
+        let mut webhooks = self.webhooks.write().unwrap_or_else(|e| e.into_inner());
         if let Some(webhook) = webhooks.get_mut(&webhook_id) {
             webhook.failure_count = 0;
             webhook.last_triggered = Some(Utc::now());
@@ -295,7 +295,7 @@ impl WebhookManager {
 
     /// Get delivery history
     pub fn get_delivery_history(&self, webhook_id: Option<Uuid>) -> Vec<WebhookDeliveryResult> {
-        let history = self.delivery_history.read().ok().unwrap();
+        let history = self.delivery_history.read().unwrap_or_else(|e| e.into_inner());
         
         if let Some(id) = webhook_id {
             history.iter()

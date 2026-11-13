@@ -8,15 +8,15 @@
 
 ## Contexto verificado (auditoría 2026-11-12)
 
-| Pieza | Estado |
-|---|---|
-| `code_evolution/` (10 engines: AST, bugs, seguridad, perf, refactor, generación, tests, sandbox) | ✅ Existe y compilado |
-| `CodeInspector` + `POST /api/agent/inspect` | ✅ Cableado (`api/agent.rs:907`, ruta en `agent_routes()` scope `/agent`) |
-| `AgentCommands` (analyze/improve/fix_bugs/generate/refactor) | ✅ Cableado vía `ChatInterface` con approval gating |
-| `CodeImprovementAgent` (swarm) | ⚠️ Compila y tiene tests, pero **huérfano**: no se registra en `main.rs`, nadie emite `CodeImprovementRequest`, y tiene 4 bugs |
-| `SelfReflectionSystem` (`autonomous/self_reflection.rs`) | ✅ Existe — refleja sobre acciones del agente, no sobre código |
-| `SwarmOrchestrator::dispatch` + approval por tenant | ✅ Infra lista para el loop cerrado |
-| Deps disponibles en `rust-sidecar` | `walkdir`, `sha2`, `uuid`, `chrono`, `sqlx` (sqlite+pg) |
+| Pieza                                                                                            | Estado                                                                                                                         |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `code_evolution/` (10 engines: AST, bugs, seguridad, perf, refactor, generación, tests, sandbox) | ✅ Existe y compilado                                                                                                          |
+| `CodeInspector` + `POST /api/agent/inspect`                                                      | ✅ Cableado (`api/agent.rs:907`, ruta en `agent_routes()` scope `/agent`)                                                      |
+| `AgentCommands` (analyze/improve/fix_bugs/generate/refactor)                                     | ✅ Cableado vía `ChatInterface` con approval gating                                                                            |
+| `CodeImprovementAgent` (swarm)                                                                   | ⚠️ Compila y tiene tests, pero **huérfano**: no se registra en `main.rs`, nadie emite `CodeImprovementRequest`, y tiene 4 bugs |
+| `SelfReflectionSystem` (`autonomous/self_reflection.rs`)                                         | ✅ Existe — refleja sobre acciones del agente, no sobre código                                                                 |
+| `SwarmOrchestrator::dispatch` + approval por tenant                                              | ✅ Infra lista para el loop cerrado                                                                                            |
+| Deps disponibles en `rust-sidecar`                                                               | `walkdir`, `sha2`, `uuid`, `chrono`, `sqlx` (sqlite+pg)                                                                        |
 
 ---
 
@@ -74,6 +74,7 @@ En `execute_improvement_cycle`: iterar chunks, llamar `analyze_and_propose` por 
 **Problema**: (a) nadie lo registra ni le envía mensajes; (b) `simulation_mode` se activa con `api_key` vacío, lo cual es incorrecto para `LLMProvider::LocalDeepSeek` (api_key vacía por diseño) → el agente nunca usaría el modelo local.
 
 **Solución**:
+
 - Nuevo constructor `CodeImprovementAgent::with_llm_client(client: Arc<AdvancedLLMClient>, project_root: String)` que inyecta el cliente ya configurado y fija `simulation_mode = false`.
 - En `new()`: `simulation_mode = api_key vacío && provider != LocalDeepSeek`.
 - En `main.rs`, dentro del bloque `experimental_enabled` (~línea 1372, después de WebFilterAgent): registrar con `llm_clients.first()` si existe y `project_root = env::current_dir()` (rust-sidecar/ — donde `cargo check`/`cargo test` funcionan). Autonomía default = `Shadow` (solo propone, no aplica) — seguro por defecto; se sube vía `api/swarm.rs` agent_overrides.
@@ -177,14 +178,14 @@ Ordenar desc por priority_score. Top-N default 20.
 
 Scope `/api/v1/mirror` montado en `main.rs` junto a los otros `.service(...)`:
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| POST | `/snapshot` | Corre inspección sobre paths (body: `{paths?, categories?}`), persiste y devuelve `MirrorSnapshot` + scores |
-| GET | `/snapshots` | Lista snapshots (id, fecha, scores) — últimos N |
-| GET | `/snapshots/{id}` | Snapshot completo |
-| GET | `/diff?from=&to=` | `DriftReport` entre dos snapshots (default: últimos dos) |
-| GET | `/options?limit=` | `ImprovementOption[]` del último snapshot |
-| POST | `/scan-status` | (Fase 1.5) dispara snapshot en background — opcional, puede quedar fuera |
+| Método | Ruta              | Descripción                                                                                                 |
+| ------ | ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| POST   | `/snapshot`       | Corre inspección sobre paths (body: `{paths?, categories?}`), persiste y devuelve `MirrorSnapshot` + scores |
+| GET    | `/snapshots`      | Lista snapshots (id, fecha, scores) — últimos N                                                             |
+| GET    | `/snapshots/{id}` | Snapshot completo                                                                                           |
+| GET    | `/diff?from=&to=` | `DriftReport` entre dos snapshots (default: últimos dos)                                                    |
+| GET    | `/options?limit=` | `ImprovementOption[]` del último snapshot                                                                   |
+| POST   | `/scan-status`    | (Fase 1.5) dispara snapshot en background — opcional, puede quedar fuera                                    |
 
 `MirrorService` se instancia en `main.rs` (~línea 583, junto a `code_inspector`), compartido como `web::Data<Arc<MirrorService>>`, y reutiliza el `CodeInspector` existente (`Arc<Mutex<CodeInspector>>` ya está en main).
 

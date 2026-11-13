@@ -26,7 +26,7 @@ export function EmptyState({
       <div className="rounded-full bg-muted p-4">
         {icon || <Inbox className="h-12 w-12 text-muted-foreground" />}
       </div>
-      
+
       <div className="space-y-2 max-w-md">
         <h3 className="text-lg font-semibold">{title}</h3>
         <p className="text-muted-foreground">{message}</p>

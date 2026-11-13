@@ -115,9 +115,7 @@ export function WhatYouGet() {
                     {item.tag}
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-white mb-2 tracking-tight">
-                  {item.title}
-                </h3>
+                <h3 className="text-base font-bold text-white mb-2 tracking-tight">{item.title}</h3>
                 <p className="text-sm leading-relaxed text-slate-400 group-hover:text-slate-300 transition-colors">
                   {item.body}
                 </p>

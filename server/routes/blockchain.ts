@@ -156,52 +156,67 @@ router.get('/token/history/:account', async (req: Request, res: Response) => {
  * POST /api/v1/blockchain/token/transfer
  * Requires user authentication
  */
-router.post('/token/transfer', extractJWT(), authenticateUser(), async (req: Request, res: Response) => {
-  try {
-    const { from, to, amount, esg_meta } = req.body;
-    if (!from || !to || !amount) {
-      return res.status(400).json({ error: 'Missing required parameters: from, to, amount' });
+router.post(
+  '/token/transfer',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const { from, to, amount, esg_meta } = req.body;
+      if (!from || !to || !amount) {
+        return res.status(400).json({ error: 'Missing required parameters: from, to, amount' });
+      }
+      const receipt = await rustBridge.transferL1Tokens({ from, to, amount, esg_meta });
+      return res.status(200).json(receipt);
+    } catch (error: any) {
+      return res.status(400).json({ error: error?.message || 'Token transfer failed' });
     }
-    const receipt = await rustBridge.transferL1Tokens({ from, to, amount, esg_meta });
-    return res.status(200).json(receipt);
-  } catch (error: any) {
-    return res.status(400).json({ error: error?.message || 'Token transfer failed' });
   }
-});
+);
 
 /**
  * POST /api/v1/blockchain/token/stake
  * Requires user authentication
  */
-router.post('/token/stake', extractJWT(), authenticateUser(), async (req: Request, res: Response) => {
-  try {
-    const { account_id, amount } = req.body;
-    if (!account_id || !amount) {
-      return res.status(400).json({ error: 'Missing required parameters: account_id, amount' });
+router.post(
+  '/token/stake',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const { account_id, amount } = req.body;
+      if (!account_id || !amount) {
+        return res.status(400).json({ error: 'Missing required parameters: account_id, amount' });
+      }
+      const receipt = await rustBridge.stakeL1Tokens(account_id, amount);
+      return res.status(200).json(receipt);
+    } catch (error: any) {
+      return res.status(400).json({ error: error?.message || 'Token staking failed' });
     }
-    const receipt = await rustBridge.stakeL1Tokens(account_id, amount);
-    return res.status(200).json(receipt);
-  } catch (error: any) {
-    return res.status(400).json({ error: error?.message || 'Token staking failed' });
   }
-});
+);
 
 /**
  * POST /api/v1/blockchain/token/unstake
  * Requires user authentication
  */
-router.post('/token/unstake', extractJWT(), authenticateUser(), async (req: Request, res: Response) => {
-  try {
-    const { account_id } = req.body;
-    if (!account_id) {
-      return res.status(400).json({ error: 'Missing required parameter: account_id' });
+router.post(
+  '/token/unstake',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const { account_id } = req.body;
+      if (!account_id) {
+        return res.status(400).json({ error: 'Missing required parameter: account_id' });
+      }
+      const receipt = await rustBridge.unstakeL1Tokens(account_id);
+      return res.status(200).json(receipt);
+    } catch (error: any) {
+      return res.status(400).json({ error: error?.message || 'Token unstake failed' });
     }
-    const receipt = await rustBridge.unstakeL1Tokens(account_id);
-    return res.status(200).json(receipt);
-  } catch (error: any) {
-    return res.status(400).json({ error: error?.message || 'Token unstake failed' });
   }
-});
+);
 
 /**
  * POST /api/v1/blockchain/token/mint

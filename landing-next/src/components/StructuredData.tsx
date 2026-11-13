@@ -80,8 +80,7 @@ export function StructuredData({ type, data }: StructuredDataProps) {
           bestRating: '5',
           worstRating: '1',
         },
-        description:
-          'Gestiona dispositivos, límites de uso y bienestar digital con IA predictiva.',
+        description: 'Gestiona dispositivos, límites de uso y bienestar digital con IA predictiva.',
       };
       break;
 

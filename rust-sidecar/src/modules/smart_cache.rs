@@ -85,7 +85,7 @@ impl<T: Clone> SmartCache<T> {
 
     /// Set value in cache
     pub fn set(&self, key: String, value: T, ttl: Option<Duration>) {
-        let mut cache = self.cache.write().ok().unwrap();
+        let mut cache = self.cache.write().unwrap_or_else(|e| e.into_inner());
         
         // Evict if over capacity
         if cache.len() >= self.max_size {
@@ -98,7 +98,7 @@ impl<T: Clone> SmartCache<T> {
 
     /// Invalidate cache entry
     pub fn invalidate(&self, key: &str) {
-        let mut cache = self.cache.write().ok().unwrap();
+        let mut cache = self.cache.write().unwrap_or_else(|e| e.into_inner());
         cache.remove(key);
         
         // Notify subscribers
@@ -107,7 +107,7 @@ impl<T: Clone> SmartCache<T> {
 
     /// Invalidate cache entries matching pattern
     pub fn invalidate_pattern(&self, pattern: &str) {
-        let mut cache = self.cache.write().ok().unwrap();
+        let mut cache = self.cache.write().unwrap_or_else(|e| e.into_inner());
         
         let keys_to_remove: Vec<String> = cache.keys()
             .filter(|k| k.contains(pattern))
@@ -122,7 +122,7 @@ impl<T: Clone> SmartCache<T> {
 
     /// Invalidate all cache entries
     pub fn invalidate_all(&self) {
-        let mut cache = self.cache.write().ok().unwrap();
+        let mut cache = self.cache.write().unwrap_or_else(|e| e.into_inner());
         let keys: Vec<String> = cache.keys().cloned().collect();
         cache.clear();
         
@@ -133,7 +133,7 @@ impl<T: Clone> SmartCache<T> {
 
     /// Get cache statistics
     pub fn stats(&self) -> CacheStats {
-        let cache = self.cache.read().ok().unwrap();
+        let cache = self.cache.read().unwrap_or_else(|e| e.into_inner());
         
         let total_entries = cache.len();
         let total_accesses: u64 = cache.values().map(|e| e.access_count).sum();
@@ -162,7 +162,7 @@ impl<T: Clone> SmartCache<T> {
     }
 
     fn notify_subscribers(&self, key: &str) {
-        let subscribers = self.invalidation_subscribers.read().ok().unwrap();
+        let subscribers = self.invalidation_subscribers.read().unwrap_or_else(|e| e.into_inner());
         
         for subscriber in subscribers.iter() {
             if key.contains(&subscriber.pattern) {

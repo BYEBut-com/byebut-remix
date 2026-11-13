@@ -10,14 +10,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import {
-  Smartphone,
-  EyeOff,
-  HeartCrack,
-  Puzzle,
-  ShieldAlert,
-  ArrowRight,
-} from 'lucide-react';
+import { Smartphone, EyeOff, HeartCrack, Puzzle, ShieldAlert, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 const PAINS = [
@@ -80,8 +73,7 @@ export function ProblemDark() {
             El problema real
           </span>
           <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight uppercase leading-[1.1]">
-            Las pantallas llegaron.{' '}
-            <span className="text-slate-500">Las reglas, no.</span>
+            Las pantallas llegaron. <span className="text-slate-500">Las reglas, no.</span>
           </h2>
           <p className="mt-5 text-base sm:text-lg text-slate-300 font-light leading-relaxed">
             No se trata de demonizar la tecnología. Se trata de que hoy casi nadie tiene un sistema
@@ -111,9 +103,7 @@ export function ProblemDark() {
                 >
                   <Icon className="w-5 h-5" style={{ color: pain.accent }} />
                 </div>
-                <h3 className="text-base font-bold text-white mb-2 tracking-tight">
-                  {pain.title}
-                </h3>
+                <h3 className="text-base font-bold text-white mb-2 tracking-tight">{pain.title}</h3>
                 <p className="text-sm leading-relaxed text-slate-400 group-hover:text-slate-300 transition-colors">
                   {pain.body}
                 </p>
@@ -138,8 +128,8 @@ export function ProblemDark() {
                 Existe otra forma de hacerlo.
               </h3>
               <p className="mt-1 text-sm text-slate-300 leading-relaxed">
-                ByeBut reemplaza la vigilancia por acuerdos, el bloqueo por hábitos y la nube por
-                tu propio dispositivo. Sin espiar, sin suscripciones que te encadenan.
+                ByeBut reemplaza la vigilancia por acuerdos, el bloqueo por hábitos y la nube por tu
+                propio dispositivo. Sin espiar, sin suscripciones que te encadenan.
               </p>
             </div>
           </div>

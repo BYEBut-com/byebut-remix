@@ -53,7 +53,10 @@ interface ResourceCard {
 }
 
 // Solo rutas verificadas — nada de enlaces a páginas que no existen.
-const SEGMENT_RESOURCES: Record<Segment, { title: string; description: string; cards: ResourceCard[] }> = {
+const SEGMENT_RESOURCES: Record<
+  Segment,
+  { title: string; description: string; cards: ResourceCard[] }
+> = {
   families: {
     title: 'Recursos para Familias',
     description: 'Guías prácticas y herramientas para el bienestar digital en casa',

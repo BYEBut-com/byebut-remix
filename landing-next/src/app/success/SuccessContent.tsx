@@ -21,9 +21,17 @@ export default function SuccessContent() {
 
     if (collectionStatus === 'approved' || collectionStatus === 'accredited') {
       setStatus('success');
-    } else if (collectionStatus === 'pending' || collectionStatus === 'in_process' || collectionStatus === 'in_mediation') {
+    } else if (
+      collectionStatus === 'pending' ||
+      collectionStatus === 'in_process' ||
+      collectionStatus === 'in_mediation'
+    ) {
       setStatus('pending');
-    } else if (collectionStatus === 'rejected' || collectionStatus === 'cancelled' || collectionStatus === 'failure') {
+    } else if (
+      collectionStatus === 'rejected' ||
+      collectionStatus === 'cancelled' ||
+      collectionStatus === 'failure'
+    ) {
       setStatus('error');
     } else {
       // Sin parámetros de MP (ej. navegación directa): no afirmar pago confirmado
@@ -62,8 +70,8 @@ export default function SuccessContent() {
             <Clock className="w-16 h-16 text-amber-500 mx-auto mb-4" />
             <h1 className="text-2xl font-bold text-gray-800 mb-4">Pago en proceso</h1>
             <p className="text-gray-600 mb-6">
-              Estamos confirmando tu pago con Mercado Pago. Puede tardar unos minutos.
-              Tu plan se activa automáticamente cuando se acredita.
+              Estamos confirmando tu pago con Mercado Pago. Puede tardar unos minutos. Tu plan se
+              activa automáticamente cuando se acredita.
             </p>
             <Link
               href="/dashboard"

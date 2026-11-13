@@ -1,1 +1,7 @@
-{"file_path":"rust-sidecar/src/modules/blockchain/layer1_token_engine.rs","line_number":484,"line_content":"            let from_account = accounts.get_mut(from).unwrap();","message":"Direct unwrap() can trigger runtime panic in production","language":"rust"}
+{
+  "file_path": "rust-sidecar/src/modules/blockchain/layer1_token_engine.rs",
+  "line_number": 484,
+  "line_content": "            let from_account = accounts.get_mut(from).unwrap();",
+  "message": "Direct unwrap() can trigger runtime panic in production",
+  "language": "rust"
+}

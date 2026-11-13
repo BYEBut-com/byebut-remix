@@ -21,7 +21,7 @@
 | `research/`       | `monetization_certifications_industries.jsonl` | Monetización existente, garantías, certificados ESG, industrias evaluadas/no                                                                         | 10      |
 | `research/`       | `disruptive_innovations_50.jsonl`              | Las 50 innovaciones disruptivas (A1-E10) con assets del repo                                                                                         | 50      |
 | `codebase/`       | `codebase_facts.jsonl`                         | Repo facts SFT (workspace, ports, pipeline, rules) — ⚠️ records 001-003 parcialmente obsoletos (dicen rust-sidecar eliminado; restaurado 2026-11-11) | 18      |
-| `codebase/`       | `capability_inventory_2026_11.jsonl`           | Inventario completo post-restore: frontend, ~175 routes, sidecars, blockchain, gaps, esg-onchain                                                        | 19      |
+| `codebase/`       | `capability_inventory_2026_11.jsonl`           | Inventario completo post-restore: frontend, ~175 routes, sidecars, blockchain, gaps, esg-onchain                                                     | 19      |
 | `operations/`     | `agent_operations.jsonl`                       | How-tos operativos: endpoints, engines, research/LLM pipeline, self-training                                                                         | 25      |
 | `operations/`     | `sidecar_runtime_map.jsonl`                    | Mapa runtime: puertos, APIs por sidecar, dataset reload, auth stack, deploy                                                                          | 14      |
 | `pricing/`        | `pricing_calculations.jsonl`                   | Fórmulas SSOT: corporate tiers, ROI, calculatePerformanceBill, ESG share                                                                             | 6       |
@@ -30,6 +30,7 @@
 | `self_generated/` | `math2corpus.jsonl`                            | Corpus matemático ES/EN para retrieval de fusion engines                                                                                             | 636     |
 | `self_generated/` | `research_learnings.jsonl`                     | Conocimiento destilado por el research endpoint (knowledge flywheel)                                                                                 | 4       |
 | `self_generated/` | `prediction_feedback.jsonl`                    | Ground truth predicción→outcome real (POST /predictions/feedback, dedup por prediction_id)                                                           | 0       |
+| `self_generated/` | `battery_regulated.jsonl`                      | Regulator: research web automático para dominios bajo mínimo (battery_regulator.rs, source "automated", conf 0.4)                                     | 0       |
 
 **Total canonical**: 21 files / 963 records (conteo verificado por líneas JSON 2026-11-11; curated 297 + `self_generated/` 666).
 
@@ -73,8 +74,9 @@ Vías de crecimiento del dataset, todas append-only en `self_generated/`:
 2. `research_learnings.jsonl` — knowledge flywheel del prediction engine: `interpretation::record_learning` (ahora delega en `BatteryRecorder`) escribe tras `POST /api/v1/predictions/research/query` en `mode=llm` (confidence 0.55, `source: "automated"`, dedup por query). **Desde 2026-11-12** el fast-path determinista (default, sin LLM) también aprende con `domain: "research:fast_digest"`, confidence 0.4. Desactivable con `learn=false`.
 3. `prediction_feedback.jsonl` — **nuevo 2026-11-12**: `POST /api/v1/predictions/feedback` destila cada outcome real (predicted vs actual) como ejemplo SFT con `confidence: 0.8`, `source: "feedback"`, dedup por `prediction_id` (primer outcome gana).
 4. `battery_inbox.jsonl` — **nuevo 2026-11-12**: ingesta genérica vía `POST /api/v1/battery/record` {query, output, domain?, confidence?, source?, file?, dedup_key?, metadata?} — cualquier productor puede enchufarse por HTTP.
-5. `math2corpus.jsonl` — corpus matemático generado por fusion engines (commit `6eb7109f`), curado offline.
-6. `self_training.jsonl` también recibe ingesta del oráculo de entrenamiento: `scripts/training_oracle.py` + `GET/POST :8084 /api/v1/training/{gap-analysis,generate-questions}` (ver `docs/TRAINING_LOOP.md`).
+5. `battery_regulated.jsonl` — **nuevo 2026-11-12**: battery regulator (`prediction_modules/battery_regulator.rs`) — scheduler en main.rs cada `BYEBUT_BATTERY_INTERVAL_SECS` (default 6h) + `POST /api/v1/battery/balance` on-demand. Detecta dominios de la watchlist bajo `BYEBUT_BATTERY_MIN_DOMAIN` (default 3) records y corre `WebResearchClient` fast-path (sin LLM) grabando con `domain` = dominio objetivo. Watchlist default: 10 verticales ByeBut; override `BYEBUT_BATTERY_DOMAINS` (`dominio=keywords;...`). Off: `BYEBUT_BATTERY_REGULATOR=off`.
+6. `math2corpus.jsonl` — corpus matemático generado por fusion engines (commit `6eb7109f`), curado offline.
+7. `self_training.jsonl` también recibe ingesta del oráculo de entrenamiento: `scripts/training_oracle.py` + `GET/POST :8084 /api/v1/training/{gap-analysis,generate-questions}` (ver `docs/TRAINING_LOOP.md`).
 
 No editar los archivos de `self_generated/` a mano salvo curación explícita.
 

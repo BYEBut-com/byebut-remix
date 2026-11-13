@@ -155,8 +155,11 @@ impl GitOperations {
             .head()
             .map_err(|e| format!("Failed to get HEAD: {}", e))?;
 
+        let head_oid = head
+            .target()
+            .ok_or_else(|| "HEAD no apunta a ningún commit (rama unborn)".to_string())?;
         let parent_commit = repo
-            .find_commit(head.target().unwrap())
+            .find_commit(head_oid)
             .map_err(|e| format!("Failed to find parent commit: {}", e))?;
 
         let sig = repo
@@ -240,9 +243,14 @@ impl GitOperations {
             let head = repo
                 .head()
                 .map_err(|e| format!("Failed to get HEAD: {}", e))?;
-            let target = head.target().unwrap();
+            let target = head
+                .target()
+                .ok_or_else(|| "HEAD no apunta a ningún commit (rama unborn)".to_string())?;
+            let commit = repo
+                .find_commit(target)
+                .map_err(|e| format!("Failed to find HEAD commit: {}", e))?;
 
-            repo.branch(branch_name, &repo.find_commit(target).unwrap(), false)
+            repo.branch(branch_name, &commit, false)
                 .map_err(|e| format!("Failed to create branch: {}", e))?;
         }
 
@@ -289,7 +297,10 @@ impl GitOperations {
         let mut unstaged_files = Vec::new();
 
         for entry in statuses.iter() {
-            let path = entry.path().unwrap().to_string();
+            let path = entry
+                .path()
+                .map(|p| p.to_string_lossy().to_string())
+                .unwrap_or_else(|| "<non-utf8-path>".to_string());
             let entry_status = entry.status();
 
             if entry_status.intersects(
@@ -308,11 +319,17 @@ impl GitOperations {
 
         // Get ahead/behind counts
         let (ahead, behind) = if let Some(head_oid) = head.target() {
-            let _head_commit = repo.find_commit(head_oid).unwrap();
+            repo.find_commit(head_oid)
+                .map_err(|e| format!("Failed to find HEAD commit: {}", e))?;
             if let Ok(local_branch) = repo.find_branch(&branch_name, BranchType::Local) {
                 if let Ok(upstream) = local_branch.upstream() {
-                    let upstream_oid = upstream.get().target().unwrap();
-                    let (a, b) = repo.graph_ahead_behind(head_oid, upstream_oid).unwrap();
+                    let upstream_oid = upstream
+                        .get()
+                        .target()
+                        .ok_or_else(|| "Upstream branch sin commit target".to_string())?;
+                    let (a, b) = repo
+                        .graph_ahead_behind(head_oid, upstream_oid)
+                        .map_err(|e| format!("Failed to compute ahead/behind: {}", e))?;
                     (a, b)
                 } else {
                     (0, 0)

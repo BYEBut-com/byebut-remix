@@ -81,6 +81,7 @@ Solicitamos **$150.000 USD** para el desarrollo del MVP (Fase 1, 12 meses):
 Estamos disponibles para una reunión presencial o virtual para presentar el proyecto en detalle, responder preguntas y discutir términos de financiamiento.
 
 **Contacto**:
+
 - Andrés Pereira, ByeBut Foundation Sovereign Core
 - Email: [a definir]
 - Teléfono: [a definir]

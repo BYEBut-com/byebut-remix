@@ -3,7 +3,7 @@
 /**
  * Componente de A/B Testing para ByeBut Landing
  * Permite testear variaciones de componentes y medir conversión
- * 
+ *
  * NOTA: Integrar con Optimizely, VWO o similar para implementación real
  */
 
@@ -24,7 +24,7 @@ export function ABTest({ testName, variants, children }: ABTestProps) {
     // En producción, esto debería venir del servidor de A/B testing
     // Por ahora, usamos asignación aleatoria determinista por usuario
     const storedVariant = localStorage.getItem(`ab_test_${testName}`);
-    
+
     if (storedVariant && variants[storedVariant]) {
       setVariant(storedVariant);
     } else {
@@ -33,7 +33,7 @@ export function ABTest({ testName, variants, children }: ABTestProps) {
       const newVariant = variantKeys[randomIndex];
       setVariant(newVariant);
       localStorage.setItem(`ab_test_${testName}`, newVariant);
-      
+
       // Trackear asignación de variante
       if (typeof window !== 'undefined' && (window as any).gtag) {
         (window as any).gtag('event', 'ab_test_assignment', {

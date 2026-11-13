@@ -21,4 +21,3 @@ El estado actual del swarm autónomo se encuentra en operación normal. Todas la
 ## Contacto
 
 En caso de dudas o problemas, contactar al equipo de soporte técnico.
-

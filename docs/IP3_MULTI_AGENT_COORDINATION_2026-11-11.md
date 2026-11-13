@@ -10,6 +10,7 @@
 ## Lo que hicimos
 
 ### 1. OutputTransformerAgent ✅ COMPLETO
+
 - **Archivo**: `rust-autonomous-sidecar/src/subagents/output_transformer_agent.rs` (514 líneas)
 - **Estado**: Implementado, compilado, testeado, registrado en SubagentOrchestrator
 - **Prioridad**: 95 (máxima en el sistema)
@@ -22,9 +23,10 @@
 - **Documentación**: `docs/OUTPUT_TRANSFORMER_AGENT_2026-11-11.md`
 
 ### 2. Prediction-Based Routing en SubagentOrchestrator ✅ COMPLETO (Fase 2)
+
 - **Archivo**: `rust-autonomous-sidecar/src/subagents/mod.rs`
 - **Cambios**:
-  - Integración async real en `execute_for_agent()` 
+  - Integración async real en `execute_for_agent()`
   - `extract_domain_from_task()` en AgentRegistry para mapear task_type → dominio de predicción
   - Integración con PredictionBridge existente (`rust-autonomous-sidecar/src/services/prediction_bridge.rs`)
   - Routing prediction-based:
@@ -76,16 +78,19 @@ SubagentOrchestrator (30 agentes)
 ## Valor de Mercado
 
 ### Innovación
+
 - **Estado del arte**: MARL (Multi-Agent Reinforcement Learning) existe pero NO hay orquestación con routing prediction-based en tiempo real
 - **Nuestra ventaja**: OutputTransformerAgent + PredictionBridge + Unified Prediction Engine integrados
 - **Disruptivo**: Routing autónomo basado en predicciones de éxito, no reglas estáticas
 
 ### Market Size
+
 - **$8.7B TAM** para multi-agent orchestration AI
 - **Crecimiento**: CAGR 25% (growing market)
 - **Competidores**: Kubernetes para AI agents (ninguno con prediction-based routing)
 
 ### Productos Posibles
+
 1. **Enterprise Orchestration Platform**: SaaS para empresas corriendo swarms de agentes
 2. **Plugin para Kubernetes**: Custom scheduler con prediction-based routing
 3. **Developer Tool**: CLI para equipos corriendo agentes localmente
@@ -95,23 +100,27 @@ SubagentOrchestrator (30 agentes)
 ## Roadmap para Completar IP #3
 
 ### Fase 1 ✅ COMPLETO
+
 - OutputTransformerAgent implementado
 - Scaffolding de prediction-based routing en SubagentOrchestrator
 - Documentación completa
 
 ### Fase 2 ✅ COMPLETO
+
 - Integración async real en execute_for_agent()
 - Routing prediction-based funcionando
 - Fallback automático implementado
 - Logging de routing decisions
 
 ### Fase 3 (Próxima semana)
+
 - Testing end-to-end con predictor :8087 running
 - Implementar load balancing dinámico basado en predicciones
 - Auto-recovery vía OutputTransformerAgent
 - Métricas de coordinación (throughput, latency, success rate)
 
 ### Fase 4 (Mes siguiente)
+
 - Real-time communication entre agentes (WebSocket/event bus)
 - Dashboard de routing decisions
 - Filing de patente (IP #3 standalone)
@@ -124,6 +133,7 @@ SubagentOrchestrator (30 agentes)
 
 **Method Claim**:
 Un método implementado por procesador para orquestación autónoma de múltiples agentes de software, que comprende:
+
 1. Transformación de outputs de agentes en tareas empaquetadas mediante detección de errores, warnings y debt técnico
 2. Consulta a un motor de predicción para estimar probabilidad de éxito y riesgo de cada task
 3. Routing dinámico de tasks a agentes específicos basado en predicciones (no reglas estáticas)
@@ -132,6 +142,7 @@ Un método implementado por procesador para orquestación autónoma de múltiple
 
 **System Claim**:
 Un sistema para coordinación autónoma multi-agente, que comprende:
+
 - OutputTransformerAgent para transformación de outputs
 - PredictionBridge para consultas al motor de predicción
 - SubagentOrchestrator con routing prediction-based

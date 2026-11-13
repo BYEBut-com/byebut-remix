@@ -53,8 +53,7 @@ export function BlogPreview() {
               Del blog
             </span>
             <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight uppercase leading-[1.1]">
-              Ideas para{' '}
-              <span className="text-slate-500">convivir con la tecnología.</span>
+              Ideas para <span className="text-slate-500">convivir con la tecnología.</span>
             </h2>
           </div>
           <Link

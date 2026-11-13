@@ -18,13 +18,33 @@ const ROWS: Array<{
   controlApps: 'yes' | 'no' | 'partial';
   manual: 'yes' | 'no' | 'partial';
 }> = [
-  { label: 'Funciona en tu propio dispositivo', byeBut: 'yes', controlApps: 'no', manual: 'partial' },
+  {
+    label: 'Funciona en tu propio dispositivo',
+    byeBut: 'yes',
+    controlApps: 'no',
+    manual: 'partial',
+  },
   { label: 'Sin subir datos a servidores ajenos', byeBut: 'yes', controlApps: 'no', manual: 'yes' },
   { label: 'Reglas negociadas, no impuestas', byeBut: 'yes', controlApps: 'no', manual: 'partial' },
   { label: 'Hábitos y rutinas integradas', byeBut: 'yes', controlApps: 'partial', manual: 'no' },
-  { label: 'Visibilidad de consumo energético', byeBut: 'yes', controlApps: 'no', manual: 'partial' },
-  { label: 'Sirve para familias, escuelas y empresas', byeBut: 'yes', controlApps: 'partial', manual: 'no' },
-  { label: 'Precio transparente, sin costo oculto', byeBut: 'yes', controlApps: 'no', manual: 'yes' },
+  {
+    label: 'Visibilidad de consumo energético',
+    byeBut: 'yes',
+    controlApps: 'no',
+    manual: 'partial',
+  },
+  {
+    label: 'Sirve para familias, escuelas y empresas',
+    byeBut: 'yes',
+    controlApps: 'partial',
+    manual: 'no',
+  },
+  {
+    label: 'Precio transparente, sin costo oculto',
+    byeBut: 'yes',
+    controlApps: 'no',
+    manual: 'yes',
+  },
   { label: 'Cero configuración técnica', byeBut: 'yes', controlApps: 'partial', manual: 'no' },
 ];
 
@@ -37,8 +57,7 @@ function Cell({ value, highlight }: { value: 'yes' | 'no' | 'partial'; highlight
     ) : (
       <Check className="w-5 h-5 text-slate-500 mx-auto" />
     );
-  if (value === 'no')
-    return <X className="w-5 h-5 text-slate-600 mx-auto" />;
+  if (value === 'no') return <X className="w-5 h-5 text-slate-600 mx-auto" />;
   return <Minus className="w-5 h-5 text-slate-500 mx-auto" />;
 }
 
@@ -73,8 +92,7 @@ export function ComparisonSection() {
             Por qué ByeBut
           </span>
           <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight uppercase leading-[1.1]">
-            La diferencia no es una feature.{' '}
-            <span className="text-slate-500">Es el enfoque.</span>
+            La diferencia no es una feature. <span className="text-slate-500">Es el enfoque.</span>
           </h2>
           <p className="mt-5 text-base sm:text-lg text-slate-300 font-light leading-relaxed">
             Comparado con apps de control parental tradicionales y con resolverlo a mano, esto es lo

@@ -1005,7 +1005,7 @@ impl ImperialIntelligenceEngine {
             .map_err(|e| format!("Lock error: {}", e))?;
 
         let mut vulns: Vec<_> = vulnerabilities.values().cloned().collect();
-        vulns.sort_by(|a, b| b.risk_score.partial_cmp(&a.risk_score).unwrap());
+        vulns.sort_by(|a, b| b.risk_score.total_cmp(&a.risk_score));
         vulns.truncate(limit);
 
         Ok(vulns)

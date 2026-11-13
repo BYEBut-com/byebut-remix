@@ -25,9 +25,7 @@ export function LoadingState({
   const content = (
     <div className="flex flex-col items-center justify-center gap-4">
       <Loader2 className={`animate-spin text-primary ${sizeClasses[size]}`} />
-      {message && (
-        <p className="text-sm text-muted-foreground animate-pulse">{message}</p>
-      )}
+      {message && <p className="text-sm text-muted-foreground animate-pulse">{message}</p>}
     </div>
   );
 

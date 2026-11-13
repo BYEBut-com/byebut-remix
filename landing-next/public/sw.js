@@ -37,7 +37,10 @@ self.addEventListener('activate', (event) => {
       .then((cacheNames) => {
         return Promise.all(
           cacheNames.map((cacheName) => {
-            if ((cacheName.startsWith('byebut-') || cacheName.startsWith('bioheal-')) && cacheName !== CACHE_NAME) {
+            if (
+              (cacheName.startsWith('byebut-') || cacheName.startsWith('bioheal-')) &&
+              cacheName !== CACHE_NAME
+            ) {
               console.log('[SW] Deleting old cache:', cacheName);
               return caches.delete(cacheName);
             }

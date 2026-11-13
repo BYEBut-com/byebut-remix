@@ -89,10 +89,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Structured Data para SEO */}
         <StructuredData type="Organization" />
         <StructuredData type="WebSite" />
-        
+
         {/* Analytics placeholder */}
         <Analytics />
-        
+
         <I18nProvider>
           <ThemeProvider>
             <ErrorBoundary>

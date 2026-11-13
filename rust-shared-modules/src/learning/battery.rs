@@ -11,7 +11,7 @@
 //! - Dedup por `input.query` normalizada (case-insensitive) y/o
 //!   `metadata.dedup_key` dentro del archivo destino.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::collections::BTreeMap;
 use std::fs::{self, OpenOptions};
 use std::io::Write;

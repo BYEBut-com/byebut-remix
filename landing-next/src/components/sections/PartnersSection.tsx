@@ -68,13 +68,12 @@ export function PartnersSection() {
               Partnerships
             </span>
             <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight uppercase leading-[1.1]">
-              Crecemos mejor{' '}
-              <span className="text-slate-500">acompañados.</span>
+              Crecemos mejor <span className="text-slate-500">acompañados.</span>
             </h2>
             <p className="mt-5 text-base sm:text-lg text-slate-300 font-light leading-relaxed">
               ByeBut se construye con partners que comparten el criterio: tecnología que cuida, no
-              que controla. Si tu organización quiere implementar, integrar o co-crear, hay un
-              lugar para vos.
+              que controla. Si tu organización quiere implementar, integrar o co-crear, hay un lugar
+              para vos.
             </p>
 
             <div className="mt-10 flex flex-col sm:flex-row gap-4">
@@ -112,7 +111,9 @@ export function PartnersSection() {
                   <div className="w-11 h-11 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center mb-5">
                     <Icon className="w-5 h-5 text-cyan-300" />
                   </div>
-                  <h3 className="text-base font-bold text-white mb-2 tracking-tight">{type.title}</h3>
+                  <h3 className="text-base font-bold text-white mb-2 tracking-tight">
+                    {type.title}
+                  </h3>
                   <p className="text-sm leading-relaxed text-slate-400">{type.body}</p>
                 </motion.div>
               );

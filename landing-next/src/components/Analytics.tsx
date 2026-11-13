@@ -3,7 +3,7 @@
 /**
  * Componente de Analytics para ByeBut Landing
  * Configura GA4, GTM y Microsoft Clarity
- * 
+ *
  * NOTA: Agregar los IDs reales en variables de entorno:
  * - NEXT_PUBLIC_GA4_ID
  * - NEXT_PUBLIC_GTM_ID

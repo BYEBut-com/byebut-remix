@@ -373,37 +373,65 @@ impl AbiCodec {
         Ok(values)
     }
 
+    /// Lee una word ABI de 32 bytes en `offset` con bounds check.
+    /// Antes se usaba slicing directo (`data[offset..offset+32]`) que
+    /// paniqueaba con input truncado — calldata no confiable.
+    fn read_word<'a>(data: &'a [u8], offset: usize) -> Result<&'a [u8; 32], AbiCodecError> {
+        data.get(offset..offset + 32)
+            .and_then(|s| <&[u8; 32]>::try_from(s).ok())
+            .ok_or_else(|| {
+                AbiCodecError::DecodingError(format!(
+                    "ABI data truncado: se requieren 32 bytes en offset {} (len={})",
+                    offset,
+                    data.len()
+                ))
+            })
+    }
+
     /// Decode un valor individual
     fn decode_value(&self, data: &[u8], offset: &mut usize, abi_type: &AbiType) -> Result<AbiValue, AbiCodecError> {
         match abi_type {
             AbiType::Uint(_) => {
-                let bytes = &data[*offset..*offset + 32];
+                let bytes = Self::read_word(data, *offset)?;
                 let value = u128::from_be_bytes(bytes[16..32].try_into().unwrap());
                 *offset += 32;
                 Ok(AbiValue::Uint(value))
             }
             AbiType::Int(_) => {
-                let bytes = &data[*offset..*offset + 32];
+                let bytes = Self::read_word(data, *offset)?;
                 let value = i128::from_be_bytes(bytes[16..32].try_into().unwrap());
                 *offset += 32;
                 Ok(AbiValue::Int(value))
             }
             AbiType::Address => {
-                let bytes = &data[*offset..*offset + 32];
+                let bytes = Self::read_word(data, *offset)?;
                 let addr = hex::encode(&bytes[12..32]);
                 *offset += 32;
                 Ok(AbiValue::Address(format!("0x{}", addr)))
             }
             AbiType::Bool => {
-                let bytes = &data[*offset..*offset + 32];
+                let bytes = Self::read_word(data, *offset)?;
                 let value = bytes[31] == 1;
                 *offset += 32;
                 Ok(AbiValue::Bool(value))
             }
             AbiType::Bytes => {
-                let offset_pos = u32::from_be_bytes(data[*offset + 28..*offset + 32].try_into().unwrap()) as usize * 32;
-                let length = u32::from_be_bytes(data[offset_pos + 28..offset_pos + 32].try_into().unwrap()) as usize;
-                let value = data[offset_pos + 32..offset_pos + 32 + length].to_vec();
+                let head = Self::read_word(data, *offset)?;
+                let offset_pos = u32::from_be_bytes(head[28..32].try_into().unwrap()) as usize * 32;
+                let len_word = Self::read_word(data, offset_pos)?;
+                let length = u32::from_be_bytes(len_word[28..32].try_into().unwrap()) as usize;
+                let start = offset_pos.checked_add(32).ok_or_else(|| {
+                    AbiCodecError::DecodingError("Overflow en offset ABI".to_string())
+                })?;
+                let end = start.checked_add(length).ok_or_else(|| {
+                    AbiCodecError::DecodingError("Overflow en longitud ABI".to_string())
+                })?;
+                let value = data.get(start..end).ok_or_else(|| {
+                    AbiCodecError::DecodingError(format!(
+                        "ABI data truncado en Bytes: {}..{} (len={})",
+                        start, end, data.len()
+                    ))
+                })?.to_vec();
                 *offset += 32;
                 Ok(AbiValue::Bytes(value))
             }
@@ -472,6 +500,12 @@ impl AbiCodec {
     fn decode_indexed_param(&self, data: &[u8], abi_type: &AbiType) -> Result<AbiValue, AbiCodecError> {
         match abi_type {
             AbiType::Uint(_) => {
+                if data.len() < 32 {
+                    return Err(AbiCodecError::DecodingError(format!(
+                        "Indexed param truncado: len={} < 32",
+                        data.len()
+                    )));
+                }
                 let value = u128::from_be_bytes(data[16..32].try_into().unwrap());
                 Ok(AbiValue::Uint(value))
             }
@@ -490,10 +524,18 @@ impl AbiCodec {
     pub fn rust_to_abi(&self, rust_value: &serde_json::Value, abi_type: &AbiType) -> Result<AbiValue, AbiCodecError> {
         match (rust_value, abi_type) {
             (serde_json::Value::Number(n), AbiType::Uint(_)) => {
-                Ok(AbiValue::Uint(n.as_u64().unwrap() as u128))
+                let v = n.as_u64().ok_or_else(|| AbiCodecError::ConversionError(format!(
+                    "Número fuera de rango u64 para Uint: {}",
+                    n
+                )))?;
+                Ok(AbiValue::Uint(v as u128))
             }
             (serde_json::Value::Number(n), AbiType::Int(_)) => {
-                Ok(AbiValue::Int(n.as_i64().unwrap() as i128))
+                let v = n.as_i64().ok_or_else(|| AbiCodecError::ConversionError(format!(
+                    "Número fuera de rango i64 para Int: {}",
+                    n
+                )))?;
+                Ok(AbiValue::Int(v as i128))
             }
             (serde_json::Value::String(s), AbiType::Address) => Ok(AbiValue::Address(s.clone())),
             (serde_json::Value::Bool(b), AbiType::Bool) => Ok(AbiValue::Bool(*b)),

@@ -3,12 +3,28 @@
   "title": "ByeBut Strategy Portfolio",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "portfolio_id", "updated_at", "north_star", "invariants", "constraints", "decision_policy", "opportunities"],
+  "required": ["schema_version", "portfolio_id", "updated_at", "north_star", "objectives", "north_star_metrics", "invariants", "constraints", "decision_policy", "opportunities"],
   "properties": {
-    "schema_version": { "const": 1 },
+    "schema_version": { "const": 2 },
     "portfolio_id": { "const": "byebut-strategy" },
     "updated_at": { "$ref": "#/definitions/date" },
     "north_star": { "type": "string", "minLength": 20 },
+    "objectives": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revenue", "traction", "funding_anii", "tech_debt"],
+      "properties": {
+        "revenue": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "traction": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "funding_anii": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "tech_debt": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "north_star_metrics": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/north_star_metric" }
+    },
     "invariants": { "type": "array", "minItems": 3, "items": { "type": "string", "minLength": 10 } },
     "constraints": {
       "type": "object",
@@ -35,6 +51,18 @@
   },
   "definitions": {
     "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "north_star_metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "objective", "target", "current", "source"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "objective": { "enum": ["revenue", "traction", "funding_anii", "tech_debt"] },
+        "target": { "type": "string", "minLength": 3 },
+        "current": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 3 }
+      }
+    },
     "source": {
       "type": "object",
       "additionalProperties": false,
@@ -60,10 +88,21 @@
         "reversibility": { "enum": ["easy", "moderate", "hard"] }
       }
     },
+    "axes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revenue", "traction", "funding", "debt"],
+      "properties": {
+        "revenue": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "traction": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "funding": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "debt": { "type": "integer", "minimum": 0, "maximum": 5 }
+      }
+    },
     "opportunity": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "title", "audience", "status", "hypothesis", "evidence_level", "sources", "options", "recommended_option_id", "acceptance_checks", "stop_condition", "human_approval_required", "next_review_at"],
+      "required": ["id", "title", "audience", "status", "hypothesis", "evidence_level", "sources", "options", "recommended_option_id", "acceptance_checks", "stop_condition", "human_approval_required", "axes", "match_terms", "next_review_at"],
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
         "parent_id": { "type": ["string", "null"] },
@@ -79,6 +118,12 @@
         "stop_condition": { "type": "string", "minLength": 8 },
         "human_approval_required": { "type": "boolean" },
         "human_decision": { "type": "string" },
+        "axes": { "$ref": "#/definitions/axes" },
+        "match_terms": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 2 }
+        },
         "next_review_at": { "$ref": "#/definitions/date" }
       }
     }

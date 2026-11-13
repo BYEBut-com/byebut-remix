@@ -1,1 +1,6 @@
-{"query":"best practices for consolidating orphaned and duplicated modules in a large Rust workspace monorepo dead code elimination vs modular crates","interpret":true,"learn":true,"mode":"llm"}
+{
+  "query": "best practices for consolidating orphaned and duplicated modules in a large Rust workspace monorepo dead code elimination vs modular crates",
+  "interpret": true,
+  "learn": true,
+  "mode": "llm"
+}

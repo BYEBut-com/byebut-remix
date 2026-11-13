@@ -41,7 +41,9 @@ const input = {
   language: 'Solidity',
   sources: { 'Contract.sol': { content: source } },
   settings: {
-    outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] } },
+    outputSelection: {
+      '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] },
+    },
     optimizer: { enabled: true, runs: 200 },
   },
 };
@@ -55,7 +57,7 @@ try {
 }
 
 if (output.errors) {
-  const errs = output.errors.filter(e => e.severity === 'error');
+  const errs = output.errors.filter((e) => e.severity === 'error');
   if (errs.length) {
     output.solc_version = solc.version();
     fs.writeFileSync(outputPath, JSON.stringify(output));

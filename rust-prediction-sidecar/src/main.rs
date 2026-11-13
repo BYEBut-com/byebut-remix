@@ -156,6 +156,30 @@ async fn main() -> std::io::Result<()> {
         );
     }
 
+    // Battery regulator: equilibra la cobertura del dataset canónico.
+    // Cada BYEBUT_BATTERY_INTERVAL_SECS (default 6h) revisa BatteryStats y,
+    // para dominios estratégicos bajo BYEBUT_BATTERY_MIN_DOMAIN (default 3)
+    // records, corre research web fast-path y graba en battery_regulated.jsonl.
+    // BYEBUT_BATTERY_REGULATOR=off lo desactiva. Primer ciclo tras el primer
+    // intervalo — no dispara research al boot.
+    {
+        let cfg = rust_prediction_sidecar::prediction_modules::battery_regulator::RegulatorConfig::from_env();
+        if cfg.enabled {
+            let interval = cfg.interval_secs;
+            let min_domain = cfg.min_domain_records;
+            let max_q = cfg.max_queries_per_cycle;
+            tokio::spawn(async move {
+                rust_prediction_sidecar::prediction_modules::battery_regulator::run_loop(cfg).await;
+            });
+            info!(
+                "[BatteryRegulator] activo: cada {}s, min {} records/dominio, máx {} queries/ciclo",
+                interval, min_domain, max_q
+            );
+        } else {
+            info!("[BatteryRegulator] desactivado (BYEBUT_BATTERY_REGULATOR=off)");
+        }
+    }
+
     HttpServer::new(move || {
         let msg_state = messaging_state.clone();
         let st_store = shared_state.clone();

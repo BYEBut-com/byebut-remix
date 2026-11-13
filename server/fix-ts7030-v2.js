@@ -305,7 +305,7 @@ const errors = [
 
 // Group errors by file
 const errorsByFile = {};
-errors.forEach(err => {
+errors.forEach((err) => {
   if (!errorsByFile[err.file]) {
     errorsByFile[err.file] = [];
   }
@@ -323,7 +323,7 @@ function fixFile(filePath, linesToFix) {
   // Sort lines in descending order to avoid offset issues
   linesToFix.sort((a, b) => b - a);
 
-  linesToFix.forEach(lineNum => {
+  linesToFix.forEach((lineNum) => {
     const lineIndex = lineNum - 1; // Convert to 0-based
     if (lineIndex < 0 || lineIndex >= lines.length) {
       console.log(`  ⚠ Line ${lineNum} out of range`);
@@ -331,7 +331,7 @@ function fixFile(filePath, linesToFix) {
     }
 
     const line = lines[lineIndex];
-    
+
     // Check if line is a function definition without return type
     // Pattern: function name(...) { or export function name(...) {
     const funcMatch = line.match(/^(export\s+)?(async\s+)?function\s+\w+\s*\([^)]*\)\s*\{?$/);
@@ -342,7 +342,7 @@ function fixFile(filePath, linesToFix) {
       modified = true;
       console.log(`  ✓ Line ${lineNum}: Added : void return type`);
     }
-    
+
     // Check if line is an arrow function without return type
     // Pattern: => {  or => async (req, res, next) => {
     const arrowMatch = line.match(/=>\s*\{?$/);
@@ -370,7 +370,7 @@ function fixFile(filePath, linesToFix) {
 }
 
 // Process each file
-Object.keys(errorsByFile).forEach(file => {
+Object.keys(errorsByFile).forEach((file) => {
   fixFile(file, errorsByFile[file]);
 });
 

@@ -9,13 +9,10 @@ import type { User } from '@supabase/supabase-js';
  *
  * Retorna el usuario de Supabase autenticado o null.
  */
-export async function getAuthenticatedUser(
-  request: NextRequest | Request
-): Promise<User | null> {
+export async function getAuthenticatedUser(request: NextRequest | Request): Promise<User | null> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) return null;
 
@@ -34,14 +31,10 @@ export async function getAuthenticatedUser(
       if (byebutCookie) {
         accessToken = decodeURIComponent(byebutCookie.split('=')[1]);
       } else {
-        const sbCookie = cookies.find(
-          (c) => c.startsWith('sb-') && c.includes('-auth-token')
-        );
+        const sbCookie = cookies.find((c) => c.startsWith('sb-') && c.includes('-auth-token'));
         if (sbCookie) {
           try {
-            const parsed = JSON.parse(
-              decodeURIComponent(sbCookie.split('=')[1])
-            );
+            const parsed = JSON.parse(decodeURIComponent(sbCookie.split('=')[1]));
             accessToken = parsed.access_token || parsed;
           } catch {
             // ignore malformed cookie

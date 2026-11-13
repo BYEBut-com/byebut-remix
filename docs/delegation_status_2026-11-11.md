@@ -37,8 +37,8 @@ This document provides an overview of the current state of the delegation loop, 
 
 ## Latency Metrics
 
-| Agent         | Latency (ms/s) |
-|---------------|----------------|
-| ContextAgent  | ~20            |
-| Broker        | ~0.5-3         |
-| LLM           | ~200           |
+| Agent        | Latency (ms/s) |
+| ------------ | -------------- |
+| ContextAgent | ~20            |
+| Broker       | ~0.5-3         |
+| LLM          | ~200           |

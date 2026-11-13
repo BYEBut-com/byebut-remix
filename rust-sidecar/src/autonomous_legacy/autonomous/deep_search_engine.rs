@@ -313,9 +313,16 @@ impl DeepSearchEngine {
         }
 
         // Create SQLite connection pool (create_if_missing: sqlx no crea el
-        // archivo por defecto al conectar vía URL "sqlite:")
+        // archivo por defecto al conectar vía URL "sqlite:"). ":memory:" es
+        // por-conexión: max_connections(1) para que todas las queries vean
+        // la misma base en memoria.
+        let max_connections = if config.db_path == PathBuf::from(":memory:") {
+            1
+        } else {
+            5
+        };
         let pool = SqlitePoolOptions::new()
-            .max_connections(5)
+            .max_connections(max_connections)
             .connect_with(
                 sqlx::sqlite::SqliteConnectOptions::new()
                     .filename(&config.db_path)

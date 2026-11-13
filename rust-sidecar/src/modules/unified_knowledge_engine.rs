@@ -103,8 +103,15 @@ impl LocalKnowledgeBase {
             std::fs::create_dir_all(parent).map_err(SidecarError::Io)?;
         }
 
+        // ":memory:" en SQLite es por-conexión: con >1 conexión cada una ve una
+        // base distinta y el schema queda invisible para las demás queries.
+        let max_connections = if config.db_path == PathBuf::from(":memory:") {
+            1
+        } else {
+            5
+        };
         let pool = SqlitePoolOptions::new()
-            .max_connections(5)
+            .max_connections(max_connections)
             .connect_with(
                 sqlx::sqlite::SqliteConnectOptions::new()
                     .filename(&config.db_path)

@@ -178,10 +178,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/privacy"
-                  className="hover:text-emerald-400 transition-colors"
-                >
+                <Link href="/privacy" className="hover:text-emerald-400 transition-colors">
                   Política de Privacidad
                 </Link>
               </li>

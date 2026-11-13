@@ -427,7 +427,8 @@ impl AtomicCrossChainSwaps {
         }
 
         // Actualizar swap
-        let swap = self.swaps.get_mut(swap_id).unwrap();
+        let swap = self.swaps.get_mut(swap_id)
+            .ok_or_else(|| AtomicSwapError::SwapNotFound(swap_id.to_string()))?;
         swap.status = SwapStatus::Claimed;
         swap.completed_at = Some(now);
 
@@ -437,7 +438,9 @@ impl AtomicCrossChainSwaps {
 
         // Persistir actualización
         let swap_id_for_persist = swap_id.to_string();
-        if let Err(e) = self.persist_swap(self.swaps.get(&swap_id_for_persist).unwrap()) {
+        let swap_ref = self.swaps.get(&swap_id_for_persist)
+            .ok_or_else(|| AtomicSwapError::SwapNotFound(swap_id_for_persist.clone()))?;
+        if let Err(e) = self.persist_swap(swap_ref) {
             error!("Error persistiendo swap: {}", e);
             return Err(AtomicSwapError::Internal(e.to_string()));
         }
@@ -488,7 +491,8 @@ impl AtomicCrossChainSwaps {
         }
 
         // Actualizar swap
-        let swap = self.swaps.get_mut(swap_id).unwrap();
+        let swap = self.swaps.get_mut(swap_id)
+            .ok_or_else(|| AtomicSwapError::SwapNotFound(swap_id.to_string()))?;
         swap.status = SwapStatus::Refunded;
         swap.completed_at = Some(now);
 
@@ -497,7 +501,9 @@ impl AtomicCrossChainSwaps {
 
         // Persistir actualización
         let swap_id_for_persist = swap_id.to_string();
-        if let Err(e) = self.persist_swap(self.swaps.get(&swap_id_for_persist).unwrap()) {
+        let swap_ref = self.swaps.get(&swap_id_for_persist)
+            .ok_or_else(|| AtomicSwapError::SwapNotFound(swap_id_for_persist.clone()))?;
+        if let Err(e) = self.persist_swap(swap_ref) {
             error!("Error persistiendo swap: {}", e);
             return Err(AtomicSwapError::Internal(e.to_string()));
         }
@@ -564,7 +570,9 @@ impl AtomicCrossChainSwaps {
         swap.completed_at = Some(Utc::now().timestamp());
 
         let swap_id_for_persist = swap_id.to_string();
-        if let Err(e) = self.persist_swap(self.swaps.get(&swap_id_for_persist).unwrap()) {
+        let swap_ref = self.swaps.get(&swap_id_for_persist)
+            .ok_or_else(|| AtomicSwapError::SwapNotFound(swap_id_for_persist.clone()))?;
+        if let Err(e) = self.persist_swap(swap_ref) {
             error!("Error persistiendo swap: {}", e);
             return Err(AtomicSwapError::Internal(e.to_string()));
         }

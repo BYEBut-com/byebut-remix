@@ -256,8 +256,8 @@ mod tests {
     #[test]
     fn test_contention_tracked_lock() {
         let lock = ContentionTrackedLock::new(42);
-        assert_eq!(*lock.read().unwrap_or_else(|e| e.into_inner()), 42);
-        *lock.write().unwrap_or_else(|e| e.into_inner()) = 43;
+        assert_eq!(*lock.read().unwrap(), 42);
+        *lock.write().unwrap() = 43;
         let metrics = lock.get_metrics();
 
         assert_eq!(metrics.rwlock_acquisitions, 2);
