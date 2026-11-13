@@ -72,6 +72,10 @@ enum Commands {
         /// Merge with entries already present in --out (dedup by id).
         #[arg(long)]
         merge: bool,
+        /// Deep paging: also query 3 historical slices per query
+        /// (~30 patents/query instead of ~10).
+        #[arg(long)]
+        deep: bool,
     },
     /// Code IP Sentinel: compare a protected codebase against a suspect one.
     Forensic {
@@ -163,13 +167,30 @@ fn main() -> Result<()> {
                 println!("{md}");
             }
         }
-        Commands::CorpusFetch { query, out, merge } => {
+        Commands::CorpusFetch { query, out, merge, deep } => {
             let client = patent_forge::prior_art::fetch::client()?;
             let mut entries = Vec::new();
+            // Date cursors for historical slices (newest→oldest).
+            const SLICES: &[Option<&str>] = &[
+                None,
+                Some("20220101"),
+                Some("20150101"),
+                Some("20080101"),
+            ];
+            let slices: &[Option<&str>] = if deep { SLICES } else { &SLICES[..1] };
             for q in &query {
-                let found = patent_forge::prior_art::fetch::search(&client, q)?;
-                println!("'{q}' → {} patents", found.len());
-                entries.extend(found);
+                for slice in slices {
+                    let found =
+                        patent_forge::prior_art::fetch::search(&client, q, *slice)?;
+                    println!(
+                        "'{q}'{} → {} patents",
+                        slice.map(|d| format!(" <{d}")).unwrap_or_default(),
+                        found.len()
+                    );
+                    entries.extend(found);
+                    // Politeness delay — Google Patents 503s on bursts.
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                }
             }
             if merge && out.exists() {
                 if let Ok(mut existing) =

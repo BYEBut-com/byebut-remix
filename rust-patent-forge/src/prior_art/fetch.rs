@@ -127,34 +127,58 @@ fn patent_to_entry(p: &XhrPatent) -> Option<PriorArtEntry> {
 
 /// Query Google Patents for `query` and return parsed entries.
 /// Each query returns the first results page (~10 patents).
-pub fn search(client: &reqwest::blocking::Client, query: &str) -> Result<Vec<PriorArtEntry>> {
+///
+/// `before` is an optional Google Patents date cursor (e.g.
+/// `"20200101"`) that restricts results to patents with priority date
+/// before that day — used for deep paging since the endpoint ignores
+/// numeric page params.
+pub fn search(
+    client: &reqwest::blocking::Client,
+    query: &str,
+    before: Option<&str>,
+) -> Result<Vec<PriorArtEntry>> {
+    let q = match before {
+        Some(d) => format!("{} before:priority:{}", query, d),
+        None => query.to_string(),
+    };
     let url = format!(
         "https://patents.google.com/xhr/query?url=q%3D{}&exp=",
-        url_encode(query)
+        url_encode(&q)
     );
-    let resp: XhrResponse = client
-        .get(&url)
-        .header("User-Agent", "patent-forge/0.1 (prior-art corpus builder)")
-        .send()
-        .with_context(|| format!("Google Patents query '{query}'"))?
-        .error_for_status()
-        .context("Google Patents HTTP status")?
-        .json()
-        .context("Google Patents JSON")?;
 
-    let mut out = Vec::new();
-    if let Some(results) = resp.results {
-        for cluster in results.cluster {
-            for r in cluster.result {
-                if let Some(p) = r.patent {
-                    if let Some(e) = patent_to_entry(&p) {
-                        out.push(e);
+    // Google Patents rate-limits bursts with 503s — retry with backoff.
+    let mut last_err = None;
+    for attempt in 0..4 {
+        if attempt > 0 {
+            std::thread::sleep(std::time::Duration::from_secs(5 * attempt as u64));
+        }
+        let result = client
+            .get(&url)
+            .header("User-Agent", "patent-forge/0.1 (prior-art corpus builder)")
+            .send()
+            .and_then(|r| r.error_for_status())
+            .and_then(|r| r.json::<XhrResponse>());
+        match result {
+            Ok(resp) => {
+                let mut out = Vec::new();
+                if let Some(results) = resp.results {
+                    for cluster in results.cluster {
+                        for r in cluster.result {
+                            if let Some(p) = r.patent {
+                                if let Some(e) = patent_to_entry(&p) {
+                                    out.push(e);
+                                }
+                            }
+                        }
                     }
                 }
+                return Ok(out);
             }
+            Err(e) => last_err = Some(e),
         }
     }
-    Ok(out)
+    Err(last_err.unwrap())
+        .with_context(|| format!("Google Patents query '{q}' after retries"))
 }
 
 /// Percent-encode a query for the `url=` parameter (keeps it simple:
