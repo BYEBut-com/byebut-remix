@@ -146,39 +146,100 @@ pub fn search(
         url_encode(&q)
     );
 
-    // Google Patents rate-limits bursts with 503s — retry with backoff.
-    let mut last_err = None;
-    for attempt in 0..4 {
-        if attempt > 0 {
-            std::thread::sleep(std::time::Duration::from_secs(5 * attempt as u64));
-        }
-        let result = client
+    // Rotate realistic browser UAs — reduces bot-pattern detection.
+    const USER_AGENTS: &[&str] = &[
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (X11; Linux x86_64; rv:127.0) Gecko/20100101 Firefox/127.0",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 Edg/124.0.0.0",
+    ];
+
+    // Rate-limit backoff schedule (seconds): 1min → 2min → 4min, then stop.
+    // Transient errors get short retries instead.
+    const RATE_LIMIT_BACKOFF: &[u64] = &[60, 120, 240];
+    const TRANSIENT_BACKOFF: &[u64] = &[5, 15];
+
+    let ua = USER_AGENTS
+        [std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.subsec_nanos() as usize)
+            .unwrap_or(0)
+            % USER_AGENTS.len()];
+
+    let mut rate_limit_retries = 0usize;
+    let mut transient_retries = 0usize;
+    loop {
+        let resp = client
             .get(&url)
-            .header("User-Agent", "patent-forge/0.1 (prior-art corpus builder)")
-            .send()
-            .and_then(|r| r.error_for_status())
-            .and_then(|r| r.json::<XhrResponse>());
-        match result {
-            Ok(resp) => {
-                let mut out = Vec::new();
-                if let Some(results) = resp.results {
-                    for cluster in results.cluster {
-                        for r in cluster.result {
-                            if let Some(p) = r.patent {
-                                if let Some(e) = patent_to_entry(&p) {
-                                    out.push(e);
-                                }
-                            }
+            .header("User-Agent", ua)
+            .header("Accept", "application/json")
+            .send();
+
+        let status = match &resp {
+            Ok(r) => Some(r.status()),
+            Err(_) => None,
+        };
+
+        // Rate limited (429/503): exponential backoff, then give up so the
+        // caller can resume later instead of hammering a banned IP.
+        if matches!(status, Some(s) if s.as_u16() == 429 || s.as_u16() == 503) {
+            if rate_limit_retries >= RATE_LIMIT_BACKOFF.len() {
+                anyhow::bail!(
+                    "Google Patents rate-limited '{q}' persistently — \
+                     aborting to protect the IP; retry in ~1h"
+                );
+            }
+            let wait = RATE_LIMIT_BACKOFF[rate_limit_retries];
+            rate_limit_retries += 1;
+            eprintln!("[corpus-fetch] 503/429 — backing off {wait}s (attempt {rate_limit_retries})");
+            std::thread::sleep(std::time::Duration::from_secs(wait));
+            continue;
+        }
+
+        let resp = match resp {
+            Ok(r) => r,
+            Err(e) => {
+                if transient_retries < TRANSIENT_BACKOFF.len() {
+                    let wait = TRANSIENT_BACKOFF[transient_retries];
+                    transient_retries += 1;
+                    std::thread::sleep(std::time::Duration::from_secs(wait));
+                    continue;
+                }
+                return Err(e).with_context(|| format!("Google Patents query '{q}'"));
+            }
+        };
+
+        let resp = match resp.error_for_status() {
+            Ok(r) => r,
+            Err(e) => {
+                if transient_retries < TRANSIENT_BACKOFF.len() {
+                    let wait = TRANSIENT_BACKOFF[transient_retries];
+                    transient_retries += 1;
+                    std::thread::sleep(std::time::Duration::from_secs(wait));
+                    continue;
+                }
+                return Err(e).with_context(|| format!("Google Patents status for '{q}'"));
+            }
+        };
+
+        let parsed: XhrResponse = resp
+            .json()
+            .with_context(|| format!("Google Patents JSON for '{q}'"))?;
+
+        let mut out = Vec::new();
+        if let Some(results) = parsed.results {
+            for cluster in results.cluster {
+                for r in cluster.result {
+                    if let Some(p) = r.patent {
+                        if let Some(e) = patent_to_entry(&p) {
+                            out.push(e);
                         }
                     }
                 }
-                return Ok(out);
             }
-            Err(e) => last_err = Some(e),
         }
+        return Ok(out);
     }
-    Err(last_err.unwrap())
-        .with_context(|| format!("Google Patents query '{q}' after retries"))
 }
 
 /// Percent-encode a query for the `url=` parameter (keeps it simple:

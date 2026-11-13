@@ -188,8 +188,14 @@ fn main() -> Result<()> {
                         found.len()
                     );
                     entries.extend(found);
-                    // Politeness delay — Google Patents 503s on bursts.
-                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                    // Jittered politeness delay (3–7s) — fixed intervals are
+                    // a bot signature; Google Patents 503s on bursts.
+                    let nanos = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.subsec_nanos())
+                        .unwrap_or(0);
+                    let delay_ms = 3000 + (nanos % 4000) as u64;
+                    std::thread::sleep(std::time::Duration::from_millis(delay_ms));
                 }
             }
             if merge && out.exists() {

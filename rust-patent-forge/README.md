@@ -71,8 +71,14 @@ cargo run -p patent-forge -- scan .
 
 ## Remaining limitations
 
-- `corpus-fetch` pulls the first results page per query from Google Patents;
-  bulk USPTO/EPO dataset ingestion (bulk XML, EPO OPS) is future work.
+- `corpus-fetch` pulls the first results page per query from Google Patents
+  (`--deep` adds 3 historical slices ≈ 40/query). It is **rate-limit
+  conscious**: sequential requests, 3–7s jitter, rotating browser
+  User-Agents, and exponential backoff (60s→120s→240s) that aborts on
+  persistent 429/503 to protect the client IP. For bulk volumes prefer an
+  official source: **Google BigQuery `patents-public-data`** (millions of
+  patents, requires GCP) or **EPO OPS / USPTO APIs** (free registration,
+  API key).
 - Flow shingles capture control-flow _shape_ (event-class 4-grams), not a
   full CFG graph isomorphism — good derivation signal, not a legal proof.
 - Ollama embeddings upgrade prior-art scoring automatically when the server
