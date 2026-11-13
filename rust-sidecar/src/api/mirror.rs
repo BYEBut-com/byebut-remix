@@ -4,6 +4,7 @@
 //! list/get them, diff two points in time, and list prioritized improvement
 //! options. See `docs/PLAN_CODE_MIRROR_2026-11-12.md`.
 
+use crate::agent_interface::code_inspector::FindingCategory;
 use crate::mirror::MirrorService;
 use crate::swarm::agents::ImprovementTask;
 use crate::swarm::types::{
@@ -157,7 +158,18 @@ async fn apply_handler(
         }
         p
     });
-    let task = ImprovementTask::Custom { prompt };
+    // Map the finding category to the agent's task taxonomy.
+    let task = match option.category {
+        FindingCategory::Security => ImprovementTask::SecurityEnhancement { description: prompt },
+        FindingCategory::BugRisk => ImprovementTask::BugFix { description: prompt },
+        FindingCategory::Performance => {
+            ImprovementTask::PerformanceOptimization { description: prompt }
+        }
+        FindingCategory::CodeQuality => ImprovementTask::Refactoring { description: prompt },
+        FindingCategory::SEO | FindingCategory::Accessibility => {
+            ImprovementTask::Custom { prompt }
+        }
+    };
     let task_json = match serde_json::to_string(&task) {
         Ok(j) => j,
         Err(e) => return error_response("failed to serialize improvement task", e),

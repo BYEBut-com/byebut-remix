@@ -85,6 +85,12 @@ pub struct GoalRequest {
     /// `target_path` del repo, `file_path`, credenciales de contexto).
     #[serde(default)]
     pub step_parameters: Option<serde_json::Map<String, serde_json::Value>>,
+    /// Oportunidad del portfolio estratégico (.harness/strategy) que este
+    /// goal sirve. Si se provee, debe existir — un id desconocido es
+    /// `UNKNOWN_OPPORTUNITY`. El goal también se evalúa contra el
+    /// StrategyGate y el assessment se adjunta a la respuesta.
+    #[serde(default)]
+    pub opportunity_id: Option<String>,
 }
 
 fn default_true() -> bool {
@@ -419,6 +425,27 @@ impl SubagentOrchestrator {
             });
         }
 
+        // Strategy Gate: opportunity_id explícito debe existir en el
+        // portfolio. Si el gate no está cargado (portfolio ausente o
+        // inválido) se degrada a advisory — no bloquea.
+        if let (Some(opp_id), Some(gate)) = (&request.opportunity_id, &self.strategy_gate) {
+            if gate.opportunity_by_id(opp_id).is_none() {
+                return serde_json::json!({
+                    "success": false,
+                    "goal": request.goal,
+                    "error": format!("UNKNOWN_OPPORTUNITY: '{opp_id}' is not in the strategy portfolio"),
+                    "error_code": "UNKNOWN_OPPORTUNITY",
+                    "duration_ms": started.elapsed().as_millis() as u64,
+                });
+            }
+        }
+        // Assessment del goal completo contra el portfolio — se adjunta
+        // a todas las respuestas para trazabilidad estratégica.
+        let goal_assessment = self
+            .strategy_gate
+            .as_ref()
+            .map(|gate| gate.assess("goal", "PlanningAgent", Some(&request.goal)));
+
         // 0. Contexto del broker: antes de planificar, el swarm obtiene
         // contexto real (canónico + web :8087) sobre el goal — el plan y
         // cada step se ejecutan fundamentados, no en el vacío. ~0.5-3s vs
@@ -551,6 +578,8 @@ impl SubagentOrchestrator {
                 "goal": request.goal,
                 "plan": plan,
                 "steps_planned": steps.len(),
+                "opportunity_id": request.opportunity_id,
+                "strategy_assessment": goal_assessment,
                 "duration_ms": started.elapsed().as_millis() as u64,
             });
         }
@@ -715,6 +744,8 @@ impl SubagentOrchestrator {
             "summary": summary,
             "results": results,
             "repair_rounds": repair_rounds,
+            "opportunity_id": request.opportunity_id,
+            "strategy_assessment": goal_assessment,
             "duration_ms": started.elapsed().as_millis() as u64,
         })
     }

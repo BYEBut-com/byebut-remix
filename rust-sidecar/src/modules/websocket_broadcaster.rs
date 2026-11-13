@@ -57,10 +57,12 @@ impl Actor for MyWebSocket {
                 data: serde_json::to_value(state).unwrap_or(serde_json::Value::Null),
                 timestamp: std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
+                    .unwrap_or_default()
                     .as_secs(),
             };
-            ctx.text(serde_json::to_string(&update).unwrap());
+            if let Ok(payload) = serde_json::to_string(&update) {
+                ctx.text(payload);
+            }
         }
 
         // Start heartbeat
@@ -121,7 +123,9 @@ impl MyWebSocket {
                     action: ServerAction::Pong,
                     data: None,
                 };
-                ctx.text(serde_json::to_string(&response).unwrap());
+                if let Ok(payload) = serde_json::to_string(&response) {
+                    ctx.text(payload);
+                }
             }
         }
     }
