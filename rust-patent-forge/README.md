@@ -64,6 +64,8 @@ cargo run -p patent-forge -- scan .
   `cp rust-patent-forge/git-hooks/pre-push .git/hooks/pre-push`
   (`PATENT_FORGE_BIN` overrides the binary path; `PATENT_FORGE_TSA_URL`
   enables TSA anchoring).
+- **Git pre-commit hook**: `rust-patent-forge/git-hooks/pre-commit` runs
+  `cargo test -p patent-forge` only when the commit touches the crate.
 - **GitHub Action**: `.github/workflows/patent-forge.yml` runs the test suite
   and a smoke scan on changes under `rust-patent-forge/`.
 

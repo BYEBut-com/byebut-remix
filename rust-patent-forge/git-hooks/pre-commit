@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Patent Forge pre-commit hook — test gate for crate changes.
+#
+# Runs the patent-forge test suite only when the commit touches the crate,
+# so unrelated commits stay fast. Install:
+#   cp rust-patent-forge/git-hooks/pre-commit .git/hooks/pre-commit
+#   chmod +x .git/hooks/pre-commit
+#
+# Requires cargo on PATH (uses the workspace toolchain).
+
+set -euo pipefail
+
+# Only gate commits that touch the crate or the workspace manifest.
+if ! git diff --cached --name-only | grep -qE '^(rust-patent-forge/|Cargo\.toml|Cargo\.lock)'; then
+    exit 0
+fi
+
+if ! command -v cargo >/dev/null 2>&1; then
+    echo "[patent-forge] cargo not found; skipping test gate" >&2
+    exit 0
+fi
+
+echo "[patent-forge] crate changes detected — running test suite"
+cargo test -p patent-forge --quiet

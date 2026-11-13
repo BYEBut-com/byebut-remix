@@ -1,5 +1,93 @@
 [
   {
+    "id": "GP-AU2020201047B2",
+    "title": "Personal protective equipment system having analytics engine with integrated ...",
+    "cpc_codes": [],
+    "keywords": [
+      "personal",
+      "protective",
+      "equipment",
+      "having",
+      "analytics",
+      "engine",
+      "integrated",
+      "some",
+      "examples",
+      "includes",
+      "article",
+      "comprising",
+      "more",
+      "sensors"
+    ],
+    "abstract_text": "in some examples, a system includes an article of personal protective equipment (PPE) comprising one or more sensors, the one or more sensors configured to generate usage data that is indicative of an operation of the article of PPE; and at least one computing device comprising a memory and one or ..."
+  },
+  {
+    "id": "GP-AU2025234243A1",
+    "title": "... for improving machines and systems that automate execution of distributed ...",
+    "cpc_codes": [],
+    "keywords": [
+      "improving",
+      "machines",
+      "systems",
+      "automate",
+      "execution",
+      "distributed",
+      "2018",
+      "entitled",
+      "methods",
+      "andsystems",
+      "thatautomate",
+      "ledger",
+      "other",
+      "transactions"
+    ],
+    "abstract_text": "29, 2018, 29, 2018,entitled “METHODS entitled AND METHODS ANDSYSTEMS SYSTEMS FOR IMPROVING FOR IMPROVING MACHINES MACHINES AND AND SYSTEMS THATAUTOMATE SYSTEMS THAT AUTOMATE EXECUTION EXECUTION OF DISTRIBUTED OF DISTRIBUTED LEDGER LEDGER AND AND OTHER TRANSACTIONS OTHER TRANSACTIONS ININSPOT ..."
+  },
+  {
+    "id": "GP-AU2026203870A1",
+    "title": "Trust-But-Verify Blockchain Systems and Methods",
+    "cpc_codes": [],
+    "keywords": [
+      "trust",
+      "verify",
+      "blockchain",
+      "systems",
+      "methods",
+      "computer",
+      "implemented",
+      "network",
+      "comprising",
+      "configuring",
+      "distributed",
+      "electronic",
+      "ledger",
+      "memory"
+    ],
+    "abstract_text": "A B S T R A C T A computer-implemented method in a computer network, the computer-implemented method comprising: configuring a distributed electronic ledger in an electronic memory of one or more computers in a blockchain system, the distributed electronic ledger having a plurality of backward- ..."
+  },
+  {
+    "id": "GP-CA3115515C",
+    "title": "Method to establish distributed ledger networks with multiple access levels for ...",
+    "cpc_codes": [],
+    "keywords": [
+      "establish",
+      "distributed",
+      "ledger",
+      "networks",
+      "multiple",
+      "access",
+      "levels",
+      "date",
+      "recue",
+      "received",
+      "2021",
+      "inviting",
+      "identified",
+      "nodes"
+    ],
+    "abstract_text": "Date Recue/Date Received 2021-04-30 inviting the identified nodes to join a private distributed ledger network for validating the incident transactions submission to be stored at the private distributed ledger, wherein the private distributed ledger is maintained by the private distributed ledger ..."
+  },
+  {
     "id": "GP-CN101459661B",
     "title": "Electronic document protection system and method",
     "cpc_codes": [],
@@ -44,6 +132,182 @@
     "abstract_text": "In a network device, a method for authenticated communication includes generating a network communication message using a selection of predetermined message elements having a digital signature generated using a private key. The network device generates a signature for the message by applying a ..."
   },
   {
+    "id": "GP-CN106301782B",
+    "title": "Electronic contract signing method and system",
+    "cpc_codes": [],
+    "keywords": [
+      "electronic",
+      "contract",
+      "signing",
+      "invention",
+      "discloses",
+      "wherein",
+      "comprises",
+      "following",
+      "steps",
+      "receiving",
+      "uploaded",
+      "initiating",
+      "adding",
+      "timestamp"
+    ],
+    "abstract_text": "The invention discloses a signing method and a system of an electronic contract, wherein the method comprises the following steps: receiving an electronic contract uploaded by a contract initiating end, and adding a timestamp of the current moment and an initial local electronic signature set ..."
+  },
+  {
+    "id": "GP-CN106600405B",
+    "title": "Block chain-based data rights and interests protection method",
+    "cpc_codes": [],
+    "keywords": [
+      "block",
+      "chain",
+      "data",
+      "rights",
+      "interests",
+      "protection",
+      "invention",
+      "belongs",
+      "technical",
+      "field",
+      "security",
+      "particularly",
+      "relates",
+      "comprises"
+    ],
+    "abstract_text": "The invention belongs to the technical field of data security, and particularly relates to a block chain-based data rights and interests protection method. The method comprises the following steps: a user with data formulates data circulation strategies according to data rights and interests ..."
+  },
+  {
+    "id": "GP-CN107767022B",
+    "title": "A production data-driven intelligent selection method for dynamic job shop ...",
+    "cpc_codes": [],
+    "keywords": [
+      "production",
+      "data",
+      "driven",
+      "intelligent",
+      "selection",
+      "dynamic",
+      "shop",
+      "flowchart",
+      "intelligently",
+      "selecting",
+      "scheduling",
+      "rule",
+      "embodiment",
+      "present"
+    ],
+    "abstract_text": "1 is a flowchart of a method for intelligently selecting a production data-driven dynamic job shop scheduling rule in an embodiment of the present invention; Fig. 2 is the algorithm flow chart of the improved firefly algorithm optimization training BP neural network; Figure 3 is the structure ..."
+  },
+  {
+    "id": "GP-CN107862970B",
+    "title": "Teaching quality evaluation model for turnover classroom",
+    "cpc_codes": [],
+    "keywords": [
+      "teaching",
+      "quality",
+      "evaluation",
+      "model",
+      "turnover",
+      "classroom",
+      "schematic",
+      "diagram",
+      "principle",
+      "neural",
+      "network",
+      "optimization",
+      "training",
+      "process"
+    ],
+    "abstract_text": "... schematic diagram of the principle of the turnover classroom teaching quality evaluation FIG. 2 is a turnover classroom evaluation model based on BP neural network FIG. 3 is a schematic diagram of the BP neural network optimization training process FIG. 4 is a BP neural network training error curve"
+  },
+  {
+    "id": "GP-CN108418689B",
+    "title": "A zero-knowledge proof method and medium suitable for blockchain privacy ...",
+    "cpc_codes": [],
+    "keywords": [
+      "zero",
+      "knowledge",
+      "proof",
+      "medium",
+      "suitable",
+      "blockchain",
+      "privacy",
+      "modn",
+      "modna",
+      "calculation",
+      "finally",
+      "sends",
+      "protection",
+      "according"
+    ],
+    "abstract_text": "z 2 =r 2 /r t c modN B z l′ =r l′ -c·l′mod(N*p) z 3 =r 3 /(r/r t ) c modNA For j=0,1,2,..,γ-1 calculation: Finally, A sends the zero-knowledge proof π to B: 4. The zero-knowledge proof method suitable for blockchain privacy protection according to claim 2 or 3, characterized in that, in the process ..."
+  },
+  {
+    "id": "GP-CN108446540B",
+    "title": "Program code plagiarism type detection method and system based on source code ...",
+    "cpc_codes": [],
+    "keywords": [
+      "program",
+      "code",
+      "plagiarism",
+      "type",
+      "detection",
+      "source",
+      "multi",
+      "label",
+      "graph",
+      "neural",
+      "network",
+      "characterized",
+      "comprise",
+      "following"
+    ],
+    "abstract_text": "1. based on the program code plagiarism type detection method of source code multi-label graph neural network, it is characterized in that: comprise the following steps: S1. For a code text, use a custom code micro-obfuscation tool to generate a plagiarized version for it, and record the plagiarism ..."
+  },
+  {
+    "id": "GP-CN109031958B",
+    "title": "Iterative Learning Control Method for Fractional Multi-Agent Tracking ...",
+    "cpc_codes": [],
+    "keywords": [
+      "iterative",
+      "learning",
+      "control",
+      "fractional",
+      "multi",
+      "agent",
+      "tracking",
+      "consistency",
+      "technical",
+      "field",
+      "invention",
+      "relates",
+      "solve",
+      "order"
+    ],
+    "abstract_text": "Iterative Learning Control Method for Fractional Multi-Agent Tracking Consistency technical field The invention relates to an iterative learning control method to solve a fractional-order multi-agent system coordination tracking control method including order difference, initial state offset and ..."
+  },
+  {
+    "id": "GP-CN109166036B",
+    "title": "A V2G energy trading method based on blockchain and contract theory",
+    "cpc_codes": [],
+    "keywords": [
+      "energy",
+      "trading",
+      "blockchain",
+      "contract",
+      "theory",
+      "present",
+      "invention",
+      "designs",
+      "safe",
+      "efficient",
+      "transaction",
+      "mechanism",
+      "network",
+      "physical"
+    ],
+    "abstract_text": "The present invention designs a safe and efficient V2G energy transaction mechanism in a network physical system using blockchain, edge computing and contract theory. In this paper, we propose a secure and efficient V2G energy trading framework by exploring blockchain, contract theory and edge ..."
+  },
+  {
     "id": "GP-CN109491776B",
     "title": "Task arranging method and system",
     "cpc_codes": [],
@@ -66,6 +330,641 @@
     "abstract_text": "The embodiments of the present application disclose a task scheduling method and system. A specific implementation of the method includes: the task master control unit provides the execution instruction of the task related to the module in the application container to the node proxy service unit ..."
   },
   {
+    "id": "GP-CN109767214B",
+    "title": "Method, device, equipment and medium for controlling supply flow of financing ...",
+    "cpc_codes": [],
+    "keywords": [
+      "equipment",
+      "medium",
+      "controlling",
+      "supply",
+      "flow",
+      "financing",
+      "invention",
+      "discloses",
+      "management",
+      "control",
+      "bill",
+      "applied",
+      "technical",
+      "field"
+    ],
+    "abstract_text": "The invention discloses a supply flow management and control method, device, equipment and medium for bill financing, which are applied to the technical field of blockchain and are used for solving the problem of higher transaction risk on a supply chain in the automobile industry. The method ..."
+  },
+  {
+    "id": "GP-CN109858281B",
+    "title": "Block chain account model privacy protection method based on zero knowledge ...",
+    "cpc_codes": [],
+    "keywords": [
+      "block",
+      "chain",
+      "account",
+      "model",
+      "privacy",
+      "protection",
+      "zero",
+      "knowledge",
+      "proof",
+      "comprises",
+      "following",
+      "steps",
+      "transfer",
+      "converts"
+    ],
+    "abstract_text": "1. A block chain account model privacy protection method based on zero knowledge proof comprises the following steps: (1) the transfer account converts the clear balance into zero knowledge balance, and the specific implementation process is as follows: firstly, defining a zero knowledge conversion ..."
+  },
+  {
+    "id": "GP-CN109871279B",
+    "title": "Consensus task coordination method and device, blockchain system, storage ...",
+    "cpc_codes": [],
+    "keywords": [
+      "consensus",
+      "task",
+      "coordination",
+      "blockchain",
+      "storage",
+      "processing",
+      "node",
+      "medium",
+      "includes",
+      "nodes",
+      "京东方科技集团股份有限公司"
+    ],
+    "abstract_text": "A blockchain consensus task coordination method, a blockchain consensus task coordination device, a blockchain consensus task processing method, a blockchain node device, a blockchain system and a storage medium. The blockchain system includes M nodes, and the blockchain consensus task ..."
+  },
+  {
+    "id": "GP-CN110263435B",
+    "title": "Double-layer optimized fault recovery method based on electric-gas coupling ...",
+    "cpc_codes": [],
+    "keywords": [
+      "double",
+      "layer",
+      "optimized",
+      "fault",
+      "recovery",
+      "electric",
+      "coupling",
+      "formula",
+      "represents",
+      "difference",
+      "between",
+      "output",
+      "unit",
+      "time"
+    ],
+    "abstract_text": "In the formula, ΔP t,i represents the difference between the output of unit i at time t and the output of the previous moment, ΔP up,i , ΔP down,i represent the upper and lower limits of the climbing unit i; Step S3, based on a multi-agent multi-level system coordination recovery model; Step S3 ..."
+  },
+  {
+    "id": "GP-CN110278249B",
+    "title": "Distributed group intelligent system",
+    "cpc_codes": [],
+    "keywords": [
+      "distributed",
+      "group",
+      "intelligent",
+      "intelligence",
+      "comprising",
+      "bottom",
+      "layer",
+      "protocol",
+      "applying",
+      "network",
+      "core",
+      "software",
+      "platform",
+      "used"
+    ],
+    "abstract_text": "A distributed group intelligence system, comprising: a bottom layer protocol layer for applying a network protocol; the core software platform layer is used for calling the computing resources of the external system platform and supporting a distributed system, a consistency algorithm and a ..."
+  },
+  {
+    "id": "GP-CN110348853B",
+    "title": "Block chain off-line transaction method and system based on identification ...",
+    "cpc_codes": [],
+    "keywords": [
+      "block",
+      "chain",
+      "line",
+      "transaction",
+      "identification",
+      "invention",
+      "relates",
+      "authentication",
+      "wherein",
+      "comprises",
+      "following",
+      "steps",
+      "virtual",
+      "card"
+    ],
+    "abstract_text": "The invention relates to a block chain off-line transaction method and system based on identification authentication, wherein the method comprises the following steps: the method comprises the steps that a virtual card of a payee generates first initial information and sends the first initial ..."
+  },
+  {
+    "id": "GP-CN110535146B",
+    "title": "Electric power system reactive power optimization method based on depth ...",
+    "cpc_codes": [],
+    "keywords": [
+      "electric",
+      "power",
+      "reactive",
+      "optimization",
+      "depth",
+      "invention",
+      "provides",
+      "determination",
+      "strategy",
+      "gradient",
+      "reinforcement",
+      "learning",
+      "characterized",
+      "deterministic"
+    ],
+    "abstract_text": "The invention provides a depth determination strategy gradient reinforcement learning-based reactive power optimization method for an electric power system, which is characterized in that a deterministic depth gradient strategy algorithm is applied to the traditional reactive power optimization ..."
+  },
+  {
+    "id": "GP-CN110728401B",
+    "title": "A neural network short-term power load forecasting method based on squirrel and ...",
+    "cpc_codes": [],
+    "keywords": [
+      "neural",
+      "network",
+      "short",
+      "term",
+      "power",
+      "load",
+      "forecasting",
+      "squirrel",
+      "invention",
+      "proposes",
+      "weed",
+      "hybrid",
+      "algorithm",
+      "steps"
+    ],
+    "abstract_text": "The invention proposes a neural network short-term power load forecasting method based on a squirrel-weed hybrid algorithm. The steps are: forming a sample data set of historical power load, meteorological factors and date types before the day to be forecasted, and using SPSS software to analyze ..."
+  },
+  {
+    "id": "GP-CN110826602B",
+    "title": "Image classification method and system based on membrane potential regulation ...",
+    "cpc_codes": [],
+    "keywords": [
+      "image",
+      "classification",
+      "membrane",
+      "potential",
+      "regulation",
+      "invention",
+      "belongs",
+      "technical",
+      "fields",
+      "computational",
+      "neuroscience",
+      "particular",
+      "relates",
+      "regulating"
+    ],
+    "abstract_text": "The invention belongs to the technical fields of computational neuroscience and image classification, and in particular relates to an image classification method and system based on a membrane potential regulating impulse neural network, aiming to solve the problem that the existing artificial ..."
+  },
+  {
+    "id": "GP-CN110945542B",
+    "title": "A Multi-Agent Deep Reinforcement Learning Agent Method Based on Smart Grid",
+    "cpc_codes": [],
+    "keywords": [
+      "multi",
+      "agent",
+      "deep",
+      "reinforcement",
+      "learning",
+      "smart",
+      "grid",
+      "present",
+      "invention",
+      "applicable",
+      "technical",
+      "field",
+      "electric",
+      "power"
+    ],
+    "abstract_text": "The present invention is applicable to the technical field of electric power automation control, and provides a multi-agent deep reinforcement learning agent method based on smart grid, including: S1, calculating the corresponding action standard value in this state according to the reward ..."
+  },
+  {
+    "id": "GP-CN110958117B",
+    "title": "Block chain interoperability with support for zero knowledge proof",
+    "cpc_codes": [],
+    "keywords": [
+      "block",
+      "chain",
+      "interoperability",
+      "support",
+      "zero",
+      "knowledge",
+      "proof",
+      "claim",
+      "wherein",
+      "comprises",
+      "interactive",
+      "terse",
+      "snark",
+      "electronic"
+    ],
+    "abstract_text": "6. The system of claim 1, wherein the zero knowledge proof comprises a non-interactive zero knowledge proof. 7. The system of claim 4, wherein the zero knowledge proof comprises a zero knowledge terse non-interactive knowledge proof (zk-SNARK). 8. An electronic system, comprising: a donor ..."
+  },
+  {
+    "id": "GP-CN111260118B",
+    "title": "Vehicle networking traffic flow prediction method based on quantum particle ...",
+    "cpc_codes": [],
+    "keywords": [
+      "vehicle",
+      "networking",
+      "traffic",
+      "flow",
+      "prediction",
+      "quantum",
+      "particle",
+      "mpso",
+      "internet",
+      "vehicles",
+      "swarm",
+      "optimization",
+      "strategy",
+      "solves"
+    ],
+    "abstract_text": "A traffic flow prediction method (MPSO-RBF) of the Internet of vehicles based on a quantum particle swarm optimization strategy solves the problem of accurately predicting the future traffic flow of urban roads. The method comprises the steps of establishing a traffic flow prediction mathematical ..."
+  },
+  {
+    "id": "GP-CN111639344B",
+    "title": "A kind of vulnerability detection method and device based on neural network",
+    "cpc_codes": [],
+    "keywords": [
+      "kind",
+      "vulnerability",
+      "detection",
+      "neural",
+      "network",
+      "existing",
+      "vulnerabilities",
+      "effective",
+      "feature",
+      "extraction",
+      "assist",
+      "discovery",
+      "unknown",
+      "same"
+    ],
+    "abstract_text": "... ; 3) For existing vulnerabilities Effective feature extraction of vulnerabilities can assist the discovery of unknown vulnerabilities with the same mechanism; 4) The implemented code search technology can be applied to binary file code plagiarism detection, malicious code detection and other fields. ..."
+  },
+  {
+    "id": "GP-CN112163226B",
+    "title": "Binary function similarity detection method based on graph automatic encoder",
+    "cpc_codes": [],
+    "keywords": [
+      "binary",
+      "function",
+      "similarity",
+      "detection",
+      "graph",
+      "automatic",
+      "encoder",
+      "characteristic",
+      "learning",
+      "carried",
+      "improve",
+      "precision",
+      "comparison",
+      "obtain"
+    ],
+    "abstract_text": "... when the characteristic learning of the function is carried out, can improve the precision of similarity comparison and obtain relatively fast execution efficiency, and the realized similarity detection technology can be applied to the fields of binary file vulnerability detection, code plagiarism ..."
+  },
+  {
+    "id": "GP-CN112288434B",
+    "title": "Privacy transaction method, device, zero knowledge proof system and privacy ...",
+    "cpc_codes": [],
+    "keywords": [
+      "privacy",
+      "transaction",
+      "zero",
+      "knowledge",
+      "proof",
+      "claim",
+      "wherein",
+      "user",
+      "account",
+      "comprises",
+      "transfer",
+      "information",
+      "step",
+      "generating"
+    ],
+    "abstract_text": "2. The method of claim 1, wherein the user account comprises a transfer-out account and a transfer-in account; when the user account is the transfer-out account, the zero-knowledge transaction proof information is the transfer-out proof information; the step of generating the zero-knowledge proof ..."
+  },
+  {
+    "id": "GP-CN112308210B",
+    "title": "Neural network-based cross-architecture binary function similarity detection ...",
+    "cpc_codes": [],
+    "keywords": [
+      "neural",
+      "network",
+      "cross",
+      "architecture",
+      "binary",
+      "function",
+      "similarity",
+      "detection",
+      "invention",
+      "belongs",
+      "technical",
+      "field",
+      "security",
+      "particularly"
+    ],
+    "abstract_text": "The invention belongs to the technical field of network security, and particularly relates to a neural network-based cross-architecture binary function similarity detection method and system, including: for different types of binary files, traversing the binary file function list, constructing and ..."
+  },
+  {
+    "id": "GP-CN112329348B",
+    "title": "An intelligent decision-making method for military confrontation games under ...",
+    "cpc_codes": [],
+    "keywords": [
+      "intelligent",
+      "decision",
+      "making",
+      "military",
+      "confrontation",
+      "games",
+      "invention",
+      "discloses",
+      "countermeasure",
+      "game",
+      "condition",
+      "incomplete",
+      "information",
+      "comprises"
+    ],
+    "abstract_text": "The invention discloses an intelligent decision method for military countermeasure game under the condition of incomplete information, which comprises the following steps: constructing a military countermeasure game decision-making dynamics basic model; based on deep learning and self-game, ..."
+  },
+  {
+    "id": "GP-CN112733137B",
+    "title": "Binary code similarity analysis method for vulnerability detection",
+    "cpc_codes": [],
+    "keywords": [
+      "binary",
+      "code",
+      "similarity",
+      "analysis",
+      "vulnerability",
+      "detection",
+      "invention",
+      "discloses",
+      "relates",
+      "technical",
+      "field",
+      "source",
+      "library",
+      "selected"
+    ],
+    "abstract_text": "The invention discloses a binary code similarity analysis method for vulnerability detection. The invention relates to the technical field of vulnerability detection, and a source code vulnerability library is selected; compiling codes in the source code leak library to form a binary file;"
+  },
+  {
+    "id": "GP-CN112733163B",
+    "title": "Monitorable zero-knowledge proof method and device based on discrete logarithm ...",
+    "cpc_codes": [],
+    "keywords": [
+      "monitorable",
+      "zero",
+      "knowledge",
+      "proof",
+      "discrete",
+      "logarithm",
+      "supervised",
+      "logarithmic",
+      "equivalence",
+      "certification",
+      "characterized",
+      "used",
+      "realizing",
+      "北京航空航天大学"
+    ],
+    "abstract_text": "8. The supervised zero knowledge proof apparatus based on discrete logarithmic equivalence certification is characterized in that, the supervised zero knowledge proof apparatus based on discrete logarithmic equivalence certification is used for realizing the supervised zero knowledge proof method ..."
+  },
+  {
+    "id": "GP-CN112784953B",
+    "title": "Training method and device for object recognition model",
+    "cpc_codes": [],
+    "keywords": [
+      "training",
+      "object",
+      "recognition",
+      "model",
+      "present",
+      "disclosure",
+      "relates",
+      "optimization",
+      "neural",
+      "network",
+      "provided",
+      "comprising",
+      "loss",
+      "determination"
+    ],
+    "abstract_text": "The present disclosure relates to a training method and device for an object recognition model. An optimization device for a neural network model for object recognition is provided, comprising: a loss determination unit configured to determine loss data for features extracted from a training image ..."
+  },
+  {
+    "id": "GP-CN113724123B",
+    "title": "Cooperative transportation method and system based on multiple agents",
+    "cpc_codes": [],
+    "keywords": [
+      "cooperative",
+      "transportation",
+      "multiple",
+      "agents",
+      "invention",
+      "provides",
+      "multi",
+      "agent",
+      "thereof",
+      "wherein",
+      "comprises",
+      "steps",
+      "constructing",
+      "leader"
+    ],
+    "abstract_text": "The invention provides a multi-agent-based cooperative transportation method and a system thereof, wherein the method comprises the steps of constructing a multi-agent cooperative transportation system with a leader according to the number of agents and formation requirements, and completing ..."
+  },
+  {
+    "id": "GP-CN113821804B",
+    "title": "A cross-architecture automatic detection method and system for third-party ...",
+    "cpc_codes": [],
+    "keywords": [
+      "cross",
+      "architecture",
+      "automatic",
+      "detection",
+      "third",
+      "party",
+      "invention",
+      "discloses",
+      "components",
+      "security",
+      "risks",
+      "comprising",
+      "identifying",
+      "reversing"
+    ],
+    "abstract_text": "The invention discloses a cross-architecture automatic detection method and system for third-party components and their security risks, comprising: identifying and reversing IoT device firmware, and classifying the generated reverse products into binary files and non-binary files; Disassemble ..."
+  },
+  {
+    "id": "GP-CN114186248B",
+    "title": "Zero-knowledge proof verifiable certificate digital identity management system ...",
+    "cpc_codes": [],
+    "keywords": [
+      "zero",
+      "knowledge",
+      "proof",
+      "verifiable",
+      "certificate",
+      "digital",
+      "identity",
+      "management",
+      "service",
+      "provider",
+      "describes",
+      "program",
+      "language",
+      "zokrates"
+    ],
+    "abstract_text": "s2, the service provider describes the zero knowledge proof program Z by using DLS language of ZoKrates, and generates a proof key and a verification key by using compiling and constructing of ZoKrates; generating a zero-knowledge evidence verification intelligent contract by using ZoKrates, and ..."
+  },
+  {
+    "id": "GP-CN114565259B",
+    "title": "A method for calculating line loss in distribution network based on improved ...",
+    "cpc_codes": [],
+    "keywords": [
+      "calculating",
+      "line",
+      "loss",
+      "distribution",
+      "network",
+      "improved",
+      "present",
+      "invention",
+      "discloses",
+      "improving",
+      "sparrow",
+      "search",
+      "optimization",
+      "neural"
+    ],
+    "abstract_text": "The present invention discloses a method for calculating line loss in a distribution network by improving the sparrow search optimization BP neural network. Firstly, the required data at multiple historical moments are continuously collected through the advanced measurement system of the power ..."
+  },
+  {
+    "id": "GP-CN116820573A",
+    "title": "Method, device and equipment for identifying repeated codes",
+    "cpc_codes": [],
+    "keywords": [
+      "equipment",
+      "identifying",
+      "repeated",
+      "codes",
+      "independent",
+      "word",
+      "format",
+      "instruction",
+      "focuses",
+      "code",
+      "structure",
+      "improves",
+      "precision",
+      "recall"
+    ],
+    "abstract_text": "... is independent of the word or format of the instruction and focuses on the code structure, which improves precision, recall and F1 values compared to other text string comparison methods. The method provided by the embodiment of the application can be used for source code plagiarism detection."
+  },
+  {
+    "id": "GP-CN116886357B",
+    "title": "Distributed digital identity authentication method, device and medium for ...",
+    "cpc_codes": [],
+    "keywords": [
+      "distributed",
+      "digital",
+      "identity",
+      "authentication",
+      "medium",
+      "invention",
+      "discloses",
+      "mobile",
+      "platforms",
+      "belonging",
+      "field",
+      "technology",
+      "includes",
+      "initialization"
+    ],
+    "abstract_text": "This invention discloses a distributed digital identity authentication method, apparatus, and medium for mobile platforms, belonging to the field of digital authentication technology. The method includes an initialization phase, an identity information generation phase, and an identity information ..."
+  },
+  {
+    "id": "GP-CN117009876B",
+    "title": "Motion state quantity evaluation method based on artificial intelligence",
+    "cpc_codes": [],
+    "keywords": [
+      "motion",
+      "state",
+      "quantity",
+      "evaluation",
+      "artificial",
+      "intelligence",
+      "exercise",
+      "belongs",
+      "field",
+      "health",
+      "data",
+      "processing",
+      "comprises",
+      "following"
+    ],
+    "abstract_text": "An artificial intelligence based exercise state quantity evaluation method belongs to the field of health data processing, and comprises the following steps: (1) The motion state quantity evaluation data are collected and then marked as five grades; (2) Data preprocessing, including missing value ..."
+  },
+  {
+    "id": "GP-CN118233936B",
+    "title": "A fusion networking method and system based on satellite communication and ...",
+    "cpc_codes": [],
+    "keywords": [
+      "fusion",
+      "networking",
+      "satellite",
+      "communication",
+      "present",
+      "invention",
+      "discloses",
+      "shortwave",
+      "including",
+      "collecting",
+      "demand",
+      "data",
+      "application",
+      "scenarios"
+    ],
+    "abstract_text": "The present invention discloses a fusion networking method and system based on satellite communication and shortwave communication, including: collecting demand data of application scenarios, constructing a fusion communication network, and configuring system initial parameters; collecting ..."
+  },
+  {
+    "id": "GP-CN118842191B",
+    "title": "Power quality monitoring and intelligent optimization method and system driven ...",
+    "cpc_codes": [],
+    "keywords": [
+      "power",
+      "quality",
+      "monitoring",
+      "intelligent",
+      "optimization",
+      "driven",
+      "invention",
+      "provides",
+      "digital",
+      "twin",
+      "optimizing",
+      "relate",
+      "technical",
+      "field"
+    ],
+    "abstract_text": "The invention provides a digital twin-driven power quality monitoring and intelligent optimizing method and system, which relate to the technical field of power, and comprise the steps of constructing a three-dimensional geometric model, a material attribute model and a physical characteristic ..."
+  },
+  {
     "id": "GP-EP2484047B1",
     "title": "Method for protecting sensor data from manipulation, and sensor to this end",
     "cpc_codes": [],
@@ -86,6 +985,336 @@
       "unit"
     ],
     "abstract_text": "Method for protecting sensor data (x) of a sensor (A) against manipulation, wherein in the context of an authentication of the sensor (A) a number (R B ) that is used once is sent from a control unit (B) to the sensor (A) and the sensor (A) generates a cryptographic authentication message using the ..."
+  },
+  {
+    "id": "GP-EP3161730B1",
+    "title": "A system and method for modelling system behaviour",
+    "cpc_codes": [],
+    "keywords": [
+      "modelling",
+      "behaviour",
+      "physical",
+      "including",
+      "following",
+      "steps",
+      "performed",
+      "more",
+      "electronic",
+      "processing",
+      "devices",
+      "obtaining",
+      "quantified",
+      "data"
+    ],
+    "abstract_text": "A method of modelling system behaviour of a physical system, the method including the following steps performed in one or more electronic processing devices: a) obtaining quantified system data measured for the physical system, wherein the physical system is an engine, pump, turbine, or motor, or ..."
+  },
+  {
+    "id": "GP-EP3948524B1",
+    "title": "Automated identification of code changes",
+    "cpc_codes": [],
+    "keywords": [
+      "automated",
+      "identification",
+      "code",
+      "changes",
+      "latent",
+      "space",
+      "represent",
+      "change",
+      "made",
+      "similar",
+      "even",
+      "identical",
+      "source",
+      "snippets"
+    ],
+    "abstract_text": "... latent space that represent change(s) made to similar (or even identical) source code snippets during prior code base migrations. In other words, the first version source code snippet is mapped to the latent space to identify changes made to similar source code in similar circumstances in the past."
+  },
+  {
+    "id": "GP-ES2891309T3",
+    "title": "Encryption method and system",
+    "cpc_codes": [],
+    "keywords": [
+      "encryption",
+      "validation",
+      "authentication",
+      "authenticating",
+      "validating",
+      "messages",
+      "user",
+      "comprising",
+      "data",
+      "store",
+      "stores",
+      "more",
+      "fingerprints",
+      "associated"
+    ],
+    "abstract_text": "Validation and authentication system for authenticating and validating messages and/or a user, the system comprising: a data store (18a) that stores one or more fingerprints associated with user imaging devices (16), where one one or more fingerprints are each based on a non-uniform photoresponse, ..."
+  },
+  {
+    "id": "GP-JP3230238U",
+    "title": "A system for securely storing electronic data",
+    "cpc_codes": [],
+    "keywords": [
+      "securely",
+      "storing",
+      "electronic",
+      "data",
+      "algorithms",
+      "limiting",
+      "example",
+      "used",
+      "digital",
+      "signatures",
+      "include",
+      "private",
+      "signature",
+      "public"
+    ],
+    "abstract_text": "... key algorithms. As a non-limiting example, a key set may be used for digital signatures. The key set may include a private key for signature and a public key for digital signature authentication. The private key is private (eg, known only to the owner) and the public key may be publicly available."
+  },
+  {
+    "id": "GP-JP6703575B2",
+    "title": "... combining representations of users, items, and reviews for recommender systems",
+    "cpc_codes": [],
+    "keywords": [
+      "combining",
+      "representations",
+      "users",
+      "items",
+      "reviews",
+      "recommender",
+      "systems",
+      "embodiments",
+      "present",
+      "invention",
+      "provide",
+      "predicts",
+      "user",
+      "ratings"
+    ],
+    "abstract_text": "Embodiments of the present invention provide a recommender system that predicts user ratings for one or more items based on a history of product reviews related to past user ratings and related user ratings written by related users. To do. The recommender system uses the history of past user ..."
+  },
+  {
+    "id": "GP-JP6768884B2",
+    "title": "Collection folder for collecting file submissions",
+    "cpc_codes": [],
+    "keywords": [
+      "collection",
+      "folder",
+      "collecting",
+      "file",
+      "submissions",
+      "content",
+      "management",
+      "creates",
+      "response",
+      "receiving",
+      "request",
+      "associated",
+      "collector",
+      "account"
+    ],
+    "abstract_text": "The way The content management system creates a collection folder in response to receiving a collection request associated with the collector's account. Generating a link to the collection folder The first submitter and the second submitter to the first client device associated with the first ..."
+  },
+  {
+    "id": "GP-JP6828962B2",
+    "title": "Intelligent automatic assistant",
+    "cpc_codes": [],
+    "keywords": [
+      "intelligent",
+      "automatic",
+      "assistant",
+      "works",
+      "electronic",
+      "comprising",
+      "processor",
+      "memory",
+      "storing",
+      "instructions",
+      "executed",
+      "executes",
+      "instruction",
+      "acquires"
+    ],
+    "abstract_text": "How the automatic assistant works In an electronic device comprising a processor and a memory for storing instructions executed by the processor. The processor that executes the instruction acquires a text character string from the voice input received from the user. The processor executing the ..."
+  },
+  {
+    "id": "GP-JP6882474B2",
+    "title": "Systems and methods for detecting replay attacks",
+    "cpc_codes": [],
+    "keywords": [
+      "systems",
+      "methods",
+      "detecting",
+      "replay",
+      "attacks",
+      "computer",
+      "implemented",
+      "without",
+      "account",
+      "nonce",
+      "said",
+      "performed",
+      "blockchain",
+      "node"
+    ],
+    "abstract_text": "A computer-implemented method for detecting replay attacks without the use of account nonce , said method performed by a blockchain node on the blockchain. Multiple identifications of a plurality of candidate transactions can be made by synchronizing the identification database of the blockchain ..."
+  },
+  {
+    "id": "GP-JP6883612B2",
+    "title": "Collection folder for collecting file submissions via customizable file ...",
+    "cpc_codes": [],
+    "keywords": [
+      "collection",
+      "folder",
+      "collecting",
+      "file",
+      "submissions",
+      "customizable",
+      "computer",
+      "implementation",
+      "content",
+      "management",
+      "sends",
+      "request",
+      "link",
+      "generated"
+    ],
+    "abstract_text": "It ’s a computer implementation method. The content management system sends a file request link generated in response to a request from the collection user and associated with the collection folder to the submitter's client device associated with the submitter. Receiving the image selected by the ..."
+  },
+  {
+    "id": "GP-JP6894979B2",
+    "title": "How to sign a new block in a decentralized blockchain consensus network",
+    "cpc_codes": [],
+    "keywords": [
+      "sign",
+      "block",
+      "decentralized",
+      "blockchain",
+      "consensus",
+      "network",
+      "signing",
+      "dbcn",
+      "includes",
+      "mining",
+      "computing",
+      "entity",
+      "node",
+      "least"
+    ],
+    "abstract_text": "A method of signing a new block in the blockchain of the decentralized blockchain consensus network DBCN that includes the mining computing entity MCE and the node computing entity. i. At least one of the MCE signing the predetermined MCE information and / or encrypting the predetermined MCE ..."
+  },
+  {
+    "id": "GP-JP7224395B2",
+    "title": "Optimization method, device, device and computer storage medium for recommender ...",
+    "cpc_codes": [],
+    "keywords": [
+      "optimization",
+      "computer",
+      "storage",
+      "medium",
+      "recommender",
+      "according",
+      "claim",
+      "wherein",
+      "said",
+      "parameters",
+      "optimized",
+      "comprise",
+      "least",
+      "part"
+    ],
+    "abstract_text": "7. Apparatus according to claim 6 , wherein said parameters to be optimized comprise at least part of model parameters and/or super-parameters in said recommender system. 7. The apparatus of claim 6 , wherein the recommender system is a pre-obtained recommender system by supervised learning or a ..."
+  },
+  {
+    "id": "GP-JP7460044B2",
+    "title": "Autonomous vehicle, and apparatus, program, and computer-readable medium ...",
+    "cpc_codes": [],
+    "keywords": [
+      "autonomous",
+      "vehicle",
+      "program",
+      "computer",
+      "readable",
+      "medium",
+      "interface",
+      "receiving",
+      "sensor",
+      "data",
+      "plurality",
+      "sensors",
+      "processing",
+      "circuit"
+    ],
+    "abstract_text": "an interface for receiving sensor data from a plurality of sensors of an autonomous vehicle; a processing circuit coupled to the interface, The processing circuitry includes: abstracting the sensor data to generate abstracted sensor data; using the abstracted sensor data in a perception phase of a ..."
+  },
+  {
+    "id": "GP-JP7460703B2",
+    "title": "Improved recommender system and method using shared neural item representations ...",
+    "cpc_codes": [],
+    "keywords": [
+      "improved",
+      "recommender",
+      "shared",
+      "neural",
+      "item",
+      "representations",
+      "methods",
+      "described",
+      "herein",
+      "performed",
+      "computer",
+      "both",
+      "training",
+      "prediction"
+    ],
+    "abstract_text": "The methods described herein are performed by a computer system (the system or recommender system ). Both the training and prediction phases of this recommender system are described below. In the training phase, a machine learning predictive model used by the recommender system is trained to ..."
+  },
+  {
+    "id": "GP-JP7477028B2",
+    "title": "PROGRAM, METHOD, AND DEVICE FOR ON-DEVICE MESSAGE MANAGEMENT AND DOCUMENT ...",
+    "cpc_codes": [],
+    "keywords": [
+      "program",
+      "message",
+      "management",
+      "document",
+      "computer",
+      "means",
+      "displaying",
+      "first",
+      "display",
+      "screen",
+      "second",
+      "response",
+      "third",
+      "posted"
+    ],
+    "abstract_text": "Computer, a means for displaying, on a first display screen, a first message, a second message which is a response to the first message, and a third message which is not a response to the first message, all of which are posted on a chat timeline, in the order in which the messages were posted; ..."
+  },
+  {
+    "id": "GP-JP7500589B2",
+    "title": "Managing and Organizing Relational Data Using Distributed Ledger Technology ( ...",
+    "cpc_codes": [],
+    "keywords": [
+      "managing",
+      "organizing",
+      "relational",
+      "data",
+      "distributed",
+      "ledger",
+      "technology",
+      "database",
+      "management",
+      "queries",
+      "query",
+      "platform",
+      "implementing",
+      "containing"
+    ],
+    "abstract_text": "1. A method of using relational database management queries to query a distributed ledger platform implementing a distributed ledger containing transaction data, comprising: creating, by at least one processor of the distributed ledger platform, a database in the distributed ledger and recording ..."
   },
   {
     "id": "GP-KR101555742B1",
@@ -132,6 +1361,50 @@
     "abstract_text": "The system includes a Medium Access Control (MAC) module and a Precision Time Protocol (PTP) module. The MAC module is configured to generate an identifier for the PTP frame, generate an encrypted PTP frame by encrypting the PTP frame, and output an identifier. The PTP module receives the ..."
   },
   {
+    "id": "GP-KR102540185B1",
+    "title": "Recruitment position description text generation method, device, apparatus and ...",
+    "cpc_codes": [],
+    "keywords": [
+      "recruitment",
+      "position",
+      "description",
+      "text",
+      "generation",
+      "present",
+      "invention",
+      "relates",
+      "field",
+      "artificial",
+      "intelligence",
+      "technology",
+      "provides",
+      "medium"
+    ],
+    "abstract_text": "The present invention relates to the field of artificial intelligence technology, and provides a method, apparatus, device, and medium for generating a job description document. A means for solving the specific problem includes: obtaining a related original document of a target section; and ..."
+  },
+  {
+    "id": "GP-KR20210061665A",
+    "title": "Common Charging System for Electronic Money",
+    "cpc_codes": [],
+    "keywords": [
+      "common",
+      "charging",
+      "electronic",
+      "money",
+      "disclosed",
+      "security",
+      "application",
+      "module",
+      "approves",
+      "request",
+      "corresponding",
+      "data",
+      "including",
+      "balance"
+    ],
+    "abstract_text": "Disclosed is a common charging system for electronic money. Each security application module (SAM) approves a charging request of corresponding electronic money based on charging request data including the ID and balance of the electronic money received from the electronic money, and outputs ..."
+  },
+  {
     "id": "GP-TWI829602B",
     "title": "Apparatus and method for detecting intersections between rays and graphics ...",
     "cpc_codes": [],
@@ -152,6 +1425,28 @@
       "circuitry"
     ],
     "abstract_text": "Disclosed techniques relate to ray intersection processing for ray tracing. In some embodiments, ray intersection circuitry traverses a spatially organized acceleration data structure and includes bounding region circuitry configured to test, in parallel, whether a ray intersects multiple ..."
+  },
+  {
+    "id": "GP-US10116453B2",
+    "title": "Method for distributed trust authentication",
+    "cpc_codes": [],
+    "keywords": [
+      "distributed",
+      "trust",
+      "authentication",
+      "attempt",
+      "user",
+      "operating",
+      "computing",
+      "authenticate",
+      "service",
+      "provider",
+      "validating",
+      "combined",
+      "digital",
+      "signature"
+    ],
+    "abstract_text": "... an attempt, by a user operating a computing device, to authenticate to the service provider; validating the combined digital signature for authenticating the user, wherein: the combined digital signature is formed by a combination of a first digital signature and a second digital signature, the ..."
   },
   {
     "id": "GP-US10129078B2",
@@ -176,6 +1471,248 @@
     "abstract_text": "In some examples, a cloud-based services exchange comprises a plurality of interconnection assets configured to connect at least one customer of the cloud-based services exchange to a plurality of cloud service providers; and an orchestration engine configured to modify the plurality of ..."
   },
   {
+    "id": "GP-US10235642B2",
+    "title": "Method and system for optimally allocating warehouse procurement tasks to ...",
+    "cpc_codes": [],
+    "keywords": [
+      "optimally",
+      "allocating",
+      "warehouse",
+      "procurement",
+      "tasks",
+      "disclosure",
+      "relates",
+      "generally",
+      "autonomous",
+      "devices",
+      "more",
+      "particularly",
+      "allocate",
+      "distributed"
+    ],
+    "abstract_text": "This disclosure relates generally to autonomous devices, and more particularly to method and system to optimally allocate warehouse procurement tasks to distributed autonomous devices. The method includes obtaining, at a coordinating agent, a global task associated with the warehouse and ..."
+  },
+  {
+    "id": "GP-US10248387B2",
+    "title": "Integrated system for software application development",
+    "cpc_codes": [],
+    "keywords": [
+      "integrated",
+      "software",
+      "application",
+      "development",
+      "methods",
+      "systems",
+      "disclosed",
+      "developing",
+      "through",
+      "requirements",
+      "specification",
+      "design",
+      "effort",
+      "estimation"
+    ],
+    "abstract_text": "Methods and systems are disclosed for developing a software application through requirements specification, design, effort estimation, assigning and tracking work items, development, testing, collaboration and project management. The system is structured as an integrated software development ..."
+  },
+  {
+    "id": "GP-US10307060B2",
+    "title": "Mesh network personal emergency response appliance",
+    "cpc_codes": [],
+    "keywords": [
+      "mesh",
+      "network",
+      "personal",
+      "emergency",
+      "response",
+      "appliance",
+      "monitoring",
+      "includes",
+      "more",
+      "wireless",
+      "nodes",
+      "forming",
+      "user",
+      "activity"
+    ],
+    "abstract_text": "A monitoring system includes one or more wireless nodes forming a wireless mesh network; a user activity sensor including a wireless mesh transceiver adapted to communicate with the one or more wireless nodes using the wireless mesh network; and a digital monitoring agent coupled to the wireless ..."
+  },
+  {
+    "id": "GP-US10395045B2",
+    "title": "Collection folder for collecting file submissions and scanning for plagiarism",
+    "cpc_codes": [],
+    "keywords": [
+      "collection",
+      "folder",
+      "collecting",
+      "file",
+      "submissions",
+      "scanning",
+      "plagiarism",
+      "content",
+      "management",
+      "files",
+      "more",
+      "submitters",
+      "collector",
+      "generates"
+    ],
+    "abstract_text": "A content management system for collecting files from one or more submitters in a collection folder. A collector, who generates the collection folder, can invite one or more submitters to submit one or more files to the collection folder. The submitted files are scanned for plagiarism. The one or ..."
+  },
+  {
+    "id": "GP-US10541891B2",
+    "title": "Network configuration predictive analytics engine",
+    "cpc_codes": [],
+    "keywords": [
+      "network",
+      "configuration",
+      "predictive",
+      "analytics",
+      "engine",
+      "described",
+      "operation",
+      "provided",
+      "analysis",
+      "nomenclature",
+      "merely",
+      "purposes",
+      "explanation",
+      "should"
+    ],
+    "abstract_text": "To this end, the described operation is provided in a network configuration predictive analysis engine (PAE). This nomenclature is merely for purposes of explanation and should not be taken as limiting. Without limitation, the predictive analysis engine is implemented in computer software executing ..."
+  },
+  {
+    "id": "GP-US10613892B2",
+    "title": "Multi-line/multi-state virtualized OAM transponder",
+    "cpc_codes": [],
+    "keywords": [
+      "multi",
+      "line",
+      "state",
+      "virtualized",
+      "transponder",
+      "novel",
+      "tools",
+      "techniques",
+      "might",
+      "provide",
+      "implementing",
+      "applications",
+      "management",
+      "least"
+    ],
+    "abstract_text": "Novel tools and techniques might provide for implementing applications management, based at least in part on operations, administration, and management (“OAM”) information. A host computing system might comprise a dedicated OAM management agent. While normal application frame flow might be sent or ..."
+  },
+  {
+    "id": "GP-US10638178B2",
+    "title": "Hybrid video time-bandwidth product improvement (HVTBPI) reception",
+    "cpc_codes": [],
+    "keywords": [
+      "hybrid",
+      "video",
+      "time",
+      "bandwidth",
+      "product",
+      "improvement",
+      "hvtbpi",
+      "reception",
+      "disclosure",
+      "directed",
+      "include",
+      "first",
+      "receiver",
+      "second"
+    ],
+    "abstract_text": "The disclosure is directed to an apparatus that can include a first receiver, a second receiver, a video demultiplexor, and an assembly engine. The first receiver can receive multiplexed multimedia content and advertisement, the multiplexed multimedia content and advertisement being received over ..."
+  },
+  {
+    "id": "GP-US10692054B2",
+    "title": "Document tracking on distributed ledger",
+    "cpc_codes": [],
+    "keywords": [
+      "document",
+      "tracking",
+      "distributed",
+      "ledger",
+      "receive",
+      "communications",
+      "unit",
+      "second",
+      "signal",
+      "includes",
+      "data",
+      "representative",
+      "unverified",
+      "identify"
+    ],
+    "abstract_text": "receive, via the communications unit, a second signal that includes second document data representative of an unverified document; identify and extract the first hash value from the additional block of the distributed ledger; based on the accessed rules data, modify a portion of the second document ..."
+  },
+  {
+    "id": "GP-US10749680B1",
+    "title": "Secure communication between a vehicle and a remote device",
+    "cpc_codes": [],
+    "keywords": [
+      "secure",
+      "communication",
+      "between",
+      "vehicle",
+      "remote",
+      "present",
+      "disclosure",
+      "includes",
+      "embodiment",
+      "processing",
+      "resource",
+      "memory",
+      "vehicular",
+      "component"
+    ],
+    "abstract_text": "The present disclosure includes secure communication between a vehicle and a remote device. An embodiment includes a processing resource, memory, and a vehicular communication component configured to, in response to receiving a request from a remote communication component to switch a state of a ..."
+  },
+  {
+    "id": "GP-US10795737B2",
+    "title": "Generic distributed processing for multi-agent systems",
+    "cpc_codes": [],
+    "keywords": [
+      "generic",
+      "distributed",
+      "processing",
+      "multi",
+      "agent",
+      "systems",
+      "unit",
+      "provides",
+      "machine",
+      "interface",
+      "fast",
+      "flexible",
+      "redundant",
+      "scalable"
+    ],
+    "abstract_text": "Generic Distributed Processing Unit (DPU) for Multi-Agent Systems (MAS) provides a Machine to Machine (M2M) interface that is fast, flexible, redundant and scalable. It allows the handling of unlikely edge cases that Human Machine Interfaces (HMI) cannot. It also allows the processing of excessive ..."
+  },
+  {
+    "id": "GP-US10896203B2",
+    "title": "Digital analytics system",
+    "cpc_codes": [],
+    "keywords": [
+      "digital",
+      "analytics",
+      "comprise",
+      "estimating",
+      "probable",
+      "future",
+      "outcome",
+      "event",
+      "probability",
+      "likelihood",
+      "occurring",
+      "given",
+      "circumstances",
+      "predictive"
+    ],
+    "abstract_text": "... may comprise estimating a probable future outcome of an event or a probability or likelihood of an event occurring given a set of circumstances. A predictive analytics engine may perform optimization, predictive modeling, forecasting/extrapolation, statistical analysis, etc. to predict an outcome."
+  },
+  {
     "id": "GP-US10931391B2",
     "title": "One-step time stamping of synchronization packets for networked devices",
     "cpc_codes": [],
@@ -196,6 +1733,28 @@
       "information"
     ],
     "abstract_text": "Electronic devices coupled to a network may exchange messages containing time-of-day information synchronization of the internal clocks. The information exchanged may include the instant at which a message leaves the electronic device. Discussed herein are methods and systems that allow 1-step ..."
+  },
+  {
+    "id": "GP-US10943171B2",
+    "title": "Sparse neural network training optimization",
+    "cpc_codes": [],
+    "keywords": [
+      "sparse",
+      "neural",
+      "network",
+      "training",
+      "optimization",
+      "optimized",
+      "computer",
+      "architecture",
+      "includes",
+      "having",
+      "multiple",
+      "gpus",
+      "divided",
+      "separate"
+    ],
+    "abstract_text": "An optimized computer architecture for training an neural network includes a system having multiple GPUs. The neural network may be divided into separate portions, and a different portion is assigned to each of the multiple GPUs. Within each GPU, its portion is further divided across multiple ..."
   },
   {
     "id": "GP-US10944552B2",
@@ -220,6 +1779,50 @@
     "abstract_text": "A method for operating system to transmit a plurality of frames from a first communication device to a second communication device is disclosed. The method incudes generating a security-sequence using a security-sequence-counter-value, changing the security-sequence-counter-value to a new security ..."
   },
   {
+    "id": "GP-US10949611B2",
+    "title": "Using computer-implemented analytics to determine plagiarism or heavy ...",
+    "cpc_codes": [],
+    "keywords": [
+      "computer",
+      "implemented",
+      "analytics",
+      "determine",
+      "plagiarism",
+      "heavy",
+      "current",
+      "checkers",
+      "document",
+      "extensively",
+      "copied",
+      "another",
+      "these",
+      "fail"
+    ],
+    "abstract_text": "Current plagiarism checkers can determine if a document has extensively copied from another but these checkers fail when a document is filled with synonyms. The present invention offers a means of detecting plagiarism involving the use of synonyms or heaving paraphrasing. A source passage from a ..."
+  },
+  {
+    "id": "GP-US10951410B1",
+    "title": "System for implementing a virtual machine based on a zero-knowledge proof ...",
+    "cpc_codes": [],
+    "keywords": [
+      "implementing",
+      "virtual",
+      "machine",
+      "zero",
+      "knowledge",
+      "proof",
+      "circuit",
+      "general",
+      "operation",
+      "verification",
+      "according",
+      "claim",
+      "wherein",
+      "snark"
+    ],
+    "abstract_text": "2. The system for implementing a virtual machine based on a zero-knowledge proof circuit for general operation verification according to claim 1 , wherein the zk-SNARK key generation module converts the verification rule into a RICS (rank-1 constraint system) format and then converts the RICS to a ..."
+  },
+  {
     "id": "GP-US10970113B1",
     "title": "Systems and methods for orchestrating seamless, distributed, and stateful high ...",
     "cpc_codes": [],
@@ -240,6 +1843,50 @@
       "data"
     ],
     "abstract_text": "An orchestration system may provide distributed and seamless stateful high performance computing for performance critical workflows and data across geographically distributed compute nodes. The system may receive a task with different jobs that operate on a particular dataset, may determine a set ..."
+  },
+  {
+    "id": "GP-US10970516B2",
+    "title": "Systems and methods for biometric recognition",
+    "cpc_codes": [],
+    "keywords": [
+      "systems",
+      "methods",
+      "biometric",
+      "recognition",
+      "informative",
+      "user",
+      "identity",
+      "examples",
+      "biometrics",
+      "include",
+      "fingerprints",
+      "faces",
+      "hand",
+      "palm"
+    ],
+    "abstract_text": "... and informative of a user's identity. Examples of biometrics include fingerprints, faces, hand or palm prints, ocular traits (e.g., iris, eye vein, retina, etc.), vascular traits (e.g., finger vein, eye vein, wrist vein, etc.), voices, and behavioral biometrics such as keystroke patterns."
+  },
+  {
+    "id": "GP-US11054817B2",
+    "title": "Methods and systems for data collection and intelligent process adjustment in ...",
+    "cpc_codes": [],
+    "keywords": [
+      "methods",
+      "systems",
+      "data",
+      "collection",
+      "intelligent",
+      "process",
+      "adjustment",
+      "collecting",
+      "related",
+      "industrial",
+      "environment",
+      "disclosed",
+      "monitoring",
+      "include"
+    ],
+    "abstract_text": "An apparatus, methods and systems for collecting data related to an industrial environment are disclosed. A monitoring system can include a data collector communicatively coupled to a plurality of input channels relating to an aspect of an industrial production process, a data storage structured ..."
   },
   {
     "id": "GP-US11095430B2",
@@ -264,6 +1911,248 @@
     "abstract_text": "There are provided a method and system for assessing latency of ciphering end point of secure communication channel. The method comprises: generating a test traffic comprising a series of original data packets, wherein, for each original data packet, size of a given packet is uniquely indicative ..."
   },
   {
+    "id": "GP-US11169786B2",
+    "title": "Generating and using joint representations of source code",
+    "cpc_codes": [],
+    "keywords": [
+      "generating",
+      "joint",
+      "representations",
+      "source",
+      "code",
+      "wherein",
+      "representation",
+      "comprises",
+      "mean",
+      "aggregate",
+      "node",
+      "embeddings",
+      "generated",
+      "augmented"
+    ],
+    "abstract_text": ", wherein the joint representation comprises a mean over the aggregate node embeddings generated from the augmented graph. 3. The method of claim 1 , wherein the calculating is performed as part of a search for other source code similar to the source code snippet. 4. The method of claim 1 , wherein ..."
+  },
+  {
+    "id": "GP-US11170371B2",
+    "title": "Method for managing data in a network of nodes",
+    "cpc_codes": [],
+    "keywords": [
+      "managing",
+      "data",
+      "network",
+      "nodes",
+      "decentralized",
+      "blockchain",
+      "consensus",
+      "interrelated",
+      "other",
+      "according",
+      "tree",
+      "like",
+      "structure",
+      "includes"
+    ],
+    "abstract_text": "A method for managing data in a decentralized blockchain consensus network of nodes interrelated with each other according to a tree-like structure includes publishing, by a root node, a product contract description for a new product, the product contract description including at least product ..."
+  },
+  {
+    "id": "GP-US11271717B2",
+    "title": "Blockchain consensus methods and systems",
+    "cpc_codes": [],
+    "keywords": [
+      "blockchain",
+      "consensus",
+      "methods",
+      "systems",
+      "present",
+      "invention",
+      "direct",
+      "mode",
+      "protocol",
+      "implementing",
+      "includes",
+      "plurality",
+      "node",
+      "computers"
+    ],
+    "abstract_text": "The present invention is direct a two-mode blockchain consensus protocol and a system implementing such a protocol. The system includes a plurality of node computers (and a communications network connecting the plurality of node computers. The plurality of node computers includes a first node ..."
+  },
+  {
+    "id": "GP-US11354747B2",
+    "title": "Real-time predictive analytics engine",
+    "cpc_codes": [],
+    "keywords": [
+      "real",
+      "time",
+      "predictive",
+      "analytics",
+      "engine",
+      "shows",
+      "overview",
+      "platform",
+      "workflow",
+      "allows",
+      "users",
+      "perform",
+      "primary",
+      "market"
+    ],
+    "abstract_text": "shows an overview of the platform and its workflow that allows users to perform all primary market-related activities on the platform; FIG. 1C shows select data sets that are pre-processed for price analytics engine, predictive issuance analytics engine, and discovery and matching engine; FIG. 2A"
+  },
+  {
+    "id": "GP-US11380436B2",
+    "title": "Workflow predictive analytics engine",
+    "cpc_codes": [],
+    "keywords": [
+      "workflow",
+      "predictive",
+      "analytics",
+      "engine",
+      "hereby",
+      "claimed",
+      "field",
+      "disclosure",
+      "relates",
+      "generally",
+      "improved",
+      "medical",
+      "systems",
+      "more"
+    ],
+    "abstract_text": "No. 62/770,548 is hereby claimed. FIELD OF THE DISCLOSURE This disclosure relates generally to improved medical systems and, more particularly, to improved workflow predictive analytics engine systems and associated methods. BACKGROUND The statements in this section merely provide background ..."
+  },
+  {
+    "id": "GP-US11429893B1",
+    "title": "Massively parallel real-time database-integrated machine learning inference ...",
+    "cpc_codes": [],
+    "keywords": [
+      "massively",
+      "parallel",
+      "real",
+      "time",
+      "database",
+      "integrated",
+      "machine",
+      "learning",
+      "inference",
+      "techniques",
+      "described",
+      "model",
+      "deployed",
+      "more"
+    ],
+    "abstract_text": "Techniques for massively-parallel real-time database-integrated machine learning (ML) inference are described. An ML model is deployed as one or more model serving units behind an endpoint. The ML model can be associated with a virtual table or function, and a query that is received that ..."
+  },
+  {
+    "id": "GP-US11436613B2",
+    "title": "Computer-guided corporate governance with document generation and execution",
+    "cpc_codes": [],
+    "keywords": [
+      "computer",
+      "guided",
+      "corporate",
+      "governance",
+      "document",
+      "generation",
+      "execution",
+      "organizing",
+      "managing",
+      "reporting",
+      "data",
+      "relating",
+      "entity",
+      "comprising"
+    ],
+    "abstract_text": "A system for organizing, managing, and reporting data relating to a corporate entity, comprising; at least one database configured to store a document record relating to a corporate action, the document record further comprising a core record reflecting human-readable information for incorporation ..."
+  },
+  {
+    "id": "GP-US11438406B2",
+    "title": "Adaptive training of machine learning models based on live performance metrics",
+    "cpc_codes": [],
+    "keywords": [
+      "adaptive",
+      "training",
+      "machine",
+      "learning",
+      "models",
+      "live",
+      "performance",
+      "metrics",
+      "embodiment",
+      "deploys",
+      "first",
+      "model",
+      "inference",
+      "location"
+    ],
+    "abstract_text": "In one embodiment, a device deploys a first machine learning model to an inference location in a network. The first machine learning model is used at the inference location to make inferences about the network. The device receives, from the inference location, an indication that the first machine ..."
+  },
+  {
+    "id": "GP-US11451532B2",
+    "title": "Behavioral biometrics and machine learning to secure website logins",
+    "cpc_codes": [],
+    "keywords": [
+      "behavioral",
+      "biometrics",
+      "machine",
+      "learning",
+      "secure",
+      "website",
+      "logins",
+      "uses",
+      "client",
+      "mouse",
+      "dynamics",
+      "keystrokes",
+      "click",
+      "patterns"
+    ],
+    "abstract_text": "A system that uses a client's behavioral biometrics—mouse dynamics, keystrokes, and mouse click patterns—to create a Machine Learning (ML) based customized security model for each client/user to secure website log-ins. The ML model can differentiate the user of interest from an impersonator—human ..."
+  },
+  {
+    "id": "GP-US11483129B2",
+    "title": "Method and apparatus for reaching blockchain consensus",
+    "cpc_codes": [],
+    "keywords": [
+      "reaching",
+      "blockchain",
+      "consensus",
+      "present",
+      "disclosure",
+      "provides",
+      "includes",
+      "receiving",
+      "election",
+      "data",
+      "transmitted",
+      "node",
+      "having",
+      "first"
+    ],
+    "abstract_text": "The present disclosure provides a blockchain consensus reaching method, includes: receiving election data transmitted from a blockchain node having a first account balance and/or a second account balance, the election data comprises information about a blockchain node selected by the blockchain ..."
+  },
+  {
+    "id": "GP-US11488269B2",
+    "title": "Blockchain-based system and method for listing document transformation and ...",
+    "cpc_codes": [],
+    "keywords": [
+      "blockchain",
+      "listing",
+      "document",
+      "transformation",
+      "recordation",
+      "provided",
+      "documents",
+      "relating",
+      "real",
+      "estate",
+      "identified",
+      "includes",
+      "data",
+      "fields"
+    ],
+    "abstract_text": "A method for listing document transformation and recordation is provided. Documents relating to a real estate listing are identified and each document includes data fields associated with data field identifiers. A data value is received from a user in at least one of the data fields. A data model ..."
+  },
+  {
     "id": "GP-US11645388B1",
     "title": "Systems and methods for detecting non-malicious faults when processing source ...",
     "cpc_codes": [],
@@ -284,6 +2173,50 @@
       "comprising"
     ],
     "abstract_text": "102 may execute multiple software modules such as a classification module 112 comprising one or several routines. The classification module 112 may implement a machine learning model to analyze source code files 114 and metadata available for the source code files 114 such as log files 116"
+  },
+  {
+    "id": "GP-US11651082B2",
+    "title": "Blockchain applicability framework",
+    "cpc_codes": [],
+    "keywords": [
+      "blockchain",
+      "applicability",
+      "framework",
+      "technology",
+      "related",
+      "cybersecurity",
+      "solutions",
+      "disclosed",
+      "example",
+      "configured",
+      "receive",
+      "parameters",
+      "candidate",
+      "application"
+    ],
+    "abstract_text": "Technology related to blockchain cybersecurity solutions and a blockchain applicability framework is disclosed. In one example of the disclosed technology, a system is configured to receive parameters for a blockchain candidate application and evaluate the parameters to determine a recommendation ..."
+  },
+  {
+    "id": "GP-US11676135B2",
+    "title": "Blockchain consensus protocol using predictive proof of metrics",
+    "cpc_codes": [],
+    "keywords": [
+      "blockchain",
+      "consensus",
+      "protocol",
+      "predictive",
+      "proof",
+      "metrics",
+      "technologies",
+      "shown",
+      "selecting",
+      "provider",
+      "service",
+      "client",
+      "request",
+      "select"
+    ],
+    "abstract_text": "Technologies are shown for selecting a provider to service a client service request using a predictive metrics based consensus protocol to select a provider and create a service request transaction block to service the client service request. A client service request is received and forwarded to a ..."
   },
   {
     "id": "GP-US11689440B2",
@@ -330,6 +2263,28 @@
     "abstract_text": "The present application is directed towards systems and methods for identifying and grouping code objects into functional areas with boundaries crossed by entry points. An analysis agent may select a first functional area of a source installation of an application to be transformed to a target ..."
   },
   {
+    "id": "GP-US11763143B2",
+    "title": "Adding deep learning based AI control",
+    "cpc_codes": [],
+    "keywords": [
+      "adding",
+      "deep",
+      "learning",
+      "control",
+      "encoded",
+      "artificial",
+      "intelligence",
+      "behavior",
+      "specification",
+      "received",
+      "data",
+      "generation",
+      "configuration",
+      "neural"
+    ],
+    "abstract_text": "An encoded artificial intelligence (AI) behavior specification is received. A data generation configuration specification is received. And a deep neural network configuration specification is received. A training data set based on the data generation configuration specification is generated. An AI ..."
+  },
+  {
     "id": "GP-US11783035B2",
     "title": "Multi-representational learning models for static analysis of source code",
     "cpc_codes": [],
@@ -350,6 +2305,72 @@
       "performing"
     ],
     "abstract_text": "receiving at a networked device a set comprising one or more multi-representation learning (MRL) models for static analysis of source code; performing a static analysis of source code associated with a sample received at the network device, wherein performing the static analysis includes using at ..."
+  },
+  {
+    "id": "GP-US11792226B2",
+    "title": "Automatic api document generation from scim metadata",
+    "cpc_codes": [],
+    "keywords": [
+      "automatic",
+      "document",
+      "generation",
+      "scim",
+      "metadata",
+      "flow",
+      "diagram",
+      "functionality",
+      "accordance",
+      "embodiment",
+      "detailed",
+      "description",
+      "embodiments",
+      "directed"
+    ],
+    "abstract_text": "FIG. 16 is a flow diagram of functionality for automatic API document generation in accordance with an embodiment. DETAILED DESCRIPTION Embodiments are directed to an automated engine which processes daily changes in an intelligent way and identifies changes to schemas/resourceTypes and updates the ..."
+  },
+  {
+    "id": "GP-US11797876B1",
+    "title": "Unified optimization for convolutional neural network model inference on ...",
+    "cpc_codes": [],
+    "keywords": [
+      "unified",
+      "optimization",
+      "convolutional",
+      "neural",
+      "network",
+      "model",
+      "inference",
+      "techniques",
+      "optimizing",
+      "deploying",
+      "machine",
+      "learning",
+      "models",
+      "integrated"
+    ],
+    "abstract_text": "Techniques for optimizing and deploying convolutional neural network (CNN) machine learning models for inference using integrated graphics processing units are described. A model compilation system optimizes CNN models using optimized vision-specific operators as well as both graph-level tuning ..."
+  },
+  {
+    "id": "GP-US11797982B2",
+    "title": "Digital ledger authentication using address encoding",
+    "cpc_codes": [],
+    "keywords": [
+      "digital",
+      "ledger",
+      "authentication",
+      "address",
+      "encoding",
+      "disclosed",
+      "techniques",
+      "enable",
+      "accessed",
+      "wallet",
+      "determined",
+      "user",
+      "associated",
+      "cryptocurrency"
+    ],
+    "abstract_text": "Disclosed techniques enable digital ledger authentication using address encoding. A digital ledger is accessed. A wallet address is determined for a user, where the wallet address is associated with a cryptocurrency in the digital ledger. The wallet address is hashed and signed, where the signing ..."
   },
   {
     "id": "GP-US11816214B2",
@@ -374,6 +2395,28 @@
     "abstract_text": "A system/process/computer program product for building multi-representational learning models for static analysis of source code includes receiving training data, wherein the training data includes a set of source code files for training a multi-representational learning (MRL) model for classifying ..."
   },
   {
+    "id": "GP-US11822918B2",
+    "title": "Code search and code navigation",
+    "cpc_codes": [],
+    "keywords": [
+      "code",
+      "search",
+      "navigation",
+      "provide",
+      "assistance",
+      "programmers",
+      "during",
+      "programming",
+      "reduce",
+      "number",
+      "routine",
+      "tasks",
+      "must",
+      "performed"
+    ],
+    "abstract_text": "A system and method may provide assistance to programmers during programming to reduce the number of routine tasks that must be performed. In some aspects, the system may provide for searching a corpus of source code based on keyword or natural language search input. Search results including code ..."
+  },
+  {
     "id": "GP-US11824646B1",
     "title": "Processing anomaly data to identify network security threats by use of rarity ...",
     "cpc_codes": [],
@@ -396,6 +2439,138 @@
     "abstract_text": "A security platform employs a variety techniques and mechanisms to detect security related anomalies and threats in a computer network environment. The security platform is “big data” driven and employs machine learning to perform security analytics. The security platform performs user/entity ..."
   },
   {
+    "id": "GP-US11836230B2",
+    "title": "Intelligent multi-factor authentication for vehicle use",
+    "cpc_codes": [],
+    "keywords": [
+      "intelligent",
+      "multi",
+      "factor",
+      "authentication",
+      "vehicle",
+      "just",
+      "name",
+      "biometric",
+      "include",
+      "part",
+      "chemical",
+      "visual",
+      "temperature",
+      "behavioral"
+    ],
+    "abstract_text": "... , just to name a few. The biometric device can include, be, or be a part of a chemical biometric device, a visual biometric device, a temperature-based biometric device, a behavioral biometric device, an olfactory biometric device, or an auditory biometric device, or any combination thereof. Also, ..."
+  },
+  {
+    "id": "GP-US11840246B2",
+    "title": "Selectively enable or disable vehicle features based on driver classification",
+    "cpc_codes": [],
+    "keywords": [
+      "selectively",
+      "enable",
+      "disable",
+      "vehicle",
+      "features",
+      "driver",
+      "classification",
+      "just",
+      "name",
+      "biometric",
+      "include",
+      "part",
+      "chemical",
+      "visual"
+    ],
+    "abstract_text": "... , just to name a few. The biometric device can include, be, or be a part of a chemical biometric device, a visual biometric device, a temperature-based biometric device, a behavioral biometric device, an olfactory biometric device, or an auditory biometric device, or any combination thereof. Also, ..."
+  },
+  {
+    "id": "GP-US11868731B2",
+    "title": "Code retrieval based on multi-class classification",
+    "cpc_codes": [],
+    "keywords": [
+      "code",
+      "retrieval",
+      "multi",
+      "class",
+      "classification",
+      "according",
+      "aspect",
+      "embodiment",
+      "operations",
+      "include",
+      "receiving",
+      "descriptors",
+      "corresponding",
+      "codes"
+    ],
+    "abstract_text": "According to an aspect of an embodiment, operations include receiving a set of NL descriptors and a corresponding set of PL codes. The operations further include determining a first vector associated with each NL descriptor and a second vector associated with each PL code, using language models."
+  },
+  {
+    "id": "GP-US11880228B2",
+    "title": "Systems and methods for verifying data via blockchain",
+    "cpc_codes": [],
+    "keywords": [
+      "systems",
+      "methods",
+      "verifying",
+      "data",
+      "blockchain",
+      "processing",
+      "comprising",
+      "plurality",
+      "immutable",
+      "sales",
+      "records",
+      "corresponding",
+      "made",
+      "agents"
+    ],
+    "abstract_text": "Methods and systems for processing a blockchain comprising a plurality of immutable sales records corresponding to sales made by agents of an entity are provided. According to certain aspects, a transaction request indicating a sale made by an agent of the entity may be received at a first node. A ..."
+  },
+  {
+    "id": "GP-US11928156B2",
+    "title": "Learning-based automated machine learning code annotation with graph neural ...",
+    "cpc_codes": [],
+    "keywords": [
+      "learning",
+      "automated",
+      "machine",
+      "code",
+      "annotation",
+      "graph",
+      "neural",
+      "obtain",
+      "computing",
+      "segment",
+      "computer",
+      "classification",
+      "module",
+      "executing"
+    ],
+    "abstract_text": "Obtain, at a computing device, a segment of computer code. With a classification module of a machine learning system executing on the computing device, determine a required annotation category for the segment of computer code. With an annotation generation module of the machine learning system ..."
+  },
+  {
+    "id": "GP-US11934458B2",
+    "title": "Binary code similarity detection system",
+    "cpc_codes": [],
+    "keywords": [
+      "binary",
+      "code",
+      "similarity",
+      "detection",
+      "codes",
+      "compiled",
+      "same",
+      "similar",
+      "source",
+      "approach",
+      "produces",
+      "high",
+      "score",
+      "compare"
+    ],
+    "abstract_text": "If two binary codes were compiled from the same or similar source code, this binary-binary code similarity approach produces a high similarity score. To compare binary code from a device or closed-source application to source code, however, requires source-binary code similarity detection, where ..."
+  },
+  {
     "id": "GP-US11934533B2",
     "title": "Detection of supply chain-related security threats to software applications",
     "cpc_codes": [],
@@ -416,6 +2591,94 @@
       "differences"
     ],
     "abstract_text": "The disclosure is directed towards the detection of supply chain-related security threats to software applications. One method includes identifying differences between updated source code and previous source. The updated source code corresponds to an updated version of an application. The previous ..."
+  },
+  {
+    "id": "GP-US11954112B2",
+    "title": "Systems and methods for data processing and enterprise AI applications",
+    "cpc_codes": [],
+    "keywords": [
+      "systems",
+      "methods",
+      "data",
+      "processing",
+      "enterprise",
+      "applications",
+      "devices",
+      "cyberphysical",
+      "software",
+      "application",
+      "development",
+      "platform",
+      "upon",
+      "model"
+    ],
+    "abstract_text": "Systems, methods, and devices for a cyberphysical (IoT) software application development platform based upon a model driven architecture and derivative IoT SaaS applications are disclosed herein. The system may include concentrators to receive and forward time-series data from sensors or smart ..."
+  },
+  {
+    "id": "GP-US11954610B2",
+    "title": "Active surveillance and learning for machine learning model authoring and ...",
+    "cpc_codes": [],
+    "keywords": [
+      "active",
+      "surveillance",
+      "learning",
+      "machine",
+      "model",
+      "authoring",
+      "techniques",
+      "described",
+      "performing",
+      "deployment",
+      "workflows",
+      "embodiment",
+      "comprises",
+      "applying"
+    ],
+    "abstract_text": "Techniques are described for performing active surveillance and learning for machine learning (ML) model authoring and deployment workflows. In an embodiment, a method comprises applying, by a system comprising a processor, a primary ML model trained on a training dataset to data samples excluded ..."
+  },
+  {
+    "id": "GP-US11995130B2",
+    "title": "Systems and methods for digitization services",
+    "cpc_codes": [],
+    "keywords": [
+      "systems",
+      "methods",
+      "digitization",
+      "services",
+      "embodiments",
+      "relate",
+      "processes",
+      "digital",
+      "document",
+      "having",
+      "least",
+      "processor",
+      "transient",
+      "data"
+    ],
+    "abstract_text": "Embodiments relate to systems and processes for digital document services, having at least a processor and a non-transient data memory storage, the data memory storage containing machine-readable instructions for execution by the processor, the machine-readable instructions configured to, when ..."
+  },
+  {
+    "id": "GP-US12002127B2",
+    "title": "Robust selective image, video, and audio content authentication",
+    "cpc_codes": [],
+    "keywords": [
+      "robust",
+      "selective",
+      "image",
+      "video",
+      "audio",
+      "content",
+      "authentication",
+      "processing",
+      "digital",
+      "includes",
+      "acquiring",
+      "data",
+      "sensor",
+      "compressed"
+    ],
+    "abstract_text": "A method for processing a digital content includes acquiring content data using a sensor. Compressed reference data is generated from the acquired content data. A hash of the compressed reference data is generated using a hashing function. The generated hash is signed using an encryption function."
   },
   {
     "id": "GP-US12003625B2",
@@ -462,6 +2725,50 @@
     "abstract_text": "A method of generating a nonce includes measuring a TOA and a corresponding first or second state value of a plurality of first photons, wherein respective ones of the plurality of first photons are entangled with respective ones of a plurality of second photons in a first basis, which is time, ..."
   },
   {
+    "id": "GP-US12008455B2",
+    "title": "Personalized vehicle recommender system",
+    "cpc_codes": [],
+    "keywords": [
+      "personalized",
+      "vehicle",
+      "recommender",
+      "further",
+      "comprising",
+      "training",
+      "neural",
+      "network",
+      "trained",
+      "weighted",
+      "approximate",
+      "rank",
+      "pairwise",
+      "warp"
+    ],
+    "abstract_text": "further comprising training the neural network trained using a Weighted Approximate-Rank Pairwise (WARP) loss function, and wherein the trained neural network functions as the hybrid recommender system performing the content-based filtering and the collaborative filtering of the driver profile data ..."
+  },
+  {
+    "id": "GP-US12072936B2",
+    "title": "Using graph queries to obtain results from machine learning models",
+    "cpc_codes": [],
+    "keywords": [
+      "graph",
+      "queries",
+      "obtain",
+      "results",
+      "machine",
+      "learning",
+      "models",
+      "computer",
+      "implemented",
+      "performed",
+      "least",
+      "part",
+      "database",
+      "configured"
+    ],
+    "abstract_text": "A computer-implemented method performed at least in part by a graph database configured to store at least one graph dataset. The method includes receiving a graph query configured to be performed against a machine learning model, and communicating the graph query with a machine learning system ..."
+  },
+  {
     "id": "GP-US12074942B2",
     "title": "Fault-tolerant and highly available configuration of distributed services",
     "cpc_codes": [],
@@ -482,6 +2789,182 @@
       "executable"
     ],
     "abstract_text": "10. A computer-readable, non-transitory storage medium storing computer-executable instructions, which when executed cause one or more processors to perform a method of distributed task orchestration, the method comprising: detecting, by a first host of one or more hosts in a distributed computing ..."
+  },
+  {
+    "id": "GP-US12093948B2",
+    "title": "Zero-knowledge proof payments using blockchain",
+    "cpc_codes": [],
+    "keywords": [
+      "zero",
+      "knowledge",
+      "proof",
+      "payments",
+      "blockchain",
+      "wherein",
+      "machine",
+      "readable",
+      "instructions",
+      "executed",
+      "further",
+      "cause",
+      "first",
+      "computing"
+    ],
+    "abstract_text": "wherein the machine-readable instructions, when executed, further cause the first computing device to at least execute a validation function associated with a zero-knowledge proof algorithm to verify the user and the entity, the user and entity being verified based at least in part on an output of ..."
+  },
+  {
+    "id": "GP-US12099997B1",
+    "title": "Tokenized fungible liabilities",
+    "cpc_codes": [],
+    "keywords": [
+      "tokenized",
+      "fungible",
+      "liabilities",
+      "transacting",
+      "liability",
+      "comprising",
+      "defining",
+      "smart",
+      "contract",
+      "separates",
+      "rights",
+      "first",
+      "token",
+      "type"
+    ],
+    "abstract_text": "A method of transacting a liability, comprising: defining smart contract which separates a set of rights as a first fungible token type and set of responsibilities as a second fungible token type, the second token type comprising a representation of a liability; in a first transaction, ..."
+  },
+  {
+    "id": "GP-US12124587B2",
+    "title": "Automatic verification of decentrailized protocols",
+    "cpc_codes": [],
+    "keywords": [
+      "automatic",
+      "verification",
+      "decentrailized",
+      "protocols",
+      "novel",
+      "technical",
+      "ways",
+      "analyzing",
+      "blockchain",
+      "machine",
+      "learning",
+      "presented",
+      "various",
+      "embodiments"
+    ],
+    "abstract_text": "Novel technical ways of analyzing a blockchain system using machine learning are presented. In various embodiments, A system can deploy, by a first entity, a policy smart contract on a blockchain to analyze a first smart contract deployed by a second entity, wherein the policy smart contract is ..."
+  },
+  {
+    "id": "GP-US12126715B2",
+    "title": "... providing verification of information using a centralized or distributed ledger",
+    "cpc_codes": [],
+    "keywords": [
+      "providing",
+      "verification",
+      "information",
+      "centralized",
+      "distributed",
+      "ledger",
+      "claim",
+      "wherein",
+      "more",
+      "processors",
+      "further",
+      "configured",
+      "determine",
+      "zero"
+    ],
+    "abstract_text": "7. The system of claim 6 , wherein the one or more processors are further configured to determine that a non-zero transaction value exists at the attestation address in the centralized or distributed ledger. 8. The system of claim 7 , wherein the non-zero transaction value comprises a minimum ..."
+  },
+  {
+    "id": "GP-US12155539B2",
+    "title": "Orchestrator execution planning using a distributed ledger",
+    "cpc_codes": [],
+    "keywords": [
+      "orchestrator",
+      "execution",
+      "planning",
+      "distributed",
+      "ledger",
+      "wherein",
+      "processing",
+      "state",
+      "plurality",
+      "states",
+      "associated",
+      "edge",
+      "service",
+      "instance"
+    ],
+    "abstract_text": "wherein the processing state of the plurality of processing states is associated with an edge service instance of the plurality of edge service instances, wherein the distributed ledger is a parent distributed ledger in a hierarchy of distributed ledgers, and wherein the at least one processing ..."
+  },
+  {
+    "id": "GP-US12182676B2",
+    "title": "Concurrent optimization of machine learning model performance",
+    "cpc_codes": [],
+    "keywords": [
+      "concurrent",
+      "optimization",
+      "machine",
+      "learning",
+      "model",
+      "performance",
+      "predefined",
+      "operational",
+      "parameters",
+      "used",
+      "tune",
+      "performing",
+      "inferences",
+      "these"
+    ],
+    "abstract_text": "Predefined operational parameters may be used to tune the performance of a machine learning model performing inferences. These precomputed operational parameters may result in optimization of key performance indicators (KPIs) for well-known networks, but may not optimize inference performance for ..."
+  },
+  {
+    "id": "GP-US12206789B2",
+    "title": "Using a zero-knowledge proof to prove knowledge that a website visitor is a ...",
+    "cpc_codes": [],
+    "keywords": [
+      "zero",
+      "knowledge",
+      "proof",
+      "prove",
+      "website",
+      "visitor",
+      "claim",
+      "wherein",
+      "generating",
+      "first",
+      "proves",
+      "client",
+      "attestation",
+      "signature"
+    ],
+    "abstract_text": "claim 14 , wherein generating the first zero-knowledge proof proves that the client device has knowledge of the first attestation signature for a public key that is on a server-provided list of a plurality of public keys without revealing which one of the plurality of public keys is the public key."
+  },
+  {
+    "id": "GP-US12225137B2",
+    "title": "Authentication and binding of multiple devices",
+    "cpc_codes": [],
+    "keywords": [
+      "authentication",
+      "binding",
+      "multiple",
+      "devices",
+      "systems",
+      "methods",
+      "described",
+      "relate",
+      "varying",
+      "security",
+      "profiles",
+      "aspect",
+      "first",
+      "higher"
+    ],
+    "abstract_text": "Systems and methods are described that relate to authentication and/or binding of multiple devices with varying security profiles. In one aspect, a first device with a higher security profile may vouch for the authenticity of a second device with a lower security profile when the second device ..."
   },
   {
     "id": "GP-US12228928B1",
@@ -550,6 +3033,116 @@
     "abstract_text": "The present method processes and analyses the source code for assisting a security expert in analyzing the source code and for reporting the security vulnerabilities to a user. The present method employs a combination of machine learning (ML) techniques, static analysis (SA), and library analysis ( ..."
   },
   {
+    "id": "GP-US12295748B2",
+    "title": "Wearable ring-type sensor devices for monitoring health and wellness conditions",
+    "cpc_codes": [],
+    "keywords": [
+      "wearable",
+      "ring",
+      "type",
+      "sensor",
+      "devices",
+      "monitoring",
+      "health",
+      "wellness",
+      "conditions",
+      "provided",
+      "sensing",
+      "biometric",
+      "data",
+      "associated"
+    ],
+    "abstract_text": "A ring-type wearable device is provided for sensing biometric data associated with various physiological conditions of the user. In one embodiment, a ring apparatus comprises a ring body including an opening formed therethrough structured to receive a body portion of a user therein when worn by ..."
+  },
+  {
+    "id": "GP-US12307349B2",
+    "title": "Systems and methods of large language model driven orchestration of task- ...",
+    "cpc_codes": [],
+    "keywords": [
+      "systems",
+      "methods",
+      "large",
+      "language",
+      "model",
+      "driven",
+      "orchestration",
+      "task",
+      "present",
+      "disclosure",
+      "receive",
+      "user",
+      "computing",
+      "provided"
+    ],
+    "abstract_text": "Systems and methods of the present disclosure may receive, from a user computing device, a user-provided data record query including a natural language request for information associated with one or more data sources. User persona attributes of the user may be determined, such as a user role or ..."
+  },
+  {
+    "id": "GP-US12314690B2",
+    "title": "Methods and apparatus for automatic detection of software bugs",
+    "cpc_codes": [],
+    "keywords": [
+      "methods",
+      "automatic",
+      "detection",
+      "software",
+      "bugs",
+      "systems",
+      "disclosed",
+      "example",
+      "includes",
+      "comparator",
+      "compare",
+      "reference",
+      "code",
+      "input"
+    ],
+    "abstract_text": "Methods, systems, and apparatus for automatic detection of software bugs are disclosed. An example apparatus includes a comparator to compare reference code to input code to detect a source code error in the input code; a graph generator to generate a graphical representation of the reference code ..."
+  },
+  {
+    "id": "GP-US12361740B2",
+    "title": "Domain-specific processing and information management using machine learning ...",
+    "cpc_codes": [],
+    "keywords": [
+      "domain",
+      "specific",
+      "processing",
+      "information",
+      "management",
+      "machine",
+      "learning",
+      "systems",
+      "techniques",
+      "provided",
+      "automatically",
+      "analyzing",
+      "image",
+      "artifacts"
+    ],
+    "abstract_text": "Systems and techniques are provided for automatically analyzing and processing domain-specific image artifacts and document images. A process can include obtaining a plurality of document images comprising visual representations of structured text. An OCR-free machine learning model can be trained ..."
+  },
+  {
+    "id": "GP-US12367490B2",
+    "title": "Computer-implemented system and method for enabling zero-knowledge proof",
+    "cpc_codes": [],
+    "keywords": [
+      "computer",
+      "implemented",
+      "enabling",
+      "zero",
+      "knowledge",
+      "proof",
+      "claimed",
+      "verification",
+      "statement",
+      "prover",
+      "proves",
+      "verifier",
+      "true",
+      "keeping"
+    ],
+    "abstract_text": "What is claimed is: 1. A computer-implemented method for enabling zero-knowledge proof or verification of a statement(S) in which a prover proves to a verifier that a statement is true while keeping a witness (w) to the statement a secret, the method including: the prover sending to the verifier: ..."
+  },
+  {
     "id": "GP-US12379908B2",
     "title": "Systems and methods for code clustering analysis and transformation",
     "cpc_codes": [],
@@ -570,6 +3163,94 @@
       "similarity"
     ],
     "abstract_text": "The present application is directed towards systems and methods for cluster-based code analysis and transformation. Cluster-based analysis may group code objects based on their similarity across functional areas, such as where a code object is cloned in multiple areas (e.g. sort functions that are ..."
+  },
+  {
+    "id": "GP-US12438891B1",
+    "title": "Anomaly detection based on ensemble machine learning model",
+    "cpc_codes": [],
+    "keywords": [
+      "anomaly",
+      "detection",
+      "ensemble",
+      "machine",
+      "learning",
+      "model",
+      "security",
+      "platform",
+      "employs",
+      "variety",
+      "techniques",
+      "mechanisms",
+      "detect",
+      "related"
+    ],
+    "abstract_text": "A security platform employs a variety techniques and mechanisms to detect security related anomalies and threats in a computer network environment. The security platform is “big data” driven and employs machine learning to perform security analytics. The security platform performs user/entity ..."
+  },
+  {
+    "id": "GP-US12488155B2",
+    "title": "Artificial intelligence (AI) assisted digital documentation for digital ...",
+    "cpc_codes": [],
+    "keywords": [
+      "artificial",
+      "intelligence",
+      "assisted",
+      "digital",
+      "documentation",
+      "preparation",
+      "engineering",
+      "documents",
+      "utilizing",
+      "more",
+      "algorithms",
+      "provided",
+      "includes",
+      "user"
+    ],
+    "abstract_text": "A digital documentation system for preparation of engineering documents utilizing one or more artificial intelligence (AI) algorithms is provided. The system includes a user interface for selecting and populating templates with data, and one or more AI algorithms for creating and recommending ..."
+  },
+  {
+    "id": "GP-US12488261B2",
+    "title": "Personal protective equipment system having analytics engine with integrated ...",
+    "cpc_codes": [],
+    "keywords": [
+      "personal",
+      "protective",
+      "equipment",
+      "having",
+      "analytics",
+      "engine",
+      "integrated",
+      "some",
+      "examples",
+      "includes",
+      "article",
+      "comprising",
+      "more",
+      "sensors"
+    ],
+    "abstract_text": "In some examples, a system includes an article of personal protective equipment (PPE) comprising one or more sensors, the one or more sensors configured to generate usage data that is indicative of an operation of the article of PPE; and at least one computing device comprising a memory and one or ..."
+  },
+  {
+    "id": "GP-US12511332B2",
+    "title": "Systems and methods for crawling and analyzing distributed ledger data",
+    "cpc_codes": [],
+    "keywords": [
+      "systems",
+      "methods",
+      "crawling",
+      "analyzing",
+      "distributed",
+      "ledger",
+      "data",
+      "claim",
+      "wherein",
+      "providing",
+      "obtained",
+      "social",
+      "graph",
+      "comprises"
+    ],
+    "abstract_text": "2 . The method of claim 1 , wherein providing the data obtained from the social graph comprises providing the data to a clustering system configured to cluster the data to identify clusters of distributed ledger accounts associated with similar distributed ledger transactions. 3 . The method of claim ..."
   },
   {
     "id": "GP-US12517702B2",
@@ -616,6 +3297,160 @@
     "abstract_text": "This disclosure provides systems, methods and apparatuses for intelligent cloud-edge resource management. An end device may provide edge nodes of an edge computing system with network link information, which may enable the edge nodes to schedule and distribute task workloads more effectively, ..."
   },
   {
+    "id": "GP-US12556555B2",
+    "title": "Artificial intelligence based cybersecurity system monitoring ...",
+    "cpc_codes": [],
+    "keywords": [
+      "artificial",
+      "intelligence",
+      "cybersecurity",
+      "monitoring",
+      "cyber",
+      "security",
+      "appliance",
+      "include",
+      "many",
+      "models",
+      "modules",
+      "working",
+      "together",
+      "including"
+    ],
+    "abstract_text": "The cyber security appliance can include many AI models and modules working together including self-learning models that use unsupervised machine learning algorithms to model different entities in the telecommunications network via modelling their normal behavior and an assessment module. The ..."
+  },
+  {
+    "id": "GP-US12705488B2",
+    "title": "Graph structure aware incremental learning for recommender system",
+    "cpc_codes": [],
+    "keywords": [
+      "graph",
+      "structure",
+      "aware",
+      "incremental",
+      "learning",
+      "recommender",
+      "volatile",
+      "computer",
+      "readable",
+      "memory",
+      "storing",
+      "executable",
+      "instructions",
+      "implementing"
+    ],
+    "abstract_text": "A non-volatile computer readable memory storing executable instructions for implementing a recommender system (RS) that is configured to make recommendations in respect of a bipartite graph that comprises a plurality of user nodes, a plurality of item nodes, and an observed graph topology that ..."
+  },
+  {
+    "id": "GP-US20170068864A1",
+    "title": "System, device and method for the certification of transactions, access control ...",
+    "cpc_codes": [],
+    "keywords": [
+      "certification",
+      "transactions",
+      "access",
+      "control",
+      "certifying",
+      "transaction",
+      "includes",
+      "physical",
+      "medium",
+      "adapted",
+      "store",
+      "electronic",
+      "code",
+      "reading"
+    ],
+    "abstract_text": "A system for certifying a transaction includes a physical medium adapted to store an electronic code, a device for reading a biometric parameter of the user, and a device adapted to generate a code. The code is obtained from the pairing of the electronic code contained on the physical medium and ..."
+  },
+  {
+    "id": "GP-US20170103194A1",
+    "title": "Systems and methods for active authentication",
+    "cpc_codes": [],
+    "keywords": [
+      "systems",
+      "methods",
+      "active",
+      "authentication",
+      "techniques",
+      "performing",
+      "during",
+      "session",
+      "user",
+      "provided",
+      "detect",
+      "imposter",
+      "perform",
+      "meta"
+    ],
+    "abstract_text": "Systems, methods, and/or techniques for performing active authentication on a device during a session with a user may be provided to detect an imposter. To perform active authentication, meta-recognition may be performed. For example, an ensemble method to facilitate detection of the imposter. The ..."
+  },
+  {
+    "id": "GP-US20180004924A1",
+    "title": "Systems and methods for detecting biometric template aging",
+    "cpc_codes": [],
+    "keywords": [
+      "systems",
+      "methods",
+      "detecting",
+      "biometric",
+      "template",
+      "aging",
+      "could",
+      "keyboard",
+      "input",
+      "still",
+      "further",
+      "embodiments",
+      "sensor",
+      "configured"
+    ],
+    "abstract_text": "could be a keyboard input. In still further embodiments, the input device 102 is a biometric sensor configured to capture behavioral biometrics, such as gestures. As an example, the input device 102 could be a proximity sensor configured to capture a gesture attempt that is matched to a stored ..."
+  },
+  {
+    "id": "GP-US20200096995A1",
+    "title": "... an industrial internet of things data collection environment with a distributed ...",
+    "cpc_codes": [],
+    "keywords": [
+      "industrial",
+      "internet",
+      "things",
+      "data",
+      "collection",
+      "environment",
+      "distributed",
+      "methods",
+      "systems",
+      "detection",
+      "ledger",
+      "long",
+      "blocks",
+      "high"
+    ],
+    "abstract_text": "Methods and systems for detection in an industrial internet of things data collection environment with a distributed ledger for long blocks of high res data are disclosed. An example monitoring system for data collection in an industrial environment may include a data collector to collect high ..."
+  },
+  {
+    "id": "GP-US20210082044A1",
+    "title": "Distributed ledger lending systems having a smart contract architecture and ...",
+    "cpc_codes": [],
+    "keywords": [
+      "distributed",
+      "ledger",
+      "lending",
+      "systems",
+      "having",
+      "smart",
+      "contract",
+      "architecture",
+      "wherein",
+      "loan",
+      "process",
+      "instance",
+      "instantiates",
+      "appraisal"
+    ],
+    "abstract_text": "wherein the loan process smart contract instance instantiates the appraisal smart contract instance in accordance with the loan process workflow defined in a system-level governance document that is stored on the distributed ledger, wherein the system-level governance defines a condition to ..."
+  },
+  {
     "id": "GP-US20220297558A1",
     "title": "Breaker Plugs, Systems and Methods",
     "cpc_codes": [],
@@ -636,6 +3471,72 @@
       "plug"
     ],
     "abstract_text": "CROSS REFERENCE TO RELATED APPLICATIONS This application is a Continuation-in-Part of U.S. patent Ser. No. 17/467,203 entitled “Breaker Plug” Network Systems and Methods, filed 4 Sep. 2021; which is a Continuation-in-Part of U.S. patent Ser. No. 17/144,106 entitled “Breaker Plug”, filed 7 Jan."
+  },
+  {
+    "id": "GP-US20220304114A1",
+    "title": "Public safety analytics gateway",
+    "cpc_codes": [],
+    "keywords": [
+      "public",
+      "safety",
+      "analytics",
+      "gateway",
+      "includes",
+      "front",
+      "processor",
+      "configured",
+      "communicate",
+      "network",
+      "enterprise",
+      "server",
+      "data",
+      "collector"
+    ],
+    "abstract_text": "A public safety analytics gateway includes a front-end processor configured to communicate with a network gateway and a public safety enterprise server and a data collector in communication with the front-end processor, wherein the front-end processor is configured to receive public safety data ..."
+  },
+  {
+    "id": "GP-US20230119636A1",
+    "title": "Blockchain methods, nodes, systems and products",
+    "cpc_codes": [],
+    "keywords": [
+      "blockchain",
+      "methods",
+      "nodes",
+      "systems",
+      "products",
+      "proposed",
+      "scalable",
+      "computationally",
+      "light",
+      "approach",
+      "validating",
+      "blockchains",
+      "called",
+      "catastrophic"
+    ],
+    "abstract_text": "Proposed is a scalable and computationally light approach to validating blockchains called the Catastrophic Dissent Mechanism (CDM). CDM uses anonymous actors who are free to join and leave the system as they please. The mechanism gives all actors strong incentives to behave honestly, both as ..."
+  },
+  {
+    "id": "GP-US20230177490A1",
+    "title": "Cryptographic asset generation using short range wireless communication",
+    "cpc_codes": [],
+    "keywords": [
+      "cryptographic",
+      "asset",
+      "generation",
+      "short",
+      "range",
+      "wireless",
+      "communication",
+      "disclosure",
+      "directed",
+      "methods",
+      "systems",
+      "enable",
+      "creation",
+      "distribution"
+    ],
+    "abstract_text": "This disclosure is directed to methods and systems for cryptographic asset generation using short range wireless communication. The methods and systems enable creation and distribution of cryptographic assets with proof of in-person contact over various wireless technologies, including but not ..."
   },
   {
     "id": "GP-US20230252224A1",
@@ -660,6 +3561,28 @@
     "abstract_text": "Computerized systems and methods are disclosed to generate a document with a transformer by prompt-engineering the transformer with a title and a summary to generate a description of the document; displaying a set of claims and allowing user editing of the set of claims; receiving one or more ..."
   },
   {
+    "id": "GP-US20230316261A1",
+    "title": "Systems and Methods for Portable Identity, Documents, and Transactions",
+    "cpc_codes": [],
+    "keywords": [
+      "systems",
+      "methods",
+      "portable",
+      "identity",
+      "documents",
+      "transactions",
+      "document",
+      "transaction",
+      "data",
+      "access",
+      "management",
+      "interoperable",
+      "reusable",
+      "onboarding"
+    ],
+    "abstract_text": "A portable identity, document, transaction, data, and access management system for interoperable and reusable onboarding and client lifecycle management, includes an identity management system employing at least machine or deep learning for streamlining functionality comprising biometrics analysis ..."
+  },
+  {
     "id": "GP-US20230393832A1",
     "title": "Automated translation of computer languages to extract and deploy computer ...",
     "cpc_codes": [],
@@ -680,6 +3603,94 @@
       "module"
     ],
     "abstract_text": "A computer-implemented system and method for the integration and deployment of software applications, including an extraction module for obtaining data and replicating it in a usable format, including business knowledge and rules from the application source code, a conversion module for ..."
+  },
+  {
+    "id": "GP-US20230403588A1",
+    "title": "Machine learning data collection, validation, and reporting configurations",
+    "cpc_codes": [],
+    "keywords": [
+      "machine",
+      "learning",
+      "data",
+      "collection",
+      "validation",
+      "reporting",
+      "configurations",
+      "wireless",
+      "network",
+      "process",
+      "information",
+      "associated",
+      "model",
+      "function"
+    ],
+    "abstract_text": "A device in a wireless network may process information with machine learning associated with a model ID, a machine learning function, or a machine learning use case and report data via the wireless communication based on a configuration associated with the model ID, the machine learning function, ..."
+  },
+  {
+    "id": "GP-US20240086513A1",
+    "title": "Adjusting biometric detection thresholds based on recorded behavior",
+    "cpc_codes": [],
+    "keywords": [
+      "adjusting",
+      "biometric",
+      "detection",
+      "thresholds",
+      "recorded",
+      "behavior",
+      "user",
+      "authenticated",
+      "after",
+      "providing",
+      "pass",
+      "code",
+      "other",
+      "data"
+    ],
+    "abstract_text": "A user of a device is authenticated after providing a pass code or other data confirming the user can access data on the device. While the user uses the device, behaviometric data is recorded which includes measures of how the user uses the device. Additional data, however, can only be accessed ..."
+  },
+  {
+    "id": "GP-US20240169375A1",
+    "title": "Linguistic extraction of temporal and location information for a recommender ...",
+    "cpc_codes": [],
+    "keywords": [
+      "linguistic",
+      "extraction",
+      "temporal",
+      "location",
+      "information",
+      "recommender",
+      "architecture",
+      "function",
+      "embodiment",
+      "uses",
+      "activity",
+      "related",
+      "extracted",
+      "content"
+    ],
+    "abstract_text": "System Architecture and Function In one embodiment, the recommender system uses activity-related information extracted from content to generate short-term modifications in the recommendation list. These short-term modifications are not permanent, so long as the extracted information has a limited “ ..."
+  },
+  {
+    "id": "GP-US20240184835A1",
+    "title": "Recommender system and its operation",
+    "cpc_codes": [],
+    "keywords": [
+      "recommender",
+      "operation",
+      "comprising",
+      "more",
+      "processors",
+      "memory",
+      "storing",
+      "programs",
+      "configured",
+      "executed",
+      "including",
+      "instructions",
+      "processing",
+      "user"
+    ],
+    "abstract_text": "28 . A recommender system, comprising: one or more processors; and memory storing one or more programs configured to be executed by the one or more processors, the one or more programs including instructions for: (a) processing user-item interaction data associated with interactions between users ..."
   },
   {
     "id": "GP-US20240235931A1",
@@ -704,6 +3715,28 @@
     "abstract_text": "An Internet of Things (IoT) network includes an orchestrator to issue service management requests, a service coordinator to identify components to participate in the service, and a component to perform a network service element. An IoT network includes an IoT device with service enumerator, ..."
   },
   {
+    "id": "GP-US20240256598A1",
+    "title": "Generative ai and agentic ai systems and methods for product data analytics and ...",
+    "cpc_codes": [],
+    "keywords": [
+      "generative",
+      "agentic",
+      "systems",
+      "methods",
+      "product",
+      "data",
+      "analytics",
+      "developed",
+      "provide",
+      "recommendations",
+      "regarding",
+      "sales",
+      "pricing",
+      "inventory"
+    ],
+    "abstract_text": "Generative AI systems and methods are developed to provide recommendations regarding product sales, pricing, inventory, orders, manufacturing, distribution, shipping, packaging or other product analytics as determined from a range of available data sources. A consistent, semantic metadata ..."
+  },
+  {
     "id": "GP-US20250007996A1",
     "title": "Distributing Messages in a Network Environment",
     "cpc_codes": [],
@@ -724,6 +3757,28 @@
       "second"
     ],
     "abstract_text": "In a method, system, and computer readable medium for distributing messages in a network environment, a message distribution system receives, from a device of a first user who is a follower of the second use, a selection of a plurality of communications endpoints for receiving messages from the ..."
+  },
+  {
+    "id": "GP-US20250158827A1",
+    "title": "Decentralized data verification",
+    "cpc_codes": [],
+    "keywords": [
+      "decentralized",
+      "data",
+      "verification",
+      "provided",
+      "herein",
+      "methods",
+      "systems",
+      "media",
+      "leverage",
+      "blockchain",
+      "technology",
+      "cryptography",
+      "implemented",
+      "distributed"
+    ],
+    "abstract_text": "Provided herein are methods, systems, and media that leverage blockchain technology and cryptography implemented on decentralized or distributed peer-to-peer networks to provide reliable and secure verification of data integrity."
   },
   {
     "id": "GP-US20250166102A1",
@@ -748,6 +3803,28 @@
     "abstract_text": "An AI-driven system for automated dispute resolution employs natural language processing to analyze claims and arguments, extracting semantic relationships to construct a structured data model. A reasoning module evaluates this model against a database of precedents and legal principles, ..."
   },
   {
+    "id": "GP-US20250225520A1",
+    "title": "Facilitating payments in an extended reality system based on behavioral ...",
+    "cpc_codes": [],
+    "keywords": [
+      "facilitating",
+      "payments",
+      "extended",
+      "reality",
+      "behavioral",
+      "apply",
+      "hash",
+      "function",
+      "first",
+      "passive",
+      "biometric",
+      "data",
+      "second",
+      "consistent"
+    ],
+    "abstract_text": "apply a hash function to the first set of passive behavioral biometric data and the second set of passive behavioral biometric data in a consistent manner, resulting in a first behavioral biometric token and a second behavioral biometric token that can directly compared to determine whether the ..."
+  },
+  {
     "id": "GP-US20250259041A1",
     "title": "Ai agent decision platform with deontic reasoning",
     "cpc_codes": [],
@@ -770,6 +3847,50 @@
     "abstract_text": "A system and method for extending AI-enhanced decision platforms with deontic and normative reasoning capabilities that enhance adjustably autonomous decision-making through a novel integration of symbolic and neural approaches. The invention uses hierarchical and fuzzy deontic logic ..."
   },
   {
+    "id": "GP-US20250259042A1",
+    "title": "Platform for orchestrating a scalable, privacy-enabled network of collaborative ...",
+    "cpc_codes": [],
+    "keywords": [
+      "platform",
+      "orchestrating",
+      "scalable",
+      "privacy",
+      "enabled",
+      "network",
+      "collaborative",
+      "coordinating",
+      "networks",
+      "specialized",
+      "agents",
+      "enables",
+      "secure",
+      "collaboration"
+    ],
+    "abstract_text": "A platform for coordinating networks of specialized AI agents that enables secure collaboration through token-based communication and real-time result streaming. The system features a central orchestration engine managing interactions between domain-specific expert agents, with memory management ..."
+  },
+  {
+    "id": "GP-US20250259043A1",
+    "title": "Platform for orchestrating fault-tolerant, security-enhanced networks of ...",
+    "cpc_codes": [],
+    "keywords": [
+      "platform",
+      "orchestrating",
+      "fault",
+      "tolerant",
+      "security",
+      "enhanced",
+      "networks",
+      "scalable",
+      "specialized",
+      "multi",
+      "agent",
+      "enables",
+      "secure",
+      "collaboration"
+    ],
+    "abstract_text": "A scalable platform for orchestrating networks of specialized AI multi-agent networks that enables secure collaboration through token-based protocols and real-time result streaming with advanced dynamic chain-of-thought pruning. The central orchestration engine manages domain-specific agents, ..."
+  },
+  {
     "id": "GP-US20250259084A1",
     "title": "Physics-enhanced federated distributed computational graph architecture for ...",
     "cpc_codes": [],
@@ -790,6 +3911,28 @@
       "biological"
     ],
     "abstract_text": "A federated distributed computational system enables secure collaboration across multiple institutions for biological data analysis. The system consists of interconnected computational nodes managed by a centralized or decentralized federation manager, depending on the deployment model. Each node ..."
+  },
+  {
+    "id": "GP-US20250259085A1",
+    "title": "Convergent Intelligence Fabric for Multi-Domain Orchestration of Distributed ...",
+    "cpc_codes": [],
+    "keywords": [
+      "convergent",
+      "intelligence",
+      "fabric",
+      "multi",
+      "domain",
+      "orchestration",
+      "distributed",
+      "implementing",
+      "artificial",
+      "operations",
+      "architecture",
+      "integrates",
+      "tensor",
+      "theoretic"
+    ],
+    "abstract_text": "A system and method for implementing a convergent intelligence fabric (CIF) for distributed artificial intelligence operations. The CIF architecture integrates tensor-theoretic foundations, probabilistic cache management, precision-aware memory operations, quantum-resistant security, and neural- ..."
   },
   {
     "id": "GP-US20250259724A1",
@@ -836,6 +3979,28 @@
     "abstract_text": "An apparatus and computer implemented method that include obtaining, into a computer, text of a patent, automatically finding and extracting, using the computer, a set of claim text from the patent text, identifying, using the computer, text of independent claims from the set of claim text, ..."
   },
   {
+    "id": "GP-US20250292253A1",
+    "title": "... and Microservice-Based Transaction Processing in a Distributed Ledger Network",
+    "cpc_codes": [],
+    "keywords": [
+      "microservice",
+      "transaction",
+      "processing",
+      "distributed",
+      "ledger",
+      "network",
+      "claim",
+      "wherein",
+      "cryptographically",
+      "verifying",
+      "authenticity",
+      "request",
+      "comprises",
+      "performing"
+    ],
+    "abstract_text": "claim 1 , wherein cryptographically verifying authenticity of the transaction request comprises: performing a cryptographic hash comparison of transaction data against a reference cryptographic hash stored within the distributed ledger; and validating a cryptographic signature associated with the ..."
+  },
+  {
     "id": "GP-US20250328730A1",
     "title": "Patent document creating device, method, computer program, computer-readable ...",
     "cpc_codes": [],
@@ -856,5 +4021,310 @@
       "included"
     ],
     "abstract_text": "A patent document creating device comprises: a constituent element management unit for managing information on a constituent element included in the content of a patent document; an autocomplete list generation unit for generating a data set on the basis of the information on the constituent ..."
+  },
+  {
+    "id": "GP-US20250390352A1",
+    "title": "AI Serving Hardware and Software Frontier Enhancements",
+    "cpc_codes": [],
+    "keywords": [
+      "serving",
+      "hardware",
+      "software",
+      "frontier",
+      "enhancements",
+      "computer",
+      "implements",
+      "unified",
+      "framework",
+      "integrating",
+      "adaptive",
+      "elastic",
+      "funnel",
+      "convergent"
+    ],
+    "abstract_text": "A computer system implements a unified framework integrating an adaptive elastic funnel (AEF) with a convergent intelligence fabric (CIF) for multi-agent AI collaboration. The system provides a universal multi-modal key-value subsystem for sharing partial computations, implements hybrid placement ..."
+  },
+  {
+    "id": "GP-US20260159129A1",
+    "title": "Autonomous vehicle system",
+    "cpc_codes": [],
+    "keywords": [
+      "autonomous",
+      "vehicle",
+      "illustrates",
+      "representation",
+      "example",
+      "scene",
+      "classification",
+      "machine",
+      "learning",
+      "model",
+      "aspects",
+      "driving",
+      "recommender",
+      "simplified"
+    ],
+    "abstract_text": "illustrates a representation of an example scene classification machine learning model. FIG. 14 illustrates aspects of an example autonomous driving system with a recommender system. FIG. 15 is a simplified block diagram illustrating an autonomous vehicle and a variety of sensors in accordance with ..."
+  },
+  {
+    "id": "GP-US20260161368A1",
+    "title": "Software-Code-Defined Digital Threads in Digital Engineering Systems with ...",
+    "cpc_codes": [],
+    "keywords": [
+      "software",
+      "code",
+      "defined",
+      "digital",
+      "threads",
+      "engineering",
+      "systems",
+      "methods",
+      "generating",
+      "connect",
+      "models",
+      "tools",
+      "interconnected",
+      "certification"
+    ],
+    "abstract_text": "Methods and systems for generating digital threads that connect models and software tools for an interconnected digital engineering and certification ecosystem are provided. In one embodiment, a process for generating a software-code-defined digital thread includes receiving a first model ..."
+  },
+  {
+    "id": "GP-US8261237B2",
+    "title": "Software tool for detecting plagiarism in computer source code",
+    "cpc_codes": [],
+    "keywords": [
+      "software",
+      "tool",
+      "detecting",
+      "plagiarism",
+      "computer",
+      "source",
+      "code",
+      "illustrates",
+      "algorithm",
+      "used",
+      "plague",
+      "program",
+      "detection",
+      "programs"
+    ],
+    "abstract_text": "... illustrates the algorithm used by the Plague program for source code plagiarism detection. FIG. 2 illustrates the algorithm used by the YAP, YAP 2 , and YAP 3 programs for source code plagiarism detection. FIG. 3 illustrates the algorithm used by the JPlag program for source code plagiarism detection."
+  },
+  {
+    "id": "GP-US8676833B2",
+    "title": "Method and system for requesting social services from group of users",
+    "cpc_codes": [],
+    "keywords": [
+      "requesting",
+      "social",
+      "services",
+      "group",
+      "users",
+      "transmission",
+      "reception",
+      "accumulation",
+      "knowledge",
+      "packets",
+      "plurality",
+      "channel",
+      "nodes",
+      "network"
+    ],
+    "abstract_text": "A system for transmission, reception and accumulation of the knowledge packets to plurality of channel nodes in the network operating distributedly in a peer to peer environment via installable one or more role active Human Operating System (HOS) applications in a digital devise of each of channel ..."
+  },
+  {
+    "id": "GP-US8893212B2",
+    "title": "Method and apparatus for browsing using alternative linkbases",
+    "cpc_codes": [],
+    "keywords": [
+      "browsing",
+      "alternative",
+      "linkbases",
+      "systems",
+      "methods",
+      "navigating",
+      "hypermedia",
+      "multiple",
+      "coordinated",
+      "input",
+      "output",
+      "sets",
+      "disclosed",
+      "allow"
+    ],
+    "abstract_text": "Systems and methods for navigating hypermedia using multiple coordinated input/output device sets. Disclosed systems and methods allow a user and/or an author to control what resources are presented on which device sets (whether they are integrated or not), and provide for coordinating browsing ..."
+  },
+  {
+    "id": "GP-US9367729B2",
+    "title": "Multi-resolutional texture analysis fingerprint liveness systems and methods",
+    "cpc_codes": [],
+    "keywords": [
+      "multi",
+      "resolutional",
+      "texture",
+      "analysis",
+      "fingerprint",
+      "liveness",
+      "systems",
+      "methods",
+      "various",
+      "programs",
+      "embodied",
+      "computer",
+      "readable",
+      "mediums"
+    ],
+    "abstract_text": "Various systems, methods, and programs embodied in computer-readable mediums are provided for fingerprint liveness detection. In one embodiment, a method for determining fingerprint liveness is provided that comprises receiving a plurality of image analysis data of a fingerprint image; condensing ..."
+  },
+  {
+    "id": "GP-US9374227B2",
+    "title": "Verification of signed digital documents",
+    "cpc_codes": [],
+    "keywords": [
+      "verification",
+      "signed",
+      "digital",
+      "documents",
+      "methods",
+      "systems",
+      "disclosed",
+      "among",
+      "other",
+      "things",
+      "secure",
+      "passphrase",
+      "handling",
+      "computing"
+    ],
+    "abstract_text": "Methods, apparatus, and systems are disclosed for, among other things, secure passphrase handling for computing devices. In one respect, a method is provided. The method includes receiving a plurality of passphrase elements from an input device. The method also includes performing a sequence of ..."
+  },
+  {
+    "id": "GP-US9521123B2",
+    "title": "Method for file encryption",
+    "cpc_codes": [],
+    "keywords": [
+      "file",
+      "encryption",
+      "sealing",
+      "plaintext",
+      "hashing",
+      "produce",
+      "hash",
+      "encrypting",
+      "ciphertext",
+      "result",
+      "spyrus"
+    ],
+    "abstract_text": "A method for encryption and sealing of a plaintext file by hashing the plaintext file to produce a plaintext hash, encrypting the plaintext file to produce ciphertext, hashing the ciphertext to produce a ciphertext hash, hashing the plaintext hash and the ciphertext hash to produce a result hash, ..."
+  },
+  {
+    "id": "GP-US9760548B2",
+    "title": "System, process and method for the detection of common content in multiple ...",
+    "cpc_codes": [],
+    "keywords": [
+      "process",
+      "detection",
+      "common",
+      "content",
+      "multiple",
+      "computer",
+      "tool",
+      "detecting",
+      "whether",
+      "within",
+      "given",
+      "document",
+      "plurality",
+      "other"
+    ],
+    "abstract_text": "A computer-based detection tool for detecting whether content within a given document is common to content within a plurality of other, existing documents, the detection tool comprising: a character string recognizer for recognizing character strings in the content of the given document; a ..."
+  },
+  {
+    "id": "GP-US9794797B2",
+    "title": "Multifactorial optimization system and method",
+    "cpc_codes": [],
+    "keywords": [
+      "multifactorial",
+      "optimization",
+      "providing",
+      "unequal",
+      "allocation",
+      "rights",
+      "among",
+      "agents",
+      "operating",
+      "according",
+      "fair",
+      "principles",
+      "comprising",
+      "assigning"
+    ],
+    "abstract_text": "A method for providing unequal allocation of rights among agents while operating according to fair principles, comprising assigning a hierarchal rank to each agent; providing a synthetic economic value to a first set of agents at the a high level of the hierarchy; allocating portions of the ..."
+  },
+  {
+    "id": "GP-US9813435B2",
+    "title": "Network security analysis using real-time and batch detection engines",
+    "cpc_codes": [],
+    "keywords": [
+      "network",
+      "security",
+      "analysis",
+      "real",
+      "time",
+      "batch",
+      "detection",
+      "engines",
+      "platform",
+      "employs",
+      "variety",
+      "techniques",
+      "mechanisms",
+      "detect"
+    ],
+    "abstract_text": "A security platform employs a variety techniques and mechanisms to detect security related anomalies and threats in a computer network environment. The security platform is “big data” driven and employs machine learning to perform security analytics. The security platform performs user/entity ..."
+  },
+  {
+    "id": "GP-US9818020B2",
+    "title": "Fingerprint pore analysis for liveness detection",
+    "cpc_codes": [],
+    "keywords": [
+      "fingerprint",
+      "pore",
+      "analysis",
+      "liveness",
+      "detection",
+      "various",
+      "examples",
+      "systems",
+      "methods",
+      "programs",
+      "embodied",
+      "computer",
+      "readable",
+      "mediums"
+    ],
+    "abstract_text": "Various examples of systems, methods, and programs embodied in computer-readable mediums are provided for fingerprint liveness detection. Fingerprint liveness may be determined by evaluating pixels of a fingerprint image to identify pores along a ridge segment of the fingerprint image. A circular ..."
+  },
+  {
+    "id": "GP-WO2025224619A1",
+    "title": "Method and apparatus for agentic digital-twin and system for environmental- ...",
+    "cpc_codes": [],
+    "keywords": [
+      "agentic",
+      "digital",
+      "twin",
+      "environmental",
+      "portable",
+      "agent",
+      "package",
+      "coupling",
+      "more",
+      "environment",
+      "energy",
+      "water",
+      "infrastructure",
+      "body"
+    ],
+    "abstract_text": "A portable agent package apparatus for coupling to one or more environment, energy or water infrastructure or water body sensors produce timestamped or temporal process data, includes a physics surrogate world model trained to predict at least one hydraulic, chemical, or biological state variable ..."
   }
 ]

@@ -90,8 +90,10 @@ impl Embedder {
         let model = std::env::var("PATENT_FORGE_EMBED_MODEL")
             .unwrap_or_else(|_| DEFAULT_EMBED_MODEL.to_string());
 
+        // Embedding batches can be slow on CPU — generous timeout. The
+        // /api/version probe fails fast on connection refused anyway.
         let client = reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(2))
+            .timeout(Duration::from_secs(300))
             .build()
             .ok()?;
 
