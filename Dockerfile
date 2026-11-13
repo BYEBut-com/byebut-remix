@@ -17,6 +17,9 @@ RUN npm install --omit=dev --legacy-peer-deps
 # Copy server files
 COPY server ./server/
 
+# Server is a nested package with its own deps (uuid, bull, passport, etc.)
+RUN cd server && npm install --omit=dev --legacy-peer-deps
+
 # Verify copy worked
 RUN ls -la server/services/
 
