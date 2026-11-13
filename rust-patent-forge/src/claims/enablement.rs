@@ -20,31 +20,65 @@ pub fn check(draft: &PatentDraft, public_invariants: &[Invariant]) -> super::Ena
     let mut checks = Vec::new();
     let mut warnings = Vec::new();
 
-    let has_independent = draft
+    let independents: Vec<_> = draft
         .claims
         .iter()
-        .any(|c| c.kind == super::ClaimKind::Independent);
-    if has_independent {
-        checks.push("Independent claim present defining the monopoly perimeter.".into());
-    } else {
+        .filter(|c| c.kind == super::ClaimKind::Independent)
+        .collect();
+    if independents.is_empty() {
         warnings.push("No independent claim generated — cannot satisfy § 101/Art. 52.".into());
+    } else {
+        checks.push(format!(
+            "{} independent claim(s) define the monopoly perimeter.",
+            independents.len()
+        ));
+
+        // Claim-category coverage: US practice favors method + system + CRM.
+        let has_method = independents.iter().any(|c| c.preamble.contains("method"));
+        let has_system = independents.iter().any(|c| c.preamble.contains("system"));
+        let has_crm = independents
+            .iter()
+            .any(|c| c.preamble.contains("computer-readable medium"));
+        match (has_method, has_system, has_crm) {
+            (true, true, true) => checks.push(
+                "Claim categories cover method, system and computer-readable medium."
+                    .into(),
+            ),
+            _ => warnings.push(
+                "Claim categories incomplete — typical US filings recite \
+                 method, system and CRM independents."
+                    .into(),
+            ),
+        }
+
+        // Element enumeration: professional claims letter their limitations.
+        for ind in &independents {
+            let elements = ind.body.matches(") ").count()
+                + ind.body.matches("(a)").count().saturating_sub(1);
+            if ind.body.len() > 200 {
+                checks.push(format!(
+                    "Independent claim recites a detailed limitation set.",
+                ));
+            } else {
+                warnings.push("Independent claim body is thin — add more limitations.".into());
+            }
+            let _ = elements;
+        }
     }
 
-    if let Some(ind) = draft
+    let dependent_count = draft
         .claims
         .iter()
-        .find(|c| c.kind == super::ClaimKind::Independent)
-    {
-        let steps = ind.body.matches("wherein").count() + ind.body.matches("comprising").count();
-        if ind.body.len() > 200 {
-            checks.push(format!(
-                "Independent claim recites a detailed limitation set ({} chars).",
-                ind.body.len()
-            ));
-        } else {
-            warnings.push("Independent claim body is thin — add more limitations.".into());
-        }
-        let _ = steps;
+        .filter(|c| c.kind == super::ClaimKind::Dependent)
+        .count();
+    if dependent_count >= 5 {
+        checks.push(format!(
+            "{dependent_count} dependent claims provide fallback positions."
+        ));
+    } else {
+        warnings.push(format!(
+            "Only {dependent_count} dependent claim(s) — thin fallback coverage."
+        ));
     }
 
     let referenced = draft

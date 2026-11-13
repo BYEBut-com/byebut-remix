@@ -202,56 +202,87 @@ fn build_description(invariants: &[Invariant], prior: &PriorArtReport) -> String
 fn build_claims(prior: &PriorArtReport, public_invariants: &[Invariant]) -> Vec<Claim> {
     let mut claims = Vec::new();
 
-    // Claim 1 — Independent method claim.
+    // Claim 1 — Independent METHOD claim. Anatomy: preamble + transition
+    // ("comprising:") + lettered elements (a)–(h).
     claims.push(Claim {
         number: 1,
         kind: ClaimKind::Independent,
         depends_on: None,
         preamble: templates::independent_preamble(false).to_string(),
-        body: "comprising: ingesting, strictly within a local computing \
-               environment and without transmitting source code to a remote \
-               server, a source-code repository; extracting, from the \
-               ingested repository, a plurality of technical invariants \
-               representative of inventive concepts; computing for each \
-               invariant a non-obviousness score from a singularity vector \
-               comprising cryptographic, concurrency, unsafe-operation, \
-               trait-implementation and dependency features; classifying the \
-               technical subject matter into Cooperative Patent Classification \
-               codes; computing a novelty delta between the extracted \
-               invariants and a prior-art corpus; synthesizing at least one \
-               independent patent claim and a plurality of dependent claims \
-               therefrom; verifying enablement of the synthesized claims \
-               against a Person Having Ordinary Skill In The Art criterion; \
-               and sealing the synthesized artifacts by computing a \
-               SHA-256 hash tree over the repository state and recording the \
-               root hash with a trusted timestamp"
+        body: "comprising: \
+               (a) ingesting, strictly within a local computing environment \
+               and without transmitting source code to a remote server, a \
+               source-code repository; \
+               (b) extracting, from the ingested repository, a plurality of \
+               technical invariants representative of inventive concepts; \
+               (c) computing for each invariant a non-obviousness score from \
+               a singularity vector comprising cryptographic, concurrency, \
+               unsafe-operation, trait-implementation and dependency \
+               features; \
+               (d) classifying the technical subject matter into Cooperative \
+               Patent Classification codes; \
+               (e) computing a novelty delta between the extracted \
+               invariants and a prior-art corpus using semantic similarity; \
+               (f) synthesizing at least one independent patent claim and a \
+               plurality of dependent claims therefrom; \
+               (g) verifying enablement of the synthesized claims against a \
+               Person Having Ordinary Skill In The Art criterion; and \
+               (h) sealing the synthesized artifacts by computing a SHA-256 \
+               hash tree over the repository state and recording the root \
+               hash with a trusted timestamp"
             .to_string(),
     });
 
-    // Claim 2 — Independent system claim.
+    // Claim 2 — Independent SYSTEM claim, lettered components (a)–(f).
     claims.push(Claim {
         number: 2,
         kind: ClaimKind::Independent,
         depends_on: None,
         preamble: "A system for automated intellectual-property document generation".to_string(),
-        body: "comprising: a repository ingestor configured to scan a \
-               source-code repository locally; an invariant extractor \
-               configured to decompose source code into technical invariants \
-               with singularity vectors; a prior-art differential engine \
-               configured to compute a novelty delta against a local \
-               prior-art corpus; a claim synthesis engine configured to \
-               generate hierarchical patent claims conforming to USPTO or EPO \
-               conventions; an enablement validator; and a cryptographic \
-               vault configured to produce a SHA-256 merkle-tree root hash \
-               bound to the exact repository state and optionally anchored \
-               to an RFC 3161 time-stamp authority"
+        body: "comprising: \
+               (a) a repository ingestor configured to scan a source-code \
+               repository locally; \
+               (b) an invariant extractor configured to decompose source code \
+               into technical invariants with singularity vectors; \
+               (c) a prior-art differential engine configured to compute a \
+               novelty delta against a local prior-art corpus using semantic \
+               embeddings; \
+               (d) a claim synthesis engine configured to generate \
+               hierarchical patent claims conforming to USPTO or EPO \
+               conventions; \
+               (e) an enablement validator; and \
+               (f) a cryptographic vault configured to produce a SHA-256 \
+               merkle-tree root hash bound to the exact repository state and \
+               optionally anchored to an RFC 3161 time-stamp authority"
             .to_string(),
     });
 
-    // Dependent claims.
-    let dependents: &[(&str, &str)] = &[
+    // Claim 3 — Independent CRM claim (non-transitory computer-readable
+    // medium) — the standard third independent claim of a US application.
+    claims.push(Claim {
+        number: 3,
+        kind: ClaimKind::Independent,
+        depends_on: None,
+        preamble: "A non-transitory computer-readable medium storing \
+                   instructions that, when executed by one or more processors, \
+                   cause the one or more processors to perform operations \
+                   comprising"
+            .to_string(),
+        body: "(a) ingesting a source-code repository within a local \
+               computing environment; (b) extracting technical invariants \
+               therefrom; (c) computing non-obviousness scores and a novelty \
+               delta against a prior-art corpus; (d) synthesizing hierarchical \
+               patent claims; (e) verifying claim enablement; and (f) sealing \
+               the artifacts with a cryptographic hash tree and trusted \
+               timestamp"
+            .to_string(),
+    });
+
+    // Dependent claims on the METHOD claim (claim 1).
+    let method_dependents: &[(&str, &str)] = &[
         ("method", "wherein extracting technical invariants comprises \
-                    heuristic static analysis of Rust, TypeScript and Go \
+                    heuristic static analysis and syntax-tree parsing of \
+                    Rust, TypeScript, Go, Python, Java, C, C++ and Solidity \
                     source files, identifying public structures, traits, \
                     interfaces, functions and modules"),
         ("method", "wherein the non-obviousness score weights rare-feature \
@@ -261,8 +292,9 @@ fn build_claims(prior: &PriorArtReport, public_invariants: &[Invariant]) -> Vec<
                     interval [0,1]"),
         ("method", "wherein the prior-art differential engine maps a \
                     functional graph of the repository to CPC/IPC \
-                    classifications and computes keyword-overlap matches \
-                    against the local corpus to derive the novelty delta"),
+                    classifications and computes embedding-similarity \
+                    matches against the local corpus to derive the novelty \
+                    delta"),
         ("method", "further comprising classifying each extracted invariant \
                     into a first disclosure layer eligible for patent \
                     publication and a second disclosure layer reserved as a \
@@ -281,14 +313,43 @@ fn build_claims(prior: &PriorArtReport, public_invariants: &[Invariant]) -> Vec<
                     non-conforming claims are flagged"),
     ];
 
-    for (i, (pre, body)) in dependents.iter().enumerate() {
+    // Dependent claims on the SYSTEM claim (claim 2).
+    let system_dependents: &[(&str, &str)] = &[
+        ("system", "wherein the invariant extractor further comprises a \
+                    dual-track disclosure classifier that routes units \
+                    matching trade-secret markers to a private layer excluded \
+                    from claim synthesis"),
+        ("system", "wherein the cryptographic vault further comprises a \
+                    Merkle-tree constructor hashing each ingested file by \
+                    repository-relative path and content digest, and a \
+                    JSON-lines append-only ledger persisting each seal \
+                    record"),
+        ("system", "wherein the prior-art differential engine further \
+                    comprises a semantic embedding provider that selects a \
+                    neural embedding backend when reachable and otherwise \
+                    falls back to a deterministic hashing embedder"),
+    ];
+
+    let mut n = claims.len() + 1;
+    for (pre, body) in method_dependents {
         claims.push(Claim {
-            number: 3 + i,
+            number: n,
             kind: ClaimKind::Dependent,
             depends_on: Some(1),
             preamble: pre.to_string(),
             body: body.to_string(),
         });
+        n += 1;
+    }
+    for (pre, body) in system_dependents {
+        claims.push(Claim {
+            number: n,
+            kind: ClaimKind::Dependent,
+            depends_on: Some(2),
+            preamble: pre.to_string(),
+            body: body.to_string(),
+        });
+        n += 1;
     }
 
     // Element claims grounded in the actual extracted units — the three most
@@ -315,7 +376,7 @@ fn build_claims(prior: &PriorArtReport, public_invariants: &[Invariant]) -> Vec<
             "a"
         };
         claims.push(Claim {
-            number: claims.len() + 1,
+            number: n,
             kind: ClaimKind::Dependent,
             depends_on: Some(1),
             preamble: "method".to_string(),
@@ -325,6 +386,7 @@ fn build_claims(prior: &PriorArtReport, public_invariants: &[Invariant]) -> Vec<
                 kind_str, inv.name, lang_str, inv.file, feature_text
             ),
         });
+        n += 1;
     }
 
     let _ = prior; // CPC codes already flow via draft.cpc_codes
