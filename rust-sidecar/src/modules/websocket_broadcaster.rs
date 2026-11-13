@@ -195,7 +195,7 @@ impl Broadcaster {
 
         if let Some(client_addrs) = clients.get(&user_id) {
             // Serialize update to JSON string
-            let message = serde_json::to_string(&update).unwrap();
+            let message = serde_json::to_string(&update).unwrap_or_default();
 
             // For now, just log - will need proper WebSocket message handling
             // This is a simplified version that doesn't use actor messaging
@@ -223,7 +223,7 @@ impl Broadcaster {
             data: state,
             timestamp: std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
+                .unwrap_or_default()
                 .as_secs(),
         };
 
