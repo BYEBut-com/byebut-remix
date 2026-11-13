@@ -14,6 +14,13 @@ COPY packages ./packages/
 # Install production dependencies only (devDeps have unresolvable peer conflicts)
 RUN npm install --omit=dev --legacy-peer-deps
 
+# Install build dependencies for native modules (better-sqlite3 node-gyp)
+RUN apk add --no-cache \
+    python3 \
+    make \
+    g++ \
+    postgresql-client
+
 # Copy server files
 COPY server ./server/
 
