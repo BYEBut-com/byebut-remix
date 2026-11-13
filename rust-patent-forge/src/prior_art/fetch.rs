@@ -260,9 +260,144 @@ fn url_encode(s: &str) -> String {
 /// Build an HTTP client with a sane timeout for corpus fetching.
 pub fn client() -> Result<reqwest::blocking::Client> {
     reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(20))
+        .timeout(Duration::from_secs(60))
         .build()
         .context("building HTTP client")
+}
+
+// ---------- EPO OPS provider (official API, free tier) ----------
+//
+// Auth: OAuth2 client_credentials against
+//   POST https://ops.epo.org/3.2/auth/accesstoken
+// Search: GET https://ops.epo.org/3.2/rest-services/published-data/search
+//   ?q=<CQL>&Range=1-N  →  St.36 XML (`exchange-document` records).
+// Credentials: free registration at developers.epo.org, provided via env
+//   PATENT_FORGE_EPO_KEY / PATENT_FORGE_EPO_SECRET.
+
+const EPO_AUTH_URL: &str = "https://ops.epo.org/3.2/auth/accesstoken";
+const EPO_SEARCH_URL: &str = "https://ops.epo.org/3.2/rest-services/published-data/search";
+
+/// Obtain an EPO OPS OAuth2 access token (valid ~20 min).
+pub fn epo_access_token(
+    client: &reqwest::blocking::Client,
+    key: &str,
+    secret: &str,
+) -> Result<String> {
+    #[derive(Deserialize)]
+    struct TokenResp {
+        access_token: String,
+    }
+    let resp: TokenResp = client
+        .post(EPO_AUTH_URL)
+        .basic_auth(key, Some(secret))
+        .form(&[("grant_type", "client_credentials")])
+        .send()
+        .context("EPO OPS token request")?
+        .error_for_status()
+        .context("EPO OPS token status (check PATENT_FORGE_EPO_KEY/SECRET)")?
+        .json()
+        .context("EPO OPS token JSON")?;
+    Ok(resp.access_token)
+}
+
+/// Extract the first `<tag>` inner text of an XML fragment.
+fn xml_tag<'a>(xml: &'a str, tag: &str) -> Option<&'a str> {
+    let open = format!("<{tag}");
+    let start = xml.find(&open)?;
+    let rest = &xml[start..];
+    let close = rest.find(&format!("</{tag}>"))?;
+    let inner_start = rest[start + open.len()..].find('>')? + start + open.len() + 1;
+    Some(&rest[inner_start..close])
+}
+
+/// Parse one St.36 `exchange-document` chunk into a PriorArtEntry.
+fn exchange_doc_to_entry(chunk: &str) -> Option<PriorArtEntry> {
+    // First <publication-reference> block → country + doc-number + kind.
+    let pub_ref = {
+        let s = chunk.find("<publication-reference")?;
+        let rest = &chunk[s..];
+        let e = rest.find("</publication-reference>")?;
+        &rest[..e]
+    };
+    let country = xml_tag(pub_ref, "country").unwrap_or("").trim().to_string();
+    let doc_number = xml_tag(pub_ref, "doc-number")?.trim().to_string();
+    let kind = xml_tag(pub_ref, "kind").unwrap_or("").trim().to_string();
+    if doc_number.is_empty() {
+        return None;
+    }
+
+    let title = xml_tag(chunk, "invention-title")
+        .map(clean_text)
+        .unwrap_or_default();
+
+    // Abstract: join all <p> inside <abstract>.
+    let abstract_text = xml_tag(chunk, "abstract")
+        .map(|abs| {
+            let mut parts = Vec::new();
+            let mut rest = abs;
+            while let Some(s) = rest.find("<p") {
+                let after = &rest[s..];
+                if let Some(gt) = after.find('>') {
+                    if let Some(e) = after[gt..].find("</p>") {
+                        parts.push(clean_text(&after[gt + 1..gt + e]));
+                        rest = &after[gt + e + 4..];
+                        continue;
+                    }
+                }
+                break;
+            }
+            parts.join(" ")
+        })
+        .unwrap_or_default();
+    let abstract_text: String = abstract_text.chars().take(600).collect();
+
+    let kw_text = format!("{} {}", title, abstract_text).to_lowercase();
+    Some(PriorArtEntry {
+        id: format!("EPO-{}{}{}", country, doc_number, kind),
+        title: if title.is_empty() {
+            format!("{}{}{}", country, doc_number, kind)
+        } else {
+            title
+        },
+        cpc_codes: Vec::new(),
+        keywords: keywords_of_text(&kw_text, 14),
+        abstract_text,
+    })
+}
+
+/// Search EPO OPS published-data with a CQL query (e.g. `ti="machine
+/// learning"`, `pn=US11620389`, `pa=ibm`). Returns up to `range` results.
+pub fn search_epo(
+    client: &reqwest::blocking::Client,
+    token: &str,
+    cql: &str,
+    range: &str,
+) -> Result<Vec<PriorArtEntry>> {
+    let url = format!(
+        "{}?q={}&Range={}",
+        EPO_SEARCH_URL,
+        url_encode(cql),
+        range
+    );
+    let xml = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Accept", "application/xml")
+        .send()
+        .context("EPO OPS search request")?
+        .error_for_status()
+        .context("EPO OPS search status")?
+        .text()
+        .context("EPO OPS search body")?;
+
+    let mut out = Vec::new();
+    for chunk in xml.split("<exchange-document").skip(1) {
+        let end = chunk.find("</exchange-document>").unwrap_or(chunk.len());
+        if let Some(e) = exchange_doc_to_entry(&chunk[..end]) {
+            out.push(e);
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]

@@ -75,10 +75,16 @@ cargo run -p patent-forge -- scan .
   (`--deep` adds 3 historical slices ≈ 40/query). It is **rate-limit
   conscious**: sequential requests, 3–7s jitter, rotating browser
   User-Agents, and exponential backoff (60s→120s→240s) that aborts on
-  persistent 429/503 to protect the client IP. For bulk volumes prefer an
-  official source: **Google BigQuery `patents-public-data`** (millions of
-  patents, requires GCP) or **EPO OPS / USPTO APIs** (free registration,
-  API key).
+  persistent 429/503 to protect the client IP.
+- **EPO OPS provider** (`--provider epo`): official EPO Open Patent Services
+  API — no scraping, no IP bans, free registration at developers.epo.org.
+  Set `PATENT_FORGE_EPO_KEY` + `PATENT_FORGE_EPO_SECRET` (never committed),
+  then queries are sent as CQL (`ti="machine learning"`, `pn=US11620389`,
+  `pa=ibm`; bare terms default to title search) and up to 25 records per
+  query are returned as `PriorArtEntry`s. Example:
+  `patent-forge corpus-fetch --provider epo --merge --out data/epo.json --query "ti=\"zero knowledge proof\""`.
+  For bulk volumes prefer **Google BigQuery `patents-public-data`** (millions
+  of patents, requires GCP).
 - Flow shingles capture control-flow _shape_ (event-class 4-grams), not a
   full CFG graph isomorphism — good derivation signal, not a legal proof.
 - Ollama embeddings upgrade prior-art scoring automatically when the server

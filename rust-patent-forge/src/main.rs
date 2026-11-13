@@ -73,9 +73,13 @@ enum Commands {
         #[arg(long)]
         merge: bool,
         /// Deep paging: also query 3 historical slices per query
-        /// (~30 patents/query instead of ~10).
+        /// (~30 patents/query instead of ~10). Google provider only.
         #[arg(long)]
         deep: bool,
+        /// Data source: `google` (default, public XHR) or `epo` (official
+        /// OPS API — requires PATENT_FORGE_EPO_KEY/SECRET env vars).
+        #[arg(long, default_value = "google")]
+        provider: String,
     },
     /// Code IP Sentinel: compare a protected codebase against a suspect one.
     Forensic {
@@ -167,35 +171,67 @@ fn main() -> Result<()> {
                 println!("{md}");
             }
         }
-        Commands::CorpusFetch { query, out, merge, deep } => {
+        Commands::CorpusFetch { query, out, merge, deep, provider } => {
             let client = patent_forge::prior_art::fetch::client()?;
             let mut entries = Vec::new();
-            // Date cursors for historical slices (newest→oldest).
-            const SLICES: &[Option<&str>] = &[
-                None,
-                Some("20220101"),
-                Some("20150101"),
-                Some("20080101"),
-            ];
-            let slices: &[Option<&str>] = if deep { SLICES } else { &SLICES[..1] };
-            for q in &query {
-                for slice in slices {
-                    let found =
-                        patent_forge::prior_art::fetch::search(&client, q, *slice)?;
-                    println!(
-                        "'{q}'{} → {} patents",
-                        slice.map(|d| format!(" <{d}")).unwrap_or_default(),
-                        found.len()
-                    );
+
+            if provider == "epo" {
+                let key = std::env::var("PATENT_FORGE_EPO_KEY").map_err(|_| {
+                    anyhow::anyhow!(
+                        "EPO provider needs PATENT_FORGE_EPO_KEY and \
+                         PATENT_FORGE_EPO_SECRET (free registration at \
+                         developers.epo.org)"
+                    )
+                })?;
+                let secret = std::env::var("PATENT_FORGE_EPO_SECRET").map_err(|_| {
+                    anyhow::anyhow!("PATENT_FORGE_EPO_SECRET not set")
+                })?;
+                let token = patent_forge::prior_art::fetch::epo_access_token(
+                    &client, &key, &secret,
+                )?;
+                for q in &query {
+                    // OPS CQL: bare terms search title/abstract; users can
+                    // pass fielded queries like `ti="machine learning"`.
+                    let cql = if q.contains('=') {
+                        q.clone()
+                    } else {
+                        format!("ti=\"{}\"", q.replace('"', ""))
+                    };
+                    let found = patent_forge::prior_art::fetch::search_epo(
+                        &client, &token, &cql, "1-25",
+                    )?;
+                    println!("EPO '{cql}' → {} patents", found.len());
                     entries.extend(found);
-                    // Jittered politeness delay (3–7s) — fixed intervals are
-                    // a bot signature; Google Patents 503s on bursts.
-                    let nanos = std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .map(|d| d.subsec_nanos())
-                        .unwrap_or(0);
-                    let delay_ms = 3000 + (nanos % 4000) as u64;
-                    std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+                    std::thread::sleep(std::time::Duration::from_millis(1200));
+                }
+            } else {
+                // Date cursors for historical slices (newest→oldest).
+                const SLICES: &[Option<&str>] = &[
+                    None,
+                    Some("20220101"),
+                    Some("20150101"),
+                    Some("20080101"),
+                ];
+                let slices: &[Option<&str>] = if deep { SLICES } else { &SLICES[..1] };
+                for q in &query {
+                    for slice in slices {
+                        let found =
+                            patent_forge::prior_art::fetch::search(&client, q, *slice)?;
+                        println!(
+                            "'{q}'{} → {} patents",
+                            slice.map(|d| format!(" <{d}")).unwrap_or_default(),
+                            found.len()
+                        );
+                        entries.extend(found);
+                        // Jittered politeness delay (3–7s) — fixed intervals are
+                        // a bot signature; Google Patents 503s on bursts.
+                        let nanos = std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map(|d| d.subsec_nanos())
+                            .unwrap_or(0);
+                        let delay_ms = 3000 + (nanos % 4000) as u64;
+                        std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+                    }
                 }
             }
             if merge && out.exists() {
