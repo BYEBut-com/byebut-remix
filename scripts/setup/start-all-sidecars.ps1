@@ -115,7 +115,12 @@ function Write-ServiceLogs($service) {
 }
 
 function Start-LocalService($sidecar) {
-  $binaryPath = Join-Path $sidecar.Directory "target\debug\$($sidecar.Binary).exe"
+  # Workspace members comparten el target/ de la raíz del workspace.
+  $rootTargetDebug = Join-Path $root 'target\debug'
+  $binaryPath = Join-Path $rootTargetDebug "$($sidecar.Binary).exe"
+  if (-not (Test-Path -LiteralPath $binaryPath)) {
+    $binaryPath = Join-Path $sidecar.Directory "target\debug\$($sidecar.Binary).exe"
+  }
   if (-not (Test-Path -LiteralPath $binaryPath)) {
     $binaryPath = Join-Path $sidecar.Directory "target\debug\$($sidecar.Binary)"
   }

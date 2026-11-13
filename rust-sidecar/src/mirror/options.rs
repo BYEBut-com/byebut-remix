@@ -108,6 +108,29 @@ pub fn build_options(snapshot: &MirrorSnapshot, limit: usize) -> Vec<Improvement
         })
         .collect();
 
+    // Dedup: el inspector emite findings repetidos por archivo (mismo
+    // título+c categoría). Colapsar a uno por (file, category, title)
+    // quedándose con el de mayor priority_score — la señal, no el ruido.
+    let mut best: std::collections::HashMap<(String, String, String), usize> =
+        std::collections::HashMap::new();
+    for (i, o) in options.iter().enumerate() {
+        let key = (
+            o.file_path.clone(),
+            format!("{:?}", o.category),
+            o.title.clone(),
+        );
+        match best.get(&key) {
+            Some(&j) if options[j].priority_score >= o.priority_score => {}
+            _ => {
+                best.insert(key, i);
+            }
+        }
+    }
+    let mut options: Vec<ImprovementOption> = best
+        .into_values()
+        .map(|i| options[i].clone())
+        .collect();
+
     options.sort_by(|a, b| {
         b.priority_score
             .partial_cmp(&a.priority_score)
@@ -160,10 +183,26 @@ mod tests {
 
     #[test]
     fn options_respect_limit() {
+        // Títulos distintos por finding: build_options deduplica por
+        // (file, category, title) — findings idénticos colapsan a uno.
         let findings: Vec<_> = (0..50)
-            .map(|_| finding(FindingSeverity::Info, FindingCategory::SEO, 0.5))
+            .map(|i| {
+                let mut f = finding(FindingSeverity::Info, FindingCategory::SEO, 0.5);
+                f.title = format!("issue-{}", i);
+                f
+            })
             .collect();
         let s = MirrorSnapshot::new(findings, 0, 50);
         assert_eq!(build_options(&s, 5).len(), 5);
+    }
+
+    #[test]
+    fn options_dedup_identical_findings() {
+        // 50 findings idénticos (mismo archivo/categoría/título) → 1 opción.
+        let findings: Vec<_> = (0..50)
+            .map(|_| finding(FindingSeverity::Warning, FindingCategory::BugRisk, 0.8))
+            .collect();
+        let s = MirrorSnapshot::new(findings, 0, 50);
+        assert_eq!(build_options(&s, 100).len(), 1);
     }
 }

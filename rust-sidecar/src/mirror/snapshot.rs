@@ -17,7 +17,13 @@ use uuid::Uuid;
 use walkdir::WalkDir;
 
 /// Default roots scanned when the request does not specify paths.
-pub const DEFAULT_SCAN_PATHS: &[&str] = &["rust-sidecar/src", "server/src", "landing-next/src"];
+/// `server/` no tiene `src/` — el código vive en `routes/` y `services/`.
+pub const DEFAULT_SCAN_PATHS: &[&str] = &[
+    "rust-sidecar/src",
+    "server/routes",
+    "server/services",
+    "landing-next/src",
+];
 
 /// Skip files larger than this (bytes).
 pub const MAX_FILE_BYTES: u64 = 512 * 1024;
@@ -70,6 +76,13 @@ pub struct MirrorSnapshot {
     pub content_hash: String,
     pub findings: Vec<InspectionFinding>,
     pub scores: MirrorScores,
+    /// Espejo recursivo (Fase 4): archivos del propio módulo mirror
+    /// (`src/mirror/`, `api/mirror.rs`, etc.) incluidos en el scan.
+    #[serde(default)]
+    pub self_files: usize,
+    /// Findings que apuntan al propio código del espejo.
+    #[serde(default)]
+    pub self_findings: usize,
 }
 
 /// Lightweight listing entry (no findings payload).
@@ -83,11 +96,15 @@ pub struct SnapshotMeta {
     pub content_hash: String,
     pub total_findings: usize,
     pub scores: MirrorScores,
+    #[serde(default)]
+    pub self_files: usize,
+    #[serde(default)]
+    pub self_findings: usize,
 }
 
 impl MirrorSnapshot {
     pub fn new(findings: Vec<InspectionFinding>, files_skipped: usize, files_scanned: usize) -> Self {
-        let scores = compute_scores(&findings);
+        let scores = compute_scores(&findings, files_scanned);
         Self {
             snapshot_id: Uuid::new_v4().to_string(),
             created_at: chrono::Utc::now().to_rfc3339(),
@@ -97,6 +114,8 @@ impl MirrorSnapshot {
             content_hash: String::new(),
             findings,
             scores,
+            self_files: 0,
+            self_findings: 0,
         }
     }
 
@@ -110,8 +129,33 @@ impl MirrorSnapshot {
             content_hash: self.content_hash.clone(),
             total_findings: self.findings.len(),
             scores: self.scores.clone(),
+            self_files: self.self_files,
+            self_findings: self.self_findings,
         }
     }
+}
+
+/// ¿El path es un archivo de test/spec? Los checks de SEO/A11y no aplican
+/// (un `.test.tsx` no es una página) y credenciales en tests son fixtures.
+pub fn is_test_path(path: &str) -> bool {
+    let n = path.replace('\\', "/").to_ascii_lowercase();
+    n.contains("/__tests__/")
+        || n.contains("/tests/")
+        || n.contains("/test/")
+        || n.contains(".test.")
+        || n.contains(".spec.")
+        || n.ends_with("_test.rs")
+        || n.ends_with("_test.go")
+}
+
+/// ¿El path pertenece al propio código del espejo? Cubre `src/mirror/`
+/// (módulo) y `api/mirror.rs` / `mirror/*` en cualquier lado del repo.
+pub fn is_mirror_path(path: &str) -> bool {
+    let normalized = path.replace('\\', "/");
+    normalized.contains("/mirror/")
+        || normalized.ends_with("/mirror.rs")
+        || normalized.starts_with("mirror/")
+        || normalized == "mirror.rs"
 }
 
 // ─── Path resolution & file collection ───────────────────────────────────────
@@ -240,20 +284,38 @@ fn severity_weight(severity: &FindingSeverity) -> f64 {
     }
 }
 
-fn category_score(findings: &[InspectionFinding], category: FindingCategory) -> f64 {
-    let penalty: f64 = findings
+/// Densidad de referencia (calibrada 2026-11-13 contra el repo real):
+/// findings ponderados por archivo. Un repo limpio (~1-5) puntúa >90;
+/// este monorepo (~30-75 según categoría) puntúa ~20-65 — distingue
+/// "sucio" de "catastrófico" en vez de clavarse en 0.
+const DENSITY_SCALE: f64 = 50.0;
+
+/// Score por categoría: 100·e^(−densidad/escala). La densidad es el peso
+/// total de findings de la categoría dividido por los archivos escaneados —
+/// un repo grande con muchos findings ya no se clava en 0: el score mide
+/// *qué tan sucio está el código por archivo*, no el volumen absoluto.
+fn category_score(
+    findings: &[InspectionFinding],
+    category: FindingCategory,
+    files_scanned: usize,
+) -> f64 {
+    let weight: f64 = findings
         .iter()
         .filter(|f| f.category == category)
         .map(|f| severity_weight(&f.severity))
         .sum();
-    (100.0 - penalty.min(100.0)).max(0.0)
+    let density = weight / files_scanned.max(1) as f64;
+    (100.0 * (-density / DENSITY_SCALE).exp())
+        .round()
+        .clamp(0.0, 100.0)
 }
 
-/// 100 - penalties per category. Overall = 0.4·security + 0.4·bug_risk + 0.2·perf.
-pub fn compute_scores(findings: &[InspectionFinding]) -> MirrorScores {
-    let security_score = category_score(findings, FindingCategory::Security);
-    let bug_risk_score = category_score(findings, FindingCategory::BugRisk);
-    let performance_score = category_score(findings, FindingCategory::Performance);
+/// Scores por categoría (0-100) + overall ponderado.
+/// 0.4·security + 0.4·bug_risk + 0.2·performance.
+pub fn compute_scores(findings: &[InspectionFinding], files_scanned: usize) -> MirrorScores {
+    let security_score = category_score(findings, FindingCategory::Security, files_scanned);
+    let bug_risk_score = category_score(findings, FindingCategory::BugRisk, files_scanned);
+    let performance_score = category_score(findings, FindingCategory::Performance, files_scanned);
     let overall_score =
         0.4 * security_score + 0.4 * bug_risk_score + 0.2 * performance_score;
     MirrorScores {
@@ -320,4 +382,34 @@ pub fn load_snapshot(data_dir: &Path, id: &str) -> Result<Option<MirrorSnapshot>
     Ok(load_snapshots(data_dir)?
         .into_iter()
         .find(|s| s.snapshot_id == id))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_test_path;
+
+    #[test]
+    fn test_paths_detected() {
+        for p in [
+            "landing-next/src/__tests__/OptimizedThumbnail.test.tsx",
+            "server/auth-store.test.ts",
+            "rust-sidecar/src/foo_test.rs",
+            "pkg/tests/integration.spec.ts",
+            "a/b/login_test.go",
+        ] {
+            assert!(is_test_path(p), "expected test path: {p}");
+        }
+    }
+
+    #[test]
+    fn source_paths_not_flagged() {
+        for p in [
+            "rust-sidecar/src/main.rs",
+            "landing-next/src/components/Button.tsx",
+            "server/routes/latest.ts",
+            "docs/latest.md",
+        ] {
+            assert!(!is_test_path(p), "unexpected test path: {p}");
+        }
+    }
 }
