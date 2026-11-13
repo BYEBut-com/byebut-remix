@@ -396,3 +396,13 @@ blockchain/artifacts/
 blockchain/cache/
 .cargo/
 recovery/
+
+# Next.js alternate build/cache dirs (variants like .next-audit-check, .next-local-3000)
+landing-next/.next*/
+**/.next-audit*/
+**/.next-local*/
+
+# Generated app archives (build outputs, not source)
+generated_apps/**/*.zip
+generated_apps/**/*.tar.gz
+generated_apps/**/*.tgz
