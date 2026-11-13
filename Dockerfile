@@ -10,8 +10,8 @@ RUN apk add --no-cache wget
 # Copy package files
 COPY package*.json package-lock.json ./
 
-# Install all dependencies (include tsx for runtime)
-RUN npm install
+# Install production dependencies only (devDeps have unresolvable peer conflicts)
+RUN npm install --omit=dev --legacy-peer-deps
 
 # Copy server files
 COPY server ./server/
