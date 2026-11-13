@@ -119,6 +119,43 @@ async fn main() -> std::io::Result<()> {
         rust_prediction_sidecar::api::predictions::PredictionState::with_tracker(shared_tracker.clone()),
     );
 
+    // Fase 3b — scheduler de re-entrenamiento ML: cada
+    // BYEBUT_ML_RETRAIN_INTERVAL_SECS (default 1h) re-entrena solo si
+    // llegaron ≥ BYEBUT_ML_RETRAIN_MIN_NEW (default 25) records nuevos.
+    // Corre en su propia task tokio — nunca bloquea el path de predicción.
+    {
+        let interval_secs = std::env::var("BYEBUT_ML_RETRAIN_INTERVAL_SECS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(3600);
+        let min_new = std::env::var("BYEBUT_ML_RETRAIN_MIN_NEW")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(25);
+        tokio::spawn(async move {
+            use rust_prediction_sidecar::api::domain_predictors as dp;
+            let mut ticker = tokio::time::interval(std::time::Duration::from_secs(interval_secs));
+            ticker.tick().await; // consume el tick inmediato
+            let mut last_count = dp::execution_record_count();
+            loop {
+                ticker.tick().await;
+                let count = dp::execution_record_count();
+                if count >= last_count + min_new {
+                    let trained = dp::retrain_ml_models();
+                    tracing::info!(
+                        "[ML retrain] {} records nuevos ({} total) → {} modelos",
+                        count - last_count, count, trained
+                    );
+                    last_count = count;
+                }
+            }
+        });
+        info!(
+            "[ML retrain] scheduler activo: cada {}s, mínimo {} records nuevos",
+            interval_secs, min_new
+        );
+    }
+
     HttpServer::new(move || {
         let msg_state = messaging_state.clone();
         let st_store = shared_state.clone();

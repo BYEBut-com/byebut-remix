@@ -20,20 +20,20 @@ const TEMPLATE_MAP: Record<string, { id: string; gradient: string; accentColor: 
   enterprise: {
     id: 'cinematic',
     gradient:
-      'radial-gradient(ellipse at 50% 20%, rgba(139, 92, 246, 0.18) 0%, rgba(99, 102, 241, 0.06) 50%, rgba(11, 15, 25, 0.95) 100%)',
-    accentColor: '#8B5CF6',
+      'radial-gradient(ellipse at 50% 20%, rgba(59, 130, 246, 0.16) 0%, rgba(6, 182, 212, 0.05) 50%, rgba(10, 15, 29, 0.95) 100%)',
+    accentColor: '#3B82F6',
   },
   schools: {
     id: 'cyberpunk',
     gradient:
-      'radial-gradient(ellipse at 50% 20%, rgba(59, 130, 246, 0.18) 0%, rgba(14, 165, 233, 0.06) 50%, rgba(10, 15, 29, 0.95) 100%)',
-    accentColor: '#3B82F6',
+      'radial-gradient(ellipse at 50% 20%, rgba(99, 102, 241, 0.16) 0%, rgba(59, 130, 246, 0.05) 50%, rgba(10, 15, 29, 0.95) 100%)',
+    accentColor: '#6366F1',
   },
   web3: {
     id: 'cosmic',
     gradient:
-      'radial-gradient(ellipse at 50% 20%, rgba(236, 72, 153, 0.18) 0%, rgba(168, 85, 247, 0.08) 50%, rgba(7, 10, 19, 0.95) 100%)',
-    accentColor: '#EC4899',
+      'radial-gradient(ellipse at 50% 20%, rgba(45, 212, 191, 0.16) 0%, rgba(16, 185, 129, 0.06) 50%, rgba(7, 10, 19, 0.95) 100%)',
+    accentColor: '#2DD4BF',
   },
 };
 
@@ -47,13 +47,35 @@ export function CinematicVideoBackground({
 
   const [videoSrc, setVideoSrc] = useState<string | null>(null);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [sidecarAvailable, setSidecarAvailable] = useState<boolean | null>(null);
+
+  // Health-check same-origin: evita ERR_CONNECTION_REFUSED en consola
+  // cuando el media sidecar (:8083) no está corriendo.
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/media-health', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled) setSidecarAvailable(Boolean(data?.available));
+      })
+      .catch(() => {
+        if (!cancelled) setSidecarAvailable(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     setVideoFailed(false);
+    if (sidecarAvailable !== true) {
+      setVideoSrc(null);
+      return;
+    }
     // Media Sidecar template stream URL
     const url = `http://127.0.0.1:8083/api/v1/media/templates/${currentConfig.id}.mp4`;
     setVideoSrc(url);
-  }, [currentConfig.id]);
+  }, [currentConfig.id, sidecarAvailable]);
 
   return (
     <div

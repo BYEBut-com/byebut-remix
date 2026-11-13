@@ -1,11 +1,15 @@
 //! MPC Key Management - ByeBut Chain L1
 //!
-//! Este módulo implementa gestión de claves con Multi-Party Computation:
-//! - **Threshold Signing**: Firma umbral (t-of-n)
-//! - **Key Sharding**: Fragmentación de claves secretas
-//! - **Distributed Key Generation (DKG)**: Generación de claves distribuida
-//! - **Key Rotation sin Downtime**: Rotación de claves sin interrupción
-//! - **Secure Multiplication**: Multiplicación segura MPC
+//! Implementación real de secret sharing + firmas:
+//! - **Shamir Secret Sharing REAL**: polinomios evaluados sobre GF(2^255-19)
+//!   con aritmética de campo finito (`num-bigint`), no bytes simulados.
+//! - **Threshold Signing**: reconstruye el secreto con interpolación de
+//!   Lagrange en GF(p) y firma Ed25519 real (`ed25519-dalek`, firma de 64B).
+//! - **Limitación honesta**: la reconstrucción ocurre en UN solo proceso —
+//!   NO es un protocolo MPC distribuido (no hay computación multipartita
+//!   entre nodos ni verificación de pruebas de conocimiento).
+//! - **Key Sharding / DKG / Rotación**: misma estructura de shards, ahora
+//!   con matemática de campo real.
 //!
 //! ## Architecture
 //!
@@ -23,11 +27,56 @@
 //! - Resistencia a colusión
 
 use crate::modules::blockchain::state_db::StateDb;
+use num_bigint::BigUint;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::info;
 use uuid::Uuid;
+
+// ============================================================================
+// CAMPO FINITO GF(p) — Shamir secret sharing real
+//
+// p = 2^255 - 19 (el primo del campo de Curve25519/Ed25519).
+// Los shards son elementos del campo codificados como 32 bytes big-endian.
+// NOTA: la reconstrucción del secreto ocurre en este proceso — esto es
+// Shamir + Ed25519 reales, NO un protocolo MPC distribuido (no hay
+// computación multipartita entre nodos).
+// ============================================================================
+
+/// Primos del campo: 2^255 - 19
+fn field_prime() -> BigUint {
+    (BigUint::from(1u8) << 255usize) - BigUint::from(19u32)
+}
+
+fn fe_add(a: &BigUint, b: &BigUint, p: &BigUint) -> BigUint {
+    (a % p + b % p) % p
+}
+
+fn fe_sub(a: &BigUint, b: &BigUint, p: &BigUint) -> BigUint {
+    // a + p - b siempre >= 0 porque a % p + p > b % p
+    ((a % p) + p - (b % p)) % p
+}
+
+fn fe_mul(a: &BigUint, b: &BigUint, p: &BigUint) -> BigUint {
+    (a % p * b % p) % p
+}
+
+/// Inverso modular via Fermat: a^(p-2) mod p (p es primo)
+fn fe_inv(a: &BigUint, p: &BigUint) -> BigUint {
+    a.modpow(&(p - BigUint::from(2u32)), p)
+}
+
+/// Elemento de campo -> 32 bytes big-endian (padding)
+fn fe_to_bytes32(x: &BigUint) -> Vec<u8> {
+    let bytes = x.to_bytes_be();
+    if bytes.len() >= 32 {
+        return bytes[bytes.len() - 32..].to_vec();
+    }
+    let mut out = vec![0u8; 32 - bytes.len()];
+    out.extend_from_slice(&bytes);
+    out
+}
 
 /// Error específico de MPC Key Management
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -206,6 +255,31 @@ pub struct KeyRotationResult {
     pub rotation_time_ms: u64,
 }
 
+/// Estado FROST de una clave: key packages por participante + paquete público.
+///
+/// FROST (Flexible Round-Optimized Schnorr Threshold) es un protocolo de
+/// firma umbral real: la firma se agrega a partir de *signature shares* y
+/// **el secreto del grupo nunca se reconstruye** — a diferencia del path
+/// Shamir+Lagrange legacy, donde el coordinador reconstruye la clave
+/// completa. Las firmas resultantes son Schnorr/Ed25519 verificables con
+/// cualquier verificador Ed25519 estándar.
+///
+/// LIMITACIÓN honesta: la generación usa *trusted-dealer DKG*
+/// (`generate_with_dealer` — VSS real pero con dealer central) y los
+/// participantes se simulan en proceso. No hay transporte de red ni DKG
+/// descentralizado multi-round (eso requeriría FROST DKG con rounds de
+/// commitment entre nodos distribuidos).
+struct FrostKeyState {
+    /// Paquete público del grupo ( verifying key + verifying shares )
+    public_key_package: frost_ed25519::keys::PublicKeyPackage,
+    /// Key package por identificador de participante (contiene signing share — secreto)
+    key_packages: std::collections::BTreeMap<frost_ed25519::Identifier, frost_ed25519::keys::KeyPackage>,
+    /// Mapa node_id → Identifier FROST
+    node_map: HashMap<String, frost_ed25519::Identifier>,
+    /// Clave verifying del grupo (para verificación externa)
+    verifying_key: frost_ed25519::VerifyingKey,
+}
+
 /// Manager de claves MPC
 pub struct MpcKeyManager {
     /// Configuración MPC
@@ -216,6 +290,8 @@ pub struct MpcKeyManager {
     keys: HashMap<String, MpcKeyMetadata>,
     /// Shards almacenados
     shards: HashMap<String, KeyShard>,
+    /// Claves FROST (umbral real sin reconstrucción de secreto)
+    frost_keys: HashMap<String, FrostKeyState>,
 }
 
 impl MpcKeyManager {
@@ -226,7 +302,224 @@ impl MpcKeyManager {
             state_db,
             keys: HashMap::new(),
             shards: HashMap::new(),
+            frost_keys: HashMap::new(),
         }
+    }
+
+    /// DKG real con FROST(Ed25519): VSS dealer-based que produce key
+    /// packages por participante. Solo soporta Ed25519.
+    pub async fn execute_dkg_frost(
+        &mut self,
+        algorithm: CryptoAlgorithm,
+        node_ids: Vec<String>,
+    ) -> Result<DkgResult, MpcError> {
+        let start = std::time::Instant::now();
+        let key_id = Uuid::new_v4().to_string();
+
+        if algorithm != CryptoAlgorithm::Ed25519 {
+            return Err(MpcError::DkgError(
+                "FROST solo soporta Ed25519 en este backend".to_string(),
+            ));
+        }
+
+        let total_shards = node_ids.len() as u32;
+        let threshold = self.config.default_threshold.min(total_shards.saturating_sub(1));
+        if total_shards < 2 || threshold == 0 {
+            return Err(MpcError::DkgError(
+                "FROST requiere >=2 participantes y umbral >=1".to_string(),
+            ));
+        }
+
+        // Identifiers FROST derivados de los node_ids
+        let mut identifiers = Vec::with_capacity(node_ids.len());
+        let mut node_map = HashMap::new();
+        for node_id in &node_ids {
+            let id = frost_ed25519::Identifier::derive(node_id.as_bytes())
+                .map_err(|e| MpcError::DkgError(format!("Identifier inválido para {}: {:?}", node_id, e)))?;
+            node_map.insert(node_id.clone(), id);
+            identifiers.push(id);
+        }
+        // IdentifierList::Custom requiere orden estable — BTreeMap ordena por identifier
+        identifiers.sort();
+
+        let (secret_shares, public_key_package) = frost_ed25519::keys::generate_with_dealer(
+            total_shards as u16,
+            threshold as u16,
+            frost_ed25519::keys::IdentifierList::Custom(&identifiers),
+            &mut rand_core::OsRng,
+        )
+        .map_err(|e| MpcError::DkgError(format!("FROST generate_with_dealer falló: {:?}", e)))?;
+
+        // Convertir SecretShare → KeyPackage (verifica integridad del share)
+        let mut key_packages = std::collections::BTreeMap::new();
+        let mut shards = Vec::new();
+        for (identifier, share) in secret_shares {
+            let kp = frost_ed25519::keys::KeyPackage::try_from(share)
+                .map_err(|e| MpcError::DkgError(format!("KeyPackage inválido: {:?}", e)))?;
+            // Registro del share serializado para trazabilidad (nunca se
+            // reconstruye el secreto del grupo)
+            let share_bytes = kp.signing_share().serialize();
+            let vk_ser = kp.verifying_key().serialize().unwrap_or_default();
+            let node_id = node_ids
+                .iter()
+                .find(|n| node_map.get(*n) == Some(&identifier))
+                .cloned()
+                .unwrap_or_else(|| identifier.serialize().iter().map(|b| format!("{:02x}", b)).collect());
+            shards.push(KeyShard {
+                shard_id: Uuid::new_v4().to_string(),
+                key_id: key_id.clone(),
+                shard_index: identifier.serialize()[0] as u32,
+                shard_value: share_bytes,
+                commitment: kp.verifying_share().serialize().unwrap_or_default(),
+                verification_hash: format!("frost-{}", hex::encode(&vk_ser[..8.min(vk_ser.len())])),
+                node_id,
+                active: true,
+            });
+            key_packages.insert(identifier, kp);
+        }
+
+        let verifying_key = public_key_package.verifying_key().clone();
+
+        let metadata = MpcKeyMetadata {
+            key_id: key_id.clone(),
+            algorithm,
+            threshold,
+            total_shards,
+            active_shards: total_shards,
+            created_at: chrono::Utc::now(),
+            last_rotated_at: None,
+            rotation_count: 0,
+            status: KeyStatus::Active,
+        };
+
+        self.keys.insert(key_id.clone(), metadata.clone());
+        self.frost_keys.insert(
+            key_id.clone(),
+            FrostKeyState {
+                public_key_package,
+                key_packages,
+                node_map,
+                verifying_key,
+            },
+        );
+        for shard in &shards {
+            self.shards.insert(shard.shard_id.clone(), shard.clone());
+        }
+
+        Ok(DkgResult {
+            key_id,
+            metadata,
+            shards,
+            generation_time_ms: start.elapsed().as_millis() as u64,
+        })
+    }
+
+    /// Firma umbral FROST real: 2 rounds internos (commitments → signature
+    /// shares → aggregate). El secreto del grupo NUNCA se reconstruye.
+    ///
+    /// `participant_node_ids` debe tener >= threshold elementos y ser
+    /// subconjunto de los node_ids del DKG.
+    pub async fn frost_threshold_sign(
+        &self,
+        key_id: &str,
+        message: &[u8],
+        participant_node_ids: &[String],
+    ) -> Result<ThresholdSigningResult, MpcError> {
+        let start = std::time::Instant::now();
+
+        let state = self
+            .frost_keys
+            .get(key_id)
+            .ok_or_else(|| MpcError::KeyNotFound(key_id.to_string()))?;
+        let metadata = self
+            .keys
+            .get(key_id)
+            .ok_or_else(|| MpcError::KeyNotFound(key_id.to_string()))?;
+        if metadata.status != KeyStatus::Active {
+            return Err(MpcError::KeyRotationError("Clave no está activa".to_string()));
+        }
+        if participant_node_ids.len() < metadata.threshold as usize {
+            return Err(MpcError::InsufficientShards {
+                required: metadata.threshold as usize,
+                available: participant_node_ids.len(),
+            });
+        }
+
+        // Round 1: cada participante genera nonces + commitments
+        let mut nonces_map = std::collections::BTreeMap::new();
+        let mut commitments_map = std::collections::BTreeMap::new();
+        let mut participants = Vec::new();
+        for node_id in participant_node_ids {
+            let identifier = state.node_map.get(node_id).ok_or_else(|| {
+                MpcError::InvalidShard(format!("Nodo {} no es participante de la clave {}", node_id, key_id))
+            })?;
+            if nonces_map.contains_key(identifier) {
+                return Err(MpcError::InvalidShard(format!("Participante duplicado: {}", node_id)));
+            }
+            let kp = state.key_packages.get(identifier).ok_or_else(|| {
+                MpcError::InvalidShard(format!("KeyPackage faltante para {}", node_id))
+            })?;
+            let (nonces, commitments) = frost_ed25519::round1::commit(
+                kp.signing_share(),
+                &mut rand_core::OsRng,
+            );
+            nonces_map.insert(*identifier, nonces);
+            commitments_map.insert(*identifier, commitments);
+            participants.push(*identifier);
+        }
+
+        let signing_package = frost_ed25519::SigningPackage::new(commitments_map, message);
+
+        // Round 2: cada participante computa su signature share
+        let mut signature_shares = std::collections::BTreeMap::new();
+        for identifier in &participants {
+            let kp = state.key_packages.get(identifier).unwrap();
+            let nonces = nonces_map.get(identifier).unwrap();
+            let share = frost_ed25519::round2::sign(&signing_package, nonces, kp)
+                .map_err(|e| MpcError::ThresholdSigningError(format!("FROST sign falló: {:?}", e)))?;
+            signature_shares.insert(*identifier, share);
+        }
+
+        // Agregación: verifica shares (cheater detection) y produce la
+        // firma Schnorr final — firma Ed25519 estándar de 64 bytes
+        let signature = frost_ed25519::aggregate(
+            &signing_package,
+            &signature_shares,
+            &state.public_key_package,
+        )
+        .map_err(|e| MpcError::ThresholdSigningError(format!("FROST aggregate falló: {:?}", e)))?;
+
+        Ok(ThresholdSigningResult {
+            signature: signature.serialize().map_err(|e| {
+                MpcError::Internal(format!("FROST signature serialize falló: {:?}", e))
+            })?,
+            key_id: key_id.to_string(),
+            participating_shards: participant_node_ids.to_vec(),
+            signing_time_ms: start.elapsed().as_millis() as u64,
+        })
+    }
+
+    /// Verifica una firma FROST contra la verifying key del grupo.
+    /// La firma es compatible con Schnorr/Ed25519 estándar.
+    pub fn frost_verify(&self, key_id: &str, message: &[u8], signature: &[u8]) -> Result<bool, MpcError> {
+        let state = self
+            .frost_keys
+            .get(key_id)
+            .ok_or_else(|| MpcError::KeyNotFound(key_id.to_string()))?;
+        let sig = frost_ed25519::Signature::deserialize(signature)
+            .map_err(|e| MpcError::Internal(format!("Firma malformada: {:?}", e)))?;
+        Ok(state.verifying_key.verify(message, &sig).is_ok())
+    }
+
+    /// Devuelve la verifying key Ed25519 (32 bytes comprimidos) de una
+    /// clave FROST — permite verificación externa con ed25519-dalek.
+    pub fn frost_verifying_key(&self, key_id: &str) -> Result<Vec<u8>, MpcError> {
+        self.frost_keys
+            .get(key_id)
+            .ok_or_else(|| MpcError::KeyNotFound(key_id.to_string()))?
+            .verifying_key
+            .serialize()
+            .map_err(|e| MpcError::Internal(format!("VerifyingKey serialize falló: {:?}", e)))
     }
 
     /// Ejecuta Distributed Key Generation (DKG)
@@ -307,23 +600,24 @@ impl MpcKeyManager {
     ) -> Result<Vec<KeyShard>, MpcError> {
         let mut shards = Vec::new();
 
-        // Generar secreto aleatorio (simulado)
-        let secret = self.generate_random_secret();
+        // Generar secreto aleatorio como elemento del campo
+        let secret = self.generate_random_field_element();
 
-        // Generar polinomio de grado threshold-1
+        // Generar polinomio de grado threshold-1 sobre GF(p)
         let coefficients = self.generate_polynomial(threshold, &secret);
 
         // Evaluar polinomio en n puntos
         for (i, node_id) in node_ids.iter().enumerate() {
-            let shard_index = (i + 1) as u32;
-            let shard_value = self.evaluate_polynomial(&coefficients, shard_index as i64);
+            let shard_index = (i + 1) as u64;
+            let shard_value_fe = self.evaluate_polynomial(&coefficients, shard_index);
+            let shard_value = fe_to_bytes32(&shard_value_fe);
             let commitment = self.generate_commitment(&shard_value);
             let verification_hash = self.compute_verification_hash(&shard_value, &commitment);
 
             let shard = KeyShard {
                 shard_id: Uuid::new_v4().to_string(),
                 key_id: key_id.to_string(),
-                shard_index,
+                shard_index: shard_index as u32,
                 shard_value,
                 commitment,
                 verification_hash,
@@ -337,40 +631,42 @@ impl MpcKeyManager {
         Ok(shards)
     }
 
-    /// Genera un secreto aleatorio
-    fn generate_random_secret(&self) -> Vec<u8> {
+    /// Genera un elemento aleatorio del campo GF(p) (rejection sampling)
+    fn generate_random_field_element(&self) -> BigUint {
         use rand::RngCore;
-        let mut secret = vec![0u8; 32];
+        let p = field_prime();
         let mut rng = rand::thread_rng();
-        rng.fill_bytes(&mut secret);
-        secret
+        loop {
+            let mut bytes = [0u8; 32];
+            rng.fill_bytes(&mut bytes);
+            let candidate = BigUint::from_bytes_be(&bytes);
+            if candidate < p {
+                return candidate;
+            }
+        }
     }
 
-    /// Genera coeficientes del polinomio
-    fn generate_polynomial(&self, degree: u32, secret: &[u8]) -> Vec<Vec<u8>> {
-        let mut coefficients = vec![secret.to_vec()];
-        
+    /// Genera coeficientes del polinomio sobre GF(p)
+    fn generate_polynomial(&self, degree: u32, secret: &BigUint) -> Vec<BigUint> {
+        let mut coefficients = vec![secret.clone()];
+
         for _ in 1..degree {
-            let coeff = self.generate_random_secret();
-            coefficients.push(coeff);
+            coefficients.push(self.generate_random_field_element());
         }
-        
+
         coefficients
     }
 
-    /// Evalúa el polinomio en un punto
-    fn evaluate_polynomial(&self, coefficients: &[Vec<u8>], x: i64) -> Vec<u8> {
-        // Evaluación simple del polinomio (simulada)
-        // En producción se usaría aritmética de campo finito
-        let mut result = vec![0u8; 32];
-        
-        for (i, coeff) in coefficients.iter().enumerate() {
-            let power = x.pow(i as u32) as u64;
-            for (j, &byte) in coeff.iter().enumerate() {
-                result[j] = result[j].wrapping_add(byte.wrapping_mul(power as u8));
-            }
+    /// Evalúa el polinomio en un punto usando Horner sobre GF(p)
+    fn evaluate_polynomial(&self, coefficients: &[BigUint], x: u64) -> BigUint {
+        let p = field_prime();
+        let x_fe = BigUint::from(x);
+        let mut result = BigUint::from(0u8);
+
+        for coeff in coefficients.iter().rev() {
+            result = fe_add(&fe_mul(&result, &x_fe, &p), coeff, &p);
         }
-        
+
         result
     }
 
@@ -467,44 +763,46 @@ impl MpcKeyManager {
         })
     }
 
-    /// Interpolación de Lagrange para reconstruir secreto
+    /// Interpolación de Lagrange en x=0 sobre GF(p) para reconstruir el secreto
     fn lagrange_interpolation(&self, shard_values: &[(u32, Vec<u8>)]) -> Vec<u8> {
-        // Interpolación simple (simulada)
-        // En producción se usaría aritmética de campo finito real
-        let mut result = vec![0u8; 32];
-        
-        for (i, (idx, value)) in shard_values.iter().enumerate() {
-            let lagrange_coeff = self.compute_lagrange_coefficient(*idx, shard_values);
-            for (j, &byte) in value.iter().enumerate() {
-                result[j] = result[j].wrapping_add(byte.wrapping_mul(lagrange_coeff as u8));
+        let p = field_prime();
+        let zero = BigUint::from(0u8);
+        let mut secret = BigUint::from(0u8);
+
+        for (i, (idx_i, val_i)) in shard_values.iter().enumerate() {
+            let y = BigUint::from_bytes_be(val_i) % &p;
+            let xi = BigUint::from(*idx_i as u64);
+
+            // Basis polynomial evaluated at 0:
+            // L_i(0) = prod_{j != i} (0 - x_j) / (x_i - x_j)
+            let mut num = BigUint::from(1u8);
+            let mut den = BigUint::from(1u8);
+            for (j, (idx_j, _)) in shard_values.iter().enumerate() {
+                if i == j {
+                    continue;
+                }
+                let xj = BigUint::from(*idx_j as u64);
+                num = fe_mul(&num, &fe_sub(&zero, &xj, &p), &p);
+                den = fe_mul(&den, &fe_sub(&xi, &xj, &p), &p);
             }
+
+            let coeff = fe_mul(&num, &fe_inv(&den, &p), &p);
+            secret = fe_add(&secret, &fe_mul(&y, &coeff, &p), &p);
         }
-        
-        result
+
+        fe_to_bytes32(&secret)
     }
 
-    /// Calcula coeficiente de Lagrange
-    fn compute_lagrange_coefficient(&self, index: u32, all_shards: &[(u32, Vec<u8>)]) -> i64 {
-        let mut numerator = 1i64;
-        let mut denominator = 1i64;
-        
-        for (other_idx, _) in all_shards {
-            if other_idx != &index {
-                numerator *= *other_idx as i64;
-                denominator *= *other_idx as i64 - index as i64;
-            }
-        }
-        
-        numerator / denominator
-    }
-
-    /// Genera firma usando secreto
+    /// Genera firma Ed25519 real usando el secreto reconstruido como seed
     fn generate_signature(&self, secret: &[u8], message: &[u8]) -> Vec<u8> {
-        use sha2::{Digest, Sha256};
-        let mut hasher = Sha256::new();
-        hasher.update(secret);
-        hasher.update(message);
-        hasher.finalize().to_vec()
+        use ed25519_dalek::Signer;
+
+        let mut seed = [0u8; 32];
+        let n = secret.len().min(32);
+        seed[..n].copy_from_slice(&secret[..n]);
+
+        let signing_key = ed25519_dalek::SigningKey::from_bytes(&seed);
+        signing_key.sign(message).to_bytes().to_vec()
     }
 
     /// Rota una clave existente sin downtime
@@ -645,6 +943,7 @@ impl MpcKeyManager {
             rotating_keys,
             revoked_keys,
             total_shards: self.shards.len(),
+            frost_keys: self.frost_keys.len(),
         }
     }
 }
@@ -662,6 +961,8 @@ pub struct MpcStats {
     pub revoked_keys: usize,
     /// Total de shards
     pub total_shards: usize,
+    /// Claves gestionadas con protocolo FROST (threshold Schnorr real)
+    pub frost_keys: usize,
 }
 
 // ============================================================================
@@ -705,6 +1006,59 @@ mod tests {
         assert_eq!(result.shards.len(), 5);
         assert_eq!(result.metadata.total_shards, 5);
         assert_eq!(result.metadata.threshold, 3);
+    }
+
+    #[tokio::test]
+    async fn test_frost_dkg_and_sign() {
+        let config = MpcConfig::default();
+        let state_db = Arc::new(StateDb::new(":memory:").unwrap());
+        let mut manager = MpcKeyManager::new(config, state_db);
+
+        let node_ids: Vec<String> = (1..=5).map(|i| format!("frost-node-{}", i)).collect();
+        let dkg = manager
+            .execute_dkg_frost(CryptoAlgorithm::Ed25519, node_ids.clone())
+            .await
+            .unwrap();
+        assert_eq!(dkg.metadata.threshold, 3);
+        assert_eq!(dkg.shards.len(), 5);
+
+        let msg = b"mensaje de prueba frost";
+        let participants: Vec<String> = node_ids[..3].to_vec();
+        let sign = manager
+            .frost_threshold_sign(&dkg.key_id, msg, &participants)
+            .await
+            .unwrap();
+        assert_eq!(sign.signature.len(), 64);
+
+        // La firma FROST es Schnorr/Ed25519 estándar: verifica con frost
+        assert!(manager.frost_verify(&dkg.key_id, msg, &sign.signature).unwrap());
+        // Y rechaza mensaje alterado
+        assert!(!manager.frost_verify(&dkg.key_id, b"otro", &sign.signature).unwrap());
+
+        // Umbral insuficiente → error
+        let few = vec![node_ids[0].clone()];
+        assert!(manager
+            .frost_threshold_sign(&dkg.key_id, msg, &few)
+            .await
+            .is_err());
+
+        // Nodo desconocido → error
+        let bad = vec!["nodo-fantasma".to_string(), node_ids[1].clone(), node_ids[2].clone()];
+        assert!(manager
+            .frost_threshold_sign(&dkg.key_id, msg, &bad)
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn test_frost_rejects_non_ed25519() {
+        let config = MpcConfig::default();
+        let state_db = Arc::new(StateDb::new(":memory:").unwrap());
+        let mut manager = MpcKeyManager::new(config, state_db);
+        let result = manager
+            .execute_dkg_frost(CryptoAlgorithm::Secp256k1, vec!["a".into(), "b".into()])
+            .await;
+        assert!(matches!(result, Err(MpcError::DkgError(_))));
     }
 
     #[tokio::test]

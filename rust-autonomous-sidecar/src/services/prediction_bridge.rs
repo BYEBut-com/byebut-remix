@@ -218,11 +218,12 @@ pub async fn fetch_predictions_for_domain(
     domain: &str,
 ) -> Result<PredictionResult, String> {
     // API endpoint for prediction-sidecar is /api/v1/predictions/generate
+    // IP #3: Multi-Agent Coordination - Routing prediction-based
+    // Format esperado por predictor: {category, description, source}
     let request = serde_json::json!({
-        "domain": domain,
-        "lookback_days": 30,
-        "confidence_level": 0.95,
-        "scenario": "production"
+        "category": "performance",
+        "description": format!("Multi-agent coordination for domain: {}", domain),
+        "source": "code_analysis"
     });
 
     let timeout_secs: u64 = std::env::var("PREDICTION_TIMEOUT_SECS")
@@ -250,10 +251,47 @@ pub async fn fetch_predictions_for_domain(
         ));
     }
 
-    let result: PredictionResult = response
+    // Parse response as generic JSON first, then map to PredictionResult
+    let response_json: serde_json::Value = response
         .json()
         .await
         .map_err(|e| format!("Failed to parse prediction response: {}", e))?;
+
+    // Map OptimizationPrediction → PredictionResult
+    // Predictor devuelve: {id, timestamp, title, description, category, impact_score, risk_score, ...}
+    // PredictionResult espera: {bug_probability, performance_risk, confidence, model_version, timestamp}
+    let bug_probability = response_json.get("risk_score")
+        .and_then(|v| v.as_f64())
+        .map(|score| score / 100.0) // Convertir 0-100 → 0-1
+        .unwrap_or(0.5);
+
+    let performance_risk = response_json.get("impact_score")
+        .and_then(|v| v.as_f64())
+        .map(|score| score / 100.0) // Convertir 0-100 → 0-1
+        .unwrap_or(0.5);
+
+    let confidence = response_json.get("confidence_pct")
+        .and_then(|v| v.as_f64())
+        .map(|score| score / 100.0) // Convertir 0-100 → 0-1
+        .unwrap_or(0.5);
+
+    let model_version = response_json.get("title")
+        .and_then(|v| v.as_str())
+        .unwrap_or("unknown")
+        .to_string();
+
+    let timestamp = response_json.get("timestamp")
+        .and_then(|v| v.as_str())
+        .unwrap_or(&chrono::Utc::now().to_rfc3339())
+        .to_string();
+
+    let result = PredictionResult {
+        bug_probability,
+        performance_risk,
+        confidence,
+        model_version,
+        timestamp,
+    };
 
     tracing::debug!(
         "[PredictionBridge] Fetched predictions for domain '{}' in {}ms",

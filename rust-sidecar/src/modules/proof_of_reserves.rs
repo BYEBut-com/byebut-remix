@@ -164,19 +164,19 @@ impl ProofOfReservesEngine {
 
         // Actualizar estado
         {
-            let mut balances_map = self.user_balances.lock().unwrap();
+            let mut balances_map = self.user_balances.lock().unwrap_or_else(|e| e.into_inner());
             for balance in balances {
                 balances_map.insert(balance.user_id.clone(), balance.clone());
             }
         }
 
-        *self.merkle_root.lock().unwrap() = Some(root_hash.clone());
-        *self.total_balance.lock().unwrap() = total_balance;
+        *self.merkle_root.lock().unwrap_or_else(|e| e.into_inner()) = Some(root_hash.clone());
+        *self.total_balance.lock().unwrap_or_else(|e| e.into_inner()) = total_balance;
 
         // Calcular distribución cold/hot (95% cold, 5% hot)
         let cold_storage = (total_balance as f64 * 0.95) as u64;
         let hot_storage = total_balance - cold_storage;
-        *self.storage_distribution.lock().unwrap() = StorageDistribution {
+        *self.storage_distribution.lock().unwrap_or_else(|e| e.into_inner()) = StorageDistribution {
             total_balance,
             cold_storage,
             hot_storage,
@@ -189,7 +189,7 @@ impl ProofOfReservesEngine {
 
     /// Genera un Merkle Proof para un usuario específico
     pub fn generate_proof(&self, user_id: &str) -> Result<MerkleProof, String> {
-        let balances = self.user_balances.lock().unwrap();
+        let balances = self.user_balances.lock().unwrap_or_else(|e| e.into_inner());
         let balances_vec: Vec<UserBalance> = balances.values().cloned().collect();
 
         if balances_vec.is_empty() {
@@ -199,7 +199,7 @@ impl ProofOfReservesEngine {
         let user_balance = balances.get(user_id)
             .ok_or_else(|| format!("Error: Usuario {} no encontrado", user_id))?;
 
-        let root = self.merkle_root.lock().unwrap();
+        let root = self.merkle_root.lock().unwrap_or_else(|e| e.into_inner());
         let root_hash = root.as_ref()
             .ok_or_else(|| "Error: Merkle root no calculado".to_string())?;
 
@@ -312,28 +312,28 @@ impl ProofOfReservesEngine {
 
     /// Obtiene el Merkle Root actual
     pub fn get_merkle_root(&self) -> Option<String> {
-        self.merkle_root.lock().unwrap().clone()
+        self.merkle_root.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Obtiene el balance total
     pub fn get_total_balance(&self) -> u64 {
-        *self.total_balance.lock().unwrap()
+        *self.total_balance.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Obtiene la distribución cold/hot
     pub fn get_storage_distribution(&self) -> StorageDistribution {
-        self.storage_distribution.lock().unwrap().clone()
+        self.storage_distribution.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Obtiene el estado completo del Proof of Reserves
     pub fn get_state(&self) -> Result<ProofOfReservesState, String> {
-        let root = self.merkle_root.lock().unwrap();
+        let root = self.merkle_root.lock().unwrap_or_else(|e| e.into_inner());
         let root_hash = root.as_ref()
             .ok_or_else(|| "Error: Merkle root no calculado".to_string())?;
 
-        let total = *self.total_balance.lock().unwrap();
-        let distribution = self.storage_distribution.lock().unwrap().clone();
-        let user_count = self.user_balances.lock().unwrap().len();
+        let total = *self.total_balance.lock().unwrap_or_else(|e| e.into_inner());
+        let distribution = self.storage_distribution.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let user_count = self.user_balances.lock().unwrap_or_else(|e| e.into_inner()).len();
 
         Ok(ProofOfReservesState {
             merkle_root: root_hash.clone(),
@@ -347,7 +347,7 @@ impl ProofOfReservesEngine {
 
     /// Agrega o actualiza un balance de usuario
     pub fn set_user_balance(&self, user_id: &str, balance: u64) {
-        let mut balances = self.user_balances.lock().unwrap();
+        let mut balances = self.user_balances.lock().unwrap_or_else(|e| e.into_inner());
         balances.insert(user_id.to_string(), UserBalance {
             user_id: user_id.to_string(),
             balance,
@@ -356,7 +356,7 @@ impl ProofOfReservesEngine {
 
     /// Obtiene el balance de un usuario
     pub fn get_user_balance(&self, user_id: &str) -> Option<u64> {
-        let balances = self.user_balances.lock().unwrap();
+        let balances = self.user_balances.lock().unwrap_or_else(|e| e.into_inner());
         balances.get(user_id).map(|b| b.balance)
     }
 

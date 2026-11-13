@@ -80,7 +80,6 @@
     "qrcode": "^1.5.4",
     "rate-limit-redis": "^6.0.1",
     "redis": "^6.2.1",
-    "stripe": "^22.6.2",
     "swagger-ui-express": "^5.0.1",
     "thirty-two": "^1.0.2",
     "timezone": "^1.0.23",

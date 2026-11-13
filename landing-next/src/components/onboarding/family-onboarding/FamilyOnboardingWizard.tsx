@@ -37,7 +37,7 @@ export default function FamilyOnboardingWizard() {
   const { user, updateUserProfile } = useAuthStore();
   const [currentStep, setCurrentStep] = useState<OnboardingStep>('welcome');
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [checkoutPlan, setCheckoutPlan] = useState<'monthly' | 'annual' | 'lifetime'>('annual');
+  const [checkoutPlan, setCheckoutPlan] = useState<'monthly' | 'annual'>('annual');
   const [onboardingData, setOnboardingData] = useState<OnboardingData>({
     step: 'welcome',
     familyName: '',

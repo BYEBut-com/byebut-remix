@@ -16,7 +16,7 @@
 
 use crate::error::{Result, SidecarError};
 use crate::llm_integration::llm_client::{
-    AdvancedLLMClient, ChatMessage, GenerationParams, LLMConfig, MessageRole,
+    AdvancedLLMClient, ChatMessage, GenerationParams, LLMConfig, LLMProvider, MessageRole,
 };
 use crate::swarm::agent::SwarmAgent;
 use crate::swarm::types::{
@@ -79,21 +79,44 @@ struct ImprovementContext {
     task_history: Vec<ImprovementResult>,
 }
 
+/// Max chars per LLM call (~1500 tokens). Files larger than this are split
+/// into line-boundary chunks so the agent sees the WHOLE file, not a slice.
+const MAX_CHUNK_CHARS: usize = 6000;
+
 /// Code Improvement Agent
 pub struct CodeImprovementAgent {
     llm_client: Arc<AdvancedLLMClient>,
     context: Arc<RwLock<ImprovementContext>>,
     task_counter: Arc<AtomicU64>,
     proposals: Arc<RwLock<HashMap<String, CodeChangeProposal>>>,
-    rollback_data: Arc<RwLock<HashMap<String, Vec<String>>>>,
+    /// task_id -> [(file_path, original_content)] for real rollback
+    rollback_data: Arc<RwLock<HashMap<String, Vec<(String, String)>>>>,
     simulation_mode: bool,
 }
 
 impl CodeImprovementAgent {
     pub fn new(llm_config: LLMConfig, project_root: String) -> Self {
-        let simulation_mode = llm_config.api_key.is_empty() || llm_config.api_key == "demo_key";
+        // LocalDeepSeek has an empty api_key by design — it is a real provider.
+        let simulation_mode = llm_config.api_key == "demo_key"
+            || (llm_config.api_key.trim().is_empty()
+                && !matches!(llm_config.provider, LLMProvider::LocalDeepSeek));
         let llm_client = Arc::new(AdvancedLLMClient::new(llm_config));
 
+        Self::from_parts(llm_client, project_root, simulation_mode)
+    }
+
+    /// Build the agent around an already-configured LLM client (e.g. the shared
+    /// client pool from `init_llm_clients`). Caller decides whether the client
+    /// is real; we assume it is and disable simulation mode.
+    pub fn with_llm_client(llm_client: Arc<AdvancedLLMClient>, project_root: String) -> Self {
+        Self::from_parts(llm_client, project_root, false)
+    }
+
+    fn from_parts(
+        llm_client: Arc<AdvancedLLMClient>,
+        project_root: String,
+        simulation_mode: bool,
+    ) -> Self {
         let context = ImprovementContext {
             project_root,
             autonomy_level: AutonomyLevel::Shadow,
@@ -277,44 +300,91 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
         Ok((passed, total))
     }
 
-    /// Parse cargo test output
+    /// Parse cargo test output — sums `N passed` / `N failed` across every
+    /// `test result:` line (one per test binary plus doctests).
     fn parse_test_output(&self, output: &str) -> (u32, u32) {
-        // Look for test result summary
-        if let Some(line) = output.lines().find(|l| l.contains("test result")) {
-            if let Some(passed_str) = line.split("passed").next() {
-                if let Some(num) = passed_str.split_whitespace().last() {
-                    if let Ok(passed) = num.parse::<u32>() {
-                        return (passed, passed); // Simplified, actual parsing would be more complex
+        let mut passed = 0u32;
+        let mut failed = 0u32;
+        let mut found_result_line = false;
+
+        for line in output.lines() {
+            if !line.contains("test result:") {
+                continue;
+            }
+            found_result_line = true;
+            for segment in line.split(';') {
+                let segment = segment.trim();
+                for (suffix, is_failure) in [(" passed", false), (" failed", true)] {
+                    if let Some(prefix) = segment.strip_suffix(suffix) {
+                        if let Some(num_str) = prefix.split_whitespace().last() {
+                            if let Ok(n) = num_str.parse::<u32>() {
+                                if is_failure {
+                                    failed += n;
+                                } else {
+                                    passed += n;
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
-        (0, 0)
+
+        if !found_result_line {
+            return (0, 0);
+        }
+        (passed, passed + failed)
     }
 
-    /// Create rollback point
+    /// Split file content into line-boundary chunks of at most
+    /// `MAX_CHUNK_CHARS`. Concatenating the chunks reproduces the input.
+    fn chunk_content(content: &str) -> Vec<String> {
+        if content.len() <= MAX_CHUNK_CHARS {
+            return vec![content.to_string()];
+        }
+
+        let mut chunks = Vec::new();
+        let mut current = String::new();
+        for line in content.lines() {
+            if !current.is_empty() && current.len() + line.len() + 1 > MAX_CHUNK_CHARS {
+                chunks.push(std::mem::take(&mut current));
+            }
+            current.push_str(line);
+            current.push('\n');
+        }
+        if !current.is_empty() {
+            chunks.push(current);
+        }
+        chunks
+    }
+
+    /// Create rollback point — stores (file_path, original_content) so files
+    /// can actually be restored.
     async fn create_rollback_point(&self, task_id: &str, file_path: &str) -> Result<()> {
-        // Store original file content for rollback
         let content = tokio::fs::read_to_string(file_path).await?;
 
         let mut rollback = self.rollback_data.write().await;
         rollback
             .entry(task_id.to_string())
             .or_insert_with(Vec::new)
-            .push(content);
+            .push((file_path.to_string(), content));
 
         Ok(())
     }
 
-    /// Rollback changes
+    /// Rollback changes — restores every file snapshotted for this task.
     async fn rollback(&self, task_id: &str) -> Result<()> {
-        let rollback = self.rollback_data.read().await;
+        let snapshots = {
+            let mut rollback = self.rollback_data.write().await;
+            rollback.remove(task_id)
+        };
 
-        if let Some(contents) = rollback.get(task_id) {
-            // Restore original contents
-            for (i, _content) in contents.iter().enumerate() {
-                // This is simplified - would need to track file paths
-                info!("Rolling back change {}", i);
+        if let Some(files) = snapshots {
+            for (path, content) in files {
+                match tokio::fs::write(&path, &content).await {
+                    Ok(()) => info!("Rolled back file: {}", path),
+                    Err(e) => warn!("Rollback failed for {}: {}", path, e),
+                }
             }
         }
 
@@ -339,29 +409,46 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
             task_id, file_path
         );
 
-        // Read file content
+        // Read file content — the agent sees the WHOLE file, split into
+        // line-boundary chunks when it exceeds the per-call token budget.
         let file_content = tokio::fs::read_to_string(file_path).await?;
 
-        // Truncate content if too large for Groq rate limits (max ~2000 tokens to be safe)
-        let max_chars = 1500; // Approx 2000 tokens
-        let file_content = if file_content.len() > max_chars {
-            info!(
-                "Truncating file content from {} to {} chars to fit within rate limits",
-                file_content.len(),
-                max_chars
-            );
-            format!("{}... [truncated]", &file_content[..max_chars])
-        } else {
-            file_content
-        };
-
-        // Create rollback point
+        // Create rollback point before any change is applied
         self.create_rollback_point(&task_id, file_path).await?;
 
-        // Analyze and propose
-        let proposal = self
-            .analyze_and_propose(&task, &file_content, file_path)
-            .await?;
+        // Analyze and propose — one LLM pass per chunk, merged into a single
+        // whole-file proposal.
+        let chunks = Self::chunk_content(&file_content);
+        let chunk_count = chunks.len();
+        let mut improved_parts: Vec<String> = Vec::with_capacity(chunk_count);
+        let mut descriptions: Vec<String> = Vec::with_capacity(chunk_count);
+        let mut confidence_sum = 0.0f64;
+
+        for (idx, chunk) in chunks.iter().enumerate() {
+            let chunk_label = if chunk_count > 1 {
+                format!("{} (part {}/{})", file_path, idx + 1, chunk_count)
+            } else {
+                file_path.to_string()
+            };
+            let chunk_proposal = self
+                .analyze_and_propose(&task, chunk, &chunk_label)
+                .await?;
+            improved_parts.push(chunk_proposal.proposed_content);
+            descriptions.push(chunk_proposal.change_description);
+            confidence_sum += chunk_proposal.confidence_score;
+        }
+
+        let proposal = CodeChangeProposal {
+            file_path: file_path.to_string(),
+            original_content: file_content.clone(),
+            proposed_content: improved_parts.concat(),
+            change_description: descriptions.join(" | "),
+            confidence_score: if chunk_count > 0 {
+                confidence_sum / chunk_count as f64
+            } else {
+                0.0
+            },
+        };
 
         // Store proposal
         let mut proposals = self.proposals.write().await;
@@ -675,6 +762,56 @@ mod tests {
         };
 
         assert_eq!(result.confidence(), 1.0);
+    }
+
+    #[test]
+    fn test_chunk_content_small_file_single_chunk() {
+        let content = "fn main() {}\n";
+        let chunks = CodeImprovementAgent::chunk_content(content);
+        assert_eq!(chunks.len(), 1);
+        assert_eq!(chunks[0], content);
+    }
+
+    #[test]
+    fn test_chunk_content_large_file_covers_everything() {
+        // ~30KB file: many chunks, and concatenation must reproduce input
+        // (lines() drops the trailing newline distinction — compare trimmed end)
+        let mut content = String::new();
+        for i in 0..2000 {
+            content.push_str(&format!("fn function_{}() {{ println!(\"{}\"); }}\n", i, i));
+        }
+        let chunks = CodeImprovementAgent::chunk_content(&content);
+        assert!(chunks.len() > 1);
+        for chunk in &chunks {
+            assert!(chunk.len() <= MAX_CHUNK_CHARS + 200); // last line may overflow slightly
+        }
+        // Every line of the original appears in exactly one chunk
+        let mut seen = 0usize;
+        for chunk in &chunks {
+            seen += chunk.lines().count();
+        }
+        assert_eq!(seen, content.lines().count());
+    }
+
+    #[test]
+    fn test_parse_test_output_sums_multiple_binaries() {
+        let agent = create_test_agent();
+        let output = "\
+running 10 tests
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+running 4 tests
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+";
+        let (passed, total) = agent.parse_test_output(output);
+        assert_eq!(passed, 20);
+        assert_eq!(total, 21);
+    }
+
+    #[test]
+    fn test_parse_test_output_no_results() {
+        let agent = create_test_agent();
+        assert_eq!(agent.parse_test_output("compiling..."), (0, 0));
     }
 
     fn create_test_agent() -> CodeImprovementAgent {

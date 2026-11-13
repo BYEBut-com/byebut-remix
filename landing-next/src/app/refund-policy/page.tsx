@@ -95,13 +95,6 @@ export default function RefundPolicyPage() {
               método de pago utilizado.
             </p>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Reembolsos de Stripe</h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
-              Para pagos realizados a través de Stripe, los reembolsos se procesan de acuerdo con
-              las políticas de Stripe. El tiempo de procesamiento es típicamente 5-10 días hábiles
-              dependiendo de tu banco.
-            </p>
-
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">
               Cancelación de Suscripción
             </h2>

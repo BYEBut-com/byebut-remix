@@ -7,7 +7,7 @@ export default function RoadmapPage() {
   return (
     <main>
       <Header />
-      <div className="min-h-screen bg-white py-20">
+      <div className="public-page min-h-screen bg-white py-20">
         <div className="max-w-4xl mx-auto px-5">
           <h1 className="text-4xl font-black text-slate-900 mb-6">Roadmap Q4 2026</h1>
           <p className="text-slate-600 leading-relaxed mb-8">

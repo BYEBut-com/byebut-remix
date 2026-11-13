@@ -972,7 +972,7 @@ mod tests {
             "Productivity",
             &TargetAudience::Enterprises,
             &ContentTone::Professional,
-            &engine.platform_characteristics.read().unwrap()[&Platform::LinkedIn],
+            &engine.platform_characteristics.read().unwrap_or_else(|e| e.into_inner())[&Platform::LinkedIn],
         );
 
         assert!(result.is_ok());

@@ -260,8 +260,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let wasm_vm = WasmVmRuntime::new(wasm_config);
     let contract_address = vec![0x11, 0x22, 0x33, 0x44];
     
-    // Minimal valid WASM bytecode
-    let wasm_bytes = vec![0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
+    // Minimal valid WASM module exporting `test_method` (func () -> ())
+    // (module (func (export "test_method")))
+    let wasm_bytes = vec![
+        0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // magic + version
+        0x01, 0x04, 0x01, 0x60, 0x00, 0x00,             // type section: () -> ()
+        0x03, 0x02, 0x01, 0x00,                         // function section: 1 func, type 0
+        0x07, 0x0f, 0x01, 0x0b,                         // export section: 1 export, name len 11
+        0x74, 0x65, 0x73, 0x74, 0x5f, 0x6d, 0x65, 0x74, 0x68, 0x6f, 0x64, // "test_method"
+        0x00, 0x00,                                     // kind=func, index=0
+        0x0a, 0x04, 0x01, 0x02, 0x00, 0x0b,             // code section: empty body
+    ];
     wasm_vm.deploy(contract_address.clone(), &wasm_bytes).await?;
     
     // Set mock contract state
@@ -367,19 +376,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let start = Instant::now();
     let batch_verifier = BatchVerifier::new();
 
-    // Create 5000 impact proofs
+    // Create 5000 impact proofs with valid hashes so verification
+    // exercises the real SHA-256 path (not just format rejection)
     let proofs: Vec<ImpactProofData> = (0..5000)
         .map(|i| {
             let mut impact_data = HashMap::new();
             impact_data.insert("carbon".to_string(), i as f64);
 
-            ImpactProofData {
+            let mut proof = ImpactProofData {
                 proof_id: format!("proof_{}", i),
                 validator_id: format!("validator_{}", i),
                 owner_id: format!("owner_{}", i),
                 impact_data,
-                proof_hash: format!("hash_{}", i),
-            }
+                proof_hash: String::new(),
+            };
+            proof.proof_hash = batch_verifier.compute_proof_hash(&proof);
+            proof
         })
         .collect();
 

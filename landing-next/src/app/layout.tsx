@@ -12,6 +12,8 @@ import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistratio
 import { I18nProvider } from '@/components/I18nProvider';
 import { PWAInstallPrompt } from '@/components/PWAInstallPrompt';
 import { ScrollToTop } from '@/components/ScrollToTop';
+import { StructuredData } from '@/components/StructuredData';
+import { Analytics } from '@/components/Analytics';
 
 // SEO: Enhanced metadata with structured data
 const enhancedMetadata: Metadata = {
@@ -84,6 +86,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="manifest" href="/manifest.webmanifest" />
       </head>
       <body>
+        {/* Structured Data para SEO */}
+        <StructuredData type="Organization" />
+        <StructuredData type="WebSite" />
+        
+        {/* Analytics placeholder */}
+        <Analytics />
+        
         <I18nProvider>
           <ThemeProvider>
             <ErrorBoundary>

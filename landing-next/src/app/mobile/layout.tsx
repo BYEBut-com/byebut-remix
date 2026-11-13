@@ -3,8 +3,8 @@ import { redirect } from 'next/navigation';
 import type { Viewport } from 'next';
 
 export const metadata = {
-  title: 'BioHeal Mobile',
-  description: 'Monitor y auto-recuperación del sistema biological healing',
+  title: 'ByeBut',
+  description: 'Bienestar digital inteligente: control parental, enfoque y sostenibilidad',
 };
 
 export const viewport: Viewport = {

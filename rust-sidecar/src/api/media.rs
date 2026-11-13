@@ -274,7 +274,11 @@ pub async fn generate_video_endpoint(
                 video.codec,
             );
 
-            let mut response = HttpResponse::Ok()
+            // actix-web 4.x: HttpResponseBuilder methods take &mut self -> &mut Self,
+            // so the builder must be bound before chaining (a chained expression
+            // would borrow a temporary and fail with E0716).
+            let mut builder = HttpResponse::Ok();
+            builder
                 .content_type("video/mp4")
                 .append_header((
                     "Content-Disposition",
@@ -290,15 +294,15 @@ pub async fn generate_video_endpoint(
 
             // Agregar cabecera de modo creativo si está activo
             if payload.creative_mode {
-                response = response.append_header(("X-Creative-Mode", "true".to_string()));
+                builder.append_header(("X-Creative-Mode", "true".to_string()));
             }
 
             // Agregar cabecera de segmento si está presente
             if let Some(ref seg) = payload.segment {
-                response = response.append_header(("X-Segment", seg.clone()));
+                builder.append_header(("X-Segment", seg.clone()));
             }
 
-            response.body(video.mp4_bytes)
+            builder.body(video.mp4_bytes)
         }
         Ok(Err(e)) => {
             error!("Video generation failed: {}", e);

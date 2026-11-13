@@ -220,7 +220,7 @@ export function requireAccountAccess(getRoleRequired?: (req: AuthenticatedReques
       logger.debug(
         `✓ User ${req.user.id} verified for account ${accountId} (role: ${membership.member_role})`
       );
-      next();
+      return next();
     } catch (error) {
       logger.error('Account access verification failed:', error);
       return res.status(500).json({

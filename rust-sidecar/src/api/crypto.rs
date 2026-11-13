@@ -29,7 +29,7 @@ pub async fn verify_envelope(
     state: web::Data<CryptoRelayState>,
     req: web::Json<VerifyEnvelopeRequest>,
 ) -> impl Responder {
-    let engine = state.engine.lock().unwrap();
+    let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     let result = engine.verify_envelope(&req.envelope, req.sender_public_key_hex.as_deref());
 
     HttpResponse::Ok().json(result)

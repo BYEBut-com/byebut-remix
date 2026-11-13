@@ -49,7 +49,7 @@ pub fn validate_device_token(token: &str) -> Result<DeviceClaims> {
     // 4. Validar que el token no haya expirado manualmente
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
+        .unwrap_or_default()
         .as_secs() as usize;
 
     if claims.exp < now {

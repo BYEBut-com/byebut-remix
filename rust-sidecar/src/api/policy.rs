@@ -103,7 +103,7 @@ pub async fn create_audit_log(
     validator: web::Data<std::sync::Mutex<PolicyValidator>>,
     req: web::Json<AuditLog>,
 ) -> impl Responder {
-    match validator.lock().unwrap().create_audit_log(req.into_inner()) {
+    match validator.lock().unwrap_or_else(|e| e.into_inner()).create_audit_log(req.into_inner()) {
         Ok(_) => HttpResponse::Ok().json(serde_json::json!({
             "status": "created"
         })),

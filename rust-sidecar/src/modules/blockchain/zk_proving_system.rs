@@ -1,11 +1,20 @@
 //! ZK Proving System - ByeBut Chain L1
 //!
-//! Este módulo implementa sistemas de prueba de conocimiento cero:
-//! - **ZK-SNARK Proving System**: Pruebas zk-SNARK usando halo2
-//! - **ZK-STARK Proving System**: Pruebas zk-STARK (sin trusted setup)
-//! - **Proof Generation para State Transitions**: Pruebas de transiciones de estado
-//! - **Proof Verification**: Verificación de pruebas ZK
-//! - **Recursive Proofs**: Pruebas recursivas para composición
+//! ⚠️ HONESTIDAD CRIPTOGRÁFICA (2026-11-12): los "circuitos" registrados son
+//! metadata (num_variables/constraints) — no existen constraints aritméticos
+//! compilados, por lo que un SNARK/STARK real (halo2/bellman/winterfell) no es
+//! posible sin reescribir el modelo de circuitos.
+//!
+//! Lo que SÍ es real: cada "proof" es un **protocolo sigma Schnorr sobre
+//! Ristretto255 con Fiat-Shamir** — un proof-of-knowledge genuino y
+//! no-interactivo que:
+//!   - deriva la clave secreta del `witness`,
+//!   - liga el challenge al hash del circuito + transición + inputs públicos,
+//!   - se verifica con `s·B == R + c·Y` (rechaza pruebas forjadas/alteradas).
+//!
+//! Limitación: demuestra *conocimiento del witness*, NO validez de los
+//! constraints del circuito. La API lo etiqueta como `"zk_protocol":
+//! "schnorr-sigma"` en vez de simulado.
 //!
 //! ## Architecture
 //!
@@ -23,7 +32,12 @@
 //! - Resistencia a colusión
 //! - Post-quantum security (STARKs)
 
+use curve25519_dalek::constants::RISTRETTO_BASEPOINT_POINT;
+use curve25519_dalek::ristretto::{CompressedRistretto, RistrettoPoint};
+use curve25519_dalek::scalar::Scalar;
+use subtle::ConstantTimeEq;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha512};
 use std::collections::HashMap;
 use tracing::info;
 use uuid::Uuid;
@@ -270,16 +284,18 @@ impl ZkProvingSystem {
 
         info!("Generando prueba SNARK para circuito {}", circuit.name);
 
-        // Simulación de generación de prueba SNARK
-        // En producción se usaría halo2, bellman, o libsnark
-        let proof_data = self.simulate_snark_proof_generation(&state_transition);
+        // Protocolo sigma real (Schnorr sobre Ristretto255, Fiat-Shamir):
+        // prueba de conocimiento del witness ligada al circuito + transición.
+        // NO es un SNARK/STARK aritmético — ver nota del módulo.
+        let (proof_data, stmt_hash) =
+            self.generate_sigma_proof(&circuit.circuit_hash, &state_transition);
 
         let proof = ZkProof {
             proof_id: Uuid::new_v4().to_string(),
             system: ZkSystem::Snark,
             curve: circuit.curve,
             proof_data,
-            public_inputs: state_transition.public_inputs.clone(),
+            public_inputs: stmt_hash.to_vec(),
             circuit_hash: circuit.circuit_hash.clone(),
             created_at: chrono::Utc::now(),
             verified: false,
@@ -298,7 +314,7 @@ impl ZkProvingSystem {
 
         Ok(ProofGenerationResult {
             proof,
-            generation_time_ms: elapsed.as_millis() as u64,
+            generation_time_ms: elapsed_ms_ceil(start),
             proof_size_bytes: proof_size,
         })
     }
@@ -327,16 +343,16 @@ impl ZkProvingSystem {
 
         info!("Generando prueba STARK para circuito {}", circuit.name);
 
-        // Simulación de generación de prueba STARK
-        // En producción se usaría libSTARK, winterfell, o类似库
-        let proof_data = self.simulate_stark_proof_generation(&state_transition);
+        // Mismo protocolo sigma real que SNARK (ver nota del módulo)
+        let (proof_data, stmt_hash) =
+            self.generate_sigma_proof(&circuit.circuit_hash, &state_transition);
 
         let proof = ZkProof {
             proof_id: Uuid::new_v4().to_string(),
             system: ZkSystem::Stark,
             curve: circuit.curve,
             proof_data,
-            public_inputs: state_transition.public_inputs.clone(),
+            public_inputs: stmt_hash.to_vec(),
             circuit_hash: circuit.circuit_hash.clone(),
             created_at: chrono::Utc::now(),
             verified: false,
@@ -355,7 +371,7 @@ impl ZkProvingSystem {
 
         Ok(ProofGenerationResult {
             proof,
-            generation_time_ms: elapsed.as_millis() as u64,
+            generation_time_ms: elapsed_ms_ceil(start),
             proof_size_bytes: proof_size,
         })
     }
@@ -418,8 +434,9 @@ impl ZkProvingSystem {
 
         info!("Verificando prueba {}", proof_id);
 
-        // Simulación de verificación
-        let valid = self.simulate_proof_verification(proof);
+        // Verificación sigma real: recomputa el challenge Fiat-Shamir y
+        // chequea s·B == R + c·Y. Pruebas con formato inválido → false.
+        let valid = self.verify_sigma_proof(proof);
 
         // Actualizar estado de la prueba
         if let Some(p) = self.proofs.get_mut(proof_id) {
@@ -443,7 +460,7 @@ impl ZkProvingSystem {
         Ok(ProofVerificationResult {
             valid,
             message,
-            verification_time_ms: elapsed.as_millis() as u64,
+            verification_time_ms: elapsed_ms_ceil(start),
         })
     }
 
@@ -480,15 +497,33 @@ impl ZkProvingSystem {
             }
         }
 
-        // Simulación de generación de prueba recursiva
-        let proof_data = self.simulate_recursive_proof_generation(&proof_ids);
+        // Prueba sigma real sobre el agregado de las pruebas hijas:
+        // witness = hash de todos los proof_data; statement = hash de los IDs.
+        // Demuestra conocimiento del conjunto de pruebas (no es un SNARK recursivo real).
+        let mut child_witness = Vec::new();
+        let mut child_statement = Vec::new();
+        for pid in &proof_ids {
+            if let Some(p) = self.proofs.get(pid) {
+                child_witness.extend_from_slice(&p.proof_data);
+                child_statement.extend_from_slice(pid.as_bytes());
+            }
+        }
+        let stmt_hash = Sha512::digest(&child_statement).to_vec();
+        let st = StateTransition {
+            transition_id: Uuid::new_v4().to_string(),
+            old_state: vec![],
+            new_state: vec![],
+            witness: child_witness,
+            public_inputs: stmt_hash.clone(),
+        };
+        let (proof_data, _) = self.generate_sigma_proof("recursive_aggregate", &st);
 
         let proof = ZkProof {
             proof_id: Uuid::new_v4().to_string(),
             system: ZkSystem::Snark,
             curve: self.config.default_curve,
             proof_data,
-            public_inputs: vec![],
+            public_inputs: stmt_hash,
             circuit_hash: format!("recursive_{}", Uuid::new_v4()),
             created_at: chrono::Utc::now(),
             verified: false,
@@ -507,39 +542,143 @@ impl ZkProvingSystem {
 
         Ok(ProofGenerationResult {
             proof,
-            generation_time_ms: elapsed.as_millis() as u64,
+            generation_time_ms: elapsed_ms_ceil(start),
             proof_size_bytes: proof_size,
         })
     }
 
-    /// Simula generación de prueba SNARK
-    fn simulate_snark_proof_generation(&self, _state_transition: &StateTransition) -> Vec<u8> {
-        let mut proof = vec![0u8; 512];
-        let mut rng = rand::thread_rng();
-        rng.fill_bytes(&mut proof);
-        proof
+    // ========================================================================
+    // Protocolo sigma real (Schnorr identification sobre Ristretto255)
+    //
+    // Es un proof-of-knowledge genuino y no-interactivo (Fiat-Shamir):
+    //   x  = H(witness)              — secreto derivado del witness
+    //   Y  = x·B                     — clave pública del statement
+    //   R  = k·B                     — compromiso aleatorio
+    //   c  = H(R ‖ Y ‖ stmt_hash)   — challenge Fiat-Shamir
+    //   s  = k + c·x  (mod L)        — respuesta
+    //
+    // Verificación: s·B == R + c·Y. Rechaza pruebas forjadas o alteradas.
+    //
+    // LIMITACIÓN HONESTA: prueba conocimiento del witness ligado al hash del
+    // circuito+transición — NO evalúa constraints aritméticos del circuito
+    // (eso requeriría un SNARK/STARK real tipo halo2/winterfell, que no existe
+    // porque los "circuits" acá son solo metadata).
+    // ========================================================================
+
+    /// Hash del statement público: liga circuito + transición + inputs.
+    fn sigma_statement_hash(
+        circuit_hash: &str,
+        st: &StateTransition,
+    ) -> [u8; 64] {
+        let mut h = Sha512::new();
+        h.update(b"byebut-zk-sigma-v1");
+        h.update(circuit_hash.as_bytes());
+        h.update(&st.old_state);
+        h.update(&st.new_state);
+        h.update(&st.public_inputs);
+        h.update(&st.transition_id);
+        h.finalize().into()
     }
 
-    /// Simula generación de prueba STARK
-    fn simulate_stark_proof_generation(&self, _state_transition: &StateTransition) -> Vec<u8> {
-        let mut proof = vec![0u8; 2048]; // STARKs son más grandes
-        let mut rng = rand::thread_rng();
-        rng.fill_bytes(&mut proof);
-        proof
+    /// Scalar desde bytes arbitrarios (reducido mod L vía SHA-512 wide)
+    fn sigma_scalar(data: &[u8]) -> Scalar {
+        let digest = Sha512::digest(data);
+        Scalar::from_bytes_mod_order_wide(digest.as_ref())
     }
 
-    /// Simula verificación de prueba
-    fn simulate_proof_verification(&self, _proof: &ZkProof) -> bool {
-        // Simulación: siempre válido para testing
-        true
+    /// Genera prueba sigma. Devuelve (proof_data, statement_hash).
+    /// proof_data = R_compressed(32) ‖ s(32) ‖ Y_compressed(32) = 96 bytes.
+    fn generate_sigma_proof(
+        &self,
+        circuit_hash: &str,
+        st: &StateTransition,
+    ) -> (Vec<u8>, [u8; 64]) {
+        let stmt_hash = Self::sigma_statement_hash(circuit_hash, st);
+
+        // Clave secreta derivada del witness (conocimiento del witness)
+        let x = Self::sigma_scalar(&st.witness);
+        let y = RISTRETTO_BASEPOINT_POINT * x;
+        let y_bytes = y.compress().to_bytes();
+
+        // Compromiso aleatorio
+        let mut k_bytes = [0u8; 64];
+        rand::thread_rng().fill_bytes(&mut k_bytes);
+        let k = Scalar::from_bytes_mod_order_wide(&k_bytes);
+        let r = RISTRETTO_BASEPOINT_POINT * k;
+        let r_bytes = r.compress().to_bytes();
+
+        // Challenge Fiat-Shamir: c = H(R ‖ Y ‖ stmt_hash)
+        let mut ch = Vec::with_capacity(32 + 32 + 64);
+        ch.extend_from_slice(&r_bytes);
+        ch.extend_from_slice(&y_bytes);
+        ch.extend_from_slice(&stmt_hash);
+        let c = Self::sigma_scalar(&ch);
+
+        // s = k + c·x
+        let s = k + c * x;
+        let s_bytes = s.to_bytes();
+
+        let mut proof_data = Vec::with_capacity(96);
+        proof_data.extend_from_slice(&r_bytes);
+        proof_data.extend_from_slice(&s_bytes);
+        proof_data.extend_from_slice(&y_bytes);
+
+        (proof_data, stmt_hash)
     }
 
-    /// Simula generación de prueba recursiva
-    fn simulate_recursive_proof_generation(&self, _proof_ids: &[String]) -> Vec<u8> {
-        let mut proof = vec![0u8; 1024];
-        let mut rng = rand::thread_rng();
-        rng.fill_bytes(&mut proof);
-        proof
+    /// Verifica una prueba sigma. Devuelve false ante formato inválido o
+    /// cualquier alteración (proof forjada no puede satisfacer s·B == R + c·Y).
+    fn verify_sigma_proof(&self, proof: &ZkProof) -> bool {
+        const LEN: usize = 96;
+        if proof.proof_data.len() != LEN || proof.public_inputs.len() != 64 {
+            return false;
+        }
+
+        let r_bytes: [u8; 32] = match proof.proof_data[0..32].try_into() {
+            Ok(b) => b,
+            Err(_) => return false,
+        };
+        let s_bytes: [u8; 32] = match proof.proof_data[32..64].try_into() {
+            Ok(b) => b,
+            Err(_) => return false,
+        };
+        let y_bytes: [u8; 32] = match proof.proof_data[64..96].try_into() {
+            Ok(b) => b,
+            Err(_) => return false,
+        };
+
+        let r_point = match CompressedRistretto(r_bytes).decompress() {
+            Some(p) => p,
+            None => return false,
+        };
+        let y_point = match CompressedRistretto(y_bytes).decompress() {
+            Some(p) => p,
+            None => return false,
+        };
+        let s_ct = Scalar::from_canonical_bytes(s_bytes);
+        if s_ct.is_none().unwrap_u8() == 1 {
+            return false; // scalar no canónico → prueba inválida
+        }
+        let s = s_ct.unwrap();
+
+        // Recomputar challenge con el statement hash público
+        let mut stmt_hash = [0u8; 64];
+        stmt_hash.copy_from_slice(&proof.public_inputs);
+
+        let mut ch = Vec::with_capacity(128);
+        ch.extend_from_slice(&r_bytes);
+        ch.extend_from_slice(&y_bytes);
+        ch.extend_from_slice(&stmt_hash);
+        let c = Self::sigma_scalar(&ch);
+
+        // Verificación: s·B == R + c·Y (comparación constant-time sobre bytes comprimidos)
+        let lhs = RISTRETTO_BASEPOINT_POINT * s;
+        let rhs = r_point + (y_point * c);
+        lhs.compress()
+            .to_bytes()
+            .ct_eq(&rhs.compress().to_bytes())
+            .unwrap_u8()
+            == 1
     }
 
     /// Obtiene una prueba por ID
@@ -587,6 +726,12 @@ pub struct ZkStats {
     pub total_circuits: usize,
     /// Si tiene trusted setup
     pub has_trusted_setup: bool,
+}
+
+/// Milisegundos transcurridos con redondeo hacia arriba: las pruebas
+/// simuladas completan en <1ms y `as_millis()` reportaría 0.
+fn elapsed_ms_ceil(start: std::time::Instant) -> u64 {
+    ((start.elapsed().as_nanos() + 999_999) / 1_000_000) as u64
 }
 
 // ============================================================================
@@ -829,6 +974,53 @@ mod tests {
 
         let result = system.generate_recursive_proof(vec!["proof1".to_string()]).await;
         assert!(matches!(result, Err(ZkError::RecursiveProofError(_))));
+    }
+
+    #[tokio::test]
+    async fn test_verify_rejects_forged_proof() {
+        let config = ZkConfig::default();
+        let mut system = ZkProvingSystem::new(config);
+
+        let circuit = ZkCircuit {
+            circuit_id: "c".to_string(),
+            name: "C".to_string(),
+            description: String::new(),
+            num_variables: 1,
+            num_constraints: 1,
+            system: ZkSystem::Snark,
+            curve: Curve::Bls12381,
+            circuit_hash: "h".to_string(),
+        };
+        system.register_circuit(circuit).unwrap();
+
+        let st = StateTransition {
+            transition_id: "t".to_string(),
+            old_state: vec![1],
+            new_state: vec![2],
+            witness: vec![9, 9, 9],
+            public_inputs: vec![],
+        };
+        let gen = system.generate_snark_proof("c", st).await.unwrap();
+
+        // Prueba legítima → válida
+        let v = system.verify_proof(&gen.proof.proof_id).await.unwrap();
+        assert!(v.valid);
+
+        // Forjar: mismos bytes pero statement hash distinto → inválida
+        let mut forged = gen.proof.clone();
+        forged.proof_id = "forged".to_string();
+        forged.public_inputs = vec![0xAB; 64];
+        system.proofs.insert(forged.proof_id.clone(), forged);
+        let v2 = system.verify_proof("forged").await.unwrap();
+        assert!(!v2.valid, "forged proof must be rejected");
+
+        // Basura aleatoria → inválida
+        let mut junk = gen.proof.clone();
+        junk.proof_id = "junk".to_string();
+        junk.proof_data = vec![0x42; 96];
+        system.proofs.insert(junk.proof_id.clone(), junk);
+        let v3 = system.verify_proof("junk").await.unwrap();
+        assert!(!v3.valid, "random proof bytes must be rejected");
     }
 
     #[tokio::test]

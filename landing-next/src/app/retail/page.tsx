@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import VerticalLandingTemplate from '@/components/landings/VerticalLandingTemplate';
-import { retailConfig } from '@/config/landings/retail-config';
+import VerticalLandingBySegment from '@/components/landings/VerticalLandingBySegment';
 
 export const metadata: Metadata = {
   title: 'ByeBut Retail | Bienestar Digital Retail + Productividad',
@@ -32,5 +31,5 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default function RetailPage() {
-  return <VerticalLandingTemplate {...retailConfig} />;
+  return <VerticalLandingBySegment landing="retail" />;
 }

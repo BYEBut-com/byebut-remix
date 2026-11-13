@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import VerticalLandingTemplate from '@/components/landings/VerticalLandingTemplate';
-import { governmentConfig } from '@/config/landings/government-config';
+import VerticalLandingBySegment from '@/components/landings/VerticalLandingBySegment';
 
 export const metadata: Metadata = {
   title: 'ByeBut Government | Bienestar Digital Gubernamental + Compliance',
@@ -33,5 +32,5 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default function GovernmentPage() {
-  return <VerticalLandingTemplate {...governmentConfig} />;
+  return <VerticalLandingBySegment landing="government" />;
 }

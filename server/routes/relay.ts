@@ -56,7 +56,7 @@ router.get(
 
     const stats = await relayService.getSessionStats(userId, id);
 
-    res.json(stats);
+    return res.json(stats);
   })
 );
 
@@ -74,7 +74,7 @@ router.post(
 
     const result = await relayService.closeSession(userId, id);
 
-    res.json(result);
+    return res.json(result);
   })
 );
 

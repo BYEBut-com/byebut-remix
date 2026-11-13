@@ -660,7 +660,7 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
         onConfigureDevice={() => {}}
       />
 
-      {/* Global Universal Checkout Modal (Stripe + Pix + Solana Pay) */}
+      {/* Global Universal Checkout Modal (Mercado Pago + Pix + Solana Pay) */}
       <GlobalUniversalCheckoutModal
         isOpen={showSubscriptionModal}
         onClose={() => setShowSubscriptionModal(false)}

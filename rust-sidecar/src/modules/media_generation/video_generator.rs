@@ -615,9 +615,17 @@ fn draw_text(img: &mut RgbaImage, text: &str, x0: i32, y0: i32, scale: u32, colo
 // ============================================================================
 
 /// Genera variaciones de estilos usando brainstorming de CreativityEngine
-fn brainstorm_style_variations(_prompt: &str, count: u32) -> Vec<String> {
-    let default_variations = vec!["dynamic".to_string(), "bold".to_string(), "subtle".to_string()];
-    default_variations.into_iter().take(count as usize).collect()
+fn brainstorm_style_variations(prompt: &str, count: u32) -> Vec<String> {
+    const ADJECTIVES: [&str; 12] = [
+        "dynamic", "bold", "subtle", "vibrant", "minimal", "dreamy",
+        "aggressive", "ethereal", "retro", "futuristic", "neon", "organic",
+    ];
+    let seed = prompt
+        .bytes()
+        .fold(0usize, |acc, b| acc.wrapping_mul(31).wrapping_add(b as usize));
+    (0..count as usize)
+        .map(|i| ADJECTIVES[(seed + i) % ADJECTIVES.len()].to_string())
+        .collect()
 }
 
 /// Combina estilos existentes para crear híbridos únicos
@@ -676,6 +684,7 @@ pub fn generate_all_creative_styles(prompt: &str) -> Vec<String> {
         ("cosmic", "fire"),
         ("cosmic", "minimal"),
         ("fire", "minimal"),
+        ("nature", "fire"),
     ];
 
     for (s1, s2) in combinations {

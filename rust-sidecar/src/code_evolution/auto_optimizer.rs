@@ -17,7 +17,7 @@ use chrono::{DateTime, Utc};
 use regex::Regex;
 
 /// Optimization levels
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum OptimizationLevel {
     Basic = 1,
     Advanced = 2,
@@ -66,7 +66,7 @@ pub struct CodeAnalysis {
 /// Auto-optimization engine
 pub struct AutoOptimizer {
     optimization_level: OptimizationLevel,
-    learning_patterns: HashMap<String, Vec<OptimizationPattern>>,
+    learning_patterns: HashMap<String, OptimizationPattern>,
     performance_history: Vec<(DateTime<Utc>, f64)>,
     quantum_parameters: QuantumParameters,
 }
@@ -108,7 +108,7 @@ impl AutoOptimizer {
     /// Analyze code file for optimization opportunities
     pub fn analyze_code(&self, file_path: &str) -> Result<CodeAnalysis> {
         let code = std::fs::read_to_string(file_path)
-            .map_err(|e| SidecarError::io(e))?;
+            .map_err(|e| SidecarError::Io(e))?;
         
         let lines: Vec<&str> = code.lines().collect();
         let lines_of_code = lines.len();
@@ -184,7 +184,7 @@ impl AutoOptimizer {
     /// Apply auto-applicable optimizations
     pub fn apply_optimizations(&self, file_path: &str, suggestions: &[OptimizationSuggestion]) -> Result<String> {
         let mut code = std::fs::read_to_string(file_path)
-            .map_err(|e| SidecarError::io(e))?;
+            .map_err(|e| SidecarError::Io(e))?;
         
         let mut applied_count = 0;
         
@@ -197,7 +197,7 @@ impl AutoOptimizer {
             }
         }
         
-        log::info!("Applied {} auto-optimizations to {}", applied_count, file_path);
+        tracing::info!("Applied {} auto-optimizations to {}", applied_count, file_path);
         
         Ok(code)
     }
@@ -441,7 +441,7 @@ impl AutoOptimizer {
                         category: OptimizationCategory::Security,
                         description: "Replace unwrap() with proper error handling".to_string(),
                         code_snippet: "let value = some_option.unwrap();".to_string(),
-                        optimized_snippet: "let value = some_option.ok_or_else(|| anyhow::Error::msg("Missing value"))?;".to_string(),
+                        optimized_snippet: "let value = some_option.ok_or_else(|| anyhow::Error::msg(\"Missing value\"))?;".to_string(),
                         performance_gain_percent: 0.0,
                         complexity_reduction: -2,
                         confidence: 0.95,
@@ -595,7 +595,6 @@ impl AutoOptimizer {
         stats.insert("success_rate".to_string(), avg_success_rate);
         stats.insert("average_improvement".to_string(), avg_improvement);
         stats.insert("quantum_superposition".to_string(), self.quantum_parameters.superposition_factor);
-        stats.insert("learning_rate".to_string(), self.learning_rate);
         
         stats
     }

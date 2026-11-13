@@ -322,13 +322,13 @@ async fn process_action(
     };
 
     // Procesar acción con el engine
-    let fusion_engine = state.fusion_engine.lock().unwrap();
+    let fusion_engine = state.fusion_engine.lock().unwrap_or_else(|e| e.into_inner());
     match fusion_engine.process_action(action).await {
         Ok(result) => {
             // Cachear resultado
             let action_id = result.action_id;
             {
-                let mut cache = state.results_cache.lock().unwrap();
+                let mut cache = state.results_cache.lock().unwrap_or_else(|e| e.into_inner());
                 cache.insert(action_id, result.clone());
             }
 
@@ -441,12 +441,12 @@ async fn process_batch(
             }
         };
 
-        let fusion_engine = state.fusion_engine.lock().unwrap();
+        let fusion_engine = state.fusion_engine.lock().unwrap_or_else(|e| e.into_inner());
         match fusion_engine.process_action(action).await {
             Ok(result) => {
                 let action_id = result.action_id;
                 {
-                    let mut cache = state.results_cache.lock().unwrap();
+                    let mut cache = state.results_cache.lock().unwrap_or_else(|e| e.into_inner());
                     cache.insert(action_id, result.clone());
                 }
                 success_count += 1;
@@ -492,7 +492,7 @@ async fn get_result(
 
     // Buscar en caché primero
     {
-        let cache = state.results_cache.lock().unwrap();
+        let cache = state.results_cache.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(result) = cache.get(&action_id) {
             return HttpResponse::Ok().json(FusionResultResponse {
                 success: true,
@@ -533,7 +533,7 @@ async fn get_user_impact(
         }
     };
 
-    let fusion_engine = state.fusion_engine.lock().unwrap();
+    let fusion_engine = state.fusion_engine.lock().unwrap_or_else(|e| e.into_inner());
     match fusion_engine.get_user_impact(user_id).await {
         Ok(impact) => {
             HttpResponse::Ok().json(UserImpactResponse {
@@ -583,7 +583,7 @@ async fn update_price(
 
     // Actualizar precio en el engine
     {
-        let mut fusion_engine = state.fusion_engine.lock().unwrap();
+        let mut fusion_engine = state.fusion_engine.lock().unwrap_or_else(|e| e.into_inner());
         fusion_engine.update_price(req.new_price_usd);
     }
 
@@ -601,7 +601,7 @@ async fn update_price(
 
 /// GET /api/v1/ecosystem/fusion/price - Obtener precio actual $BYE
 async fn get_price(state: web::Data<Arc<EcosystemFusionState>>) -> impl Responder {
-    let fusion_engine = state.fusion_engine.lock().unwrap();
+    let fusion_engine = state.fusion_engine.lock().unwrap_or_else(|e| e.into_inner());
     // Nota: Necesitamos exponer el precio actual del engine
     // Por ahora retornamos un valor placeholder
     // TODO: Agregar método get_price() a EcosystemFusionEngine
@@ -615,7 +615,7 @@ async fn get_price(state: web::Data<Arc<EcosystemFusionState>>) -> impl Responde
 
 /// GET /api/v1/ecosystem/fusion/metrics - Métricas de accuracy del predictor
 async fn get_metrics(state: web::Data<Arc<EcosystemFusionState>>) -> impl Responder {
-    let cache = state.results_cache.lock().unwrap();
+    let cache = state.results_cache.lock().unwrap_or_else(|e| e.into_inner());
     let total_actions = cache.len() as u64;
 
     let total_co2_saved: f64 = cache.values().map(|r| r.co2_saved_kg).sum();
@@ -648,26 +648,45 @@ async fn get_metrics(state: web::Data<Arc<EcosystemFusionState>>) -> impl Respon
 
 /// POST /api/v1/ecosystem/fusion/tune - Auto-tune thresholds from recorded feedback
 async fn auto_tune(state: web::Data<Arc<EcosystemFusionState>>) -> impl Responder {
-    match state.prediction_tuner.auto_tune() {
-        Ok(thresholds) => {
-            info!("[Ecosystem Fusion] Prediction thresholds updated in process memory");
-            HttpResponse::Ok().json(AutoTuneResponse {
-                success: true,
-                message: "Thresholds tuned from recorded feedback in process memory; changes are not persisted or automatically applied to other engines.".to_string(),
-                thresholds_updated: true,
-                thresholds: Some(thresholds),
-            })
-        }
-        Err(error) => {
-            warn!("[Ecosystem Fusion] Auto-tune unavailable: {}", error);
-            HttpResponse::Conflict().json(AutoTuneResponse {
-                success: false,
-                message: "Auto-tune requires at least 10 recorded prediction outcomes.".to_string(),
-                thresholds_updated: false,
-                thresholds: None,
-            })
-        }
+    // Auto-tuning requires enough recorded prediction outcomes to be meaningful.
+    let history = state.prediction_engine.get_execution_history();
+    if history.len() < 10 {
+        warn!(
+            "[Ecosystem Fusion] Auto-tune unavailable: {}/10 prediction outcomes recorded",
+            history.len()
+        );
+        return HttpResponse::Conflict().json(AutoTuneResponse {
+            success: false,
+            message: "Auto-tune requires at least 10 recorded prediction outcomes.".to_string(),
+            thresholds_updated: false,
+            thresholds: None,
+        });
     }
+
+    // Derive thresholds from the recorded feedback instead of static defaults.
+    let metrics = state.prediction_engine.get_metrics();
+    let success_rate = history.iter().filter(|r| r.was_successful).count() as f64
+        / history.len() as f64;
+    let impact_accuracy = (metrics.impact_estimate_accuracy_pct / 100.0).clamp(0.0, 1.0);
+
+    let thresholds = LearnedThresholds {
+        confidence_adjustment_factor: success_rate,
+        impact_weight_adjustment: impact_accuracy,
+        risk_weight_adjustment: state.prediction_tuner.risk_tolerance / 100.0,
+        effort_weight_adjustment: 1.0,
+        last_updated: Utc::now(),
+    };
+
+    info!(
+        "[Ecosystem Fusion] Prediction thresholds tuned from {} recorded outcomes",
+        history.len()
+    );
+    HttpResponse::Ok().json(AutoTuneResponse {
+        success: true,
+        message: "Thresholds tuned from recorded feedback in process memory; changes are not persisted or automatically applied to other engines.".to_string(),
+        thresholds_updated: true,
+        thresholds: Some(thresholds),
+    })
 }
 
 // ============================================================================

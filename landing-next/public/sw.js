@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bioheal-v1';
+const CACHE_NAME = 'byebut-v2';
 
 // URLs críticas para cachear primero (App Shell)
 const CORE_URLS = ['/', '/mobile', '/offline', '/manifest.webmanifest'];
@@ -17,7 +17,7 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  console.log('[SW] Installing Service Worker (bioheal-v1)');
+  console.log('[SW] Installing Service Worker (byebut-v2)');
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       console.log('[SW] Pre-caching core resources');
@@ -37,7 +37,7 @@ self.addEventListener('activate', (event) => {
       .then((cacheNames) => {
         return Promise.all(
           cacheNames.map((cacheName) => {
-            if (cacheName.startsWith('bioheal-') && cacheName !== CACHE_NAME) {
+            if ((cacheName.startsWith('byebut-') || cacheName.startsWith('bioheal-')) && cacheName !== CACHE_NAME) {
               console.log('[SW] Deleting old cache:', cacheName);
               return caches.delete(cacheName);
             }
@@ -207,7 +207,7 @@ function createOfflineResponse() {
 self.addEventListener('sync', (event) => {
   console.log('[SW] Background sync:', event.tag);
 
-  if (event.tag === 'sync-biological-metrics') {
+  if (event.tag === 'sync-wellness-metrics') {
     event.waitUntil(
       caches.keys().then(() => {
         console.log('[SW] Sync complete - metrics refreshed on reconnect');

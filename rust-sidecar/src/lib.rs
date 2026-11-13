@@ -16,9 +16,11 @@ pub mod agent_interface;
 pub mod analysis;
 pub mod api;
 pub mod autonomous;
+pub mod autonomous_legacy; // Legacy autonomous suite recovered from git stash@{0} (2026-09-23)
 pub mod services; // Inter-Service Communication Layer
 pub mod byebut_notebook; // ByeBut Notebook Engine - Local-First Research Assistant
 pub mod code_evolution;
+pub mod collaboration; // Multi-user collaboration layer (recovered 2026-11-11)
 pub mod config;
 pub mod data_aggregation;
 pub mod error;
@@ -26,10 +28,12 @@ pub mod error_handler;
 pub mod evolution;
 pub mod extraordinary;
 pub mod health_check;
+pub mod headless; // Headless CI/CD app generation (recovered 2026-11-11)
 pub mod integration;
 pub mod interactive;
 pub mod knowledge;
 pub mod llm_integration;
+pub mod mirror; // Code Mirror — passive self-reflection snapshots/diff/options (2026-11-12)
 pub mod ml; // ML Module - Topic modeling, summarization, relation extraction, TTS
 pub mod modules;
 pub mod nervio_bridge;
@@ -43,9 +47,11 @@ pub use nervio;
 pub use modules::intelligence_engine::SensitiveDataPattern;
 pub mod optimization; // PHASE 2-7: Lock contention, async I/O, profiling, load testing
 pub mod project_knowledge;
+pub mod public_agent; // Public autonomous agent - multi-model intelligence (recovered 2026-11-11)
 pub mod speech;
 pub mod swarm;
 pub mod tick_scheduler; // Unreal Engine Tick Groups Pattern
+pub mod visualization; // Knowledge graph visualization layer (recovered 2026-11-11)
 pub mod websocket; // Health check trait for autonomous modules
 
 // Re-export key modules for easier access

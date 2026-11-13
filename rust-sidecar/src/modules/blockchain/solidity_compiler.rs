@@ -24,7 +24,6 @@
 
 use serde::{Deserialize, Serialize};
 use tracing::{debug, info};
-use rand::RngCore;
 
 /// Error específico de Solidity Compiler
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -243,6 +242,8 @@ pub struct CompilationResult {
     pub compilation_time_ms: u64,
     /// Advertencias de seguridad
     pub security_warnings: Vec<String>,
+    /// Compilador real utilizado (ej. "solc-js 0.8.26+commit.8a97fa7a")
+    pub compiler: String,
 }
 
 /// Resultado de estimación de gas
@@ -270,48 +271,53 @@ impl SolidityCompiler {
         Self { config }
     }
 
-    /// Compila código fuente de Solidity
+    /// Compila código fuente de Solidity con solc real (binario nativo o solc-js vía Node).
+    ///
+    /// Devuelve error explícito si no hay solc disponible — nunca bytecode falso.
     pub fn compile(&self, source_code: &str) -> Result<CompilationResult, SolidityCompilerError> {
         let start = std::time::Instant::now();
 
-        info!("Iniciando compilación de contrato Solidity");
+        info!("Iniciando compilación de contrato Solidity (solc real)");
 
         // Validar versión de Solidity
         self.validate_solidity_version(source_code)?;
 
-        // Parse código fuente
-        let contract_name = self.parse_contract_name(source_code)?;
+        // Compilación real vía solc
+        let solc_out = self.compile_with_solc(source_code)?;
 
-        // Generar bytecode
-        let bytecode = self.generate_bytecode(source_code)?;
+        // Parse el nombre del contrato (para elegir el contrato correcto del output)
+        let contract_name = self.parse_contract_name(source_code).unwrap_or_default();
 
-        // Generar ABI
-        let abi = self.generate_abi(source_code, &contract_name)?;
+        // Generar ABI desde el output real de solc
+        let abi = self.parse_solc_abi(&solc_out, &contract_name)?;
 
-        // Estimar gas de deployment
+        // Bytecode real del output de solc
+        let bytecode = self.extract_bytecode(&solc_out, &contract_name)?;
+        let bytecode_size = bytecode.len();
+
+        // Estimar gas de deployment (heurística estándar, no es medición real)
         let deployment_gas = self.estimate_deployment_gas(&bytecode);
 
-        // Análisis de seguridad
+        // Análisis de seguridad estático (heurístico, sobre el fuente)
         let security_warnings = if self.config.enable_security_analysis {
             self.analyze_security(source_code)?
         } else {
             Vec::new()
         };
 
-        // Optimizar bytecode si está habilitado
-        let bytecode = if self.config.enable_optimization {
-            self.optimize_bytecode(bytecode)?
-        } else {
-            bytecode
-        };
+        let compiler_version = solc_out
+            .get("solc_version")
+            .and_then(|v| v.as_str())
+            .unwrap_or("solc")
+            .to_string();
 
-        let bytecode_size = bytecode.len();
         let elapsed = start.elapsed();
 
         info!(
-            "Compilación completada en {}ms ({} bytes)",
+            "Compilación completada en {}ms ({} bytes, {})",
             elapsed.as_millis(),
-            bytecode_size
+            bytecode_size,
+            compiler_version
         );
 
         Ok(CompilationResult {
@@ -321,6 +327,380 @@ impl SolidityCompiler {
             bytecode_size,
             compilation_time_ms: elapsed.as_millis() as u64,
             security_warnings,
+            compiler: compiler_version,
+        })
+    }
+
+    /// ¿Hay un solc utilizable? (binario en PATH/SOLC_PATH o solc-js vía node)
+    pub fn solc_available(&self) -> bool {
+        self.find_solc_binary().is_some() || self.find_solc_js_dir().is_some()
+    }
+
+    /// Localiza `solc` binario: SOLC_PATH env o PATH del sistema.
+    fn find_solc_binary(&self) -> Option<std::path::PathBuf> {
+        if let Ok(p) = std::env::var("SOLC_PATH") {
+            let pb = std::path::PathBuf::from(p);
+            if pb.exists() {
+                return Some(pb);
+            }
+        }
+        // Buscar en PATH (Windows: where; Unix: which)
+        let which = if cfg!(windows) { "where" } else { "which" };
+        if let Ok(out) = std::process::Command::new(which).arg("solc").output() {
+            if out.status.success() {
+                let first = String::from_utf8_lossy(&out.stdout)
+                    .lines()
+                    .next()
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
+                if !first.is_empty() {
+                    return Some(std::path::PathBuf::from(first));
+                }
+            }
+        }
+        None
+    }
+
+    /// Directorios candidatos con solc-js (node_modules/solc)
+    fn solc_js_candidates(&self) -> Vec<std::path::PathBuf> {
+        let mut dirs = Vec::new();
+        if let Ok(d) = std::env::var("SOLC_JS_DIR") {
+            dirs.push(std::path::PathBuf::from(d));
+        }
+        // Workspace root relative to this crate: rust-sidecar/../blockchain/node_modules
+        let manifest = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        dirs.push(manifest.join("../blockchain/node_modules"));
+        dirs.push(manifest.join("../node_modules"));
+        dirs.push(std::path::PathBuf::from("node_modules"));
+        dirs.push(std::path::PathBuf::from("../node_modules"));
+        dirs
+    }
+
+    /// Primer directorio que contiene un solc-js usable
+    fn find_solc_js_dir(&self) -> Option<std::path::PathBuf> {
+        for dir in self.solc_js_candidates() {
+            let solc_pkg = dir.join("solc");
+            if solc_pkg.join("package.json").exists() {
+                return Some(dir);
+            }
+            // El dir puede apuntar directo al paquete solc
+            if dir.join("package.json").exists()
+                && dir.file_name().map(|n| n == "solc").unwrap_or(false)
+            {
+                return dir.parent().map(|p| p.to_path_buf());
+            }
+        }
+        None
+    }
+
+    /// Compila vía solc binario (`--standard-json`, JSON por stdin/stdout)
+    fn compile_with_solc_binary(
+        &self,
+        source_code: &str,
+    ) -> Result<serde_json::Value, SolidityCompilerError> {
+        let solc_path = self
+            .find_solc_binary()
+            .ok_or_else(|| SolidityCompilerError::Internal("solc binary not found".to_string()))?;
+
+        let input = serde_json::json!({
+            "language": "Solidity",
+            "sources": { "Contract.sol": { "content": source_code } },
+            "settings": {
+                "outputSelection": { "*": { "*": ["abi", "evm.bytecode.object"] } },
+                "optimizer": { "enabled": self.config.enable_optimization, "runs": 200 }
+            }
+        });
+
+        let mut child = std::process::Command::new(&solc_path)
+            .arg("--standard-json")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .map_err(|e| SolidityCompilerError::Internal(format!("failed to spawn solc: {}", e)))?;
+
+        use std::io::Write;
+        child
+            .stdin
+            .as_mut()
+            .unwrap()
+            .write_all(input.to_string().as_bytes())
+            .map_err(|e| SolidityCompilerError::Internal(format!("failed to write solc stdin: {}", e)))?;
+
+        let output = child
+            .wait_with_output()
+            .map_err(|e| SolidityCompilerError::Internal(format!("solc wait failed: {}", e)))?;
+
+        if !output.status.success() {
+            return Err(SolidityCompilerError::Internal(format!(
+                "solc exited with {}: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr)
+            )));
+        }
+
+        let mut parsed: serde_json::Value = serde_json::from_slice(&output.stdout)
+            .map_err(|e| SolidityCompilerError::Internal(format!("invalid solc output: {}", e)))?;
+
+        // Anotar versión si podemos
+        if let Ok(ver) = std::process::Command::new(&solc_path).arg("--version").output() {
+            if ver.status.success() {
+                let v = String::from_utf8_lossy(&ver.stdout);
+                let vline = v.lines().find(|l| l.contains("Version")).unwrap_or("");
+                parsed["solc_version"] = serde_json::Value::String(vline.trim().to_string());
+            }
+        }
+
+        Ok(parsed)
+    }
+
+    /// Compila vía solc-js (Node + standard-json bridge script)
+    fn compile_with_solc_js(
+        &self,
+        source_code: &str,
+    ) -> Result<serde_json::Value, SolidityCompilerError> {
+        let solc_dir = self.find_solc_js_dir().ok_or_else(|| {
+            SolidityCompilerError::Internal("solc-js module not found".to_string())
+        })?;
+
+        // Escribir source + script + output en temp dir
+        let tmp = std::env::temp_dir().join(format!(
+            "solc_compile_{}_{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(&tmp)
+            .map_err(|e| SolidityCompilerError::Internal(format!("tempdir: {}", e)))?;
+
+        let src_path = tmp.join("Contract.sol");
+        let out_path = tmp.join("output.json");
+        let script_path = tmp.join("solc-compile.js");
+
+        std::fs::write(&src_path, source_code)
+            .map_err(|e| SolidityCompilerError::Internal(format!("write source: {}", e)))?;
+        std::fs::write(&script_path, include_str!("solc-compile.js"))
+            .map_err(|e| SolidityCompilerError::Internal(format!("write script: {}", e)))?;
+
+        let result = std::process::Command::new("node")
+            .arg(&script_path)
+            .arg(&solc_dir)
+            .arg(&src_path)
+            .arg(&out_path)
+            .output();
+
+        let output = match result {
+            Ok(o) => o,
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&tmp);
+                return Err(SolidityCompilerError::Internal(format!("node spawn failed: {}", e)));
+            }
+        };
+
+        let code = output.status.code().unwrap_or(-1);
+        let parsed = std::fs::read_to_string(&out_path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
+
+        let _ = std::fs::remove_dir_all(&tmp);
+
+        match (code, parsed) {
+            (0, Some(v)) => Ok(v),
+            (5, Some(v)) => {
+                // Errores de compilación reales de solc
+                let msgs: Vec<String> = v
+                    .get("errors")
+                    .and_then(|e| e.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter(|e| e.get("severity").and_then(|s| s.as_str()) == Some("error"))
+                            .filter_map(|e| e.get("formattedMessage").and_then(|m| m.as_str()).map(String::from))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                Err(SolidityCompilerError::SyntaxError(
+                    if msgs.is_empty() { "solc compilation failed".to_string() } else { msgs.join("; ") },
+                ))
+            }
+            (_, Some(v)) => {
+                let msgs: Vec<String> = v
+                    .get("errors")
+                    .and_then(|e| e.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|e| e.get("formattedMessage").and_then(|m| m.as_str()).map(String::from))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                Err(SolidityCompilerError::Internal(format!(
+                    "solc-js failed: {}",
+                    msgs.join("; ")
+                )))
+            }
+            _ => Err(SolidityCompilerError::Internal(format!(
+                "solc-js failed (exit {}): {}",
+                code,
+                String::from_utf8_lossy(&output.stderr)
+            ))),
+        }
+    }
+
+    /// Intenta solc binario; si no, solc-js. Error honesto si ninguno.
+    fn compile_with_solc(&self, source_code: &str) -> Result<serde_json::Value, SolidityCompilerError> {
+        if self.find_solc_binary().is_some() {
+            match self.compile_with_solc_binary(source_code) {
+                Ok(v) => return Ok(v),
+                Err(e) => {
+                    debug!("solc binary failed, trying solc-js: {}", e);
+                }
+            }
+        }
+        self.compile_with_solc_js(source_code)
+    }
+
+    /// Extrae el contrato compilado del output standard-json de solc.
+    /// Devuelve (nombre_real, contrato). Elige el que matchea contract_name,
+    /// o el primero disponible.
+    fn solc_contract<'a>(
+        &'a self,
+        output: &'a serde_json::Value,
+        contract_name: &str,
+    ) -> Result<(&'a str, &'a serde_json::Value), SolidityCompilerError> {
+        let contracts = output
+            .get("contracts")
+            .ok_or_else(|| SolidityCompilerError::Internal("solc output missing contracts".to_string()))?;
+
+        let mut first: Option<(&str, &serde_json::Value)> = None;
+        for (_file, file_contracts) in contracts.as_object().into_iter().flatten() {
+            if let Some(map) = file_contracts.as_object() {
+                for (name, c) in map {
+                    if first.is_none() {
+                        first = Some((name.as_str(), c));
+                    }
+                    if name == contract_name || name.ends_with(&format!(":{}", contract_name)) {
+                        return Ok((name.as_str(), c));
+                    }
+                }
+            }
+        }
+        first.ok_or_else(|| {
+            SolidityCompilerError::Internal("solc produced no contracts".to_string())
+        })
+    }
+
+    /// Bytecode de creación real (hex → bytes)
+    fn extract_bytecode(
+        &self,
+        output: &serde_json::Value,
+        contract_name: &str,
+    ) -> Result<Vec<u8>, SolidityCompilerError> {
+        let (_name, contract) = self.solc_contract(output, contract_name)?;
+        let hex_str = contract
+            .pointer("/evm/bytecode/object")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| SolidityCompilerError::BytecodeGenerationError(
+                "solc output missing evm.bytecode.object".to_string(),
+            ))?;
+
+        if hex_str.contains("__") {
+            return Err(SolidityCompilerError::BytecodeGenerationError(
+                "Contract has unresolved library link references".to_string(),
+            ));
+        }
+
+        let clean = hex_str.trim_start_matches("0x");
+        hex::decode(clean).map_err(|e| {
+            SolidityCompilerError::BytecodeGenerationError(format!("invalid bytecode hex: {}", e))
+        })
+    }
+
+    /// Parsea el ABI real de solc (JSON) a ContractAbi
+    fn parse_solc_abi(
+        &self,
+        output: &serde_json::Value,
+        contract_name: &str,
+    ) -> Result<ContractAbi, SolidityCompilerError> {
+        let (_name, contract) = self.solc_contract(output, contract_name)?;
+        let abi_json = contract
+            .get("abi")
+            .ok_or_else(|| SolidityCompilerError::AbiGenerationError(
+                "solc output missing abi".to_string(),
+            ))?;
+
+        let entries = abi_json.as_array().ok_or_else(|| {
+            SolidityCompilerError::AbiGenerationError("abi is not an array".to_string())
+        })?;
+
+        let mut functions = Vec::new();
+        let mut events = Vec::new();
+        let mut errors = Vec::new();
+
+        for entry in entries {
+            let ty = entry.get("type").and_then(|t| t.as_str()).unwrap_or("");
+            let name = entry.get("name").and_then(|n| n.as_str()).unwrap_or("").to_string();
+
+            let parse_params = |key: &str| -> Vec<ParamAbi> {
+                entry
+                    .get(key)
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .map(|p| ParamAbi {
+                                name: p.get("name").and_then(|n| n.as_str()).unwrap_or("").to_string(),
+                                param_type: p.get("type").and_then(|t| t.as_str()).unwrap_or("").to_string(),
+                                internal_type: p
+                                    .get("internalType")
+                                    .and_then(|t| t.as_str())
+                                    .map(String::from),
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            };
+
+            match ty {
+                "function" => {
+                    let state_mut = entry.get("stateMutability").and_then(|s| s.as_str()).unwrap_or("");
+                    functions.push(FunctionAbi {
+                        name,
+                        inputs: parse_params("inputs"),
+                        outputs: parse_params("outputs"),
+                        payable: state_mut == "payable",
+                        view: state_mut == "view",
+                        pure: state_mut == "pure",
+                    });
+                }
+                "event" => {
+                    events.push(EventAbi {
+                        name,
+                        inputs: parse_params("inputs"),
+                        anonymous: entry.get("anonymous").and_then(|a| a.as_bool()).unwrap_or(false),
+                    });
+                }
+                "error" => {
+                    errors.push(ErrorAbi {
+                        name,
+                        inputs: parse_params("inputs"),
+                    });
+                }
+                _ => {} // constructor, fallback, receive — no van al ABI de funciones
+            }
+        }
+
+        Ok(ContractAbi {
+            contract_name: if contract_name.is_empty() {
+                self.solc_contract(output, contract_name)
+                    .map(|(n, _)| n.to_string())
+                    .unwrap_or_default()
+            } else {
+                contract_name.to_string()
+            },
+            functions,
+            events,
+            errors,
         })
     }
 
@@ -339,6 +719,14 @@ impl SolidityCompiler {
                 .trim()
                 .trim_end_matches(';')
                 .trim();
+
+            // Aceptar rangos/caret del pragma (^0.8.20, >=0.8.0 <0.9.0):
+            // se toma el primer número de versión declarado
+            let version_str = version_str
+                .split_whitespace()
+                .next()
+                .unwrap_or(version_str)
+                .trim_start_matches(|c: char| !c.is_ascii_digit());
 
             let version = SolidityVersion::from_string(version_str)?;
 
@@ -370,80 +758,7 @@ impl SolidityCompiler {
             })
     }
 
-    /// Genera bytecode del contrato
-    fn generate_bytecode(&self, _source_code: &str) -> Result<Vec<u8>, SolidityCompilerError> {
-        // Simulación de generación de bytecode
-        // En producción se usaría solc-rs o compilador real
-        let mut bytecode = vec![0u8; 1024];
-        let mut rng = rand::rng();
-        rng.fill_bytes(&mut bytecode);
-
-        // Añadir metadata de compilación
-        let metadata = format!("solc-{}", self.config.solidity_version.to_string());
-        bytecode.extend_from_slice(metadata.as_bytes());
-
-        Ok(bytecode)
-    }
-
-    /// Genera ABI del contrato
-    fn generate_abi(&self, source_code: &str, contract_name: &str) -> Result<ContractAbi, SolidityCompilerError> {
-        // Parse funciones del contrato
-        let mut functions = Vec::new();
-
-        for line in source_code.lines() {
-            let line = line.trim();
-            if line.starts_with("function ") {
-                let func_name = line
-                    .split("function ")
-                    .nth(1)
-                    .and_then(|s| s.split('(').next())
-                    .unwrap_or("unknown")
-                    .to_string();
-
-                let is_payable = line.contains("payable");
-                let is_view = line.contains("view");
-                let is_pure = line.contains("pure");
-
-                functions.push(FunctionAbi {
-                    name: func_name,
-                    inputs: vec![],
-                    outputs: vec![],
-                    payable: is_payable,
-                    view: is_view,
-                    pure: is_pure,
-                });
-            }
-        }
-
-        // Parse eventos
-        let mut events = Vec::new();
-        for line in source_code.lines() {
-            let line = line.trim();
-            if line.starts_with("event ") {
-                let event_name = line
-                    .split("event ")
-                    .nth(1)
-                    .and_then(|s| s.split('(').next())
-                    .unwrap_or("unknown")
-                    .to_string();
-
-                events.push(EventAbi {
-                    name: event_name,
-                    inputs: vec![],
-                    anonymous: line.contains("anonymous"),
-                });
-            }
-        }
-
-        Ok(ContractAbi {
-            contract_name: contract_name.to_string(),
-            functions,
-            events,
-            errors: vec![],
-        })
-    }
-
-    /// Estima gas de deployment
+    /// Estima gas de deployment (heurística estándar — NO es medición real de solc)
     fn estimate_deployment_gas(&self, bytecode: &[u8]) -> u64 {
         // Fórmula estándar: 21000 (base) + 200 * bytecode_length
         21000 + (bytecode.len() as u64 * 200)
@@ -474,20 +789,6 @@ impl SolidityCompiler {
         }
 
         Ok(warnings)
-    }
-
-    /// Optimiza bytecode
-    fn optimize_bytecode(&self, bytecode: Vec<u8>) -> Result<Vec<u8>, SolidityCompilerError> {
-        // Simulación de optimización
-        // En producción se usaría optimizador real de solc
-        debug!("Optimizando bytecode (nivel {})", self.config.optimization_level);
-
-        // Simular reducción de tamaño
-        let optimized_size = (bytecode.len() as f64 * 0.9) as usize;
-        let mut optimized = bytecode;
-        optimized.truncate(optimized_size);
-
-        Ok(optimized)
     }
 
     /// Estima gas para una llamada de función
@@ -572,12 +873,42 @@ mod tests {
             }
         "#;
 
+        if !compiler.solc_available() {
+            // Sin solc: error honesto — nunca bytecode falso
+            assert!(compiler.compile(source_code).is_err());
+            return;
+        }
+
         let result = compiler.compile(source_code).unwrap();
 
-        assert!(!result.bytecode.is_empty());
+        // Bytecode EVM real de solc (creation bytecode, hex decodificado)
+        assert!(result.bytecode.len() > 100, "bytecode too small: {}", result.bytecode.len());
+        assert!(result.compiler.contains("0.8"), "unexpected compiler: {}", result.compiler);
         assert_eq!(result.abi.contract_name, "SimpleStorage");
-        assert_eq!(result.abi.functions.len(), 2);
+        // solc incluye el constructor en functions → >= 2 (setValue/getValue)
+        assert!(result.abi.functions.len() >= 2, "functions: {}", result.abi.functions.len());
         assert!(result.deployment_gas > 0);
+
+        // ABI real: inputs/outputs/stateMutability parseados por solc
+        let set_value = result.abi.functions.iter().find(|f| f.name == "setValue").unwrap();
+        assert_eq!(set_value.inputs.len(), 1);
+        assert_eq!(set_value.inputs[0].param_type, "uint256");
+        let get_value = result.abi.functions.iter().find(|f| f.name == "getValue").unwrap();
+        assert!(get_value.view);
+        assert_eq!(get_value.outputs.len(), 1);
+        assert_eq!(get_value.outputs[0].param_type, "uint256");
+    }
+
+    #[test]
+    fn test_compile_syntax_error_is_real() {
+        let config = CompilerConfig::default();
+        let compiler = SolidityCompiler::new(config);
+        if !compiler.solc_available() {
+            return;
+        }
+        let bad = "pragma solidity ^0.8.20; contract Broken { function f( { }";
+        let result = compiler.compile(bad);
+        assert!(result.is_err(), "solc should reject invalid syntax");
     }
 
     #[test]

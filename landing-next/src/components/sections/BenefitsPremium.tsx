@@ -56,21 +56,21 @@ function getBenefitsBySegment(segment: SegmentType | undefined): Benefit[] {
       headline: 'Rendimiento sin desgaste.',
       body: 'Protegé los bloques de concentración de tu equipo eliminando la sobrecarga de interrupciones digitales.',
       stat: { value: '+42%', label: 'Tiempo de foco' },
-      accent: '#8B5CF6',
+      accent: '#3B82F6',
     },
     {
       tag: 'Sostenibilidad',
       headline: 'Cultura de excelencia.',
       body: 'Metas alcanzadas a tiempo con equipos motivados y con energía mental renovada.',
       stat: { value: '65%', label: 'Menos fatiga' },
-      accent: '#8B5CF6',
+      accent: '#3B82F6',
     },
     {
       tag: 'Retorno Directo',
       headline: 'Inversión verificable.',
       body: 'Telemetría de productividad transparente que valida el impacto en los resultados del negocio.',
       stat: { value: '3.8x', label: 'ROI promedio' },
-      accent: '#8B5CF6',
+      accent: '#3B82F6',
     },
   ];
 
@@ -80,21 +80,21 @@ function getBenefitsBySegment(segment: SegmentType | undefined): Benefit[] {
       headline: 'Aulas conectadas con el saber.',
       body: 'La curiosidad y la participación vuelven a ser protagonistas en cada hora de clase.',
       stat: { value: '+55%', label: 'Compromiso' },
-      accent: '#3B82F6',
+      accent: '#6366F1',
     },
     {
       tag: 'Convivencia',
       headline: 'Clima escolar cuidado.',
       body: 'Espacios formativos seguros donde los estudiantes se relacionan cara a cara.',
       stat: { value: '100%', label: 'Respeto mutuo' },
-      accent: '#3B82F6',
+      accent: '#6366F1',
     },
     {
       tag: 'Simplicidad',
       headline: 'Gestión sin fricción.',
       body: 'Herramientas ágiles que potencian a los educadores sin sumarles tareas administrativas.',
       stat: { value: '5 min', label: 'Activación' },
-      accent: '#3B82F6',
+      accent: '#6366F1',
     },
   ];
 

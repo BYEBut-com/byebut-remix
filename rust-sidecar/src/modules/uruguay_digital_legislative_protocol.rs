@@ -408,7 +408,7 @@ impl LegislativePredictionEngine {
                 url: "https://www.parlamento.gub.uy/".to_string(),
                 retrieval_date: Utc::now(),
                 data_points: vec![
-                    format!("historical_votes: {}", self.historical_votes.read().unwrap().len()),
+                    format!("historical_votes: {}", self.historical_votes.read().unwrap_or_else(|e| e.into_inner()).len()),
                     format!("legislators_count: {}", legislators.len()),
                 ],
                 is_validated: true,
@@ -428,8 +428,8 @@ impl LegislativePredictionEngine {
         };
 
         // Crear intervalo de confianza usando Wilson score interval real
-        let sample_size = self.historical_votes.read().unwrap().len() as u64;
-        let positive_votes = self.historical_votes.read().unwrap().values()
+        let sample_size = self.historical_votes.read().unwrap_or_else(|e| e.into_inner()).len() as u64;
+        let positive_votes = self.historical_votes.read().unwrap_or_else(|e| e.into_inner()).values()
             .filter(|v| matches!(v.vote_type, VoteType::Positivo))
             .count() as u64;
         let (confidence_lower, confidence_upper) = if sample_size > 0 {
@@ -514,7 +514,7 @@ impl LegislativePredictionEngine {
 
     /// Registrar voto histórico para aprendizaje
     pub fn register_vote(&self, vote: LegislativeVote) {
-        let mut votes = self.historical_votes.write().unwrap();
+        let mut votes = self.historical_votes.write().unwrap_or_else(|e| e.into_inner());
         votes.insert(vote.vote_id, vote);
     }
 
@@ -955,5 +955,26 @@ impl UruguayDigitalLegislativeProtocol {
         self.orchestrator
             .coordinate_ministerial_vote(domain, bill_id, vote)
             .await
+    }
+
+    /// Accessors for API surface (wired 2026-11-11)
+    pub fn microsoft_bridge(&self) -> &Arc<MicrosoftOfficeBridge> {
+        &self.microsoft_bridge
+    }
+
+    pub fn google_bridge(&self) -> &Arc<GoogleWorkspaceBridge> {
+        &self.google_bridge
+    }
+
+    pub fn agesic_gateway(&self) -> &Arc<AgesicPdiGateway> {
+        &self.agesic_gateway
+    }
+
+    pub fn prediction_engine(&self) -> &Arc<LegislativePredictionEngine> {
+        &self.prediction_engine
+    }
+
+    pub fn blockchain_integrity(&self) -> &Arc<BlockchainVoteIntegrity> {
+        &self.blockchain_integrity
     }
 }

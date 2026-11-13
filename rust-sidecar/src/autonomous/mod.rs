@@ -25,9 +25,11 @@ pub mod adaptive_decision;
 pub mod agent_runtime;
 pub mod audit_log;
 pub mod autonomous_executor;
+pub mod autonomous_learning; // Self-evolving intelligence (recovered 2026-11-11)
 pub mod bybotbot;
 pub mod capability_runtime;
 pub mod code_mutator;
+pub mod compilation_watcher; // cargo check watcher (distinct from compile_watcher) (recovered 2026-11-11)
 pub mod compile_watcher;
 pub mod file_watcher;
 pub mod frontend_executor;

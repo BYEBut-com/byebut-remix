@@ -88,3 +88,10 @@ reqwest = { version = "0.12", features = ["json"] }
 
 # Environment variables
 dotenvy = "0.15"
+
+# Dev profile: line-tables-only debug info. Keeps file:line in backtraces
+# (RUST_BACKTRACE=1 is set in rust-sidecar/.cargo/config.toml) while cutting
+# linker memory enough to avoid LNK1102 "out of memory" on this ~400K-line
+# crate when many test/bin targets link in parallel.
+[profile.dev]
+debug = "line-tables-only"

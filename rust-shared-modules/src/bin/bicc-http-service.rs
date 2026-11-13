@@ -24,19 +24,17 @@ use axum::{
     extract::{Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::{get, post, put, delete},
+    routing::{get, post},
     Json, Router,
 };
 use rust_shared_modules::bicc::{
-    BICC, BICCConfig, NodeDedupEngine, WebpackAssetStorage,
     metrics::{self, CACHE_HITS, CACHE_MISSES, CACHE_OPERATIONS, CACHE_OPERATION_DURATION},
-    tracing as bicc_tracing,
+    tracing as bicc_tracing, BICCConfig, NodeDedupEngine, WebpackAssetStorage, BICC,
 };
 use serde::{Deserialize, Serialize};
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Instant;
 use tokio::sync::RwLock;
 use tower_http::cors::CorsLayer;
 use tracing::{info, warn};
@@ -50,18 +48,6 @@ struct AppState {
     webpack_storage: Arc<WebpackAssetStorage>,
     node_dedup: Arc<NodeDedupEngine>,
     cache_dir: PathBuf,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-struct CachePutRequest {
-    value: serde_json::Value,
-    tags: Option<Vec<String>>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-struct CacheResponse {
-    found: bool,
-    value: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -103,7 +89,9 @@ struct ErrorResponse {
 #[tokio::main]
 async fn main() -> Result<()> {
     // Initialize OpenTelemetry tracing if configured
-    if std::env::var("JAEGER_ENDPOINT").is_ok() || std::env::var("OTEL_EXPORTER_OTLP_ENDPOINT").is_ok() {
+    if std::env::var("JAEGER_ENDPOINT").is_ok()
+        || std::env::var("OTEL_EXPORTER_OTLP_ENDPOINT").is_ok()
+    {
         if let Err(e) = bicc_tracing::init_tracing("bicc-http-service") {
             eprintln!("Failed to initialize tracing: {}", e);
         }
@@ -111,8 +99,8 @@ async fn main() -> Result<()> {
         tracing_subscriber::fmt::init();
     }
 
-    let cache_dir = std::env::var("BICC_CACHE_DIR")
-        .unwrap_or_else(|_| DEFAULT_CACHE_DIR.to_string());
+    let cache_dir =
+        std::env::var("BICC_CACHE_DIR").unwrap_or_else(|_| DEFAULT_CACHE_DIR.to_string());
 
     let port: u16 = std::env::var("BICC_PORT")
         .unwrap_or_else(|_| DEFAULT_PORT.to_string())
@@ -144,9 +132,15 @@ async fn main() -> Result<()> {
 
     let app = Router::new()
         .route("/health", get(health_check))
-        .route("/v1/cache/:key", get(get_cache).put(put_cache).delete(delete_cache))
+        .route(
+            "/v1/cache/:key",
+            get(get_cache).put(put_cache).delete(delete_cache),
+        )
         .route("/v1/tags/revalidate", post(revalidate_tags))
-        .route("/cache/:key", get(get_cache).put(put_cache).delete(delete_cache))
+        .route(
+            "/cache/:key",
+            get(get_cache).put(put_cache).delete(delete_cache),
+        )
         .route("/cache/revalidate", post(revalidate_tags))
         .route("/webpack/store", post(store_webpack))
         .route("/webpack/restore", post(restore_webpack))
@@ -177,49 +171,43 @@ async fn health_check() -> impl IntoResponse {
 
 async fn get_metrics() -> Response {
     match metrics::export_metrics() {
-        Ok(metrics) => {
-            (StatusCode::OK, [("content-type", "text/plain")], metrics).into_response()
-        }
-        Err(e) => {
-            (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to export metrics: {}", e)).into_response()
-        }
+        Ok(metrics) => (StatusCode::OK, [("content-type", "text/plain")], metrics).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to export metrics: {}", e),
+        )
+            .into_response(),
     }
 }
 
-async fn get_cache(
-    State(state): State<AppState>,
-    Path(key): Path<String>,
-) -> Result<impl IntoResponse, (StatusCode, Json<ErrorResponse>)> {
+/// Next.js cache-handler wire format:
+///   PUT body = [u32 BE tags_len][tags JSON array][opaque serialized entry]
+///   GET returns the opaque serialized entry bytes, 404 on miss.
+const NEXT_TAGS_PREFIX_BYTES: usize = 4;
+
+async fn get_cache(State(state): State<AppState>, Path(key): Path<String>) -> Response {
     let timer = CACHE_OPERATION_DURATION.start_timer();
     CACHE_OPERATIONS.inc();
 
     let bicc = state.bicc.read().await;
-    match bicc.get::<serde_json::Value>(&key).await {
-        Ok(Some(value)) => {
+    match bicc.get::<Vec<u8>>(&key).await {
+        Ok(Some(bytes)) => {
             CACHE_HITS.inc();
             timer.observe_duration();
-            // Return JSON for simplicity (Next.js handler can work with JSON response)
-            Ok(Json(CacheResponse {
-                found: true,
-                value: Some(value),
-            }))
+            bytes.into_response()
         }
         Ok(None) => {
             CACHE_MISSES.inc();
             timer.observe_duration();
-            Ok(Json(CacheResponse {
-                found: false,
-                value: None,
-            }))
+            StatusCode::NOT_FOUND.into_response()
         }
         Err(e) => {
             timer.observe_duration();
-            Err((
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(ErrorResponse {
-                    error: format!("Failed to get cache: {}", e),
-                }),
-            ))
+            warn!("BICC cache read failed for key {key}: {e:#}; evicting entry");
+            drop(bicc);
+            let bicc = state.bicc.write().await;
+            let _ = bicc.delete(&key).await;
+            StatusCode::NOT_FOUND.into_response()
         }
     }
 }
@@ -229,11 +217,8 @@ async fn put_cache(
     Path(key): Path<String>,
     body: axum::body::Body,
 ) -> Result<impl IntoResponse, (StatusCode, Json<ErrorResponse>)> {
-    use axum::body::Bytes;
-
     let bicc = state.bicc.write().await;
 
-    // Try to read as binary (Next.js format with tags prefix)
     let bytes = match axum::body::to_bytes(body, 10 * 1024 * 1024).await {
         Ok(b) => b,
         Err(e) => {
@@ -246,112 +231,48 @@ async fn put_cache(
         }
     };
 
-    // Check if this is Next.js binary format (tags prefix)
-    if bytes.len() >= 4 {
-        let tags_len = u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) as usize;
-        if tags_len > 0 && bytes.len() >= 4 + tags_len {
-            // Parse tags from binary format
-            let tags_bytes = &bytes[4..4 + tags_len];
-            let tags_str = match std::str::from_utf8(tags_bytes) {
-                Ok(s) => s,
-                Err(_) => {
-                    return Err((
-                        StatusCode::BAD_REQUEST,
-                        Json(ErrorResponse {
-                            error: "Invalid UTF-8 in tags".to_string(),
-                        }),
-                    ))
-                }
-            };
-            let tags: Vec<String> = match serde_json::from_str(tags_str) {
-                Ok(t) => t,
-                Err(_) => {
-                    return Err((
-                        StatusCode::BAD_REQUEST,
-                        Json(ErrorResponse {
-                            error: "Invalid JSON in tags".to_string(),
-                        }),
-                    ))
-                }
-            };
-
-            // Parse entry value from remaining bytes
-            let entry_bytes = &bytes[4 + tags_len..];
-            let entry: serde_json::Value = match serde_json::from_slice(entry_bytes) {
-                Ok(v) => v,
-                Err(_) => {
-                    return Err((
-                        StatusCode::BAD_REQUEST,
-                        Json(ErrorResponse {
-                            error: "Invalid JSON in entry value".to_string(),
-                        }),
-                    ))
-                }
-            };
-
-            match bicc.put_with_tags(&key, &entry, &tags).await {
-                Ok(_) => Ok(Json(serde_json::json!({
-                    "status": "stored",
-                    "key": key,
-                }))),
-                Err(e) => Err((
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(ErrorResponse {
-                        error: format!("Failed to store cache: {}", e),
-                    }),
-                )),
-            }
-        } else {
-            // Fallback: try to parse as JSON (legacy format)
-            match serde_json::from_slice::<CachePutRequest>(&bytes) {
-                Ok(req) => {
-                    let tags = req.tags.unwrap_or_default();
-                    match bicc.put_with_tags(&key, &req.value, &tags).await {
-                        Ok(_) => Ok(Json(serde_json::json!({
-                            "status": "stored",
-                            "key": key,
-                        }))),
-                        Err(e) => Err((
-                            StatusCode::INTERNAL_SERVER_ERROR,
-                            Json(ErrorResponse {
-                                error: format!("Failed to store cache: {}", e),
-                            }),
-                        )),
-                    }
-                }
-                Err(_) => Err((
-                    StatusCode::BAD_REQUEST,
-                    Json(ErrorResponse {
-                        error: "Invalid request body format".to_string(),
-                    }),
-                )),
-            }
-        }
-    } else {
-        // Too short, try JSON
-        match serde_json::from_slice::<CachePutRequest>(&bytes) {
-            Ok(req) => {
-                let tags = req.tags.unwrap_or_default();
-                match bicc.put_with_tags(&key, &req.value, &tags).await {
-                    Ok(_) => Ok(Json(serde_json::json!({
-                        "status": "stored",
-                        "key": key,
-                    }))),
-                    Err(e) => Err((
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        Json(ErrorResponse {
-                            error: format!("Failed to store cache: {}", e),
-                        }),
-                    )),
-                }
-            }
-            Err(_) => Err((
+    if bytes.len() < NEXT_TAGS_PREFIX_BYTES {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(ErrorResponse {
+                error: "Cache entry is too short".to_string(),
+            }),
+        ));
+    }
+    let tags_len = u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) as usize;
+    if tags_len == 0 || NEXT_TAGS_PREFIX_BYTES + tags_len >= bytes.len() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(ErrorResponse {
+                error: "Invalid BICC cache entry framing".to_string(),
+            }),
+        ));
+    }
+    let tags: Vec<String> = match serde_json::from_slice(
+        &bytes[NEXT_TAGS_PREFIX_BYTES..NEXT_TAGS_PREFIX_BYTES + tags_len],
+    ) {
+        Ok(t) => t,
+        Err(e) => {
+            return Err((
                 StatusCode::BAD_REQUEST,
                 Json(ErrorResponse {
-                    error: "Invalid request body format".to_string(),
+                    error: format!("Invalid tags payload: {}", e),
                 }),
-            )),
+            ))
         }
+    };
+    let payload = bytes[NEXT_TAGS_PREFIX_BYTES + tags_len..].to_vec();
+
+    match bicc.put_with_tags(&key, &payload, &tags).await {
+        // 204 satisfies both consumers: the Next.js cache handler only
+        // checks response.ok, and the Webpack artifact plugin requires 204.
+        Ok(_) => Ok(StatusCode::NO_CONTENT),
+        Err(e) => Err((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(ErrorResponse {
+                error: format!("Failed to store cache: {}", e),
+            }),
+        )),
     }
 }
 
@@ -421,7 +342,10 @@ async fn restore_webpack(
     Json(req): Json<WebpackRestoreRequest>,
 ) -> Result<impl IntoResponse, (StatusCode, Json<ErrorResponse>)> {
     let next_dir = PathBuf::from(&req.next_dir);
-    match state.webpack_storage.restore_build(&next_dir, &req.build_id) {
+    match state
+        .webpack_storage
+        .restore_build(&next_dir, &req.build_id)
+    {
         Ok(_) => Ok(Json(serde_json::json!({
             "status": "restored",
             "build_id": req.build_id,
@@ -484,7 +408,11 @@ async fn get_stats(
     match (storage_stats, webpack_stats, node_stats) {
         (Ok(storage), Ok(webpack), Ok(node)) => {
             // Update Prometheus metrics
-            metrics::update_storage_metrics(storage.hot_bytes, storage.warm_bytes, storage.cold_bytes);
+            metrics::update_storage_metrics(
+                storage.hot_bytes,
+                storage.warm_bytes,
+                storage.cold_bytes,
+            );
             metrics::update_compression_metrics(stats.compression_ratio, stats.deduplication_ratio);
             metrics::update_webpack_metrics(webpack.total_assets, webpack.total_size_bytes);
             metrics::update_node_metrics(node.total_packages, node.total_size_bytes);

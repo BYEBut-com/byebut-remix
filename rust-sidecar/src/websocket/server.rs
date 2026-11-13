@@ -28,19 +28,19 @@ impl ConnectionManager {
     }
 
     pub fn add_connection(&self, client_id: String) {
-        let mut connections = self.connections.lock().unwrap();
+        let mut connections = self.connections.lock().unwrap_or_else(|e| e.into_inner());
         connections.insert(client_id, "connected".to_string());
         info!("Added connection");
     }
 
     pub fn remove_connection(&self, client_id: &str) {
-        let mut connections = self.connections.lock().unwrap();
+        let mut connections = self.connections.lock().unwrap_or_else(|e| e.into_inner());
         connections.remove(client_id);
         info!("Removed connection");
     }
 
     pub fn get_connection_count(&self) -> usize {
-        let connections = self.connections.lock().unwrap();
+        let connections = self.connections.lock().unwrap_or_else(|e| e.into_inner());
         connections.len()
     }
 }

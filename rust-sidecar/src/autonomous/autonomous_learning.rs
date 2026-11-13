@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use chrono::{DateTime, Utc, Duration};
 use std::thread;
-use std::time::sleep;
+use tokio::time::sleep;
 
 /// Learning consciousness levels
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -295,7 +295,7 @@ impl AutonomousLearningSystem {
         self.update_self_model(&experience)?;
         
         // Adjust meta-learning parameters
-        self.adjust_meta_learning(&experience)?;
+        self.adjust_meta_learning_parameters(&experience);
         
         // Generate new learning goals if needed
         self.generate_learning_goals()?;
@@ -303,7 +303,7 @@ impl AutonomousLearningSystem {
         // Evolve consciousness if conditions met
         self.evolve_consciousness();
         
-        log::info!("Processed learning experience in domain: {:?}", experience.domain);
+        tracing::info!("Processed learning experience in domain: {:?}", experience.domain);
         
         Ok(())
     }
@@ -392,8 +392,8 @@ impl AutonomousLearningSystem {
             if gap.priority > 0.7 {
                 let goal = LearningGoal {
                     id: format!("goal_{}", uuid::Uuid::new_v4()),
-                    domain: gap.domain,
                     description: format!("Master {:?}", gap.domain),
+                    domain: gap.domain.clone(),
                     priority: gap.priority,
                     difficulty: gap.difficulty,
                     expected_benefit: gap.expected_benefit,
@@ -528,7 +528,7 @@ impl AutonomousLearningSystem {
         };
         
         if new_level as u8 > self.consciousness_level as u8 {
-            log::info!("🧠 Consciousness evolved from {:?} to {:?}", self.consciousness_level, new_level);
+            tracing::info!("🧠 Consciousness evolved from {:?} to {:?}", self.consciousness_level, new_level);
             self.consciousness_level = new_level;
         }
     }
@@ -549,15 +549,19 @@ impl AutonomousLearningSystem {
     /// Generate novel solution using creative engine
     pub fn generate_creative_solution(&mut self, problem: &str) -> Result<String> {
         // Activate creative thinking
-        let associations = self.creative_engine.associative_network
-            .entry(problem.to_string())
-            .or_insert_with(|| self.generate_associations(problem));
+        let associations = if let Some(a) = self.creative_engine.associative_network.get(problem) {
+            a.clone()
+        } else {
+            let a = self.generate_associations(problem);
+            self.creative_engine.associative_network.insert(problem.to_string(), a.clone());
+            a
+        };
         
         // Combine concepts creatively
         let solution = if self.creative_engine.divergent_thinking_capacity > 0.8 {
-            self.generate_divergent_solution(problem, associations)
+            self.generate_divergent_solution(problem, &associations)
         } else {
-            self.generate_convergent_solution(problem, associations)
+            self.generate_convergent_solution(problem, &associations)
         };
         
         // Learn from the creative process
@@ -616,7 +620,7 @@ impl AutonomousLearningSystem {
                 "emergent", "self-organizing", "fractal", "holistic", "synergistic",
             ];
             
-            let mut rng = rand::random::<usize>();
+            let mut rng = rand::random::<u64>() as usize;
             for _ in 0..3 {
                 associations.push(random_concepts[rng % random_concepts.len()].to_string());
                 rng = rng.wrapping_add(1);
@@ -864,7 +868,7 @@ impl AutonomousLearningSystem {
     
     /// Start autonomous learning loop
     pub fn start_autonomous_loop(&mut self) -> Result<()> {
-        log::info!("🧠 Starting autonomous learning loop at consciousness level: {:?}", self.consciousness_level);
+        tracing::info!("🧠 Starting autonomous learning loop at consciousness level: {:?}", self.consciousness_level);
         
         let system = Arc::new(Mutex::new(self));
         
@@ -873,30 +877,30 @@ impl AutonomousLearningSystem {
         
         for iteration in 0..5 {
             {
-                let mut sys = system.lock().unwrap();
+                let mut sys = system.lock().unwrap_or_else(|e| e.into_inner());
                 
                 // Generate learning goals
                 sys.generate_learning_goals()?;
                 
                 // Work on highest priority goal
                 if let Some(goal) = sys.learning_goals.iter_mut().max_by(|a, b| a.priority.partial_cmp(&b.priority).unwrap()) {
-                    log::info!("Working on goal: {} (progress: {:.2})", goal.description, goal.progress);
+                    tracing::info!("Working on goal: {} (progress: {:.2})", goal.description, goal.progress);
                     goal.progress = (goal.progress + 0.2).min(1.0);
                 }
                 
                 // Self-reflection
                 if iteration % 2 == 0 {
                     let reflection = sys.self_reflect()?;
-                    log::info!("Self-reflection: capability={:.2}, creativity={:.2}", 
+                    tracing::info!("Self-reflection: capability={:.2}, creativity={:.2}", 
                         reflection.overall_capability, reflection.creativity_index);
                 }
             }
             
             // Simulate learning time
-            sleep(Duration::from_millis(100));
+            sleep(std::time::Duration::from_millis(100));
         }
         
-        log::info!("🧠 Autonomous learning loop completed");
+        tracing::info!("🧠 Autonomous learning loop completed");
         
         Ok(())
     }
@@ -985,7 +989,7 @@ mod tests {
     #[test]
     fn test_self_reflection() {
         let mut system = AutonomousLearningSystem::new();
-        let report = system.self_reflection().unwrap();
+        let report = system.self_reflect().unwrap();
         assert!(report.overall_capability >= 0.0);
     }
 }

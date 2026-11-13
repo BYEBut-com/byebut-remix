@@ -3,6 +3,7 @@ pub mod marketplace;
 pub mod messaging;
 pub mod meta_orchestrator;
 pub mod predictions;
+pub mod repo;
 pub mod state;
 pub mod validation;
 pub mod ollama_inference;

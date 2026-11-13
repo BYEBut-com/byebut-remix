@@ -8,7 +8,8 @@ const workspaceRoot = path.resolve(__dirname, '..');
 const dryRun = process.argv.includes('--dry-run') || process.argv.includes('-n');
 
 const targets = [
-  { rel: 'rust-sidecar/target', reason: 'Rust build artifacts' },
+  { rel: 'target', reason: 'Cargo workspace build artifacts (shared target directory - 118GB)' },
+  { rel: 'rust-sidecar/target', reason: 'Rust build artifacts (legacy, if exists)' },
   { rel: 'landing-next/.next', reason: 'Next.js build cache and dev artifacts' },
   { rel: 'landing-next/out', reason: 'Static export output' },
   { rel: 'playwright-report', reason: 'Playwright HTML report' },

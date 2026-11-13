@@ -289,7 +289,7 @@ Goal: {goal}"
         const ANALYZE: &[&str] = &["analy", "research", "predict", "assess", "audit"];
         const DOCS: &[&str] = &["document", "readme"];
         if TEST.iter().any(|k| t.contains(k)) {
-            return Some("TestExecutionAgent".to_string());
+            return Some("UnitTestAgent".to_string());
         }
         if CODE.iter().any(|k| t.contains(k)) {
             return Some("CodeGenerationAgent".to_string());
@@ -326,7 +326,8 @@ Goal: {goal}"
 
         const INTENTS: &[(&[&str], &str, &'static str, f64, &'static str)] = &[
             (&["endpoint", "api", "ruta", "handler", "rest"], "Implementar endpoint/API", "CodeGenerationAgent", 4.0, "high"),
-            (&["test", "testear", "verificar", "qa"], "Verificar con tests", "TestExecutionAgent", 2.0, "high"),
+            (&["crear", "generar", "write", "implement", "add ", "nuevo", "archivo", ".rs", ".ts", ".md", ".py", ".json", ".tsx"], "Crear/implementar artefacto", "CodeGenerationAgent", 4.0, "high"),
+            (&["test", "testear", "verificar", "qa"], "Verificar con tests", "UnitTestAgent", 2.0, "high"),
             (&["documento", "document", "readme"], "Redactar documento/archivo", "CodeGenerationAgent", 1.5, "medium"),
             (&["seguridad", "security", "vulnerab"], "Auditar seguridad", "SecurityAgent", 2.0, "medium"),
             (&["performance", "rendimiento", "latencia", "optim"], "Medir y optimizar performance", "PerformanceTestAgent", 2.0, "medium"),
@@ -345,6 +346,18 @@ Goal: {goal}"
                 ));
             }
         }
+        // Dedupe: un solo step de codegen por plan — cada uno cuesta
+        // ~min de generación LLM y allowed_files admite hasta 5 archivos.
+        let mut seen_codegen = false;
+        specs.retain(|spec| {
+            if spec.2 == "CodeGenerationAgent" {
+                if seen_codegen {
+                    return false;
+                }
+                seen_codegen = true;
+            }
+            true
+        });
         if specs.len() == 1 {
             specs.push((
                 format!("Implementar: {}", short),
@@ -356,7 +369,7 @@ Goal: {goal}"
             specs.push((
                 format!("Verificar: {}", short),
                 format!("Verificar que '{}' funciona correctamente.", goal),
-                "TestExecutionAgent",
+                "UnitTestAgent",
                 2.0,
                 "high",
             ));

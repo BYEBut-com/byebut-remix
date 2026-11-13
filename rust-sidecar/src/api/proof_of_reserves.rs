@@ -35,7 +35,7 @@ struct ErrorResponse {
 pub async fn get_merkle_root(
     state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
-    let engine = state.engine.lock().unwrap();
+    let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     
     match engine.get_merkle_root() {
         Some(root) => HttpResponse::Ok().json(serde_json::json!({
@@ -57,7 +57,7 @@ pub async fn get_user_proof(
     path: web::Path<String>,
 ) -> impl Responder {
     let user_id = path.into_inner();
-    let engine = state.engine.lock().unwrap();
+    let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     
     match engine.generate_proof(&user_id) {
         Ok(proof) => HttpResponse::Ok().json(serde_json::json!({
@@ -76,7 +76,7 @@ pub async fn get_user_proof(
 pub async fn get_total_balance(
     state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
-    let engine = state.engine.lock().unwrap();
+    let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     let total = engine.get_total_balance();
     
     HttpResponse::Ok().json(serde_json::json!({
@@ -92,7 +92,7 @@ pub async fn get_total_balance(
 pub async fn get_cold_hot_distribution(
     state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
-    let engine = state.engine.lock().unwrap();
+    let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     let distribution = engine.get_storage_distribution();
     
     HttpResponse::Ok().json(serde_json::json!({
@@ -107,7 +107,7 @@ pub async fn get_cold_hot_distribution(
 pub async fn get_state(
     state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
-    let engine = state.engine.lock().unwrap();
+    let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     
     match engine.get_state() {
         Ok(state_data) => HttpResponse::Ok().json(serde_json::json!({
@@ -132,7 +132,7 @@ pub async fn verify_proof(
     req: web::Json<VerifyProofRequest>,
     state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
-    let engine = state.engine.lock().unwrap();
+    let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     let is_valid = engine.verify_proof(&req.proof);
     
     HttpResponse::Ok().json(serde_json::json!({
@@ -149,7 +149,7 @@ pub async fn verify_proof(
 pub async fn init_demo_data(
     state: web::Data<ProofOfReservesApiState>,
 ) -> impl Responder {
-    let engine = state.engine.lock().unwrap();
+    let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     
     match engine.init_demo_data() {
         Ok(root) => HttpResponse::Ok().json(serde_json::json!({
@@ -177,7 +177,7 @@ pub async fn set_user_balance(
     state: web::Data<ProofOfReservesApiState>,
     req: web::Json<SetBalanceRequest>,
 ) -> impl Responder {
-    let engine = state.engine.lock().unwrap();
+    let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     engine.set_user_balance(&req.user_id, req.balance);
     
     HttpResponse::Ok().json(serde_json::json!({
@@ -194,7 +194,7 @@ pub async fn get_user_balance(
     path: web::Path<String>,
 ) -> impl Responder {
     let user_id = path.into_inner();
-    let engine = state.engine.lock().unwrap();
+    let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     
     match engine.get_user_balance(&user_id) {
         Some(balance) => HttpResponse::Ok().json(serde_json::json!({

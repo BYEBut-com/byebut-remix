@@ -16,7 +16,7 @@
 
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 import type { Segment } from '@/lib/segments';
 
@@ -113,6 +113,9 @@ export function useLandingPredictor() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [usingFallback, setUsingFallback] = useState(false);
+  // Circuit breaker: si el backend rechaza/auth-falla una vez, no reintentar
+  // en lo que queda de la sesión — los endpoints son opcionales para la landing.
+  const backendUnavailableRef = useRef(false);
 
   /**
    * Fallback recommendations when predictor is unavailable
@@ -210,73 +213,92 @@ export function useLandingPredictor() {
   /**
    * Obtener recomendaciones de landing del predictor Rust
    */
-  const fetchRecommendations = useCallback(async (request: LandingRecommendationRequest) => {
-    setIsLoading(true);
-    setError(null);
-    setUsingFallback(false);
-
-    try {
-      const res = await anonFetch('/api/v1/predictions/landing/recommendations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-      });
-
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-      const data: LandingRecommendationsResponse = await res.json();
-      setRecommendations(data.recommendations);
-      setPersonalizedHero(data.personalized_hero);
-      setNextBestAction(data.next_best_action);
-      setRecommendationBasis(data.recommendation_basis);
-    } catch (err) {
-      // Use fallback gracefully
-      console.warn('[LandingPredictor] Using fallback recommendations:', err);
-      setUsingFallback(true);
-      const fallbackRecs = getFallbackRecommendations(request.segment);
-      const fallbackHero = getFallbackHero(request.segment);
-      setRecommendations(fallbackRecs);
-      setPersonalizedHero(fallbackHero);
-      setNextBestAction('Explorar Innovation Hub');
-      setRecommendationBasis('local_fallback_unvalidated');
-      setError(null); // Don't show error to user, fallback handles it
-    } finally {
-      setIsLoading(false);
-    }
+  const applyFallbackRecommendations = useCallback((segment?: string) => {
+    setUsingFallback(true);
+    const fallbackRecs = getFallbackRecommendations(segment);
+    const fallbackHero = getFallbackHero(segment);
+    setRecommendations(fallbackRecs);
+    setPersonalizedHero(fallbackHero);
+    setNextBestAction('Explorar la plataforma');
+    setRecommendationBasis('local_fallback_unvalidated');
+    setError(null); // Don't show error to user, fallback handles it
   }, []);
+
+  const fetchRecommendations = useCallback(
+    async (request: LandingRecommendationRequest) => {
+      setIsLoading(true);
+      setError(null);
+
+      if (backendUnavailableRef.current) {
+        applyFallbackRecommendations(request.segment);
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const res = await anonFetch('/api/v1/predictions/landing/recommendations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(request),
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data: LandingRecommendationsResponse = await res.json();
+        setRecommendations(data.recommendations);
+        setPersonalizedHero(data.personalized_hero);
+        setNextBestAction(data.next_best_action);
+        setRecommendationBasis(data.recommendation_basis);
+      } catch (err) {
+        backendUnavailableRef.current = true;
+        console.warn('[LandingPredictor] Predictor unavailable; using local fallback:', err);
+        applyFallbackRecommendations(request.segment);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [applyFallbackRecommendations]
+  );
 
   /**
    * Personalizar contenido basado en comportamiento del usuario
    */
-  const personalize = useCallback(async (request: LandingPersonalizeRequest) => {
-    setIsLoading(true);
-    setError(null);
+  const personalize = useCallback(
+    async (request: LandingPersonalizeRequest) => {
+      if (backendUnavailableRef.current) return null;
 
-    try {
-      const res = await anonFetch('/api/v1/predictions/landing/personalize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-      });
+      setIsLoading(true);
+      setError(null);
 
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      try {
+        const res = await anonFetch('/api/v1/predictions/landing/personalize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(request),
+        });
 
-      const data: LandingPersonalizeResponse = await res.json();
-      setPersonalization(data);
-      return data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to personalize landing');
-      console.error('[LandingPredictor] Personalization error:', err);
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data: LandingPersonalizeResponse = await res.json();
+        setPersonalization(data);
+        return data;
+      } catch (err) {
+        backendUnavailableRef.current = true;
+        setError(err instanceof Error ? err.message : 'Failed to personalize landing');
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
 
   /**
    * Obtener métricas de landing
    */
   const fetchMetrics = useCallback(async () => {
+    if (backendUnavailableRef.current) return null;
+
     setIsLoading(true);
     setError(null);
 
@@ -293,6 +315,7 @@ export function useLandingPredictor() {
       setMetrics(data);
       return data;
     } catch (err) {
+      backendUnavailableRef.current = true;
       setError(err instanceof Error ? err.message : 'Failed to fetch landing metrics');
       console.warn('[LandingPredictor] Analytics unavailable; no metrics displayed:', err);
       return null;

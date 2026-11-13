@@ -274,6 +274,10 @@ impl PhysicsSimulationCore {
         self.generate_simulation_result(start_time.elapsed().as_nanos() as u64).await
     }
 }
+
+// NOTE (2026-11-11): this impl block was recovered — the methods below existed
+// on disk outside any impl block (orphaned code), so `self` was rejected.
+impl PhysicsSimulationCore {
     /// Calcular fuerzas entre todas las partículas usando SIMD
     async fn calculate_all_forces(&self) -> Result<(), PhysicsError> {
         let mut particles = self.particles.write().await;
@@ -847,6 +851,8 @@ impl PhysicsSimulationCore {
             Phase::Gas
         }
     }
+}
+
 /// Errores del sistema de física
 #[derive(Debug, thiserror::Error)]
 pub enum PhysicsError {
@@ -896,16 +902,18 @@ impl PhysicsSimulationCore {
         // Determinar puntos de transición de fase
         let phase_stability = self.analyze_phase_stability(&simulation_result).await?;
         
+        let overall_stability_score = self.calculate_stability_score(
+            energy_stability,
+            structural_stability,
+            &elastic_moduli
+        ).await?;
+
         Ok(MaterialStabilityReport {
             energy_stability,
             structural_stability,
             elastic_moduli,
             phase_stability,
-            overall_stability_score: self.calculate_stability_score(
-                energy_stability,
-                structural_stability,
-                &elastic_moduli
-            ).await?,
+            overall_stability_score,
             analysis_time_ns: start_time.elapsed().as_nanos() as u64,
         })
     }
@@ -952,10 +960,12 @@ impl PhysicsSimulationCore {
             }
         }
         
+        let predicted_properties = self.predict_material_properties(&best_structure).await?;
+
         Ok(OptimizedMaterial {
             structure: best_structure,
             fitness_score: best_fitness,
-            predicted_properties: self.predict_material_properties(&best_structure).await?,
+            predicted_properties,
             optimization_generations: GENERATIONS,
         })
     }

@@ -51,7 +51,6 @@ import carbonCreditsRoutes from './carbonCredits.js';
 import downloadRoutes from './downloads.js';
 import tamperingRoutes from './tampering.js';
 import schoolsRoutes from './schools.js';
-import stripeRoutes from './stripe.js';
 import whiteLabelRoutes from './whiteLabel.js';
 import analyticsRoutes from './analytics.js';
 import dashboardAnalyticsRoutes from './dashboardAnalytics.js';
@@ -148,6 +147,7 @@ import dashboardIndexRoutes from './dashboard/index.js';
 import consultingRoutes from './consulting.js';
 import metricsRoutes from './metrics.js';
 import blockchainRoutes from './blockchain.js';
+import { blockchainL1Routes, blockchainEsgRoutes } from './blockchain_l1.js';
 import speechRoutes from './speech.js';
 import gifRoutes from './gif_explanations.js';
 import trainingFeedbackLoopsRoutes from './training-feedback-loops.js';
@@ -204,7 +204,6 @@ export function loadRoutes(app: Express) {
   // 4. Payments & Monetization
   apiV1Router.use('/payments', paymentRoutes);
   apiV1Router.use('/dlocal', dlocalRoutes);
-  apiV1Router.use('/stripe', stripeRoutes);
   apiV1Router.use('/subscriptions', subscriptionsRoutes);
   apiV1Router.use('/upsell', upsellRoutes);
   apiV1Router.use('/admin/subscriptions', adminSubscriptionsRoutes);
@@ -350,6 +349,9 @@ export function loadRoutes(app: Express) {
 
   // ByeBut Chain L1 Native Blockchain & $BYE Token
   apiV1Router.use('/blockchain', blockchainRoutes);
+  // Extended L1 surface (~75 handlers) + ESG on-chain — authenticated proxy
+  apiV1Router.use('/blockchain-l1', blockchainL1Routes);
+  apiV1Router.use('/esg-onchain', blockchainEsgRoutes);
 
   // Voice Orchestrator Gateway (Voice UI + Decision Gate + SSE Events)
   apiV1Router.use('/voice', voiceRoutes);

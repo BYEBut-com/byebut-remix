@@ -42,33 +42,36 @@ const menuItems: MenuItem[] = [
     label: 'Blog',
     submenu: [
       { label: 'Artículos', description: 'Últimas publicaciones', href: '/blog' },
-      { label: 'Casos de Uso', description: 'Historias de éxito', href: '/blog/cases' },
-      { label: 'Innovación', description: 'Avances tecnológicos', href: '/blog/innovation' },
-      { label: 'ESG', description: 'Sostenibilidad digital', href: '/blog/esg' },
+      {
+        label: 'RSS Feed',
+        description: 'Suscribite en tu lector',
+        href: '/api/blog/rss',
+      },
+      { label: 'Comunidad', description: 'Foro y discusiones', href: '/community' },
     ],
   },
   {
     id: 'ecosistema',
     label: 'Ecosistema',
     submenu: [
-      { label: 'Blockchain', description: 'ByeBut Chain L1', href: '/blockchain' },
-      { label: 'Marketplace', description: 'NFT Marketplace', href: '/dashboard/marketplace/nft' },
-      {
-        label: 'CO2 Tracker',
-        description: 'Huella de carbono',
-        href: '/dashboard/carbon/consumer',
-      },
-      { label: 'Wellness', description: 'Bienestar predictivo', href: '/wellness' },
+      { label: 'Energía', description: 'Descubrimiento y clima', href: '/energy-discovery' },
+      { label: 'Partners', description: 'Alianzas y colaboración', href: '/partners' },
     ],
   },
   {
     id: 'recursos',
     label: 'Recursos',
     submenu: [
-      { label: 'Documentación', description: 'Guías y tutoriales', href: '/docs' },
-      { label: 'API', description: 'Desarrolladores', href: '/api' },
-      { label: 'Community', description: 'Foro y discusiones', href: '/community' },
-      { label: 'Support', description: 'Ayuda y soporte', href: '/support' },
+      { label: 'Guías', description: 'Recursos y tutoriales', href: '/resources' },
+      { label: 'FAQ', description: 'Preguntas frecuentes', href: '/faq' },
+      {
+        label: 'API',
+        description: 'Desarrolladores',
+        href: process.env.NEXT_PUBLIC_API_URL
+          ? `${process.env.NEXT_PUBLIC_API_URL}/api/docs`
+          : '/resources',
+      },
+      { label: 'Soporte', description: 'Ayuda y contacto', href: '/contact' },
     ],
   },
 ];

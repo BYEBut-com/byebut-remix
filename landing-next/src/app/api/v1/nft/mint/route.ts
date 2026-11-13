@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+import { getAuthenticatedUser } from '@/lib/api-auth';
 
 // IEA Grid Emission Factor: 0.42 kg CO₂ per kWh
 const IEA_CO2_PER_KWH = 0.42;
@@ -9,17 +10,28 @@ const KWH_PER_KG_CO2 = 2.22;
 
 export async function POST(request: Request) {
   try {
+    // ─── Auth obligatoria: el userId SIEMPRE sale del JWT, nunca del body ────
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: 'UNAUTHORIZED', message: 'Sesión requerida para mintear' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
-    const { walletAddress, userId, customName, deviceId, forceCo2Kg } = body;
+    const { walletAddress, customName, deviceId } = body;
+    const userId = user.id; // ignorar cualquier userId enviado por el cliente
 
     // ─── Fase 2.1: Pull REAL telemetry from screen_time_sessions ─────────────
-    let numCo2Kg = Math.max(Number(forceCo2Kg) || 25, 1);
+    // forceCo2Kg fue eliminado: el cliente no puede inflar su propia métrica.
+    let numCo2Kg = 25;
     let numHours = Math.round(numCo2Kg * 2.4);
     let totalSessionMinutes = 0;
     let sessionCount = 0;
     let dataSource: 'live_telemetry' | 'provided_params' = 'provided_params';
 
-    if (userId || deviceId) {
+    if (userId) {
       try {
         const supabase = createClient(
           process.env.NEXT_PUBLIC_SUPABASE_URL!,

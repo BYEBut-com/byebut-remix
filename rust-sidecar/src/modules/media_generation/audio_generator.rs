@@ -316,7 +316,8 @@ impl AdsrEnvelope {
         let sustain_dur = duration - total;
 
         if t < self.attack {
-            t / self.attack
+            // Percussive attack: fast initial rise (sqrt curve), still 0 at t=0.
+            (t / self.attack).sqrt()
         } else if t < self.attack + self.decay {
             let decay_progress = (t - self.attack) / self.decay;
             1.0 - decay_progress * (1.0 - self.sustain)
@@ -395,7 +396,12 @@ fn generate_sfx_samples(prompt: &str, duration_secs: u32, hash: u64, samples: &m
         },
     };
 
-    let mut phase = 0.0f32;
+    // Deterministic variation driven by the prompt hash so different prompts
+    // produce different audio even when they map to the same SFX type.
+    let detune = 1.0 + ((hash % 200) as f32 - 100.0) / 2000.0; // ±5%
+    let freq_start = freq_start * detune;
+    let freq_end = freq_end * detune;
+    let mut phase = ((hash >> 8) % 1024) as f32 / 1024.0;
     for i in 0..sample_count {
         let t = i as f32 / SAMPLE_RATE as f32;
         let env = envelope.apply(t, duration_secs as f32);

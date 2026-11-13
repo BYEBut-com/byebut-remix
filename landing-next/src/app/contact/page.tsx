@@ -175,7 +175,7 @@ function ContactContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0D1117] text-slate-100 py-16 px-4 sm:px-6 lg:px-8">
+    <div className="public-page min-h-screen bg-[#0D1117] text-slate-100 py-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
         {/* Top Header */}
         <div className="text-center max-w-3xl mx-auto mb-12">

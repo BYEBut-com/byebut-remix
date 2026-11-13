@@ -91,7 +91,7 @@ impl BICCPredictionIntegration {
     
     /// Collect current BICC metrics
     pub fn collect_metrics(&self) -> BICCMetrics {
-        let bicc = self.bicc.read().unwrap();
+        let bicc = self.bicc.read().unwrap_or_else(|e| e.into_inner());
         
         let merkle_dag_stats = bicc.merkle_dag().stats();
         let compression_stats = bicc.compression().stats();
@@ -109,7 +109,7 @@ impl BICCPredictionIntegration {
     
     /// Store metrics in history for learning
     pub fn store_metrics(&self, metrics: BICCMetrics) {
-        let mut history = self.metrics_history.write().unwrap();
+        let mut history = self.metrics_history.write().unwrap_or_else(|e| e.into_inner());
         history.push(metrics);
         
         // Keep last 1000 metrics
@@ -250,7 +250,7 @@ impl BICCPredictionIntegration {
     
     /// Train prediction engine with BICC metrics
     pub fn train(&self) -> Result<(), Box<dyn std::error::Error>> {
-        let history = self.metrics_history.read().unwrap();
+        let history = self.metrics_history.read().unwrap_or_else(|e| e.into_inner());
         
         if history.len() < 10 {
             return Ok(()); // Not enough data yet
@@ -265,6 +265,6 @@ impl BICCPredictionIntegration {
     
     /// Get metrics history
     pub fn metrics_history(&self) -> Vec<BICCMetrics> {
-        self.metrics_history.read().unwrap().clone()
+        self.metrics_history.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 }

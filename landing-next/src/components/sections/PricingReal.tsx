@@ -72,23 +72,6 @@ const TIERS: PlanTier[] = [
     ],
     cta: 'Acceder a Pro',
   },
-  {
-    id: 'enterprise',
-    name: 'Organizaciones',
-    monthlyUSD: FAMILY_PRICING_MULTI.enterpriseFamily.monthlyUSD,
-    annualUSD: FAMILY_PRICING_MULTI.enterpriseFamily.annualUSD,
-    annualSavingsPct: FAMILY_PRICING_MULTI.enterpriseFamily.annualSavingsPct,
-    description: 'Para equipos y colegios que requieren métricas de impacto y gestión central.',
-    features: [
-      'Gestión de equipo o institución sin límites',
-      'Dashboard corporativo con telemetría de foco',
-      'Reducción comprobada de fatiga digital',
-      'Certificados de sostenibilidad ambiental',
-      'Acompañamiento e integración dedicada',
-      'Soporte 24/7 + consultoría familiar',
-    ],
-    cta: 'Contactar Especialista',
-  },
 ];
 
 export function PricingReal({ segment }: PricingRealProps) {
@@ -181,7 +164,7 @@ export function PricingReal({ segment }: PricingRealProps) {
         </div>
 
         {/* Grok / xAI Tier Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch max-w-4xl mx-auto">
           {TIERS.map((tier) => {
             const isFeatured = tier.popular;
             const { price } = getDisplayPrice(tier);
@@ -248,6 +231,53 @@ export function PricingReal({ segment }: PricingRealProps) {
               </div>
             );
           })}
+        </div>
+
+        {/* Enterprise: cotización personalizada (fuera de la tabla de precios fija) */}
+        <div className="mt-16 max-w-4xl mx-auto">
+          <div className="relative rounded-3xl p-8 sm:p-10 bg-[#090D1A]/80 border border-white/10 backdrop-blur-2xl overflow-hidden">
+            <div className="absolute -top-16 -right-16 w-56 h-56 bg-violet-500/[0.07] blur-[100px] rounded-full pointer-events-none" />
+            <div className="relative flex flex-col md:flex-row md:items-center gap-8">
+              <div className="flex-1">
+                <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest text-violet-300 bg-violet-500/10 border border-violet-500/25 mb-4">
+                  Planes a medida
+                </span>
+                <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">
+                  ¿Tu organización necesita más?
+                </h3>
+                <p className="mt-3 text-sm sm:text-base text-slate-300 font-light leading-relaxed">
+                  Equipos, instituciones y empresas contratan con alcance definido: dispositivos,
+                  usuarios, integraciones, SLAs y requisitos de seguridad se cotizan según tu caso.
+                </p>
+                <ul className="mt-5 space-y-2.5 text-sm text-slate-200">
+                  {[
+                    'SLA dedicado con tiempos de respuesta garantizados',
+                    'Despliegue e integración acompañados por nuestro equipo',
+                    'Requisitos de seguridad, privacidad y compliance a medida',
+                  ].map((feat) => (
+                    <li key={feat} className="flex items-start gap-3">
+                      <div className="mt-0.5 w-4 h-4 rounded-full bg-violet-500/20 text-violet-300 flex items-center justify-center shrink-0">
+                        <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      </div>
+                      <span className="text-xs sm:text-sm leading-relaxed">{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="shrink-0">
+                <Link
+                  href="/contact?type=enterprise"
+                  className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-violet-500 hover:bg-violet-400 text-white font-bold text-sm tracking-wide uppercase transition-all duration-300 shadow-[0_0_25px_rgba(139,92,246,0.3)] hover:scale-[1.02] whitespace-nowrap"
+                >
+                  <span>Solicitar cotización</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <p className="mt-3 text-center text-[11px] text-slate-400">
+                  Respondemos en menos de 24 horas hábiles
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Bottom Trust Guarantee */}

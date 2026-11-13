@@ -6,31 +6,32 @@
 
 ## Layout
 
-| Dir               | Files                                         | Domain                                                                       | Records |
-| ----------------- | --------------------------------------------- | ---------------------------------------------------------------------------- | ------- |
-| `cross_agent/`    | `cross_agent_learning_dataset.jsonl`          | Cross-agent task→expected_output (legal, ESG, etc.)                          | 34      |
-| `cross_agent/`    | `cross_agent_learning_emerging_markets.jsonl` | Emerging markets / vertical pain points                                      | 34      |
-| `cross_agent/`    | `repo_facts_subagents.jsonl`                  | Repo facts SFT (subagentes, registry, training paths)                        | 4       |
-| `prompts/`        | `ultra_maestro_rust_excellence.jsonl`         | Rust code excellence prompts (context.sidecar="rust-sidecar" — existe de nuevo) | 11      |
-| `prompts/`        | `ultra_master_ide_dashboards_ux.jsonl`        | IDE/dashboard/UX design prompts                                              | 10      |
-| `prompts/`        | `chuven_end2end_master.jsonl`                 | Prompt maestro end-to-end para completar apps (caso Chuvén)                  | 3       |
-| `research/`       | `construction_ai_training_dataset.jsonl`      | Construction AI job records                                                  | 10      |
-| `research/`       | `esg_research_context.jsonl`                  | ESG standards/certifiers context                                             | 10      |
-| `research/`       | `esg_unified_dataset.jsonl`                   | ESG certification task→output                                                | 27      |
-| `research/`       | `monetization_research_context.jsonl`         | Monetization market context (legal-tech India etc.)                          | 8       |
-| `research/`       | `monetization_certifications_industries.jsonl`| Monetización existente, garantías, certificados ESG, industrias evaluadas/no | 10      |
-| `research/`       | `disruptive_innovations_50.jsonl`             | Las 50 innovaciones disruptivas (A1-E10) con assets del repo                 | 50      |
-| `codebase/`       | `codebase_facts.jsonl`                        | Repo facts SFT (workspace, ports, pipeline, rules) — ⚠️ records 001-003 parcialmente obsoletos (dicen rust-sidecar eliminado; restaurado 2026-11-11) | 18      |
-| `codebase/`       | `capability_inventory_2026_11.jsonl`          | Inventario completo post-restore: frontend, ~175 routes, sidecars, blockchain, gaps | 18      |
-| `operations/`     | `agent_operations.jsonl`                      | How-tos operativos: endpoints, engines, research/LLM pipeline, self-training | 25      |
-| `operations/`     | `sidecar_runtime_map.jsonl`                   | Mapa runtime: puertos, APIs por sidecar, dataset reload, auth stack, deploy | 14      |
-| `pricing/`        | `pricing_calculations.jsonl`                  | Fórmulas SSOT: corporate tiers, ROI, calculatePerformanceBill, ESG share     | 6       |
-| `fusion/`         | `fusion_calculations.jsonl`                   | Lógica matemática de DPG, CAG, CO2 loss y motores de fusión                  | 4       |
-| `self_generated/` | `self_training.jsonl`                         | Ejemplos SFT auto-generados por agentes (append-only, validados)             | 26      |
-| `self_generated/` | `math2corpus.jsonl`                           | Corpus matemático ES/EN para retrieval de fusion engines                     | 636     |
-| `self_generated/` | `research_learnings.jsonl`                    | Conocimiento destilado por el research endpoint (knowledge flywheel)         | 4       |
+| Dir               | Files                                          | Domain                                                                                                                                               | Records |
+| ----------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `cross_agent/`    | `cross_agent_learning_dataset.jsonl`           | Cross-agent task→expected_output (legal, ESG, etc.)                                                                                                  | 34      |
+| `cross_agent/`    | `cross_agent_learning_emerging_markets.jsonl`  | Emerging markets / vertical pain points                                                                                                              | 34      |
+| `cross_agent/`    | `repo_facts_subagents.jsonl`                   | Repo facts SFT (subagentes, registry, training paths)                                                                                                | 4       |
+| `prompts/`        | `ultra_maestro_rust_excellence.jsonl`          | Rust code excellence prompts (context.sidecar="rust-sidecar" — existe de nuevo)                                                                      | 11      |
+| `prompts/`        | `ultra_master_ide_dashboards_ux.jsonl`         | IDE/dashboard/UX design prompts                                                                                                                      | 10      |
+| `prompts/`        | `chuven_end2end_master.jsonl`                  | Prompt maestro end-to-end para completar apps (caso Chuvén)                                                                                          | 3       |
+| `research/`       | `construction_ai_training_dataset.jsonl`       | Construction AI job records                                                                                                                          | 10      |
+| `research/`       | `esg_research_context.jsonl`                   | ESG standards/certifiers context                                                                                                                     | 10      |
+| `research/`       | `esg_unified_dataset.jsonl`                    | ESG certification task→output                                                                                                                        | 27      |
+| `research/`       | `monetization_research_context.jsonl`          | Monetization market context (legal-tech India etc.)                                                                                                  | 8       |
+| `research/`       | `monetization_certifications_industries.jsonl` | Monetización existente, garantías, certificados ESG, industrias evaluadas/no                                                                         | 10      |
+| `research/`       | `disruptive_innovations_50.jsonl`              | Las 50 innovaciones disruptivas (A1-E10) con assets del repo                                                                                         | 50      |
+| `codebase/`       | `codebase_facts.jsonl`                         | Repo facts SFT (workspace, ports, pipeline, rules) — ⚠️ records 001-003 parcialmente obsoletos (dicen rust-sidecar eliminado; restaurado 2026-11-11) | 18      |
+| `codebase/`       | `capability_inventory_2026_11.jsonl`           | Inventario completo post-restore: frontend, ~175 routes, sidecars, blockchain, gaps, esg-onchain                                                        | 19      |
+| `operations/`     | `agent_operations.jsonl`                       | How-tos operativos: endpoints, engines, research/LLM pipeline, self-training                                                                         | 25      |
+| `operations/`     | `sidecar_runtime_map.jsonl`                    | Mapa runtime: puertos, APIs por sidecar, dataset reload, auth stack, deploy                                                                          | 14      |
+| `pricing/`        | `pricing_calculations.jsonl`                   | Fórmulas SSOT: corporate tiers, ROI, calculatePerformanceBill, ESG share                                                                             | 6       |
+| `fusion/`         | `fusion_calculations.jsonl`                    | Lógica matemática de DPG, CAG, CO2 loss y motores de fusión                                                                                          | 4       |
+| `self_generated/` | `self_training.jsonl`                          | Ejemplos SFT auto-generados por agentes (append-only, validados)                                                                                     | 26      |
+| `self_generated/` | `math2corpus.jsonl`                            | Corpus matemático ES/EN para retrieval de fusion engines                                                                                             | 636     |
+| `self_generated/` | `research_learnings.jsonl`                     | Conocimiento destilado por el research endpoint (knowledge flywheel)                                                                                 | 4       |
+| `self_generated/` | `prediction_feedback.jsonl`                    | Ground truth predicción→outcome real (POST /predictions/feedback, dedup por prediction_id)                                                           | 0       |
 
-**Total canonical**: 21 files / 962 records (conteo verificado por líneas JSON 2026-11-11; curated 296 + `self_generated/` 666).
+**Total canonical**: 21 files / 963 records (conteo verificado por líneas JSON 2026-11-11; curated 297 + `self_generated/` 666).
 
 ## NOT included here (by design)
 
@@ -62,14 +63,18 @@ When building the fine-tune set, filter to instruction-format records or convert
 # directorio en cada arranque/reload del sidecar.
 ```
 
-## Self-training loops (actualizado 2026-11-10)
+## Self-training loops (actualizado 2026-11-12)
 
-Tres vías de crecimiento del dataset, todas append-only en `self_generated/`:
+**Knowledge battery** (`rust-shared-modules/src/learning/battery.rs`, expuesta vía `rust-prediction-sidecar` :8087): recorder compartido `BatteryRecorder` (SFT + dedup por query/`dedup_key` + anti-`[SIMULATED]`) y medidor `BatteryStats`. Endpoints: `GET /api/v1/battery/stats` (totales, por dominio/source/archivo, growth 24h) y `POST /api/v1/battery/record` (ingesta genérica HTTP para cualquier sidecar/agente). Override de raíz: `BYEBUT_CANONICAL_DIR`.
+
+Vías de crecimiento del dataset, todas append-only en `self_generated/`:
 
 1. `self_training.jsonl` — `rust-autonomous-sidecar` vía `POST /api/v1/subagents/dataset/examples` (`subagents/self_training.rs`). Rechaza outputs con `"simulated": true` o `[SIMULATED]`; recarga el dataset en memoria inmediatamente.
-2. `research_learnings.jsonl` — knowledge flywheel del prediction engine: `rust-prediction-sidecar` `interpretation::record_learning` escribe un ejemplo SFT (`task_id`/`domain`/`input.query`/`expected_output`) tras cada `POST /api/v1/predictions/research/query` exitosa (confidence 0.55, `source: "automated"`, dedup por query). **Fix 2026-11-11**: antes escribía `{prompt,response}` que el dataset no indexaba; `CanonicalDataset` ahora también parsea ese schema legacy (Schema 3). Desactivable con `learn=false`.
-3. `math2corpus.jsonl` — corpus matemático generado por fusion engines (commit `6eb7109f`), curado offline.
-4. `self_training.jsonl` también recibe ingesta del oráculo de entrenamiento: `scripts/training_oracle.py` + `GET/POST :8084 /api/v1/training/{gap-analysis,generate-questions}` (ver `docs/TRAINING_LOOP.md`).
+2. `research_learnings.jsonl` — knowledge flywheel del prediction engine: `interpretation::record_learning` (ahora delega en `BatteryRecorder`) escribe tras `POST /api/v1/predictions/research/query` en `mode=llm` (confidence 0.55, `source: "automated"`, dedup por query). **Desde 2026-11-12** el fast-path determinista (default, sin LLM) también aprende con `domain: "research:fast_digest"`, confidence 0.4. Desactivable con `learn=false`.
+3. `prediction_feedback.jsonl` — **nuevo 2026-11-12**: `POST /api/v1/predictions/feedback` destila cada outcome real (predicted vs actual) como ejemplo SFT con `confidence: 0.8`, `source: "feedback"`, dedup por `prediction_id` (primer outcome gana).
+4. `battery_inbox.jsonl` — **nuevo 2026-11-12**: ingesta genérica vía `POST /api/v1/battery/record` {query, output, domain?, confidence?, source?, file?, dedup_key?, metadata?} — cualquier productor puede enchufarse por HTTP.
+5. `math2corpus.jsonl` — corpus matemático generado por fusion engines (commit `6eb7109f`), curado offline.
+6. `self_training.jsonl` también recibe ingesta del oráculo de entrenamiento: `scripts/training_oracle.py` + `GET/POST :8084 /api/v1/training/{gap-analysis,generate-questions}` (ver `docs/TRAINING_LOOP.md`).
 
 No editar los archivos de `self_generated/` a mano salvo curación explícita.
 

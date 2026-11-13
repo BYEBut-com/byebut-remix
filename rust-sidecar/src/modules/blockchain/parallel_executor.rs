@@ -388,13 +388,20 @@ async fn execute_single_transaction(
 
     let contract_address = tx.tx_id.as_bytes().to_vec();
 
+    // Transactions without WASM payload are plain transfers/state updates —
+    // there is no contract code to execute, so they succeed as no-ops.
+    if tx.data.is_empty() {
+        return Ok(ExecutionResult {
+            tx_id: tx.tx_id,
+            success: true,
+            gas_used: 0,
+            execution_time_ms: start.elapsed().as_millis() as u64,
+            output: Vec::new(),
+        });
+    }
+
     // Ensure contract is registered in the VM
-    let wasm_bytes = if !tx.data.is_empty() {
-        tx.data.clone()
-    } else {
-        vec![0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]
-    };
-    let _ = wasm_vm.deploy(contract_address.clone(), &wasm_bytes).await;
+    let _ = wasm_vm.deploy(contract_address.clone(), &tx.data).await;
 
     // Execute transaction using WASM VM
     let wasm_result = wasm_vm

@@ -181,17 +181,14 @@ impl AssetLibrary {
         let dependencies = self.dependencies.read().await;
 
         let versions = assets.get(asset_id).cloned().unwrap_or_default();
-        let dependents = dependencies.get(asset_id).cloned().unwrap_or_default();
-        let asset_dependencies = assets
-            .keys()
-            .filter(|id| {
-                dependencies
-                    .get(*id)
-                    .map(|deps| deps.contains(&asset_id.to_string()))
-                    .unwrap_or(false)
-            })
-            .cloned()
+        // `dependencies` maps dependent_id -> ids it depends on.
+        // Dependents of `asset_id` are the keys whose list contains it.
+        let dependents: Vec<String> = dependencies
+            .iter()
+            .filter(|(_, deps)| deps.contains(&asset_id.to_string()))
+            .map(|(id, _)| id.clone())
             .collect();
+        let asset_dependencies = dependencies.get(asset_id).cloned().unwrap_or_default();
 
         LineageGraph {
             asset_id: asset_id.to_string(),
@@ -218,7 +215,13 @@ impl AssetLibrary {
     /// Marca assets dependientes como stale
     pub async fn mark_dependents_stale(&self, asset_id: &str) -> Vec<String> {
         let dependencies = self.dependencies.read().await;
-        let stale_assets = dependencies.get(asset_id).cloned().unwrap_or_default();
+        // `dependencies` maps dependent_id -> ids it depends on; dependents of
+        // `asset_id` are the keys whose dependency list contains it.
+        let stale_assets: Vec<String> = dependencies
+            .iter()
+            .filter(|(_, deps)| deps.contains(&asset_id.to_string()))
+            .map(|(id, _)| id.clone())
+            .collect();
 
         info!(
             "[AssetLibrary] Marked {} dependents as stale for {}",
@@ -377,7 +380,8 @@ mod tests {
         let rolled_back = library.rollback(rollback).await.unwrap();
 
         assert_eq!(rolled_back.version, 3); // Nueva versión creada
-        assert!(rolled_back.data_base64.contains("version1"));
+        // data_base64 stores base64; "version1" encodes as "dmVyc2lvbjE=".
+        assert_eq!(rolled_back.data_base64, "dmVyc2lvbjE=");
     }
 
     #[tokio::test]

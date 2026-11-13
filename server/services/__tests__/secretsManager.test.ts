@@ -86,15 +86,15 @@ describe.skip('SecretsManager', () => {
     it('should get a secret', async () => {
       await secretsManager.createSecret({
         app_id: testAppId,
-        secret_key: 'STRIPE_KEY',
-        secret_value: 'sk-stripe-456',
+        secret_key: 'PAYMENT_PROVIDER_KEY',
+        secret_value: 'sk-test-456',
       });
 
-      const result = await secretsManager.getSecret(testAppId, 'STRIPE_KEY');
+      const result = await secretsManager.getSecret(testAppId, 'PAYMENT_PROVIDER_KEY');
 
       expect(result).not.toBeNull();
-      expect(result?.value).toBe('sk-stripe-456');
-      expect(result?.metadata.secret_key).toBe('STRIPE_KEY');
+      expect(result?.value).toBe('sk-test-456');
+      expect(result?.metadata.secret_key).toBe('PAYMENT_PROVIDER_KEY');
     });
 
     it('should return null for non-existent secret', async () => {

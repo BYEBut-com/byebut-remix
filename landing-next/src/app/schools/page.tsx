@@ -44,7 +44,7 @@ export default function SchoolsPage() {
   const organizationId = 'org_school_default';
   const brandColor = '#3B82F6';
   return (
-    <main>
+    <main className="public-page">
       <HeaderSegmentedTheme segment="schools" />
 
       {/* Hero Section */}

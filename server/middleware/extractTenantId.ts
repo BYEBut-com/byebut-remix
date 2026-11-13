@@ -105,7 +105,7 @@ export async function extractTenantId(req: Request, res: Response, next: NextFun
 
   (req as any).tenantId = orgId;
   (req as any).organizationId = orgId;
-  next();
+  return next();
 }
 
 /**
@@ -124,7 +124,7 @@ export function requireMultiTenant(req: Request, res: Response, next: NextFuncti
       hint: 'Set ENABLE_MULTI_TENANT=true in .env to use this endpoint',
     });
   }
-  next();
+  return next();
 }
 
 /**
@@ -141,5 +141,5 @@ export function optionalMultiTenant(req: Request, res: Response, next: NextFunct
 
   // If multi-tenant is enabled, require extractTenantId middleware first
   // (caller should chain extractTenantId before this middleware)
-  next();
+  return next();
 }

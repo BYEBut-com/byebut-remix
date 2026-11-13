@@ -227,7 +227,7 @@ impl Actor for RelayWebSocket {
     fn stopped(&mut self, _ctx: &mut Self::Context) {
         // Clean up connection mapping
         if let Some(device_id) = &self.device_id {
-            let mut state = self.state.lock().unwrap();
+            let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
             state.connections.remove(device_id);
             tracing::info!("Device {} disconnected", device_id);
         }
@@ -257,7 +257,7 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RelayWebSocket {
                     // Register device ID on first message
                     if self.device_id.is_none() {
                         self.device_id = Some(envelope.from_device_id.clone());
-                        let mut state = self.state.lock().unwrap();
+                        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
                         state
                             .connections
                             .insert(envelope.from_device_id.clone(), ctx.address());
@@ -265,7 +265,7 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RelayWebSocket {
                     }
 
                     // Relay the message (without decrypting)
-                    let mut state = self.state.lock().unwrap();
+                    let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
                     if let Err(e) = state.relay_message(envelope) {
                         tracing::error!("Failed to relay message: {}", e);
                         ctx.text(format!(r#"{{"error": "{}"}}"#, e));
@@ -307,7 +307,7 @@ pub async fn create_session(
     req: web::Json<CreateSessionRequest>,
     state: web::Data<Arc<Mutex<BlindRelayState>>>,
 ) -> HttpResponse {
-    let mut state = state.lock().unwrap();
+    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
     let session_id = state.create_session(req.device_ids.clone());
 
     HttpResponse::Ok().json(CreateSessionResponse { session_id })
@@ -318,7 +318,7 @@ pub async fn get_session_stats(
     session_id: web::Path<String>,
     state: web::Data<Arc<Mutex<BlindRelayState>>>,
 ) -> HttpResponse {
-    let state = state.lock().unwrap();
+    let state = state.lock().unwrap_or_else(|e| e.into_inner());
 
     match state.get_session_stats(&session_id) {
         Some(stats) => HttpResponse::Ok().json(stats),

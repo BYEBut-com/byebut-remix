@@ -403,22 +403,22 @@ impl TechRadarWorker {
     }
 
     pub fn get_state(&self) -> TechRadarState {
-        self.state.read().unwrap().clone()
+        self.state.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     pub fn get_signals(&self) -> Vec<TechSignal> {
-        self.state.read().unwrap().signals.clone()
+        self.state.read().unwrap_or_else(|e| e.into_inner()).signals.clone()
     }
 
     pub fn get_pulse(&self) -> MarketPulse {
-        self.state.read().unwrap().pulse.clone()
+        self.state.read().unwrap_or_else(|e| e.into_inner()).pulse.clone()
     }
 
     pub fn add_signal(&self, signal: TechSignal) {
         let is_critical_security =
             signal.urgency == SignalUrgency::Critical || signal.category == TechCategory::Security;
         let signal_title = signal.title.clone();
-        let mut state = self.state.write().unwrap();
+        let mut state = self.state.write().unwrap_or_else(|e| e.into_inner());
         state.signals.insert(0, signal);
         if state.signals.len() > 100 {
             state.signals.truncate(100);
@@ -455,7 +455,7 @@ impl TechRadarWorker {
             let mut ticker = interval(Duration::from_secs(120)); // Cada 2 minutos
             loop {
                 ticker.tick().await;
-                let mut state = self.state.write().unwrap();
+                let mut state = self.state.write().unwrap_or_else(|e| e.into_inner());
                 state.pulse = TechRadarState::calculate_pulse(&state.signals);
                 state.sectors = TechRadarState::calculate_sectors(&state.signals);
                 state.convergence_index =

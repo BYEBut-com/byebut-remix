@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import VerticalLandingTemplate from '@/components/landings/VerticalLandingTemplate';
-import { officeConfig } from '@/config/landings/office-config';
+import VerticalLandingBySegment from '@/components/landings/VerticalLandingBySegment';
 
 export const metadata: Metadata = {
   title: 'ByeBut Office | Productividad Office + Work-Life Balance',
@@ -32,5 +31,5 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default function OfficePage() {
-  return <VerticalLandingTemplate {...officeConfig} />;
+  return <VerticalLandingBySegment landing="office" />;
 }

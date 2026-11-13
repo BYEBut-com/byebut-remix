@@ -22,13 +22,11 @@ import { verifyWebhookSignature as verifyMpSignature } from '../services/mercado
 
 // Constants
 const MERCADOPAGO_SECRET_ENV = 'MERCADOPAGO_WEBHOOK_SECRET';
-const STRIPE_SECRET_ENV = 'STRIPE_WEBHOOK_SECRET';
 const TIMESTAMP_WINDOW_MS = 5 * 60 * 1000;
 const PRODUCTION_ENV = 'production';
 
 const WEBHOOK_SECRETS: Record<string, string> = {
   mercadopago: process.env[MERCADOPAGO_SECRET_ENV] || '',
-  stripe: process.env[STRIPE_SECRET_ENV] || '',
 };
 
 interface WebhookRequest extends Request {
@@ -291,9 +289,6 @@ function getSignatureFromHeaders(req: Request, provider: string): string {
     case 'mercadopago':
       return (req.headers['x-signature'] as string) || '';
 
-    case 'stripe':
-      return (req.headers['stripe-signature'] as string) || '';
-
     default:
       return (req.headers['x-webhook-signature'] as string) || '';
   }
@@ -304,13 +299,6 @@ function getSignatureFromHeaders(req: Request, provider: string): string {
  */
 function extractTimestamp(req: Request, provider: string): number | null {
   switch (provider) {
-    case 'stripe': {
-      // Stripe signature format: t=timestamp,v1=signature
-      const signature = req.headers['stripe-signature'] as string;
-      const match = signature?.match(/t=(\d+)/);
-      return match?.[1] ? parseInt(match[1], 10) : null;
-    }
-
     case 'mercadopago': {
       // MercadoPago sends timestamp in x-signature (ts=...) or x-timestamp or body
       const signature = req.headers['x-signature'] as string;

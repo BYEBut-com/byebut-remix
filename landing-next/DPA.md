@@ -138,7 +138,7 @@ ByeBut puede usar sub-procesadores (third-party vendors) bajo las siguientes con
 - AWS (Infraestructura cloud)
 - Google Cloud (Infraestructura cloud)
 - Cloudflare (CDN y seguridad)
-- Stripe (Procesamiento de pagos)
+- Mercado Pago (Procesamiento de pagos)
 - SendGrid (Email services)
 
 ### 4.5 Asistencia al Data Controller

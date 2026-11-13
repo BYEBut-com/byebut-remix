@@ -130,7 +130,7 @@ impl MerkleDAGStorage {
         // Update references
         let chunk_ids: Vec<String> = manifest.chunks.iter().map(|c| c.storage_id.clone()).collect();
         {
-            let mut refs = self.references.write().unwrap();
+            let mut refs = self.references.write().unwrap_or_else(|e| e.into_inner());
             refs.insert(manifest_hash.clone(), chunk_ids);
         }
 
@@ -141,7 +141,7 @@ impl MerkleDAGStorage {
     pub fn retrieve(&self, root_hash: &str) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
         // Get references
         let chunk_ids = {
-            let refs = self.references.read().unwrap();
+            let refs = self.references.read().unwrap_or_else(|e| e.into_inner());
             refs.get(root_hash)
                 .ok_or_else(|| format!("Root hash {} not found", root_hash))?
                 .clone()
@@ -163,7 +163,7 @@ impl MerkleDAGStorage {
 
     /// Store single chunk
     fn store_chunk(&self, storage_id: &str, content: Vec<u8>) -> Result<(), Box<dyn std::error::Error>> {
-        let mut entries = self.entries.write().unwrap();
+        let mut entries = self.entries.write().unwrap_or_else(|e| e.into_inner());
         
         if let Some(entry) = entries.get_mut(storage_id) {
             // Increment reference count
@@ -187,7 +187,7 @@ impl MerkleDAGStorage {
 
     /// Retrieve single chunk
     fn retrieve_chunk(&self, storage_id: &str) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
-        let entries = self.entries.read().unwrap();
+        let entries = self.entries.read().unwrap_or_else(|e| e.into_inner());
         let entry = entries
             .get(storage_id)
             .ok_or_else(|| format!("Chunk {} not found", storage_id))?;
@@ -204,8 +204,8 @@ impl MerkleDAGStorage {
 
     /// Garbage collect unreferenced chunks
     pub fn garbage_collect(&self) -> Result<usize, Box<dyn std::error::Error>> {
-        let mut entries = self.entries.write().unwrap();
-        let refs = self.references.read().unwrap();
+        let mut entries = self.entries.write().unwrap_or_else(|e| e.into_inner());
+        let refs = self.references.read().unwrap_or_else(|e| e.into_inner());
         
         // Collect all referenced storage IDs
         let mut referenced = std::collections::HashSet::new();
@@ -231,8 +231,8 @@ impl MerkleDAGStorage {
 
     /// Get storage statistics
     pub fn stats(&self) -> BICCStats {
-        let entries = self.entries.read().unwrap();
-        let refs = self.references.read().unwrap();
+        let entries = self.entries.read().unwrap_or_else(|e| e.into_inner());
+        let refs = self.references.read().unwrap_or_else(|e| e.into_inner());
         
         let total_chunks = entries.len();
         let total_bytes: usize = entries.values().map(|e| e.size_bytes).sum();

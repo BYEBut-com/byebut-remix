@@ -153,18 +153,25 @@ impl ArchitectureGraph {
     }
     
     pub fn get_dependencies(&self, node_id: &str) -> Vec<String> {
-        self.edges
-            .get(node_id)
-            .map(|edges| edges.iter().map(|e| e.to.clone()).collect())
-            .unwrap_or_default()
+        let mut deps: Vec<String> = self.nodes.get(node_id).map(|n| n.dependencies.clone()).unwrap_or_default();
+        if let Some(edges) = self.edges.get(node_id) {
+            for e in edges {
+                if !deps.contains(&e.to) {
+                    deps.push(e.to.clone());
+                }
+            }
+        }
+        deps
     }
-    
+
     pub fn get_dependents(&self, node_id: &str) -> Vec<String> {
-        self.edges
-            .iter()
-            .filter(|(_, edges)| edges.iter().any(|e| e.to == node_id))
-            .flat_map(|(from, _)| Some(from.clone()))
-            .collect()
+        let mut dependents: Vec<String> = self.nodes.get(node_id).map(|n| n.dependents.clone()).unwrap_or_default();
+        for (from, edges) in self.edges.iter() {
+            if edges.iter().any(|e| e.to == node_id) && !dependents.contains(from) {
+                dependents.push(from.clone());
+            }
+        }
+        dependents
     }
 }
 

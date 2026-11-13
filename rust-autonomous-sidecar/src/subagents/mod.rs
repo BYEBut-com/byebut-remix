@@ -22,8 +22,9 @@ pub mod debt_tracker;
 pub mod document_writer_agent;
 pub mod goal_pipeline;
 pub mod migration_validator_agent;
-pub mod patch_agent;
 pub mod nexus_agent;
+pub mod output_transformer_agent;
+pub mod patch_agent;
 pub mod planning_agent;
 pub mod prediction_validation_agent;
 pub mod predictions;
@@ -235,6 +236,11 @@ impl AgentRegistry {
             "WorkspaceWriterAgent".to_string(),
             vec!["document_write".to_string(), "write_document".to_string(), "documentation_write".to_string()],
         );
+        // OutputTransformerAgent - mierda → pastel (prioridad máxima)
+        agents.insert(
+            "OutputTransformerAgent".to_string(),
+            vec!["transform_output".to_string(), "auto_route".to_string(), "output_transform".to_string(), "shit_to_cake".to_string()],
+        );
         Self { agents }
     }
 
@@ -248,10 +254,36 @@ impl AgentRegistry {
     /// antes defaulteaba a WorkflowAgent, lo que ahora (agente real LLM)
     /// disparaba generaciones costosas para tasks sin match.
     pub fn resolve_agent(&self, task: &Task) -> Option<String> {
+        self.resolve_agent_with_prediction(task, false)
+    }
+
+    /// Routing prediction-based: consulta al predictor antes de rutear.
+    /// Si prediction_bridge está disponible y use_prediction=true, usa predicciones.
+    /// Si no, fallback a rule-based routing tradicional.
+    /// IP #3: Multi-Agent Coordination con Prediction-Based Routing.
+    fn resolve_agent_with_prediction(&self, task: &Task, use_prediction: bool) -> Option<String> {
         let normalized = task.task_type.to_ascii_lowercase();
 
         if task.task_type.is_empty() {
             return None;
+        }
+
+        // OutputTransformerAgent - PRIORIDAD MÁXIMA (mierda → pastel)
+        if normalized.contains("transform_output") || normalized.contains("auto_route")
+            || normalized.contains("output_transform") || normalized.contains("shit_to_cake")
+        {
+            return Some("OutputTransformerAgent".to_string());
+        }
+
+        // Prediction-based routing (IP #3: Multi-Agent Coordination)
+        // Nota: por ahora fallback a rule-based, la integración real con predictor
+        // requiere runtime async. Este método es el scaffolding para el IP.
+        if use_prediction {
+            tracing::info!(
+                "[PredictionRouting] task='{}' - prediction-based routing habilitado (scaffolding)",
+                task.task_type
+            );
+            // TODO: integrar real con PredictionBridge cuando tengamos runtime async
         }
 
         // Fase 1: Prioridad alta para agentes críticos
@@ -384,17 +416,31 @@ impl AgentRegistry {
         if normalized.contains("document") || normalized.contains("readme") || normalized.contains("docs") || normalized.contains("write") {
             return Some("WorkspaceWriterAgent".to_string());
         }
-        if normalized.contains("discover") || normalized.contains("discovery") || normalized.contains("scan") {
-            return Some("AutoDiscoveryAgent".to_string());
-        }
 
-        self.agents
-            .keys()
-            .find(|name| {
-                let key = name.to_ascii_lowercase();
-                key.contains(&normalized) || normalized.contains(&key)
-            })
-            .cloned()
+        None
+    }
+
+    /// Extrae el dominio de predicción desde el task_type para consultas al predictor.
+    /// IP #3: Multi-Agent Coordination con Prediction-Based Routing.
+    fn extract_domain_from_task(&self, task_type: &str) -> String {
+        let normalized = task_type.to_ascii_lowercase();
+
+        // Mapeo de task_types a dominios de predicción
+        if normalized.contains("debt") || normalized.contains("technical_debt") {
+            "technical_debt".to_string()
+        } else if normalized.contains("test") || normalized.contains("verify") || normalized.contains("validation") {
+            "testing".to_string()
+        } else if normalized.contains("performance") || normalized.contains("perf") {
+            "performance".to_string()
+        } else if normalized.contains("security") || normalized.contains("vulnerability") {
+            "security".to_string()
+        } else if normalized.contains("build") || normalized.contains("compile") {
+            "build".to_string()
+        } else if normalized.contains("predict") || normalized.contains("bug") {
+            "bug_prediction".to_string()
+        } else {
+            "general".to_string()
+        }
     }
 }
 
@@ -633,6 +679,11 @@ impl SubagentOrchestrator {
                 tracing::warn!("WorkspaceWriterAgent no registrado: {error}");
             }
         }
+        // OutputTransformerAgent - mierda → pastel (innovación de mercado 2026-11-11)
+        agents.insert(
+            "OutputTransformerAgent".to_string(),
+            Box::new(output_transformer_agent::OutputTransformerAgent::new()),
+        );
 
         Self {
             registry: AgentRegistry::new(),
@@ -840,40 +891,136 @@ impl SubagentOrchestrator {
         let _enter = span.enter();
 
         let start = std::time::Instant::now();
-        let agent_name = match requested_agent {
-            Some(name) if self.agents.contains_key(name) => name.to_string(),
-            Some(name) => {
-                return SubagentResult::failure(
-                    task.task_id.clone(),
-                    name.to_string(),
-                    format!("Agent '{name}' is not registered in orchestrator"),
-                    start.elapsed().as_millis() as u64,
-                );
+
+        // IP #3: Prediction-Based Routing - consultar predictor antes de rutear
+        let prediction_start = std::time::Instant::now();
+        let (agent_name, prediction_used) = if let Some(ref _bridge) = self.prediction_bridge {
+            // Extraer dominio para predicción
+            let domain = self.registry.extract_domain_from_task(&task.task_type);
+            
+            // Crear cliente de predicción
+            let client_result = crate::services::init_prediction_client_with_url("http://localhost:8087");
+            
+            match client_result {
+                Ok(client) => {
+                    // Consultar predictor (async)
+                    let prediction = crate::services::fetch_with_retry(
+                        &client,
+                        &domain,
+                        3,
+                        None, // metrics opcional
+                    ).await;
+
+                    match prediction {
+                        Ok(pred) => {
+                            tracing::info!(
+                                "[PredictionRouting] task='{}' → bug_prob={:.2} perf_risk={:.2} ({}ms)",
+                                task.task_type,
+                                pred.bug_probability,
+                                pred.performance_risk,
+                                prediction_start.elapsed().as_millis()
+                            );
+
+                            // Si predictor indica alto riesgo, forzar routing a agente especializado
+                            if pred.bug_probability > 0.7 {
+                                let forced_agent = "AutoRepairAgent".to_string();
+                                tracing::warn!(
+                                    "[PredictionRouting] HIGH RISK → forcing agent='{}' (bug_prob={:.2})",
+                                    forced_agent,
+                                    pred.bug_probability
+                                );
+                                (Some(forced_agent), Some(pred))
+                            } else if pred.performance_risk > 0.6 {
+                                let forced_agent = "PerformanceTestAgent".to_string();
+                                tracing::warn!(
+                                    "[PredictionRouting] HIGH PERF RISK → forcing agent='{}' (perf_risk={:.2})",
+                                    forced_agent,
+                                    pred.performance_risk
+                                );
+                                (Some(forced_agent), Some(pred))
+                            } else {
+                                // Usar routing normal (requested_agent o rule-based)
+                                let normal_agent = match requested_agent {
+                                    Some(name) if self.agents.contains_key(name) => Some(name.to_string()),
+                                    Some(name) => {
+                                        tracing::warn!("Agent '{}' not registered, falling back to rule-based", name);
+                                        self.resolve_agent(task)
+                                    }
+                                    None => self.resolve_agent(task),
+                                };
+                                (normal_agent, Some(pred))
+                            }
+                        }
+                        Err(e) => {
+                            tracing::warn!("[PredictionRouting] Failed to fetch prediction: {}, using rule-based routing", e);
+                            // Fallback a rule-based routing
+                            let normal_agent = match requested_agent {
+                                Some(name) if self.agents.contains_key(name) => Some(name.to_string()),
+                                Some(name) => {
+                                    tracing::warn!("Agent '{}' not registered, falling back to rule-based", name);
+                                    self.resolve_agent(task)
+                                }
+                                None => self.resolve_agent(task),
+                            };
+                            (normal_agent, None)
+                        }
+                    }
+                }
+                Err(e) => {
+                    tracing::warn!("[PredictionRouting] Failed to init prediction client: {}, using rule-based routing", e);
+                    let normal_agent = match requested_agent {
+                        Some(name) if self.agents.contains_key(name) => Some(name.to_string()),
+                        Some(name) => {
+                            tracing::warn!("Agent '{}' not registered, falling back to rule-based", name);
+                            self.resolve_agent(task)
+                        }
+                        None => self.resolve_agent(task),
+                    };
+                    (normal_agent, None)
+                }
             }
-            None => match self.resolve_agent(task) {
-                Some(name) => name,
-                None => {
+        } else {
+            // Sin PredictionBridge - usar rule-based routing tradicional
+            let normal_agent = match requested_agent {
+                Some(name) if self.agents.contains_key(name) => Some(name.to_string()),
+                Some(name) => {
                     return SubagentResult::failure(
                         task.task_id.clone(),
-                        "unassigned".to_string(),
-                        format!(
-                            "No agent matches task_type '{}'. Registra el agente o pasa agent_name explícito. Agentes: {}",
-                            task.task_type,
-                            self.list_agents().join(", ")
-                        ),
+                        name.to_string(),
+                        format!("Agent '{}' is not registered in orchestrator", name),
                         start.elapsed().as_millis() as u64,
                     );
                 }
-            },
+                None => self.resolve_agent(task),
+            };
+            (normal_agent, None)
         };
+
+        let agent_name = match agent_name {
+            Some(name) => name,
+            None => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    "unassigned".to_string(),
+                    format!(
+                        "No agent matches task_type '{}'. Registra el agente o pasa agent_name explícito. Agentes: {}",
+                        task.task_type,
+                        self.list_agents().join(", ")
+                    ),
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+        };
+
         if !self.agents.contains_key(&agent_name) {
             return SubagentResult::failure(
                 task.task_id.clone(),
                 agent_name.clone(),
-                format!("Agent '{agent_name}' is not registered in orchestrator"),
+                format!("Agent '{}' is not registered in orchestrator", agent_name),
                 start.elapsed().as_millis() as u64,
             );
         }
+        
         tracing::info!(task_type = %task.task_type, agent_name = %agent_name, "Executing task");
 
         // 1. Verificar caché Redis (Fase 2: Scalability)

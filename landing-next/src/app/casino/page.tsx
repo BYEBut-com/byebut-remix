@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import VerticalLandingTemplate from '@/components/landings/VerticalLandingTemplate';
-import { casinoConfig } from '@/config/landings/casino-config';
+import VerticalLandingBySegment from '@/components/landings/VerticalLandingBySegment';
 
 export const metadata: Metadata = {
   title: 'ByeBut Casino | Eco-Dimming Inteligente + Ahorro Energético',
@@ -26,5 +25,5 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default function CasinoPage() {
-  return <VerticalLandingTemplate {...casinoConfig} />;
+  return <VerticalLandingBySegment landing="casino" />;
 }

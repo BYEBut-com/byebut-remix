@@ -73,7 +73,7 @@ impl PatternRepository {
     }
 
     pub fn record_success(&self, domain: &str, context: &str, solution: &str) {
-        let mut patterns = self.patterns.write().unwrap();
+        let mut patterns = self.patterns.write().unwrap_or_else(|e| e.into_inner());
 
         // Buscar patrón existente
         let existing = patterns.values_mut().find(|p| {

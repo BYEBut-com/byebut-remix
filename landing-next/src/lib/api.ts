@@ -967,37 +967,7 @@ export const paymentsApi = {
 };
 
 // ─── Stripe API (International / USD) ──────────────────────────────────────
-
-export const stripeApi = {
-  getConfig: () =>
-    request<{
-      configured: boolean;
-      simulationMode: boolean;
-      publishableKey: string;
-      tiers: any[];
-      trialDays: number;
-    }>('GET', '/api/stripe/config'),
-
-  createCheckout: (data: {
-    customerName: string;
-    seats: number;
-    billingCycle?: 'monthly' | 'annual';
-  }) =>
-    request<{
-      success: boolean;
-      session: { id: string; url: string; externalReference: string };
-      pricing: any;
-    }>('POST', '/api/stripe/checkout', data),
-
-  createPortalSession: () =>
-    request<{ success: boolean; url: string }>('POST', '/api/stripe/portal', {}),
-
-  getSubscriptionStatus: (externalReference: string) =>
-    request<{ exists: boolean; subscription: any }>(
-      'GET',
-      `/api/stripe/subscription?externalReference=${encodeURIComponent(externalReference)}`
-    ),
-};
+// ELIMINADO: ByeBut no usa Stripe. Los pagos son Mercado Pago / Pix / Solana Pay.
 
 // ─── White Label API ─────────────────────────────────────────────────────────
 
@@ -1438,7 +1408,6 @@ export default {
   simulator: simulatorApi,
   gamification: gamificationApi,
   payments: paymentsApi,
-  stripe: stripeApi,
   whiteLabel: whiteLabelApi,
   analytics: analyticsApi,
   consent: consentApi,

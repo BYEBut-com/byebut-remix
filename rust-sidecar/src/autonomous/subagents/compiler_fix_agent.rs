@@ -76,8 +76,9 @@ impl CompilerFixAgent {
     fn parse_rust_error(&self, error_message: &str) -> Option<RustCompilerError> {
         let lines: Vec<&str> = error_message.lines().collect();
 
-        for line in lines {
+        for (idx, line) in lines.iter().enumerate() {
             // Pattern: error[E0382]: use of moved value: `x`
+            // rustc puts the location on the FOLLOWING line: "  --> src/main.rs:10:5"
             if line.contains("error[") && line.contains("]:") {
                 let error_type = if line.contains("E0382") {
                     RustErrorType::UseAfterMove
@@ -97,20 +98,29 @@ impl CompilerFixAgent {
                     RustErrorType::Other
                 };
 
-                // Extraer file path y línea
-                let file_line = line.split(" --> ").nth(1)?;
+                // Buscar la línea de ubicación en las siguientes líneas
+                let location = lines[idx + 1..]
+                    .iter()
+                    .find(|l| l.contains("-->"));
+                let Some(location) = location else {
+                    continue;
+                };
+                let file_line = location.split("-->").nth(1).unwrap_or("").trim();
                 let parts: Vec<&str> = file_line.split(':').collect();
                 if parts.len() >= 2 {
-                    let file_path = parts[0].to_string();
-                    let line = parts[1].parse().unwrap_or(0);
-                    let column = parts.get(2).and_then(|c| c.parse().ok()).unwrap_or(0);
+                    let file_path = parts[0].trim().to_string();
+                    let line_num = parts[1].trim().parse().unwrap_or(0);
+                    let column = parts
+                        .get(2)
+                        .and_then(|c| c.trim().parse().ok())
+                        .unwrap_or(0);
 
                     return Some(RustCompilerError {
                         error_type,
                         file_path,
-                        line,
+                        line: line_num,
                         column,
-                        message: line.to_string(),
+                        message: (*line).to_string(),
                         suggested_fix: self.suggest_fix(&error_type),
                     });
                 }

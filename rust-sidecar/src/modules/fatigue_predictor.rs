@@ -140,8 +140,8 @@ impl FatiguePredictor {
 
     /// Ingest a new usage observation and update the smoothing model.
     pub fn ingest_sample(&self, sample: UsageSample) {
-        let mut samples = self.samples.lock().unwrap();
-        let mut smoothing = self.smoothing.lock().unwrap();
+        let mut samples = self.samples.lock().unwrap_or_else(|e| e.into_inner());
+        let mut smoothing = self.smoothing.lock().unwrap_or_else(|e| e.into_inner());
 
         // Update Holt–Winters state
         if let Some(ref mut state) = *smoothing {
@@ -186,8 +186,8 @@ impl FatiguePredictor {
     ///
     /// Returns `None` if insufficient data (< MIN_SAMPLES_FOR_PREDICTION).
     pub fn predict_threshold(&self, daily_limit_minutes: u32) -> Option<FatiguePrediction> {
-        let samples = self.samples.lock().unwrap();
-        let smoothing = self.smoothing.lock().unwrap();
+        let samples = self.samples.lock().unwrap_or_else(|e| e.into_inner());
+        let smoothing = self.smoothing.lock().unwrap_or_else(|e| e.into_inner());
 
         if samples.len() < MIN_SAMPLES_FOR_PREDICTION {
             return None;
@@ -389,25 +389,25 @@ impl FatiguePredictor {
 
     /// Calculate the current usage acceleration rate (Δrate/Δminute).
     pub fn calculate_acceleration_rate(&self) -> f64 {
-        let smoothing = self.smoothing.lock().unwrap();
+        let smoothing = self.smoothing.lock().unwrap_or_else(|e| e.into_inner());
         smoothing.as_ref().map(|s| s.trend).unwrap_or(0.0)
     }
 
     /// Current smoothed usage rate (screen-minutes per clock-minute).
     pub fn current_usage_rate(&self) -> f64 {
-        let smoothing = self.smoothing.lock().unwrap();
+        let smoothing = self.smoothing.lock().unwrap_or_else(|e| e.into_inner());
         smoothing.as_ref().map(|s| s.level).unwrap_or(0.0)
     }
 
     /// Number of samples currently stored.
     pub fn sample_count(&self) -> usize {
-        self.samples.lock().unwrap().len()
+        self.samples.lock().unwrap_or_else(|e| e.into_inner()).len()
     }
 
     /// Reset all state (for a new day or user switch).
     pub fn reset(&self) {
-        let mut samples = self.samples.lock().unwrap();
-        let mut smoothing = self.smoothing.lock().unwrap();
+        let mut samples = self.samples.lock().unwrap_or_else(|e| e.into_inner());
+        let mut smoothing = self.smoothing.lock().unwrap_or_else(|e| e.into_inner());
         samples.clear();
         *smoothing = None;
     }

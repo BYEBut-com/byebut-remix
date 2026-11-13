@@ -100,7 +100,7 @@ impl HeadlessArgs {
             "template": self.template,
             "region": self.region,
             "features": self.features,
-            "customization": self.customization.as_ref().and_then(|s| serde_json::from_str(s).ok())
+            "customization": self.customization.as_ref().and_then(|s| serde_json::from_str::<serde_json::Value>(s).ok())
         })
     }
 }

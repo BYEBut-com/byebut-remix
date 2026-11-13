@@ -94,7 +94,7 @@ export const INDUSTRIES_TAXONOMY: IndustryDefinition[] = [
     complexity: 'Medium',
     quantumSpeed: '3.9x',
     recommendedMarkets: ['b2c', 'b2b', 'marketplace'],
-    techStackTags: ['Inventory API', 'Stripe', 'Algolia', 'CDN'],
+    techStackTags: ['Inventory API', 'Mercado Pago', 'Algolia', 'CDN'],
   },
   {
     id: 'manufactura',
@@ -127,7 +127,7 @@ export const INDUSTRIES_TAXONOMY: IndustryDefinition[] = [
     complexity: 'Medium',
     quantumSpeed: '3.8x',
     recommendedMarkets: ['b2c', 'b2b'],
-    techStackTags: ['Booking Engine', 'Calendar Sync', 'Stripe'],
+    techStackTags: ['Booking Engine', 'Calendar Sync', 'Mercado Pago'],
   },
   {
     id: 'gobierno',

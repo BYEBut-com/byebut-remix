@@ -30,7 +30,7 @@ export const BillingLedgerStatusSchema = z.enum([
 export type BillingLedgerStatus = z.infer<typeof BillingLedgerStatusSchema>;
 
 export const BillingLedgerEntrySchema = z.object({
-  provider: z.enum(['mercadopago', 'stripe', 'manual']).default('mercadopago'),
+  provider: z.enum(['mercadopago', 'manual']).default('mercadopago'),
   customer_id: z.string().min(1),
   provider_reference_id: z.string().min(1),
   provider_event_id: z.string().min(1).optional(),

@@ -142,7 +142,7 @@ export default function MobilePage() {
     <div className="flex flex-col h-screen bg-[#0B0F19] text-white overflow-y-auto">
       {/* Header */}
       <header className="sticky top-0 z-50 bg-[#0B0F19] border-b border-gray-800 px-4 py-3 flex items-center justify-between">
-        <div className="text-xl font-bold">BioHeal</div>
+        <div className="text-xl font-bold">ByeBut</div>
         <div className="flex items-center gap-3">
           <button
             className="p-2 hover:bg-gray-900 rounded-lg transition-colors touch-target"

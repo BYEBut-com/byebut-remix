@@ -322,8 +322,8 @@ pub async fn evaluate_rules(
     state: web::Data<RuleEngineState>,
     req: web::Json<EvaluateRulesRequest>,
 ) -> impl Responder {
-    let mut engine = state.engine.lock().unwrap();
-    let actions = state.actions.lock().unwrap();
+    let mut engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
+    let actions = state.actions.lock().unwrap_or_else(|e| e.into_inner());
     let rules_context = map_context(&req.context);
     let results = engine.evaluate_rules(&rules_context);
     let summary = RuleEvaluationSummary {
@@ -352,7 +352,7 @@ pub async fn register_rule(
     state: web::Data<RuleEngineState>,
     req: web::Json<RegisterRuleRequest>,
 ) -> impl Responder {
-    let mut engine = state.engine.lock().unwrap();
+    let mut engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     let rule_id = req.rule.id.clone();
     let action_response = map_action_response(&req.rule.action);
     let rule = match map_rule(&req.rule) {

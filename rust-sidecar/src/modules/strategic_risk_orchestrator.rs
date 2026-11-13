@@ -394,7 +394,7 @@ impl StrategicRiskOrchestrator {
     
     /// Evaluar riesgo de key-man dependency
     pub fn evaluate_key_man_risk(&self) -> Vec<ExpertRiskAlert> {
-        let experts = self.experts.read().unwrap();
+        let experts = self.experts.read().unwrap_or_else(|e| e.into_inner());
         let mut alerts = Vec::new();
         
         for (_, expert) in experts.iter() {
@@ -417,7 +417,7 @@ impl StrategicRiskOrchestrator {
             }
             
             // Riesgo 2: Baja delegación en fase avanzada
-            let context = self.project_context.read().unwrap();
+            let context = self.project_context.read().unwrap_or_else(|e| e.into_inner());
             if context.current_phase == ProjectPhase::Year3Integration 
                 && expert.knowledge_delegation != KnowledgeDelegationLevel::Validated 
             {
@@ -457,7 +457,7 @@ impl StrategicRiskOrchestrator {
     
     /// Proyectar runway con variaciones
     pub fn project_runway(&self) -> RunwayProjection {
-        let financial = self.financial_state.read().unwrap();
+        let financial = self.financial_state.read().unwrap_or_else(|e| e.into_inner());
         let remaining = financial.remaining_budget_usd;
         let current_burn = financial.monthly_burn_rate_usd;
         
@@ -495,7 +495,7 @@ impl StrategicRiskOrchestrator {
     
     /// Verificar milestones financieros
     pub fn check_funding_milestones(&self) -> Vec<StrategicRiskSignal> {
-        let financial = self.financial_state.read().unwrap();
+        let financial = self.financial_state.read().unwrap_or_else(|e| e.into_inner());
         let mut risk_signals = Vec::new();
         
         for milestone in &financial.funding_milestones {
@@ -546,7 +546,7 @@ impl StrategicRiskOrchestrator {
     
     /// Agregar señal de mercado
     pub fn add_market_signal(&self, signal: MarketSignal) {
-        let mut signals = self.market_signals.write().unwrap();
+        let mut signals = self.market_signals.write().unwrap_or_else(|e| e.into_inner());
         signals.push(signal);
         
         // Analizar y generar riesgo estratégico si aplica
@@ -555,7 +555,7 @@ impl StrategicRiskOrchestrator {
     
     /// Analizar señal de mercado y generar alertas
     fn analyze_market_signal(&self) {
-        let signals = self.market_signals.read().unwrap();
+        let signals = self.market_signals.read().unwrap_or_else(|e| e.into_inner());
         let latest = signals.last();
         
         if let Some(signal) = latest {
@@ -574,7 +574,7 @@ impl StrategicRiskOrchestrator {
                         related_milestone: None,
                     };
                     
-                    let mut risks = self.risk_signals.write().unwrap();
+                    let mut risks = self.risk_signals.write().unwrap_or_else(|e| e.into_inner());
                     risks.push(risk);
                     warn!("Competitor threat detected: {}", signal.description);
                 }
@@ -592,7 +592,7 @@ impl StrategicRiskOrchestrator {
                         related_milestone: None,
                     };
                     
-                    let mut risks = self.risk_signals.write().unwrap();
+                    let mut risks = self.risk_signals.write().unwrap_or_else(|e| e.into_inner());
                     risks.push(risk);
                     error!("Technology obsolescence risk: {}", signal.description);
                 }
@@ -603,7 +603,7 @@ impl StrategicRiskOrchestrator {
     
     /// Actualizar burn rate mensual
     pub fn update_monthly_burn(&self, actual_burn_usd: f64, reasons: Vec<String>) {
-        let mut financial = self.financial_state.write().unwrap();
+        let mut financial = self.financial_state.write().unwrap_or_else(|e| e.into_inner());
         
         let projected = financial.monthly_burn_rate_usd;
         let variance_pct = ((actual_burn_usd - projected) / projected) * 100.0;
@@ -647,7 +647,7 @@ impl StrategicRiskOrchestrator {
                 related_milestone: None,
             };
             
-            let mut risks = self.risk_signals.write().unwrap();
+            let mut risks = self.risk_signals.write().unwrap_or_else(|e| e.into_inner());
             risks.push(risk);
             warn!("Significant burn rate variance detected: {:.1}%", variance_pct);
         }
@@ -655,14 +655,14 @@ impl StrategicRiskOrchestrator {
     
     /// Crear MVP técnico
     pub fn create_technical_mvp(&self, mvp: TechnicalMVP) {
-        let mut mvps = self.technical_mvps.write().unwrap();
+        let mut mvps = self.technical_mvps.write().unwrap_or_else(|e| e.into_inner());
         mvps.push(mvp);
         info!("Created technical MVP for early market validation");
     }
     
     /// Obtener resumen de riesgos activos
     pub fn get_active_risks(&self) -> Vec<StrategicRiskSignal> {
-        let risks = self.risk_signals.read().unwrap();
+        let risks = self.risk_signals.read().unwrap_or_else(|e| e.into_inner());
         let cutoff = Utc::now() - Duration::days(30); // Últimos 30 días
         
         risks.iter()
@@ -673,9 +673,9 @@ impl StrategicRiskOrchestrator {
     
     /// Obtener dashboard de estado
     pub fn get_dashboard(&self) -> StrategicDashboard {
-        let context = self.project_context.read().unwrap();
-        let financial = self.financial_state.read().unwrap();
-        let experts = self.experts.read().unwrap();
+        let context = self.project_context.read().unwrap_or_else(|e| e.into_inner());
+        let financial = self.financial_state.read().unwrap_or_else(|e| e.into_inner());
+        let experts = self.experts.read().unwrap_or_else(|e| e.into_inner());
         let active_risks = self.get_active_risks();
         let runway = self.project_runway();
         
@@ -703,7 +703,7 @@ impl StrategicRiskOrchestrator {
             active_risks_count: active_risks.len() as u32,
             critical_risks_count: critical_risks as u32,
             high_risks_count: high_risks as u32,
-            market_signals_count: self.market_signals.read().unwrap().len() as u32,
+            market_signals_count: self.market_signals.read().unwrap_or_else(|e| e.into_inner()).len() as u32,
             last_updated: Utc::now(),
         }
     }

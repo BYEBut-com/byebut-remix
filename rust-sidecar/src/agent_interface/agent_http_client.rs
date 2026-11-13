@@ -147,15 +147,22 @@ impl AgentHttpClient {
     pub async fn health_check(&self) -> Result<bool, LearningError> {
         let health_url = format!("{}/health", self.config.endpoint.trim_end_matches("/learn"));
 
-        let response = self
+        // Un health check reporta disponibilidad: si el endpoint no responde,
+        // el resultado es "no saludable" (Ok(false)), no un error de la
+        // operación. Solo errores de construcción de request propagan Err.
+        match self
             .client
             .get(&health_url)
             .timeout(Duration::from_secs(5))
             .send()
             .await
-            .map_err(|e| LearningError::NetworkError(format!("Health check failed: {}", e)))?;
-
-        Ok(response.status().is_success())
+        {
+            Ok(response) => Ok(response.status().is_success()),
+            Err(e) => {
+                debug!("[AgentHttpClient] Health check unreachable: {}", e);
+                Ok(false)
+            }
+        }
     }
 
     /// Obtener configuración actual

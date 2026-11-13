@@ -25,7 +25,7 @@ pub enum QuantumState {
 }
 
 /// Architecture complexity levels
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum ComplexityLevel {
     Simple = 1,
     Moderate = 2,
@@ -271,7 +271,7 @@ impl QuantumArchitectureGenerator {
             let component = ArchitectureComponent {
                 id: format!("component_{}", i),
                 name: format!("Service_{}", i),
-                component_type,
+                component_type: component_type.clone(),
                 quantum_state,
                 entangled_with: Vec::new(),
                 superposition_states: self.generate_superposition_states(quantum_state),

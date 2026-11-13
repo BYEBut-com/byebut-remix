@@ -84,14 +84,14 @@ const QUESTIONS: QuizQuestion[] = sanitizeQuizOptions([
         label: 'Trabajo en educación (escuela, universidad, institución)',
         icon: GraduationCap,
         next: 'education_type',
-        color: 'green',
+        color: 'teal',
       },
       {
         id: 'other',
         label: 'Otra situación (casino, retail, healthcare, gobierno, office)',
         icon: Briefcase,
         next: 'other_industry',
-        color: 'purple',
+        color: 'indigo',
       },
     ],
   },
@@ -197,7 +197,7 @@ const RECOMMENDATIONS = {
     route: '/enterprise',
     cta: 'Schedule demo 30 min',
     icon: Building2,
-    color: 'from-purple-500 to-pink-600',
+    color: 'from-blue-500 to-cyan-600',
   },
   education: {
     title: 'ByeBut Educación',
@@ -225,7 +225,7 @@ const RECOMMENDATIONS = {
     route: '/healthcare',
     cta: 'Solicitar demo healthcare',
     icon: Shield,
-    color: 'from-pink-500 to-rose-600',
+    color: 'from-teal-500 to-emerald-600',
   },
   retail: {
     title: 'ByeBut Retail',
@@ -253,7 +253,7 @@ const RECOMMENDATIONS = {
     route: '/government',
     cta: 'Solicitar propuesta gobierno',
     icon: Building2,
-    color: 'from-red-500 to-orange-600',
+    color: 'from-sky-500 to-blue-600',
   },
   office: {
     title: 'Productividad Office',
@@ -381,7 +381,7 @@ export function SmartQuiz() {
       {/* Glowing background */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <div className="absolute top-0 right-[10%] w-[500px] h-[500px] bg-[#10B981]/6 rounded-full blur-[150px]" />
-        <div className="absolute bottom-0 left-[5%] w-[350px] h-[350px] bg-[#C9A227]/5 rounded-full blur-[120px]" />
+        <div className="absolute bottom-0 left-[5%] w-[350px] h-[350px] bg-[#38BDF8]/5 rounded-full blur-[120px]" />
       </div>
 
       <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -408,7 +408,7 @@ export function SmartQuiz() {
               </div>
               <div className="h-2 bg-white/10 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#10B981] to-[#238636] transition-all duration-500"
+                  className="h-full bg-gradient-to-r from-[#10B981] to-[#0d9488] transition-all duration-500"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -449,9 +449,9 @@ export function SmartQuiz() {
                         : index === 0
                           ? 'bg-[#10B981]/10 border-[#10B981]/30 hover:bg-[#10B981]/20'
                           : index === 1
-                            ? 'bg-[#C9A227]/10 border-[#C9A227]/30 hover:bg-[#C9A227]/20'
+                            ? 'bg-[#38BDF8]/10 border-[#38BDF8]/30 hover:bg-[#38BDF8]/20'
                             : index === 2
-                              ? 'bg-[#8B5CF6]/10 border-[#8B5CF6]/30 hover:bg-[#8B5CF6]/20'
+                              ? 'bg-[#2DD4BF]/10 border-[#2DD4BF]/30 hover:bg-[#2DD4BF]/20'
                               : 'bg-white/5 border-white/10 hover:bg-white/10'
                     }`}
                   >
@@ -522,7 +522,7 @@ export function SmartQuiz() {
               <div className="flex flex-col sm:flex-row gap-4">
                 <Link
                   href={recommendation.route}
-                  className="flex-1 bg-[#10B981] hover:bg-[#238636] text-white px-8 py-4 rounded-xl font-semibold text-center transition-all duration-150"
+                  className="flex-1 bg-[#10B981] hover:bg-[#0d9488] text-white px-8 py-4 rounded-xl font-semibold text-center transition-all duration-150"
                 >
                   {recommendation.cta}
                   <ArrowRight className="inline-block w-4 h-4 ml-2" />

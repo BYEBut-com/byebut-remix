@@ -127,7 +127,7 @@ export function validateBody<T>(schema: ZodSchema<T> | ZodSchema[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     try {
       req.body = zodSchema.parse(req.body);
-      next();
+      return next();
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
@@ -140,7 +140,7 @@ export function validateBody<T>(schema: ZodSchema<T> | ZodSchema[]) {
           })),
         });
       }
-      next(error);
+      return next(error);
     }
   };
 }
@@ -154,7 +154,7 @@ export function validateQuery<T>(schema: ZodSchema<T> | ZodSchema[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     try {
       req.query = zodSchema.parse(req.query) as unknown as typeof req.query;
-      next();
+      return next();
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
@@ -167,7 +167,7 @@ export function validateQuery<T>(schema: ZodSchema<T> | ZodSchema[]) {
           })),
         });
       }
-      next(error);
+      return next(error);
     }
   };
 }
@@ -181,7 +181,7 @@ export function validateParams<T>(schema: ZodSchema<T> | ZodSchema[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     try {
       req.params = zodSchema.parse(req.params) as unknown as typeof req.params;
-      next();
+      return next();
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
@@ -194,7 +194,7 @@ export function validateParams<T>(schema: ZodSchema<T> | ZodSchema[]) {
           })),
         });
       }
-      next(error);
+      return next(error);
     }
   };
 }

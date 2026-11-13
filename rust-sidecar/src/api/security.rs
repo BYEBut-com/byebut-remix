@@ -117,7 +117,7 @@ pub async fn validate_s3_export(
     state: web::Data<SecurityState>,
     req: web::Json<ValidateS3ExportRequest>,
 ) -> impl Responder {
-    let mut dlp_engine = state.dlp_engine.lock().unwrap();
+    let mut dlp_engine = state.dlp_engine.lock().unwrap_or_else(|e| e.into_inner());
 
     match dlp_engine.validate_s3_export(&req.bucket, req.content.as_deref()) {
         Ok(allowed) => {
@@ -154,7 +154,7 @@ pub async fn validate_content_export(
     state: web::Data<SecurityState>,
     req: web::Json<ValidateContentRequest>,
 ) -> impl Responder {
-    let intelligence_engine = state.intelligence_engine.lock().unwrap();
+    let intelligence_engine = state.intelligence_engine.lock().unwrap_or_else(|e| e.into_inner());
 
     let risk_score = intelligence_engine.calculate_exfiltration_risk(&req.content);
     let detected_patterns = intelligence_engine.scan_packet_content(&req.content);
@@ -179,7 +179,7 @@ pub async fn log_egress_blocked(
     state: web::Data<SecurityState>,
     req: web::Json<LogEgressBlockedRequest>,
 ) -> impl Responder {
-    let mut sovereignty_layer = state.sovereignty_layer.lock().unwrap();
+    let mut sovereignty_layer = state.sovereignty_layer.lock().unwrap_or_else(|e| e.into_inner());
 
     sovereignty_layer.egress_monitor.log_egress_attempt(
         req.port,
@@ -193,7 +193,7 @@ pub async fn log_egress_blocked(
 
 /// Get egress monitoring status
 pub async fn get_egress_status(state: web::Data<SecurityState>) -> impl Responder {
-    let sovereignty_layer = state.sovereignty_layer.lock().unwrap();
+    let sovereignty_layer = state.sovereignty_layer.lock().unwrap_or_else(|e| e.into_inner());
     let egress_monitor = &sovereignty_layer.egress_monitor;
 
     HttpResponse::Ok().json(EgressStatusResponse {

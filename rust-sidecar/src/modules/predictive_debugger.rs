@@ -338,7 +338,7 @@ if let Some(value) = optional_value {
 "#.to_string(),
             BugType::RaceCondition => r#"
 let mutex = Arc::new(Mutex::new(value));
-let guard = mutex.lock().unwrap();
+let guard = mutex.lock().unwrap_or_else(|e| e.into_inner());
 // Use guard
 "#.to_string(),
             _ => "// TODO: Implement fix".to_string(),

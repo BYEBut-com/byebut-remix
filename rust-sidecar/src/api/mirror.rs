@@ -1,0 +1,202 @@
+//! Code Mirror API — `/api/v1/mirror/*`
+//!
+//! Passive self-reflection endpoints: take snapshots of the repo's health,
+//! list/get them, diff two points in time, and list prioritized improvement
+//! options. See `docs/PLAN_CODE_MIRROR_2026-11-12.md`.
+
+use crate::mirror::MirrorService;
+use crate::swarm::agents::ImprovementTask;
+use crate::swarm::types::{
+    AgentRole, CorrelationId, MessagePriority, SwarmMessage, SwarmMessagePayload,
+    DEFAULT_TENANT_ID,
+};
+use crate::swarm::SwarmOrchestrator;
+use actix_web::{web, HttpResponse, Responder};
+use serde::Deserialize;
+use std::sync::Arc;
+use tracing::warn;
+
+#[derive(Debug, Deserialize)]
+pub struct SnapshotRequest {
+    /// Repo-relative or absolute paths to scan. Defaults to
+    /// `rust-sidecar/src`, `server/src`, `landing-next/src`.
+    pub paths: Option<Vec<String>>,
+    /// Optional category filter (bugs, security, performance, seo, a11y).
+    /// Empty/omitted = all categories.
+    pub categories: Option<Vec<String>>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DiffQuery {
+    pub from: Option<String>,
+    pub to: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct OptionsQuery {
+    pub limit: Option<usize>,
+}
+
+fn error_response(context: &str, e: impl std::fmt::Display) -> HttpResponse {
+    warn!("mirror API error ({}): {}", context, e);
+    HttpResponse::InternalServerError().json(serde_json::json!({
+        "error": e.to_string(),
+        "message": context,
+    }))
+}
+
+/// POST /api/v1/mirror/snapshot — run inspection, persist, return snapshot.
+async fn snapshot_handler(
+    service: web::Data<Arc<MirrorService>>,
+    body: web::Json<SnapshotRequest>,
+) -> impl Responder {
+    match service
+        .take_snapshot(body.paths.clone(), body.categories.clone())
+        .await
+    {
+        Ok(snapshot) => HttpResponse::Ok().json(snapshot),
+        Err(e) => error_response("failed to take mirror snapshot", e),
+    }
+}
+
+/// GET /api/v1/mirror/snapshots — list snapshot metadata (newest last).
+async fn list_snapshots_handler(service: web::Data<Arc<MirrorService>>) -> impl Responder {
+    match service.list_snapshots() {
+        Ok(metas) => HttpResponse::Ok().json(metas),
+        Err(e) => error_response("failed to list mirror snapshots", e),
+    }
+}
+
+/// GET /api/v1/mirror/snapshots/{id} — full snapshot with findings.
+async fn get_snapshot_handler(
+    service: web::Data<Arc<MirrorService>>,
+    path: web::Path<String>,
+) -> impl Responder {
+    let id = path.into_inner();
+    match service.get_snapshot(&id) {
+        Ok(Some(snapshot)) => HttpResponse::Ok().json(snapshot),
+        Ok(None) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "snapshot_not_found",
+            "message": format!("no snapshot with id {}", id),
+        })),
+        Err(e) => error_response("failed to load mirror snapshot", e),
+    }
+}
+
+/// GET /api/v1/mirror/diff?from=&to= — drift between two snapshots
+/// (defaults to the last two).
+async fn diff_handler(
+    service: web::Data<Arc<MirrorService>>,
+    query: web::Query<DiffQuery>,
+) -> impl Responder {
+    match service.diff(query.from.as_deref(), query.to.as_deref()) {
+        Ok(report) => HttpResponse::Ok().json(report),
+        Err(e) => error_response("failed to compute mirror diff", e),
+    }
+}
+
+/// GET /api/v1/mirror/options?limit= — prioritized improvement options from
+/// the latest snapshot.
+async fn options_handler(
+    service: web::Data<Arc<MirrorService>>,
+    query: web::Query<OptionsQuery>,
+) -> impl Responder {
+    let limit = query.limit.unwrap_or(20).min(200);
+    match service.latest_options(limit) {
+        Ok(options) => HttpResponse::Ok().json(options),
+        Err(e) => error_response("failed to build mirror options", e),
+    }
+}
+
+/// POST /api/v1/mirror/apply — turn an approved improvement option into a
+/// `CodeImprovementRequest` dispatched to the swarm's CodeImprovementAgent.
+///
+/// Phase 2 of the mirror loop: option → agent. Whether the agent actually
+/// modifies files depends on its autonomy level (Shadow = proposal only) and
+/// the swarm's global autonomy level (Off blocks dispatch entirely).
+#[derive(Debug, Deserialize)]
+pub struct ApplyRequest {
+    /// Option id from `GET /options` (e.g. "abcd1234-000").
+    pub option_id: String,
+    /// Optional task hint; defaults to a Custom task built from the finding.
+    pub task: Option<String>,
+}
+
+async fn apply_handler(
+    service: web::Data<Arc<MirrorService>>,
+    orchestrator: web::Data<Arc<SwarmOrchestrator>>,
+    body: web::Json<ApplyRequest>,
+) -> impl Responder {
+    // Resolve the option against the latest snapshot.
+    let options = match service.latest_options(200) {
+        Ok(o) => o,
+        Err(e) => return error_response("failed to load mirror options", e),
+    };
+    let option = match options.iter().find(|o| o.option_id == body.option_id) {
+        Some(o) => o,
+        None => {
+            return HttpResponse::NotFound().json(serde_json::json!({
+                "error": "option_not_found",
+                "message": format!("no option with id {} in latest snapshot", body.option_id),
+            }))
+        }
+    };
+
+    // Compose the improvement task from the finding (+ optional hint).
+    let prompt = body.task.clone().unwrap_or_else(|| {
+        let mut p = format!(
+            "{} ({:?}) in {}:{} — {}",
+            option.title,
+            option.category,
+            option.file_path,
+            option.line_start,
+            option.description
+        );
+        if let Some(fix) = &option.suggested_fix {
+            p.push_str(&format!(" Suggested fix: {}", fix));
+        }
+        p
+    });
+    let task = ImprovementTask::Custom { prompt };
+    let task_json = match serde_json::to_string(&task) {
+        Ok(j) => j,
+        Err(e) => return error_response("failed to serialize improvement task", e),
+    };
+
+    // Dispatch to the CodeImprovementAgent. It registers under
+    // AgentRole::Habit (its SwarmAgent::role()).
+    let msg = SwarmMessage {
+        correlation_id: CorrelationId::new(),
+        tenant_id: DEFAULT_TENANT_ID.to_string(),
+        sender: AgentRole::Orchestrator,
+        recipient: Some(AgentRole::Habit),
+        priority: MessagePriority::Normal,
+        timestamp_ms: chrono::Utc::now().timestamp_millis() as u64,
+        payload: SwarmMessagePayload::CodeImprovementRequest {
+            task: task_json,
+            file_path: option.file_path.clone(),
+        },
+    };
+
+    let autonomy = orchestrator.get_autonomy_level().await;
+    let decisions = orchestrator.dispatch(msg).await;
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "option_id": option.option_id,
+        "file_path": option.file_path,
+        "swarm_autonomy_level": autonomy.to_string(),
+        "decisions": decisions,
+        "note": "Agent autonomy is separate from swarm global level; check decision.was_executed",
+    }))
+}
+
+/// `/api/v1/mirror` scope (mounted under the global `/api` scope in main.rs).
+pub fn mirror_routes() -> actix_web::Scope {
+    web::scope("/v1/mirror")
+        .route("/snapshot", web::post().to(snapshot_handler))
+        .route("/snapshots", web::get().to(list_snapshots_handler))
+        .route("/snapshots/{id}", web::get().to(get_snapshot_handler))
+        .route("/diff", web::get().to(diff_handler))
+        .route("/options", web::get().to(options_handler))
+        .route("/apply", web::post().to(apply_handler))
+}

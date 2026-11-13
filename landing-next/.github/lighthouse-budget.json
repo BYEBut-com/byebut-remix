@@ -1,0 +1,98 @@
+{
+  "budgets": [
+    {
+      "path": "/*",
+      "timings": [
+        {
+          "metric": "first-contentful-paint",
+          "budget": 1800,
+          "displayValue": "1.8s"
+        },
+        {
+          "metric": "interactive",
+          "budget": 3500,
+          "displayValue": "3.5s"
+        },
+        {
+          "metric": "first-meaningful-paint",
+          "budget": 2000,
+          "displayValue": "2.0s"
+        },
+        {
+          "metric": "max-potential-fid",
+          "budget": 100,
+          "displayValue": "100ms"
+        },
+        {
+          "metric": "total-blocking-time",
+          "budget": 300,
+          "displayValue": "300ms"
+        },
+        {
+          "metric": "cumulative-layout-shift",
+          "budget": 0.1,
+          "displayValue": "0.1"
+        },
+        {
+          "metric": "largest-contentful-paint",
+          "budget": 2500,
+          "displayValue": "2.5s"
+        }
+      ],
+      "resourceSizes": [
+        {
+          "resourceType": "total",
+          "budget": 500,
+          "displayValue": "500 KB"
+        },
+        {
+          "resourceType": "script",
+          "budget": 200,
+          "displayValue": "200 KB"
+        },
+        {
+          "resourceType": "stylesheet",
+          "budget": 50,
+          "displayValue": "50 KB"
+        },
+        {
+          "resourceType": "image",
+          "budget": 150,
+          "displayValue": "150 KB"
+        },
+        {
+          "resourceType": "font",
+          "budget": 100,
+          "displayValue": "100 KB"
+        }
+      ],
+      "resourceCounts": [
+        {
+          "resourceType": "total",
+          "budget": 50,
+          "displayValue": "50 requests"
+        },
+        {
+          "resourceType": "script",
+          "budget": 15,
+          "displayValue": "15 scripts"
+        },
+        {
+          "resourceType": "stylesheet",
+          "budget": 5,
+          "displayValue": "5 stylesheets"
+        },
+        {
+          "resourceType": "image",
+          "budget": 20,
+          "displayValue": "20 images"
+        },
+        {
+          "resourceType": "font",
+          "budget": 3,
+          "displayValue": "3 fonts"
+        }
+      ]
+    }
+  ]
+}

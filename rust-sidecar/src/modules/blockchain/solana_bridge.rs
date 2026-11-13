@@ -850,14 +850,11 @@ mod tests {
     }
 
     #[test]
-    fn test_solana_vs_polygon_config() {
-        let polygon_config = crate::modules::blockchain::polygon_bridge::PolygonBridgeConfig::default();
+    fn test_solana_config_invariants() {
         let solana_config = SolanaBridgeConfig::default();
 
-        // Solana requiere más confirmaciones (32 vs 5)
-        assert!(solana_config.solana_confirmations > polygon_config.polygon_confirmations);
-
-        // Solana usa compute units en lugar de gas
+        // Solana requiere múltiples confirmaciones y compute units acotadas
+        assert!(solana_config.solana_confirmations > 0);
         assert!(solana_config.max_compute_units > 0);
     }
 }

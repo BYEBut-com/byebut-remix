@@ -89,7 +89,7 @@ impl HeadlessExecutor {
 
         Ok(HeadlessResult {
             status: "success".to_string(),
-            app_id,
+            app_id: app_id.clone(),
             template: self.args.template.clone().unwrap_or("unknown".to_string()),
             files_created,
             output_path,
@@ -105,7 +105,7 @@ impl HeadlessExecutor {
         // In production, this would make an HTTP request to the Express API
         // or use the internal GeneratorEngine directly
         
-        let template = self.args.template.as_ref().unwrap_or(&"wellness".to_string());
+        let template = self.args.template.clone().unwrap_or_else(|| "wellness".to_string());
         
         info!("[Headless] Calling generation API for template: {}", template);
         

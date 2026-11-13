@@ -515,7 +515,7 @@ impl Debugger {
 
     /// 🎯 Crear breakpoint cuántico con condiciones inteligentes
     pub fn create_quantum_breakpoint(&self, breakpoint: QuantumBreakpoint) -> Result<(), String> {
-        let mut breakpoints = self.quantum_breakpoints.lock().unwrap();
+        let mut breakpoints = self.quantum_breakpoints.lock().unwrap_or_else(|e| e.into_inner());
         breakpoints.insert(breakpoint.breakpoint_id.clone(), breakpoint);
         Ok(())
     }
@@ -526,7 +526,7 @@ impl Debugger {
         breakpoint_id: &str,
         context: &serde_json::Value,
     ) -> bool {
-        let breakpoints = self.quantum_breakpoints.lock().unwrap();
+        let breakpoints = self.quantum_breakpoints.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(bp) = breakpoints.get(breakpoint_id) {
             if let Some(condition) = &bp.condition {
                 // Simplified evaluation - in production would use proper expression parser
@@ -544,7 +544,7 @@ impl Debugger {
 
     /// 🔥 Agregar watch inteligente
     pub fn add_intelligent_watch(&self, watch: IntelligentWatch) -> Result<(), String> {
-        let mut watches = self.intelligent_watches.lock().unwrap();
+        let mut watches = self.intelligent_watches.lock().unwrap_or_else(|e| e.into_inner());
         watches.insert(watch.watch_id.clone(), watch);
         Ok(())
     }
@@ -555,7 +555,7 @@ impl Debugger {
         watch_id: &str,
         context: &serde_json::Value,
     ) -> Option<IntelligentWatch> {
-        let mut watches = self.intelligent_watches.lock().unwrap();
+        let mut watches = self.intelligent_watches.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(watch) = watches.get_mut(watch_id) {
             let start = std::time::Instant::now();
 
@@ -579,7 +579,7 @@ impl Debugger {
 
     /// 📈 Analizar performance de función
     pub fn analyze_performance(&self, analysis: PerformanceAnalysis) -> Result<(), String> {
-        let mut perf_data = self.performance_data.lock().unwrap();
+        let mut perf_data = self.performance_data.lock().unwrap_or_else(|e| e.into_inner());
         perf_data.push(analysis);
 
         // Keep only last 1000 entries
@@ -592,7 +592,7 @@ impl Debugger {
 
     /// 🔥 Detectar hot paths
     pub fn detect_hot_paths(&self) -> Vec<PerformanceAnalysis> {
-        let perf_data = self.performance_data.lock().unwrap();
+        let perf_data = self.performance_data.lock().unwrap_or_else(|e| e.into_inner());
         let avg_time: f64 = if perf_data.is_empty() {
             0.0
         } else {
@@ -608,7 +608,7 @@ impl Debugger {
 
     /// 🧠 Detectar memory leaks
     pub fn detect_memory_leaks(&self) -> Vec<MemoryLeak> {
-        let leaks = self.memory_leaks.lock().unwrap();
+        let leaks = self.memory_leaks.lock().unwrap_or_else(|e| e.into_inner());
         leaks
             .iter()
             .filter(|l| l.confidence > 0.7)
@@ -622,14 +622,14 @@ impl Debugger {
         thread_id: String,
         analysis: ThreadAnalysis,
     ) -> Result<(), String> {
-        let mut thread_data = self.thread_analysis.lock().unwrap();
+        let mut thread_data = self.thread_analysis.lock().unwrap_or_else(|e| e.into_inner());
         thread_data.insert(thread_id, analysis);
         Ok(())
     }
 
     /// 🔍 Detectar deadlocks activos
     pub fn detect_deadlocks(&self) -> Vec<ThreadAnalysis> {
-        let thread_data = self.thread_analysis.lock().unwrap();
+        let thread_data = self.thread_analysis.lock().unwrap_or_else(|e| e.into_inner());
         thread_data
             .values()
             .filter(|t| t.deadlock_detected)
@@ -639,7 +639,7 @@ impl Debugger {
 
     /// 🎯 Generar sugerencia de paso predictivo
     pub fn generate_step_suggestion(&self, current_context: &serde_json::Value) -> StepSuggestion {
-        let _suggestions = self.step_suggestions.lock().unwrap();
+        let _suggestions = self.step_suggestions.lock().unwrap_or_else(|e| e.into_inner());
 
         // Simplified - in production would use ML model
         if current_context.get("error").is_some() {
@@ -688,7 +688,7 @@ impl Debugger {
 
     /// 📹 Iniciar sesión de debug con recording
     pub fn start_debug_session(&self, session_id: String) -> Result<(), String> {
-        let mut sessions = self.debug_sessions.lock().unwrap();
+        let mut sessions = self.debug_sessions.lock().unwrap_or_else(|e| e.into_inner());
         sessions.insert(
             session_id.clone(),
             DebugSession {
@@ -706,7 +706,7 @@ impl Debugger {
 
     /// 🛑 Finalizar sesión de debug
     pub fn end_debug_session(&self, session_id: String) -> Result<(), String> {
-        let mut sessions = self.debug_sessions.lock().unwrap();
+        let mut sessions = self.debug_sessions.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(session) = sessions.get_mut(&session_id) {
             session.ended_at = Some(Utc::now());
         }
@@ -715,13 +715,13 @@ impl Debugger {
 
     /// 📊 Obtener sesión de debug
     pub fn get_debug_session(&self, session_id: &str) -> Option<DebugSession> {
-        let sessions = self.debug_sessions.lock().unwrap();
+        let sessions = self.debug_sessions.lock().unwrap_or_else(|e| e.into_inner());
         sessions.get(session_id).cloned()
     }
 
     /// 👥 Iniciar sesión colaborativa
     pub fn start_collaborative_session(&self, session: CollaborativeSession) -> Result<(), String> {
-        let mut collab_sessions = self.collaborative_sessions.lock().unwrap();
+        let mut collab_sessions = self.collaborative_sessions.lock().unwrap_or_else(|e| e.into_inner());
         collab_sessions.insert(session.session_id.clone(), session);
         Ok(())
     }
@@ -732,7 +732,7 @@ impl Debugger {
         session_id: &str,
         message: ChatMessage,
     ) -> Result<(), String> {
-        let mut collab_sessions = self.collaborative_sessions.lock().unwrap();
+        let mut collab_sessions = self.collaborative_sessions.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(session) = collab_sessions.get_mut(session_id) {
             session.chat_messages.push(message);
         }
@@ -799,7 +799,7 @@ impl Debugger {
 
     /// 🎯 Obtener todos los breakpoints activos
     pub fn get_active_breakpoints(&self) -> Vec<QuantumBreakpoint> {
-        let breakpoints = self.quantum_breakpoints.lock().unwrap();
+        let breakpoints = self.quantum_breakpoints.lock().unwrap_or_else(|e| e.into_inner());
         breakpoints
             .values()
             .filter(|bp| bp.enabled)
@@ -809,13 +809,13 @@ impl Debugger {
 
     /// 🔍 Obtener todos los watches activos
     pub fn get_active_watches(&self) -> Vec<IntelligentWatch> {
-        let watches = self.intelligent_watches.lock().unwrap();
+        let watches = self.intelligent_watches.lock().unwrap_or_else(|e| e.into_inner());
         watches.values().cloned().collect()
     }
 
     /// 📊 Obtener resumen de performance
     pub fn get_performance_summary(&self) -> serde_json::Value {
-        let perf_data = self.performance_data.lock().unwrap();
+        let perf_data = self.performance_data.lock().unwrap_or_else(|e| e.into_inner());
 
         if perf_data.is_empty() {
             return serde_json::json!({

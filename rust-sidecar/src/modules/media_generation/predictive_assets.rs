@@ -141,7 +141,9 @@ impl PredictiveAssetEngine {
                 .iter()
                 .find(|p| p.asset_type == asset_type)
                 .map(|p| p.frequency)
-                .unwrap_or(0.0);
+                // Sin datos de uso previos se confía plenamente en la regla
+                // de dominio; si no, 0.7*base nunca supera el threshold 0.7.
+                .unwrap_or(base_priority);
 
             // Combinar reglas + aprendizaje (70% reglas, 30% aprendizaje)
             let combined_priority = 0.7 * base_priority + 0.3 * learned_priority;

@@ -303,7 +303,7 @@ impl BugBountySystem {
         expected_impact: String,
     ) -> Result<String, BugBountyError> {
         // Generar ID de reporte único usando contador
-        let mut counter = self.report_counter.write().unwrap();
+        let mut counter = self.report_counter.write().unwrap_or_else(|e| e.into_inner());
         let report_id = format!("report_{}", *counter);
         *counter += 1;
         drop(counter);
@@ -312,7 +312,7 @@ impl BugBountySystem {
         let vulnerability_hash = title.to_lowercase().replace(" ", "");
 
         // Verificar si es duplicado usando el hash
-        let mut hashes = self.vulnerability_hashes.write().unwrap();
+        let mut hashes = self.vulnerability_hashes.write().unwrap_or_else(|e| e.into_inner());
         if hashes.contains(&vulnerability_hash) {
             return Err(BugBountyError::DuplicateVulnerability(
                 "duplicate_hash".to_string(),
@@ -345,7 +345,7 @@ impl BugBountySystem {
         };
 
         // Almacenar reporte
-        let mut reports = self.reports.write().unwrap();
+        let mut reports = self.reports.write().unwrap_or_else(|e| e.into_inner());
         reports.insert(report_id.clone(), report);
 
         info!(
@@ -364,7 +364,7 @@ impl BugBountySystem {
         report_id: &str,
         security_notes: String,
     ) -> Result<(), BugBountyError> {
-        let mut reports = self.reports.write().unwrap();
+        let mut reports = self.reports.write().unwrap_or_else(|e| e.into_inner());
         let report = reports
             .get_mut(report_id)
             .ok_or_else(|| BugBountyError::ReportNotFound(report_id.to_string()))?;
@@ -388,7 +388,7 @@ impl BugBountySystem {
         report_id: &str,
         rejection_reason: String,
     ) -> Result<(), BugBountyError> {
-        let mut reports = self.reports.write().unwrap();
+        let mut reports = self.reports.write().unwrap_or_else(|e| e.into_inner());
         let report = reports
             .get_mut(report_id)
             .ok_or_else(|| BugBountyError::ReportNotFound(report_id.to_string()))?;
@@ -406,7 +406,7 @@ impl BugBountySystem {
 
     /// Confirmar vulnerabilidad (reproducida)
     pub fn confirm_vulnerability(&self, report_id: &str) -> Result<(), BugBountyError> {
-        let mut reports = self.reports.write().unwrap();
+        let mut reports = self.reports.write().unwrap_or_else(|e| e.into_inner());
         let report = reports
             .get_mut(report_id)
             .ok_or_else(|| BugBountyError::ReportNotFound(report_id.to_string()))?;
@@ -423,7 +423,7 @@ impl BugBountySystem {
 
     /// Marcar como fixeado
     pub fn mark_fixed(&self, report_id: &str) -> Result<(), BugBountyError> {
-        let mut reports = self.reports.write().unwrap();
+        let mut reports = self.reports.write().unwrap_or_else(|e| e.into_inner());
         let report = reports
             .get_mut(report_id)
             .ok_or_else(|| BugBountyError::ReportNotFound(report_id.to_string()))?;
@@ -441,7 +441,7 @@ impl BugBountySystem {
 
     /// Calcular bounty para una vulnerabilidad
     pub fn calculate_bounty(&self, report_id: &str) -> Result<u64, BugBountyError> {
-        let reports = self.reports.read().unwrap();
+        let reports = self.reports.read().unwrap_or_else(|e| e.into_inner());
         let report = reports
             .get(report_id)
             .ok_or_else(|| BugBountyError::ReportNotFound(report_id.to_string()))?;
@@ -475,7 +475,7 @@ impl BugBountySystem {
     ) -> Result<BountyPayment, BugBountyError> {
         // Primero leer el reporte para obtener datos necesarios
         let (severity, researcher_id) = {
-            let reports = self.reports.read().unwrap();
+            let reports = self.reports.read().unwrap_or_else(|e| e.into_inner());
             let report = reports
                 .get(report_id)
                 .ok_or_else(|| BugBountyError::ReportNotFound(report_id.to_string()))?;
@@ -495,7 +495,7 @@ impl BugBountySystem {
         let bounty = severity.base_reward();
 
         // Verificar límite anual del researcher
-        let mut yearly_bounties = self.researcher_yearly_bounties.write().unwrap();
+        let mut yearly_bounties = self.researcher_yearly_bounties.write().unwrap_or_else(|e| e.into_inner());
         let current_yearly = yearly_bounties.get(&researcher_id).copied().unwrap_or(0);
 
         if current_yearly + bounty > self.config.max_yearly_bounty {
@@ -511,7 +511,7 @@ impl BugBountySystem {
         drop(yearly_bounties);
 
         // Crear payment con ID único
-        let mut counter = self.report_counter.write().unwrap();
+        let mut counter = self.report_counter.write().unwrap_or_else(|e| e.into_inner());
         let payment_id = format!("payment_{}", *counter);
         *counter += 1;
         drop(counter);
@@ -526,12 +526,12 @@ impl BugBountySystem {
         };
 
         // Almacenar payment
-        let mut payments = self.payments.write().unwrap();
+        let mut payments = self.payments.write().unwrap_or_else(|e| e.into_inner());
         payments.insert(payment_id.clone(), payment.clone());
         drop(payments);
 
         // Actualizar reporte
-        let mut reports = self.reports.write().unwrap();
+        let mut reports = self.reports.write().unwrap_or_else(|e| e.into_inner());
         if let Some(report) = reports.get_mut(report_id) {
             report.status = VulnerabilityStatus::Paid;
             report.paid_at = Some(payment.paid_at);
@@ -550,19 +550,19 @@ impl BugBountySystem {
 
     /// Obtener reporte por ID
     pub fn get_report(&self, report_id: &str) -> Option<VulnerabilityReport> {
-        let reports = self.reports.read().unwrap();
+        let reports = self.reports.read().unwrap_or_else(|e| e.into_inner());
         reports.get(report_id).cloned()
     }
 
     /// Obtener todos los reportes
     pub fn get_all_reports(&self) -> Vec<VulnerabilityReport> {
-        let reports = self.reports.read().unwrap();
+        let reports = self.reports.read().unwrap_or_else(|e| e.into_inner());
         reports.values().cloned().collect()
     }
 
     /// Obtener reportes por researcher
     pub fn get_reports_by_researcher(&self, researcher_id: &str) -> Vec<VulnerabilityReport> {
-        let reports = self.reports.read().unwrap();
+        let reports = self.reports.read().unwrap_or_else(|e| e.into_inner());
         reports
             .values()
             .filter(|r| r.researcher_id == researcher_id)
@@ -572,8 +572,8 @@ impl BugBountySystem {
 
     /// Obtener estadísticas de vulnerabilidades
     pub fn get_vulnerability_stats(&self) -> VulnerabilityStats {
-        let reports = self.reports.read().unwrap();
-        let payments = self.payments.read().unwrap();
+        let reports = self.reports.read().unwrap_or_else(|e| e.into_inner());
+        let payments = self.payments.read().unwrap_or_else(|e| e.into_inner());
 
         let mut stats = VulnerabilityStats {
             total_reports: reports.len() as u64,
@@ -643,13 +643,13 @@ impl BugBountySystem {
 
     /// Obtener todos los pagos
     pub fn get_all_payments(&self) -> Vec<BountyPayment> {
-        let payments = self.payments.read().unwrap();
+        let payments = self.payments.read().unwrap_or_else(|e| e.into_inner());
         payments.values().cloned().collect()
     }
 
     /// Obtener pagos por researcher
     pub fn get_payments_by_researcher(&self, researcher_id: &str) -> Vec<BountyPayment> {
-        let payments = self.payments.read().unwrap();
+        let payments = self.payments.read().unwrap_or_else(|e| e.into_inner());
         payments
             .values()
             .filter(|p| p.researcher_id == researcher_id)

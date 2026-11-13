@@ -501,7 +501,8 @@ mod tests {
 
     #[test]
     fn test_validated_data_sufficient() {
-        let validator = PredictionValidator::new();
+        // Operational requiere mínimo 1 fuente validada (Market requiere 2).
+        let validator = PredictionValidator::for_domain(PredictionDomain::Operational);
         let sources = vec![DataSource {
             name: "Grand View Research".to_string(),
             url: "https://www.grandviewresearch.com/".to_string(),

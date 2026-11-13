@@ -26,12 +26,16 @@ pub mod biomimesis; // NEW: Biomimesis Simulator API (2026-09-27)
 pub mod bybotbot; // NEW: ByBotBot Autonomous Agent API (2026-09-30)
 pub mod co2;
 pub mod cohesion_test; // NEW: CohesionBridge Test & Validation API (2026-10-16)
+pub mod blockchain_esg; // ESG on-chain API: carbon credits, impact verification, ZK, ESG reports (2026-11-11)
+pub mod blockchain_l1; // Extended L1 API: swaps, marketplace, DHT, DAO, rollups, validators, bridges, staking, bounty, HSM, MPC, formal, solidity, SPV, SVM, genesis (2026-11-11)
 pub mod content_generation;
 pub mod context;
+pub mod collaboration; // Multi-user collaboration API (recovered 2026-11-11)
 pub mod crypto;
 pub mod curfew;
 pub mod dashboard;
 pub mod data_products;
+pub mod dialogue; // Internal dialogue API for brain agent (recovered 2026-11-11)
 pub mod decision_fabric;
 pub mod energy_discovery_v2; // CLEANED version
 pub mod ecosystem_fusion; // NEW: Ecosystem Fusion Engine API (2026-10-23)
@@ -49,7 +53,8 @@ pub mod knowledge_synthesizer;
 pub mod landing;
 // pub mod layer2_token; // DEPRECATED - use blockchain::layer1_token_engine instead
 pub mod legal_compliance;
-// pub mod media; // NEW: Media Generation API - VideoCreator (2026-09-29) // TEMPORARILY DISABLED: compilation errors
+pub mod media; // NEW: Media Generation API - VideoCreator (2026-09-29) // RE-ENABLED 2026-11-XX: compiles clean after module restoration
+pub mod mirror; // NEW: Code Mirror API - self-reflection snapshots/diff/options (2026-11-12)
 pub mod neural_media; // Neural Media Studio & Sovereign Engine API (2026-10-18)
 pub mod multi_product;
 pub mod multiverse;
@@ -57,6 +62,9 @@ pub mod onboarding;
 pub mod orchestrator;
 pub mod policy;
 pub mod plugins;
+pub mod presentation; // Presentation Agent API: orchestrator, slides/speech, emotion, context memory (2026-11-11)
+pub mod udlp; // Uruguay Digital Legislative Protocol API: predictions, PDI, MS/Google bridges, chain vote integrity (2026-11-11)
+pub mod public_agent; // Public agent API - no auth required (recovered 2026-11-11)
 pub mod predictions; // NEW: Prediction Feedback Loop API (Loop 1 - Cohesión/Disgregación/Intuición)
 pub mod proof_of_reserves; // NEW: Proof of Reserves API - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
 pub mod prometheus_metrics; // FIX 7: Prometheus metrics endpoint (GET /metrics)
@@ -76,6 +84,7 @@ pub mod training;  // NEW: Training Orchestrator API (Phase 1-2, 2026-11-06)
 pub mod ui_optimization;
 pub mod ui_generation; // NEW: Adaptive UI Component Library (AUG-MF) API (2026-10-20)
 pub mod unified;
+pub mod visualization; // Knowledge graph visualization API (recovered 2026-11-11)
 pub mod voice_pipeline;
 pub mod verifiable_credentials;
 pub mod webauthn;

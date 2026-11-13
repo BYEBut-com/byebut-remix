@@ -480,8 +480,17 @@ impl L1TokenEngine {
             let mut accounts = self.accounts.write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
 
-            // Débito en origen
-            let from_account = accounts.get_mut(from).unwrap();
+            // Débito en origen — re-verificar saldo bajo write lock
+            // (el check de arriba es fast-path; este es el autoritativo
+            // y cierra la ventana TOCTOU entre read y write lock).
+            let from_account = accounts.get_mut(from)
+                .ok_or_else(|| L1TokenError::AccountNotFound(from.to_string()))?;
+            if from_account.balance < total_debit {
+                return Err(L1TokenError::InsufficientBalance {
+                    required: total_debit,
+                    available: from_account.balance,
+                });
+            }
             from_account.balance -= total_debit;
             from_account.tx_count += 1;
             from_account.last_active = Utc::now();
@@ -648,7 +657,8 @@ impl L1TokenEngine {
         {
             let mut accounts = self.accounts.write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
-            let account = accounts.get_mut(account_id).unwrap();
+            let account = accounts.get_mut(account_id)
+                .ok_or_else(|| L1TokenError::AccountNotFound(account_id.to_string()))?;
             account.staked_balance = 0;
             account.staked_at = None;
             account.balance = account.balance.saturating_add(net_amount);
@@ -724,7 +734,7 @@ impl L1TokenEngine {
 
     /// Avanza el contador de bloque (llamado por el RPC server al finalizar un bloque)
     pub fn advance_block(&self) {
-        let mut block = self.current_block.write().expect("RwLock poisoned");
+        let mut block = self.current_block.write().unwrap_or_else(|e| e.into_inner());
         *block += 1;
     }
 
@@ -978,13 +988,13 @@ mod tests {
     }
 
     fn fund_account(engine: &L1TokenEngine, account: &str, amount: u128) {
-        let mut accounts = engine.accounts.write().unwrap();
+        let mut accounts = engine.accounts.write().unwrap_or_else(|e| e.into_inner());
         let acc = accounts
             .entry(account.to_string())
             .or_insert_with(|| AccountL1::new(account));
         acc.balance = acc.balance.saturating_add(amount);
         acc.lifetime_minted = acc.lifetime_minted.saturating_add(amount);
-        let mut supply = engine.total_supply.write().unwrap();
+        let mut supply = engine.total_supply.write().unwrap_or_else(|e| e.into_inner());
         *supply = supply.saturating_add(amount);
     }
 
@@ -1114,7 +1124,7 @@ mod tests {
 
         // Simular que ya pasaron 30+ días (modificar staked_at en el state)
         {
-            let mut accounts = engine.accounts.write().unwrap();
+            let mut accounts = engine.accounts.write().unwrap_or_else(|e| e.into_inner());
             let acc = accounts.get_mut("staker").unwrap();
             acc.staked_at = Some(Utc::now() - Duration::days(31));
         }

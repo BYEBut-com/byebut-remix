@@ -328,7 +328,7 @@ impl PublicAutonomousAgent {
             .timeout(std::time::Duration::from_secs(10))
             .send()
             .await
-            .map_err(|e| crate::error::SidecarError::external_service(format!("StackOverflow API error: {}", e)))?;
+            .map_err(|e| crate::error::SidecarError::Other(format!("StackOverflow API error: {}", e)))?;
 
         if !response.status().is_success() {
             println!("StackOverflow API returned status: {}", response.status());
@@ -336,7 +336,7 @@ impl PublicAutonomousAgent {
         }
 
         let json: serde_json::Value = response.json().await
-            .map_err(|e| crate::error::SidecarError::external_service(format!("StackOverflow parsing error: {}", e)))?;
+            .map_err(|e| crate::error::SidecarError::Other(format!("StackOverflow parsing error: {}", e)))?;
 
         let mut results = Vec::new();
 
@@ -389,7 +389,7 @@ impl PublicAutonomousAgent {
             .timeout(std::time::Duration::from_secs(10))
             .send()
             .await
-            .map_err(|e| crate::error::SidecarError::external_service(format!("GitHub API error: {}", e)))?;
+            .map_err(|e| crate::error::SidecarError::Other(format!("GitHub API error: {}", e)))?;
 
         if !response.status().is_success() {
             println!("GitHub API returned status: {}", response.status());
@@ -397,7 +397,7 @@ impl PublicAutonomousAgent {
         }
 
         let json: serde_json::Value = response.json().await
-            .map_err(|e| crate::error::SidecarError::external_service(format!("GitHub parsing error: {}", e)))?;
+            .map_err(|e| crate::error::SidecarError::Other(format!("GitHub parsing error: {}", e)))?;
 
         let mut results = Vec::new();
 
@@ -442,7 +442,7 @@ impl PublicAutonomousAgent {
             .timeout(std::time::Duration::from_secs(10))
             .send()
             .await
-            .map_err(|e| crate::error::SidecarError::external_service(format!("Wikipedia API error: {}", e)))?;
+            .map_err(|e| crate::error::SidecarError::Other(format!("Wikipedia API error: {}", e)))?;
 
         if !response.status().is_success() {
             println!("Wikipedia API returned status: {}", response.status());
@@ -450,7 +450,7 @@ impl PublicAutonomousAgent {
         }
 
         let json: serde_json::Value = response.json().await
-            .map_err(|e| crate::error::SidecarError::external_service(format!("Wikipedia parsing error: {}", e)))?;
+            .map_err(|e| crate::error::SidecarError::Other(format!("Wikipedia parsing error: {}", e)))?;
 
         let mut results = Vec::new();
 
@@ -488,14 +488,14 @@ impl PublicAutonomousAgent {
         );
 
         let response = reqwest::get(&url).await
-            .map_err(|e| crate::error::SidecarError::external_service(format!("HackerNews API error: {}", e)))?;
+            .map_err(|e| crate::error::SidecarError::Other(format!("HackerNews API error: {}", e)))?;
 
         if !response.status().is_success() {
             return Ok(Vec::new());
         }
 
         let json: serde_json::Value = response.json().await
-            .map_err(|e| crate::error::SidecarError::external_service(format!("HackerNews parsing error: {}", e)))?;
+            .map_err(|e| crate::error::SidecarError::Other(format!("HackerNews parsing error: {}", e)))?;
 
         let mut results = Vec::new();
 
@@ -1316,6 +1316,48 @@ impl PublicAutonomousAgent {
     }
     
     /// Generate general response
+    /// Generate a professional solution synthesizing the reasoning trace,
+    /// public search results, optional code analysis and conversation memory.
+    /// (Recovered 2026-11-11 — referenced by solve_problem but never defined.)
+    fn generate_professional_solution_general(
+        &self,
+        problem: &str,
+        search_results: &[SearchResult],
+        code_analysis: &Option<AdvancedCodeAnalysis>,
+        general_knowledge: &GeneralKnowledgeBase,
+        reasoning_trace: &ReasoningTrace,
+        _memory: &ConversationMemory,
+    ) -> String {
+        let reasoning_steps: Vec<String> = reasoning_trace
+            .steps
+            .iter()
+            .map(|s| s.thought.clone())
+            .collect();
+
+        let mut response =
+            self.generate_general_response(problem, search_results, general_knowledge, reasoning_steps);
+
+        if let Some(analysis) = code_analysis {
+            response.push_str("\n## 🔬 Análisis de código\n\n");
+            response.push_str(&format!(
+                "- Arquitectura detectada: {}\n",
+                analysis.structure_analysis.architecture_pattern
+            ));
+            response.push_str(&format!(
+                "- Acoplamiento: {:.2} | Cohesión: {:.2}\n",
+                analysis.structure_analysis.coupling_score,
+                analysis.structure_analysis.cohesion_score
+            ));
+        }
+
+        response.push_str(&format!(
+            "\n---\n*Confianza del razonamiento: {:.0}%*\n",
+            reasoning_trace.final_confidence * 100.0
+        ));
+
+        response
+    }
+
     fn generate_general_response(&self, problem: &str, search_results: &[SearchResult], general_knowledge: &GeneralKnowledgeBase, reasoning_steps: Vec<String>) -> String {
         let mut response = String::new();
         

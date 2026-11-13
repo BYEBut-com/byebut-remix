@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import VerticalLandingTemplate from '@/components/landings/VerticalLandingTemplate';
-import { familyConfig } from '@/config/landings/family-config';
+import VerticalLandingBySegment from '@/components/landings/VerticalLandingBySegment';
 
 export const metadata: Metadata = {
   title: 'ByeBut Family | Bienestar Digital Familiar + Límites Inteligentes',
@@ -33,5 +32,5 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default function FamilyPage() {
-  return <VerticalLandingTemplate {...familyConfig} />;
+  return <VerticalLandingBySegment landing="family" />;
 }

@@ -124,6 +124,17 @@ try {
   Save-ServiceState
   Wait-ForHttp "$rustUrl/health" 'Rust sidecar'
 
+  # BICC cache service — best effort: el frontend degrada a cache normal de
+  # Next.js si el servicio no está disponible (ver bicc-cache-handler.mjs).
+  $biccServiceScript = Join-Path $PSScriptRoot 'bicc\bicc-service.ps1'
+  if (Test-Path $biccServiceScript) {
+    try {
+      & pwsh -NoProfile -ExecutionPolicy Bypass -File $biccServiceScript -Action start -Port 8088
+    } catch {
+      Write-Warning "BICC service no disponible; el frontend seguirá sin cache BICC. $_"
+    }
+  }
+
   $services += Start-LocalService 'backend' 'npm.cmd' @('run', 'dev:server') $root @{
     NODE_ENV = 'development'
     RAILWAY_ENVIRONMENT = ''

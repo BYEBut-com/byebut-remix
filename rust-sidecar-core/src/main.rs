@@ -44,7 +44,7 @@ use tracing::info;
 
 // Constants
 const DEFAULT_HOST: &str = "127.0.0.1";
-const DEFAULT_PORT: u16 = 8080;
+const DEFAULT_PORT: u16 = 8091;
 const DEFAULT_WORKERS: usize = 4;
 const HEALTH_CHECK_TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -560,8 +560,11 @@ mod tests {
     use std::{sync::Arc, time::Duration};
 
     #[test]
-    fn core_default_port_matches_local_supervisor() {
-        assert_eq!(super::DEFAULT_PORT, 8080);
+    fn core_default_port_avoids_rust_sidecar_collision() {
+        // 8080 belongs to rust-sidecar (Blockchain L1 monolith). sidecar-core
+        // defaults to 8091; scripts/setup/start-all-sidecars.ps1 still pins
+        // RUST_SIDECAR_CORE_PORT=8080 explicitly when it owns the port.
+        assert_eq!(super::DEFAULT_PORT, 8091);
     }
 
     #[test]

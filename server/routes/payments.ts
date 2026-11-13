@@ -153,7 +153,7 @@ const CheckoutRequestSchema = z.object({
 /**
  * GET /api/payments/config
  * Returns Mercado Pago configuration (public key, tiers, status)
- * Mercado Pago is the PRIMARY payment provider (Stripe is STAND-BY)
+ * Mercado Pago is the PRIMARY payment provider
  */
 router.get('/config', (_req: Request, res: Response) => {
   res.json({

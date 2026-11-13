@@ -542,6 +542,61 @@ impl StateDb {
         }
     }
 
+    /// Upsert contract bytecode into accounts.contract_code without
+    /// touching balance/nonce (INSERT ... ON CONFLICT keeps other columns).
+    pub fn upsert_contract_code(&self, address: &str, code: &[u8]) -> Result<(), StateDbError> {
+        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+
+        conn.execute(
+            "INSERT INTO accounts (address, contract_code) VALUES (?1, ?2)
+             ON CONFLICT(address) DO UPDATE SET contract_code = excluded.contract_code",
+            params![address, code],
+        )?;
+
+        Ok(())
+    }
+
+    /// Get contract bytecode (accounts.contract_code)
+    pub fn get_contract_code(&self, address: &str) -> Result<Option<Vec<u8>>, StateDbError> {
+        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+
+        let mut stmt = conn.prepare(
+            "SELECT contract_code FROM accounts WHERE address = ?1",
+        )?;
+
+        let result = stmt.query_row(params![address], |row| row.get::<_, Option<Vec<u8>>>(0));
+
+        match result {
+            Ok(Some(code)) => Ok(Some(code)),
+            Ok(None) => Ok(None),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+            Err(e) => Err(StateDbError::DatabaseError(e)),
+        }
+    }
+
+    /// Load the full storage map of a contract (all key/value pairs)
+    pub fn get_all_contract_storage(
+        &self,
+        contract_address: &str,
+    ) -> Result<std::collections::HashMap<Vec<u8>, Vec<u8>>, StateDbError> {
+        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+
+        let mut stmt = conn.prepare(
+            "SELECT key, value FROM contract_storage WHERE contract_address = ?1",
+        )?;
+
+        let rows = stmt.query_map(params![contract_address], |row| {
+            Ok((row.get::<_, Vec<u8>>(0)?, row.get::<_, Vec<u8>>(1)?))
+        })?;
+
+        let mut map = std::collections::HashMap::new();
+        for row in rows {
+            let (k, v) = row?;
+            map.insert(k, v);
+        }
+        Ok(map)
+    }
+
     /// Begin a transaction
     pub fn begin_transaction(&self) -> Result<(), StateDbError> {
         let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;

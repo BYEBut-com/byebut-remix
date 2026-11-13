@@ -289,7 +289,8 @@ pub struct ProofOfImpactConsensus {
     /// Prediction learning engine for continuous improvement
     learning_engine: Arc<PredictionLearningEngine>,
     /// Impact tracker integration for blockchain proof registration
-    impact_tracker: Option<Arc<ImpactTrackerIntegration>>,
+    /// (RwLock para poder setearla después de envolver el consensus en Arc)
+    impact_tracker: std::sync::RwLock<Option<Arc<ImpactTrackerIntegration>>>,
 }
 
 impl ProofOfImpactConsensus {
@@ -316,13 +317,15 @@ impl ProofOfImpactConsensus {
             device_secrets: Arc::new(RwLock::new(HashMap::new())),
             master_seed,
             learning_engine,
-            impact_tracker: None,
+            impact_tracker: std::sync::RwLock::new(None),
         }
     }
 
     /// Set the impact tracker integration
-    pub fn set_impact_tracker(&mut self, impact_tracker: Arc<ImpactTrackerIntegration>) {
-        self.impact_tracker = Some(impact_tracker);
+    pub fn set_impact_tracker(&self, impact_tracker: Arc<ImpactTrackerIntegration>) {
+        if let Ok(mut guard) = self.impact_tracker.write() {
+            *guard = Some(impact_tracker);
+        }
     }
 
     /// Register an impact proof in the blockchain state
@@ -333,7 +336,8 @@ impl ProofOfImpactConsensus {
             .map_err(|e| ConsensusError::InvalidProof(format!("Signature verification failed: {}", e)))?;
 
         // Register with impact tracker if available
-        if let Some(tracker) = &self.impact_tracker {
+        let tracker_guard = self.impact_tracker.read().ok();
+        if let Some(tracker) = tracker_guard.as_ref().and_then(|g| g.as_ref()) {
             tracker.register_impact_proof(proof.clone())
                 .map_err(|e| ConsensusError::InvalidProof(format!("Failed to register proof: {}", e)))?;
 
@@ -462,7 +466,7 @@ impl ProofOfImpactConsensus {
 
         // Store validator
         {
-            let mut validators = self.validators.write().expect("RwLock poisoned");
+            let mut validators = self.validators.write().unwrap_or_else(|e| e.into_inner());
             validators.insert(validator.validator_id.clone(), validator.clone());
         }
 
@@ -527,7 +531,7 @@ impl ProofOfImpactConsensus {
         let predicted_time_ms = 10.0; // Base prediction: 10ms for selection
         let predicted_count = count;
 
-        let validators_read = self.validators.read().expect("RwLock poisoned");
+        let validators_read = self.validators.read().unwrap_or_else(|e| e.into_inner());
 
         // Filter eligible validators
         let eligible: Vec<ValidatorInfo> = validators_read
@@ -817,7 +821,7 @@ impl ProofOfImpactConsensus {
         let predicted_time_ms = 100.0; // Base prediction: 100ms for Sybil detection
         let predicted_clusters = 0.0; // Baseline: no clusters expected
 
-        let validators_read = self.validators.read().expect("RwLock poisoned");
+        let validators_read = self.validators.read().unwrap_or_else(|e| e.into_inner());
 
         // Group by owner_id
         let mut owner_groups: HashMap<String, Vec<&ValidatorInfo>> = HashMap::new();
@@ -971,7 +975,7 @@ impl ProofOfImpactConsensus {
 
     /// Get all validators (read-only access for RPC server)
     pub async fn get_validators(&self) -> Vec<ValidatorInfo> {
-        let validators_read = self.validators.read().expect("RwLock poisoned");
+        let validators_read = self.validators.read().unwrap_or_else(|e| e.into_inner());
         validators_read.values().cloned().collect()
     }
 
@@ -1134,7 +1138,7 @@ impl ProofOfImpactConsensus {
     fn derive_device_secret(&self, device_id: &str) -> Result<Vec<u8>> {
         // Check cache first
         {
-            let cache = self.device_secrets.read().unwrap();
+            let cache = self.device_secrets.read().unwrap_or_else(|e| e.into_inner());
             if let Some(secret) = cache.get(device_id) {
                 return Ok(secret.clone());
             }
@@ -1151,7 +1155,7 @@ impl ProofOfImpactConsensus {
 
         // Cache the derived secret
         {
-            let mut cache = self.device_secrets.write().unwrap();
+            let mut cache = self.device_secrets.write().unwrap_or_else(|e| e.into_inner());
             cache.insert(device_id.to_string(), device_secret.to_vec());
         }
 
@@ -1252,7 +1256,7 @@ impl ProofOfImpactConsensus {
 
         // Store finalized block
         {
-            let mut blocks = self.finalized_blocks.write().expect("RwLock poisoned");
+            let mut blocks = self.finalized_blocks.write().unwrap_or_else(|e| e.into_inner());
             blocks.push_back(proposal.clone());
             // Keep only last 1000 blocks
             while blocks.len() > 1000 {
@@ -1267,7 +1271,7 @@ impl ProofOfImpactConsensus {
     pub fn get_latest_block(&self) -> Option<BlockProposal> {
         self.finalized_blocks
             .read()
-            .expect("RwLock poisoned")
+            .unwrap_or_else(|e| e.into_inner())
             .back()
             .cloned()
     }
@@ -1276,7 +1280,7 @@ impl ProofOfImpactConsensus {
     pub fn get_block_by_height(&self, height: u64) -> Option<BlockProposal> {
         self.finalized_blocks
             .read()
-            .expect("RwLock poisoned")
+            .unwrap_or_else(|e| e.into_inner())
             .iter()
             .find(|b| b.block_height == height)
             .cloned()
@@ -1286,7 +1290,7 @@ impl ProofOfImpactConsensus {
     pub fn get_active_validator_count(&self) -> usize {
         self.validators
             .read()
-            .expect("RwLock poisoned")
+            .unwrap_or_else(|e| e.into_inner())
             .values()
             .filter(|v| v.is_active)
             .count()

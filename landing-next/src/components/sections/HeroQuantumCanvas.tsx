@@ -32,19 +32,34 @@ function getSegmentColors(segment: string | null | undefined): [string, string] 
   switch (segment) {
     case 'family':
     case 'families':
-      return ['#059669', '#fbbf24']; // emerald / gold
+      return ['#059669', '#10b981']; // emerald / emerald-light
     case 'enterprise':
-      return ['#0d9488', '#3b82f6']; // teal / blue
+      return ['#2563eb', '#0ea5e9']; // blue / sky
     case 'school':
     case 'schools':
-      return ['#f59e0b', '#059669']; // amber / green
+      return ['#4f46e5', '#6366f1']; // indigo / indigo-light
     case 'healthcare':
-      return ['#06b6d4', '#0d9488']; // cyan / teal
+      return ['#0d9488', '#14b8a6']; // teal / teal-light
+    case 'casino':
+      return ['#0891b2', '#06b6d4']; // cyan / cyan-light
+    case 'retail':
+      return ['#0284c7', '#38bdf8']; // sky / sky-light
+    case 'government':
+      return ['#1d4ed8', '#3b82f6']; // blue-deep / blue
+    case 'office':
+      return ['#475569', '#64748b']; // slate / slate-light
+    case 'video-studio':
+    case 'tech-startups':
+      return ['#7c3aed', '#8b5cf6']; // violet / violet-light
+    case 'web3':
+      return ['#0f766e', '#2dd4bf']; // teal-deep / teal-light
+    case 'esg':
+      return ['#16a34a', '#22c55e']; // green / green-light
     case null:
     case undefined:
       return ['#059669', '#0d9488']; // emerald / teal (default)
     default:
-      return ['#f97316', '#0d9488']; // orange / teal
+      return ['#0d9488', '#14b8a6']; // teal / teal-light
   }
 }
 

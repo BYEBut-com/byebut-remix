@@ -258,7 +258,7 @@ impl ValidatorOnboarding {
         self.validate_registration_request(&request)?;
 
         // Verificar que no existe
-        let validators = self.validators.read().unwrap();
+        let validators = self.validators.read().unwrap_or_else(|e| e.into_inner());
         if validators.contains_key(&request.validator_id) {
             return Err(ValidatorOnboardingError::ValidatorAlreadyExists(
                 request.validator_id,
@@ -267,7 +267,7 @@ impl ValidatorOnboarding {
         drop(validators);
 
         // Agregar a pendientes
-        let mut pending = self.pending_validators.write().unwrap();
+        let mut pending = self.pending_validators.write().unwrap_or_else(|e| e.into_inner());
         let validator_id = request.validator_id.clone();
         let stake = request.stake;
         let impact_score = request.impact_score;
@@ -318,13 +318,13 @@ impl ValidatorOnboarding {
         validator_id: &str,
     ) -> Result<(), ValidatorOnboardingError> {
         // Obtener solicitud pendiente
-        let mut pending = self.pending_validators.write().unwrap();
+        let mut pending = self.pending_validators.write().unwrap_or_else(|e| e.into_inner());
         let request = pending
             .remove(validator_id)
             .ok_or_else(|| ValidatorOnboardingError::ValidatorNotFound(validator_id.to_string()))?;
 
         // Verificar número de validadores activos
-        let validators = self.validators.read().unwrap();
+        let validators = self.validators.read().unwrap_or_else(|e| e.into_inner());
         let active_count = validators
             .values()
             .filter(|v| matches!(v.status, ValidatorStatus::Active))
@@ -387,7 +387,7 @@ impl ValidatorOnboarding {
             .map_err(|e| ValidatorOnboardingError::ConsensusError(e.to_string()))?;
 
         // Agregar a validadores activos
-        let mut validators = self.validators.write().unwrap();
+        let mut validators = self.validators.write().unwrap_or_else(|e| e.into_inner());
         validators.insert(request.validator_id.clone(), validator_info);
 
         info!(
@@ -416,7 +416,7 @@ impl ValidatorOnboarding {
         validator_id: &str,
         reason: &str,
     ) -> Result<(), ValidatorOnboardingError> {
-        let mut validators = self.validators.write().unwrap();
+        let mut validators = self.validators.write().unwrap_or_else(|e| e.into_inner());
         let validator = validators
             .get_mut(validator_id)
             .ok_or_else(|| ValidatorOnboardingError::ValidatorNotFound(validator_id.to_string()))?;
@@ -440,7 +440,7 @@ impl ValidatorOnboarding {
         slash_type: SlashingType,
         reason: &str,
     ) -> Result<u64, ValidatorOnboardingError> {
-        let mut validators = self.validators.write().unwrap();
+        let mut validators = self.validators.write().unwrap_or_else(|e| e.into_inner());
         let validator = validators
             .get_mut(validator_id)
             .ok_or_else(|| ValidatorOnboardingError::ValidatorNotFound(validator_id.to_string()))?;
@@ -470,7 +470,7 @@ impl ValidatorOnboarding {
             reason: reason.to_string(),
         };
 
-        let mut events = self.slashing_events.write().unwrap();
+        let mut events = self.slashing_events.write().unwrap_or_else(|e| e.into_inner());
         events.push(event);
 
         warn!(
@@ -486,7 +486,7 @@ impl ValidatorOnboarding {
 
     /// Obtener cantidad de validadores activos
     pub fn get_validator_count(&self) -> usize {
-        let validators = self.validators.read().unwrap();
+        let validators = self.validators.read().unwrap_or_else(|e| e.into_inner());
         validators
             .values()
             .filter(|v| matches!(v.status, ValidatorStatus::Active))
@@ -495,19 +495,19 @@ impl ValidatorOnboarding {
 
     /// Obtener lista de validadores
     pub fn get_validators(&self) -> Vec<ValidatorInfo> {
-        let validators = self.validators.read().unwrap();
+        let validators = self.validators.read().unwrap_or_else(|e| e.into_inner());
         validators.values().cloned().collect()
     }
 
     /// Obtener validador por ID
     pub fn get_validator(&self, validator_id: &str) -> Option<ValidatorInfo> {
-        let validators = self.validators.read().unwrap();
+        let validators = self.validators.read().unwrap_or_else(|e| e.into_inner());
         validators.get(validator_id).cloned()
     }
 
     /// Calcular rewards para un validador
     pub fn calculate_rewards(&self, validator_id: &str, blocks_produced: u64) -> Result<u64, ValidatorOnboardingError> {
-        let validators = self.validators.read().unwrap();
+        let validators = self.validators.read().unwrap_or_else(|e| e.into_inner());
         let validator = validators
             .get(validator_id)
             .ok_or_else(|| ValidatorOnboardingError::ValidatorNotFound(validator_id.to_string()))?;
@@ -540,7 +540,7 @@ impl ValidatorOnboarding {
 
     /// Distribuir rewards a validadores
     pub fn distribute_rewards(&self, block_rewards: HashMap<String, u64>) -> Result<(), ValidatorOnboardingError> {
-        let mut validators = self.validators.write().unwrap();
+        let mut validators = self.validators.write().unwrap_or_else(|e| e.into_inner());
 
         for (validator_id, reward) in block_rewards {
             if let Some(validator) = validators.get_mut(&validator_id) {
@@ -559,7 +559,7 @@ impl ValidatorOnboarding {
 
     /// Iniciar prueba de uptime
     pub fn start_uptime_test(&self, validator_id: &str) -> Result<(), ValidatorOnboardingError> {
-        let mut validators = self.validators.write().unwrap();
+        let mut validators = self.validators.write().unwrap_or_else(|e| e.into_inner());
         let validator = validators
             .get_mut(validator_id)
             .ok_or_else(|| ValidatorOnboardingError::ValidatorNotFound(validator_id.to_string()))?;
@@ -582,7 +582,7 @@ impl ValidatorOnboarding {
         validator_id: &str,
         uptime_percentage: f64,
     ) -> Result<(), ValidatorOnboardingError> {
-        let mut validators = self.validators.write().unwrap();
+        let mut validators = self.validators.write().unwrap_or_else(|e| e.into_inner());
         let validator = validators
             .get_mut(validator_id)
             .ok_or_else(|| ValidatorOnboardingError::ValidatorNotFound(validator_id.to_string()))?;
@@ -610,7 +610,7 @@ impl ValidatorOnboarding {
 
     /// Unbond stake del validador
     pub async fn unbond_stake(&self, validator_id: &str) -> Result<u64, ValidatorOnboardingError> {
-        let mut validators = self.validators.write().unwrap();
+        let mut validators = self.validators.write().unwrap_or_else(|e| e.into_inner());
         let validator = validators
             .get_mut(validator_id)
             .ok_or_else(|| ValidatorOnboardingError::ValidatorNotFound(validator_id.to_string()))?;
@@ -630,7 +630,7 @@ impl ValidatorOnboarding {
 
     /// Obtener eventos de slashing
     pub fn get_slashing_events(&self) -> Vec<SlashingEvent> {
-        let events = self.slashing_events.read().unwrap();
+        let events = self.slashing_events.read().unwrap_or_else(|e| e.into_inner());
         events.clone()
     }
 }
@@ -752,7 +752,7 @@ mod tests {
         let onboarding = create_test_onboarding();
 
         // Agregar directamente a validadores activos (simulando que ya fue aprobado)
-        let mut validators = onboarding.validators.write().unwrap();
+        let mut validators = onboarding.validators.write().unwrap_or_else(|e| e.into_inner());
         validators.insert(
             "test_validator".to_string(),
             ValidatorInfo {
@@ -804,7 +804,7 @@ mod tests {
         let onboarding = create_test_onboarding();
 
         // Registrar validador directamente (bypass registration para test)
-        let mut validators = onboarding.validators.write().unwrap();
+        let mut validators = onboarding.validators.write().unwrap_or_else(|e| e.into_inner());
         validators.insert(
             "test_validator".to_string(),
             ValidatorInfo {
@@ -842,7 +842,7 @@ mod tests {
         let onboarding = create_test_onboarding();
 
         // Registrar validador con alto impacto
-        let mut validators = onboarding.validators.write().unwrap();
+        let mut validators = onboarding.validators.write().unwrap_or_else(|e| e.into_inner());
         validators.insert(
             "test_validator".to_string(),
             ValidatorInfo {
@@ -883,7 +883,7 @@ mod tests {
         let onboarding = create_test_onboarding();
 
         // Registrar validador
-        let mut validators = onboarding.validators.write().unwrap();
+        let mut validators = onboarding.validators.write().unwrap_or_else(|e| e.into_inner());
         validators.insert(
             "test_validator".to_string(),
             ValidatorInfo {
@@ -917,7 +917,7 @@ mod tests {
         let onboarding = create_test_onboarding();
 
         // Registrar validador
-        let mut validators = onboarding.validators.write().unwrap();
+        let mut validators = onboarding.validators.write().unwrap_or_else(|e| e.into_inner());
         validators.insert(
             "test_validator".to_string(),
             ValidatorInfo {

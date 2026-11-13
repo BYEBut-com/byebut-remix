@@ -7,7 +7,7 @@
  *  - Generar invoices por modelo (subscription, performance, one-time)
  *  - Generar line items específicas por modelo
  *  - Soportar multi-currency (USD, EUR, ARS)
- *  - Integrar con Mercado Pago/Stripe para cobro
+ *  - Integrar con Mercado Pago para cobro
  *
  * Invariantes:
  *  - Invoice total = suma de line items
@@ -94,7 +94,7 @@ export type CreateInvoiceInput = z.infer<typeof CreateInvoiceSchema>;
 export const SendInvoiceSchema = z.object({
   invoice_id: z.string().uuid(),
   email: z.string().email(),
-  payment_method: z.enum(['mercadopago', 'stripe', 'manual']),
+  payment_method: z.enum(['mercadopago', 'manual']),
 });
 
 export type SendInvoiceInput = z.infer<typeof SendInvoiceSchema>;
@@ -422,7 +422,7 @@ export async function generateConsultingInvoice(
 }
 
 /**
- * Envía invoice para cobro (placeholder - integración real con Mercado Pago/Stripe)
+ * Envía invoice para cobro (placeholder - integración real con Mercado Pago)
  */
 export async function sendInvoiceForPayment(input: SendInvoiceInput): Promise<{
   invoiceId: string;
@@ -432,7 +432,7 @@ export async function sendInvoiceForPayment(input: SendInvoiceInput): Promise<{
 }> {
   const validated = SendInvoiceSchema.parse(input);
 
-  // Placeholder: En implementación real, esto crearía payment link en Mercado Pago o Stripe
+  // Placeholder: En implementación real, esto crearía payment link en Mercado Pago
   const paymentLink = `https://payment.byebut.com/invoice/${validated.invoice_id}`;
 
   logger.info('[InvoiceGenerationService] Invoice sent for payment', {

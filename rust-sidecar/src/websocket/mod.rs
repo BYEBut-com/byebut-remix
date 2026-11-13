@@ -8,6 +8,7 @@
 //! - Authentication and authorization
 //! - Real-time event handlers (task 3.22: DeviceStatusUpdate, CarbonUpdate, ChallengeProgress, NFTPurchased)
 
+pub mod auth; // Device JWT claims (recovered 2026-11-11)
 pub mod binary_protocol;
 pub mod event_handlers;
 pub mod handler;

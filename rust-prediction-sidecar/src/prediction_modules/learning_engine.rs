@@ -6,6 +6,7 @@
 //! persistencia opcional en PostgreSQL (`with_database`).
 
 use crate::prediction_modules::domain_type::DomainType;
+use crate::prediction_modules::ensemble_forecaster::EnsembleForecaster;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -45,6 +46,29 @@ impl Default for PredictionAccuracyMetrics {
     }
 }
 
+/// Predicción de un miembro individual del ensemble.
+///
+/// Cuando una predicción sale del `EnsembleForecaster`, cada backend que
+/// participó deja su propia estimación acá — permite atribuir accuracy por
+/// método (`method_id`) y entrenar meta-learners después.
+///
+/// Convención de voting: un miembro "vota" en una dimensión sii su valor
+/// predicho > 0. Los predictores parciales (ej. uno que solo estima tiempo)
+/// dejan las demás dimensiones en 0 y no contaminan la fusión ni el cálculo
+/// de accuracy del método.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EnsembleMember {
+    /// Identificador del método: "timing_stats", "fatigue_ema", "ml_lgbm_v1", etc.
+    pub method_id: String,
+    pub predicted_impact: f64,
+    #[serde(default)]
+    pub predicted_cost: f64,
+    #[serde(default)]
+    pub predicted_time_hours: f64,
+    #[serde(default)]
+    pub confidence: f64,
+}
+
 /// Registro de ejecución de predicción
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PredictionExecutionRecord {
@@ -59,6 +83,18 @@ pub struct PredictionExecutionRecord {
     pub confidence_pct: f64,
     pub was_successful: bool,
     pub executed_at: DateTime<Utc>,
+    /// Método que generó la predicción final ("ensemble", "timing_stats", ...).
+    /// None en registros históricos previos a la atribución por método.
+    #[serde(default)]
+    pub method_id: Option<String>,
+    /// Features de entrada que produjeron la predicción (domain, complexity,
+    /// hora, día, sample_count...). Clave del dataset de entrenamiento ML.
+    #[serde(default)]
+    pub features: HashMap<String, f64>,
+    /// Predicciones individuales de cada miembro del ensemble (vacío si la
+    /// predicción vino de un solo método).
+    #[serde(default)]
+    pub ensemble_members: Vec<EnsembleMember>,
 }
 
 /// Registro de Unknown Unknown
@@ -85,6 +121,9 @@ pub struct PredictionLearningEngine {
     /// Path JSONL append-only donde se persisten los execution records.
     /// None = solo memoria (tests, engines efímeros).
     store_path: Option<PathBuf>,
+    /// Ensemble forecaster opcional: cada `record_execution` con
+    /// `ensemble_members` actualiza sus pesos por (dominio, método).
+    ensemble_forecaster: Option<Arc<EnsembleForecaster>>,
 }
 
 /// Path default del store: `<workspace>/.agents/state/prediction_execution_records.jsonl`
@@ -105,6 +144,7 @@ impl PredictionLearningEngine {
             unknown_unknowns: Arc::new(RwLock::new(Vec::new())),
             pool: None,
             store_path: None,
+            ensemble_forecaster: None,
         }
     }
 
@@ -115,6 +155,7 @@ impl PredictionLearningEngine {
             unknown_unknowns: Arc::new(RwLock::new(Vec::new())),
             pool: Some(pool),
             store_path: None,
+            ensemble_forecaster: None,
         }
     }
 
@@ -124,6 +165,18 @@ impl PredictionLearningEngine {
         let mut engine = Self::new();
         engine.store_path = Some(path);
         engine
+    }
+
+    /// Conecta el ensemble forecaster: cada execution record con
+    /// `ensemble_members` actualiza los pesos por (dominio, método).
+    pub fn with_ensemble_forecaster(mut self, forecaster: Arc<EnsembleForecaster>) -> Self {
+        self.ensemble_forecaster = Some(forecaster);
+        self
+    }
+
+    /// Acceso al forecaster conectado (si existe) — para endpoints.
+    pub fn ensemble_forecaster(&self) -> Option<Arc<EnsembleForecaster>> {
+        self.ensemble_forecaster.clone()
     }
 
     /// Replay de registros persistidos (sin re-escribir el archivo).
@@ -246,6 +299,12 @@ impl PredictionLearningEngine {
             / 3.0;
 
         self.detect_unknown_unknowns(&record);
+
+        // Hedge update del ensemble: los miembros del record compiten por
+        // accuracy real — el mejor método gana peso en su dominio.
+        if let Some(forecaster) = &self.ensemble_forecaster {
+            forecaster.update_from_record(&record);
+        }
 
         if persist {
             self.persist_record(&record);
@@ -536,5 +595,89 @@ impl PredictionFeedbackLoop {
 
     pub fn get_learning_engine(&self) -> Arc<PredictionLearningEngine> {
         self.learning_engine.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_record() -> PredictionExecutionRecord {
+        PredictionExecutionRecord {
+            prediction_id: Uuid::new_v4(),
+            domain: DomainType::Technology,
+            predicted_impact: 0.8,
+            actual_impact: 0.75,
+            predicted_cost: 100.0,
+            actual_cost: 110.0,
+            predicted_time_hours: 4.0,
+            actual_time_hours: 4.5,
+            confidence_pct: 70.0,
+            was_successful: true,
+            executed_at: Utc::now(),
+            method_id: Some("ensemble".to_string()),
+            features: HashMap::from([("hour_of_day".to_string(), 14.0)]),
+            ensemble_members: vec![EnsembleMember {
+                method_id: "timing_stats".to_string(),
+                predicted_impact: 0.7,
+                predicted_cost: 90.0,
+                predicted_time_hours: 3.5,
+                confidence: 0.6,
+            }],
+        }
+    }
+
+    #[test]
+    fn record_roundtrip_with_new_fields() {
+        let record = sample_record();
+        let json = serde_json::to_string(&record).unwrap();
+        let parsed: PredictionExecutionRecord = serde_json::from_str(&json).unwrap();
+        assert_eq!(parsed.method_id.as_deref(), Some("ensemble"));
+        assert_eq!(parsed.features.get("hour_of_day"), Some(&14.0));
+        assert_eq!(parsed.ensemble_members.len(), 1);
+        assert_eq!(parsed.ensemble_members[0].method_id, "timing_stats");
+    }
+
+    #[test]
+    fn legacy_json_without_new_fields_parses() {
+        // Formato de líneas JSONL escritas antes de la atribución por método.
+        let legacy = serde_json::json!({
+            "prediction_id": Uuid::new_v4(),
+            "domain": "Technology",
+            "predicted_impact": 0.5,
+            "actual_impact": 0.6,
+            "predicted_cost": 10.0,
+            "actual_cost": 12.0,
+            "predicted_time_hours": 2.0,
+            "actual_time_hours": 2.5,
+            "confidence_pct": 60.0,
+            "was_successful": true,
+            "executed_at": Utc::now(),
+        });
+        let parsed: PredictionExecutionRecord =
+            serde_json::from_value(legacy).expect("legacy record must parse");
+        assert!(parsed.method_id.is_none());
+        assert!(parsed.features.is_empty());
+        assert!(parsed.ensemble_members.is_empty());
+    }
+
+    #[test]
+    fn persisted_store_replays_extended_records() {
+        let dir = std::env::temp_dir().join(format!("byebut_le_test_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("records.jsonl");
+        let _ = std::fs::remove_file(&path);
+
+        let engine = PredictionLearningEngine::with_store(path.clone());
+        engine.record_execution(sample_record());
+
+        let engine2 = PredictionLearningEngine::with_store(path.clone());
+        assert_eq!(engine2.load_persisted(), 1);
+        let history = engine2.get_execution_history();
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].ensemble_members.len(), 1);
+
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_dir(&dir);
     }
 }

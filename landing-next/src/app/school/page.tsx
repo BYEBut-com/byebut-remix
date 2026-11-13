@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import VerticalLandingTemplate from '@/components/landings/VerticalLandingTemplate';
-import { schoolConfig } from '@/config/landings/school-config';
+import VerticalLandingBySegment from '@/components/landings/VerticalLandingBySegment';
 
 export const metadata: Metadata = {
   title: 'ByeBut School | Bienestar Digital Escolar + Rendimiento Académico',
@@ -33,5 +32,5 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default function SchoolPage() {
-  return <VerticalLandingTemplate {...schoolConfig} />;
+  return <VerticalLandingBySegment landing="school" />;
 }

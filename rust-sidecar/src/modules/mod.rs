@@ -243,6 +243,24 @@ pub mod cohesion_bridge;
 pub mod sidecar_mesh; // Sidecar Mesh - Conexión entre todos los sidecars Rust (2026-11-03)
 pub mod multi_agent_capture; // Captures events from ALL agents (Swarm, Autonomous, Biological, Blockchain)
 
+// ========== RECOVERED ORPHAN MODULES (2026-11-11) ==========
+// Files that existed on disk but were never declared. Wired back so they
+// compile and are reachable. Several are DEPRECATED superseded versions kept
+// for reference — prefer the consolidated engines noted per module.
+pub mod ab_testing; // A/B testing coordination (distinct from ab_testing_engine)
+pub mod autonomous_mode; // 100% local autonomous operation, zero egress
+pub mod curfew_engine; // DEPRECATED → prefer wellness_engine
+pub mod event_sourcing; // Immutable event log / audit trail
+pub mod habit_tracker; // DEPRECATED → prefer wellness_engine
+pub mod hybrid_rag_promlines; // Residual prompt-line structs for HybridRAG
+pub mod local_ai; // DEPRECATED → prefer intelligence_engine (child-safety classifier)
+pub mod marketing_agent; // Marketing automation agent (social publishing)
+pub mod orchestrator; // User Flow Orchestrator (landing→signup→onboarding→dashboard)
+pub mod physics_simulation; // Molecular/quantum physics simulation core
+pub mod rule_engine; // DEPRECATED → prefer intelligence_engine (AST rule evaluator + DPI)
+pub mod smart_cache; // Centralized TTL cache layer
+pub mod webhook_system; // Centralized webhook dispatcher
+
 // Legacy modules removed - use consolidated versions:
 // - curfew_engine + habit_tracker → wellness_engine
 // - local_ai + rule_engine → intelligence_engine

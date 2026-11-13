@@ -76,10 +76,36 @@ use byebut_sidecar::modules::market_research_engine::MarketResearchEngine;
 use byebut_sidecar::modules::meta_learning_engine::NeuralLearningBridge;
 // use byebut_sidecar::modules::media_generation::{ImageGenerator, LocalImageGenerator, VideoGenerator, MediaCache, QualityChecker}; // TEMPORARILY DISABLED: compilation errors, not related to roadmaps
 use byebut_sidecar::modules::blockchain::{
+    abi_codec::AbiCodec,
+    atomic_cross_chain_swaps::{AtomicCrossChainSwaps, AtomicSwapConfig},
+    bug_bounty::{BugBountyConfig, BugBountySystem},
+    carbon_credits::CarbonCreditsEngine,
+    carbon_marketplace::CarbonMarketplace,
     consensus_engine::{ConsensusConfig, ProofOfImpactConsensus},
+    dht_storage::{DhtStorage, DhtStorageConfig},
+    esg_onchain::EsgOnchain,
+    formal_verification::FormalVerifier,
+    hsm_integration::{HsmClient, HsmConfig},
+    impact_dao::ImpactDao,
+    impact_verification::ImpactVerificationEngine,
+    launch_config::LaunchConfigBuilder,
+    layer1_token_engine::{L1TokenEngine, ProofOfImpact},
+    layer2_rollups::{Layer2Rollups, RollupConfig},
+    mainnet_genesis::MainnetGenesisBlock,
+    impact_tracker_integration::ImpactTrackerIntegration,
+    mpc_key_management::{MpcConfig, MpcKeyManager},
     p2p_network::{P2PConfig, P2PNetwork},
+    permissionless_validators::{PermissionlessValidatorConfig, PermissionlessValidators},
     rpc_server::{ByeButChainRpcServer, RpcServerState},
+    solana_bridge::{SolanaBridge, SolanaBridgeConfig},
+    solidity_compiler::{CompilerConfig, SolidityCompiler},
+    spv_verification::{SpvConfig, SpvVerifier},
+    staking_contract::{StakingConfig, StakingContract},
     state_db::StateDb,
+    svm_compatibility::{SvmCompatibilityLayer, SvmConfig},
+    validator_onboarding::{ValidatorOnboarding, ValidatorOnboardingConfig},
+    wasm_vm::WasmVmRuntime,
+    zk_proving_system::{ZkConfig, ZkProvingSystem},
 };
 use byebut_sidecar::modules::multi_product_pricing_engine::MultiProductPricingEngine;
 use byebut_sidecar::modules::policy_validator::PolicyValidator;
@@ -89,6 +115,10 @@ use byebut_sidecar::modules::technology_fusion_engine::TechnologyFusionEngine;
 use byebut_sidecar::modules::tenant_router::TenantRouter;
 use byebut_sidecar::modules::unified_prediction_engine::{
     PredictionEngine, PredictionOrchestrator,
+};
+use byebut_sidecar::modules::uruguay_digital_legislative_protocol::{
+    AgesicPdiConfig, GoogleWorkspaceConfig, MicrosoftGraphConfig,
+    MicrosoftGraphEnvironment, UruguayDigitalLegislativeProtocol,
 };
 use byebut_sidecar::modules::wellness_engine::WellnessEngine;
 use byebut_sidecar::modules::xp_calculator::XpCalculator;
@@ -107,6 +137,7 @@ use sqlx::PgPool;
 use std::env;
 use std::sync::Arc;
 use std::sync::Mutex;
+use std::sync::OnceLock;
 use tokio::signal;
 use tracing::{error, info};
 
@@ -125,6 +156,40 @@ fn localhost_only(req: HttpRequest) -> bool {
 
 fn is_loopback_peer(peer_addr: Option<std::net::SocketAddr>) -> bool {
     peer_addr.is_some_and(|addr| addr.ip().is_loopback())
+}
+
+// ─── Shared-secret guard (mismo contrato que los demás sidecars) ─────────────
+// Si SIDECAR_API_KEY está configurada, todas las rutas (excepto health probes)
+// exigen el header `x-sidecar-key`. Si no está configurada, el guard es no-op —
+// pero el servidor solo debe bindear a interfaces no-loopback con la key seteada.
+static SIDECAR_API_KEY: OnceLock<Option<String>> = OnceLock::new();
+
+async fn sidecar_api_key_guard(
+    req: actix_web::dev::ServiceRequest,
+    next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
+) -> Result<
+    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
+    actix_web::Error,
+> {
+    if matches!(req.path(), "/live" | "/ready" | "/health" | "/healthz") {
+        return next.call(req).await;
+    }
+
+    if let Some(expected) = SIDECAR_API_KEY.get().and_then(|k| k.as_deref()) {
+        let header_key = req
+            .headers()
+            .get("x-sidecar-key")
+            .and_then(|v| v.to_str().ok());
+        let provided = header_key.map(str::to_string);
+
+        if provided.as_deref() != Some(expected) {
+            return Err(actix_web::error::ErrorUnauthorized(
+                "invalid or missing X-Sidecar-Key",
+            ));
+        }
+    }
+
+    next.call(req).await
 }
 
 // ─── Helper Functions for Initialization ─────────────────────────────────────
@@ -369,6 +434,19 @@ async fn main() -> std::io::Result<()> {
         env::var("HOST").unwrap_or_else(|_| default_host(production_environment).to_string());
     let port = env::var("RUST_SIDECAR_PORT").unwrap_or_else(|_| "8080".to_string());
     let bind_address = format!("{}:{}", host, port);
+
+    // SIDECAR_API_KEY: shared-secret para todas las rutas no-health.
+    // Este monolito antes NO tenía guard — cualquier proceso con acceso de red
+    // podía pegarle a toda la API. Mismo contrato que los sidecars microservicio.
+    let sidecar_api_key = env::var("SIDECAR_API_KEY").ok().filter(|k| !k.is_empty());
+    if host != DEFAULT_HOST && sidecar_api_key.is_none() {
+        tracing::warn!(
+            host = %host,
+            "SIDECAR WARNING: bound to non-localhost interface WITHOUT SIDECAR_API_KEY — \
+             all API routes are reachable by anyone who can connect"
+        );
+    }
+    let _ = SIDECAR_API_KEY.set(sidecar_api_key);
     let is_production = is_production_mode(&host, &node_env, railway_marker_present);
     tracing::info!(
         host = %host,
@@ -503,6 +581,9 @@ async fn main() -> std::io::Result<()> {
     }
 
     let code_inspector = Arc::new(tokio::sync::Mutex::new(CodeInspector::new()));
+    let mirror_service = Arc::new(byebut_sidecar::mirror::MirrorService::new(
+        code_inspector.clone(),
+    ));
     let security_sentry = Arc::new(SecuritySentry::new());
 
     // Initialize core business logic engines
@@ -528,7 +609,7 @@ async fn main() -> std::io::Result<()> {
     tokio::spawn(async move {
         match P2PNetwork::new(P2PConfig::default()).await {
             Ok(network) => {
-                *p2p_network_clone.lock().unwrap() = Some(network);
+                *p2p_network_clone.lock().unwrap_or_else(|e| e.into_inner()) = Some(network);
                 tracing::info!("[Blockchain] P2P Network initialized async successfully");
             }
             Err(e) => {
@@ -542,13 +623,32 @@ async fn main() -> std::io::Result<()> {
 
     tracing::info!("[Blockchain] P2P Network container ready for Actix-Web integration");
 
-    let _state_db = Arc::new(StateDb::new("byebut_chain.db").unwrap());
+    let state_db = Arc::new(StateDb::new("byebut_chain.db").unwrap());
     tracing::info!("[Blockchain] State DB initialized with SQLite WAL mode");
 
-    let rpc_server = Arc::new(ByeButChainRpcServer::new(
+    // Token engine compartido: rpc_server, validator onboarding y la API
+    // /api/v1/blockchain-l1 usan la MISMA instancia (antes había dos
+    // L1TokenEngine distintos → estado de tokens $BYE dividido).
+    let l1_token_engine_shared = Arc::new(L1TokenEngine::new());
+
+    // Validator onboarding + launch config (2026-11-12): antes eran campos
+    // Option<()> en rpc_server nunca instanciados → endpoints
+    // /validator/{id}/info|metrics respondían "not configured".
+    let validator_onboarding = Arc::new(ValidatorOnboarding::new(
+        ValidatorOnboardingConfig::default(),
+        state_db.clone(),
+        l1_token_engine_shared.clone(),
+        consensus.clone(),
+    ));
+    let launch_config = Arc::new(LaunchConfigBuilder::new().chain_id(8884).build());
+
+    let rpc_server = Arc::new(ByeButChainRpcServer::with_validator_onboarding(
         consensus.clone(),
         Some(p2p_network),
         8884, // ByeBut Chain ID
+        l1_token_engine_shared.clone(),
+        validator_onboarding,
+        launch_config,
     ));
     tracing::info!("[Blockchain] RPC Server initialized (Chain ID: 8884)");
 
@@ -908,6 +1008,151 @@ async fn main() -> std::io::Result<()> {
     );
     tracing::info!("[Ecosystem Fusion] API State initialized");
 
+    // ─── Blockchain ESG On-Chain Engines (2026-11-11) ─────────────────────────
+    // Wires previously orphaned modules into /api/v1/esg-onchain/*:
+    // EsgOnchain (report hashes + Merkle proofs), CarbonCreditsEngine (mint/
+    // transfer/retire against StateDb), ImpactVerificationEngine (PoI verify),
+    // ZkProvingSystem (circuits/stats; proofs are real Schnorr sigma protocol — flagged
+    // in API responses).
+    let prediction_learning = prediction_orchestrator.get_learning_engine();
+    let blockchain_esg_state = Arc::new(api::blockchain_esg::BlockchainEsgState {
+        esg_onchain: Arc::new(EsgOnchain::new(
+            state_db.clone(),
+            prediction_learning.clone(),
+        )),
+        carbon_engine: Arc::new(CarbonCreditsEngine::new(
+            state_db.clone(),
+            prediction_learning.clone(),
+        )),
+        impact_engine: Arc::new(tokio::sync::Mutex::new(
+            ImpactVerificationEngine::new(state_db.clone(), prediction_learning.clone()),
+        )),
+        zk_system: Arc::new(tokio::sync::Mutex::new(ZkProvingSystem::new(
+            ZkConfig::default(),
+        ))),
+        state_db: state_db.clone(),
+    });
+    tracing::info!("[Blockchain ESG] On-chain engines initialized → /api/v1/esg-onchain/*");
+
+    // ─── Blockchain L1 Extended Surface (2026-11-11) ─────────────────────────
+    // Wires the 17 previously orphaned modules/blockchain/* submodules into
+    // /api/v1/blockchain-l1/*: ABI codec, atomic swaps (HTLC), carbon
+    // marketplace, DHT storage, Impact DAO, L2 rollups, permissionless
+    // validators, Solana bridge, staking, bug bounty, HSM, MPC, formal
+    // verification, Solidity compiler, SPV, SVM compat and mainnet genesis.
+    // HSM/MPC/formal/SVM carry "simulated": true flags — see api/blockchain_l1.rs.
+    let blockchain_l1_state = Arc::new(api::blockchain_l1::BlockchainL1State {
+        abi_codec: Arc::new(tokio::sync::Mutex::new(AbiCodec::new())),
+        swaps: Arc::new(tokio::sync::Mutex::new(AtomicCrossChainSwaps::new(
+            AtomicSwapConfig::default(),
+            state_db.clone(),
+        ))),
+        bounty: Arc::new(BugBountySystem::new(BugBountyConfig::default())),
+        marketplace: Arc::new(tokio::sync::Mutex::new(CarbonMarketplace::new(
+            state_db.clone(),
+            blockchain_esg_state.carbon_engine.clone(),
+            prediction_learning.clone(),
+        ))),
+        dht: Arc::new(tokio::sync::Mutex::new(DhtStorage::new(
+            DhtStorageConfig::default(),
+            state_db.clone(),
+        ))),
+        formal: Arc::new(FormalVerifier::new()),
+        hsm: Arc::new(tokio::sync::Mutex::new(HsmClient::new(HsmConfig::default()))),
+        dao: Arc::new(tokio::sync::Mutex::new(ImpactDao::new(
+            state_db.clone(),
+            prediction_learning.clone(),
+        ))),
+        rollups: Arc::new(tokio::sync::Mutex::new(Layer2Rollups::new(
+            RollupConfig::default(),
+            state_db.clone(),
+        ))),
+        genesis: Arc::new(MainnetGenesisBlock::with_default_config()),
+        mpc: Arc::new(tokio::sync::Mutex::new(MpcKeyManager::new(
+            MpcConfig::default(),
+            state_db.clone(),
+        ))),
+        validators: Arc::new(tokio::sync::Mutex::new(PermissionlessValidators::new(
+            PermissionlessValidatorConfig::default(),
+            state_db.clone(),
+            l1_token_engine_shared.clone(),
+        ))),
+        solana_bridge: Arc::new(tokio::sync::Mutex::new(SolanaBridge::new(
+            SolanaBridgeConfig::default(),
+            state_db.clone(),
+            l1_token_engine_shared.clone(),
+            prediction_learning.clone(),
+        ))),
+        compiler: Arc::new(SolidityCompiler::new(CompilerConfig::default())),
+        spv: Arc::new(tokio::sync::Mutex::new(SpvVerifier::new(SpvConfig::default()))),
+        staking: Arc::new(tokio::sync::Mutex::new(StakingContract::new(
+            state_db.clone(),
+            prediction_learning.clone(),
+            StakingConfig::default(),
+        ))),
+        svm: Arc::new(tokio::sync::Mutex::new(SvmCompatibilityLayer::new(SvmConfig::default()))),
+        wasm_vm: Arc::new(WasmVmRuntime::with_default_config_and_db(state_db.clone())),
+        token_engine: l1_token_engine_shared,
+        state_db: state_db.clone(),
+    });
+    tracing::info!("[Blockchain L1] Extended surface initialized → /api/v1/blockchain-l1/* (17 modules)");
+
+    // Impact tracker bridge (2026-11-12): conecta co2_tracker → blockchain.
+    // Convierte eventos CO2 en BlockImpactProof y los registra on-chain vía
+    // consensus.register_impact_proof (verificación de firma + score de
+    // validador + learning engine). Antes era huérfano: nadie llamaba a
+    // set_impact_tracker.
+    let impact_tracker = Arc::new(ImpactTrackerIntegration::new(
+        state_db.clone(),
+        prediction_learning.clone(),
+    ));
+    consensus.set_impact_tracker(impact_tracker);
+    tracing::info!("[Blockchain] Impact tracker integration activated");
+
+    // ─── Presentation Agent (2026-11-11) ─────────────────────────────────────
+    // Wires the previously orphaned modules/presentation_agent: RealTimeOrchestrator
+    // coordinates ContextEngine (memory), EmotionalIntelligenceEngine (voice/
+    // sentiment/emotion) and PresentationGenerator (Ollama byebut-mistral).
+    let presentation_state = Arc::new(api::presentation::PresentationState {
+        orchestrator: Arc::new(
+            byebut_sidecar::modules::presentation_agent::RealTimeOrchestrator::new(),
+        ),
+    });
+    tracing::info!("[Presentation Agent] Initialized → /api/v1/presentation/*");
+
+    // ─── UDLP — Uruguay Digital Legislative Protocol (2026-11-11) ────────────
+    // Wires the previously orphaned uruguay_digital_legislative_protocol module:
+    // legislative vote prediction (real validator + tracking), Agesic PDI
+    // gateway, MS Office / Google Workspace bridges (mock tokens) and
+    // BlockchainVoteIntegrity (real SHA-256 PoI proof, no L1 tx yet).
+    // Credentials come from env; bridges degrade to mock tokens when absent.
+    let udlp_state = Arc::new(api::udlp::UdlpState {
+        protocol: Arc::new(UruguayDigitalLegislativeProtocol::new(
+            MicrosoftGraphConfig {
+                tenant_id: env::var("MS_GRAPH_TENANT_ID").unwrap_or_default(),
+                client_id: env::var("MS_GRAPH_CLIENT_ID").unwrap_or_default(),
+                client_secret: env::var("MS_GRAPH_CLIENT_SECRET").unwrap_or_default(),
+                environment: MicrosoftGraphEnvironment::Commercial,
+            },
+            GoogleWorkspaceConfig {
+                project_id: env::var("GOOGLE_WORKSPACE_PROJECT_ID").unwrap_or_default(),
+                private_key_id: env::var("GOOGLE_WORKSPACE_PRIVATE_KEY_ID").unwrap_or_default(),
+                private_key: env::var("GOOGLE_WORKSPACE_PRIVATE_KEY").unwrap_or_default(),
+                client_email: env::var("GOOGLE_WORKSPACE_CLIENT_EMAIL").unwrap_or_default(),
+                client_id: env::var("GOOGLE_WORKSPACE_CLIENT_ID").unwrap_or_default(),
+            },
+            AgesicPdiConfig {
+                base_url: env::var("AGESIC_PDI_BASE_URL")
+                    .unwrap_or_else(|_| "https://pdi.gub.uy".to_string()),
+                api_key: env::var("AGESIC_PDI_API_KEY").unwrap_or_default(),
+                organization_id: env::var("AGESIC_PDI_ORG_ID").unwrap_or_default(),
+            },
+            prediction_engine.clone(),
+            Arc::new(ProofOfImpact::new()),
+        )),
+    });
+    tracing::info!("[UDLP] Uruguay Digital Legislative Protocol initialized → /api/v1/udlp/*");
+
     // Shared operational agent that receives predictor output and builds the execution plan
     let autonomous_agent = Arc::new(Mutex::new(AutonomousAgent::new(
         "ByeBut-Predictive-Executor",
@@ -944,17 +1189,9 @@ async fn main() -> std::io::Result<()> {
     let strategic_risk_state = web::Data::new(StrategicRiskState::new(strategic_risk_orchestrator));
     tracing::info!("Strategic Risk Orchestrator initialized for deep tech project risk management");
 
-    // Initialize ByeBut Chain L1 Blockchain RPC State
-    let blockchain_consensus = Arc::new(ProofOfImpactConsensus::new(ConsensusConfig::default()));
-    let blockchain_rpc_server = Arc::new(ByeButChainRpcServer::new(
-        blockchain_consensus.clone(),
-        None,
-        8884, // ByeBut Chain L1 Chain ID
-    ));
-    let blockchain_rpc_state = web::Data::new(RpcServerState {
-        server: blockchain_rpc_server,
-    });
-    tracing::info!("ByeBut Chain L1 RPC Server initialized (Chain ID: 8884)");
+    // NOTE: ByeBut Chain L1 RPC usa la única instancia `rpc_state` creada arriba
+    // (consenso + P2P + StateDb). Antes había una segunda RpcServerState acá que
+    // pisaba a la primera en el app-data de Actix y dejaba el P2P inalcanzable.
 
     // TODO [2026-10-11][devin]: Initialize Learning Engine when autonomous development modules are stable
     #[cfg(feature = "learning-engine")]
@@ -1142,6 +1379,23 @@ async fn main() -> std::io::Result<()> {
                 .await;
         } else {
             eprintln!("Warning: experimental swarm agents enabled but UsageDataRepository could not be initialized.");
+        }
+
+        // Code Improvement Agent — autonomous code mirror/actor (Shadow mode
+        // by default; autonomy is raised via swarm agent_overrides).
+        if let Some(client) = llm_client.clone() {
+            let project_root = std::env::current_dir()
+                .map(|p| p.to_string_lossy().to_string())
+                .unwrap_or_else(|_| ".".to_string());
+            swarm_orchestrator
+                .register_agent(
+                    byebut_sidecar::swarm::agents::CodeImprovementAgent::with_llm_client(
+                        client, project_root,
+                    ),
+                )
+                .await;
+        } else {
+            eprintln!("Warning: CodeImprovementAgent not registered — no LLM client available.");
         }
     }
 
@@ -1630,6 +1884,97 @@ async fn main() -> std::io::Result<()> {
     let knowledge_synthesizer_state =
         Arc::new(api::knowledge_synthesizer::KnowledgeSynthesizerState::new().await);
 
+    // ─── Recovered systems (2026-11-11): dialogue, collaboration, public agent, visualization ───
+    // Shared knowledge base used by dialogue manager, collaboration manager,
+    // knowledge-graph visualizer and the knowledge bridge.
+    let unified_kb = Arc::new(tokio::sync::RwLock::new(
+        byebut_sidecar::knowledge::UnifiedKnowledgeBase::new(),
+    ));
+
+    // Biological-defense MetaOrchestrator + DialogueManager require an LLM
+    // client; when none is configured the API scopes stay mounted but report
+    // "Advanced systems not enabled" (same contract as before recovery).
+    let (dialogue_manager_opt, bio_meta_opt) = if let Some(client) = llm_client.clone() {
+        let knowledge_bridge = Arc::new(
+            byebut_sidecar::integration::knowledge_bridge::KnowledgeBridge::new(
+                unified_kb.clone(),
+                client.clone(),
+            ),
+        );
+        let unified_orchestrator = Arc::new(
+            byebut_sidecar::integration::unified_orchestrator::UnifiedOrchestrator::new(
+                swarm_orchestrator.clone(),
+                client.clone(),
+                knowledge_bridge,
+            ),
+        );
+        let bio_meta = Arc::new(
+            byebut_sidecar::integration::biological_defense::MetaOrchestrator::new(
+                unified_orchestrator,
+                client.clone(),
+            ),
+        );
+        let dialogue_manager = Arc::new(
+            byebut_sidecar::interactive::DialogueManager::new(
+                bio_meta.clone(),
+                unified_kb.clone(),
+                client.clone(),
+            ),
+        );
+        (Some(dialogue_manager), Some(bio_meta))
+    } else {
+        (None, None)
+    };
+
+    // Collaboration manager slot: populated only when a dialogue manager exists.
+    let collaboration_manager_slot: Arc<
+        tokio::sync::RwLock<
+            Option<Arc<byebut_sidecar::collaboration::MultiUserCollaborationManager>>,
+        >,
+    > = Arc::new(tokio::sync::RwLock::new(
+        dialogue_manager_opt
+            .clone()
+            .map(|dm| {
+                Arc::new(
+                    byebut_sidecar::collaboration::MultiUserCollaborationManager::new(
+                        dm,
+                        unified_kb.clone(),
+                    ),
+                )
+            }),
+    ));
+
+    // Knowledge graph visualizer backed by the shared knowledge base.
+    let visualizer_slot: Arc<
+        tokio::sync::RwLock<Option<Arc<byebut_sidecar::visualization::KnowledgeGraphVisualizer>>>,
+    > = Arc::new(tokio::sync::RwLock::new(Some(Arc::new(
+        byebut_sidecar::visualization::KnowledgeGraphVisualizer::new(unified_kb.clone()),
+    ))));
+
+    // Public autonomous agent (no auth) with sensible public-search defaults.
+    let public_agent = Arc::new(byebut_sidecar::public_agent::PublicAutonomousAgent::new(
+        byebut_sidecar::public_agent::PublicSearchConfig {
+            max_results: 10,
+            use_stackoverflow: true,
+            use_github: true,
+            use_wikipedia: true,
+            use_hackernews: true,
+        },
+    ));
+
+    let dialogue_manager_data = web::Data::new(dialogue_manager_opt);
+    let bio_meta_data = web::Data::new(bio_meta_opt);
+    let unified_kb_data = web::Data::new(Some(unified_kb));
+    let collaboration_handler_data = web::Data::new(api::collaboration::CollaborationApiHandler::new(
+        collaboration_manager_slot,
+    ));
+    let visualizer_handler_data = web::Data::new(api::visualization::VisualizationApiHandler::new(
+        visualizer_slot,
+    ));
+    let public_agent_handler_data = web::Data::new(api::public_agent::PublicAgentApiHandler::new(
+        public_agent,
+    ));
+
     // Use the unified AI Orchestrator State with Subagent Integration (FASE 5)
     // Already initialized at line 1234 with subagent integration
     let ai_orchestrator_state_web = web::Data::new(ai_orchestrator_state.clone());
@@ -1659,6 +2004,7 @@ async fn main() -> std::io::Result<()> {
             .wrap(Governor::new(&governor_conf))
             .wrap(middleware::Logger::default())
             .wrap(middleware::Compress::default())
+            .wrap(middleware::from_fn(sidecar_api_key_guard))
             .app_data(web::Data::new(relay_state.clone()))
             .app_data(web::Data::new(agent_processor.clone()))
             .app_data(web::Data::new(chat_interface.clone()))
@@ -1666,6 +2012,7 @@ async fn main() -> std::io::Result<()> {
                 byebut_sidecar::modules::context_awareness_engine::ContextAwarenessEngine::new(),
             )))
             .app_data(web::Data::new(code_inspector.clone()))
+            .app_data(web::Data::new(mirror_service.clone()))
             .app_data(web::Data::new(security_sentry.clone()))
             .app_data(web::Data::new(system_bridge.clone()))
             .app_data(swarm_data.clone())
@@ -1732,6 +2079,13 @@ async fn main() -> std::io::Result<()> {
             .app_data(ecosystem_fusion_state.clone())
             .app_data(web::Data::new(cohesive_ecosystem.clone()))
             .app_data(ai_orchestrator_state_web.clone())
+            // Recovered systems (2026-11-11)
+            .app_data(dialogue_manager_data.clone())
+            .app_data(bio_meta_data.clone())
+            .app_data(unified_kb_data.clone())
+            .app_data(collaboration_handler_data.clone())
+            .app_data(visualizer_handler_data.clone())
+            .app_data(public_agent_handler_data.clone())
             .app_data(rpc_state.clone())
             .app_data(marketplace_state.clone())
             .configure(api::plugins::configure)
@@ -1789,6 +2143,40 @@ async fn main() -> std::io::Result<()> {
                             .route("/impact/{validator_id}", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_impact_score))
                             .route("/chain-id", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_chain_id)),
                     )
+                    // ESG on-chain surface (2026-11-11): carbon credits, ESG
+                    // report hashes/Merkle proofs, impact verification, ZK stats.
+                    // ZK proof endpoints return "simulated": true (see module docs).
+                    .service(
+                        web::scope("/v1/esg-onchain")
+                            .app_data(web::Data::new(blockchain_esg_state.clone()))
+                            .configure(api::blockchain_esg::configure_blockchain_esg_routes),
+                    )
+                    // Extended L1 surface (2026-11-11): 17 previously orphaned
+                    // blockchain submodules — swaps, marketplace, DHT, DAO,
+                    // rollups, validators, Solana bridge, staking, bounty, HSM,
+                    // MPC, formal verification, Solidity, SPV, SVM, genesis.
+                    // HSM/MPC/formal/SVM responses carry "simulated": true.
+                    .service(
+                        web::scope("/v1/blockchain-l1")
+                            .app_data(web::Data::new(blockchain_l1_state.clone()))
+                            .configure(api::blockchain_l1::configure_blockchain_l1_routes),
+                    )
+                    // Presentation Agent surface (2026-11-11): previously orphaned
+                    // presentation_agent module — orchestrator, generation,
+                    // emotion/sentiment, conversation memory.
+                    .service(
+                        web::scope("/v1/presentation")
+                            .app_data(web::Data::new(presentation_state.clone()))
+                            .configure(api::presentation::configure_presentation_routes),
+                    )
+                    // UDLP surface (2026-11-11): previously orphaned
+                    // uruguay_digital_legislative_protocol — predictions,
+                    // PDI gateway, MS/Google bridges, chain vote integrity.
+                    .service(
+                        web::scope("/v1/udlp")
+                            .app_data(web::Data::new(udlp_state.clone()))
+                            .configure(api::udlp::configure_udlp_routes),
+                    )
                     .service(api::health::health_routes())
                     .service(api::health_summary::health_summary_routes())
                     .route(
@@ -1829,6 +2217,7 @@ async fn main() -> std::io::Result<()> {
                     .service(api::scientific_calculator::scientific_calculator_routes())
                     .service(api::policy::policy_routes())
                     .service(api::agent::agent_routes())
+                    .service(api::mirror::mirror_routes())
                     .service(api::agent_learning::agent_learning_routes())
                     .service(api::decision_fabric::decision_fabric_routes())
                     .service(api::swarm::swarm_routes())
@@ -1874,6 +2263,11 @@ async fn main() -> std::io::Result<()> {
                     )
                     .service(api::onboarding::onboarding_routes())
                     .service(api::orchestrator::orchestrator_routes())
+                    // Recovered API surfaces (2026-11-11)
+                    .service(api::collaboration::collaboration_routes())
+                    .service(api::dialogue::dialogue_routes())
+                    .service(api::public_agent::public_agent_routes())
+                    .service(api::visualization::visualization_routes())
                     .service(api::multi_product::multi_product_routes())
                     .service(api::imperial_intelligence::imperial_intelligence_routes())
                     .service(api::legal_compliance::legal_compliance_routes())
@@ -1909,12 +2303,6 @@ async fn main() -> std::io::Result<()> {
                                 )
                             }),
                     )
-                    // Strategic Risk Orchestrator routes (2026-11-03)
-                    .service(
-                        web::scope("/v1")
-                            .app_data(strategic_risk_state.clone())
-                            .configure(configure_strategic_risk_routes),
-                    )
                     // WebAuthn and Verifiable Credentials routes
                     .service(
                         web::scope("/webauthn")
@@ -1943,8 +2331,8 @@ async fn main() -> std::io::Result<()> {
                             .configure(api::sustainable_materials::configure_sustainability_routes),
                     )
                     // Media Generation routes - VideoCreator (2026-09-29)
-                    // TEMPORARILY DISABLED: media_generation disabled
-                    // .service(web::scope("/v1/media").configure(api::media::configure))
+                    // RE-ENABLED: media_generation module compiles into lib (restored 2026-11-11)
+                    .service(web::scope("/v1/media").configure(api::media::configure))
                     // Neural Media Studio routes & Sovereign Engine (2026-10-18)
                     .configure(api::neural_media::configure)
                     // Speech-to-Text routes - Whisper local (2026-09-30)
@@ -2015,7 +2403,17 @@ async fn main() -> std::io::Result<()> {
                         api::nuclear_orchestration::configure_nuclear_orchestration_routes,
                     ))
                     // ESG Reporting & DRP Orchestration (2026-10-01)
-                    .service(web::scope("/v1").configure(api::esg_drp::configure_esg_drp_routes))
+                    // NOTE: scope("/v1") is greedy — actix commits to the first
+                    // scope whose prefix matches, so this merged scope MUST stay
+                    // after every specific /v1/* scope above. It hosts the
+                    // Strategic Risk Orchestrator (moved here 2026-11-11: its old
+                    // position shadowed ALL later /api/v1/* routes) plus the
+                    // ESG/DRP routes that previously lived in a second greedy
+                    // scope("/v1") which was itself unreachable.
+                    .service(web::scope("/v1")
+                        .app_data(strategic_risk_state.clone())
+                        .configure(configure_strategic_risk_routes)
+                        .configure(api::esg_drp::configure_esg_drp_routes))
                     .service(
                         web::scope("/api/v1").configure(api::esg_drp::configure_esg_drp_routes),
                     )
@@ -2065,7 +2463,7 @@ async fn main() -> std::io::Result<()> {
                             .configure(api::multiverse::configure),
                     )
                     // ByeBut Chain L1 RPC API (Proof-of-Impact, Blocks, Validators, ESG)
-                    .app_data(blockchain_rpc_state.clone())
+                    .app_data(rpc_state.clone())
                     .configure(byebut_sidecar::modules::blockchain::configure_blockchain_rpc_routes),
             )
             .route("/ws/relay", web::get().to(blind_relay::ws_connect));

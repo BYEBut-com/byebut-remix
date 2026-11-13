@@ -11,7 +11,7 @@ import { logger } from './logger.js';
 
 export interface WebhookEventPayload {
   webhook_event_id: string; // x-request-id from Mercado Pago
-  provider: 'mercadopago' | 'stripe';
+  provider: 'mercadopago';
   topic: string; // 'payment', 'plan', 'invoice'
   resource_id: string; // Payment ID, etc.
   action: string; // 'created', 'updated', 'payment.approved'

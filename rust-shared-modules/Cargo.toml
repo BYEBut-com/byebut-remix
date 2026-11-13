@@ -3,22 +3,25 @@ name = "rust-shared-modules"
 version = "0.1.0"
 edition = "2021"
 
-# Temporarily commented bicc bins due to pre-existing compilation errors
-# [[bin]]
-# name = "bicc-bench"
-# path = "src/bin/bicc-bench.rs"
+[[bin]]
+name = "bicc-bench"
+path = "src/bin/bicc-bench.rs"
 
-# [[bin]]
-# name = "bicc-cache-server"
-# path = "src/bin/bicc-cache-server.rs"
+[[bin]]
+name = "bicc-cache-server"
+path = "src/bin/bicc-cache-server.rs"
 
-# [[bin]]
-# name = "bicc-production-bench"
-# path = "src/bin/bicc-production-bench.rs"
+[[bin]]
+name = "bicc-production-bench"
+path = "src/bin/bicc-production-bench.rs"
 
-# [[bin]]
-# name = "bicc-http-service"
-# path = "src/bin/bicc-http-service.rs"
+[[bin]]
+name = "bicc-http-service"
+path = "src/bin/bicc-http-service.rs"
+
+[[bin]]
+name = "cargo-bicc"
+path = "src/bin/cargo-bicc.rs"
 
 [[bin]]
 name = "diana-remediate"

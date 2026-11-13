@@ -1,29 +1,23 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 
-const GO_BACKEND_URL = process.env.GO_BACKEND_URL || 'http://localhost:8081';
-
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-
-    // Llamar al Go Backend para generar créditos de carbono
-    const response = await fetch(`${GO_BACKEND_URL}/api/v1/carbon/credits/generate`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      throw new Error('Error generating carbon credits from Go Backend');
-    }
-
-    const data = await response.json();
-    return NextResponse.json(data);
-  } catch (error) {
-    console.error('Error in carbon credits generate API:', error);
-    return NextResponse.json({ error: 'Failed to generate carbon credits' }, { status: 500 });
-  }
+/**
+ * POST /api/carbon/credits/generate — DESHABILITADO (410 Gone)
+ *
+ * Esta ruta proxificaba el body del cliente a un "Go backend" en :8081 que no
+ * existe en el repositorio, sin autenticación. Generar créditos de carbono es
+ * una operación privilegiada: debe vivir en el backend Express con auth, no
+ * como proxy abierto desde Next.js.
+ *
+ * Si se necesita esta funcionalidad, implementar en server/routes/ con
+ * extractJWT + authenticateUser y reglas de negocio server-side.
+ */
+export async function POST() {
+  return NextResponse.json(
+    {
+      error: 'ENDPOINT_DISABLED',
+      message:
+        'La generación de créditos de carbono no está disponible por esta vía. Contactá al equipo de ByeBut.',
+    },
+    { status: 410 }
+  );
 }

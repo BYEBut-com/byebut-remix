@@ -175,19 +175,19 @@ impl Broadcaster {
 
     /// Register a new client connection
     pub fn register(&self, user_id: Uuid, addr: Addr<MyWebSocket>) {
-        let mut clients = self.clients.write().unwrap();
+        let mut clients = self.clients.write().unwrap_or_else(|e| e.into_inner());
         clients.entry(user_id).or_default().push(addr);
     }
 
     /// Unregister a client connection
     pub fn unregister(&self, user_id: Uuid) {
-        let mut clients = self.clients.write().unwrap();
+        let mut clients = self.clients.write().unwrap_or_else(|e| e.into_inner());
         clients.remove(&user_id);
     }
 
     /// Broadcast state update to all clients for a user
     pub fn broadcast(&self, user_id: Uuid, update: StateUpdate) {
-        let clients = self.clients.read().unwrap();
+        let clients = self.clients.read().unwrap_or_else(|e| e.into_inner());
 
         if let Some(client_addrs) = clients.get(&user_id) {
             // Serialize update to JSON string
@@ -208,7 +208,7 @@ impl Broadcaster {
     pub fn update_state(&self, user_id: Uuid, state: serde_json::Value) {
         // Store state
         {
-            let mut state_store = self.state_store.write().unwrap();
+            let mut state_store = self.state_store.write().unwrap_or_else(|e| e.into_inner());
             state_store.insert(user_id, state.clone());
         }
 
@@ -228,13 +228,13 @@ impl Broadcaster {
 
     /// Get current user state
     pub fn get_user_state(&self, user_id: Uuid) -> Option<serde_json::Value> {
-        let state_store = self.state_store.read().unwrap();
+        let state_store = self.state_store.read().unwrap_or_else(|e| e.into_inner());
         state_store.get(&user_id).cloned()
     }
 
     /// Get connected clients count for a user
     pub fn connected_clients_count(&self, user_id: Uuid) -> usize {
-        let clients = self.clients.read().unwrap();
+        let clients = self.clients.read().unwrap_or_else(|e| e.into_inner());
         clients.get(&user_id).map(|addrs| addrs.len()).unwrap_or(0)
     }
 }

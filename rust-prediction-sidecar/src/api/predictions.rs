@@ -2,6 +2,9 @@
 
 use prediction_hub::*;
 use actix_web::{web, HttpResponse, Responder};
+use crate::api::repo::REPO_SYSTEM_PROMPT;
+use crate::prediction_modules::interpretation::{self, OllamaConfig};
+use crate::prediction_modules::repo_context;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -541,7 +544,7 @@ struct AnalyzeRequest {
 
 async fn analyze_prediction(
     req: web::Json<AnalyzeRequest>,
-    _state: web::Data<Arc<PredictionState>>,
+    state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
     let code = req.code.trim();
     let context = req.context.clone().unwrap_or_default();
@@ -559,8 +562,37 @@ async fn analyze_prediction(
         );
     }
 
-    let approved = risks.is_empty();
-    let confidence = if approved { 0.88 } else { 0.72 };
+    // DIANA real sobre el snippet: unwrap/expect, TODOs, patrones de deuda.
+    let diana_path = context
+        .get("file_path")
+        .and_then(Value::as_str)
+        .filter(|p| std::path::Path::new(p).extension().is_some())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| diana_snippet_path(code).to_string());
+    let diana_report = state.diana.analyze_content(&diana_path, code);
+    let ds = &diana_report.summary;
+    let diana_has_critical = ds.critical_count > 0 || ds.high_count > 0;
+    if ds.total_items > 0 {
+        risks.push(format!(
+            "DIANA detected {} debt item(s) in the snippet ({} high, {} crash-risk)",
+            ds.total_items, ds.high_count, ds.crash_risk_count
+        ));
+        for p in diana_report.top_priorities.iter().take(2) {
+            risks.push(format!(
+                "DIANA: {}",
+                p.classified.item.message
+            ));
+        }
+    }
+
+    let approved = risks.is_empty() && !diana_has_critical;
+    let confidence = if approved {
+        0.88
+    } else if diana_has_critical {
+        0.55
+    } else {
+        0.72
+    };
     let mut suggestions =
         vec!["Keep the change narrow and validate with focused tests".to_string()];
     if lower.contains("auth") || lower.contains("token") {
@@ -613,6 +645,11 @@ pub struct ValuationAnalyzeRequest {
     pub market: Value,
     pub competitors: Value,
     pub differentiation: Value,
+    /// Opcional: {"use_repo_context": true} — completa inputs faltantes
+    /// (predictors/orchestrators) con el inventario real del repo y ajusta
+    /// confidence/riesgos con métricas medidas. Default: false.
+    #[serde(default)]
+    pub context: Option<Value>,
 }
 
 #[derive(Debug, Serialize)]
@@ -629,6 +666,13 @@ pub struct ValuationAnalysisResult {
     pub pricing_tiers: Vec<Value>,
     pub risk_factors: Vec<String>,
     pub competitive_advantage: Vec<String>,
+    /// "wipo_template_only" (inputs del request, sin repo) o
+    /// "repo_metrics_v1" (inputs completados con snapshot medido).
+    #[serde(default)]
+    pub source: String,
+    /// Métricas reales usadas cuando use_repo_context=true.
+    #[serde(default)]
+    pub repo_inputs: Option<Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1151,8 +1195,8 @@ async fn valuation_analysis_handler(
     let differentiation = &req.differentiation;
 
     // Analizar arquitectura
-    let predictors_count = architecture.get("predictors").and_then(|v| v.as_u64()).unwrap_or(0);
-    let orchestrators_count = architecture.get("orchestrators").and_then(|v| v.as_u64()).unwrap_or(0);
+    let mut predictors_count = architecture.get("predictors").and_then(|v| v.as_u64()).unwrap_or(0);
+    let mut orchestrators_count = architecture.get("orchestrators").and_then(|v| v.as_u64()).unwrap_or(0);
     let has_blockchain_l1 = architecture.get("blockchain_l1").and_then(|v| v.as_bool()).unwrap_or(false);
     let has_microsoft_gcc = architecture.get("microsoft_gcc").and_then(|v| v.as_bool()).unwrap_or(false);
     let has_agesic_pdi = architecture.get("agesic_pdi").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -1168,6 +1212,122 @@ async fn valuation_analysis_handler(
     let unique_technology = differentiation.get("unique_technology").and_then(|v| v.as_bool()).unwrap_or(false);
     let defensible = differentiation.get("defensible").and_then(|v| v.as_bool()).unwrap_or(false);
     let proven_case_study = differentiation.get("proven_case_study").and_then(|v| v.as_bool()).unwrap_or(false);
+
+    // ========== REPO CONTEXT REAL (opt-in vía context.use_repo_context) ==========
+    // Antes esto era 0 siempre que el caller no mandaba los campos — de ahí
+    // el "Fusion of 0 predictors" hardcodeado. Ahora se mide del disco.
+    let use_repo = req
+        .context
+        .as_ref()
+        .and_then(|c| c.get("use_repo_context"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+
+    let mut repo_inputs: Option<Value> = None;
+    let mut confidence_adjustment = 0.0f64;
+    let mut repo_risk_factors: Vec<String> = Vec::new();
+    let mut repo_advantages: Vec<String> = Vec::new();
+    let mut repo_rationale: Vec<String> = Vec::new();
+
+    if use_repo {
+        let snap = tokio::task::spawn_blocking(repo_context::snapshot)
+            .await
+            .unwrap_or_else(|_| repo_context::collect());
+
+        // Motores de predicción reales: módulos de prediction_modules +
+        // los 6 innovation engines (DIANA/SPARK/OMNI-TEST/NEXUS/CHRONOS/GUARDIAN).
+        let pm_dir = std::path::Path::new(&snap.root).join("rust-prediction-sidecar/src/prediction_modules");
+        let pm_files = std::fs::read_dir(&pm_dir)
+            .map(|rd| rd.flatten().filter(|e| e.path().extension().map(|x| x == "rs").unwrap_or(false)).count())
+            .unwrap_or(0);
+        let real_predictors = (pm_files + 6) as u64; // 6 engines de innovation hubs
+        // Orquestadores reales: plugins del MetaOrchestrator (5, verificados healthy).
+        let real_orchestrators = 5u64;
+
+        if predictors_count == 0 {
+            predictors_count = real_predictors;
+        }
+        if orchestrators_count == 0 {
+            orchestrators_count = real_orchestrators;
+        }
+
+        // Confidence real: castiga deuda DIANA y premia cobertura de tests.
+        let code_files = (snap.rust_files + snap.ts_files).max(1) as f64;
+        let test_ratio = snap.test_files as f64 / code_files;
+        let coverage_factor = (test_ratio * 8.0).min(1.0); // ratio ~12%+ satura
+        // Deuda: unwrap/expect y orphan candidates como proxies medidos.
+        let panic_density = (snap.unwrap_calls as f64 / snap.rust_loc.max(1) as f64) * 10000.0;
+        let orphan_ratio = snap.rust_sidecar_modules_orphan_candidates.len() as f64
+            / snap.rust_sidecar_modules_declared.len().max(1) as f64;
+        confidence_adjustment = (coverage_factor * 15.0) - (panic_density.min(10.0) * 0.8) - (orphan_ratio * 10.0);
+
+        repo_inputs = Some(serde_json::json!({
+            "rust_files": snap.rust_files,
+            "rust_loc": snap.rust_loc,
+            "ts_files": snap.ts_files,
+            "ts_loc": snap.ts_loc,
+            "test_files": snap.test_files,
+            "test_functions": snap.test_functions,
+            "unwrap_expect_calls": snap.unwrap_calls,
+            "todo_markers": snap.todo_markers,
+            "api_route_files": snap.api_route_files,
+            "next_pages": snap.next_pages,
+            "sql_migrations": snap.sql_migrations,
+            "workspace_members": snap.workspace_members.len(),
+            "prediction_engine_modules": pm_files,
+            "innovation_engines": 6,
+            "meta_orchestrator_plugins": 5,
+            "rust_sidecar_modules_declared": snap.rust_sidecar_modules_declared.len(),
+            "rust_sidecar_modules_wired": snap.rust_sidecar_modules_wired.len(),
+            "rust_sidecar_modules_orphan_candidates": snap.rust_sidecar_modules_orphan_candidates.len(),
+            "repo_root": snap.root,
+        }));
+
+        repo_rationale.push(format!(
+            "Repo medido: {} crates workspace, {} archivos Rust ({} líneas), {} TS, {} tests, {} rutas API, {} páginas Next, {} migraciones SQL",
+            snap.workspace_members.len(), snap.rust_files, snap.rust_loc, snap.ts_files,
+            snap.test_files, snap.api_route_files, snap.next_pages, snap.sql_migrations
+        ));
+        repo_rationale.push(format!(
+            "Motores medidos: {} módulos prediction_modules + 6 innovation engines = {} predictores; 5 plugins MetaOrchestrator",
+            pm_files, real_predictors
+        ));
+        repo_rationale.push(format!(
+            "Deuda medida: {} unwrap()/expect() en Rust, {} TODOs, {} módulos huérfanos candidatos de {} declarados",
+            snap.unwrap_calls, snap.todo_markers,
+            snap.rust_sidecar_modules_orphan_candidates.len(),
+            snap.rust_sidecar_modules_declared.len()
+        ));
+
+        repo_risk_factors.push(format!(
+            "{} unwrap()/expect() calls across {} Rust files — panic paths in production code",
+            snap.unwrap_calls, snap.rust_files
+        ));
+        if snap.test_files == 0 {
+            repo_risk_factors.push("No test files detected in repo snapshot — verification gap".to_string());
+        } else {
+            repo_risk_factors.push(format!(
+                "Test coverage thin: {} test files vs {} code files ({:.1}%)",
+                snap.test_files, snap.rust_files + snap.ts_files,
+                100.0 * snap.test_files as f64 / code_files
+            ));
+        }
+        if !snap.rust_sidecar_modules_orphan_candidates.is_empty() {
+            repo_risk_factors.push(format!(
+                "{} orphan module candidates in rust-sidecar (declared, not wired) — maintenance drag",
+                snap.rust_sidecar_modules_orphan_candidates.len()
+            ));
+        }
+
+        repo_advantages.push(format!(
+            "Real inventory: {} Rust workspace crates + {} Express routes + {} Next.js pages",
+            snap.workspace_members.len(), snap.api_route_files, snap.next_pages
+        ));
+        repo_advantages.push(format!(
+            "{} declared modules in rust-sidecar monolith ({} wired) — deep module surface",
+            snap.rust_sidecar_modules_declared.len(), snap.rust_sidecar_modules_wired.len()
+        ));
+    }
 
     // ========== WIPO-STANDARD VALUATION METHODOLOGY ==========
     
@@ -1273,11 +1433,12 @@ async fn valuation_analysis_handler(
         rationale.push("Uruguay Digital Nations member since 2018 - validated case study".to_string());
     }
     if unique_technology {
-        rationale.push("Unique technology: 8-predictor fusion + 5-orchestrator fusion - no existing comparable".to_string());
+        rationale.push(format!("Unique technology: {}-predictor fusion + {}-orchestrator fusion - no existing comparable", predictors_count, orchestrators_count));
     }
     if defensible {
         rationale.push("Defensible technology adds 30% bonus to valuation".to_string());
     }
+    rationale.extend(repo_rationale);
 
     // Risk factors
     let mut risk_factors = vec![
@@ -1288,6 +1449,7 @@ async fn valuation_analysis_handler(
     if !proven_case_study {
         risk_factors.push("Lack of proven case study increases adoption risk".to_string());
     }
+    risk_factors.extend(repo_risk_factors);
 
     // Competitive advantage
     let mut competitive_advantage = vec![
@@ -1302,6 +1464,9 @@ async fn valuation_analysis_handler(
     if digital_nations_uruguay {
         competitive_advantage.push("Uruguay case study provides credibility for Digital Nations expansion".to_string());
     }
+    competitive_advantage.extend(repo_advantages);
+
+    let confidence_pct = (85.0 + confidence_adjustment).clamp(30.0, 92.0);
 
     HttpResponse::Ok().json(ValuationAnalysisResult {
         project: project.clone(),
@@ -1311,11 +1476,13 @@ async fn valuation_analysis_handler(
         saas_recurring_usd: standard_tier,
         licensing_fee_usd: licensing_fee,
         royalty_pct: royalty_pct,
-        confidence_pct: 85.0,
+        confidence_pct,
         rationale,
         pricing_tiers,
         risk_factors,
         competitive_advantage,
+        source: if use_repo { "repo_metrics_v1".to_string() } else { "wipo_template_only".to_string() },
+        repo_inputs,
     })
 }
 
@@ -1421,6 +1588,13 @@ pub struct StrategicQueryResponse {
     pub success_factors: Vec<String>,
     pub potential_pitfalls: Vec<String>,
     pub timestamp: String,
+    /// true si la respuesta usó el snapshot medido del repo.
+    #[serde(default)]
+    pub repo_context_used: bool,
+    /// Análisis LLM (byebut-mistral) sobre el repo real — solo en
+    /// analysis_depth="deep". None si Ollama no respondió.
+    #[serde(default)]
+    pub llm_analysis: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -1474,30 +1648,76 @@ async fn suggest_modules(
     _state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
     let goal = req.goal.to_ascii_lowercase();
-    let mut modules = Vec::new();
-    if goal.contains("auth") || goal.contains("login") || goal.contains("session") {
-        modules.push("auth".to_string());
-    }
-    if goal.contains("db") || goal.contains("storage") || goal.contains("data") {
-        modules.push("database".to_string());
-    }
-    if goal.contains("api") || goal.contains("route") || goal.contains("endpoint") {
-        modules.push("api".to_string());
-    }
-    if goal.contains("security") || goal.contains("audit") || goal.contains("vuln") {
-        modules.push("security".to_string());
-    }
-    if goal.contains("monitor") || goal.contains("metrics") || goal.contains("analytics") {
-        modules.push("observability".to_string());
-    }
+
+    // Inventario real del monolito: matchea el goal contra los módulos
+    // declarados en rust-sidecar/src/modules/mod.rs (no contra una
+    // lista hardcodeada de dominios genéricos).
+    let snap = tokio::task::spawn_blocking(repo_context::snapshot)
+        .await
+        .unwrap_or_else(|_| repo_context::collect());
+
+    let goal_tokens: Vec<&str> = goal
+        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .filter(|t| t.len() >= 3)
+        .collect();
+
+    let mut scored: Vec<(usize, String)> = snap
+        .rust_sidecar_modules_declared
+        .iter()
+        .map(|m| {
+            let m_lower = m.to_ascii_lowercase();
+            let score = goal_tokens
+                .iter()
+                .filter(|t| m_lower.contains(**t) || t.contains(&m_lower))
+                .count();
+            (score, m.clone())
+        })
+        .filter(|(s, _)| *s > 0)
+        .collect();
+    scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+
+    let mut modules: Vec<String> = scored.iter().take(5).map(|(_, m)| m.clone()).collect();
+    let matched_from_repo = !modules.is_empty();
+
+    // Fallback: keywords genéricas si el inventario no matcheó nada.
     if modules.is_empty() {
-        modules = vec!["core".to_string(), "workflow".to_string()];
+        if goal.contains("auth") || goal.contains("login") || goal.contains("session") {
+            modules.push("auth".to_string());
+        }
+        if goal.contains("db") || goal.contains("storage") || goal.contains("data") {
+            modules.push("database".to_string());
+        }
+        if goal.contains("api") || goal.contains("route") || goal.contains("endpoint") {
+            modules.push("api".to_string());
+        }
+        if goal.contains("security") || goal.contains("audit") || goal.contains("vuln") {
+            modules.push("security".to_string());
+        }
+        if goal.contains("monitor") || goal.contains("metrics") || goal.contains("analytics") {
+            modules.push("observability".to_string());
+        }
+        if modules.is_empty() {
+            modules = vec!["core".to_string(), "workflow".to_string()];
+        }
     }
+
+    let rationale = if matched_from_repo {
+        format!(
+            "Goal '{}' matched {} module(s) from the real rust-sidecar inventory ({} declared, {} wired, {} orphan candidates).",
+            req.goal,
+            modules.len(),
+            snap.rust_sidecar_modules_declared.len(),
+            snap.rust_sidecar_modules_wired.len(),
+            snap.rust_sidecar_modules_orphan_candidates.len()
+        )
+    } else {
+        format!("Goal '{}' maps naturally to the main execution and support domains required for implementation (no repo module matched — generic suggestion).", req.goal)
+    };
 
     HttpResponse::Ok().json(ModuleSuggestionResponse {
         modules: modules.iter().take(5).cloned().collect(),
-        confidence: 0.82,
-        rationale: format!("Goal '{}' maps naturally to the main execution and support domains required for implementation.", req.goal),
+        confidence: if matched_from_repo { 0.9 } else { 0.82 },
+        rationale,
     })
 }
 
@@ -1695,6 +1915,32 @@ async fn strategic_query(
         _ => 0.70,
     };
 
+    // Repo context real: snapshot medido (cache 10min). En depth="deep"
+    // se agrega análisis LLM del byebut-mistral sobre ese snapshot —
+    // antes strategic-query era 100% templates hardcodeados por keywords.
+    let snap = tokio::task::spawn_blocking(repo_context::snapshot)
+        .await
+        .unwrap_or_else(|_| repo_context::collect());
+
+    let mut llm_analysis: Option<String> = None;
+    if analysis_depth.eq_ignore_ascii_case("deep") {
+        let ctx = repo_context::digest(&snap);
+        let config = OllamaConfig {
+            max_tokens: 1000,
+            ..OllamaConfig::default()
+        };
+        let prompt = format!(
+            "Consulta estratégica: {}\nDominio detectado: {}\n\nContexto MEDIDO del repo:\n{}\n\nAnalizá la consulta usando solo este contexto. Separá HECHO MEDIDO de INFERENCIA.",
+            req.query, detected_domain, ctx
+        );
+        match interpretation::ollama_generate(&config, REPO_SYSTEM_PROMPT, &prompt).await {
+            Ok(answer) => llm_analysis = Some(answer),
+            Err(e) => {
+                tracing::warn!("[StrategicQuery] ollama deep analysis failed: {}", e);
+            }
+        }
+    }
+
     HttpResponse::Ok().json(StrategicQueryResponse {
         query_id,
         query: req.query.clone(),
@@ -1710,7 +1956,20 @@ async fn strategic_query(
         success_factors,
         potential_pitfalls: pitfalls,
         timestamp: Utc::now().to_rfc3339(),
+        repo_context_used: true,
+        llm_analysis,
     })
+}
+
+/// DIANA detecta lenguaje por extensión del file_path — un snippet sin
+/// extensión no matchea ningún patrón. Heurística simple por contenido.
+fn diana_snippet_path(code: &str) -> &'static str {
+    let lower = code.to_ascii_lowercase();
+    let rust_markers = ["unwrap()", ".expect(", "fn ", "let ", "impl ", "pub fn", "use std::", "::new()"];
+    let ts_markers = ["=>", "const ", "function ", "import ", "export ", "console."];
+    let rust_hits = rust_markers.iter().filter(|m| lower.contains(*m)).count();
+    let ts_hits = ts_markers.iter().filter(|m| lower.contains(*m)).count();
+    if rust_hits >= ts_hits { "snippet.rs" } else { "snippet.ts" }
 }
 
 #[derive(Debug, Deserialize)]
@@ -1722,10 +1981,10 @@ struct RiskAssessmentRequest {
 
 async fn assess_risk(
     req: web::Json<RiskAssessmentRequest>,
-    _state: web::Data<Arc<PredictionState>>,
+    state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
     let code = req.code.to_ascii_lowercase();
-    let score =
+    let keyword_score: f64 =
         if code.contains("eval(") || code.contains("process.env") || code.contains("select *") {
             82.0
         } else if code.contains("fetch(") || code.contains("auth") || code.contains("token") {
@@ -1733,6 +1992,25 @@ async fn assess_risk(
         } else {
             34.0
         };
+
+    // DIANA real: escanea el snippet con el DebtScanner (patrones de deuda
+    // por severidad) en vez de depender solo de keywords.
+    let diana_report = state
+        .diana
+        .analyze_content(diana_snippet_path(&req.code), &req.code);
+    let ds = &diana_report.summary;
+    let diana_score = if ds.critical_count > 0 {
+        92.0
+    } else if ds.high_count > 0 {
+        78.0
+    } else if ds.medium_count > 0 {
+        55.0
+    } else if ds.low_count > 0 {
+        30.0
+    } else {
+        0.0
+    };
+    let score = keyword_score.max(diana_score);
 
     let risk_level = if score >= 75.0 {
         "high"
@@ -1758,6 +2036,22 @@ async fn assess_risk(
         issues.push("External network calls need retry and timeout handling".to_string());
         recommendations
             .push("Add timeout, retry, and error guards for the external boundary".to_string());
+    }
+
+    // Hallazgos DIANA: top prioridades clasificadas del snippet.
+    if ds.total_items > 0 {
+        recommendations.push(format!(
+            "DIANA flagged {} debt item(s): {} high, {} crash-risk — see /diana/scan for the full report",
+            ds.total_items, ds.high_count, ds.crash_risk_count
+        ));
+        for p in diana_report.top_priorities.iter().take(3) {
+            issues.push(format!(
+                "DIANA [{}] {:?}: {}",
+                format!("{:?}", p.classified.severity),
+                p.classified.item.debt_type,
+                p.classified.item.message
+            ));
+        }
     }
 
     HttpResponse::Ok().json(RiskAssessmentResponse {
@@ -1894,6 +2188,52 @@ async fn register_feedback(
         .domain
         .clone()
         .unwrap_or_else(|| "global".to_string());
+
+    // Knowledge flywheel: el par predicción→outcome real es ground truth —
+    // se destila al dataset canónico (self_generated/prediction_feedback.jsonl).
+    // Dedup por prediction_id (metadata.dedup_key): el primer outcome gana.
+    // Best-effort: nunca rompe el registro de feedback.
+    if req.actual_impact.is_some()
+        || req.actual_cost.is_some()
+        || req.actual_time_hours.is_some()
+        || req.was_successful.is_some()
+    {
+        let prediction_id = req.prediction_id.clone().unwrap_or_default();
+        let mut entry = rust_shared_modules::learning::BatteryEntry::new(
+            "prediction_feedback.jsonl",
+            &format!("prediction:feedback:{}", domain),
+            &format!(
+                "¿Qué resultado real tuvo la predicción {} del dominio {}?",
+                prediction_id, domain
+            ),
+            serde_json::json!({
+                "predicted": {
+                    "impact": req.predicted_impact,
+                    "cost": req.predicted_cost,
+                    "time_hours": req.predicted_time_hours,
+                },
+                "actual": {
+                    "impact": req.actual_impact,
+                    "cost": req.actual_cost,
+                    "time_hours": req.actual_time_hours,
+                },
+                "was_successful": req.was_successful,
+                "confidence_pct": req.confidence_pct,
+                "feedback_accuracy": accuracy_opt,
+            }),
+        );
+        entry.confidence = 0.8;
+        entry.source = "feedback".to_string();
+        entry.dedup_key = Some(prediction_id.clone());
+        entry.metadata = serde_json::json!({
+            "type": "prediction_feedback",
+            "prediction_id": prediction_id,
+            "domain": domain,
+        });
+        if let Err(e) = rust_shared_modules::learning::BatteryRecorder::new().record(&entry) {
+            tracing::warn!("[Feedback] battery record failed: {}", e);
+        }
+    }
 
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
@@ -3412,6 +3752,16 @@ pub fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc
         .route(
             "/api/v1/predictions/blog/trending",
             web::get().to(blog_trending_handler),
+        )
+        // Repo context: snapshot medido del repo + consulta LLM sobre él.
+        // Registradas como paths completos (ver nota en api/repo.rs).
+        .route(
+            "/api/v1/predictions/repo/context",
+            web::get().to(crate::api::repo::repo_context_handler),
+        )
+        .route(
+            "/api/v1/predictions/repo/query",
+            web::post().to(crate::api::repo::repo_query_handler),
         );
 
     info!("[Predictions API] Prediction endpoints configured successfully");

@@ -31,7 +31,7 @@ export function checkFeatureFlag(flag: string) {
       });
     }
 
-    next();
+    return next();
   };
 }
 
@@ -43,6 +43,6 @@ export function featureFlagStatus(flag: string) {
   return (req: Request, res: Response, next: NextFunction) => {
     res.locals.featureFlags = res.locals.featureFlags || {};
     res.locals.featureFlags[flag] = process.env[flag] === 'true';
-    next();
+    return next();
   };
 }

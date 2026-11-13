@@ -78,7 +78,7 @@ impl CompressionEngine {
         
         // Update stats
         {
-            let mut stats = self.stats.write().unwrap();
+            let mut stats = self.stats.write().unwrap_or_else(|e| e.into_inner());
             stats.total_input_bytes += data.len() as u64;
             stats.total_compressed_bytes += compressed.len() as u64;
             stats.compression_time_ms += elapsed as u64;
@@ -105,7 +105,7 @@ impl CompressionEngine {
         
         // Update stats
         {
-            let mut stats = self.stats.write().unwrap();
+            let mut stats = self.stats.write().unwrap_or_else(|e| e.into_inner());
             stats.total_decompressed_bytes += decompressed.len() as u64;
             stats.decompression_time_ms += elapsed as u64;
             
@@ -124,7 +124,7 @@ impl CompressionEngine {
 
     /// Get statistics
     pub fn stats(&self) -> CompressionStats {
-        self.stats.read().unwrap().clone()
+        self.stats.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Set compression level

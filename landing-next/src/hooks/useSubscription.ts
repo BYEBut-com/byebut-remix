@@ -36,7 +36,7 @@ const ACTIVE_STATUSES = new Set(['active', 'trialing']);
 
 /**
  * Validates a raw status string against the allowed union.
- * Payment providers (Stripe, MercadoPago) use variants like 'trial', 'authorized',
+ * Payment providers (MercadoPago) use variants like 'trial', 'authorized',
  * 'expired', 'cancelled' (British spelling) that are not in our union — treat them
  * as null rather than letting an invalid value silently pass the type system.
  */

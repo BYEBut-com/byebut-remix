@@ -172,7 +172,7 @@ impl CompilationWatcher {
 
                         // Trigger compilation check
                         let event = CompilationEvent {
-                            event_type: CompilationEventType::FileChanged(file_path),
+                            event_type: CompilationEventType::FileChanged(file_path.clone()),
                             timestamp,
                             file_path: file_path.clone(),
                         };

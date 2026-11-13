@@ -1,0 +1,56 @@
+###FILE crear/implementar
+# Crear/implementar
+
+## Objetivo
+Genera `docs/SWARM_CAPABILITIES_2026-11-11.md` con el inventario real de subagentes del swarm: nombre, función y task_types soportados por cada uno. La fuente de verdad es `docs/SUBAGENT_REGISTRY.md` - usa los datos verdaderos del archivo, no inventes agentes.
+
+### Pasos
+1. Lee el archivo `docs/SUBAGENT_REGISTRY.md`.
+2. Analiza su contenido para obtener la lista de subagentes y sus capacidades.
+3. Genera el archivo `docs/SWARM_CAPABILITIES_2026-11-11.md` con la información extraída.
+
+### Código
+```rust
+use std::fs;
+
+fn main() -> std::io::Result<()> {
+    // Leer el contenido del archivo SUBAGENT_REGISTRY.md
+    let subagent_registry_content = fs::read_to_string("docs/SUBAGENT_REGISTRY.md")?;
+
+    // Procesar el contenido para extraer la información
+    let lines: Vec<&str> = subagent_registry_content.lines().collect();
+    let mut capabilities_content = String::new();
+
+    for line in lines {
+        if line.starts_with("## Subagent:") {
+            let subagent_name = &line[14..].trim();
+            capabilities_content.push_str(&format!("\n## Subagent: {}\n", subagent_name));
+        } else if line.starts_with("- ") {
+            capabilities_content.push_str(&format!("- {}\n", line.trim_start_matches("- ")));
+        }
+    }
+
+    // Generar el contenido final del archivo SWARM_CAPABILITIES_2026-11-11.md
+    let final_content = format!(
+        "# SWARM Capabilities Inventory as of 2026-11-11{}\n{}",
+        capabilities_content, capabilities_content
+    );
+
+    // Escribir el contenido al archivo SWARM_CAPABILITIES_2026-11-11.md
+    fs::write("docs/SWARM_CAPABILITIES_2026-11-11.md", final_content)?;
+
+    Ok(())
+}
+```
+
+### Explicación
+1. **Leer el archivo**: Se utiliza `fs::read_to_string` para leer el contenido de `docs/SUBAGENT_REGISTRY.md`.
+2. **Procesar el contenido**: Se itera sobre cada línea del archivo para extraer el nombre del subagente y sus capacidades.
+3. **Generar el contenido final**: Se forma el contenido final del archivo `docs/SWARM_CAPABILITIES_2026-11-11.md` y se escribe en el archivo.
+
+### Archivos ya generados en esta tarea
+- `docs/swarm_capabilities_2026-11-11.md`
+- `docs/subagent_registry.md`
+
+### Archivos autorizados
+- `crear/implementar`

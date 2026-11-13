@@ -84,7 +84,7 @@ export default function PaywallContextual({
   trigger,
   userEmail,
 }: PaywallContextualProps) {
-  const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly' | 'lifetime'>('annual');
+  const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('annual');
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   if (!isOpen) return null;
@@ -109,15 +109,6 @@ export default function PaywallContextual({
       period: '/mes',
       billing: 'Facturación mensual, cancelá cuando quieras',
       badge: null,
-      isDefault: false,
-    },
-    {
-      id: 'lifetime' as const,
-      name: 'Acceso Para Siempre',
-      price: `$${FAMILY_PRICING.lifetime.oneTimeUSD}`,
-      period: 'pago único',
-      billing: 'Sin suscripción ni cargos recurrentes',
-      badge: 'Pago único',
       isDefault: false,
     },
   ];

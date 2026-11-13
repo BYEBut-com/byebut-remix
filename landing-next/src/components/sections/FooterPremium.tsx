@@ -30,10 +30,10 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </Link>
             <p className="text-sm text-slate-400 font-light leading-relaxed max-w-sm">
               La plataforma de bienestar y equilibrio consciente que devuelve horas reales a tu vida
-              diaria y familiar. Blockchain L1 con predicciones cuánticas.
+              diaria y familiar. Blockchain L1 propio con consenso Proof-of-Impact.
             </p>
             <div className="pt-2 text-xs font-mono text-emerald-400">
-              ESTÁNDAR SOBERANO // PRIVACIDAD 100%
+              PRIVACIDAD LOCAL // CONTROL TOTAL DE TUS DATOS
             </div>
             {/* Newsletter Signup */}
             <div className="pt-4">
@@ -133,14 +133,19 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             <h4 className="text-xs font-bold uppercase tracking-widest text-slate-200">Recursos</h4>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
-                <Link href="/docs" className="hover:text-emerald-400 transition-colors">
+                <Link href="/resources" className="hover:text-emerald-400 transition-colors">
                   Documentación
                 </Link>
               </li>
               <li>
-                <Link href="/api" className="hover:text-emerald-400 transition-colors">
+                <a
+                  href={`${process.env.NEXT_PUBLIC_API_URL ?? ''}/api/docs`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-emerald-400 transition-colors"
+                >
                   API Reference
-                </Link>
+                </a>
               </li>
               <li>
                 <Link href="/roadmap" className="hover:text-emerald-400 transition-colors">
@@ -174,7 +179,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               </li>
               <li>
                 <Link
-                  href="/legal/privacy-policy"
+                  href="/privacy"
                   className="hover:text-emerald-400 transition-colors"
                 >
                   Política de Privacidad

@@ -84,7 +84,7 @@ impl PredictionTrackingSystem {
             is_calibrated: false,
         };
 
-        let mut records = self.records.write().unwrap();
+        let mut records = self.records.write().unwrap_or_else(|e| e.into_inner());
         records.insert(prediction_id, record);
 
         tracing::info!(
@@ -98,7 +98,7 @@ impl PredictionTrackingSystem {
 
     /// Actualizar con valor actual (cuando se conozca el resultado)
     pub fn actualize_prediction(&self, prediction_id: Uuid, actual_value: f64) -> Result<(), String> {
-        let mut records = self.records.write().unwrap();
+        let mut records = self.records.write().unwrap_or_else(|e| e.into_inner());
 
         let record = records
             .get_mut(&prediction_id)
@@ -133,7 +133,7 @@ impl PredictionTrackingSystem {
 
     /// Calcular métricas de error para un predictor
     fn update_metrics(&self, predictor_name: &str) {
-        let records = self.records.read().unwrap();
+        let records = self.records.read().unwrap_or_else(|e| e.into_inner());
 
         let predictor_records: Vec<_> = records
             .values()
@@ -188,7 +188,7 @@ impl PredictionTrackingSystem {
             last_updated: Utc::now(),
         };
 
-        let mut all_metrics = self.metrics.write().unwrap();
+        let mut all_metrics = self.metrics.write().unwrap_or_else(|e| e.into_inner());
         all_metrics.insert(predictor_name.to_string(), metrics);
 
         tracing::info!(
@@ -203,13 +203,13 @@ impl PredictionTrackingSystem {
 
     /// Obtener métricas de un predictor
     pub fn get_metrics(&self, predictor_name: &str) -> Option<PredictorMetrics> {
-        let metrics = self.metrics.read().unwrap();
+        let metrics = self.metrics.read().unwrap_or_else(|e| e.into_inner());
         metrics.get(predictor_name).cloned()
     }
 
     /// Obtener todas las métricas
     pub fn get_all_metrics(&self) -> HashMap<String, PredictorMetrics> {
-        let metrics = self.metrics.read().unwrap();
+        let metrics = self.metrics.read().unwrap_or_else(|e| e.into_inner());
         metrics.clone()
     }
 
@@ -225,7 +225,7 @@ impl PredictionTrackingSystem {
 
     /// Obtener predicciones pendientes de actualización
     pub fn get_pending_actualizations(&self) -> Vec<PredictionRecord> {
-        let records = self.records.read().unwrap();
+        let records = self.records.read().unwrap_or_else(|e| e.into_inner());
         records
             .values()
             .filter(|r| r.actual_value.is_none())
@@ -235,7 +235,7 @@ impl PredictionTrackingSystem {
 
     /// Limpiar registros antiguos (mantener últimos 10,000)
     pub fn cleanup_old_records(&self) {
-        let mut records = self.records.write().unwrap();
+        let mut records = self.records.write().unwrap_or_else(|e| e.into_inner());
 
         if records.len() > 10_000 {
             let mut sorted: Vec<_> = records.iter().collect();
@@ -279,7 +279,7 @@ mod tests {
             0.95,
         );
 
-        let records = tracker.records.read().unwrap();
+        let records = tracker.records.read().unwrap_or_else(|e| e.into_inner());
         assert!(records.contains_key(&id));
     }
 
@@ -296,7 +296,7 @@ mod tests {
         let result = tracker.actualize_prediction(id, 105.0);
         assert!(result.is_ok());
 
-        let records = tracker.records.read().unwrap();
+        let records = tracker.records.read().unwrap_or_else(|e| e.into_inner());
         let record = records.get(&id).unwrap();
         assert_eq!(record.actual_value, Some(105.0));
         assert_eq!(record.error, Some(5.0));

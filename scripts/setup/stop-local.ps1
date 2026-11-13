@@ -50,4 +50,12 @@ foreach ($statePath in $statePaths) {
   Remove-Item (Join-Path $runtimeDir "supervisor-$sessionId.lock") -Force
 }
 
+# BICC cache service: lo levanta start-local.ps1 con su propio pid file.
+$biccServiceScript = Join-Path $PSScriptRoot 'bicc\bicc-service.ps1'
+if (Test-Path $biccServiceScript) {
+  try {
+    & pwsh -NoProfile -ExecutionPolicy Bypass -File $biccServiceScript -Action stop | Out-Null
+  } catch {}
+}
+
 if (-not $Quiet) { Write-Host 'Servicios ByeBut detenidos; no se tocaron otros puertos.' -ForegroundColor Green }

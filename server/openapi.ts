@@ -14,7 +14,7 @@
  *   - Schools (Vertical Educativa)
  *   - ESG Certificates (Sostenibilidad)
  *   - Predictions (Mercados de predicción)
- *   - Payments: MercadoPago, Stripe, dLocal
+ *   - Payments: MercadoPago, dLocal
  *   - Carbon Credits
  *   - Subagents (Rust Autonomous Sidecar)
  *   - Verifiable Credentials (W3C VC)
@@ -511,15 +511,6 @@ X-Tenant-ID: org_xxxxxxxxxxxx
             enum: ['enterprise', 'hospital', 'government', 'office', 'family'],
           },
           taxId: { type: 'string', example: '30-12345678-9' },
-        },
-      },
-      StripeCheckoutRequest: {
-        type: 'object',
-        required: ['customerName', 'seats'],
-        properties: {
-          customerName: { type: 'string' },
-          seats: { type: 'integer', minimum: 1 },
-          billingCycle: { type: 'string', enum: ['monthly', 'annual'], default: 'monthly' },
         },
       },
       // ── Carbon Credits ────────────────────────────────────────────────
@@ -1414,54 +1405,6 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         responses: { '200': { description: 'Webhook acknowledged' } },
       },
     },
-    // ── Payments (Stripe) ─────────────────────────────────────────────────
-    '/api/stripe/config': {
-      get: {
-        tags: ['Payments — Stripe (International / USD)'],
-        summary: 'Get Stripe public config and pricing tiers',
-        security: [],
-        responses: { '200': { description: 'Config returned' } },
-      },
-    },
-    '/api/stripe/checkout': {
-      post: {
-        tags: ['Payments — Stripe (International / USD)'],
-        summary: 'Create a Stripe Checkout Session (USD subscription)',
-        requestBody: {
-          required: true,
-          content: {
-            'application/json': { schema: { $ref: '#/components/schemas/StripeCheckoutRequest' } },
-          },
-        },
-        responses: {
-          '201': { description: 'Checkout session created with redirect URL' },
-          '400': errorResponse('Validation error'),
-          '401': errorResponse('Authenticated account required'),
-          '409': errorResponse('An active or pending paid subscription already exists'),
-          '500': errorResponse('Internal server error'),
-        },
-      },
-    },
-    '/api/stripe/portal': {
-      post: {
-        tags: ['Payments — Stripe (International / USD)'],
-        summary: 'Open Stripe Customer Portal (self-serve billing)',
-        responses: {
-          '200': { description: 'Portal session URL returned' },
-          ...commonErrors,
-        },
-      },
-    },
-    '/api/stripe/webhook': {
-      post: {
-        tags: ['Payments — Stripe (International / USD)'],
-        summary: 'Stripe webhook receiver',
-        security: [],
-        description:
-          'Stripe signs requests with Stripe-Signature header. Do not call this directly.',
-        responses: { '200': { description: 'Webhook acknowledged' } },
-      },
-    },
     // ── Payments (dLocal) ─────────────────────────────────────────────────
     '/api/dlocal/config': {
       get: {
@@ -1867,10 +1810,6 @@ X-Tenant-ID: org_xxxxxxxxxxxx
     {
       name: 'Payments — MercadoPago (LATAM)',
       description: 'Subscriptions in ARS/BRL/MXN/UYU via MercadoPago',
-    },
-    {
-      name: 'Payments — Stripe (International / USD)',
-      description: 'Subscriptions in USD via Stripe — for US, EU, and international clients',
     },
     {
       name: 'Payments — dLocal (UY)',

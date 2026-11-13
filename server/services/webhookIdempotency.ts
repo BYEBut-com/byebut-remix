@@ -5,7 +5,7 @@
  * with in-memory fallback for development/resilience.
  *
  * This prevents duplicate webhook processing when payment providers
- * (MercadoPago, Stripe, etc.) retry webhook deliveries.
+ * (MercadoPago, etc.) retry webhook deliveries.
  *
  * Performance optimization applied: Optimize maintainability
  * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC

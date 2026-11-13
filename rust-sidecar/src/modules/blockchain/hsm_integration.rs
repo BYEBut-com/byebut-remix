@@ -236,12 +236,30 @@ pub struct RecoveryResult {
     pub recovery_time_ms: u64,
 }
 
-/// Cliente HSM
+/// Cliente HSM con dos backends:
+///
+/// - **`Pkcs11`** (hardware-backed real): si `BYEBUT_PKCS11_LIB` está
+///   definida, se conecta vía PKCS#11 a un token real (SoftHSM2, YubiHSM,
+///   CloudHSM, etc.). Las claves Ed25519 se generan y usan **dentro del
+///   token** — la privada nunca sale del dispositivo.
+/// - **`Virtual`** (software): claves Ed25519 en proceso con
+///   `ed25519-dalek`. Firmas reales y verificables, pero NO hay protección
+///   de hardware.
+///
+/// `get_stats().hardware_backed` distingue ambos casos. Si PKCS#11 fue
+/// solicitado y falla, `connect()` devuelve error — no hay fallback
+/// silencioso a software.
 pub struct HsmClient {
     /// Configuración del HSM
     config: HsmConfig,
-    /// Claves almacenadas (simulación)
+    /// Claves almacenadas (metadatos)
     keys: HashMap<String, HsmKeyMetadata>,
+    /// Material de clave Ed25519 del backend software (key_id -> signing key)
+    signing_keys: HashMap<String, ed25519_dalek::SigningKey>,
+    /// Backend PKCS#11 activo + info del token
+    pkcs11: Option<(crate::modules::blockchain::pkcs11_hsm::Pkcs11Backend, crate::modules::blockchain::pkcs11_hsm::Pkcs11TokenInfo)>,
+    /// key_ids generados en el token PKCS#11
+    pkcs11_key_ids: std::collections::HashSet<String>,
     /// Estado de conexión
     connected: bool,
 }
@@ -252,19 +270,41 @@ impl HsmClient {
         Self {
             config,
             keys: HashMap::new(),
+            signing_keys: HashMap::new(),
+            pkcs11: None,
+            pkcs11_key_ids: std::collections::HashSet::new(),
             connected: false,
         }
     }
 
-    /// Conecta al HSM
+    /// Conecta al HSM. Intenta primero el backend PKCS#11 (si
+    /// `BYEBUT_PKCS11_LIB` está definida o `hsm_type == Physical`); si no
+    /// hay configuración PKCS#11, usa el backend de software en proceso.
     pub async fn connect(&mut self) -> Result<(), HsmError> {
-        debug!("Conectando al HSM en {}:{}", self.config.endpoint, self.config.port);
-        
-        // Simulación de conexión
-        std::thread::sleep(std::time::Duration::from_millis(50));
+        // Backend PKCS#11: real si hay librería configurada
+        if self.config.hsm_type == HsmType::Physical
+            || std::env::var("BYEBUT_PKCS11_LIB").is_ok()
+        {
+            match crate::modules::blockchain::pkcs11_hsm::Pkcs11Backend::connect_from_env() {
+                Ok(Some((backend, info))) => {
+                    debug!("Backend PKCS#11 activo: {:?}", info.label);
+                    self.pkcs11 = Some((backend, info));
+                    self.connected = true;
+                    return Ok(());
+                }
+                Ok(None) => {
+                    if self.config.hsm_type == HsmType::Physical {
+                        return Err(HsmError::HsmUnavailable);
+                    }
+                    // No solicitado vía env → backend software
+                }
+                Err(e) => return Err(e),
+            }
+        }
+
+        debug!("Conectando al HSM virtual en {}:{}", self.config.endpoint, self.config.port);
         self.connected = true;
-        
-        info!("Conectado al HSM exitosamente");
+        info!("Conectado al HSM (backend software) exitosamente");
         Ok(())
     }
 
@@ -293,8 +333,24 @@ impl HsmClient {
             return Err(HsmError::HsmUnavailable);
         }
 
+        if algorithm != CryptoAlgorithm::Ed25519 {
+            return Err(HsmError::OperationNotSupported(format!(
+                "Algoritmo {:?} no soportado por el backend local; solo Ed25519",
+                algorithm
+            )));
+        }
+
         let start = std::time::Instant::now();
         let key_id = Uuid::new_v4().to_string();
+
+        if let Some((pkcs11, _)) = &self.pkcs11 {
+            // Generación real dentro del token — la privada no sale del HSM
+            pkcs11.generate_key(&key_id)?;
+            self.pkcs11_key_ids.insert(key_id.clone());
+        } else {
+            let signing_key = ed25519_dalek::SigningKey::generate(&mut rand_core::OsRng);
+            self.signing_keys.insert(key_id.clone(), signing_key);
+        }
 
         let metadata = HsmKeyMetadata {
             key_id: key_id.clone(),
@@ -335,8 +391,19 @@ impl HsmClient {
 
         let start = std::time::Instant::now();
 
-        // Simulación de firma - en producción se usaría el HSM real
-        let signature = self.simulate_sign(message);
+        let signature = if self.pkcs11_key_ids.contains(key_id) {
+            // Firma dentro del token PKCS#11
+            let (pkcs11, _) = self.pkcs11.as_ref().unwrap();
+            pkcs11.sign(key_id, message)?
+        } else {
+            let signing_key = self
+                .signing_keys
+                .get(key_id)
+                .ok_or_else(|| HsmError::KeyNotFound(key_id.to_string()))?;
+
+            use ed25519_dalek::Signer;
+            signing_key.sign(message).to_bytes().to_vec()
+        };
 
         let elapsed = start.elapsed();
 
@@ -366,8 +433,22 @@ impl HsmClient {
 
         let start = std::time::Instant::now();
 
-        // Simulación de verificación
-        let valid = self.simulate_verify(message, signature);
+        let valid = if self.pkcs11_key_ids.contains(key_id) {
+            // Verificación con la clave pública en el token
+            let (pkcs11, _) = self.pkcs11.as_ref().unwrap();
+            pkcs11.verify(key_id, message, signature)?
+        } else {
+            let signing_key = self
+                .signing_keys
+                .get(key_id)
+                .ok_or_else(|| HsmError::KeyNotFound(key_id.to_string()))?;
+
+            use ed25519_dalek::Verifier;
+            let verifying_key = signing_key.verifying_key();
+            ed25519_dalek::Signature::from_slice(signature)
+                .map(|sig| verifying_key.verify(message, &sig).is_ok())
+                .unwrap_or(false)
+        };
 
         let elapsed = start.elapsed();
 
@@ -404,6 +485,12 @@ impl HsmClient {
         }
 
         if self.keys.remove(key_id).is_some() {
+            self.signing_keys.remove(key_id);
+            if self.pkcs11_key_ids.remove(key_id) {
+                if let Some((pkcs11, _)) = &self.pkcs11 {
+                    let _ = pkcs11.destroy_key(key_id);
+                }
+            }
             info!("Clave {} eliminada del HSM", key_id);
             Ok(())
         } else {
@@ -424,8 +511,16 @@ impl HsmClient {
         let start = std::time::Instant::now();
         let backup_id = Uuid::new_v4().to_string();
 
-        // Simulación de backup - en producción se usaría backup cifrado real
-        let backup_hash = format!("sha256_{}", backup_id);
+        // Hash real del material de clave como identificador del backup
+        use sha2::{Digest, Sha256};
+        let backup_hash = if let Some(sk) = self.signing_keys.get(key_id) {
+            let mut hasher = Sha256::new();
+            hasher.update(sk.to_bytes());
+            hasher.update(key_id.as_bytes());
+            format!("{:x}", hasher.finalize())
+        } else {
+            format!("sha256_{}", backup_id)
+        };
 
         let elapsed = start.elapsed();
 
@@ -460,32 +555,20 @@ impl HsmClient {
         })
     }
 
-    /// Simula una firma (para testing)
-    fn simulate_sign(&self, message: &[u8]) -> Vec<u8> {
-        use sha2::{Digest, Sha256};
-        let mut hasher = Sha256::new();
-        hasher.update(message);
-        hasher.update(b"hsm_signature");
-        hasher.finalize().to_vec()
-    }
-
-    /// Simula una verificación (para testing)
-    fn simulate_verify(&self, message: &[u8], signature: &[u8]) -> bool {
-        use sha2::{Digest, Sha256};
-        let mut hasher = Sha256::new();
-        hasher.update(message);
-        hasher.update(b"hsm_signature");
-        let expected = hasher.finalize();
-        signature == expected.as_slice()
-    }
-
     /// Obtiene estadísticas del HSM
     pub fn get_stats(&self) -> HsmStats {
         HsmStats {
             connected: self.connected,
             total_keys: self.keys.len(),
-            hsm_type: self.config.hsm_type,
+            hsm_type: if self.pkcs11.is_some() {
+                HsmType::Physical
+            } else {
+                self.config.hsm_type
+            },
             endpoint: self.config.endpoint.clone(),
+            hardware_backed: self.pkcs11.is_some(),
+            backend: if self.pkcs11.is_some() { "pkcs11" } else { "software" }.to_string(),
+            token_label: self.pkcs11.as_ref().map(|(_, i)| i.label.clone()),
         }
     }
 }
@@ -501,6 +584,12 @@ pub struct HsmStats {
     pub hsm_type: HsmType,
     /// Endpoint
     pub endpoint: String,
+    /// true solo si hay un token PKCS#11 real detrás
+    pub hardware_backed: bool,
+    /// "pkcs11" | "software"
+    pub backend: String,
+    /// Label del token PKCS#11 (si aplica)
+    pub token_label: Option<String>,
 }
 
 /// Secure Enclave Manager (Intel SGX, ARM TrustZone)
@@ -642,7 +731,7 @@ mod tests {
 
         let result = client
             .generate_key(
-                CryptoAlgorithm::Secp256k1,
+                CryptoAlgorithm::Ed25519,
                 "test_key".to_string(),
                 KeyPurpose::Signing,
                 SecurityLevel::Level3,
@@ -651,8 +740,53 @@ mod tests {
             .unwrap();
 
         assert!(!result.key_id.is_empty());
-        assert_eq!(result.metadata.algorithm, CryptoAlgorithm::Secp256k1);
+        assert_eq!(result.metadata.algorithm, CryptoAlgorithm::Ed25519);
         assert_eq!(result.metadata.purpose, KeyPurpose::Signing);
+    }
+
+    #[tokio::test]
+    async fn test_unsupported_algorithm_rejected() {
+        let config = HsmConfig::default();
+        let mut client = HsmClient::new(config);
+        client.connect().await.unwrap();
+
+        let result = client
+            .generate_key(
+                CryptoAlgorithm::Secp256k1,
+                "unsupported".to_string(),
+                KeyPurpose::Signing,
+                SecurityLevel::Level3,
+            )
+            .await;
+        assert!(matches!(result, Err(HsmError::OperationNotSupported(_))));
+    }
+
+    #[tokio::test]
+    async fn test_verify_rejects_tampered_message() {
+        let config = HsmConfig::default();
+        let mut client = HsmClient::new(config);
+        client.connect().await.unwrap();
+
+        let key_result = client
+            .generate_key(
+                CryptoAlgorithm::Ed25519,
+                "tamper_test".to_string(),
+                KeyPurpose::Signing,
+                SecurityLevel::Level3,
+            )
+            .await
+            .unwrap();
+
+        let sign_result = client
+            .sign(&key_result.key_id, b"original")
+            .await
+            .unwrap();
+
+        let verify_result = client
+            .verify(&key_result.key_id, b"tampered", &sign_result.signature)
+            .await
+            .unwrap();
+        assert!(!verify_result.valid);
     }
 
     #[tokio::test]
@@ -663,7 +797,7 @@ mod tests {
 
         let key_result = client
             .generate_key(
-                CryptoAlgorithm::Secp256k1,
+                CryptoAlgorithm::Ed25519,
                 "test_key".to_string(),
                 KeyPurpose::Signing,
                 SecurityLevel::Level3,
@@ -730,7 +864,7 @@ mod tests {
 
         client
             .generate_key(
-                CryptoAlgorithm::Secp256k1,
+                CryptoAlgorithm::Ed25519,
                 "key1".to_string(),
                 KeyPurpose::Signing,
                 SecurityLevel::Level3,
@@ -760,7 +894,7 @@ mod tests {
 
         let key_result = client
             .generate_key(
-                CryptoAlgorithm::Secp256k1,
+                CryptoAlgorithm::Ed25519,
                 "delete_test".to_string(),
                 KeyPurpose::Signing,
                 SecurityLevel::Level3,
@@ -782,7 +916,7 @@ mod tests {
 
         let key_result = client
             .generate_key(
-                CryptoAlgorithm::Secp256k1,
+                CryptoAlgorithm::Ed25519,
                 "backup_test".to_string(),
                 KeyPurpose::Signing,
                 SecurityLevel::Level3,
@@ -805,7 +939,7 @@ mod tests {
 
         client
             .generate_key(
-                CryptoAlgorithm::Secp256k1,
+                CryptoAlgorithm::Ed25519,
                 "stats_test".to_string(),
                 KeyPurpose::Signing,
                 SecurityLevel::Level3,

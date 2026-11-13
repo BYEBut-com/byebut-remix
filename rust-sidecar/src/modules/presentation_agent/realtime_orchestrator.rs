@@ -129,6 +129,19 @@ impl RealTimeOrchestrator {
             },
         }
     }
+
+    /// Accessors for API surface (wired 2026-11-11)
+    pub fn context_engine(&self) -> &Arc<ContextEngine> {
+        &self.context_engine
+    }
+
+    pub fn emotional_engine(&self) -> &Arc<EmotionalIntelligenceEngine> {
+        &self.emotional_engine
+    }
+
+    pub fn presentation_generator(&self) -> &Arc<PresentationGenerator> {
+        &self.presentation_generator
+    }
 }
 
 impl SyncCoordinator {

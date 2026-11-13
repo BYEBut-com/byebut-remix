@@ -19,6 +19,7 @@
 //! - `consensus_engine.rs`: Exposes validator state to contracts
 //! - `state_db.rs`: Persists contract storage (to be implemented in PROMPT 6)
 
+use crate::modules::blockchain::state_db::{ContractStorage, StateDb};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::info;
@@ -171,14 +172,29 @@ pub struct WasmVmRuntime {
     config: WasmVmConfig,
     /// Contract states (address -> state)
     contract_states: Arc<tokio::sync::RwLock<HashMap<Vec<u8>, ContractState>>>,
+    /// Contract bytecode (address -> compiled WASM bytes)
+    contract_code: Arc<tokio::sync::RwLock<HashMap<Vec<u8>, Vec<u8>>>>,
     /// Global state changes accumulator (for atomic commit)
     #[allow(dead_code)]
     state_changes: Arc<tokio::sync::RwLock<HashMap<Vec<u8>, Vec<u8>>>>,
+    /// Optional persistent backing store (SQLite). When set, deployed bytecode
+    /// and contract storage survive process restarts.
+    state_db: Option<Arc<StateDb>>,
 }
 
 impl WasmVmRuntime {
     /// Create a new WASM VM runtime
     pub fn new(config: WasmVmConfig) -> Self {
+        Self::with_state_db_inner(config, None)
+    }
+
+    /// Create a WASM VM runtime backed by persistent SQLite state.
+    /// Deployed bytecode and contract storage survive restarts.
+    pub fn with_state_db(config: WasmVmConfig, state_db: Arc<StateDb>) -> Self {
+        Self::with_state_db_inner(config, Some(state_db))
+    }
+
+    fn with_state_db_inner(config: WasmVmConfig, state_db: Option<Arc<StateDb>>) -> Self {
         let mut wasmi_config = Config::default();
 
         // Enable fuel (gas) metering
@@ -192,13 +208,25 @@ impl WasmVmRuntime {
             engine,
             config,
             contract_states: Arc::new(tokio::sync::RwLock::new(HashMap::new())),
+            contract_code: Arc::new(tokio::sync::RwLock::new(HashMap::new())),
             state_changes: Arc::new(tokio::sync::RwLock::new(HashMap::new())),
+            state_db,
         }
     }
 
     /// Create with default configuration
     pub fn with_default_config() -> Self {
         Self::new(WasmVmConfig::default())
+    }
+
+    /// Create with default config + persistent SQLite backing
+    pub fn with_default_config_and_db(state_db: Arc<StateDb>) -> Self {
+        Self::with_state_db(WasmVmConfig::default(), state_db)
+    }
+
+    /// Whether this runtime persists bytecode/storage to SQLite
+    pub fn has_state_db(&self) -> bool {
+        self.state_db.is_some()
     }
 
     /// Deploy a contract (compile and store)
@@ -236,13 +264,26 @@ impl WasmVmRuntime {
             "Contract deployed successfully"
         );
 
-        // Initialize contract state
-        let mut states = self.contract_states.write().await;
-        states.insert(contract_address, ContractState::new());
+        // Initialize contract state (preserve existing state on redeploy)
+        // and persist bytecode for execution
+        {
+            let mut states = self.contract_states.write().await;
+            states
+                .entry(contract_address.clone())
+                .or_insert_with(ContractState::new);
+        }
 
-        // TODO: Persist the compiled WASM bytecode to State DB
-        // This should be integrated with state_db.rs in PROMPT 6
-        // The WASM bytes should be stored in the contracts table
+        let mut code = self.contract_code.write().await;
+        code.insert(contract_address.clone(), wasm_bytes.to_vec());
+        drop(code);
+
+        // Persist bytecode to SQLite so it survives restarts
+        if let Some(db) = &self.state_db {
+            let addr_hex = hex::encode(&contract_address);
+            if let Err(e) = db.upsert_contract_code(&addr_hex, wasm_bytes) {
+                tracing::warn!(address = %addr_hex, error = %e, "Failed to persist contract code to StateDb");
+            }
+        }
 
         Ok(())
     }
@@ -279,14 +320,63 @@ impl WasmVmRuntime {
         _args: Vec<serde_json::Value>,
         context: ExecutionContext,
     ) -> Result<ExecutionResult, WasmVmError> {
-        // Get contract state
+        // Get contract state (fall back to SQLite on cold start)
+        {
+            let mut states = self.contract_states.write().await;
+            if !states.contains_key(&contract_address) {
+                if let Some(db) = &self.state_db {
+                    let addr_hex = hex::encode(&contract_address);
+                    match db.get_all_contract_storage(&addr_hex) {
+                        Ok(storage) => {
+                            states.insert(
+                                contract_address.clone(),
+                                ContractState { storage, balance: 0 },
+                            );
+                        }
+                        Err(e) => {
+                            tracing::warn!(address = %addr_hex, error = %e, "Failed to load contract storage from StateDb");
+                        }
+                    }
+                }
+            }
+        }
+
         let states = self.contract_states.read().await;
         let state = states
             .get(&contract_address)
             .ok_or_else(|| WasmVmError::InvalidInput("Contract not found".to_string()))?
             .clone();
+        drop(states);
 
-        drop(states); // Release read lock before creating async context
+        // Load the contract bytecode stored at deploy time (memory → SQLite fallback)
+        let wasm_bytes = {
+            let code = self.contract_code.read().await;
+            if let Some(b) = code.get(&contract_address) {
+                b.clone()
+            } else {
+                drop(code);
+                let mut code = self.contract_code.write().await;
+                if let Some(db) = &self.state_db {
+                    let addr_hex = hex::encode(&contract_address);
+                    match db.get_contract_code(&addr_hex) {
+                        Ok(Some(bytes)) => {
+                            code.insert(contract_address.clone(), bytes.clone());
+                            bytes
+                        }
+                        Ok(None) => {
+                            return Err(WasmVmError::InvalidInput("Contract code not found".to_string()));
+                        }
+                        Err(e) => {
+                            return Err(WasmVmError::InvalidInput(format!(
+                                "Failed to load contract code from StateDb: {}", e
+                            )));
+                        }
+                    }
+                } else {
+                    return Err(WasmVmError::InvalidInput("Contract code not found".to_string()));
+                }
+            }
+        };
 
         // Create host state with contract storage
         let host_state = HostState {
@@ -321,48 +411,91 @@ impl WasmVmRuntime {
                 .map_err(|e| WasmVmError::ExecutionFailed(format!("Failed to set fuel: {}", e)))?;
         }
 
-        // Load and instantiate the WASM module
-        // TODO: Load the compiled WASM bytes from storage
-        // For now, we'll use a placeholder - in production, this would load
-        // the actual compiled contract from State DB
-        let wasm_bytes = vec![
-            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // Magic + version
-        ];
-
-        let _module = Module::new(&self.engine, &wasm_bytes)
+        // Compile the stored WASM bytecode
+        let module = Module::new(&self.engine, &wasm_bytes)
             .map_err(|e| WasmVmError::CompilationFailed(e.to_string()))?;
 
-        // TODO: Execute the actual WASM module
-        // For now, simulate execution with real fuel tracking
-        // The full implementation will use:
-        // let instance = linker.instantiate(&mut store, &module)?;
-        // let func = instance.get_typed_func(&mut store, method_name)?;
-        // func.call(&mut store, args)?;
+        // Instantiate the module (resolves env.* host imports) and run its start function
+        let instance = linker
+            .instantiate(&mut store, &module)
+            .map_err(|e| WasmVmError::LinkerError(e.to_string()))?
+            .start(&mut store)
+            .map_err(|e| WasmVmError::ExecutionFailed(format!("Instantiation failed: {}", e)))?;
 
-        // Simulate execution with fuel consumption
+        // Resolve the exported method
+        let func = instance
+            .get_export(&store, method_name)
+            .and_then(|e| e.into_func())
+            .ok_or_else(|| {
+                WasmVmError::ExecutionFailed(format!("Method '{}' not exported by contract", method_name))
+            })?;
+
+        // Map JSON args to WASM values (numbers -> i64, bools -> i32)
+        let mut params = Vec::with_capacity(_args.len());
+        for arg in &_args {
+            match arg {
+                serde_json::Value::Number(n) => {
+                    params.push(wasmi::Val::I64(n.as_i64().ok_or_else(|| {
+                        WasmVmError::InvalidInput("Argument number out of i64 range".to_string())
+                    })?));
+                }
+                serde_json::Value::Bool(b) => params.push(wasmi::Val::I32(*b as i32)),
+                other => {
+                    return Err(WasmVmError::InvalidInput(format!(
+                        "Unsupported argument type for WASM call: {}",
+                        other
+                    )));
+                }
+            }
+        }
+
+        // Size the results buffer from the function signature
+        let func_ty = func.ty(&store);
+        let mut results = vec![wasmi::Val::I32(0); func_ty.results().len()];
+
+        // Execute the contract function for real
+        let call_result = func.call(&mut store, params.as_slice(), results.as_mut_slice());
+
         let gas_consumed = if self.config.gas_metering {
-            // Consume some fuel to simulate execution
-            let initial_fuel = store.get_fuel().unwrap_or(context.gas_remaining);
-            let _fuel_consumed = std::cmp::min(context.gas_remaining, 1_000_000);
+            let initial_fuel = context.gas_remaining;
             let remaining = store.get_fuel().unwrap_or(0);
-            let gas_consumed = initial_fuel.saturating_sub(remaining);
+            initial_fuel.saturating_sub(remaining)
+        } else {
+            0
+        };
 
+        // Surface contract errors as ExecutionResult failures (not Err) so callers
+        // can inspect state_changes alongside the failure
+        if let Err(e) = call_result {
+            let msg = e.to_string();
+            let is_fuel = msg.to_lowercase().contains("fuel");
             info!(
                 contract = hex::encode(&contract_address),
+                method = method_name,
                 gas_consumed,
-                remaining_fuel = remaining,
-                "Gas consumed during execution (simulated with real fuel tracking)"
+                error = %msg,
+                "Contract execution failed"
             );
-
-            gas_consumed
-        } else {
-            // Fallback to simulation if gas metering disabled
-            std::cmp::min(context.gas_remaining, 1_000_000)
-        };
+            let state_changes = {
+                let storage = store.data().contract_state.read().unwrap_or_else(|e| e.into_inner());
+                storage.clone()
+            };
+            return Ok(ExecutionResult {
+                return_value: Vec::new(),
+                gas_consumed,
+                state_changes,
+                success: false,
+                error: Some(if is_fuel {
+                    format!("GasLimitExceeded: {}", msg)
+                } else {
+                    msg
+                }),
+            });
+        }
 
         // Get state changes from contract storage (convert from std::sync::RwLock to tokio)
         let state_changes = {
-            let storage = store.data().contract_state.read().unwrap();
+            let storage = store.data().contract_state.read().unwrap_or_else(|e| e.into_inner());
             storage.clone()
         };
 
@@ -374,8 +507,41 @@ impl WasmVmRuntime {
             }
         }
 
+        // Persist storage changes to SQLite (survives restarts)
+        if let Some(db) = &self.state_db {
+            let addr_hex = hex::encode(&contract_address);
+            for (key, value) in &state_changes {
+                if let Err(e) = db.store_contract_storage(ContractStorage {
+                    contract_address: addr_hex.clone(),
+                    key: key.clone(),
+                    value: value.clone(),
+                }) {
+                    tracing::warn!(address = %addr_hex, error = %e, "Failed to persist contract storage to StateDb");
+                }
+            }
+        }
+
+        // Encode the first return value as bytes (i64/i32 little-endian)
+        let return_value = results
+            .first()
+            .map(|v| match v {
+                wasmi::Val::I64(x) => x.to_le_bytes().to_vec(),
+                wasmi::Val::I32(x) => x.to_le_bytes().to_vec(),
+                wasmi::Val::F32(x) => f32::from(*x).to_le_bytes().to_vec(),
+                wasmi::Val::F64(x) => f64::from(*x).to_le_bytes().to_vec(),
+                _ => Vec::new(),
+            })
+            .unwrap_or_else(|| vec![0x01]);
+
+        info!(
+            contract = hex::encode(&contract_address),
+            method = method_name,
+            gas_consumed,
+            "Contract executed successfully"
+        );
+
         let result = ExecutionResult {
-            return_value: vec![0x01], // Success indicator
+            return_value,
             gas_consumed,
             state_changes,
             success: true,
@@ -437,7 +603,7 @@ impl WasmVmRuntime {
                 // Look up in contract storage (using std::sync::RwLock for sync access)
                 let storage = caller.data().contract_state.clone();
                 let value = {
-                    let storage_guard = storage.read().unwrap();
+                    let storage_guard = storage.read().unwrap_or_else(|e| e.into_inner());
                     storage_guard.get(&key_buf).cloned()
                 };
 
@@ -485,7 +651,7 @@ impl WasmVmRuntime {
 
                 // Store in contract storage (using std::sync::RwLock for sync access)
                 let storage = caller.data().contract_state.clone();
-                let mut storage_guard = storage.write().unwrap();
+                let mut storage_guard = storage.write().unwrap_or_else(|e| e.into_inner());
                 storage_guard.insert(key_buf, value_buf);
             },
         ).map_err(|e| WasmVmError::LinkerError(e.to_string()))?;
@@ -561,5 +727,122 @@ mod tests {
 
         assert_eq!(context.block_number, 100);
         assert_eq!(context.gas_remaining, 1_000_000);
+    }
+
+    #[tokio::test]
+    async fn test_execute_real_wasm() {
+        let vm = WasmVmRuntime::with_default_config();
+        let address = vec![0x0a, 0x0b, 0x0c];
+
+        // (module (func (export "get") (result i64) i64.const 42))
+        let wasm_bytes = vec![
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // magic + version
+            0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7e,       // type: () -> i64
+            0x03, 0x02, 0x01, 0x00,                           // func 0 : type 0
+            0x07, 0x07, 0x01, 0x03, 0x67, 0x65, 0x74, 0x00, 0x00, // export "get"
+            0x0a, 0x06, 0x01, 0x04, 0x00, 0x42, 0x2a, 0x0b,   // i64.const 42; end
+        ];
+
+        vm.deploy(address.clone(), &wasm_bytes).await.unwrap();
+
+        let ctx = ExecutionContext {
+            block_number: 1,
+            block_timestamp: 1_700_000_000,
+            caller: vec![0x01],
+            contract_address: address.clone(),
+            gas_remaining: 1_000_000,
+        };
+
+        let result = vm.execute(address, "get", vec![], ctx).await.unwrap();
+        assert!(result.success, "execution failed: {:?}", result.error);
+        assert_eq!(result.return_value, 42i64.to_le_bytes().to_vec());
+        assert!(result.gas_consumed > 0, "real fuel should be consumed");
+    }
+
+    #[tokio::test]
+    async fn test_execute_missing_method_fails() {
+        let vm = WasmVmRuntime::with_default_config();
+        let address = vec![0x0d, 0x0e];
+
+        let wasm_bytes = vec![
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+            0x01, 0x04, 0x01, 0x60, 0x00, 0x00,
+            0x03, 0x02, 0x01, 0x00,
+            0x07, 0x0f, 0x01, 0x0b,
+            0x74, 0x65, 0x73, 0x74, 0x5f, 0x6d, 0x65, 0x74, 0x68, 0x6f, 0x64,
+            0x00, 0x00,
+            0x0a, 0x04, 0x01, 0x02, 0x00, 0x0b,
+        ];
+
+        vm.deploy(address.clone(), &wasm_bytes).await.unwrap();
+
+        let ctx = ExecutionContext {
+            block_number: 1,
+            block_timestamp: 1_700_000_000,
+            caller: vec![0x01],
+            contract_address: address.clone(),
+            gas_remaining: 1_000_000,
+        };
+
+        // "nonexistent" is not exported -> hard error
+        assert!(vm.execute(address.clone(), "nonexistent", vec![], ctx.clone()).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_persistence_across_instances() {
+        // Deploy with one VM instance, execute with a fresh instance backed by
+        // the same SQLite DB — proves bytecode + storage survive "restarts".
+        let db_path = std::env::temp_dir().join(format!("wasm_vm_persist_{}.db", std::process::id()));
+        let _ = std::fs::remove_file(&db_path);
+        let db = Arc::new(StateDb::new(&db_path).unwrap());
+
+        let address = vec![0xaa, 0xbb, 0xcc];
+        // (module (func (export "get") (result i64) i64.const 42))
+        let wasm_bytes = vec![
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+            0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7e,
+            0x03, 0x02, 0x01, 0x00,
+            0x07, 0x07, 0x01, 0x03, 0x67, 0x65, 0x74, 0x00, 0x00,
+            0x0a, 0x06, 0x01, 0x04, 0x00, 0x42, 0x2a, 0x0b,
+        ];
+
+        {
+            let vm1 = WasmVmRuntime::with_default_config_and_db(db.clone());
+            vm1.deploy(address.clone(), &wasm_bytes).await.unwrap();
+        } // vm1 dropped — simulates process restart
+
+        let vm2 = WasmVmRuntime::with_default_config_and_db(db.clone());
+
+        // Seed storage directly, then execute: state_changes get persisted to SQLite
+        vm2.set_state(
+            address.clone(),
+            ContractState {
+                storage: [(vec![0x01], vec![0x02, 0x03])].into_iter().collect(),
+                balance: 0,
+            },
+        )
+        .await;
+
+        let ctx = ExecutionContext {
+            block_number: 1,
+            block_timestamp: 1_700_000_000,
+            caller: vec![0x01],
+            contract_address: address.clone(),
+            gas_remaining: 1_000_000,
+        };
+
+        let result = vm2.execute(address.clone(), "get", vec![], ctx).await.unwrap();
+        assert!(result.success, "cold-start execution failed: {:?}", result.error);
+        assert_eq!(result.return_value, 42i64.to_le_bytes().to_vec());
+
+        // Storage was persisted to SQLite during execute
+        let addr_hex = hex::encode(&address);
+        let persisted = db
+            .get_contract_storage(&addr_hex, &[0x01])
+            .unwrap()
+            .expect("storage key should be persisted");
+        assert_eq!(persisted, vec![0x02, 0x03]);
+
+        let _ = std::fs::remove_file(&db_path);
     }
 }

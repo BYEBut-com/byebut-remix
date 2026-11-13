@@ -166,7 +166,7 @@ impl ErrorPatternDatabase {
 
         info!(
             "Loaded {} predefined error patterns",
-            self.patterns.read().unwrap().len()
+            self.patterns.read().unwrap_or_else(|e| e.into_inner()).len()
         );
     }
 
@@ -444,13 +444,13 @@ impl ErrorPatternDatabase {
 
         // Agregar al mapa principal
         {
-            let mut patterns = self.patterns.write().unwrap();
+            let mut patterns = self.patterns.write().unwrap_or_else(|e| e.into_inner());
             patterns.insert(pattern_id.clone(), pattern);
         }
 
         // Actualizar índice por lenguaje
         {
-            let mut by_lang = self.patterns_by_language.write().unwrap();
+            let mut by_lang = self.patterns_by_language.write().unwrap_or_else(|e| e.into_inner());
             by_lang
                 .entry(language)
                 .or_insert_with(Vec::new)
@@ -466,11 +466,11 @@ impl ErrorPatternDatabase {
 
         // Obtener patrones del lenguaje
         let pattern_ids = {
-            let by_lang = self.patterns_by_language.read().unwrap();
+            let by_lang = self.patterns_by_language.read().unwrap_or_else(|e| e.into_inner());
             by_lang.get(&language).cloned().unwrap_or_default()
         };
 
-        let patterns = self.patterns.read().unwrap();
+        let patterns = self.patterns.read().unwrap_or_else(|e| e.into_inner());
 
         for pattern_id in pattern_ids {
             if let Some(pattern) = patterns.get(&pattern_id) {
@@ -519,7 +519,7 @@ impl ErrorPatternDatabase {
     /// Obtener o compilar regex del cache
     fn get_or_compile_regex(&self, pattern: &str) -> Option<Regex> {
         {
-            let cache = self.regex_cache.read().unwrap();
+            let cache = self.regex_cache.read().unwrap_or_else(|e| e.into_inner());
             if let Some(regex) = cache.get(pattern) {
                 return Some(regex.clone());
             }
@@ -528,7 +528,7 @@ impl ErrorPatternDatabase {
         // Compilar y cachear
         match Regex::new(pattern) {
             Ok(regex) => {
-                let mut cache = self.regex_cache.write().unwrap();
+                let mut cache = self.regex_cache.write().unwrap_or_else(|e| e.into_inner());
                 cache.insert(pattern.to_string(), regex.clone());
                 Some(regex)
             }
@@ -542,7 +542,7 @@ impl ErrorPatternDatabase {
     /// Registrar éxito de un fix (learning)
     pub fn record_fix_success(&self, pattern_id: &str) {
         if self.config.enable_learning {
-            let mut patterns = self.patterns.write().unwrap();
+            let mut patterns = self.patterns.write().unwrap_or_else(|e| e.into_inner());
             if let Some(pattern) = patterns.get_mut(pattern_id) {
                 pattern.success_count += 1;
                 pattern.attempt_count += 1;
@@ -560,7 +560,7 @@ impl ErrorPatternDatabase {
     /// Registrar fallo de un fix (learning)
     pub fn record_fix_failure(&self, pattern_id: &str) {
         if self.config.enable_learning {
-            let mut patterns = self.patterns.write().unwrap();
+            let mut patterns = self.patterns.write().unwrap_or_else(|e| e.into_inner());
             if let Some(pattern) = patterns.get_mut(pattern_id) {
                 pattern.attempt_count += 1;
                 pattern.last_updated = chrono::Utc::now().to_rfc3339();
@@ -571,8 +571,8 @@ impl ErrorPatternDatabase {
 
     /// Obtener estadísticas de la base de datos
     pub fn get_stats(&self) -> serde_json::Value {
-        let patterns = self.patterns.read().unwrap();
-        let by_lang = self.patterns_by_language.read().unwrap();
+        let patterns = self.patterns.read().unwrap_or_else(|e| e.into_inner());
+        let by_lang = self.patterns_by_language.read().unwrap_or_else(|e| e.into_inner());
 
         let total_patterns = patterns.len();
         let mut lang_counts = HashMap::new();
@@ -604,7 +604,7 @@ impl ErrorPatternDatabase {
             return Ok(());
         }
 
-        let patterns = self.patterns.read().unwrap();
+        let patterns = self.patterns.read().unwrap_or_else(|e| e.into_inner());
         let patterns_vec: Vec<&ErrorPattern> = patterns.values().collect();
 
         let json = serde_json::to_string_pretty(&patterns_vec)

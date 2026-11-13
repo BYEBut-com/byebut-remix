@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import axios from 'axios';
 
 /**
@@ -44,14 +44,20 @@ export function useLandingMetrics() {
     (process.env.NODE_ENV === 'development' ? 'http://localhost:3002' : null);
   const API_URL = backendUrl ? `${backendUrl.replace(/\/$/, '')}/api/v1/landing` : null;
 
+  // Deja de pollear si el backend falla 3 veces seguidas — las métricas son
+  // opcionales y no tiene sentido spamear un endpoint caído.
+  const consecutiveFailuresRef = useRef(0);
+
   /**
    * Fetch metrics from Rust sidecar
    */
   const fetchMetrics = useCallback(async () => {
-    if (!API_URL) {
-      setMetrics(null);
-      setIsRealTime(false);
-      setConnectionError('Conexión no configurada');
+    if (!API_URL || consecutiveFailuresRef.current >= 3) {
+      if (!API_URL) {
+        setMetrics(null);
+        setIsRealTime(false);
+        setConnectionError('Conexión no configurada');
+      }
       return;
     }
 
@@ -59,10 +65,12 @@ export function useLandingMetrics() {
       const response = await axios.get(`${API_URL}/metrics`, {
         timeout: 3000,
       });
+      consecutiveFailuresRef.current = 0;
       setMetrics(response.data);
       setIsRealTime(true);
       setConnectionError(null);
     } catch (error) {
+      consecutiveFailuresRef.current += 1;
       console.warn('[useLandingMetrics] Verified metrics unavailable; none displayed');
       setMetrics(null);
       setIsRealTime(false);

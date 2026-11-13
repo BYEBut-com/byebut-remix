@@ -364,7 +364,7 @@ impl MarketingAgent {
         campaign_type: CampaignType,
         platform: MarketingPlatform,
     ) -> Result<ContentSuggestion, String> {
-        let generator = self.content_generator.read().unwrap();
+        let generator = self.content_generator.read().unwrap_or_else(|e| e.into_inner());
         generator.generate_suggestion(campaign_type, platform)
     }
 
@@ -377,11 +377,11 @@ impl MarketingAgent {
         let optimized_post = self.optimize_for_virality(post)?;
 
         // Schedule post
-        let mut scheduler = self.post_scheduler.write().unwrap();
+        let mut scheduler = self.post_scheduler.write().unwrap_or_else(|e| e.into_inner());
         let post_id = scheduler.schedule_post(optimized_post.clone())?;
 
         // Add to history
-        let mut history = self.post_history.write().unwrap();
+        let mut history = self.post_history.write().unwrap_or_else(|e| e.into_inner());
         history.push(optimized_post);
 
         Ok(post_id)
@@ -389,11 +389,11 @@ impl MarketingAgent {
 
     /// Publish post immediately
     pub fn publish_post(&self, post_id: &str) -> Result<EngagementMetrics, String> {
-        let mut scheduler = self.post_scheduler.write().unwrap();
+        let mut scheduler = self.post_scheduler.write().unwrap_or_else(|e| e.into_inner());
         let metrics = scheduler.publish_immediately(post_id)?;
 
         // Track in analytics
-        let mut analytics = self.analytics_engine.write().unwrap();
+        let mut analytics = self.analytics_engine.write().unwrap_or_else(|e| e.into_inner());
         analytics.track_post(post_id, metrics.clone());
 
         Ok(metrics)
@@ -401,11 +401,11 @@ impl MarketingAgent {
 
     /// Create marketing campaign
     pub fn create_campaign(&self, campaign: MarketingCampaign) -> Result<String, String> {
-        let mut manager = self.campaign_manager.write().unwrap();
+        let mut manager = self.campaign_manager.write().unwrap_or_else(|e| e.into_inner());
         let campaign_id = manager.create_campaign(campaign.clone())?;
 
         // Add to history
-        let mut history = self.campaign_history.write().unwrap();
+        let mut history = self.campaign_history.write().unwrap_or_else(|e| e.into_inner());
         history.push(campaign);
 
         Ok(campaign_id)
@@ -413,14 +413,14 @@ impl MarketingAgent {
 
     /// Get comprehensive marketing analytics
     pub fn get_analytics(&self, campaign_id: Option<String>) -> Result<MarketingAnalytics, String> {
-        let analytics = self.analytics_engine.read().unwrap();
+        let analytics = self.analytics_engine.read().unwrap_or_else(|e| e.into_inner());
         analytics.generate_report(campaign_id)
     }
 
     /// Optimize existing post for better engagement
     pub fn optimize_post(&self, post_id: &str) -> Result<MarketingPost, String> {
-        let optimizer = self.viral_optimizer.read().unwrap();
-        let mut history = self.post_history.write().unwrap();
+        let optimizer = self.viral_optimizer.read().unwrap_or_else(|e| e.into_inner());
+        let mut history = self.post_history.write().unwrap_or_else(|e| e.into_inner());
 
         if let Some(post) = history.iter().find(|p| p.id == post_id) {
             let optimized = optimizer.optimize_post(post.clone())?;
@@ -560,7 +560,7 @@ impl MarketingAgent {
         post_variations: Vec<MarketingPost>,
         test_duration_hours: u32,
     ) -> Result<String, String> {
-        let mut scheduler = self.post_scheduler.write().unwrap();
+        let mut scheduler = self.post_scheduler.write().unwrap_or_else(|e| e.into_inner());
         scheduler.run_ab_test(post_variations, test_duration_hours)
     }
 
@@ -583,7 +583,7 @@ impl MarketingAgent {
 
     /// Optimize post for virality
     fn optimize_for_virality(&self, post: MarketingPost) -> Result<MarketingPost, String> {
-        let optimizer = self.viral_optimizer.read().unwrap();
+        let optimizer = self.viral_optimizer.read().unwrap_or_else(|e| e.into_inner());
         optimizer.optimize_post(post)
     }
 }

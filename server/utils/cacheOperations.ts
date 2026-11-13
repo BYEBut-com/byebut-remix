@@ -20,7 +20,7 @@ import { getCacheService } from './cacheService.js';
  * Store webhook nonce with TTL (15 minutes default)
  * Returns false if nonce already exists (duplicate)
  *
- * @param provider - Provider name (e.g., 'stripe', 'mercadopago')
+ * @param provider - Provider name (e.g., 'mercadopago', 'dlocal')
  * @param nonce - Unique nonce/signature from webhook
  * @param ttlSeconds - TTL in seconds (default: 900 = 15 minutes)
  * @returns true if stored successfully, false if duplicate
@@ -190,7 +190,7 @@ export interface DPAProviderStatus {
 /**
  * Cache DPA provider status (O(1) lookup)
  *
- * @param providerName - Provider name (e.g., 'sendgrid', 'stripe', 'cloudflare')
+ * @param providerName - Provider name (e.g., 'sendgrid', 'mercadopago', 'cloudflare')
  * @param status - DPA status object
  * @param ttlSeconds - TTL in seconds (default: 300 = 5 minutes)
  */

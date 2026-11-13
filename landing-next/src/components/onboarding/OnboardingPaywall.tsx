@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Check, Shield, Zap, Sparkles } from 'lucide-react';
 import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/pricing';
 
-type PlanChoice = 'annual' | 'monthly' | 'lifetime';
+type PlanChoice = 'annual' | 'monthly';
 
 interface OnboardingPaywallProps {
   /** Se llama cuando el usuario elige un plan pago y quiere proceder al checkout */
@@ -23,7 +23,6 @@ interface OnboardingPaywallProps {
  * Doctrina:
  * - Copy = problema resuelto, no "desbloqueá Pro"
  * - Anual como default (mejor LTV)
- * - Lifetime opcional (sube conversión 15-25%)
  * - Dismiss posible → free con techo
  */
 export default function OnboardingPaywall({ onUpgrade, onSkip }: OnboardingPaywallProps) {
@@ -51,14 +50,6 @@ export default function OnboardingPaywall({ onUpgrade, onSkip }: OnboardingPaywa
       price: `$${FAMILY_PRICING.premium.monthlyUSD}`,
       detail: '/mes',
       badge: null,
-      perMonth: null,
-    },
-    {
-      id: 'lifetime',
-      name: 'Para siempre',
-      price: `$${FAMILY_PRICING.lifetime.oneTimeUSD}`,
-      detail: 'pago único',
-      badge: 'Sin renovación',
       perMonth: null,
     },
   ];
@@ -141,12 +132,10 @@ export default function OnboardingPaywall({ onUpgrade, onSkip }: OnboardingPaywa
         </ul>
       </div>
 
-      {/* Trial note (solo para annual/monthly) */}
-      {selected !== 'lifetime' && (
-        <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
-          Los primeros 7 días son gratis. Cancelá en cualquier momento.
-        </p>
-      )}
+      {/* Trial note */}
+      <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+        Los primeros 7 días son gratis. Cancelá en cualquier momento.
+      </p>
 
       {/* CTA principal */}
       <button
@@ -154,9 +143,7 @@ export default function OnboardingPaywall({ onUpgrade, onSkip }: OnboardingPaywa
         onClick={() => onUpgrade(selected)}
         className="mb-3 w-full rounded-xl bg-orange-500 px-8 py-3.5 text-base font-semibold text-white shadow-lg shadow-orange-500/20 transition-all hover:bg-orange-600 hover:-translate-y-0.5 active:translate-y-0"
       >
-        {selected === 'lifetime'
-          ? `Activar Premium · $${FAMILY_PRICING.lifetime.oneTimeUSD}`
-          : 'Probar 7 días gratis'}
+        Probar 7 días gratis
       </button>
 
       {/* Dismiss — no agresivo */}

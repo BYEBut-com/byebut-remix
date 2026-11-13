@@ -189,16 +189,7 @@ app.use(
 );
 
 // ─── Body parsers ──────────────────────────────────────────────────────────
-app.use(
-  express.json({
-    verify: (req, _res, buffer) => {
-      const requestPath = (req.url ?? '').split('?')[0];
-      if (requestPath === '/api/stripe/webhook' || requestPath === '/api/v1/stripe/webhook') {
-        (req as Request & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
-      }
-    },
-  })
-);
+app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // ─── Cookies (httpOnly session tokens) ──────────────────────────────────────

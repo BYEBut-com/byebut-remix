@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import {
   CreditCard,
   Zap,
-  Globe,
   ShieldCheck,
   Check,
   X,
@@ -19,7 +18,7 @@ import {
 import { Logo } from '@/components/brand';
 import { FAMILY_PRICING } from '@/lib/pricing';
 
-export type CheckoutPlanId = 'annual' | 'monthly' | 'lifetime' | 'enterprise';
+export type CheckoutPlanId = 'annual' | 'monthly' | 'enterprise';
 
 interface GlobalCheckoutProps {
   isOpen: boolean;
@@ -28,7 +27,7 @@ interface GlobalCheckoutProps {
   defaultPlan?: CheckoutPlanId;
 }
 
-type PaymentTab = 'mercadopago' | 'stripe' | 'pix' | 'solana';
+type PaymentTab = 'mercadopago' | 'pix' | 'solana';
 
 export default function GlobalUniversalCheckoutModal({
   isOpen,
@@ -83,15 +82,6 @@ export default function GlobalUniversalCheckoutModal({
       period: '/mes',
       badge: 'Flexible',
     },
-    lifetime: {
-      id: 'lifetime',
-      name: 'Para Siempre',
-      priceUSD: FAMILY_PRICING.lifetime.oneTimeUSD,
-      priceUYU: FAMILY_PRICING.lifetime.oneTimeUYU ?? 5900,
-      priceBRL: 499.0,
-      period: 'único',
-      badge: 'Pago único',
-    },
     enterprise: {
       id: 'enterprise',
       name: 'Enterprise',
@@ -115,14 +105,15 @@ export default function GlobalUniversalCheckoutModal({
   }, [activeTab, selectedPlan, isOpen]);
 
   const fetchSolanaPay = async () => {
+    if (selectedPlan === 'enterprise') return;
     try {
       setIsLoading(true);
       const res = await fetch('/api/payments/solana-pay', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amountUSD: currentPlan.priceUSD,
-          planId: currentPlan.id,
+          planId: 'family-premium',
+          billingCycle: currentPlan.id === 'annual' ? 'annual' : 'monthly',
           userEmail,
           planName: currentPlan.name,
         }),
@@ -139,13 +130,15 @@ export default function GlobalUniversalCheckoutModal({
   };
 
   const fetchPixData = async () => {
+    if (selectedPlan === 'enterprise') return;
     try {
       setIsLoading(true);
       const res = await fetch('/api/payments/pix', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amountBRL: currentPlan.priceBRL,
+          planId: 'family-premium',
+          billingCycle: currentPlan.id === 'annual' ? 'annual' : 'monthly',
           userEmail,
           planName: currentPlan.name,
         }),
@@ -208,33 +201,6 @@ export default function GlobalUniversalCheckoutModal({
     } catch (e: any) {
       console.error('[MercadoPago] Error:', e);
       setErrorMessage(e.message || 'Error al iniciar checkout con Mercado Pago');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleStripeCheckout = async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const res = await fetch('/api/payments/stripe-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          planId: currentPlan.id,
-          amountUSD: currentPlan.priceUSD,
-          userEmail,
-        }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data.checkoutUrl) {
-          window.location.href = data.checkoutUrl;
-        }
-      }
-    } catch (e) {
-      console.error('Error iniciando Stripe Checkout:', e);
     } finally {
       setIsLoading(false);
     }
@@ -328,19 +294,6 @@ export default function GlobalUniversalCheckoutModal({
 
             <button
               type="button"
-              onClick={() => setActiveTab('stripe')}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                activeTab === 'stripe'
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Globe className="w-4 h-4" />
-              <span>Tarjeta / Apple Pay</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setActiveTab('pix')}
               className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 activeTab === 'pix'
@@ -421,34 +374,6 @@ export default function GlobalUniversalCheckoutModal({
                   {isLoading
                     ? 'Conectando con Mercado Pago...'
                     : `Continuar a Mercado Pago ($${currentPlan.priceUSD} USD)`}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-
-            {/* 1. STRIPE GLOBAL */}
-            {activeTab === 'stripe' && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between text-xs text-slate-300">
-                  <span>Total a facturar:</span>
-                  <span className="text-base font-black text-white font-mono">
-                    ${currentPlan.priceUSD} USD
-                  </span>
-                </div>
-
-                <p className="text-xs text-slate-400">
-                  Procesado de forma segura con encriptación TLS de nivel bancario. Soporta Visa,
-                  Mastercard, AMEX, Apple Pay, Google Pay y Link en 1 clic.
-                </p>
-
-                <button
-                  onClick={handleStripeCheckout}
-                  disabled={isLoading}
-                  className="w-full py-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:opacity-95 text-white text-sm font-bold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {isLoading
-                    ? 'Conectando con pasarela...'
-                    : `Pagar $${currentPlan.priceUSD} USD con Tarjeta / Apple Pay`}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>

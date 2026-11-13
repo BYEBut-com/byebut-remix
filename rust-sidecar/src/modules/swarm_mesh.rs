@@ -86,7 +86,7 @@ impl SwarmMeshManager {
         let tasks = Arc::new(Mutex::new(HashMap::new()));
 
         // Register self as peer
-        peers.lock().unwrap().insert(
+        peers.lock().unwrap_or_else(|e| e.into_inner()).insert(
             local_peer_id.to_string(),
             SwarmPeer {
                 peer_id: local_peer_id.to_string(),
@@ -131,7 +131,7 @@ impl SwarmMeshManager {
             return Err("Public key must be 32 bytes".to_string());
         }
 
-        let mut peers = self.peers.lock().unwrap();
+        let mut peers = self.peers.lock().unwrap_or_else(|e| e.into_inner());
         peers.insert(
             peer_id.to_string(),
             SwarmPeer {
@@ -165,7 +165,7 @@ impl SwarmMeshManager {
 
     /// Verify an incoming consensus envelope from a peer
     pub fn verify_consensus_envelope(&self, envelope: &ConsensusEnvelope) -> bool {
-        let peers = self.peers.lock().unwrap();
+        let peers = self.peers.lock().unwrap_or_else(|e| e.into_inner());
         let peer = match peers.get(&envelope.proposer_peer_id) {
             Some(p) => p,
             None => return false,
@@ -210,7 +210,7 @@ impl SwarmMeshManager {
     /// Dispatch a task into the swarm for distributed evaluation
     pub fn submit_distributed_task(&self, task_type: &str, payload: serde_json::Value) -> String {
         let task_id = Uuid::new_v4().to_string();
-        let peers = self.peers.lock().unwrap();
+        let peers = self.peers.lock().unwrap_or_else(|e| e.into_inner());
 
         // Select the best available EdgeEvaluator peer
         let assigned_peer = peers
@@ -230,13 +230,13 @@ impl SwarmMeshManager {
             created_at: Utc::now(),
         };
 
-        self.tasks.lock().unwrap().insert(task_id.clone(), task);
+        self.tasks.lock().unwrap_or_else(|e| e.into_inner()).insert(task_id.clone(), task);
         task_id
     }
 
     /// Return count of known active peers in the mesh
     pub fn active_peers_count(&self) -> usize {
-        let peers = self.peers.lock().unwrap();
+        let peers = self.peers.lock().unwrap_or_else(|e| e.into_inner());
         peers
             .values()
             .filter(|p| p.health == PeerHealthState::Active)
@@ -245,7 +245,7 @@ impl SwarmMeshManager {
 
     /// Retrieve all registered peers
     pub fn get_peers(&self) -> Vec<SwarmPeer> {
-        self.peers.lock().unwrap().values().cloned().collect()
+        self.peers.lock().unwrap_or_else(|e| e.into_inner()).values().cloned().collect()
     }
 }
 

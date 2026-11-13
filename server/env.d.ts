@@ -68,9 +68,6 @@ declare namespace NodeJS {
     SENDGRID_FROM_NAME?: string;
     SES_FROM_EMAIL?: string;
     SESSION_SECRET?: string;
-    STRIPE_PUBLISHABLE_KEY?: string;
-    STRIPE_SECRET_KEY?: string;
-    STRIPE_WEBHOOK_SECRET?: string;
     SUPABASE_SECRET_KEY?: string;
     SUPABASE_SERVICE_ROLE_KEY?: string;
     SUPABASE_URL?: string;

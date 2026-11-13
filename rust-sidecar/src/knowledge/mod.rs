@@ -13,6 +13,10 @@ pub mod memory_index;
 pub mod runtime_memory;
 pub mod unified_knowledge_base;
 
+// NOTE (2026-11-11): part1.rs, final_part1.rs, runtime_new.rs and
+// temp_runtime_memory.rs exist on disk but are TRUNCATED patch drafts of
+// runtime_memory.rs (unclosed delimiters) — intentionally not declared.
+
 pub use code_knowledge_base::CodeKnowledgeBase;
 pub use history_knowledge_base::HistoryKnowledgeBase;
 pub use memory_index::{

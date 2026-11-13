@@ -42,33 +42,26 @@ pub mod parallel_executor;
 pub mod rpc_server;
 pub mod state_db;
 pub mod wasm_vm;
-pub mod wasm_compiler;
 pub mod carbon_credits;
 pub mod carbon_marketplace;
 pub mod impact_dao;
 pub mod staking_contract;
-pub mod contract_deployment;
 pub mod layer1_token_engine;
 pub mod bridge_common;
-pub mod eth_bridge;
-pub mod polygon_bridge;
 pub mod solana_bridge;
 pub mod atomic_cross_chain_swaps;
 pub mod spv_verification;
 pub mod layer2_rollups;
 pub mod permissionless_validators;
 pub mod dht_storage;
-pub mod sharding;
 pub mod formal_verification;
 pub mod hsm_integration;
 pub mod mpc_key_management;
+pub mod pkcs11_hsm;
 pub mod zk_proving_system;
 pub mod solidity_compiler;
 pub mod svm_compatibility;
 pub mod abi_codec;
-pub mod benchmark_suite;
-pub mod stress_test;
-pub mod profiler;
 
 pub use block::{Block, BlockBuilder, BlockError, BlockHeader, CompactBlock};
 pub use consensus_engine::{
@@ -126,9 +119,6 @@ pub use wasm_vm::{
     ContractState, ExecutionContext, ExecutionResult as WasmExecutionResult, WasmVmConfig,
     WasmVmError, WasmVmRuntime,
 };
-pub use wasm_compiler::{
-    CompilationResult, WasmCompiler, WasmCompilerConfig, WasmCompilerError,
-};
 pub use carbon_credits::{CarbonCredit, CarbonStandard, CarbonCreditsEngine, MarketplaceOrder, OrderType};
 pub use carbon_marketplace::{
     CarbonMarketplace, MarketplaceOrder as MarketplaceOrderV2, OrderType as MarketplaceOrderTypeV2,
@@ -140,10 +130,6 @@ pub use impact_dao::{
 pub use staking_contract::{
     StakingContract, StakePosition, StakeState, StakingConfig, StakingError,
 };
-pub use contract_deployment::{
-    ContractDeploymentApi, ContractMetadata, ContractType, ContractState as DeploymentContractState,
-    DeployRequest, DeployResult, DeploymentError,
-};
 pub use layer1_token_engine::{
     AccountL1, EsgMetadata, L1TokenEngine, L1TokenError, TxReceipt, TxStatus, TxType,
     BASE_GAS, ONE_BYE, MAX_SUPPLY,
@@ -151,15 +137,6 @@ pub use layer1_token_engine::{
 pub use bridge_common::{
     ChainId, BridgeTransaction, BridgeTxStatus, BridgeTxType, BridgeConfig, BridgeStats,
     BridgeError, BridgeResult, BridgeRateLimiter, BridgeBase,
-};
-pub use eth_bridge::{
-    EthBridge, EthBridgeConfig, LockResult as EthLockResult, MintResult as EthMintResult,
-    UnlockResult as EthUnlockResult, BurnResult as EthBurnResult,
-};
-pub use polygon_bridge::{
-    PolygonBridge, PolygonBridgeConfig, LockResult as PolygonLockResult,
-    MintResult as PolygonMintResult, UnlockResult as PolygonUnlockResult,
-    BurnResult as PolygonBurnResult,
 };
 pub use solana_bridge::{
     SolanaBridge, SolanaBridgeConfig, PdaAddress, LockResult as SolanaLockResult,
@@ -190,9 +167,6 @@ pub use permissionless_validators::{
 pub use dht_storage::{
     DhtStorage, DhtStorageConfig, Cid, DhtStorageError, DhtStorageStats,
 };
-pub use sharding::{
-    ShardingEngine, ShardingConfig, ShardInfo, ShardStatus, ShardingError, ShardingStats,
-};
 pub use formal_verification::{
     FormalVerifier, FormalVerificationError, VerificationResult as FormalVerificationResult, FormalProperty,
     ContractInvariant, WasmType, FunctionType, TypeVerificationState,
@@ -222,13 +196,5 @@ pub use svm_compatibility::{
 pub use abi_codec::{
     AbiCodec, AbiCodecError, AbiType, AbiValue, AbiEvent, EventParam, DecodedEventLog,
 };
-pub use benchmark_suite::{
-    BenchmarkSuite, BenchmarkError, BenchmarkConfig, BenchmarkResult, BenchmarkMetrics,
-};
-pub use stress_test::{
-    StressTestSuite, StressTestError, StressTestConfig, StressTestResult,
-};
-pub use profiler::{
-    Profiler, ProfilerError, ProfilerConfig, ProfilingResult, CpuMetrics, MemoryMetrics,
-    IoMetrics, NetworkLatencyMetrics, Hotspot,
-};
+
+

@@ -181,7 +181,7 @@ export default function PrivacyPage() {
   return (
     <main>
       <Header />
-      <div className="min-h-screen bg-white py-20">
+      <div className="public-page min-h-screen bg-white py-20">
         <div className="max-w-4xl mx-auto px-5">
           <div className="prose prose-slate max-w-none">{content}</div>
         </div>

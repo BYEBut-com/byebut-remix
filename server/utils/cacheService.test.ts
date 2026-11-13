@@ -249,7 +249,7 @@ describe('CacheService', () => {
   describe('Metadata Storage', () => {
     it('should store and retrieve metadata', async () => {
       const metadata = {
-        provider: 'stripe',
+        provider: 'mercadopago',
         timestamp: Date.now(),
         ip: '192.168.1.1',
       };

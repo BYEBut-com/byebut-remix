@@ -508,8 +508,14 @@ impl AbiCodec {
     /// Convierte valor de ABI a Rust
     pub fn abi_to_rust(&self, abi_value: &AbiValue) -> Result<serde_json::Value, AbiCodecError> {
         match abi_value {
-            AbiValue::Uint(n) => Ok(serde_json::Value::String(n.to_string())),
-            AbiValue::Int(n) => Ok(serde_json::Value::String(n.to_string())),
+            AbiValue::Uint(n) => match u64::try_from(*n) {
+                Ok(v) => Ok(serde_json::Value::from(v)),
+                Err(_) => Ok(serde_json::Value::String(n.to_string())),
+            },
+            AbiValue::Int(n) => match i64::try_from(*n) {
+                Ok(v) => Ok(serde_json::Value::from(v)),
+                Err(_) => Ok(serde_json::Value::String(n.to_string())),
+            },
             AbiValue::Address(addr) => Ok(serde_json::Value::String(addr.clone())),
             AbiValue::Bool(b) => Ok(serde_json::Value::Bool(*b)),
             AbiValue::String(s) => Ok(serde_json::Value::String(s.clone())),

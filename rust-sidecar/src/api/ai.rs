@@ -145,14 +145,14 @@ pub async fn analyze_risk(
         }));
     }
 
-    let classifier = state.classifier.lock().unwrap();
+    let classifier = state.classifier.lock().unwrap_or_else(|e| e.into_inner());
     let evaluation = map_response(&req.text, &classifier);
 
     HttpResponse::Ok().json(evaluation)
 }
 
 pub async fn optimize_memory(state: web::Data<LocalAiState>) -> impl Responder {
-    let _classifier = state.classifier.lock().unwrap();
+    let _classifier = state.classifier.lock().unwrap_or_else(|e| e.into_inner());
 
     HttpResponse::Ok().json(serde_json::json!({
         "status": "optimized",

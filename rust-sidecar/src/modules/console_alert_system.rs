@@ -236,7 +236,7 @@ impl ConsoleAlertSystem {
         }
 
         // Add to history
-        let mut alerts = self.alerts.write().unwrap();
+        let mut alerts = self.alerts.write().unwrap_or_else(|e| e.into_inner());
         alerts.push_back(alert);
 
         // Trim history if exceeds max
@@ -259,13 +259,13 @@ impl ConsoleAlertSystem {
 
     /// Get all alerts from history
     pub fn get_alerts(&self) -> Vec<ConsoleAlert> {
-        let alerts = self.alerts.read().unwrap();
+        let alerts = self.alerts.read().unwrap_or_else(|e| e.into_inner());
         alerts.iter().cloned().collect()
     }
 
     /// Get alerts filtered by type
     pub fn get_alerts_by_type(&self, alert_type: AlertType) -> Vec<ConsoleAlert> {
-        let alerts = self.alerts.read().unwrap();
+        let alerts = self.alerts.read().unwrap_or_else(|e| e.into_inner());
         alerts
             .iter()
             .filter(|a| a.alert_type == alert_type)
@@ -275,7 +275,7 @@ impl ConsoleAlertSystem {
 
     /// Get alerts filtered by severity
     pub fn get_alerts_by_severity(&self, severity: AlertSeverity) -> Vec<ConsoleAlert> {
-        let alerts = self.alerts.read().unwrap();
+        let alerts = self.alerts.read().unwrap_or_else(|e| e.into_inner());
         alerts
             .iter()
             .filter(|a| a.severity == severity)
@@ -285,7 +285,7 @@ impl ConsoleAlertSystem {
 
     /// Get alerts from last N hours
     pub fn get_recent_alerts(&self, hours: i64) -> Vec<ConsoleAlert> {
-        let alerts = self.alerts.read().unwrap();
+        let alerts = self.alerts.read().unwrap_or_else(|e| e.into_inner());
         let cutoff = Utc::now() - chrono::Duration::hours(hours);
         alerts
             .iter()
@@ -296,13 +296,13 @@ impl ConsoleAlertSystem {
 
     /// Clear all alerts from history
     pub fn clear_alerts(&self) {
-        let mut alerts = self.alerts.write().unwrap();
+        let mut alerts = self.alerts.write().unwrap_or_else(|e| e.into_inner());
         alerts.clear();
     }
 
     /// Get statistics about alerts
     pub fn get_statistics(&self) -> AlertStatistics {
-        let alerts = self.alerts.read().unwrap();
+        let alerts = self.alerts.read().unwrap_or_else(|e| e.into_inner());
         let total = alerts.len();
         let mut by_type = std::collections::HashMap::new();
         let mut by_severity = std::collections::HashMap::new();

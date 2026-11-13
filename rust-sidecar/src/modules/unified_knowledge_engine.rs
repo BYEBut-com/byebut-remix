@@ -105,7 +105,11 @@ impl LocalKnowledgeBase {
 
         let pool = SqlitePoolOptions::new()
             .max_connections(5)
-            .connect(&format!("sqlite:{}", config.db_path.display()))
+            .connect_with(
+                sqlx::sqlite::SqliteConnectOptions::new()
+                    .filename(&config.db_path)
+                    .create_if_missing(true),
+            )
             .await
             .map_err(SidecarError::Database)?;
 

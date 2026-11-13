@@ -16,8 +16,6 @@
 
 pub mod auth;
 pub mod blind_relay;
-pub mod blockchain_consensus;
-pub mod blockchain_types;
 pub mod co2_tracker;
 pub mod common;
 pub mod crypto_envelope;

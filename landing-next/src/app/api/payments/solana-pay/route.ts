@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createHash } from 'crypto';
+import { resolvePlan } from '@/lib/plan-pricing';
+import { getAuthenticatedUser } from '@/lib/api-auth';
 
 // Dirección corporativa / tesorería de ByeBut en Solana (Mainnet / Devnet)
 const BYEBUT_SOLANA_TREASURY =
@@ -10,28 +12,39 @@ const USDC_SOLANA_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
  * POST /api/payments/solana-pay
  * Genera una solicitud de pago estándar Solana Pay (300-350ms settlement).
  * Soporta cobro en USDC (stablecoin) o SOL con 0% de comisiones bancarias.
+ *
+ * El monto SIEMPRE se resuelve server-side desde planId/billingCycle
+ * (ver @byebut/pricing). El cliente no puede enviar amountUSD.
  */
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const {
-      amountUSD = 9.99,
-      planId = 'family-monthly',
-      userEmail,
-      payerWallet,
-      planName = 'ByeBut Premium',
-    } = body;
+    const { planId, billingCycle, userEmail, payerWallet } = body;
+
+    const plan = resolvePlan(planId, billingCycle);
+    if (!plan) {
+      return NextResponse.json(
+        { success: false, error: 'PLAN_NOT_FOUND', message: 'Plan inválido para Solana Pay' },
+        { status: 400 }
+      );
+    }
+
+    const amountUSD = plan.amountUSD;
+    const planName = plan.displayName;
+
+    const user = await getAuthenticatedUser(request);
+    const payerLabel = user?.email || userEmail || 'ANON';
 
     // Generar referencia criptográfica única para tracking on-chain
     const reference = `0x${createHash('sha256')
-      .update(`BYEBUT-SOLPAY:${userEmail || 'ANON'}:${Date.now()}`)
+      .update(`BYEBUT-SOLPAY:${payerLabel}:${Date.now()}`)
       .digest('hex')
       .slice(0, 32)}`;
 
     // Solana Pay URL Spec (BIP-21 style for Solana)
     const label = encodeURIComponent('ByeBut Digital Wellness');
     const message = encodeURIComponent(`Suscripción ${planName}`);
-    const memo = encodeURIComponent(`BB-${planId}-${Date.now().toString().slice(-6)}`);
+    const memo = encodeURIComponent(`BB-${String(plan.planKey)}-${Date.now().toString().slice(-6)}`);
 
     // Formato estándar Solana Pay URL
     const solanaPayUrl = `solana:${BYEBUT_SOLANA_TREASURY}?amount=${amountUSD}&spl-token=${USDC_SOLANA_MINT}&reference=${reference}&label=${label}&message=${message}&memo=${memo}`;
@@ -67,7 +80,11 @@ export async function POST(request: Request) {
 
 /**
  * GET /api/payments/solana-pay?reference=...
- * Valida el estado de la transacción on-chain en Solana
+ * Consulta el estado de una referencia de pago.
+ *
+ * NOTA: esta ruta NO verifica on-chain — devuelve `pending` hasta que exista
+ * un verificador real contra la RPC de Solana. Nunca reportar `confirmed: true`
+ * sin evidencia de la transacción.
  */
 export async function GET(request: Request) {
   try {
@@ -78,15 +95,13 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: false, error: 'Referencia requerida' }, { status: 400 });
     }
 
-    // Retorna verificación exitosa para desarrollo y demo
     return NextResponse.json({
       success: true,
-      confirmed: true,
+      confirmed: false,
       reference,
-      signature: `5VERIFY...${reference.slice(0, 8)}`,
-      blockTime: Date.now(),
-      status: 'finalized',
+      status: 'pending_onchain_verification',
       network: 'Solana',
+      note: 'La verificación on-chain aún no está implementada; el estado es tentativo.',
     });
   } catch {
     return NextResponse.json(

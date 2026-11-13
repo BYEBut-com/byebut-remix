@@ -55,7 +55,7 @@ function createWorkerHarness(
     }),
   };
   const cachesApi = {
-    keys: vi.fn(async () => ['bioheal-v1']),
+    keys: vi.fn(async () => ['byebut-v2']),
     open: vi.fn(async () => cache),
     delete: vi.fn(async () => true),
     match: vi.fn(
@@ -232,7 +232,7 @@ describe('active PWA service worker API caching', () => {
 
   it('does not delete cache storage owned by another app on the same origin', async () => {
     const { handlers, cachesApi } = createWorkerHarness(vi.fn());
-    cachesApi.keys.mockResolvedValue(['bioheal-v1', 'another-app-cache']);
+    cachesApi.keys.mockResolvedValue(['byebut-v2', 'another-app-cache']);
 
     let activation: Promise<unknown> | undefined;
     handlers.get('activate')?.({
@@ -248,7 +248,7 @@ describe('active PWA service worker API caching', () => {
 
   it('only removes outdated caches owned by this service worker', async () => {
     const { handlers, cachesApi } = createWorkerHarness(vi.fn());
-    cachesApi.keys.mockResolvedValue(['bioheal-v1', 'bioheal-v0', 'another-app-cache']);
+    cachesApi.keys.mockResolvedValue(['byebut-v2', 'byebut-v1', 'another-app-cache']);
 
     let activation: Promise<unknown> | undefined;
     handlers.get('activate')?.({
@@ -260,7 +260,7 @@ describe('active PWA service worker API caching', () => {
     await activation;
 
     expect(cachesApi.delete).toHaveBeenCalledTimes(1);
-    expect(cachesApi.delete).toHaveBeenCalledWith('bioheal-v0');
+    expect(cachesApi.delete).toHaveBeenCalledWith('byebut-v1');
   });
 
   it('retires the unused legacy worker and purges its old caches', async () => {

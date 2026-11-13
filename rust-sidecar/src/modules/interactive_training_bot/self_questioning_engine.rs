@@ -382,6 +382,8 @@ impl SelfQuestioningEngine {
         if question_lower.contains("salud")
             || question_lower.contains("health")
             || question_lower.contains("médico")
+            || question_lower.contains("contaminación")
+            || question_lower.contains("contaminacion")
         {
             return Ok(DomainType::Health);
         }
@@ -435,6 +437,9 @@ impl SelfQuestioningEngine {
         if question_lower.contains("finanza")
             || question_lower.contains("dinero")
             || question_lower.contains("inversión")
+            || question_lower.contains("bitcoin")
+            || question_lower.contains("cripto")
+            || question_lower.contains("crypto")
         {
             return Ok(DomainType::Finance);
         }
@@ -829,20 +834,23 @@ impl SelfQuestioningEngine {
         values.len() as f64 / reciprocal_sum
     }
 
-    /// Detectar outliers (Z-score > 3)
+    /// Detectar outliers usando modified z-score sobre MAD (mediana de
+    /// desviaciones absolutas). Un Z-score clásico no puede detectar un único
+    /// outlier: el propio valor infla la desviación estándar (z máx ≈ √(n-1)).
     pub fn detect_outliers(&self, values: &[f64]) -> Vec<usize> {
         if values.len() < 2 {
             return vec![];
         }
-        let mean = self.calculate_average(values);
-        let std_dev = self.calculate_std_dev(values, mean);
-        if std_dev == 0.0 {
+        let median = self.calculate_median(values);
+        let deviations: Vec<f64> = values.iter().map(|v| (v - median).abs()).collect();
+        let mad = self.calculate_median(&deviations);
+        if mad == 0.0 {
             return vec![];
         }
         values
             .iter()
             .enumerate()
-            .filter(|(_, &v)| ((v - mean).abs() / std_dev) > 3.0)
+            .filter(|(_, &v)| 0.6745 * (v - median).abs() / mad > 3.5)
             .map(|(i, _)| i)
             .collect()
     }

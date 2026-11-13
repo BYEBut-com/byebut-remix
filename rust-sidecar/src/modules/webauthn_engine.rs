@@ -162,7 +162,7 @@ impl WebAuthnEngine {
 
         let challenge_id = Uuid::new_v4().to_string();
         {
-            let mut challenges = self.challenges.lock().unwrap();
+            let mut challenges = self.challenges.lock().unwrap_or_else(|e| e.into_inner());
             challenges.insert(challenge_id.clone(), (Utc::now(), challenge.clone()));
         }
 
@@ -193,7 +193,7 @@ impl WebAuthnEngine {
         };
 
         {
-            let mut credentials = self.credentials.lock().unwrap();
+            let mut credentials = self.credentials.lock().unwrap_or_else(|e| e.into_inner());
             credentials.insert(request.credential_id.clone(), credential.clone());
         }
 
@@ -210,7 +210,7 @@ impl WebAuthnEngine {
         request: AuthenticationStartRequest,
     ) -> WebAuthnResult<AuthenticationStartResponse> {
         let user_credentials: Vec<String> = {
-            let credentials = self.credentials.lock().unwrap();
+            let credentials = self.credentials.lock().unwrap_or_else(|e| e.into_inner());
             credentials
                 .values()
                 .filter(|cred| cred.user_id == request.user_id)
@@ -238,7 +238,7 @@ impl WebAuthnEngine {
         request: AuthenticationFinishRequest,
     ) -> WebAuthnResult<AuthenticationFinishResponse> {
         let credential = {
-            let credentials = self.credentials.lock().unwrap();
+            let credentials = self.credentials.lock().unwrap_or_else(|e| e.into_inner());
             credentials
                 .get(&request.credential_id)
                 .cloned()
@@ -252,7 +252,7 @@ impl WebAuthnEngine {
         let new_counter = credential.counter + 1;
 
         {
-            let mut credentials = self.credentials.lock().unwrap();
+            let mut credentials = self.credentials.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(cred) = credentials.get_mut(&request.credential_id) {
                 cred.counter = new_counter;
                 cred.last_used_at = Some(Utc::now());
@@ -268,7 +268,7 @@ impl WebAuthnEngine {
     }
 
     pub fn list_credentials(&self, user_id: Uuid) -> WebAuthnResult<Vec<PasskeyCredential>> {
-        let credentials = self.credentials.lock().unwrap();
+        let credentials = self.credentials.lock().unwrap_or_else(|e| e.into_inner());
         let user_credentials: Vec<PasskeyCredential> = credentials
             .values()
             .filter(|cred| cred.user_id == user_id)
@@ -279,7 +279,7 @@ impl WebAuthnEngine {
     }
 
     pub fn delete_credential(&self, user_id: Uuid, credential_id: String) -> WebAuthnResult<()> {
-        let mut credentials = self.credentials.lock().unwrap();
+        let mut credentials = self.credentials.lock().unwrap_or_else(|e| e.into_inner());
 
         if let Some(cred) = credentials.get(&credential_id) {
             if cred.user_id != user_id {
@@ -297,7 +297,7 @@ impl WebAuthnEngine {
         let now = Utc::now();
         let ttl = chrono::Duration::seconds(self.config.challenge_ttl_seconds as i64);
 
-        let mut challenges = self.challenges.lock().unwrap();
+        let mut challenges = self.challenges.lock().unwrap_or_else(|e| e.into_inner());
         challenges.retain(|_, (timestamp, _)| now.signed_duration_since(*timestamp) < ttl);
     }
 }

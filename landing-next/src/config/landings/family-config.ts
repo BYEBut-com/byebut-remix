@@ -10,7 +10,7 @@ export const familyConfig = {
       'Protege el bienestar digital de tu familia con límites inteligentes, monitoreo sin invasión y recompensas por tiempo offline. Plataforma flexible: gestión desde la nube o instalación en tus servidores según tus necesidades.',
     ctaText: 'Comenzar Gratis',
     ctaLink: '/onboarding/family',
-    gradient: 'from-purple-900 via-violet-900 to-indigo-900',
+    gradient: 'from-emerald-900 via-teal-900 to-slate-900',
   },
   problem: {
     title: 'El Desafío Digital Familiar',

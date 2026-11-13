@@ -128,6 +128,7 @@ base64 = "0.21"
 hex = "0.4"
 hmac = "0.12"
 sha2 = "0.10"
+num-bigint = "0.4"
 
 # HTTP client for LLM API calls
 reqwest = { version = "0.12", features = ["json"] }
@@ -205,6 +206,8 @@ ppt-rs = "0.2"
 
 # Advanced crypto for Device Agent
 ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+# Ristretto255 para el protocolo sigma (Schnorr) del sistema ZK
+curve25519-dalek = "4.1"
 aes-gcm = "0.10"
 rand_core = "0.6"
 hkdf = "0.12"
@@ -250,6 +253,10 @@ libp2p-yamux = "0.44"
 # WASM Runtime (ByeBut Chain L1 - PROMPT 5)
 wasmi = "0.33"
 
+# SVM / eBPF (ByeBut Chain L1 - ejecución real de programas Solana/BPF vía el
+# mismo VM que usa el runtime de Solana; intérprete + ELF loader + ELF verifier)
+solana_rbpf = "0.8.5"
+
 # SQLite for State DB (ByeBut Chain L1 - PROMPT 6) - Using SQLite instead of RocksDB to avoid LLVM dependency on Windows
 # SQLite is already in dependencies (sqlx + rusqlite)
 
@@ -264,6 +271,11 @@ metrics = "0.22"
 
 # Time handling for rate limiting
 instant = "0.1"
+wasmparser = "0.263.0"
+cryptoki = "0.12"
+frost-core = "3.0.0"
+frost-ed25519 = "3.0.0"
+subtle = "2"
 
 # Unix process signaling
 [target.'cfg(unix)'.dependencies]

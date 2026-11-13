@@ -283,7 +283,7 @@ impl VerifiableCredentialsEngine {
 
         // Store credential
         {
-            let mut credentials = self.credentials.lock().unwrap();
+            let mut credentials = self.credentials.lock().unwrap_or_else(|e| e.into_inner());
             credentials.insert(vc_id.clone(), verifiable_credential.clone());
         }
 
@@ -304,7 +304,7 @@ impl VerifiableCredentialsEngine {
 
         // Check if revoked
         {
-            let revoked = self.revoked_credentials.lock().unwrap();
+            let revoked = self.revoked_credentials.lock().unwrap_or_else(|e| e.into_inner());
             if revoked.contains_key(&vc_id) {
                 return Ok(VcVerificationResponse {
                     is_valid: false,
@@ -386,7 +386,7 @@ impl VerifiableCredentialsEngine {
     ) -> VcResult<VcRevocationResponse> {
         // Check if credential exists
         {
-            let credentials = self.credentials.lock().unwrap();
+            let credentials = self.credentials.lock().unwrap_or_else(|e| e.into_inner());
             if !credentials.contains_key(&request.vc_id) {
                 return Err(VcError::CredentialNotFound);
             }
@@ -395,7 +395,7 @@ impl VerifiableCredentialsEngine {
         // Add to revocation registry
         let revoked_at = Utc::now();
         {
-            let mut revoked = self.revoked_credentials.lock().unwrap();
+            let mut revoked = self.revoked_credentials.lock().unwrap_or_else(|e| e.into_inner());
             revoked.insert(request.vc_id.clone(), revoked_at);
         }
 
@@ -408,7 +408,7 @@ impl VerifiableCredentialsEngine {
 
     /// Get a credential by ID
     pub fn get_credential(&self, vc_id: String) -> VcResult<VerifiableCredential> {
-        let credentials = self.credentials.lock().unwrap();
+        let credentials = self.credentials.lock().unwrap_or_else(|e| e.into_inner());
         credentials
             .get(&vc_id)
             .cloned()
@@ -417,7 +417,7 @@ impl VerifiableCredentialsEngine {
 
     /// List credentials for a user
     pub fn list_user_credentials(&self, user_id: Uuid) -> VcResult<Vec<VerifiableCredential>> {
-        let credentials = self.credentials.lock().unwrap();
+        let credentials = self.credentials.lock().unwrap_or_else(|e| e.into_inner());
         let user_subject = format!("did:example:{}", user_id);
 
         let user_credentials: Vec<VerifiableCredential> = credentials

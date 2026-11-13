@@ -596,3 +596,28 @@ For issues or questions:
 **Version**: 1.0.0
 **Status**: Production Ready
 ````
+
+---
+
+## Addendum 2026-11-12 — Wiring local real (dev)
+
+Estado corregido en disco (verificado 2026-11-12):
+
+- **Cargo**: `cargo bicc build ...` disponible vía alias en `.cargo/config.toml`
+  (raíz) → `cargo run -p rust-shared-modules --bin cargo-bicc`. El wrapper
+  `cargo-bicc` acepta el prefijo `bicc` que Cargo antepone al invocar
+  subcomandos. BICC maneja sus propios target dirs en
+  `.bicc-cache/cargo/<namespace>/target`; **no** usar `build.target-dir`
+  (Cargo exige path de filesystem, `bicc://` es interno del wrapper).
+- **Servicio HTTP**: `bicc-http-service` escucha en `BICC_PORT` (default
+  8080 → usar **8088** en local para no colisionar con rust-sidecar).
+  Scripts: `npm run bicc:service | bicc:service:status | bicc:service:stop`
+  (`scripts/bicc/bicc-service.ps1`). `dev:all` lo levanta best-effort y
+  `stop-local` lo detiene.
+- **Next.js**: `BICC_CACHE_URL=http://127.0.0.1:8088` en
+  `landing-next/.env.local` y en los defaults de `local-env.mjs`.
+  `/v1/cache/:key` implementa el wire format real del handler
+  (`[u32 tags_len][tags JSON][payload opaco]`, GET → bytes crudos, 404 en
+  miss, PUT → 204). El handler degrada a miss si el servicio no responde.
+- **Limpieza**: `scripts/bicc-prune.cjs` corre en pre-commit (30 días) y
+  pre-push (7 días) vía lefthook; manual: `npm run bicc:prune`.

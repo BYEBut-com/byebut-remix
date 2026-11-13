@@ -1,0 +1,14 @@
+{
+  "name": "byebut-blockchain-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ByeBut Chain L1 Solidity contracts (CarbonNFT + CarbonMarketplace) with Hardhat tests",
+  "scripts": {
+    "test": "hardhat test",
+    "compile": "hardhat compile"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^6.0.0",
+    "hardhat": "^2.22.18"
+  }
+}

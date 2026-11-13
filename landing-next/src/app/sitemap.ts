@@ -1,76 +1,154 @@
-import { MetadataRoute } from 'next';
-import { BLOG_POSTS } from '@/data/blogPosts';
+import type { MetadataRoute } from 'next';
 
+/**
+ * Sitemap dinámico para ByeBut Landing
+ * Genera automáticamente URLs para todas las páginas importantes
+ */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://byebut.com';
-  const locales = ['en', 'es', 'pt'];
-  const now = new Date();
+  const baseUrl = 'https://byebut.com';
+  const currentDate = new Date().toISOString().split('T')[0];
 
-  // Core static routes
-  const coreRoutes = [
-    { path: '', priority: 1.0, changeFrequency: 'weekly' as const },
-    { path: '/auth', priority: 0.7, changeFrequency: 'monthly' as const },
-    { path: '/dashboard', priority: 0.7, changeFrequency: 'monthly' as const },
-    { path: '/privacy-center', priority: 0.6, changeFrequency: 'monthly' as const },
-    { path: '/blog', priority: 0.9, changeFrequency: 'weekly' as const },
-    { path: '/about', priority: 0.8, changeFrequency: 'monthly' as const },
-    { path: '/contact', priority: 0.7, changeFrequency: 'monthly' as const },
-    { path: '/security', priority: 0.7, changeFrequency: 'monthly' as const },
-    { path: '/privacy', priority: 0.6, changeFrequency: 'monthly' as const },
-    { path: '/terms', priority: 0.6, changeFrequency: 'monthly' as const },
-    { path: '/roadmap', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/partners', priority: 0.7, changeFrequency: 'monthly' as const },
-  ];
-
-  const sitemap: MetadataRoute.Sitemap = [];
-
-  // Add localized core routes
-  coreRoutes.forEach(({ path, priority, changeFrequency }) => {
-    locales.forEach((locale) => {
-      sitemap.push({
-        url: `${baseUrl}/${locale}${path}`,
-        lastModified: now,
-        changeFrequency,
-        priority,
-        alternates: {
-          languages: Object.fromEntries(locales.map((loc) => [loc, `${baseUrl}/${loc}${path}`])),
-        },
-      });
-    });
-
-    // Also add canonical non-locale URL
-    sitemap.push({
-      url: `${baseUrl}${path}`,
-      lastModified: now,
-      changeFrequency,
-      priority,
-    });
-  });
-
-  // Add individual blog post routes (SSG — high SEO value)
-  BLOG_POSTS.forEach((post) => {
-    sitemap.push({
-      url: `${baseUrl}/blog/${post.slug}`,
-      lastModified: new Date(post.publishedAt),
+  // Páginas principales
+  const mainPages = [
+    {
+      url: baseUrl,
+      lastModified: currentDate,
+      changeFrequency: 'weekly' as const,
+      priority: 1.0,
+    },
+    {
+      url: `${baseUrl}/families`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/enterprise`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/schools`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/government`,
+      lastModified: currentDate,
       changeFrequency: 'monthly' as const,
       priority: 0.8,
-    });
+    },
+    {
+      url: `${baseUrl}/healthcare`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/casino`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    },
+    {
+      url: `${baseUrl}/retail`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    },
+    {
+      url: `${baseUrl}/office`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    },
+  ];
 
-    // Localized blog article pages
-    locales.forEach((locale) => {
-      sitemap.push({
-        url: `${baseUrl}/${locale}/blog/${post.slug}`,
-        lastModified: new Date(post.publishedAt),
-        changeFrequency: 'monthly' as const,
-        priority: 0.75,
-        alternates: {
-          languages: Object.fromEntries(
-            locales.map((loc) => [loc, `${baseUrl}/${loc}/blog/${post.slug}`])
-          ),
-        },
-      });
-    });
-  });
+  // Páginas de producto
+  const productPages = [
+    {
+      url: `${baseUrl}/code-clone-army`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/5apps`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    },
+  ];
 
-  return sitemap;
+  // Páginas de contenido
+  const contentPages = [
+    {
+      url: `${baseUrl}/about`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    },
+    {
+      url: `${baseUrl}/blog`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+    },
+    {
+      url: `${baseUrl}/community`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/contact`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/faq`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    },
+  ];
+
+  // Páginas legales
+  const legalPages = [
+    {
+      url: `${baseUrl}/privacy`,
+      lastModified: currentDate,
+      changeFrequency: 'yearly' as const,
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/terms`,
+      lastModified: currentDate,
+      changeFrequency: 'yearly' as const,
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/cookies`,
+      lastModified: currentDate,
+      changeFrequency: 'yearly' as const,
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/gdpr`,
+      lastModified: currentDate,
+      changeFrequency: 'yearly' as const,
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/coppa`,
+      lastModified: currentDate,
+      changeFrequency: 'yearly' as const,
+      priority: 0.3,
+    },
+  ];
+
+  return [...mainPages, ...productPages, ...contentPages, ...legalPages];
 }

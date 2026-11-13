@@ -194,7 +194,7 @@ impl {{rpc_name}}Server {
         F: Fn(serde_json::Value) -> Result<serde_json::Value, String> + Send + Sync + 'static,
     {
         // Registrar método en el IoHandler
-        self.io.lock().unwrap().add_method(name, method);
+        self.io.lock().unwrap_or_else(|e| e.into_inner()).add_method(name, method);
 
         // Guardar metadata del método
         self.registered_methods.insert(name.to_string(), description.to_string());

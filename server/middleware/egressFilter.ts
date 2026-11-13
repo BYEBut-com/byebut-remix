@@ -3,7 +3,7 @@
  *
  * Implements zero-egress filtering with explicit allowlist exceptions.
  * Blocks all outbound traffic by default, with exceptions for:
- * - Payment services (port 443: MercadoPago, Stripe, PayPal)
+ * - Payment services (port 443: MercadoPago, PayPal)
  * - Supabase (database and storage)
  * - Required external services
  *
@@ -19,7 +19,7 @@ import { logger } from '../services/logger.js';
 // Constants
 const EGRESS_ALLOWLIST_ENV = 'EGRESS_ALLOWLIST';
 const HTTPS_PORT = 443;
-const PAYMENT_GATEWAYS = ['api.mercadopago.com', 'api.stripe.com', 'paypal.com'] as const;
+const PAYMENT_GATEWAYS = ['api.mercadopago.com', 'paypal.com'] as const;
 const SUPABASE_DOMAINS = ['supabase.co', 'supabase.io'] as const;
 const EMAIL_SERVICES = ['api.sendgrid.net', 'smtp.sendgrid.net'] as const;
 const ALLOWED_SERVICES = ['payments', 'database', 'storage', 'email'] as const;

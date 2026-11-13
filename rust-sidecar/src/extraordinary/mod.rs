@@ -27,6 +27,7 @@ pub mod intelligence_core;
 pub mod mentoring_system;
 pub mod personalization_engine;
 pub mod prediction_engine;
+pub mod quantum_architecture; // Quantum-inspired architecture generator (recovered 2026-11-11)
 pub mod technology_researcher;
 pub mod ui_prediction_engine;
 pub mod visualization_engine;

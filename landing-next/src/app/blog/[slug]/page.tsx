@@ -97,7 +97,7 @@ export default async function BlogPostPage({ params }: PageProps) {
   };
 
   return (
-    <>
+    <div className="dark">
       <StructuredData schema={articleSchema} />
       <Header />
 
@@ -110,7 +110,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         />
       </div>
 
-      <main className="public-page min-h-screen text-slate-900 dark:text-slate-100 font-sans noise-overlay relative py-24">
+      <main className="public-page min-h-screen bg-[#070A12] text-slate-100 font-sans noise-overlay relative py-24">
         {/* Glow ambient meshes */}
         <div className="absolute top-20 left-1/4 w-96 h-96 bg-blue-400/10 dark:bg-blue-600/5 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute top-1/3 right-1/4 w-96 h-96 bg-violet-400/10 dark:bg-violet-600/5 rounded-full blur-3xl pointer-events-none" />
@@ -445,6 +445,6 @@ export default async function BlogPostPage({ params }: PageProps) {
       `,
         }}
       />
-    </>
+    </div>
   );
 }

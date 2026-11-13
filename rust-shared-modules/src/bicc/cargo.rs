@@ -209,7 +209,15 @@ pub fn run_build(args: impl IntoIterator<Item = OsString>) -> Result<i32> {
 }
 
 pub async fn run_build_async(args: impl IntoIterator<Item = OsString>) -> Result<i32> {
-    let mut args = args.into_iter();
+    // `cargo bicc build ...` invokes this binary as `cargo-bicc bicc build ...`:
+    // Cargo prepends the subcommand name, so drop a leading "bicc" if present.
+    let raw_args: Vec<OsString> = args.into_iter().collect();
+    let args: &[OsString] = if raw_args.first().is_some_and(|arg| arg == "bicc") {
+        &raw_args[1..]
+    } else {
+        &raw_args
+    };
+    let mut args = args.iter().cloned();
     let command = args
         .next()
         .context("Expected `cargo bicc build [OPTIONS]`")?;
@@ -288,9 +296,13 @@ pub async fn run_build_async(args: impl IntoIterator<Item = OsString>) -> Result
         }
     }
     fs::create_dir_all(&plan.target_dir).context("Failed to create BICC Cargo target directory")?;
+    // Run the inner build from the caller's directory, not the workspace
+    // root: `cargo build` inside a member crate only builds that crate,
+    // matching plain Cargo semantics. From the workspace root it still
+    // builds every member unless -p/--workspace narrows it.
     let status = Command::new("cargo")
         .args(cargo_build_args(&cargo_args, &plan.target_dir))
-        .current_dir(&plan.workspace_root)
+        .current_dir(&current_dir)
         .status()
         .context("Failed to start cargo build")?;
     if status.success() {
@@ -679,6 +691,10 @@ fn is_ignored(path: &Path, root: &Path) -> bool {
                 name,
                 ".git"
                     | ".bicc-cache"
+                    | ".bicc_cache"
+                    | ".bicc_http_cache"
+                    | ".local-runtime"
+                    | "logs"
                     | "target"
                     | "node_modules"
                     | "dist"
@@ -711,7 +727,8 @@ mod tests {
             "[package]\nname='cache-key-fixture'\nversion='0.1.0'\nedition='2021'\n",
         )
         .expect("Failed to write fixture Cargo.toml");
-        fs::write(dir.path().join("src/main.rs"), "fn main() {}\n").expect("Failed to write fixture main.rs");
+        fs::write(dir.path().join("src/main.rs"), "fn main() {}\n")
+            .expect("Failed to write fixture main.rs");
         dir
     }
 

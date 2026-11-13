@@ -86,7 +86,7 @@ impl HealthMonitor {
 
     /// Register a deployment for monitoring
     pub fn register_deployment(&self, deployment_id: String) {
-        let mut deployments = self.deployments.write().unwrap();
+        let mut deployments = self.deployments.write().unwrap_or_else(|e| e.into_inner());
         deployments.insert(
             deployment_id.clone(),
             DeploymentHealth {
@@ -105,7 +105,7 @@ impl HealthMonitor {
 
     /// Unregister a deployment
     pub fn unregister_deployment(&self, deployment_id: &str) {
-        let mut deployments = self.deployments.write().unwrap();
+        let mut deployments = self.deployments.write().unwrap_or_else(|e| e.into_inner());
         deployments.remove(deployment_id);
         info!("[HealthMonitor] Unregistered deployment: {}", deployment_id);
     }
@@ -137,7 +137,7 @@ impl HealthMonitor {
 
     /// Update deployment health based on check result
     fn update_deployment_health(&self, deployment_id: &str, result: &HealthCheckResult) {
-        let mut deployments = self.deployments.write().unwrap();
+        let mut deployments = self.deployments.write().unwrap_or_else(|e| e.into_inner());
 
         if let Some(health) = deployments.get_mut(deployment_id) {
             health.last_check = result.timestamp;
@@ -176,19 +176,19 @@ impl HealthMonitor {
 
     /// Get health status of a deployment
     pub fn get_deployment_health(&self, deployment_id: &str) -> Option<DeploymentHealth> {
-        let deployments = self.deployments.read().unwrap();
+        let deployments = self.deployments.read().unwrap_or_else(|e| e.into_inner());
         deployments.get(deployment_id).cloned()
     }
 
     /// Get all deployments health
     pub fn get_all_deployments_health(&self) -> Vec<DeploymentHealth> {
-        let deployments = self.deployments.read().unwrap();
+        let deployments = self.deployments.read().unwrap_or_else(|e| e.into_inner());
         deployments.values().cloned().collect()
     }
 
     /// Check for anomalies in metrics
     pub fn detect_anomaly(&self, deployment_id: &str, metric_value: f64) -> bool {
-        let mut historical = self.historical_metrics.write().unwrap();
+        let mut historical = self.historical_metrics.write().unwrap_or_else(|e| e.into_inner());
         let metrics = historical.entry(deployment_id.to_string()).or_default();
 
         // Add new metric
@@ -231,7 +231,7 @@ impl HealthMonitor {
 
     /// Get deployments that need healing
     pub fn get_unhealthy_deployments(&self) -> Vec<String> {
-        let deployments = self.deployments.read().unwrap();
+        let deployments = self.deployments.read().unwrap_or_else(|e| e.into_inner());
         deployments
             .iter()
             .filter(|(_, health)| health.status == HealthStatus::Unhealthy)

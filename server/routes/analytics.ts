@@ -68,7 +68,6 @@ router.get('/conversion', requireAuth, requireAdmin, async (_req: Request, res: 
       },
       byProvider: {
         mercadopago: activeSubscriptions.filter((s) => s.payment_provider === 'mercadopago').length,
-        stripe: activeSubscriptions.filter((s) => s.payment_provider === 'stripe').length,
       },
     });
   } catch (error) {

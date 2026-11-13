@@ -8,10 +8,9 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
-use crate::{
-    DialogueManager, MetaOrchestrator,
-    UnifiedKnowledgeBase
-};
+use crate::integration::biological_defense::MetaOrchestrator;
+use crate::interactive::DialogueManager;
+use crate::knowledge::UnifiedKnowledgeBase;
 
 /// Start dialogue session
 #[derive(Deserialize)]

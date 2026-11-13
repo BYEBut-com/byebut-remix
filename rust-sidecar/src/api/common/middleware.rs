@@ -27,7 +27,7 @@ impl RateLimiter {
     }
 
     pub fn check_rate_limit(&self, key: &str) -> bool {
-        let mut counts = self.request_counts.lock().unwrap();
+        let mut counts = self.request_counts.lock().unwrap_or_else(|e| e.into_inner());
         let now = Instant::now();
 
         // Clean up old entries

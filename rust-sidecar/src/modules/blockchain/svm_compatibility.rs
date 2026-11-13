@@ -23,8 +23,18 @@
 //! - Validación de datos de cuentas
 
 use serde::{Deserialize, Serialize};
+use solana_rbpf::{
+    aligned_memory::AlignedMemory,
+    ebpf,
+    elf::Executable,
+    memory_region::{MemoryMapping, MemoryRegion},
+    program::{BuiltinProgram, FunctionRegistry, SBPFVersion},
+    verifier::RequisiteVerifier,
+    vm::{EbpfVm, TestContextObject},
+};
 use std::collections::HashMap;
-use tracing::info;
+use std::sync::Arc;
+use tracing::{debug, info};
 use uuid::Uuid;
 
 /// Error específico de SVM Compatibility
@@ -198,7 +208,9 @@ impl SvmCompatibilityLayer {
         Ok(())
     }
 
-    /// Valida bytecode BPF
+    /// Valida bytecode BPF/eBPF.
+    /// Acepta: ELF64 (`\x7fELF`, programas Solana .so) o instrucciones eBPF
+    /// crudas (múltiplo de 8 bytes — una instrucción = 8 bytes).
     fn validate_bpf_bytecode(&self, bytecode: &[u8]) -> Result<(), SvmError> {
         if bytecode.len() < 8 {
             return Err(SvmError::InvalidBpfBytecode(
@@ -206,14 +218,18 @@ impl SvmCompatibilityLayer {
             ));
         }
 
-        // Validar magic number de ELF (formato BPF)
-        if &bytecode[0..4] != b"\x7fELF" {
-            return Err(SvmError::InvalidBpfBytecode(
-                "Magic number ELF inválido".to_string(),
-            ));
+        if &bytecode[0..4] == b"\x7fELF" {
+            return Ok(());
         }
 
-        Ok(())
+        // eBPF crudo: instrucciones de 8 bytes
+        if bytecode.len() % 8 == 0 {
+            return Ok(());
+        }
+
+        Err(SvmError::InvalidBpfBytecode(
+            "Ni ELF válido ni instrucciones eBPF (múltiplo de 8 bytes)".to_string(),
+        ))
     }
 
     /// Adapta una cuenta desde el modelo de ByeBut Chain
@@ -236,29 +252,123 @@ impl SvmCompatibilityLayer {
 
         info!("Ejecutando transacción SVM {}", tx.tx_id);
 
-        // Verificar que el programa existe
+        // Ejecutar cada instrucción con el VM eBPF real (solana_rbpf —
+        // el mismo intérprete/loader/verifier que usa el runtime de Solana).
+        // compute_units = instrucciones eBPF realmente ejecutadas.
+        let mut total_units = 0u64;
+        let mut all_logs = Vec::new();
+        let mut last_error: Option<String> = None;
+
         for instruction in &tx.message.instructions {
-            if !self.programs.contains_key(&instruction.program_id) {
-                return Err(SvmError::ExecutionError(format!(
-                    "Programa {} no encontrado",
-                    instruction.program_id
-                )));
+            let program_bytes = match self.programs.get(&instruction.program_id) {
+                Some(b) => b.clone(),
+                None => {
+                    return Ok(ExecutionResult {
+                        success: false,
+                        logs: all_logs,
+                        compute_units_consumed: total_units,
+                        execution_time_ms: start.elapsed().as_millis() as u64,
+                        error: Some(format!("Programa {} no encontrado", instruction.program_id)),
+                    });
+                }
+            };
+
+            match self.run_ebpf_program(&program_bytes, &instruction.data) {
+                Ok((units, result)) => {
+                    total_units += units;
+                    all_logs.push(format!("Program {} exit: {}", instruction.program_id, result));
+                }
+                Err(e) => {
+                    last_error = Some(e);
+                    break;
+                }
             }
         }
 
-        // Simular ejecución
-        let compute_units = 50_000; // Simulado
-        let logs = vec!["Program execute: 1 success".to_string()];
-
         let elapsed = start.elapsed();
+        let success = last_error.is_none();
 
         Ok(ExecutionResult {
-            success: true,
-            logs,
-            compute_units_consumed: compute_units,
+            success,
+            logs: all_logs,
+            compute_units_consumed: total_units,
             execution_time_ms: elapsed.as_millis() as u64,
-            error: None,
+            error: last_error,
         })
+    }
+
+    /// Ejecuta bytecode eBPF real con solana_rbpf.
+    ///
+    /// - Si empieza con magic ELF (`\x7fELF`) → `Executable::load` (ELF loader
+    ///   completo con relocación, como los .so de programas Solana).
+    /// - Si no → se interpreta como instrucciones eBPF crudas (8 bytes c/u),
+    ///   vía `Executable::new_from_text_bytes`.
+    ///
+    /// El input del programa se expone en `MM_INPUT_START` (instruction.data).
+    /// Las syscalls de Solana (sol_log_, sol_memcpy_, etc.) NO están
+    /// registradas: programas que las invoquen fallan con error explícito.
+    /// Devuelve (instrucciones ejecutadas, valor de retorno r0).
+    fn run_ebpf_program(
+        &self,
+        program_bytes: &[u8],
+        input: &[u8],
+    ) -> Result<(u64, u64), String> {
+        let loader = Arc::new(BuiltinProgram::new_mock());
+        let is_elf = program_bytes.len() >= 4 && &program_bytes[0..4] == b"\x7fELF";
+
+        let mut executable = if is_elf {
+            Executable::<TestContextObject>::load(program_bytes, loader.clone())
+                .map_err(|e| format!("ELF load failed: {}", e))?
+        } else {
+            if program_bytes.len() % 8 != 0 || program_bytes.is_empty() {
+                return Err("raw eBPF program must be non-empty multiple of 8 bytes".to_string());
+            }
+            Executable::<TestContextObject>::new_from_text_bytes(
+                program_bytes,
+                loader.clone(),
+                SBPFVersion::V2,
+                FunctionRegistry::default(),
+            )
+            .map_err(|e| format!("eBPF load failed: {}", e))?
+        };
+
+        executable
+            .verify::<RequisiteVerifier>()
+            .map_err(|e| format!("eBPF verify failed: {}", e))?;
+
+        // Instruction meter = compute units budget
+        let mut context_object = TestContextObject::new(self.config.max_compute_units);
+        let sbpf_version = executable.get_sbpf_version();
+
+        let mut stack = AlignedMemory::<{ ebpf::HOST_ALIGN }>::zero_filled(
+            executable.get_config().stack_size(),
+        );
+        let stack_len = stack.len();
+        let mut heap = AlignedMemory::<{ ebpf::HOST_ALIGN }>::with_capacity(0);
+
+        // Input region: instruction.data en MM_INPUT_START
+        let mut input_mem = input.to_vec();
+        input_mem.resize(input_mem.len().max(1), 0);
+
+        let regions = vec![
+            executable.get_ro_region(),
+            MemoryRegion::new_writable(stack.as_slice_mut(), ebpf::MM_STACK_START),
+            MemoryRegion::new_writable(heap.as_slice_mut(), ebpf::MM_HEAP_START),
+            MemoryRegion::new_writable(input_mem.as_mut_slice(), ebpf::MM_INPUT_START),
+        ];
+
+        let memory_mapping = MemoryMapping::new(regions, executable.get_config(), sbpf_version)
+            .map_err(|e| format!("memory mapping failed: {}", e))?;
+
+        let mut vm = EbpfVm::new(loader, sbpf_version, &mut context_object, memory_mapping, stack_len);
+        let (insn_count, result) = vm.execute_program(&executable, true);
+
+        let ret: Result<u64, String> = result
+            .map_err(|e| format!("eBPF execution failed: {}", e))
+            .into();
+        let ret = ret?;
+        debug!(insns = insn_count, ret, "eBPF program finished");
+        Ok((insn_count, ret))
     }
 
     /// Simula una transacción
@@ -267,21 +377,26 @@ impl SvmCompatibilityLayer {
 
         info!("Simulando transacción SVM {}", tx.tx_id);
 
+        let account_keys = tx.message.account_keys.clone();
         let execution_result = self.execute_transaction(tx)?;
 
         let mut account_changes = HashMap::new();
-        for account_id in &execution_result.logs {
+        // Las cuentas modificadas se detectan por los account_keys de la tx,
+        // no por los logs (los logs son texto del programa).
+        for account_id in &account_keys {
             if let Some(account) = self.accounts.get(account_id) {
                 account_changes.insert(account_id.clone(), account.clone());
             }
         }
 
         let elapsed = start.elapsed();
+        let compute_units = execution_result.compute_units_consumed;
 
         Ok(SimulationResult {
             execution_result,
             account_changes,
-            lamports_consumed: 5_000,
+            // Fee = compute units consumidas (1 lamport por CU, modelo SVM simplificado)
+            lamports_consumed: compute_units,
         })
     }
 
@@ -387,9 +502,8 @@ mod tests {
         let config = SvmConfig::default();
         let mut layer = SvmCompatibilityLayer::new(config);
 
-        // Cargar programa
-        let mut bytecode = vec![0x7f, b'E', b'L', b'F'];
-        bytecode.extend_from_slice(&[0u8; 100]);
+        // Programa eBPF crudo real: `exit` (0x95) — 1 instrucción, retorna 0
+        let bytecode = vec![0x95, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
         layer.load_program("program_id".to_string(), bytecode).unwrap();
 
         // Crear transacción
@@ -413,8 +527,45 @@ mod tests {
         };
 
         let result = layer.execute_transaction(tx).unwrap();
-        assert!(result.success);
-        assert!(result.compute_units_consumed > 0);
+        assert!(result.success, "execution failed: {:?}", result.error);
+        // `exit` consume exactamente 1 instrucción eBPF
+        assert_eq!(result.compute_units_consumed, 1);
+    }
+
+    #[test]
+    fn test_execute_invalid_program_fails() {
+        let config = SvmConfig::default();
+        let mut layer = SvmCompatibilityLayer::new(config);
+
+        // ELF magic pero contenido basura → Executable::load debe fallar
+        let mut bytecode = vec![0x7f, b'E', b'L', b'F'];
+        bytecode.extend_from_slice(&[0u8; 100]);
+        // forzar validación de carga: len%8==0 para pasar validate_bpf_bytecode
+        bytecode.truncate(104);
+        layer.load_program("bad_program".to_string(), bytecode).unwrap();
+
+        let tx = SvmTransaction {
+            tx_id: "bad_tx".to_string(),
+            signatures: vec![],
+            message: SvmMessage {
+                header: SvmMessageHeader {
+                    num_required_signatures: 1,
+                    num_readonly_signed_accounts: 0,
+                    num_readonly_unsigned_accounts: 0,
+                },
+                account_keys: vec![],
+                recent_blockhash: "blockhash".to_string(),
+                instructions: vec![SvmInstruction {
+                    program_id: "bad_program".to_string(),
+                    accounts: vec![],
+                    data: vec![],
+                }],
+            },
+        };
+
+        let result = layer.execute_transaction(tx).unwrap();
+        assert!(!result.success);
+        assert!(result.error.is_some());
     }
 
     #[test]
@@ -422,8 +573,7 @@ mod tests {
         let config = SvmConfig::default();
         let mut layer = SvmCompatibilityLayer::new(config);
 
-        let mut bytecode = vec![0x7f, b'E', b'L', b'F'];
-        bytecode.extend_from_slice(&[0u8; 100]);
+        let bytecode = vec![0x95, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
         layer.load_program("program_id".to_string(), bytecode).unwrap();
 
         let tx = SvmTransaction {

@@ -39,7 +39,7 @@ export default function FamiliesPage() {
   const organizationId = 'org_family_default';
   const brandColor = '#10B981';
   return (
-    <main>
+    <main className="public-page">
       <HeaderSegmentedTheme segment="families" />
 
       {/* Hero Section */}

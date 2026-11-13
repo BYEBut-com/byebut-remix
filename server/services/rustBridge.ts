@@ -564,11 +564,17 @@ export class RustSidecarBridge {
   ) {
     this.metricsEnabled = options.metricsEnabled ?? true;
 
+    // SIDECAR_API_KEY: si está configurada, todos los sidecars Rust la exigen
+    // vía header x-sidecar-key (mismo contrato que rust-prediction-sidecar,
+    // rust-autonomous-sidecar, rust-media-sidecar y rust-sidecar-core).
+    const sidecarApiKey = process.env.SIDECAR_API_KEY;
+
     this.client = axios.create({
       baseURL: resolveSidecarUrl(rustUrl),
       timeout: options.timeout || DEFAULT_TIMEOUT, // Aumentado de 5000 a 30000
       headers: {
         'Content-Type': 'application/json',
+        ...(sidecarApiKey ? { 'x-sidecar-key': sidecarApiKey } : {}),
       },
     });
 

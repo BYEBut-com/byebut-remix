@@ -13,84 +13,84 @@ export const GRADIENTS = {
   // Families: Verde esmeralda (cálido, familiar, seguro) - Identidad principal
   families: {
     hero: 'from-emerald-900 via-teal-900 to-slate-900',
-    light: 'from-emerald-50 to-teal-50',
+    light: 'from-emerald-950/60 to-teal-950/60',
     accent: 'from-emerald-500 to-teal-600',
   },
 
-  // Schools: Azul educativo (profesional, inspirador)
+  // Schools: Índigo educativo (profesional, inspirador)
   schools: {
-    hero: 'from-blue-900 via-indigo-900 to-slate-900',
-    light: 'from-blue-50 to-indigo-50',
-    accent: 'from-blue-500 to-indigo-600',
+    hero: 'from-indigo-950 via-blue-900 to-slate-900',
+    light: 'from-indigo-950/60 to-blue-950/60',
+    accent: 'from-indigo-500 to-blue-600',
   },
 
   // Enterprise: Azul corporativo (confiable, productivo)
   enterprise: {
     hero: 'from-blue-900 via-slate-900 to-gray-900',
-    light: 'from-blue-50 to-slate-50',
+    light: 'from-blue-950/60 to-slate-950/60',
     accent: 'from-blue-600 to-slate-700',
   },
 
   // Government: Azul institucional (oficial, público)
   government: {
     hero: 'from-blue-950 via-slate-900 to-gray-900',
-    light: 'from-blue-100 to-slate-50',
+    light: 'from-blue-950/60 to-slate-950/60',
     accent: 'from-blue-800 to-slate-800',
   },
 
   // Healthcare: Teal salud (calmado, médico)
   healthcare: {
     hero: 'from-teal-900 via-cyan-900 to-slate-900',
-    light: 'from-teal-50 to-cyan-50',
+    light: 'from-teal-950/60 to-cyan-950/60',
     accent: 'from-teal-600 to-cyan-700',
   },
 
-  // Casino: Naranja casino (energía, eco-dimming)
+  // Casino: Cian energía (eco-dimming)
   casino: {
-    hero: 'from-orange-900 via-red-900 to-slate-900',
-    light: 'from-orange-50 to-red-50',
-    accent: 'from-orange-600 to-red-700',
+    hero: 'from-cyan-950 via-sky-900 to-slate-900',
+    light: 'from-cyan-950/60 to-sky-950/60',
+    accent: 'from-cyan-600 to-sky-700',
   },
 
-  // Retail: Rojo retail (comercio, urgencia)
+  // Retail: Celeste comercio (urgencia contenida)
   retail: {
-    hero: 'from-red-900 via-orange-900 to-slate-900',
-    light: 'from-red-50 to-orange-50',
-    accent: 'from-red-600 to-orange-700',
+    hero: 'from-sky-950 via-blue-900 to-slate-900',
+    light: 'from-sky-950/60 to-blue-950/60',
+    accent: 'from-sky-600 to-blue-700',
   },
 
   // Office: Slate productividad (oficina, eficiente)
   office: {
     hero: 'from-slate-900 via-gray-900 to-zinc-900',
-    light: 'from-slate-50 to-gray-50',
+    light: 'from-slate-900/60 to-gray-900/60',
     accent: 'from-slate-700 to-gray-800',
   },
 
-  // Video Studio: Violet creatividad (multimedia, producción)
+  // Video Studio: Índigo creatividad (multimedia, producción)
   'video-studio': {
-    hero: 'from-violet-900 via-purple-900 to-slate-900',
-    light: 'from-violet-50 to-purple-50',
-    accent: 'from-violet-600 to-purple-700',
+    hero: 'from-indigo-950 via-blue-900 to-slate-900',
+    light: 'from-indigo-950/60 to-blue-950/60',
+    accent: 'from-indigo-500 to-blue-600',
   },
 
-  // Tech Startups: Pink innovación (startup, crecimiento)
+  // Tech Startups: Teal crecimiento (startup, escalable)
   'tech-startups': {
-    hero: 'from-pink-900 via-rose-900 to-slate-900',
-    light: 'from-pink-50 to-rose-50',
-    accent: 'from-pink-600 to-rose-700',
+    hero: 'from-emerald-950 via-teal-900 to-slate-900',
+    light: 'from-emerald-950/60 to-teal-950/60',
+    accent: 'from-emerald-500 to-teal-600',
   },
 
-  // Web3: Amber blockchain (crypto, tokens)
+  // Web3: Esmeralda profundo blockchain (crypto, tokens)
   web3: {
-    hero: 'from-amber-900 via-orange-900 to-slate-900',
-    light: 'from-amber-50 to-orange-50',
-    accent: 'from-amber-600 to-orange-700',
+    hero: 'from-teal-950 via-emerald-900 to-slate-900',
+    light: 'from-teal-950/60 to-emerald-950/60',
+    accent: 'from-teal-600 to-emerald-700',
   },
 
-  // ESG: Green sustentabilidad (ambiente, impacto)
+  // ESG: Verde sustentabilidad (ambiente, impacto)
   esg: {
     hero: 'from-green-900 via-emerald-900 to-slate-900',
-    light: 'from-green-50 to-emerald-50',
+    light: 'from-green-950/60 to-emerald-950/60',
     accent: 'from-green-600 to-emerald-700',
   },
 } as const;
@@ -258,12 +258,12 @@ export const CTA_STYLES = {
   coloredEnterprise: 'bg-blue-600 text-white hover:bg-blue-700',
   coloredGovernment: 'bg-blue-900 text-white hover:bg-blue-950',
   coloredHealthcare: 'bg-teal-600 text-white hover:bg-teal-700',
-  coloredCasino: 'bg-orange-600 text-white hover:bg-orange-700',
-  coloredRetail: 'bg-red-600 text-white hover:bg-red-700',
+  coloredCasino: 'bg-cyan-600 text-white hover:bg-cyan-700',
+  coloredRetail: 'bg-sky-600 text-white hover:bg-sky-700',
   coloredOffice: 'bg-slate-700 text-white hover:bg-slate-800',
-  coloredVideoStudio: 'bg-violet-600 text-white hover:bg-violet-700',
-  coloredTechStartups: 'bg-pink-600 text-white hover:bg-pink-700',
-  coloredWeb3: 'bg-amber-600 text-white hover:bg-amber-700',
+  coloredVideoStudio: 'bg-indigo-600 text-white hover:bg-indigo-700',
+  coloredTechStartups: 'bg-teal-600 text-white hover:bg-teal-700',
+  coloredWeb3: 'bg-emerald-700 text-white hover:bg-emerald-800',
   coloredEsg: 'bg-green-600 text-white hover:bg-green-700',
 } as const;
 

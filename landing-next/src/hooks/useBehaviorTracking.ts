@@ -48,6 +48,18 @@ export function useBehaviorTracking(options: BehaviorTrackingOptions = {}) {
   const clickCountRef = useRef(0);
   const lastPersonalizeTimeRef = useRef(0);
   const hasTriggeredScrollPersonalizeRef = useRef(false);
+  const metricsRef = useRef<BehaviorMetrics>({
+    scroll_depth: 0,
+    time_on_page: 0,
+    mouse_movement_count: 0,
+    click_count: 0,
+    current_section: 'hero',
+  });
+
+  // Mantener ref sincronizado sin re-suscribir listeners en cada update
+  useEffect(() => {
+    metricsRef.current = metrics;
+  }, [metrics]);
 
   // Track scroll depth
   useEffect(() => {
@@ -82,7 +94,7 @@ export function useBehaviorTracking(options: BehaviorTrackingOptions = {}) {
       if (scrollDepth >= scrollThreshold && !hasTriggeredScrollPersonalizeRef.current) {
         hasTriggeredScrollPersonalizeRef.current = true;
         onBehaviorChange?.({
-          ...metrics,
+          ...metricsRef.current,
           scroll_depth: scrollDepth,
           current_section: currentSection,
         });
@@ -91,7 +103,7 @@ export function useBehaviorTracking(options: BehaviorTrackingOptions = {}) {
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [scrollThreshold, onBehaviorChange, metrics]);
+  }, [scrollThreshold, onBehaviorChange]);
 
   // Track time on page
   useEffect(() => {
@@ -107,7 +119,7 @@ export function useBehaviorTracking(options: BehaviorTrackingOptions = {}) {
       const timeSinceLastPersonalize = timeOnPage - lastPersonalizeTimeRef.current;
       if (timeSinceLastPersonalize >= personalizeThreshold) {
         lastPersonalizeTimeRef.current = timeOnPage;
-        onBehaviorChange?.({ ...metrics, time_on_page: timeOnPage });
+        onBehaviorChange?.({ ...metricsRef.current, time_on_page: timeOnPage });
       }
     }, 1000);
 

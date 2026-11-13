@@ -66,7 +66,6 @@ async function validateEnvironmentVariables() {
     'R2_SECRET_ACCESS_KEY',
     'SENDGRID_API_KEY',
     'MERCADOPAGO_WEBHOOK_SECRET',
-    'STRIPE_WEBHOOK_SECRET',
   ];
 
   let allRequired = true;
@@ -260,7 +259,7 @@ async function validateDPAProviders() {
 
   const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
-  const requiredProviders = ['Supabase', 'Mercado Pago', 'Stripe', 'SendGrid', 'Cloudflare R2'];
+  const requiredProviders = ['Supabase', 'Mercado Pago', 'SendGrid', 'Cloudflare R2'];
 
   for (const provider of requiredProviders) {
     try {

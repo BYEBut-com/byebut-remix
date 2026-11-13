@@ -507,7 +507,15 @@ impl CrossDomainRegressionDetector {
     
     pub fn update_current(&mut self, metric_id: &str, value: f64) -> Result<()> {
         if let Some(baseline) = self.baseline_metrics.get(metric_id) {
-            let regression_percentage = ((baseline.value - value) / baseline.value.abs()) * 100.0;
+            // Dirección de la regresión según el tipo de métrica:
+            // Latency/ErrorRate/Memory/CPU empeoran cuando SUBEN;
+            // Throughput empeora cuando BAJA.
+            let regression_percentage = match baseline.metric_type {
+                MetricType::Throughput => {
+                    ((baseline.value - value) / baseline.value.abs()) * 100.0
+                }
+                _ => ((value - baseline.value) / baseline.value.abs()) * 100.0,
+            };
             
             let severity = if regression_percentage > 50.0 {
                 RegressionSeverity::Critical

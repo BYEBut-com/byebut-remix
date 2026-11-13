@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import crmModule, { retrySubmitLead, sendLeadToCRM, LeadData } from '@/lib/lib/crmIntegration';
+import crmModule, { retrySubmitLead, sendLeadToCRM, LeadData } from '@/lib/crmIntegration';
 
 describe('CRM Integration - retrySubmitLead', () => {
   const mockLead: LeadData = {

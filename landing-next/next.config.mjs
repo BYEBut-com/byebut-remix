@@ -90,7 +90,7 @@ const nextConfig = {
   async headers() {
     const isDev = process.env.NODE_ENV === 'development';
 
-    // Security headers adicionales (CSP manejado por middleware.ts)
+    // Security headers mejorados (CSP manejado por middleware.ts)
     const securityHeaders = [
       {
         key: 'X-DNS-Prefetch-Control',
@@ -110,7 +110,15 @@ const nextConfig = {
       },
       {
         key: 'Permissions-Policy',
-        value: 'camera=(self), microphone=(self), geolocation=(self)',
+        value: 'camera=(self), microphone=(self), geolocation=(self), payment=(self)',
+      },
+      {
+        key: 'Cross-Origin-Embedder-Policy',
+        value: 'require-corp',
+      },
+      {
+        key: 'Cross-Origin-Opener-Policy',
+        value: 'same-origin',
       },
     ];
 
@@ -125,11 +133,20 @@ const nextConfig = {
 
     return [
       {
-        source: '/:all*(svg|jpg|jpeg|png|gif|webp|ico)',
+        source: '/:all*(svg|jpg|jpeg|png|gif|webp|ico|avif)',
         headers: [
           {
             key: 'Cache-Control',
             value: isDev ? 'no-cache' : 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/_next/static/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
           },
         ],
       },
@@ -210,6 +227,16 @@ const nextConfig = {
         source: '/api/v1/auth/:path*',
         destination: `${rustSidecarUrl}/api/v1/auth/:path*`,
       },
+      // Rust-only /api/v1 surfaces with no Express equivalent (2026-11-11):
+      // file/image analysis and the 5-apps container live only in rust-sidecar.
+      {
+        source: '/api/v1/analyze/:path*',
+        destination: `${rustSidecarUrl}/api/v1/analyze/:path*`,
+      },
+      {
+        source: '/api/v1/apps/:path*',
+        destination: `${rustSidecarUrl}/api/v1/apps/:path*`,
+      },
       // All other /api/v1/* routes → Express backend (media, video, nft, speech, screen, etc)
       {
         source: '/api/v1/:path*',
@@ -235,6 +262,14 @@ const nextConfig = {
         source: '/health',
         destination: `${backendUrl}/health`,
       },
+    ];
+  },
+
+  // Legacy/dead links → canonical pages (2026-11-11)
+  async redirects() {
+    return [
+      { source: '/docs', destination: '/resources', permanent: false },
+      { source: '/legal/privacy-policy', destination: '/privacy', permanent: false },
     ];
   },
 

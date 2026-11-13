@@ -67,9 +67,9 @@ export function PWAInstallPrompt() {
       <div className="fixed bottom-0 left-0 right-0 bg-gray-900 border-t border-gray-800 p-4 text-white text-sm z-50">
         <div className="flex items-start justify-between max-w-md mx-auto">
           <div className="flex-1">
-            <div className="font-semibold mb-1">Add to Home Screen</div>
+            <div className="font-semibold mb-1">Agregar a pantalla de inicio</div>
             <div className="text-gray-400 text-xs">
-              Tap the share button, then select "Add to Home Screen"
+              Tocá el botón de compartir y seleccioná "Agregar a pantalla de inicio"
             </div>
           </div>
           <button
@@ -91,8 +91,8 @@ export function PWAInstallPrompt() {
         <div className="flex items-center gap-3 flex-1">
           <Download className="w-5 h-5 text-blue-500 flex-shrink-0" />
           <div>
-            <div className="font-semibold">Install App</div>
-            <div className="text-sm text-gray-400">Get BioHeal on your home screen</div>
+            <div className="font-semibold">Instalar App</div>
+            <div className="text-sm text-gray-400">Instalá ByeBut en tu pantalla de inicio</div>
           </div>
         </div>
         <div className="flex items-center gap-2 ml-4">
@@ -100,7 +100,7 @@ export function PWAInstallPrompt() {
             onClick={handleInstall}
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded touch-target whitespace-nowrap"
           >
-            Install
+            Instalar
           </button>
           <button
             onClick={handleDismiss}

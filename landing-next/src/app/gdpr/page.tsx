@@ -37,7 +37,7 @@ export default function GDPRPage() {
               </li>
               <li>
                 <strong>Información de pago:</strong> Procesada de forma segura por terceros
-                (Mercado Pago, Stripe)
+                (Mercado Pago)
               </li>
               <li>
                 <strong>Uso anonimizado:</strong> Datos de uso anonimizados para mejorar el producto

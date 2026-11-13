@@ -1,7 +1,7 @@
 {
-  "name": "ByeBut Biological Healing",
-  "short_name": "BioHeal",
-  "description": "Monitor y auto-recuperación del sistema biological healing",
+  "name": "ByeBut",
+  "short_name": "ByeBut",
+  "description": "Bienestar digital inteligente: control parental, enfoque y sostenibilidad para familias, empresas y escuelas",
   "start_url": "/mobile",
   "display": "standalone",
   "background_color": "#0B0F19",

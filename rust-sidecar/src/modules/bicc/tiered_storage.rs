@@ -141,7 +141,7 @@ impl TieredStorage {
         };
         
         let prediction = {
-            let model = self.model.read().unwrap();
+            let model = self.model.read().unwrap_or_else(|e| e.into_inner());
             model.predict(&features)
         };
         
@@ -174,13 +174,13 @@ impl TieredStorage {
         
         // Update size
         match tier {
-            StorageTier::Hot => *self.hot_size.write().unwrap() += size_bytes as u64,
-            StorageTier::Warm => *self.warm_size.write().unwrap() += size_bytes as u64,
-            StorageTier::Cold => *self.cold_size.write().unwrap() += size_bytes as u64,
+            StorageTier::Hot => *self.hot_size.write().unwrap_or_else(|e| e.into_inner()) += size_bytes as u64,
+            StorageTier::Warm => *self.warm_size.write().unwrap_or_else(|e| e.into_inner()) += size_bytes as u64,
+            StorageTier::Cold => *self.cold_size.write().unwrap_or_else(|e| e.into_inner()) += size_bytes as u64,
         }
         
         {
-            let mut entries = self.entries.write().unwrap();
+            let mut entries = self.entries.write().unwrap_or_else(|e| e.into_inner());
             entries.insert(key, entry);
         }
         
@@ -189,7 +189,7 @@ impl TieredStorage {
     
     /// Access entry and update prediction
     pub fn access(&self, key: &str) -> Result<(), Box<dyn std::error::Error>> {
-        let mut entries = self.entries.write().unwrap();
+        let mut entries = self.entries.write().unwrap_or_else(|e| e.into_inner());
         
         if let Some(entry) = entries.get_mut(key) {
             // Update features
@@ -200,13 +200,13 @@ impl TieredStorage {
             
             // Train model
             {
-                let mut model = self.model.write().unwrap();
+                let mut model = self.model.write().unwrap_or_else(|e| e.into_inner());
                 model.train(&entry.features, true);
             }
             
             // Check if migration needed
             let prediction = {
-                let model = self.model.read().unwrap();
+                let model = self.model.read().unwrap_or_else(|e| e.into_inner());
                 model.predict(&entry.features)
             };
             
@@ -250,19 +250,19 @@ impl TieredStorage {
             // Update sizes
             let size = entry.size_bytes as u64;
             match entry.tier {
-                StorageTier::Hot => *self.hot_size.write().unwrap() -= size,
-                StorageTier::Warm => *self.warm_size.write().unwrap() -= size,
-                StorageTier::Cold => *self.cold_size.write().unwrap() -= size,
+                StorageTier::Hot => *self.hot_size.write().unwrap_or_else(|e| e.into_inner()) -= size,
+                StorageTier::Warm => *self.warm_size.write().unwrap_or_else(|e| e.into_inner()) -= size,
+                StorageTier::Cold => *self.cold_size.write().unwrap_or_else(|e| e.into_inner()) -= size,
             }
             
             match new_tier {
-                StorageTier::Hot => *self.hot_size.write().unwrap() += size,
-                StorageTier::Warm => *self.warm_size.write().unwrap() += size,
-                StorageTier::Cold => *self.cold_size.write().unwrap() += size,
+                StorageTier::Hot => *self.hot_size.write().unwrap_or_else(|e| e.into_inner()) += size,
+                StorageTier::Warm => *self.warm_size.write().unwrap_or_else(|e| e.into_inner()) += size,
+                StorageTier::Cold => *self.cold_size.write().unwrap_or_else(|e| e.into_inner()) += size,
             }
             
             // Update entry tier
-            let mut entries_mut = self.entries.write().unwrap();
+            let mut entries_mut = self.entries.write().unwrap_or_else(|e| e.into_inner());
             if let Some(entry) = entries_mut.get_mut(key) {
                 entry.tier = new_tier;
             }
@@ -273,17 +273,17 @@ impl TieredStorage {
     
     /// Get stats
     pub fn stats(&self) -> TieredStats {
-        let entries = self.entries.read().unwrap();
+        let entries = self.entries.read().unwrap_or_else(|e| e.into_inner());
         
         TieredStats {
             total_entries: entries.len(),
             hot_count: entries.values().filter(|e| e.tier == StorageTier::Hot).count(),
             warm_count: entries.values().filter(|e| e.tier == StorageTier::Warm).count(),
             cold_count: entries.values().filter(|e| e.tier == StorageTier::Cold).count(),
-            hot_size_bytes: *self.hot_size.read().unwrap(),
-            warm_size_bytes: *self.warm_size.read().unwrap(),
-            cold_size_bytes: *self.cold_size.read().unwrap(),
-            trained_samples: self.model.read().unwrap().trained_samples,
+            hot_size_bytes: *self.hot_size.read().unwrap_or_else(|e| e.into_inner()),
+            warm_size_bytes: *self.warm_size.read().unwrap_or_else(|e| e.into_inner()),
+            cold_size_bytes: *self.cold_size.read().unwrap_or_else(|e| e.into_inner()),
+            trained_samples: self.model.read().unwrap_or_else(|e| e.into_inner()).trained_samples,
         }
     }
 }

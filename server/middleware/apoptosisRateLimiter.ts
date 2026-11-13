@@ -14,7 +14,7 @@ const CIRCUIT_BREAK_DURATION_MS = 5 * 60 * 1000; // 5 minutos
 
 const store = new Map<string, RateLimitEntry>();
 
-export function apoptosisRateLimiter(req: Request, res: Response, next: NextFunction) {
+export function apoptosisRateLimiter(req: Request, res: Response, next: NextFunction): void {
   // Extraer userId del JWT (ya validado por auth middleware)
   const userId = (req as any).user?.id ?? req.ip ?? 'anonymous';
   const now = Date.now();
@@ -23,11 +23,12 @@ export function apoptosisRateLimiter(req: Request, res: Response, next: NextFunc
 
   // Circuit breaker
   if (entry.blockedUntil && now < entry.blockedUntil) {
-    return res.status(429).json({
+    res.status(429).json({
       error: 'Circuit breaker active',
       retryAfter: Math.ceil((entry.blockedUntil - now) / 1000),
       code: 'CIRCUIT_BREAKER_OPEN',
     });
+    return;
   }
 
   // Reset ventana si expiró
@@ -42,17 +43,18 @@ export function apoptosisRateLimiter(req: Request, res: Response, next: NextFunc
       entry.blockedUntil = now + CIRCUIT_BREAK_DURATION_MS;
     }
     store.set(userId, entry);
-    return res.status(429).json({
+    res.status(429).json({
       error: 'Rate limit exceeded',
       limit: MAX_PER_WINDOW,
       windowSeconds: WINDOW_MS / 1000,
       code: 'RATE_LIMIT_EXCEEDED',
     });
+    return;
   }
 
   entry.count++;
   store.set(userId, entry);
-  next();
+  return next();
 }
 
 // Reset failures en éxito (llamar desde el handler después de apoptosis exitosa)

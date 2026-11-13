@@ -2849,12 +2849,12 @@ impl PredictionLearningEngine {
 
     pub fn record_execution(&self, record: PredictionExecutionRecord) {
         {
-            let mut history = self.execution_history.write().unwrap();
+            let mut history = self.execution_history.write().unwrap_or_else(|e| e.into_inner());
             history.insert(record.prediction_id, record.clone());
         }
 
         let domain = record.domain;
-        let mut metrics_map = self.accuracy_metrics.write().unwrap();
+        let mut metrics_map = self.accuracy_metrics.write().unwrap_or_else(|e| e.into_inner());
 
         let metrics = metrics_map
             .entry(domain)
@@ -2903,7 +2903,7 @@ impl PredictionLearningEngine {
     }
 
     pub fn calibrate_confidence(&self, base_confidence: f64, domain: Option<DomainType>) -> f64 {
-        let metrics_map = self.accuracy_metrics.read().unwrap();
+        let metrics_map = self.accuracy_metrics.read().unwrap_or_else(|e| e.into_inner());
 
         let metrics = if let Some(d) = domain {
             metrics_map.get(&d).cloned().unwrap_or_default()
@@ -2961,7 +2961,7 @@ impl PredictionLearningEngine {
     }
 
     pub fn get_metrics(&self) -> PredictionAccuracyMetrics {
-        let metrics_map = self.accuracy_metrics.read().unwrap();
+        let metrics_map = self.accuracy_metrics.read().unwrap_or_else(|e| e.into_inner());
         let all_metrics: Vec<_> = metrics_map.values().collect();
         if all_metrics.is_empty() {
             PredictionAccuracyMetrics::default()
@@ -3006,12 +3006,12 @@ impl PredictionLearningEngine {
     }
 
     pub fn get_domain_metrics(&self, domain: DomainType) -> PredictionAccuracyMetrics {
-        let metrics_map = self.accuracy_metrics.read().unwrap();
+        let metrics_map = self.accuracy_metrics.read().unwrap_or_else(|e| e.into_inner());
         metrics_map.get(&domain).cloned().unwrap_or_default()
     }
 
     pub fn get_all_domain_metrics(&self) -> std::collections::HashMap<DomainType, PredictionAccuracyMetrics> {
-        self.accuracy_metrics.read().unwrap().clone()
+        self.accuracy_metrics.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     pub fn get_execution_history(&self) -> Vec<PredictionExecutionRecord> {
@@ -3024,7 +3024,7 @@ impl PredictionLearningEngine {
     }
 
     fn calculate_dynamic_alpha(&self, domain: DomainType) -> f64 {
-        let history = self.execution_history.read().unwrap();
+        let history = self.execution_history.read().unwrap_or_else(|e| e.into_inner());
         let domain_records: Vec<_> = history
             .values()
             .filter(|r| r.domain == domain)
@@ -3119,7 +3119,7 @@ impl PredictionLearningEngine {
                     context: format!("Cost prediction error: predicted={:.2}, actual={:.2}", record.predicted_cost, record.actual_cost),
                 };
 
-                let mut unknowns = self.unknown_unknowns.write().unwrap();
+                let mut unknowns = self.unknown_unknowns.write().unwrap_or_else(|e| e.into_inner());
                 unknowns.push(unknown_unknown);
                 drop(unknowns);
 
@@ -3144,7 +3144,7 @@ impl PredictionLearningEngine {
     }
 
     pub fn get_unknown_unknowns(&self) -> Vec<UnknownUnknownRecord> {
-        self.unknown_unknowns.read().unwrap().clone()
+        self.unknown_unknowns.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 }
 

@@ -9,6 +9,7 @@
 //! - Security vulnerability detection and fixing
 
 pub mod ast_analysis;
+pub mod auto_optimizer; // AI-powered code optimization (recovered 2026-11-11)
 pub mod automated_testing;
 pub mod bug_detection;
 pub mod code_executor;

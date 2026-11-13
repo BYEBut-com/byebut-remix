@@ -744,7 +744,7 @@ impl CurfewEngine {
 
     /// 🎭 Crear regla de excepción inteligente
     pub fn create_exception_rule(&self, rule: ExceptionRule) -> Result<()> {
-        let mut rules = self.exception_rules.lock().unwrap();
+        let mut rules = self.exception_rules.lock().unwrap_or_else(|e| e.into_inner());
         rules.push(rule);
         Ok(())
     }
@@ -756,7 +756,7 @@ impl CurfewEngine {
         exception_type: ExceptionType,
         context: &serde_json::Value,
     ) -> bool {
-        let rules = self.exception_rules.lock().unwrap();
+        let rules = self.exception_rules.lock().unwrap_or_else(|e| e.into_inner());
 
         for rule in rules.iter() {
             if rule.exception_type == exception_type
@@ -780,13 +780,13 @@ impl CurfewEngine {
 
     /// 📊 Analizar patrones de uso
     pub fn analyze_usage_patterns(&self, user_id: &str) -> Vec<UsagePattern> {
-        let patterns = self.usage_patterns.lock().unwrap();
+        let patterns = self.usage_patterns.lock().unwrap_or_else(|e| e.into_inner());
         patterns.get(user_id).cloned().unwrap_or_default()
     }
 
     /// 🎭 Generar advertencia gradual
     pub fn generate_warning(&self, minutes_until_curfew: u64) -> Option<WarningLevel> {
-        let warnings = self.warning_levels.lock().unwrap();
+        let warnings = self.warning_levels.lock().unwrap_or_else(|e| e.into_inner());
 
         warnings
             .iter()
@@ -796,14 +796,14 @@ impl CurfewEngine {
 
     /// 📅 Integrar evento escolar
     pub fn add_school_event(&self, event: SchoolEvent) -> Result<()> {
-        let mut events = self.school_events.lock().unwrap();
+        let mut events = self.school_events.lock().unwrap_or_else(|e| e.into_inner());
         events.push(event);
         Ok(())
     }
 
     /// 🎯 Obtener ajustes curfew basados en calendario escolar
     pub fn get_school_adjustments(&self, current_time: DateTime<Utc>) -> Vec<SchoolEvent> {
-        let events = self.school_events.lock().unwrap();
+        let events = self.school_events.lock().unwrap_or_else(|e| e.into_inner());
         events
             .iter()
             .filter(|e| {
@@ -815,7 +815,7 @@ impl CurfewEngine {
 
     /// 📊 Calcular analytics de curfew
     pub fn calculate_curfew_analytics(&self, user_id: &str) -> CurfewAnalytics {
-        let history = self.activity_history.lock().unwrap();
+        let history = self.activity_history.lock().unwrap_or_else(|e| e.into_inner());
         let user_history: Vec<ActivityHistory> = history
             .iter()
             .filter(|h| h.user_id == user_id)
@@ -916,14 +916,14 @@ impl CurfewEngine {
 
     /// 🎛️ Solicitar override temporal
     pub fn request_override(&self, override_req: TemporaryOverride) -> Result<()> {
-        let mut overrides = self.temporary_overrides.lock().unwrap();
+        let mut overrides = self.temporary_overrides.lock().unwrap_or_else(|e| e.into_inner());
         overrides.insert(override_req.override_id.clone(), override_req);
         Ok(())
     }
 
     /// 🔍 Verificar si override está activo
     pub fn check_override_active(&self, user_id: &str) -> Option<TemporaryOverride> {
-        let overrides = self.temporary_overrides.lock().unwrap();
+        let overrides = self.temporary_overrides.lock().unwrap_or_else(|e| e.into_inner());
         overrides
             .values()
             .find(|o| o.user_id == user_id && o.granted && o.expires_at > Utc::now())
@@ -932,7 +932,7 @@ impl CurfewEngine {
 
     /// 🧠 Aprender comportamiento adaptativo del usuario
     pub fn learn_adaptive_behavior(&self, user_id: &str, activity: &ActivityHistory) {
-        let mut profiles = self.adaptive_profiles.lock().unwrap();
+        let mut profiles = self.adaptive_profiles.lock().unwrap_or_else(|e| e.into_inner());
         let profile = profiles
             .entry(user_id.to_string())
             .or_insert_with(|| AdaptiveProfile {
@@ -959,8 +959,8 @@ impl CurfewEngine {
 
     /// 🔮 Predecir violaciones basado en patrones
     pub fn predict_violations(&self, user_id: String) -> f64 {
-        let predictions = self.violation_predictions.lock().unwrap();
-        let patterns = self.usage_patterns.lock().unwrap();
+        let predictions = self.violation_predictions.lock().unwrap_or_else(|e| e.into_inner());
+        let patterns = self.usage_patterns.lock().unwrap_or_else(|e| e.into_inner());
         let user_patterns = patterns.get(&user_id).cloned().unwrap_or_default();
 
         let violation_weight = predictions.get(&user_id).copied().unwrap_or(0.5);
@@ -978,7 +978,7 @@ impl CurfewEngine {
         let user_id = activity.user_id.clone();
         let activity_clone = activity.clone();
 
-        let mut history = self.activity_history.lock().unwrap();
+        let mut history = self.activity_history.lock().unwrap_or_else(|e| e.into_inner());
         history.push(activity);
 
         if history.len() > 1000 {
@@ -992,7 +992,7 @@ impl CurfewEngine {
 
     /// 🎯 Obtener historial de actividades
     pub fn get_activity_history(&self, user_id: &str, limit: usize) -> Vec<ActivityHistory> {
-        let history = self.activity_history.lock().unwrap();
+        let history = self.activity_history.lock().unwrap_or_else(|e| e.into_inner());
         history
             .iter()
             .rev()
@@ -1008,7 +1008,7 @@ impl CurfewEngine {
         config: &CurfewConfig,
         current_time: DateTime<Utc>,
     ) -> Option<u64> {
-        let warnings = self.warning_levels.lock().unwrap();
+        let warnings = self.warning_levels.lock().unwrap_or_else(|e| e.into_inner());
         let time_validation = self.validate_time(config, current_time).ok()?;
 
         if !time_validation.is_within_curfew {
@@ -1034,14 +1034,14 @@ impl CurfewEngine {
 
     /// 🌐 Auto-detect timezone basado en comportamiento
     pub fn auto_detect_timezone(&self, user_id: &str) -> String {
-        let patterns = self.usage_patterns.lock().unwrap();
+        let patterns = self.usage_patterns.lock().unwrap_or_else(|e| e.into_inner());
         let _user_patterns = patterns.get(user_id).cloned().unwrap_or_default();
         "UTC".to_string()
     }
 
     /// 🔍 Obtener último tiempo de excepción
     fn get_last_exception_time(&self, user_id: &str, _exception_id: &str) -> Option<DateTime<Utc>> {
-        let history = self.activity_history.lock().unwrap();
+        let history = self.activity_history.lock().unwrap_or_else(|e| e.into_inner());
         history
             .iter()
             .rev()
@@ -1053,7 +1053,7 @@ impl CurfewEngine {
 
     /// 🎯 Configurar niveles de advertencia personalizados
     pub fn configure_warning_levels(&self, levels: Vec<WarningLevel>) -> Result<()> {
-        let mut warnings = self.warning_levels.lock().unwrap();
+        let mut warnings = self.warning_levels.lock().unwrap_or_else(|e| e.into_inner());
         *warnings = levels;
         Ok(())
     }
@@ -1147,7 +1147,7 @@ Exception Denied: {}
     /// Ingest a usage sample for the fatigue predictor of a given user.
     /// Call this from the device agent heartbeat path.
     pub fn ingest_usage_sample(&self, user_id: &str, sample: UsageSample) {
-        let mut predictors = self.fatigue_predictors.lock().unwrap();
+        let mut predictors = self.fatigue_predictors.lock().unwrap_or_else(|e| e.into_inner());
         let predictor = predictors.entry(user_id.to_string()).or_default();
         predictor.ingest_sample(sample);
     }
@@ -1159,7 +1159,7 @@ Exception Denied: {}
         user_id: &str,
         daily_limit_minutes: u32,
     ) -> Option<FatiguePrediction> {
-        let predictors = self.fatigue_predictors.lock().unwrap();
+        let predictors = self.fatigue_predictors.lock().unwrap_or_else(|e| e.into_inner());
         predictors
             .get(user_id)
             .and_then(|p| p.predict_threshold(daily_limit_minutes))
@@ -1172,7 +1172,7 @@ Exception Denied: {}
         user_id: &str,
         daily_limit_minutes: u32,
     ) -> Vec<crate::modules::fatigue_predictor::ScheduledIntervention> {
-        let predictors = self.fatigue_predictors.lock().unwrap();
+        let predictors = self.fatigue_predictors.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(predictor) = predictors.get(user_id) {
             if let Some(prediction) = predictor.predict_threshold(daily_limit_minutes) {
                 return predictor.generate_intervention_schedule(&prediction);
@@ -1183,7 +1183,7 @@ Exception Denied: {}
 
     /// Reset the fatigue predictor for a user (e.g., at midnight rollover).
     pub fn reset_fatigue_predictor(&self, user_id: &str) {
-        let predictors = self.fatigue_predictors.lock().unwrap();
+        let predictors = self.fatigue_predictors.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(predictor) = predictors.get(user_id) {
             predictor.reset();
         }

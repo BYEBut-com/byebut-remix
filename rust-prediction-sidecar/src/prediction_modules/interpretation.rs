@@ -29,11 +29,11 @@ pub struct InterpretationResult {
     pub degraded: Option<String>,
 }
 
-struct OllamaConfig {
-    base_url: String,
-    model: String,
-    timeout_secs: u64,
-    max_tokens: usize,
+pub(crate) struct OllamaConfig {
+    pub(crate) base_url: String,
+    pub(crate) model: String,
+    pub(crate) timeout_secs: u64,
+    pub(crate) max_tokens: usize,
 }
 
 impl Default for OllamaConfig {
@@ -184,7 +184,7 @@ fn count_examples(internal: &str) -> usize {
 }
 
 /// Llama a Ollama /api/generate (blocking JSON, non-streaming).
-async fn ollama_generate(config: &OllamaConfig, system: &str, prompt: &str) -> Result<String, String> {
+pub(crate) async fn ollama_generate(config: &OllamaConfig, system: &str, prompt: &str) -> Result<String, String> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(config.timeout_secs))
         .build()
@@ -246,6 +246,7 @@ async fn ollama_generate(config: &OllamaConfig, system: &str, prompt: &str) -> R
 /// ejemplo de aprendizaje en `.agents/training/canonical/self_generated/`
 /// para que el RAG futuro se enriquezca con lo investigado.
 /// Confidence baja (0.55) porque es conocimiento destilado por LLM, no verificado.
+/// Delega en el recorder compartido (`rust_shared_modules::learning::battery`).
 pub fn record_learning(
     query: &str,
     result: &InterpretationResult,
@@ -255,71 +256,31 @@ pub fn record_learning(
         return Ok(());
     }
 
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join(".agents")
-        .join("training")
-        .join("canonical")
-        .join("self_generated");
-    std::fs::create_dir_all(&dir).map_err(|e| format!("mkdir: {}", e))?;
-    let path = dir.join("research_learnings.jsonl");
-
-    // Dedup: no re-aprender una query ya destilada (el archivo crece
-    // append-only; comparar contra input.query y prompt legacy).
-    if let Ok(content) = std::fs::read_to_string(&path) {
-        let q = query.trim().to_lowercase();
-        let seen = content.lines().any(|line| {
-            serde_json::from_str::<serde_json::Value>(line)
-                .ok()
-                .and_then(|v| {
-                    v.pointer("/input/query")
-                        .or_else(|| v.get("prompt"))
-                        .and_then(|x| x.as_str())
-                        .map(|s| s.trim().to_lowercase() == q)
-                })
-                .unwrap_or(false)
-        });
-        if seen {
-            return Ok(());
-        }
-    }
-
+    // Formato SFT canónico ({task_id, domain, input.query, expected_output})
+    // — CanonicalDataset::load solo indexa este schema; el formato
+    // {prompt,response} anterior quedaba fuera del retrieval (bug 2026-11-11).
     let response = format!(
         "Síntesis: {}\n\nAutocrítica del sistema: {}",
         result.synthesis.trim(),
         result.self_critique.trim()
     );
-    // Formato SFT canónico ({task_id, domain, input.query, expected_output})
-    // — CanonicalDataset::load solo indexa este schema; el formato
-    // {prompt,response} anterior quedaba fuera del retrieval (bug 2026-11-11).
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let record = serde_json::json!({
-        "task_id": format!("rl_{nanos}"),
-        "domain": "research:interpretation",
-        "input": { "query": query },
-        "expected_output": response.chars().take(4000).collect::<String>(),
-        "confidence": 0.55,
-        "source": "automated",
-        "metadata": {
-            "type": "research_learning",
-            "sources_retrieved": sources_count,
-            "model": result.model,
-            "internal_context_used": result.internal_context_used,
-            "recorded_at": chrono::Utc::now().to_rfc3339(),
-        }
+    let mut entry = rust_shared_modules::learning::BatteryEntry::new(
+        "research_learnings.jsonl",
+        "research:interpretation",
+        query,
+        serde_json::Value::String(response.chars().take(4000).collect()),
+    );
+    entry.confidence = 0.55;
+    entry.source = "automated".to_string();
+    entry.metadata = serde_json::json!({
+        "type": "research_learning",
+        "sources_retrieved": sources_count,
+        "model": result.model,
+        "internal_context_used": result.internal_context_used,
     });
-
-    use std::io::Write;
-    let mut file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path)
-        .map_err(|e| format!("open {}: {}", path.display(), e))?;
-    writeln!(file, "{}", serde_json::to_string(&record).unwrap())
-        .map_err(|e| format!("write: {}", e))
+    rust_shared_modules::learning::BatteryRecorder::new()
+        .record(&entry)
+        .map(|_| ())
 }
 
 // ─── Internal knowledge (canonical dataset) ──────────────────────────────────

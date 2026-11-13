@@ -238,21 +238,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
   const config = segment ? segmentConfig[segment] : segmentConfig.families;
   if (!config) return null;
   const primaryColor = useMemo(() => {
-    return segment === 'schools'
-      ? '#3B82F6'
-      : segment === 'enterprise'
-        ? '#8B5CF6'
-        : segment === 'healthcare'
-          ? '#EC4899'
-          : segment === 'government'
-            ? '#F59E0B'
-            : segment === 'casino'
-              ? '#F59E0B'
-              : segment === 'retail'
-                ? '#10B981'
-                : segment === 'office'
-                  ? '#3B82F6'
-                  : '#10B981';
+    return '#10B981';
   }, [segment]);
 
   // Dynamic metrics from landing predictor
@@ -269,17 +255,17 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
   }, [landingMetrics]);
 
   return (
-    <section ref={sectionRef} className={`${SPACING.section} bg-[#F7F8F7]`}>
+    <section ref={sectionRef} className={`${SPACING.section} bg-[#070A12]`}>
       <div className={SPACING.container}>
         <div className="text-center mb-12">
           <h2
-            className="text-3xl sm:text-4xl md:text-5xl font-bold text-[#0D1117] mb-4"
+            className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-4"
             style={{ letterSpacing: '-0.02em' }}
           >
             {config.title}
           </h2>
           <p
-            className="text-base sm:text-lg text-[#4B5563] max-w-2xl mx-auto"
+            className="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto"
             style={{ lineHeight: '1.6' }}
           >
             {config.subtitle}
@@ -289,7 +275,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
         {/* Hero capability - EN VEZ DE ESTADÍSTICA INVENTADA */}
         <div className="max-w-4xl mx-auto mb-12">
           <div
-            className="bg-white rounded-3xl p-8 sm:p-12 border backdrop-blur-xl text-center transition-all duration-300 hover:scale-[1.01]"
+            className="bg-[#0D1220]/80 border-white/10 rounded-3xl p-8 sm:p-12 border-white/10 backdrop-blur-xl text-center transition-all duration-300 hover:scale-[1.01]"
             style={{
               borderColor: `${primaryColor}30`,
               boxShadow: PREMIUM_SHADOWS.elevated,
@@ -297,7 +283,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
           >
             <div className="mb-4">
               <span
-                className="text-5xl sm:text-6xl font-bold text-[#0D1117] tabular-nums"
+                className="text-5xl sm:text-6xl font-bold text-white tabular-nums"
                 style={{
                   color: primaryColor,
                   fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
@@ -308,7 +294,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
               </span>
             </div>
             <h3
-              className="text-xl sm:text-2xl font-semibold text-[#0D1117] mb-2"
+              className="text-xl sm:text-2xl font-semibold text-white mb-2"
               style={{ fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" }}
             >
               {segment === 'families'
@@ -316,7 +302,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
                 : 'Capacidad Técnica Verificada'}
             </h3>
             <p
-              className="text-sm sm:text-base text-[#4B5563] max-w-lg mx-auto"
+              className="text-sm sm:text-base text-slate-400 max-w-lg mx-auto"
               style={{
                 lineHeight: '1.7',
                 fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
@@ -332,14 +318,14 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
           {config.metrics.map((metric: { text: string; description: string }, idx: number) => (
             <div
               key={idx}
-              className="bg-white rounded-2xl p-6 border backdrop-blur-xl text-center transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02]"
+              className="bg-[#0D1220]/80 border-white/10 rounded-2xl p-6 border-white/10 backdrop-blur-xl text-center transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02]"
               style={{
                 borderColor: `${primaryColor}20`,
                 boxShadow: PREMIUM_SHADOWS.base,
               }}
             >
               <div
-                className="text-lg font-bold text-[#0D1117] mb-1"
+                className="text-lg font-bold text-white mb-1"
                 style={{
                   fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
                 }}
@@ -347,7 +333,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
                 {metric.text}
               </div>
               <p
-                className="text-sm text-[#4B5563]"
+                className="text-sm text-slate-400"
                 style={{
                   fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
                   lineHeight: 1.6,
@@ -360,9 +346,9 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
         </div>
 
         {/* Trust signals específicos por segmento */}
-        <div className="text-center pt-8 border-t border-[#F3F4F6]">
+        <div className="text-center pt-8 border-t border-white/10">
           <p
-            className="text-sm text-[#4B5563] mb-4"
+            className="text-sm text-slate-400 mb-4"
             style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}
           >
             {segment === 'families'
@@ -384,7 +370,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
             ).map((signal) => (
               <span
                 key={signal}
-                className="text-xs text-[#4B5563] px-4 py-2 rounded-full transition-all duration-300 hover:scale-105"
+                className="text-xs text-slate-400 px-4 py-2 rounded-full transition-all duration-300 hover:scale-105"
                 style={{
                   backgroundColor: `${primaryColor}10`,
                   borderColor: `${primaryColor}30`,
@@ -401,13 +387,13 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
         {/* Dynamic metrics from landing predictor */}
         {dynamicMetrics && (
           <div
-            className={`mt-8 rounded-2xl border bg-white p-6 backdrop-blur-xl transition-all duration-700 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
+            className={`mt-8 rounded-2xl border border-white/10 bg-[#0D1220]/80 p-6 backdrop-blur-xl transition-all duration-700 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
             style={{
               borderColor: `${primaryColor}20`,
               boxShadow: PREMIUM_SHADOWS.base,
             }}
           >
-            <h4 className="text-sm font-semibold text-[#0D1117] mb-4">
+            <h4 className="text-sm font-semibold text-white mb-4">
               Métricas de Landing en Tiempo Real
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -415,25 +401,25 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
                 <div className="text-2xl font-bold tabular-nums" style={{ color: primaryColor }}>
                   {dynamicMetrics.totalVisitors}
                 </div>
-                <div className="text-xs text-[#6B7280]">Visitantes totales</div>
+                <div className="text-xs text-slate-500">Visitantes totales</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold tabular-nums" style={{ color: primaryColor }}>
                   {dynamicMetrics.avgScrollDepth}
                 </div>
-                <div className="text-xs text-[#6B7280]">Scroll promedio</div>
+                <div className="text-xs text-slate-500">Scroll promedio</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold tabular-nums" style={{ color: primaryColor }}>
                   {dynamicMetrics.avgTimeOnPage}
                 </div>
-                <div className="text-xs text-[#6B7280]">Tiempo en página</div>
+                <div className="text-xs text-slate-500">Tiempo en página</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold tabular-nums" style={{ color: primaryColor }}>
                   {dynamicMetrics.topSection}
                 </div>
-                <div className="text-xs text-[#6B7280]">Sección top</div>
+                <div className="text-xs text-slate-500">Sección top</div>
               </div>
             </div>
           </div>

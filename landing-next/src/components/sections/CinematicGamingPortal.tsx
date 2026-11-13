@@ -45,9 +45,9 @@ const PORTAL_REGISTRY: Record<string, PortalConfig> = {
     headline: 'RENDIMIENTO SUPERIOR. FOCO IMPARABLE.',
     tagline:
       'Impulsá el crecimiento de tu organización con equipos motivados y enfocados. Más metas alcanzadas con máxima energía, claridad mental y excelencia operacional.',
-    themeColor: 'from-purple-500/20 via-indigo-950/30 to-transparent',
-    glowColor: 'rgba(168, 85, 247, 0.45)',
-    accentHex: '#A855F7',
+    themeColor: 'from-blue-500/20 via-blue-950/30 to-transparent',
+    glowColor: 'rgba(59, 130, 246, 0.45)',
+    accentHex: '#3B82F6',
     videoTemplate: 'cinematic',
     specs: [
       { label: 'Productividad Pura', value: '+42% en Proyectos' },
@@ -61,9 +61,9 @@ const PORTAL_REGISTRY: Record<string, PortalConfig> = {
     headline: 'INSPIRACIÓN CONSTANTE. APRENDIZAJE TOTAL.',
     tagline:
       'Despertá la pasión por aprender en cada estudiante. Aulas dinámicas donde la curiosidad natural y la colaboración son protagonistas todos los días.',
-    themeColor: 'from-blue-500/20 via-cyan-950/30 to-transparent',
-    glowColor: 'rgba(59, 130, 246, 0.45)',
-    accentHex: '#3B82F6',
+    themeColor: 'from-indigo-500/20 via-indigo-950/30 to-transparent',
+    glowColor: 'rgba(99, 102, 241, 0.45)',
+    accentHex: '#6366F1',
     videoTemplate: 'cyberpunk',
     specs: [
       { label: 'Participación Activa', value: '+55% en Clases' },
@@ -77,9 +77,9 @@ const PORTAL_REGISTRY: Record<string, PortalConfig> = {
     headline: 'TU BIENESTAR DEJA HUELLA REAL.',
     tagline:
       'Cada hora de presencia consciente genera un impacto ecológico positivo comprobado. Crecimiento personal y contribución real al planeta en una sola experiencia.',
-    themeColor: 'from-pink-500/20 via-fuchsia-950/30 to-transparent',
-    glowColor: 'rgba(236, 72, 153, 0.45)',
-    accentHex: '#EC4899',
+    themeColor: 'from-teal-500/20 via-teal-950/30 to-transparent',
+    glowColor: 'rgba(45, 212, 191, 0.45)',
+    accentHex: '#2DD4BF',
     videoTemplate: 'cosmic',
     specs: [
       { label: 'Compromiso Verde', value: '100% Sostenible' },
@@ -234,13 +234,7 @@ export function CinematicGamingPortal({
                 <div className="pt-3 flex items-center gap-4">
                   <VolumetricCTAButton
                     href="/signup"
-                    variant={
-                      config.id === 'enterprise'
-                        ? 'purple'
-                        : config.id === 'web3'
-                          ? 'cyan'
-                          : 'emerald'
-                    }
+                    variant="emerald"
                     pulse={true}
                     className="!px-6 !py-3 text-sm tracking-wide uppercase font-bold"
                   >

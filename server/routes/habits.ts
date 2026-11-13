@@ -23,7 +23,7 @@ router.get(
   '/',
   asyncHandler(async (req: Request, res: Response) => {
     const habits = await simulatorService.getHabits(req.user!.id);
-    res.json({ habits });
+    return res.json({ habits });
   })
 );
 

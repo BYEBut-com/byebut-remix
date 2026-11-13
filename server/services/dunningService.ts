@@ -517,7 +517,7 @@ export async function processScheduledRetries(): Promise<{
         continue;
       }
 
-      // Here you would trigger the actual payment retry with MercadoPago/Stripe
+      // Here you would trigger the actual payment retry with MercadoPago
       // For now, we'll simulate the retry and mark it as failed
       // In production, this would call the payment processor's retry API
 
@@ -560,7 +560,7 @@ export async function processScheduledRetries(): Promise<{
  * Simulate payment retry (replace with actual payment processor integration)
  */
 async function simulatePaymentRetry(subscription: DunningState): Promise<boolean> {
-  // In production, this would call MercadoPago/Stripe retry API
+  // In production, this would call the MercadoPago retry API
   // For now, we'll simulate a 30% success rate
   return Math.random() < 0.3;
 }

@@ -39,15 +39,15 @@ describe('Cache Operations', () => {
 
   describe('Webhook Nonce Operations', () => {
     it('should store fresh nonce successfully', async () => {
-      const stored = await storeWebhookNonce('stripe', 'nonce-123');
+      const stored = await storeWebhookNonce('mercadopago', 'nonce-123');
       expect(stored).toBe(true);
     });
 
     it('should reject duplicate nonce', async () => {
       const nonce = 'unique-nonce-456';
 
-      const firstStore = await storeWebhookNonce('stripe', nonce);
-      const secondStore = await storeWebhookNonce('stripe', nonce);
+      const firstStore = await storeWebhookNonce('mercadopago', nonce);
+      const secondStore = await storeWebhookNonce('mercadopago', nonce);
 
       expect(firstStore).toBe(true);
       expect(secondStore).toBe(false);
@@ -64,11 +64,11 @@ describe('Cache Operations', () => {
     });
 
     it('should delete nonce', async () => {
-      await storeWebhookNonce('stripe', 'nonce-to-delete');
+      await storeWebhookNonce('mercadopago', 'nonce-to-delete');
 
-      const existsBefore = await hasWebhookNonce('stripe', 'nonce-to-delete');
-      const deleted = await deleteWebhookNonce('stripe', 'nonce-to-delete');
-      const existsAfter = await hasWebhookNonce('stripe', 'nonce-to-delete');
+      const existsBefore = await hasWebhookNonce('mercadopago', 'nonce-to-delete');
+      const deleted = await deleteWebhookNonce('mercadopago', 'nonce-to-delete');
+      const existsAfter = await hasWebhookNonce('mercadopago', 'nonce-to-delete');
 
       expect(existsBefore).toBe(true);
       expect(deleted).toBe(true);
@@ -76,26 +76,26 @@ describe('Cache Operations', () => {
     });
 
     it('should isolate nonces by provider', async () => {
-      await storeWebhookNonce('stripe', 'shared-nonce');
+      await storeWebhookNonce('mercadopago', 'shared-nonce');
       await storeWebhookNonce('mercadopago', 'shared-nonce');
 
-      const stripeExists = await hasWebhookNonce('stripe', 'shared-nonce');
+      const mercadopagoExists = await hasWebhookNonce('mercadopago', 'shared-nonce');
       const mercadopagoExists = await hasWebhookNonce('mercadopago', 'shared-nonce');
 
-      expect(stripeExists).toBe(true);
+      expect(mercadopagoExists).toBe(true);
       expect(mercadopagoExists).toBe(true);
     });
 
     it('should expire nonce after TTL', async () => {
-      await storeWebhookNonce('stripe', 'expire-nonce', 1); // 1 second TTL
+      await storeWebhookNonce('mercadopago', 'expire-nonce', 1); // 1 second TTL
 
-      const existsBefore = await hasWebhookNonce('stripe', 'expire-nonce');
+      const existsBefore = await hasWebhookNonce('mercadopago', 'expire-nonce');
       expect(existsBefore).toBe(true);
 
       // Wait for expiration
       await new Promise((resolve) => setTimeout(resolve, 1500));
 
-      const existsAfter = await hasWebhookNonce('stripe', 'expire-nonce');
+      const existsAfter = await hasWebhookNonce('mercadopago', 'expire-nonce');
       expect(existsAfter).toBe(false);
     });
   });
@@ -295,7 +295,7 @@ describe('Cache Operations', () => {
   describe('Integration Tests', () => {
     it('should handle mixed operations concurrently', async () => {
       const operations = [
-        storeWebhookNonce('stripe', 'nonce-1'),
+        storeWebhookNonce('mercadopago', 'nonce-1'),
         cacheChecksum('windows', 'x64', '1.0.0', 'hash-1'),
         cacheDPAStatus('provider-1', {
           name: 'Provider 1',
@@ -311,7 +311,7 @@ describe('Cache Operations', () => {
       await Promise.all(operations);
 
       const [nonce, checksum, dpa, pubkey] = await Promise.all([
-        hasWebhookNonce('stripe', 'nonce-1'),
+        hasWebhookNonce('mercadopago', 'nonce-1'),
         getCachedChecksum('windows', 'x64', '1.0.0'),
         getCachedDPAStatus('provider-1'),
         getCachedPublicKey('device-1'),
@@ -325,7 +325,7 @@ describe('Cache Operations', () => {
 
     it('should clear all cache types', async () => {
       // Store different cache types
-      await storeWebhookNonce('stripe', 'nonce-clear');
+      await storeWebhookNonce('mercadopago', 'nonce-clear');
       await cacheChecksum('windows', 'x64', '1.0.0', 'hash-clear');
       await cacheDPAStatus('provider-clear', {
         name: 'Provider Clear',
@@ -338,7 +338,7 @@ describe('Cache Operations', () => {
 
       await clearAllCache();
 
-      const nonce = await hasWebhookNonce('stripe', 'nonce-clear');
+      const nonce = await hasWebhookNonce('mercadopago', 'nonce-clear');
       const checksum = await getCachedChecksum('windows', 'x64', '1.0.0');
       const dpa = await getCachedDPAStatus('provider-clear');
 

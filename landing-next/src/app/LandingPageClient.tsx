@@ -4,28 +4,28 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
 import { ScrollReveal } from '@/components/interactive/ScrollReveal';
-import { HoverCardTilt } from '@/components/interactive/HoverCardTilt';
 import { CursorGlow } from '@/components/interactive/CursorReactive';
-import { SmoothScroll } from '@/components/interactive/WheelPhysics';
 import { AdaptiveGrid } from '@/components/interactive/AdaptiveGrid';
 import { FluidCard } from '@/components/interactive/FluidCard';
-import { ThemeSwitcher } from '@/components/interactive/ThemeSwitcher';
-import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
 import { HeroInnovation } from '@/components/sections/HeroInnovation';
-import { InnovationMotorsShowcase } from '@/components/sections/InnovationMotorsShowcase';
+import { ProblemDark } from '@/components/sections/ProblemDark';
 import { EcosystemShowcase } from '@/components/sections/EcosystemShowcase';
 import { SmartQuiz } from '@/components/sections/SmartQuiz';
-import { ImpactCounter } from '@/components/sections/ImpactCounter';
 import { SocialProofReal } from '@/components/sections/SocialProofReal';
 import { BenefitsPremium } from '@/components/sections/BenefitsPremium';
 import { PricingReal } from '@/components/sections/PricingReal';
+import { WhatYouGet } from '@/components/sections/WhatYouGet';
+import { ComparisonSection } from '@/components/sections/ComparisonSection';
+import { ReferralProgram } from '@/components/sections/ReferralProgram';
+import { AcademySection } from '@/components/sections/AcademySection';
+import { PartnersSection } from '@/components/sections/PartnersSection';
+import { BlogPreview } from '@/components/sections/BlogPreview';
+import { LandingFAQ } from '@/components/sections/LandingFAQ';
+import { FinalCTA } from '@/components/sections/FinalCTA';
 import { FooterPremium } from '@/components/sections/FooterPremium';
-import { RiskDisclaimer } from '@/components/sections/RiskDisclaimer';
-import { ByeButLiveFeed } from '@/components/sections/ByeButLiveFeed';
 import { useLandingMetrics } from '@/hooks/useLandingMetrics';
 import { useLandingPredictor } from '@/hooks/useLandingPredictor';
 import { useBehaviorTracking } from '@/hooks/useBehaviorTracking';
-import { useNeuroHeatmap } from '@/hooks/useNeuroHeatmap';
 import { SEGMENT_METADATA, type Segment } from '@/lib/segments';
 import {
   OrganizationSchema,
@@ -33,7 +33,6 @@ import {
   FAQSchema,
   BreadcrumbSchema,
 } from '@/components/seo/StructuredData';
-import { LandingMetricsDashboard } from '@/components/dashboard/LandingMetricsDashboard';
 
 const CinematicVideoBackground = dynamic(
   () =>
@@ -47,23 +46,6 @@ const CinematicGamingPortal = dynamic(
   () =>
     import('@/components/sections/CinematicGamingPortal').then((mod) => mod.CinematicGamingPortal),
   { ssr: false }
-);
-
-const NeuroHeatmapOverlay = dynamic(
-  () => import('@/components/dev/NeuroHeatmapOverlay').then((mod) => mod.NeuroHeatmapOverlay),
-  { ssr: false }
-);
-
-// Performance: Lazy-load heavy components
-const EsgCalculatorSection = dynamic(
-  () =>
-    import('@/components/sections/EsgCalculatorSection').then((mod) => ({
-      default: mod.EsgCalculatorSection,
-    })),
-  {
-    ssr: false,
-    loading: () => <EsgCalculatorSkeleton />,
-  }
 );
 
 type LandingSegment = Segment;
@@ -85,24 +67,6 @@ const SEGMENT_GROUPS = [
   label: string;
   segments: readonly Segment[];
 }>;
-
-// Loading skeleton for EsgCalculatorSection
-function EsgCalculatorSkeleton() {
-  return (
-    <div
-      className="h-96 animate-pulse bg-gradient-to-b from-slate-100 to-slate-50 rounded-lg"
-      aria-label="Cargando sección de impacto ambiental"
-    >
-      <div className="p-8 space-y-4">
-        <div className="h-8 bg-slate-200 rounded w-2/3" />
-        <div className="space-y-3">
-          <div className="h-4 bg-slate-200 rounded w-full" />
-          <div className="h-4 bg-slate-200 rounded w-5/6" />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // E1.2: Segment selector with WCAG AA keyboard navigation and ARIA support
 function SegmentSelector({
@@ -260,7 +224,6 @@ export default function LandingPageClient() {
     personalize,
     isLoading: predictorLoading,
   } = useLandingPredictor();
-  const { insights } = useNeuroHeatmap();
   const { metrics: behaviorMetrics, resetTracking } = useBehaviorTracking({
     onBehaviorChange: (metrics) => {
       // Trigger personalization when behavior threshold is reached
@@ -306,13 +269,23 @@ export default function LandingPageClient() {
     [selectedSegment, personalize]
   );
 
+  // Paint the canvas color on <body> while the landing is mounted so overscroll
+  // and pre-paint flashes never expose the global white background.
+  useEffect(() => {
+    const previous = document.body.style.backgroundColor;
+    document.body.style.backgroundColor = '#070A12';
+    return () => {
+      document.body.style.backgroundColor = previous;
+    };
+  }, []);
+
   // Query the landing predictor with the active audience instead of a generic code-analysis context.
   useEffect(() => {
     void fetchForSegment(selectedSegment);
   }, [fetchForSegment, selectedSegment]);
 
   return (
-    <main className="public-page antialiased relative">
+    <main className="public-page antialiased relative bg-[#070A12] min-h-screen">
       {/* Background Cinemático y Cuántico reactivo */}
       <CinematicVideoBackground segment={selectedSegment} />
 
@@ -323,9 +296,6 @@ export default function LandingPageClient() {
       <BreadcrumbSchema />
 
       <UnfoldingHeader />
-      <div className="fixed top-4 right-4 z-50">
-        <ThemeSwitcher onThemeChange={(theme) => console.log('Theme changed:', theme)} />
-      </div>
       <CursorGlow>
         <ScrollReveal>
           <HeroInnovation
@@ -338,11 +308,12 @@ export default function LandingPageClient() {
         </ScrollReveal>
       </CursorGlow>
       <ScrollReveal>
-        <HoverCardTilt>
-          <SegmentSelector selected={selectedSegment} onSelect={handleSegmentSelect} />
-        </HoverCardTilt>
+        <SegmentSelector selected={selectedSegment} onSelect={handleSegmentSelect} />
       </ScrollReveal>
-      <SmoothScroll className="max-h-screen overflow-y-auto">
+      <ScrollReveal>
+        <ProblemDark />
+      </ScrollReveal>
+      <div>
         {selectedSegment && (
           <>
             <CinematicGamingPortal segment={selectedSegment} />
@@ -381,17 +352,19 @@ export default function LandingPageClient() {
             </FluidCard>
           </AdaptiveGrid>
         </ScrollReveal>
+        <WhatYouGet />
+        <ComparisonSection />
         <PricingReal segment={selectedSegment} />
         <SmartQuiz />
-      </SmoothScroll>
+        <ReferralProgram />
+        <AcademySection />
+        <PartnersSection />
+        <BlogPreview />
+        <LandingFAQ />
+        <FinalCTA />
+      </div>
 
       <FooterPremium segment={selectedSegment ?? undefined} />
-
-      {/* Landing Metrics Dashboard - Development Only */}
-      <LandingMetricsDashboard showInProduction={false} refreshInterval={60000} />
-
-      {/* Neuro UX Insights & Heatmap Overlay */}
-      <NeuroHeatmapOverlay insights={insights} />
     </main>
   );
 }

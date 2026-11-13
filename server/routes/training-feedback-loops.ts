@@ -33,6 +33,10 @@ interface PredictionFeedbackRequest {
   confidence_pct: number; // 0–100
   was_successful: boolean;
   metadata?: Record<string, any>;
+  /** Método que generó la predicción (stats_ema, ml_v1, llm...). */
+  method_id?: string;
+  /** Features numéricas para el dataset ML del ensemble. */
+  features?: Record<string, number>;
 }
 
 interface PredictionFeedbackResponse {
@@ -113,6 +117,10 @@ router.post('/prediction-feedback', async (req: Request, res: Response) => {
           actual_value: feedback.actual_value,
           confidence_pct: feedback.confidence_pct,
           was_successful: feedback.was_successful,
+          // Atribución por método + features para el ensemble/ML del sidecar.
+          ...(feedback.method_id ? { method_id: feedback.method_id } : {}),
+          ...(feedback.features ? { features: feedback.features } : {}),
+          ...(feedback.metadata ? { metadata: feedback.metadata } : {}),
         }
       )
       .catch((err) => {

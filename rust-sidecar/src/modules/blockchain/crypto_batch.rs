@@ -153,16 +153,21 @@ impl BatchVerifier {
     }
 
     /// Compute SHA-256 hash of proof
-    fn compute_proof_hash(&self, proof: &ImpactProofData) -> String {
+    ///
+    /// Las keys de `impact_data` se ordenan antes de hashear: iterar el
+    /// HashMap directamente produce hashes no deterministas entre llamadas.
+    pub fn compute_proof_hash(&self, proof: &ImpactProofData) -> String {
         let mut hasher = Sha256::new();
         hasher.update(proof.proof_id.as_bytes());
         hasher.update(proof.validator_id.as_bytes());
         hasher.update(proof.owner_id.as_bytes());
 
-        // Hash impact data
-        for (key, value) in &proof.impact_data {
+        // Hash impact data (keys ordenadas para determinismo)
+        let mut keys: Vec<&String> = proof.impact_data.keys().collect();
+        keys.sort();
+        for key in keys {
             hasher.update(key.as_bytes());
-            hasher.update(value.to_le_bytes().as_ref());
+            hasher.update(proof.impact_data[key].to_le_bytes().as_ref());
         }
 
         let result = hasher.finalize();

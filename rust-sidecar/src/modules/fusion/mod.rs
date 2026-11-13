@@ -33,8 +33,23 @@
 //! - UFE: Ultimate Fusion Engine
 
 // ========== FASE 1: CORE INNOVATIONS ==========
-pub use rust_shared_modules::fusion::{cag_engine, dpg_engine, eps_engine, rdf_engine};
+// All 7 real engines live in rust-shared-modules and are re-exported here.
+pub use rust_shared_modules::fusion::{
+    bnf_engine, cag_engine, dpg_engine, dqg_engine, eps_engine, qsp_engine, rdf_engine,
+};
 pub mod quantum_simulator;
+
+// ========== FASES 3-4: PLACEHOLDER STUBS (recovered 2026-11-11) ==========
+// On-disk scaffold dirs for planned fusion engines with no real
+// implementation yet. Declared so they compile and are visible in the tree.
+// NOTE: local stub dirs cag_engine/bnf_engine/dqg_engine/qsp_engine were NOT
+// declared — the real engines above take those names.
+pub mod arg_engine;
+pub mod bvg_engine;
+pub mod epq_engine;
+pub mod evm_engine;
+pub mod iaf_engine;
+pub mod ufe_engine;
 
 // Re-exports
 pub use cag_engine::{CAGEngine, CarbonBudget, CarbonReport};

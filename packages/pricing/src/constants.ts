@@ -146,15 +146,7 @@ export const FAMILY_PRICING = {
     mpPlanReason: 'Suscripción ByeBut Premium Familiar',
     mpPlanReasonUYU: 'Suscripción ByeBut Premium Familiar (Uruguay)',
   },
-  lifetime: {
-    id: 'family-lifetime',
-    oneTimeUSD: 149.99,
-    oneTimeUYU: 5900,
-    trialDays: 0,
-    maxDevices: Infinity,
-    mpPlanReason: 'ByeBut Premium Familiar — Lifetime',
-    mpPlanReasonUYU: 'ByeBut Premium Familiar — Lifetime (Uruguay)',
-  },
+  // NOTA: no existe plan lifetime — los planes son solo suscripciones mensual/anual.
 } as const;
 
 // ═══════════════════════════════════════════════════════════════════════════════

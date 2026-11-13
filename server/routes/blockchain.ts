@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { RustSidecarBridge } from '../services/rustBridge.js';
-import { authenticateUser } from '../middleware/auth.js';
+import { extractJWT, authenticateUser } from '../middleware/auth.js';
 
 const router = Router();
 const rustBridge = new RustSidecarBridge();
@@ -156,7 +156,7 @@ router.get('/token/history/:account', async (req: Request, res: Response) => {
  * POST /api/v1/blockchain/token/transfer
  * Requires user authentication
  */
-router.post('/token/transfer', authenticateUser, async (req: Request, res: Response) => {
+router.post('/token/transfer', extractJWT(), authenticateUser(), async (req: Request, res: Response) => {
   try {
     const { from, to, amount, esg_meta } = req.body;
     if (!from || !to || !amount) {
@@ -173,7 +173,7 @@ router.post('/token/transfer', authenticateUser, async (req: Request, res: Respo
  * POST /api/v1/blockchain/token/stake
  * Requires user authentication
  */
-router.post('/token/stake', authenticateUser, async (req: Request, res: Response) => {
+router.post('/token/stake', extractJWT(), authenticateUser(), async (req: Request, res: Response) => {
   try {
     const { account_id, amount } = req.body;
     if (!account_id || !amount) {
@@ -190,7 +190,7 @@ router.post('/token/stake', authenticateUser, async (req: Request, res: Response
  * POST /api/v1/blockchain/token/unstake
  * Requires user authentication
  */
-router.post('/token/unstake', authenticateUser, async (req: Request, res: Response) => {
+router.post('/token/unstake', extractJWT(), authenticateUser(), async (req: Request, res: Response) => {
   try {
     const { account_id } = req.body;
     if (!account_id) {

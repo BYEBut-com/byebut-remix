@@ -211,7 +211,7 @@ export default function CommunityPage() {
   const community = SEGMENT_COMMUNITY[segment];
 
   return (
-    <main className="min-h-screen bg-[#F7F8F7]">
+    <main className="public-page min-h-screen bg-[#F7F8F7]">
       <Header />
 
       <div className="max-w-4xl mx-auto px-5 py-20">
@@ -287,15 +287,15 @@ export default function CommunityPage() {
             ))}
           </ul>
 
-          <div className="bg-[#F3F4F6] rounded-lg p-6">
-            <h3 className="text-lg font-semibold text-[#0D1117] mb-3">Mientras tanto</h3>
-            <p className="text-[#6B7280] text-sm mb-4">Podés:</p>
+          <div className="bg-white/[0.04] border border-white/10 rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-white mb-3">Mientras tanto</h3>
+            <p className="text-slate-400 text-sm mb-4">Podés:</p>
             <div className="space-y-3">
               {community.alternativeActions.map((action, idx) => (
                 <Link
                   key={idx}
                   href={action.href}
-                  className="block text-[#1A5F1A] hover:underline text-sm"
+                  className="block text-emerald-400 hover:underline text-sm"
                 >
                   → {action.label}
                 </Link>

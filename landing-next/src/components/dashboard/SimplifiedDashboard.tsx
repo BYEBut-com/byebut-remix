@@ -714,7 +714,7 @@ function SimplifiedDashboardInner({
         onConfigureDevice={(deviceId) => console.log('Open native setup for device:', deviceId)}
       />
 
-      {/* Global Universal Checkout Modal (Stripe + Pix + Solana Pay) */}
+      {/* Global Universal Checkout Modal (Mercado Pago + Pix + Solana Pay) */}
       <GlobalUniversalCheckoutModal
         isOpen={showGlobalCheckout}
         onClose={() => setShowGlobalCheckout(false)}

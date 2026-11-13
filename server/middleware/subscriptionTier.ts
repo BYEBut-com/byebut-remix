@@ -202,11 +202,11 @@ export function checkDeviceLimit() {
       logger.debug(
         `[subscriptionTier] Device limit OK for account=${accountId} tier=${tier} (${current}/${limit})`
       );
-      next();
+      return next();
     } catch (err) {
       logger.error('[subscriptionTier] checkDeviceLimit exception:', err);
       // Fail open on unexpected errors
-      next();
+      return next();
     }
   };
 }
@@ -296,11 +296,11 @@ export function checkMemberLimit() {
       logger.debug(
         `[subscriptionTier] Member limit OK for account=${accountId} tier=${tier} (${current}/${limit})`
       );
-      next();
+      return next();
     } catch (err) {
       logger.error('[subscriptionTier] checkMemberLimit exception:', err);
       // Fail open on unexpected errors
-      next();
+      return next();
     }
   };
 }
@@ -367,11 +367,11 @@ export function requireFeature(featureName: string) {
         });
       }
 
-      next();
+      return next();
     } catch (err) {
       logger.error('[subscriptionTier] requireFeature exception:', err);
       // Fail open on unexpected errors
-      next();
+      return next();
     }
   };
 }

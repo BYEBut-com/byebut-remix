@@ -1,5 +1,5 @@
 /**
- * Checkout Page - Redirect to Stripe
+ * Checkout Page - Redirect a pasarela de pago
  *
  * Query params: plan, segment, cycle, seats
  */

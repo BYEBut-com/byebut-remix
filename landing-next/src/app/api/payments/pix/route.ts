@@ -1,13 +1,43 @@
 import { NextResponse } from 'next/server';
+import { resolvePlan, type BillingCycle } from '@/lib/plan-pricing';
 
 /**
  * POST /api/payments/pix
  * Genera código Pix dinámico (QR Code + Copia e Cola) para Brasil / LATAM.
+ *
+ * El monto SIEMPRE se resuelve server-side desde planId/billingCycle.
+ * El cliente no puede enviar amountBRL.
+ *
+ * NOTA: los precios BRL son provisionales (pendiente integración real de
+ * cotización Mercado Pago). Se centralizan acá hasta definir el modelo.
  */
+const PIX_PRICE_BRL: Record<string, Record<BillingCycle, number>> = {
+  premium: { monthly: 29.9, annual: 249.0 },
+  basic: { monthly: 19.9, annual: 199.0 },
+};
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { amountBRL = 49.9, userEmail, planName = 'ByeBut Premium', cpf } = body;
+    const { planId, billingCycle } = body;
+
+    const plan = resolvePlan(planId, billingCycle);
+    if (!plan) {
+      return NextResponse.json(
+        { success: false, error: 'PLAN_NOT_FOUND', message: 'Plan inválido para Pix' },
+        { status: 400 }
+      );
+    }
+
+    const planPrices = PIX_PRICE_BRL[plan.planKey];
+    if (!planPrices) {
+      return NextResponse.json(
+        { success: false, error: 'PLAN_NOT_SUPPORTED', message: 'Plan no disponible para Pix' },
+        { status: 400 }
+      );
+    }
+
+    const amountBRL = planPrices[plan.interval];
 
     // Generar ID único de transacción Pix
     const txId = `PIX${Date.now()}${Math.floor(Math.random() * 1000)}`;

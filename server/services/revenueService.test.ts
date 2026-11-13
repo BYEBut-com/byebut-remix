@@ -146,7 +146,7 @@ describe('RevenueService - Pure Functions', () => {
 
     try {
       const result = await recordBillingLedgerEntry({
-        provider: 'stripe',
+        provider: 'mercadopago',
         customer_id: 'cus_test',
         provider_reference_id: 'in_test',
         provider_event_id: 'evt_test',

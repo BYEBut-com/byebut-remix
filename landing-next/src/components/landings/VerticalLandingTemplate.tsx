@@ -96,7 +96,7 @@ export default function VerticalLandingTemplate({
   architecture,
   ctaFinal,
   showCrossSectorNav = true,
-  showInnovationHub = true,
+  showInnovationHub = false,
 }: VerticalLandingProps) {
   const heroGradient = hero.gradient || GRADIENTS.enterprise.hero;
 
@@ -109,7 +109,7 @@ export default function VerticalLandingTemplate({
   }, [segment, fetchRecommendations]);
 
   return (
-    <main>
+    <main className="public-page dark">
       <HeaderSegmentedTheme segment={segment} />
 
       {/* Hero Section */}
@@ -210,7 +210,7 @@ export default function VerticalLandingTemplate({
               </Link>
               {/* COHESIÓN: CTA contextual al dashboard del segmento */}
               <Link
-                href={`/dashboard/${segment}`}
+                href={`/dashboard/${segment === 'families' ? 'family' : segment === 'schools' ? 'school' : segment}`}
                 className="inline-block bg-transparent border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 transition-colors"
               >
                 Ver Demo Dashboard

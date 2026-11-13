@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function FAQPage() {
   return (
-    <main className="antialiased">
+    <main className="public-page antialiased">
       <Header />
       <FAQ />
       <FooterPremium />

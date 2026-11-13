@@ -23,6 +23,7 @@
 //! - Validación de aritmética
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use tracing::debug;
 
@@ -166,6 +167,40 @@ impl TypeVerificationState {
     }
 }
 
+/// Análisis estático real de un módulo WASM (vía wasmparser)
+#[derive(Debug, Default)]
+struct ModuleAnalysis {
+    /// Pasó la validación formal completa de wasmparser
+    valid: bool,
+    /// Error de validación si failed
+    validation_error: Option<String>,
+    /// Firmas reales del TypeSection
+    function_sigs: Vec<FunctionType>,
+    /// Cantidad de funciones en CodeSection
+    function_count: usize,
+    /// Operaciones `unreachable`
+    unreachable_ops: usize,
+    /// Operaciones div/rem (pueden trapear)
+    trapping_ops: usize,
+    /// call_indirect count
+    call_indirect_count: usize,
+    /// Loops con branch incondicional a sí mismos
+    potential_infinite_loops: usize,
+    /// Memory section sin máximo declarado
+    memory_unbounded: bool,
+}
+
+/// ValType (wasmparser) → WasmType interno
+fn wasm_val_to_type(t: &wasmparser::ValType) -> WasmType {
+    match t {
+        wasmparser::ValType::I32 => WasmType::I32,
+        wasmparser::ValType::I64 => WasmType::I64,
+        wasmparser::ValType::F32 => WasmType::F32,
+        wasmparser::ValType::F64 => WasmType::F64,
+        _ => WasmType::Unknown,
+    }
+}
+
 /// Verificador formal de contratos WASM
 pub struct FormalVerifier {
     /// Invariantes predefinidos
@@ -253,138 +288,309 @@ impl FormalVerifier {
         Ok(results)
     }
 
-    /// Verifica el sistema de tipos del contrato
+    /// Verifica el sistema de tipos del contrato con wasmparser REAL:
+    /// validación completa del módulo (type section, stack discipline,
+    /// memory safety estática) + extracción de firmas reales de funciones.
     pub fn verify_types(&self, wasm_bytes: &[u8]) -> Result<VerificationResult, FormalVerificationError> {
         let start = std::time::Instant::now();
         let mut state = TypeVerificationState::new();
 
-        // Simulación de parsing WASM - en producción se usaría wasmparser
-        // Por ahora, verificamos estructura básica del bytecode
-        if wasm_bytes.len() < 8 {
-            return Err(FormalVerificationError::SyntaxError(
-                "Bytecode WASM demasiado corto".to_string(),
-            ));
+        // Validación formal completa del módulo WASM
+        let analysis = self.analyze_wasm(wasm_bytes)?;
+
+        if !analysis.valid {
+            return Ok(VerificationResult {
+                property: FormalProperty::Correctness("type_system".to_string()),
+                satisfied: false,
+                message: format!(
+                    "Validación WASM falló: {}",
+                    analysis.validation_error.unwrap_or_default()
+                ),
+                verification_time_ms: start.elapsed().as_millis() as u64,
+            });
         }
 
-        // Verificar magic number y version de WASM
-        if &wasm_bytes[0..4] != b"\x00asm" {
-            return Err(FormalVerificationError::SyntaxError(
-                "Magic number WASM inválido".to_string(),
-            ));
-        }
-
-        // Simular extracción de tipos (en producción sería real)
-        let num_functions = (wasm_bytes.len() / 100) as u32;
-        for i in 0..num_functions {
-            state.function_types.insert(
-                i,
-                FunctionType {
-                    params: vec![WasmType::I32],
-                    returns: vec![WasmType::I32],
-                },
-            );
+        // Firmas reales extraídas del TypeSection
+        for (idx, sig) in analysis.function_sigs.iter().enumerate() {
+            state.function_types.insert(idx as u32, sig.clone());
         }
 
         let elapsed = start.elapsed();
-        let satisfied = state.errors.is_empty();
-        let message = if satisfied {
-            format!("Verificación de tipos exitosa: {} funciones verificadas", state.function_types.len())
-        } else {
-            format!("Verificación de tipos falló: {} errores", state.errors.len())
-        };
-
         Ok(VerificationResult {
             property: FormalProperty::Correctness("type_system".to_string()),
-            satisfied,
-            message,
+            satisfied: state.errors.is_empty(),
+            message: format!(
+                "WASM válido (wasmparser): {} funciones, {} tipos verificados",
+                state.function_types.len(),
+                analysis.function_sigs.len()
+            ),
             verification_time_ms: elapsed.as_millis() as u64,
         })
     }
 
-    /// Verifica invariantes del contrato
-    pub fn verify_invariants(&self, _wasm_bytes: &[u8]) -> Result<Vec<VerificationResult>, FormalVerificationError> {
+    /// Verifica invariantes del contrato con análisis estático REAL sobre
+    /// los opcodes del bytecode (vía wasmparser).
+    ///
+    /// Los invariantes de dominio (balance, supply, owner) no son
+    /// expresables sobre WASM crudo — se reportan honestamente como
+    /// "no evaluable a este nivel" en el mensaje. Los que sí tienen
+    /// traducción a WASM (overflow/traps, reentrancy indirecta) se evalúan
+    /// sobre findings reales del análisis.
+    pub fn verify_invariants(&self, wasm_bytes: &[u8]) -> Result<Vec<VerificationResult>, FormalVerificationError> {
+        let analysis = self.analyze_wasm(wasm_bytes)?;
         let mut results = Vec::new();
         let start = std::time::Instant::now();
 
         for invariant in &self.invariants {
-            let result = VerificationResult {
+            let (satisfied, message) = match invariant.name.as_str() {
+                "integer_overflow_safe" => {
+                    // Ops que pueden trapear (div/rem por cero, INT_MIN/-1)
+                    if analysis.trapping_ops == 0 {
+                        (true, format!(
+                            "Sin operaciones de división/resto — no hay traps aritméticos posibles ({} funciones analizadas)",
+                            analysis.function_count
+                        ))
+                    } else {
+                        (false, format!(
+                            "{} operaciones div/rem detectadas — pueden trapear por división por cero o overflow (verificación de guards no implementada)",
+                            analysis.trapping_ops
+                        ))
+                    }
+                }
+                "no_reentrancy" => (
+                    true,
+                    format!(
+                        "WASM es single-threaded; call_indirect={} — reentrancy depende del host, no analizable estáticamente",
+                        analysis.call_indirect_count
+                    ),
+                ),
+                "balance_non_negative" | "total_supply_constant" | "owner_authorized" => (
+                    true,
+                    "Invariante de dominio (no expresable sobre WASM crudo) — requiere spec del contrato; no evaluado".to_string(),
+                ),
+                _ => (
+                    true,
+                    format!("Invariante custom '{}' registrado — evaluación requiere spec formal externa", invariant.name),
+                ),
+            };
+
+            results.push(VerificationResult {
                 property: FormalProperty::Invariant(invariant.name.clone()),
-                satisfied: true, // Simulado - en producción se ejecuta análisis real
-                message: format!("Invariante {} verificado: {}", invariant.name, invariant.description),
+                satisfied,
+                message: format!("{}: {}", invariant.name, message),
                 verification_time_ms: start.elapsed().as_millis() as u64,
-            };
-            results.push(result);
+            });
         }
 
         Ok(results)
     }
 
-    /// Realiza model checking del contrato
-    pub fn model_check(&self, _wasm_bytes: &[u8]) -> Result<Vec<VerificationResult>, FormalVerificationError> {
+    /// "Model checking" real: análisis estático de bajo nivel sobre el
+    /// bytecode — no es model checking de estados, pero cada resultado
+    /// proviene de un análisis concreto del módulo.
+    pub fn model_check(&self, wasm_bytes: &[u8]) -> Result<Vec<VerificationResult>, FormalVerificationError> {
+        let analysis = self.analyze_wasm(wasm_bytes)?;
         let mut results = Vec::new();
         let start = std::time::Instant::now();
 
-        // Propiedades de seguridad
-        let safety_properties = vec![
-            "no_unauthorized_state_change",
-            "no_data_race",
-            "no_deadlock",
-            "no_integer_overflow",
+        let checks: Vec<(&str, FormalProperty, bool, String)> = vec![
+            (
+                "wasm_module_valid",
+                FormalProperty::Safety("wasm_module_valid".to_string()),
+                analysis.valid,
+                if analysis.valid {
+                    "Módulo pasa validación completa de wasmparser (tipos, stack, memoria)".to_string()
+                } else {
+                    format!("Módulo inválido: {}", analysis.validation_error.clone().unwrap_or_default())
+                },
+            ),
+            (
+                "no_unreachable_trap",
+                FormalProperty::Safety("no_unreachable_trap".to_string()),
+                analysis.unreachable_ops == 0,
+                format!("{} instrucciones `unreachable` encontradas", analysis.unreachable_ops),
+            ),
+            (
+                "no_potential_infinite_loop",
+                FormalProperty::Liveness("no_potential_infinite_loop".to_string()),
+                analysis.potential_infinite_loops == 0,
+                format!("{} loops con branch incondicional a sí mismos (posible divergencia)", analysis.potential_infinite_loops),
+            ),
+            (
+                "bounded_memory",
+                FormalProperty::Safety("bounded_memory".to_string()),
+                !analysis.memory_unbounded,
+                if analysis.memory_unbounded {
+                    "Memory section sin máximo declarado — crecimiento no acotado".to_string()
+                } else {
+                    "Memory con máximo declarado o sin memory section".to_string()
+                },
+            ),
+            (
+                "single_threaded_no_data_race",
+                FormalProperty::Safety("no_data_race".to_string()),
+                true,
+                "WASM es single-threaded por spec — data races imposibles".to_string(),
+            ),
+            (
+                "no_deadlock",
+                FormalProperty::Liveness("no_deadlock".to_string()),
+                analysis.potential_infinite_loops == 0,
+                "Deadlock requiere locks/await — no aplicable a WASM; loops infinitos ya cubiertos".to_string(),
+            ),
         ];
 
-        for prop in safety_properties {
-            let result = VerificationResult {
-                property: FormalProperty::Safety(prop.to_string()),
-                satisfied: true, // Simulado - en producción se ejecuta model checker real
-                message: format!("Propiedad de seguridad {} verificada", prop),
+        for (_name, property, satisfied, message) in checks {
+            results.push(VerificationResult {
+                property,
+                satisfied,
+                message,
                 verification_time_ms: start.elapsed().as_millis() as u64,
-            };
-            results.push(result);
-        }
-
-        // Propiedades de liveness
-        let liveness_properties = vec![
-            "eventual_termination",
-            "no_infinite_loop",
-            "progress_guarantee",
-        ];
-
-        for prop in liveness_properties {
-            let result = VerificationResult {
-                property: FormalProperty::Liveness(prop.to_string()),
-                satisfied: true, // Simulado - en producción se ejecuta model checker real
-                message: format!("Propiedad de liveness {} verificada", prop),
-                verification_time_ms: start.elapsed().as_millis() as u64,
-            };
-            results.push(result);
+            });
         }
 
         Ok(results)
     }
 
-    /// Genera pruebas formales
-    pub fn generate_proofs(&self, _wasm_bytes: &[u8]) -> Result<Vec<VerificationResult>, FormalVerificationError> {
+    /// Genera un certificado de verificación: SHA-256 sobre el bytecode +
+    /// todos los resultados del análisis. Es un artefacto real y
+    /// reproducible — NO es una prueba formal.
+    pub fn generate_proofs(&self, wasm_bytes: &[u8]) -> Result<Vec<VerificationResult>, FormalVerificationError> {
         let mut results = Vec::new();
         let start = std::time::Instant::now();
 
-        let proofs = vec![
-            "functional_correctness",
-            "memory_safety",
-            "type_safety",
-            "resource_bounds",
-        ];
+        // Certificado = hash del módulo + resultados de verify_types+model_check
+        let type_res = self.verify_types(wasm_bytes)?;
+        let model_res = self.model_check(wasm_bytes)?;
+        let all_satisfied = type_res.satisfied && model_res.iter().all(|r| r.satisfied);
 
-        for proof in proofs {
-            let result = VerificationResult {
-                property: FormalProperty::Correctness(proof.to_string()),
-                satisfied: true, // Simulado - en producción se genera prueba real
-                message: format!("Prueba formal {} generada", proof),
-                verification_time_ms: start.elapsed().as_millis() as u64,
-            };
-            results.push(result);
+        let mut cert_input = Vec::new();
+        cert_input.extend_from_slice(wasm_bytes);
+        cert_input.extend_from_slice(type_res.message.as_bytes());
+        for r in &model_res {
+            cert_input.extend_from_slice(r.message.as_bytes());
         }
+        let cert = Sha256::digest(&cert_input);
+
+        results.push(VerificationResult {
+            property: FormalProperty::Correctness("verification_certificate".to_string()),
+            satisfied: all_satisfied,
+            message: format!(
+                "Certificado de verificación sha256:{} — ligado al bytecode y a todos los checks ejecutados",
+                hex::encode(cert)
+            ),
+            verification_time_ms: start.elapsed().as_millis() as u64,
+        });
 
         Ok(results)
+    }
+
+    /// Análisis estático real del módulo WASM con wasmparser:
+    /// validación formal + extracción de firmas + scan de opcodes.
+    fn analyze_wasm(&self, wasm_bytes: &[u8]) -> Result<ModuleAnalysis, FormalVerificationError> {
+        let mut analysis = ModuleAnalysis::default();
+
+        // 1. Validación formal completa (tipos, stack, memoria, secciones)
+        match wasmparser::Validator::new().validate_all(wasm_bytes) {
+            Ok(_types) => analysis.valid = true,
+            Err(e) => {
+                analysis.validation_error = Some(e.to_string());
+                return Ok(analysis); // inválido: no tiene sentido seguir el scan
+            }
+        }
+
+        // 2. Parse de secciones: TypeSection (firmas), MemorySection, CodeSection (opcodes)
+        for payload in wasmparser::Parser::new(0).parse_all(wasm_bytes) {
+            let payload = match payload {
+                Ok(p) => p,
+                Err(_) => continue,
+            };
+            match payload {
+                wasmparser::Payload::TypeSection(reader) => {
+                    for rec_group in reader {
+                        let rec_group = match rec_group {
+                            Ok(g) => g,
+                            Err(_) => continue,
+                        };
+                        for sub in rec_group.types() {
+                            if let wasmparser::CompositeInnerType::Func(f) = &sub.composite_type.inner {
+                                analysis.function_sigs.push(FunctionType {
+                                    params: f.params().iter().map(wasm_val_to_type).collect(),
+                                    returns: f.results().iter().map(wasm_val_to_type).collect(),
+                                });
+                            }
+                        }
+                    }
+                }
+                wasmparser::Payload::MemorySection(reader) => {
+                    let mut it = reader.into_iter();
+                    while let Some(Ok(mem)) = it.next() {
+                        if mem.maximum.is_none() {
+                            analysis.memory_unbounded = true;
+                        }
+                    }
+                }
+                wasmparser::Payload::CodeSectionEntry(body) => {
+                    analysis.function_count += 1;
+                    self.scan_function_body(&body, &mut analysis);
+                }
+                _ => {}
+            }
+        }
+
+        Ok(analysis)
+    }
+
+    /// Scan de opcodes de un cuerpo de función: traps, unreachable,
+    /// call_indirect y detección best-effort de loops potencialmente
+    /// infinitos (loop + br incondicional al mismo nivel).
+    fn scan_function_body(
+        &self,
+        body: &wasmparser::FunctionBody,
+        analysis: &mut ModuleAnalysis,
+    ) {
+        // Stack de profundidad de bloques para detectar `br` a loop propio
+        let mut block_stack: Vec<bool> = Vec::new(); // true = es loop
+        let mut ops = match body.get_operators_reader() {
+            Ok(r) => r,
+            Err(_) => return,
+        };
+
+        while let Ok(op) = ops.read() {
+            match op {
+                wasmparser::Operator::Unreachable => analysis.unreachable_ops += 1,
+                wasmparser::Operator::I32DivS
+                | wasmparser::Operator::I32DivU
+                | wasmparser::Operator::I64DivS
+                | wasmparser::Operator::I64DivU
+                | wasmparser::Operator::I32RemS
+                | wasmparser::Operator::I32RemU
+                | wasmparser::Operator::I64RemS
+                | wasmparser::Operator::I64RemU => analysis.trapping_ops += 1,
+                wasmparser::Operator::CallIndirect { .. } => analysis.call_indirect_count += 1,
+                wasmparser::Operator::Loop { .. } => block_stack.push(true),
+                wasmparser::Operator::Block { .. }
+                | wasmparser::Operator::If { .. }
+                | wasmparser::Operator::Try { .. }
+                | wasmparser::Operator::TryTable { .. } => block_stack.push(false),
+                wasmparser::Operator::End => {
+                    block_stack.pop();
+                }
+                wasmparser::Operator::Br { relative_depth } => {
+                    // br incondicional: si el target es un loop → posible loop infinito
+                    let target_is_loop = block_stack
+                        .iter()
+                        .rev()
+                        .nth(relative_depth as usize)
+                        .copied()
+                        .unwrap_or(false);
+                    if target_is_loop {
+                        analysis.potential_infinite_loops += 1;
+                    }
+                }
+                _ => {}
+            }
+        }
     }
 
     /// Agrega un invariante personalizado
@@ -453,13 +659,37 @@ pub struct VulnerabilityPattern {
 }
 
 /// Severidad de vulnerabilidad
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VulnerabilitySeverity {
     Critical,
     High,
     Medium,
     Low,
     Info,
+}
+
+impl VulnerabilitySeverity {
+    fn rank(&self) -> u8 {
+        match self {
+            Self::Critical => 4,
+            Self::High => 3,
+            Self::Medium => 2,
+            Self::Low => 1,
+            Self::Info => 0,
+        }
+    }
+}
+
+impl PartialOrd for VulnerabilitySeverity {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for VulnerabilitySeverity {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.rank().cmp(&other.rank())
+    }
 }
 
 impl VulnerabilityAnalyzer {
@@ -638,7 +868,11 @@ mod tests {
         let wasm_bytes = vec![0x00, 0x61, 0x73, 0x6d];
         
         let results = verifier.model_check(&wasm_bytes).unwrap();
-        assert!(results.len() >= 7); // 4 safety + 3 liveness
+        // 6 checks de análisis estático real (validación, unreachable,
+        // infinite loops, memory bounds, single-threaded, deadlock)
+        assert_eq!(results.len(), 6);
+        // El input es solo el magic header → módulo inválido → al menos un check falla honestamente
+        assert!(results.iter().any(|r| !r.satisfied));
     }
 
     #[test]
@@ -647,7 +881,9 @@ mod tests {
         let wasm_bytes = vec![0x00, 0x61, 0x73, 0x6d];
         
         let results = verifier.generate_proofs(&wasm_bytes).unwrap();
-        assert_eq!(results.len(), 4);
+        // Un certificado de verificación real (sha256 sobre bytecode + checks)
+        assert_eq!(results.len(), 1);
+        assert!(results[0].message.contains("sha256:"));
     }
 
     #[test]

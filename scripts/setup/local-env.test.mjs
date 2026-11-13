@@ -35,7 +35,6 @@ test('uses ephemeral local-only credentials by default', () => {
     GEMINI_API_KEY: 'provider-key',
     SENDGRID_API_KEY: 'provider-key',
     TWILIO_AUTH_TOKEN: 'provider-key',
-    STRIPE_SECRET_KEY: 'provider-key',
     BRAVE_SEARCH_API_KEY: 'provider-key',
     DEEPSEEK_LOCAL_ENABLED: 'true',
     DEEPSEEK_LOCAL_DOWNLOAD: 'true',
@@ -91,7 +90,6 @@ test('uses ephemeral local-only credentials by default', () => {
     'GEMINI_API_KEY',
     'SENDGRID_API_KEY',
     'TWILIO_AUTH_TOKEN',
-    'STRIPE_SECRET_KEY',
     'BRAVE_SEARCH_API_KEY',
   ]) {
     assert.equal(environment[name], '');

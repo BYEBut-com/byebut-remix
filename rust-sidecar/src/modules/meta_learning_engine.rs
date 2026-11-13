@@ -133,9 +133,12 @@ impl LearningEngine {
             }
         }
 
-        // 3. Get prediction and calculate accuracy
-        if let Some(prediction) = self.timing_predictor.predict_execution_duration().await {
-            let actual_duration = execution_metrics.total_duration_ms;
+        // 3. Get prediction and calculate accuracy (best-effort: the predictor
+        // needs a minimum number of samples before it can predict).
+        let prediction = self.timing_predictor.predict_execution_duration().await;
+        let actual_duration = execution_metrics.total_duration_ms;
+
+        let (error_ms, accuracy) = if let Some(prediction) = prediction {
             let predicted_duration = prediction.predicted_duration_ms;
             let error_ms = actual_duration as i64 - predicted_duration as i64;
 
@@ -145,40 +148,44 @@ impl LearningEngine {
             } else {
                 0.0
             };
+            (error_ms, accuracy)
+        } else {
+            // Sin predicción disponible: la ejecución igual es feedback real.
+            (0, 0.0)
+        };
 
-            let step_timings: Vec<(String, u64)> = execution_metrics
-                .steps
-                .iter()
-                .map(|s| (s.step_name.clone(), s.duration_ms))
-                .collect();
+        let step_timings: Vec<(String, u64)> = execution_metrics
+            .steps
+            .iter()
+            .map(|s| (s.step_name.clone(), s.duration_ms))
+            .collect();
 
-            let anomaly = self
-                .anomaly_detector
-                .detect_execution_anomaly(
-                    execution_metrics.execution_id.clone(),
-                    actual_duration,
-                    step_timings,
-                )
-                .await;
+        let anomaly = self
+            .anomaly_detector
+            .detect_execution_anomaly(
+                execution_metrics.execution_id.clone(),
+                actual_duration,
+                step_timings,
+            )
+            .await;
 
-            let feedback = LearningFeedback {
-                execution_id: execution_metrics.execution_id.clone(),
-                prediction_error_ms: error_ms,
-                prediction_accuracy: accuracy.clamp(0.0, 100.0),
-                was_anomaly: anomaly.is_anomaly,
-                learned_at: crate::modules::performance_metrics::now_ms(),
-            };
+        let feedback = LearningFeedback {
+            execution_id: execution_metrics.execution_id.clone(),
+            prediction_error_ms: error_ms,
+            prediction_accuracy: accuracy.clamp(0.0, 100.0),
+            was_anomaly: anomaly.is_anomaly,
+            learned_at: crate::modules::performance_metrics::now_ms(),
+        };
 
-            self.record_feedback(feedback).await;
+        self.record_feedback(feedback).await;
 
-            info!(
-                "[LearningEngine] Feedback recorded: execution={}, error={}ms, accuracy={:.1}%, anomaly={}",
-                execution_metrics.execution_id,
-                error_ms,
-                accuracy,
-                anomaly.is_anomaly
-            );
-        }
+        info!(
+            "[LearningEngine] Feedback recorded: execution={}, error={}ms, accuracy={:.1}%, anomaly={}",
+            execution_metrics.execution_id,
+            error_ms,
+            accuracy,
+            anomaly.is_anomaly
+        );
     }
 
     async fn record_feedback(&self, feedback: LearningFeedback) {

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import VerticalLandingTemplate from '@/components/landings/VerticalLandingTemplate';
-import { enterpriseConfig } from '@/config/landings/enterprise-config';
+import VerticalLandingBySegment from '@/components/landings/VerticalLandingBySegment';
 
 export const metadata: Metadata = {
   title: 'ByeBut Enterprise | Bienestar Corporativo + ESG Reporting + Compliance',
@@ -33,5 +32,5 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default function EnterprisePage() {
-  return <VerticalLandingTemplate {...enterpriseConfig} />;
+  return <VerticalLandingBySegment landing="enterprise" />;
 }

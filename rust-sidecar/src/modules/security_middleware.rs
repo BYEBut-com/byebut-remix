@@ -64,12 +64,12 @@ impl RateLimiter {
 
     /// Check if request is allowed
     pub fn check_rate_limit(&self, key: &str, category: &str) -> bool {
-        let limits = self.limits.read().unwrap();
+        let limits = self.limits.read().unwrap_or_else(|e| e.into_inner());
         let limit = limits
             .get(category)
             .unwrap_or_else(|| limits.get("default").unwrap());
 
-        let mut requests = self.requests.write().unwrap();
+        let mut requests = self.requests.write().unwrap_or_else(|e| e.into_inner());
         let now = Instant::now();
 
         let user_requests = requests.entry(key.to_string()).or_default();
@@ -88,7 +88,7 @@ impl RateLimiter {
 
     /// Set custom limit for a category
     pub fn set_limit(&self, category: String, limit: RateLimit) {
-        let mut limits = self.limits.write().unwrap();
+        let mut limits = self.limits.write().unwrap_or_else(|e| e.into_inner());
         limits.insert(category, limit);
     }
 }
@@ -123,7 +123,7 @@ impl IpBlocker {
         let now = Instant::now();
         let expires_at = duration.map(|d| now + d);
 
-        let mut blocked = self.blocked_ips.write().unwrap();
+        let mut blocked = self.blocked_ips.write().unwrap_or_else(|e| e.into_inner());
         blocked.insert(
             ip,
             BlockedIp {
@@ -136,7 +136,7 @@ impl IpBlocker {
 
     /// Check if IP is blocked
     pub fn is_blocked(&self, ip: &str) -> bool {
-        let blocked = self.blocked_ips.read().unwrap();
+        let blocked = self.blocked_ips.read().unwrap_or_else(|e| e.into_inner());
 
         if let Some(blocked_ip) = blocked.get(ip) {
             // Check if expired
@@ -153,7 +153,7 @@ impl IpBlocker {
 
     /// Unblock an IP
     pub fn unblock_ip(&self, ip: &str) {
-        let mut blocked = self.blocked_ips.write().unwrap();
+        let mut blocked = self.blocked_ips.write().unwrap_or_else(|e| e.into_inner());
         blocked.remove(ip);
     }
 }

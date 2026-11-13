@@ -1,5 +1,11 @@
 # ByeBut Chain Node
 
+> **ESTADO (2026-11-12)**: MVP experimental. La implementación canónica y en
+> producción es `rust-sidecar/src/modules/blockchain/` (~34K líneas, 3 APIs
+> `/api/v1/blockchain*`, 416 tests). Este crate se conserva como semilla para
+> una futura extracción a `byebut-chain` — ver
+> `reports/BLOCKCHAIN_L1_AUDIT_2026-11-12.md`. No wirear features nuevas acá.
+
 Core blockchain implementation for ByeBut Chain L1 with Proof-of-Impact (PoI) consensus.
 
 ## Overview

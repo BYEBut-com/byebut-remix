@@ -394,7 +394,21 @@ mod tests {
             assert_eq!(&audio[..4], b"RIFF");
             assert_eq!(&audio[8..12], b"WAVE");
             assert_eq!(&audio[12..16], b"fmt ");
-            assert_eq!(&audio[36..40], b"data");
+            // ffmpeg puede insertar chunks extra (LIST/INFO) antes de data;
+            // recorrer los chunks RIFF para localizar el chunk data.
+            let mut offset = 12usize;
+            let mut found_data = false;
+            while offset + 8 <= audio.len() {
+                let chunk_id = &audio[offset..offset + 4];
+                let chunk_size =
+                    u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().unwrap()) as usize;
+                if chunk_id == b"data" {
+                    found_data = true;
+                    break;
+                }
+                offset += 8 + chunk_size + (chunk_size & 1);
+            }
+            assert!(found_data, "WAV output should contain a data chunk");
         }
     }
 }

@@ -4,704 +4,560 @@ import { useState } from 'react';
 import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import Link from 'next/link';
-import { type Segment } from '@/lib/segments';
+import {
+  BookOpen,
+  FileText,
+  Users,
+  HelpCircle,
+  Mail,
+  Shield,
+  Scale,
+  ArrowRight,
+  Lock,
+  LineChart,
+  GraduationCap,
+  HeartPulse,
+  Landmark,
+  Building2,
+  ShoppingBag,
+  Briefcase,
+  Video,
+  Zap,
+  Cpu,
+  Leaf,
+  type LucideIcon,
+} from 'lucide-react';
+import { SEGMENT_METADATA, ALL_SEGMENTS, type Segment } from '@/lib/segments';
 
-const SEGMENT_RESOURCES: Record<
-  Segment,
-  {
-    title: string;
-    description: string;
-    cards: Array<{
-      href: string;
-      icon: string;
-      title: string;
-      description: string;
-      color: string;
-    }>;
-    additionalResources: Array<{
-      title: string;
-      description: string;
-      href: string;
-    }>;
-  }
-> = {
+const SEGMENT_ICONS: Record<Segment, LucideIcon> = {
+  families: Users,
+  enterprise: Building2,
+  schools: GraduationCap,
+  government: Landmark,
+  healthcare: HeartPulse,
+  casino: Shield,
+  retail: ShoppingBag,
+  office: Briefcase,
+  'video-studio': Video,
+  'tech-startups': Zap,
+  web3: Cpu,
+  esg: Leaf,
+};
+
+interface ResourceCard {
+  href: string;
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  external?: boolean;
+}
+
+// Solo rutas verificadas — nada de enlaces a páginas que no existen.
+const SEGMENT_RESOURCES: Record<Segment, { title: string; description: string; cards: ResourceCard[] }> = {
   families: {
     title: 'Recursos para Familias',
-    description:
-      'Guías prácticas, herramientas y conocimientos para mejorar el bienestar digital de tu familia',
+    description: 'Guías prácticas y herramientas para el bienestar digital en casa',
     cards: [
       {
         href: '/resources/parenting-guide',
-        icon: '📱',
-        title: 'Guía de Padres',
-        description: 'Estrategias probadas para establecer acuerdos digitales saludables',
-        color: '#1A5F1A',
+        icon: BookOpen,
+        title: 'Guía de Crianza Digital',
+        description: 'Estrategias concretas para acuerdos de pantalla saludables.',
       },
       {
         href: '/resources/reports',
-        icon: '📊',
+        icon: LineChart,
         title: 'Reportes de Progreso',
-        description: 'Cómo interpretar y usar los datos de bienestar digital',
-        color: '#10B981',
-      },
-      {
-        href: '/community',
-        icon: '👨‍👩‍👧‍👦',
-        title: 'Comunidad de Padres',
-        description: 'Conectá con otras familias que usan ByeBut',
-        color: '#C9A227',
+        description: 'Cómo leer y usar los datos de bienestar de tu familia.',
       },
       {
         href: '/faq/families',
-        icon: '❓',
-        title: 'FAQ Familias',
-        description: 'Preguntas frecuentes sobre control parental y bienestar digital',
-        color: '#238636',
-      },
-    ],
-    additionalResources: [
-      {
-        title: 'Blog de Crianza Digital',
-        description: 'Artículos de expertos sobre bienestar digital infantil',
-        href: '/blog',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Respuestas sobre control parental y privacidad.',
       },
       {
-        title: 'Seguridad y Privacidad',
-        description: 'Cómo protegemos los datos de tu familia',
         href: '/security',
+        icon: Shield,
+        title: 'Seguridad y Privacidad',
+        description: 'Cómo protegemos los datos de tu familia.',
       },
     ],
   },
   enterprise: {
     title: 'Recursos para Empresas',
-    description:
-      'Herramientas y guías para optimizar la productividad y bienestar digital corporativo',
+    description: 'Materiales para productividad y bienestar digital corporativo',
     cards: [
       {
-        href: '/resources/enterprise-implementation',
-        icon: '🏢',
-        title: 'Guía de Implementación',
-        description: 'Cómo desplegar ByeBut en tu organización',
-        color: '#0550AE',
+        href: '/enterprise',
+        icon: Building2,
+        title: 'Solución Enterprise',
+        description: 'Todo lo que incluye el plan para tu organización.',
       },
       {
-        href: '/resources/byod-guide',
-        icon: '📲',
-        title: 'BYOD & Productividad',
-        description: 'Mejores prácticas para dispositivos personales en empresa',
-        color: '#1F6FEB',
-      },
-      {
-        href: '/resources/corporate-reports',
-        icon: '📈',
-        title: 'Reportes Corporativos',
-        description: 'Métricas de bienestar digital y productividad de equipos',
-        color: '#388BFD',
-      },
-      {
-        href: '/faq/enterprise',
-        icon: '❓',
-        title: 'FAQ Empresas',
-        description: 'Preguntas frecuentes sobre implementación corporativa',
-        color: '#54AEFF',
-      },
-    ],
-    additionalResources: [
-      {
-        title: 'Centro de Soporte',
-        description: 'Soporte técnico y onboarding para empresas',
-        href: '/contact',
-      },
-      {
-        title: 'Seguridad Empresarial',
-        description: 'Cumplimiento normativo y políticas de seguridad',
         href: '/security',
+        icon: Lock,
+        title: 'Seguridad Empresarial',
+        description: 'Cumplimiento, soberanía de datos y controles de acceso.',
+      },
+      {
+        href: '/contact',
+        icon: Mail,
+        title: 'Hablar con Ventas',
+        description: 'Demo personalizada y propuesta para tu empresa.',
+      },
+      {
+        href: '/faq',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Dudas comunes sobre implementación corporativa.',
       },
     ],
   },
   schools: {
     title: 'Recursos para Escuelas',
-    description:
-      'Materiales y herramientas para gestionar dispositivos y promover bienestar digital en el aula',
+    description: 'Herramientas para gestionar dispositivos y promover el aprendizaje',
     cards: [
       {
-        href: '/resources/teacher-guide',
-        icon: '👨‍🏫',
-        title: 'Manual para Docentes',
-        description: 'Cómo usar ByeBut en el aula para gestionar distracciones',
-        color: '#BF8700',
+        href: '/school',
+        icon: GraduationCap,
+        title: 'Solución para Escuelas',
+        description: 'Gestión responsable de dispositivos en el aula.',
       },
       {
-        href: '/resources/classroom-management',
-        icon: '🎓',
-        title: 'Gestión de Aula',
-        description: 'Estrategias de límites por estudiante y monitoreo colectivo',
-        color: '#D4A574',
-      },
-      {
-        href: '/resources/school-reports',
-        icon: '📋',
-        title: 'Reportes Educativos',
-        description: 'Seguimiento del bienestar digital y atención en clase',
-        color: '#E8B44F',
-      },
-      {
-        href: '/faq/schools',
-        icon: '❓',
-        title: 'FAQ Escuelas',
-        description: 'Preguntas frecuentes sobre implementación educativa',
-        color: '#F3D191',
-      },
-    ],
-    additionalResources: [
-      {
-        title: 'Programa Educativo',
-        description: 'Iniciativas y contenido para estudiantes sobre bienestar digital',
-        href: '/contact',
-      },
-      {
-        title: 'Privacidad de Estudiantes',
-        description: 'Protecciones especiales COPPA y leyes de menores',
         href: '/coppa',
+        icon: Shield,
+        title: 'Privacidad de Menores',
+        description: 'Protecciones COPPA y leyes de protección infantil.',
+      },
+      {
+        href: '/contact',
+        icon: Mail,
+        title: 'Contactar a Educación',
+        description: 'Puesta en marcha y acompañamiento para instituciones.',
+      },
+      {
+        href: '/faq',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Respuestas sobre uso en entornos educativos.',
       },
     ],
   },
   government: {
     title: 'Recursos para Gobierno',
-    description: 'Materiales para instituciones públicas con cumplimiento y soberanía digital.',
+    description: 'Materiales para instituciones públicas con cumplimiento y soberanía',
     cards: [
       {
-        href: '/resources/government-overview',
-        icon: '🏛️',
-        title: 'Visión Institucional',
-        description: 'Cómo implementar soberanía digital con protección institucional.',
-        color: '#1E40AF',
+        href: '/government',
+        icon: Landmark,
+        title: 'Solución Gubernamental',
+        description: 'Soberanía digital con protección institucional.',
       },
       {
-        href: '/resources/compliance-guide',
-        icon: '📘',
-        title: 'Guía de Cumplimiento',
-        description: 'Modelos regulatorios y control de acceso para funcionamiento seguro.',
-        color: '#2563EB',
-      },
-      {
-        href: '/resources/public-reports',
-        icon: '📊',
-        title: 'Reportes Públicos',
-        description: 'Indicadores para seguimiento de políticas y bienestar institucional.',
-        color: '#3B82F6',
-      },
-      {
-        href: '/faq/government',
-        icon: '❓',
-        title: 'FAQ Gobierno',
-        description: 'Preguntas frecuentes sobre cumplimiento y despliegue institucional.',
-        color: '#60A5FA',
-      },
-    ],
-    additionalResources: [
-      {
-        title: 'Documentación de Soberanía',
-        description: 'Protección de datos y ubicación de infraestructura.',
         href: '/security',
+        icon: Shield,
+        title: 'Soberanía de Datos',
+        description: 'Ubicación de infraestructura y control de acceso.',
       },
       {
-        title: 'Cámara de Gobierno',
-        description: 'Casos de uso y evolución del sector público.',
-        href: '/blog',
+        href: '/contact',
+        icon: Mail,
+        title: 'Propuestas Institucionales',
+        description: 'Contacto directo para el sector público.',
+      },
+      {
+        href: '/faq',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Cumplimiento y despliegue institucional.',
       },
     ],
   },
   healthcare: {
     title: 'Recursos para Salud',
-    description: 'Guías para entornos clínicos con privacidad, seguridad y bienestar digital.',
+    description: 'Guías para entornos clínicos con privacidad y bienestar digital',
     cards: [
       {
-        href: '/resources/healthcare-overview',
-        icon: '🏥',
-        title: 'Visión de Salud',
+        href: '/healthcare',
+        icon: HeartPulse,
+        title: 'Solución Healthcare',
         description: 'Protección de datos médicos y bienestar del personal.',
-        color: '#0F766E',
       },
       {
-        href: '/resources/healthcare-privacy',
-        icon: '🛡️',
-        title: 'Privacidad y Seguridad',
-        description: 'Controles específicos para organizaciones de salud.',
-        color: '#14B8A6',
-      },
-      {
-        href: '/resources/healthcare-reports',
-        icon: '📈',
-        title: 'Reportes de Bienestar',
-        description: 'Indicadores del impacto operativo y del personal clínico.',
-        color: '#2DD4BF',
-      },
-      {
-        href: '/faq/healthcare',
-        icon: '❓',
-        title: 'FAQ Salud',
-        description: 'Respuestas para equipos y unidades de salud.',
-        color: '#5EEAD4',
-      },
-    ],
-    additionalResources: [
-      {
-        title: 'Guía operacional de salud',
-        description: 'Buenas prácticas para despliegue seguro.',
-        href: '/contact',
-      },
-      {
-        title: 'Privacidad de pacientes',
-        description: 'Protección de datos sensibles y cumplimiento.',
         href: '/security',
+        icon: Lock,
+        title: 'Privacidad de Pacientes',
+        description: 'Controles específicos para organizaciones de salud.',
+      },
+      {
+        href: '/contact',
+        icon: Mail,
+        title: 'Hablar con un Especialista',
+        description: 'Implementación en entornos clínicos.',
+      },
+      {
+        href: '/faq',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Respuestas para equipos de salud.',
       },
     ],
   },
   casino: {
-    title: 'Recursos para Casino',
-    description: 'Materiales para gaming responsable y métricas de cumplimiento.',
+    title: 'Recursos para Juego Responsable',
+    description: 'Materiales para prácticas de juego responsable y cumplimiento',
     cards: [
       {
-        href: '/resources/casino-rules',
-        icon: '🎰',
-        title: 'Reglas y Cumplimiento',
-        description: 'Reforzando juego responsable con herramientas claras.',
-        color: '#EA580C',
+        href: '/casino',
+        icon: Shield,
+        title: 'Solución para Casino',
+        description: 'Juego responsable con métricas y herramientas claras.',
       },
       {
-        href: '/resources/casino-metrics',
-        icon: '📊',
-        title: 'Métricas',
-        description: 'Monitoreo operativo y reportes de juego responsable.',
-        color: '#F97316',
+        href: '/security',
+        icon: Lock,
+        title: 'Cumplimiento Sectorial',
+        description: 'Protocolos regulatorios y seguridad de datos.',
       },
       {
-        href: '/resources/casino-operations',
-        icon: '🧭',
-        title: 'Operación',
-        description: 'Buenas prácticas para entornos de casino.',
-        color: '#FB923C',
-      },
-      {
-        href: '/faq/casino',
-        icon: '❓',
-        title: 'FAQ Casino',
-        description: 'Preguntas frecuentes del sector.',
-        color: '#FDBA74',
-      },
-    ],
-    additionalResources: [
-      {
-        title: 'Guía de juego responsable',
-        description: 'Métricas y procedimientos de operación.',
-        href: '/blog',
-      },
-      {
-        title: 'Cumplimiento sectorial',
-        description: 'Protocolos regulatorios y seguridad.',
         href: '/contact',
+        icon: Mail,
+        title: 'Contactar al Sector',
+        description: 'Implementación para operadores de gaming.',
+      },
+      {
+        href: '/faq',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Dudas del sector y marco regulatorio.',
       },
     ],
   },
   retail: {
-    title: 'Recursos para Retail',
-    description: 'Formación y materiales para productividad en retail y experiencia de cliente.',
+    title: 'Recursos para Comercio',
+    description: 'Formación y materiales para productividad en equipos de retail',
     cards: [
       {
-        href: '/resources/retail-overview',
-        icon: '🛍️',
-        title: 'Visión Retail',
-        description: 'Cómo mejorar rendimiento y bienestar de equipe.',
-        color: '#DC2626',
+        href: '/retail',
+        icon: ShoppingBag,
+        title: 'Solución Retail',
+        description: 'Productividad y bienestar para equipos comerciales.',
       },
       {
-        href: '/resources/retail-operations',
-        icon: '📦',
-        title: 'Operación',
-        description: 'Optimización de tiempos y productividad de equipos.',
-        color: '#EF4444',
-      },
-      {
-        href: '/resources/retail-analytics',
-        icon: '📈',
-        title: 'Analítica',
-        description: 'Indicadores para mejora continua y toma de decisiones.',
-        color: '#F87171',
-      },
-      {
-        href: '/faq/retail',
-        icon: '❓',
-        title: 'FAQ Retail',
-        description: 'Respuestas útiles para equipos de retail.',
-        color: '#FDA4AF',
-      },
-    ],
-    additionalResources: [
-      {
-        title: 'Productividad retail',
-        description: 'Alineación de tiempos y foco del equipo.',
         href: '/blog',
+        icon: BookOpen,
+        title: 'Blog de Productividad',
+        description: 'Artículos sobre eficiencia y experiencia de cliente.',
       },
       {
-        title: 'Atención al cliente',
-        description: 'Mejora de sensibilidad y experiencia.',
         href: '/contact',
+        icon: Mail,
+        title: 'Hablar con Ventas',
+        description: 'Propuesta para cadenas y tiendas.',
+      },
+      {
+        href: '/faq',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Respuestas para equipos de comercio.',
       },
     ],
   },
   office: {
-    title: 'Recursos para Office',
-    description: 'Herramientas para equipos híbridos y productividad enfocada.',
+    title: 'Recursos para Oficinas',
+    description: 'Herramientas para equipos híbridos y productividad enfocada',
     cards: [
       {
-        href: '/resources/office-overview',
-        icon: '💼',
-        title: 'Visión Office',
-        description: 'Mejorar foco, energía y trabajo colaborativo.',
-        color: '#475569',
+        href: '/office',
+        icon: Briefcase,
+        title: 'Solución Office',
+        description: 'Foco, energía y trabajo colaborativo.',
       },
       {
-        href: '/resources/productivity-guide',
-        icon: '⚡',
-        title: 'Guía de Productividad',
-        description: 'Cómo equilibrar tiempos, tareas y bienestar.',
-        color: '#64748B',
-      },
-      {
-        href: '/resources/focus-metrics',
-        icon: '📊',
-        title: 'Métricas de Foco',
-        description: 'Ajustes para carga de trabajo y energía del equipo.',
-        color: '#94A3B8',
-      },
-      {
-        href: '/faq/office',
-        icon: '❓',
-        title: 'FAQ Office',
-        description: 'Preguntas frecuentes para equipos de oficina.',
-        color: '#CBD5E1',
-      },
-    ],
-    additionalResources: [
-      {
-        title: 'Relajación y energía',
-        description: 'Buenos hábitos para mantener foco.',
         href: '/blog',
+        icon: BookOpen,
+        title: 'Blog de Foco',
+        description: 'Estrategias para reducir distracciones y burnout.',
       },
       {
-        title: 'Colaboración híbrida',
-        description: 'Cómo gestionar trabajo remotos y presenciales.',
         href: '/contact',
+        icon: Mail,
+        title: 'Hablar con Ventas',
+        description: 'Implementación para espacios de trabajo.',
+      },
+      {
+        href: '/faq',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Dudas comunes sobre equipos híbridos.',
       },
     ],
   },
   'video-studio': {
-    title: 'Recursos para Video Studio',
-    description: 'Materiales para creatividad, flujo de trabajo y productividad creativa.',
+    title: 'Recursos para Creadores',
+    description: 'Materiales para creatividad y flujo de trabajo digital',
     cards: [
       {
-        href: '/resources/studio-overview',
-        icon: '🎬',
-        title: 'Visión Studio',
-        description: 'Diseño de flujos de trabajo creativos y saludables.',
-        color: '#7C3AED',
-      },
-      {
-        href: '/resources/creative-workflow',
-        icon: '🎨',
-        title: 'Workflow Creativo',
-        description: 'Reducir fricción y mantener energía para la creación.',
-        color: '#8B5CF6',
-      },
-      {
-        href: '/resources/studio-analytics',
-        icon: '📈',
-        title: 'Analytics',
-        description: 'Indicadores para medir throughput y calidad.',
-        color: '#A78BFA',
-      },
-      {
-        href: '/faq/video-studio',
-        icon: '❓',
-        title: 'FAQ Studio',
-        description: 'Preguntas frecuentes de creatividad y productividad.',
-        color: '#C4B5FD',
-      },
-    ],
-    additionalResources: [
-      {
-        title: 'Creatividad y foco',
-        description: 'Ajustes para reducir distracciones.',
         href: '/blog',
+        icon: BookOpen,
+        title: 'Blog de Creatividad',
+        description: 'Foco y productividad para equipos creativos.',
       },
       {
-        title: 'Productividad creativa',
-        description: 'Cómo dosificar trabajo y descanso.',
         href: '/contact',
+        icon: Mail,
+        title: 'Hablar con Nosotros',
+        description: 'Opciones para estudios y productoras.',
+      },
+      {
+        href: '/faq',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Respuestas generales de la plataforma.',
       },
     ],
   },
   'tech-startups': {
     title: 'Recursos para Startups',
-    description: 'Materiales para equipos escalando con foco y salud digital.',
+    description: 'Materiales para equipos que escalan con foco y salud digital',
     cards: [
       {
-        href: '/resources/startup-overview',
-        icon: '🚀',
-        title: 'Visión Startup',
-        description: 'Cómo crecer sin sacrificar energía del equipo.',
-        color: '#DB2777',
+        href: '/enterprise',
+        icon: Zap,
+        title: 'Solución para Equipos',
+        description: 'Bienestar digital para equipos en crecimiento.',
       },
       {
-        href: '/resources/startup-growth',
-        icon: '📈',
-        title: 'Crecimiento',
-        description: 'Acelerar con métricas y bienestar integrados.',
-        color: '#EC4899',
+        href: '/blog',
+        icon: BookOpen,
+        title: 'Blog de Crecimiento',
+        description: 'Productividad y foco para startups.',
       },
       {
-        href: '/resources/startup-ops',
-        icon: '🧠',
-        title: 'Operación',
-        description: 'Toma de decisiones con enfoque y claridad.',
-        color: '#F472B6',
-      },
-      {
-        href: '/faq/tech-startups',
-        icon: '❓',
-        title: 'FAQ Startups',
-        description: 'Respuestas para equipos en crecimiento.',
-        color: '#F9A8D4',
-      },
-    ],
-    additionalResources: [
-      { title: 'Startup focus', description: 'Cómo priorizar con menos desgaste.', href: '/blog' },
-      {
-        title: 'Crecimiento sano',
-        description: 'Modelos operativos con foco sostenible.',
         href: '/contact',
+        icon: Mail,
+        title: 'Hablar con Ventas',
+        description: 'Propuesta para equipos ágiles.',
+      },
+      {
+        href: '/faq',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Dudas comunes sobre implementación.',
       },
     ],
   },
   web3: {
     title: 'Recursos para Web3',
-    description: 'Materiales para comunidades y equipos en entornos web3 con seguridad y foco.',
+    description: 'Materiales para comunidades y equipos en entornos descentralizados',
     cards: [
       {
-        href: '/resources/web3-overview',
-        icon: '⛓️',
-        title: 'Visión Web3',
-        description: 'Cómo gestionar productividad y seguridad distribuida.',
-        color: '#D97706',
+        href: '/community',
+        icon: Users,
+        title: 'Comunidad',
+        description: 'Foro y discusiones con otros usuarios.',
       },
       {
-        href: '/resources/web3-security',
-        icon: '🔒',
-        title: 'Seguridad',
-        description: 'Políticas de acceso, identidad y bienestar digital.',
-        color: '#F59E0B',
+        href: '/security',
+        icon: Lock,
+        title: 'Seguridad Digital',
+        description: 'Protección de identidad y datos en entornos web3.',
       },
       {
-        href: '/resources/web3-operations',
-        icon: '⚙️',
-        title: 'Operación',
-        description: 'Modelos para gobernanza y ejecución clara.',
-        color: '#FBBF24',
-      },
-      {
-        href: '/faq/web3',
-        icon: '❓',
-        title: 'FAQ Web3',
-        description: 'Respuestas para equipos de comunidades y protocolos.',
-        color: '#FCD34D',
-      },
-    ],
-    additionalResources: [
-      {
-        title: 'Seguridad y focus',
-        description: 'Cómo integrar productividad y riesgo digital.',
-        href: '/blog',
-      },
-      {
-        title: 'Comunidad Web3',
-        description: 'Buenas prácticas para comunidades y equipos.',
         href: '/contact',
+        icon: Mail,
+        title: 'Hablar con Nosotros',
+        description: 'Casos de uso para comunidades y protocolos.',
+      },
+      {
+        href: '/faq',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Respuestas generales de la plataforma.',
       },
     ],
   },
   esg: {
     title: 'Recursos para ESG',
-    description: 'Materiales para impacto ambiental, medición y sostenibilidad operativa.',
+    description: 'Materiales para impacto ambiental, medición y sostenibilidad',
     cards: [
       {
-        href: '/resources/esg-overview',
-        icon: '🌱',
-        title: 'Visión ESG',
-        description: 'Cómo medir impacto ambiental con trazabilidad real.',
-        color: '#16A34A',
+        href: '/energy-discovery',
+        icon: Leaf,
+        title: 'Descubrimiento de Energía',
+        description: 'Datos y métricas de impacto energético.',
       },
       {
-        href: '/resources/esg-calculator',
-        icon: '📉',
-        title: 'Calculadora ESG',
-        description: 'Monitoreo y medición de huella operativa y digital.',
-        color: '#22C55E',
+        href: '/enterprise',
+        icon: LineChart,
+        title: 'Solución Enterprise',
+        description: 'Reportes ESG y sostenibilidad para empresas.',
       },
       {
-        href: '/resources/esg-reporting',
-        icon: '📋',
-        title: 'Reporting',
-        description: 'Generación de métricas y certificación para stakeholders.',
-        color: '#4ADE80',
-      },
-      {
-        href: '/faq/esg',
-        icon: '❓',
-        title: 'FAQ ESG',
-        description: 'Preguntas frecuentes de sostenibilidad y métricas.',
-        color: '#86EFAC',
-      },
-    ],
-    additionalResources: [
-      {
-        title: 'Reporte ESG',
-        description: 'Trazabilidad real y medición de impacto.',
-        href: '/blog',
-      },
-      {
-        title: 'Sostenibilidad operativa',
-        description: 'Indicadores para equipos y organizaciones.',
         href: '/contact',
+        icon: Mail,
+        title: 'Hablar con Ventas',
+        description: 'Medición de impacto para tu organización.',
+      },
+      {
+        href: '/faq',
+        icon: HelpCircle,
+        title: 'Preguntas Frecuentes',
+        description: 'Dudas sobre métricas y certificación.',
       },
     ],
   },
 };
 
+const GENERAL_RESOURCES: ResourceCard[] = [
+  {
+    href: '/faq',
+    icon: HelpCircle,
+    title: 'Centro de Ayuda',
+    description: 'Respuestas a las preguntas más frecuentes.',
+  },
+  {
+    href: '/blog',
+    icon: BookOpen,
+    title: 'Blog',
+    description: 'Guías y artículos de bienestar digital.',
+  },
+  {
+    href: '/community',
+    icon: Users,
+    title: 'Comunidad',
+    description: 'Foro de usuarios y familias.',
+  },
+  {
+    href: '/partners',
+    icon: Scale,
+    title: 'Partners',
+    description: 'Alianzas y programa de partners.',
+  },
+  {
+    href: '/security',
+    icon: Shield,
+    title: 'Seguridad',
+    description: 'Cómo protegemos tus datos.',
+  },
+  {
+    href: '/legal/terms-of-service',
+    icon: FileText,
+    title: 'Términos de Servicio',
+    description: 'Condiciones de uso de la plataforma.',
+  },
+];
+
 export default function ResourcesPage() {
   const [segment, setSegment] = useState<Segment>('families');
   const resources = SEGMENT_RESOURCES[segment];
-  const segmentColors: Record<Segment, string> = {
-    families: '#1A5F1A',
-    enterprise: '#0550AE',
-    schools: '#BF8700',
-    government: '#1E40AF',
-    healthcare: '#BE123C',
-    retail: '#047857',
-    casino: '#7C2D12',
-    office: '#4338CA',
-    'video-studio': '#7C3AED',
-    'tech-startups': '#D97706',
-    web3: '#0D9488',
-    esg: '#15803D',
-  };
+  const SegmentIcon = SEGMENT_ICONS[segment];
 
   return (
-    <main className="min-h-screen bg-[#F7F8F7]">
-      <Header />
-
-      <div className="max-w-6xl mx-auto px-5 py-20">
-        {/* Segment Selector */}
-        <div className="flex justify-center gap-3 mb-16 flex-wrap">
-          {(
-            [
-              'families',
-              'enterprise',
-              'schools',
-              'government',
-              'healthcare',
-              'retail',
-              'office',
-              'video-studio',
-              'tech-startups',
-              'web3',
-              'esg',
-            ] as Segment[]
-          ).map((seg) => (
-            <button
-              key={seg}
-              onClick={() => setSegment(seg)}
-              className={`px-4 py-2 rounded-full font-medium transition-all text-sm ${
-                segment === seg
-                  ? 'bg-black text-white shadow-lg'
-                  : 'bg-white text-[#4B5563] border border-[#E2E8F0] hover:border-[#0D1117]'
-              }`}
-            >
-              {seg === 'families' && '👨‍👩‍👧‍👦 Familias'}
-              {seg === 'enterprise' && '🏢 Empresas'}
-              {seg === 'schools' && '🎓 Escuelas'}
-              {seg === 'government' && '🏛️ Gobierno'}
-              {seg === 'healthcare' && '🏥 Salud'}
-              {seg === 'retail' && '🛍️ Retail'}
-              {seg === 'office' && '🏢 Oficina'}
-              {seg === 'video-studio' && '🎬 Video Studio'}
-              {seg === 'tech-startups' && '🚀 Startups'}
-              {seg === 'web3' && '⛓️ Web3'}
-              {seg === 'esg' && '🌱 ESG'}
-            </button>
-          ))}
+    <div className="dark">
+      <main className="min-h-screen bg-[#070A12] text-slate-100 font-sans relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[500px]">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[400px] bg-emerald-500/[0.07] rounded-full blur-[160px]" />
         </div>
 
-        <div className="text-center mb-16">
-          <h1 className="text-4xl md:text-5xl font-bold text-[#0D1117] mb-4">{resources.title}</h1>
-          <p className="text-xl text-[#4B5563] max-w-2xl mx-auto">{resources.description}</p>
-        </div>
+        <Header />
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-          {resources.cards.map((card) => (
-            <Link
-              key={card.title}
-              href={card.href}
-              className="group bg-white rounded-2xl p-6 border border-[#E2E8F0] hover:border-[${card.color}]/30 hover:shadow-lg transition-all"
-            >
-              <div
-                className="w-12 h-12 rounded-full flex items-center justify-center mb-4 transition-colors"
-                style={{ backgroundColor: `${card.color}10` }}
-              >
-                <span className="text-2xl">{card.icon}</span>
-              </div>
-              <h3
-                className="text-lg font-semibold text-[#0D1117] mb-2 group-hover:transition-colors"
-                style={{ color: segment === 'families' ? '#0D1117' : '#0D1117' }}
-              >
-                {card.title}
-              </h3>
-              <p className="text-[#6B7280] text-sm">{card.description}</p>
-            </Link>
-          ))}
-        </div>
+        <div className="relative max-w-6xl mx-auto px-5 pt-32 sm:pt-36 pb-20">
+          {/* Hero */}
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+              Centro de Recursos
+            </span>
+            <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight mb-4">
+              Todo lo que necesitás, en un solo lugar
+            </h1>
+            <p className="text-lg text-slate-400">
+              Guías, respuestas y herramientas para sacarle el máximo provecho a ByeBut.
+            </p>
+          </div>
 
-        <div className="bg-white rounded-2xl p-8 border border-[#E2E8F0]">
-          <h2 className="text-2xl font-bold text-[#0D1117] mb-6">📚 Recursos Adicionales</h2>
-
-          <div className="grid md:grid-cols-2 gap-6">
-            {resources.additionalResources.map((resource) => (
-              <div key={resource.title}>
-                <h3 className="text-lg font-semibold text-[#0D1117] mb-3">{resource.title}</h3>
-                <p className="text-[#6B7280] text-sm mb-4">{resource.description}</p>
-                <Link
-                  href={resource.href}
-                  className="hover:underline text-sm font-medium"
-                  style={{ color: segmentColors[segment] }}
+          {/* Segment selector */}
+          <div className="flex justify-center gap-2 mb-14 flex-wrap">
+            {ALL_SEGMENTS.map((seg) => {
+              const Icon = SEGMENT_ICONS[seg];
+              const active = segment === seg;
+              return (
+                <button
+                  key={seg}
+                  onClick={() => setSegment(seg)}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all border ${
+                    active
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/50'
+                      : 'bg-white/[0.03] text-slate-400 border-white/10 hover:bg-white/[0.08] hover:text-slate-200'
+                  }`}
                 >
-                  Explorar →
-                </Link>
-              </div>
+                  <Icon className="w-3.5 h-3.5" />
+                  {SEGMENT_METADATA[seg].label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Segment resources */}
+          <div className="mb-6 flex items-center gap-3">
+            <SegmentIcon className="w-5 h-5 text-emerald-400" />
+            <h2 className="text-xl font-bold text-white">{resources.title}</h2>
+          </div>
+          <p className="text-slate-400 mb-8 max-w-2xl">{resources.description}</p>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5 mb-20">
+            {resources.cards.map((card) => (
+              <Link
+                key={card.title}
+                href={card.href}
+                className="group relative p-6 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-emerald-500/40 hover:bg-white/[0.05] transition-all hover:-translate-y-1"
+              >
+                <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4 group-hover:bg-emerald-500/20 transition-colors">
+                  <card.icon className="w-5 h-5 text-emerald-400" />
+                </div>
+                <h3 className="text-base font-bold text-white mb-1.5 group-hover:text-emerald-300 transition-colors">
+                  {card.title}
+                </h3>
+                <p className="text-sm text-slate-400 leading-relaxed">{card.description}</p>
+                <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-emerald-400 opacity-0 group-hover:opacity-100 group-hover:gap-2.5 transition-all">
+                  <span>Ir</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </Link>
             ))}
           </div>
-        </div>
-      </div>
 
-      <FooterPremium
-        segment={
-          (segment === 'video-studio' ||
-          segment === 'tech-startups' ||
-          segment === 'web3' ||
-          segment === 'esg'
-            ? 'enterprise'
-            : segment) as any
-        }
-      />
-    </main>
+          {/* General resources */}
+          <div className="border-t border-white/10 pt-14">
+            <h2 className="text-xl font-bold text-white mb-2">Recursos generales</h2>
+            <p className="text-slate-400 mb-8">
+              Información útil para cualquier experiencia con ByeBut.
+            </p>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {GENERAL_RESOURCES.map((card) => (
+                <Link
+                  key={card.title}
+                  href={card.href}
+                  className="group flex items-center gap-4 p-5 rounded-2xl bg-white/[0.02] border border-white/10 hover:border-white/25 hover:bg-white/[0.05] transition-all"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 group-hover:border-emerald-500/40 transition-colors">
+                    <card.icon className="w-4.5 h-4.5 text-slate-300 group-hover:text-emerald-400 transition-colors" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                      {card.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 truncate">{card.description}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <FooterPremium />
+      </main>
+    </div>
   );
 }

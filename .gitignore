@@ -377,6 +377,7 @@ trade-secret-verification-*.json
 _attic/
 .bicc_cache/
 .bicc_http_cache/
+.bicc-cache/
 ai_predictor/byebut_canonical_merged.jsonl
 
 # Nested agent runtime state (sidecar review packets)
@@ -389,3 +390,9 @@ ai_predictor/byebut_canonical_merged.jsonl
 
 # Patent Forge generated artifacts (reports, drafts, ledgers)
 **/.patent-forge/
+
+# Build artifacts and local recovery stash
+blockchain/artifacts/
+blockchain/cache/
+.cargo/
+recovery/
