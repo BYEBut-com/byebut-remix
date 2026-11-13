@@ -12,6 +12,19 @@ Set-Content -Path $lockPath -Value $PID -Encoding ASCII
 
 $sidecars = @(
   @{
+    # Monolito rust-sidecar: mirror + Blockchain L1. Ocupa :8080 — el core
+    # NO puede usar ese puerto en el stack completo (ver AGENTS.md §0.3).
+    Name = 'byebut-sidecar'
+    Directory = Join-Path $root 'rust-sidecar'
+    Binary = 'byebut-sidecar'
+    HealthUrl = 'http://127.0.0.1:8080/health'
+    Port = 8080
+    Environment = @{
+      RUST_SIDECAR_PORT = '8080'
+      RUST_LOG = 'info'
+    }
+  },
+  @{
     Name = 'rust-media-sidecar'
     Directory = Join-Path $root 'rust-media-sidecar'
     Binary = 'rust-media-sidecar'
@@ -51,11 +64,12 @@ $sidecars = @(
     Name = 'rust-sidecar-core'
     Directory = Join-Path $root 'rust-sidecar-core'
     Binary = 'rust-sidecar-core'
-    HealthUrl = 'http://127.0.0.1:8080/health'
-    Port = 8080
+    HealthUrl = 'http://127.0.0.1:8091/health'
+    Port = 8091
     Environment = @{
       HOST = '127.0.0.1'
-      RUST_SIDECAR_CORE_PORT = '8080'
+      # 8091 canónico: 8080 es del monolito byebut-sidecar (mirror + L1).
+      RUST_SIDECAR_CORE_PORT = '8091'
       RUST_MEDIA_SIDECAR_URL = 'http://127.0.0.1:8083'
       RUST_LOG = 'info'
     }
@@ -93,7 +107,9 @@ function Save-ServiceState {
 
 function Test-HealthyService($url) {
   try {
-    $response = Invoke-WebRequest -Uri $url -Method Get -TimeoutSec 2 -SkipHttpErrorCheck
+    # -SkipHttpErrorCheck no existe en PS 5.1; Invoke-WebRequest ya devuelve
+    # la respuesta en 2xx y tira exception en 4xx/5xx.
+    $response = Invoke-WebRequest -Uri $url -Method Get -TimeoutSec 2 -UseBasicParsing
     if ($response.StatusCode -ne 200) {
       return $false
     }
@@ -246,11 +262,12 @@ try {
 
   Write-Host ''
   Write-Host 'Sidecars listos:' -ForegroundColor Green
-  Write-Host '  rust-sidecar-core:        http://127.0.0.1:8080/health'
+  Write-Host '  byebut-sidecar (monolito): http://127.0.0.1:8080/health  (mirror + L1)'
   Write-Host '  rust-media-sidecar:       http://127.0.0.1:8083/health'
   Write-Host '  rust-autonomous-sidecar:  http://127.0.0.1:8084/health'
   Write-Host '  rust-prediction-sidecar:  http://127.0.0.1:8087/health'
   Write-Host '  rust-game-dev-sidecar:    http://127.0.0.1:8090/health'
+  Write-Host '  rust-sidecar-core:        http://127.0.0.1:8091/health'
   if ($existingServices.Count -gt 0) {
     Write-Host "Reutilizados: $($existingServices -join ', ')" -ForegroundColor Gray
   }

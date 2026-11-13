@@ -20,8 +20,10 @@ $targetDebug = Join-Path $root 'target\debug'
 function Write-Step($msg) { Write-Host "`n=== $msg ===" -ForegroundColor Cyan }
 
 function Test-Http200($url) {
+  # OJO: -SkipHttpErrorCheck NO existe en Windows PowerShell 5.1 (solo PS7+).
+  # Sin él, Invoke-WebRequest tira exception en 4xx/5xx → catch → false.
   try {
-    $r = Invoke-WebRequest -Uri $url -Method Get -TimeoutSec 3 -SkipHttpErrorCheck
+    $r = Invoke-WebRequest -Uri $url -Method Get -TimeoutSec 3 -UseBasicParsing
     return $r.StatusCode -eq 200
   } catch { return $false }
 }
@@ -110,21 +112,33 @@ foreach ($s in $sidecars) {
   if (-not (Test-Path $exe)) { Write-Host "  $($s.Bin): binario no encontrado, salteado" -ForegroundColor Red; continue }
 
   Write-Host "  Iniciando $($s.Bin) en :$($s.Port)..." -ForegroundColor Yellow
-  # Setear env SOLO para este proceso hijo via Start-Process no lo permite
-  # directo en PS5.1 → usamos cmd /c set ... && exe para no contaminar la sesión.
   $workDir = Join-Path $root $s.Dir
   $logDir = Join-Path $root '.local-runtime'
   New-Item -ItemType Directory -Path $logDir -Force | Out-Null
   $outLog = Join-Path $logDir "$($s.Bin)-stack.out.log"
   $errLog = Join-Path $logDir "$($s.Bin)-stack.err.log"
 
-  $envPrefix = ''
+  # Env por proceso: el hijo hereda el entorno del script; se setea y
+  # restaura alrededor de cada Start-Process (mismo patrón que
+  # start-all-sidecars.ps1).
+  $previousEnv = @{}
   if ($s.Env) {
-    $envPrefix = (($s.Env.GetEnumerator() | ForEach-Object { "set $($_.Key)=$($_.Value)&& " }) -join '')
+    foreach ($key in $s.Env.Keys) {
+      $previousEnv[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
+      [Environment]::SetEnvironmentVariable($key, [string]$s.Env[$key], 'Process')
+    }
   }
-  $cmdArgs = "/c `"$envPrefix`"`"$exe`" > `"$outLog`" 2> `"$errLog`""
-  Start-Process -FilePath 'cmd.exe' -ArgumentList $cmdArgs -WorkingDirectory $workDir -WindowStyle Hidden
-  Wait-Http $health $s.Bin 120 | Out-Null
+  try {
+    Start-Process -FilePath $exe -WorkingDirectory $workDir -WindowStyle Hidden `
+      -RedirectStandardOutput $outLog -RedirectStandardError $errLog | Out-Null
+  } finally {
+    foreach ($key in $previousEnv.Keys) {
+      [Environment]::SetEnvironmentVariable($key, $previousEnv[$key], 'Process')
+    }
+  }
+  # Monolito es el más pesado (~2-3min en frío: Postgres + DRP smoke tests).
+  $scTimeout = if ($s.Bin -eq 'byebut-sidecar') { 300 } else { 150 }
+  Wait-Http $health $s.Bin $scTimeout | Out-Null
 }
 
 Write-Step 'Resumen'
