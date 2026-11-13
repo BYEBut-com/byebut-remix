@@ -154,6 +154,25 @@ fn build_description(invariants: &[Invariant], prior: &PriorArtReport) -> String
     md.push_str("    -> enablement_check() -> merkle_seal() -> [optional RFC3161 TSA]\n");
     md.push_str("```\n\n");
 
+    md.push_str("## Sequence of Operations\n\n```mermaid\nsequenceDiagram\n");
+    md.push_str("    participant U as Operator\n");
+    md.push_str("    participant PF as Patent Forge\n");
+    md.push_str("    participant FS as Local Filesystem\n");
+    md.push_str("    participant PA as Prior-Art Corpus\n");
+    md.push_str("    participant TSA as Timestamp Authority\n\n");
+    md.push_str("    U->>PF: patent-forge scan <repo>\n");
+    md.push_str("    PF->>FS: ingest source files (no egress)\n");
+    md.push_str("    PF->>PF: extract invariants + singularity vectors\n");
+    md.push_str("    PF->>PA: novelty delta (lexical + embeddings)\n");
+    md.push_str("    PF->>PF: synthesize claims + enablement check\n");
+    md.push_str("    PF->>FS: write .patent-forge artifacts\n");
+    md.push_str("    PF->>PF: SHA-256 Merkle seal + ledger append\n");
+    md.push_str("    opt TSA anchoring (--tsa-url)\n");
+    md.push_str("        PF->>TSA: RFC 3161 TimeStampReq\n");
+    md.push_str("        TSA-->>PF: TimeStampResp (genTime)\n");
+    md.push_str("    end\n");
+    md.push_str("```\n\n");
+
     md.push_str(&format!(
         "Prior-art analysis reports novelty delta {:.2} and {} blocking-risk \
          matches; {} unit(s) flagged as potentially obvious.\n",
@@ -278,6 +297,28 @@ fn build_claims(prior: &PriorArtReport, public_invariants: &[Invariant]) -> Vec<
             .to_string(),
     });
 
+    // Claim 4 — Jepson-style independent claim: narrows to the improvement
+    // over a known/general system. Useful fallback position; examiners may
+    // treat it cautiously under § 112, which is why it sits after the
+    // conventional independents.
+    claims.push(Claim {
+        number: 4,
+        kind: ClaimKind::Independent,
+        depends_on: None,
+        preamble: "In a general-purpose computing system for source-code \
+                   analysis, the improvement comprising"
+            .to_string(),
+        body: "a local-only invariant extraction stage that decomposes a \
+               source-code repository into technical invariants without \
+               network egress; a singularity-scoring stage computing \
+               non-obviousness from structural feature vectors; a \
+               semantic prior-art differential stage computing a novelty \
+               delta; a claim synthesis stage emitting jurisdiction-formatted \
+               patent claims; and a cryptographic sealing stage anchoring \
+               the repository state to a hash-tree root and trusted timestamp"
+            .to_string(),
+    });
+
     // Dependent claims on the METHOD claim (claim 1).
     let method_dependents: &[(&str, &str)] = &[
         ("method", "wherein extracting technical invariants comprises \
@@ -328,6 +369,16 @@ fn build_claims(prior: &PriorArtReport, public_invariants: &[Invariant]) -> Vec<
                     comprises a semantic embedding provider that selects a \
                     neural embedding backend when reachable and otherwise \
                     falls back to a deterministic hashing embedder"),
+        // Means-plus-function (§ 112(f) style) — each "means" is tied to the
+        // structure that performs it, keeping the claim definite.
+        ("system", "wherein the repository ingestor comprises means for \
+                    recursively scanning a repository and hashing each \
+                    source file by content digest, the means being implemented \
+                    by a filesystem walker producing path-keyed leaf nodes of \
+                    a Merkle tree; and wherein the cryptographic vault \
+                    comprises means for appending seal records to an \
+                    append-only JSON-lines ledger, the means being \
+                    implemented by an atomic file-append routine"),
     ];
 
     let mut n = claims.len() + 1;
