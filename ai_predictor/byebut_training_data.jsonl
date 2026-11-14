@@ -18914,7 +18914,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Conectar a Supabase
     let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgresql://postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres".to_string());
+        .unwrap_or_else(|_| "postgresql://postgres:<DB_PASSWORD>@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres".to_string());
 
     println!("📊 Conectando a Supabase...");
     let pool = PgPool::connect(&database_url).await?;
@@ -19141,7 +19141,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Verificar DATABASE_URL
     let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgresql://postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres".to_string());
+        .unwrap_or_else(|_| "postgresql://postgres:<DB_PASSWORD>@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres".to_string());
 
     println!("📊 Conectando a Supabase...");
     let pool = PgPool::connect(&database_url).await?;
@@ -45929,7 +45929,8 @@ pub fn validate_device_token(token: &str) -> Result<DeviceClaims> {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
-        .as_secs() as usize; Contexto: Unified Prediction Engine, Meta-Orchestrator, Fusión Divina, Blockchain L1, Neural Media, BSRE, Fusion Engine, $BYE Token, Supabase, Nuclear IAEA","output":""}
+        .as_secs() as usize;
+ Contexto: Unified Prediction Engine, Meta-Orchestrator, Fusión Divina, Blockchain L1, Neural Media, BSRE, Fusion Engine, $BYE Token, Supabase, Nuclear IAEA","output":""}
 {"instruction":"Analiza código ByeBut","input":"Archivo: ../rust-sidecar\src\websocket\axum_server.rs Codigo: //! Axum-based WebSocket server for ByeBut dashboard real-time events.
 //!
 //! Exposes:

@@ -1,0 +1,242 @@
+{
+ "generated_at": "2026-11-14T08:06:08Z",
+ "label": "post-github-harvest",
+ "prediction_url": "http://localhost:8087",
+ "sidecars": {
+  "ports": {
+   "8080": {
+    "name": "rust-sidecar (monolito L1)",
+    "up": false,
+    "latency_ms": 4927
+   },
+   "8083": {
+    "name": "rust-media-sidecar (fusion)",
+    "up": true,
+    "latency_ms": 2034
+   },
+   "8087": {
+    "name": "rust-prediction-sidecar",
+    "up": true,
+    "latency_ms": 2102
+   },
+   "8090": {
+    "name": "rust-game-dev-sidecar",
+    "up": true,
+    "latency_ms": 2210
+   },
+   "8091": {
+    "name": "rust-sidecar-core",
+    "up": true,
+    "latency_ms": 2047
+   }
+  },
+  "up_count": 4,
+  "total": 5
+ },
+ "battery": {
+  "stats": {
+   "total_records": 1143,
+   "sft_records": 1069,
+   "last_24h_records": 170,
+   "generated_bytes": 1458888,
+   "domains_count": 191,
+   "agent_domains": 22
+  },
+  "quality": {
+   "verified_ratio": 0.2361111111111111,
+   "verified_domains": 17,
+   "total_domains": 72,
+   "fine_tune_eligible": 59
+  },
+  "finetune": {
+   "eligible": 59,
+   "pct": 0.0295,
+   "target": 2000,
+   "threshold": 0.7
+  },
+  "agent_loop": {
+   "agents_tracked": 22,
+   "executions_sampled": 0,
+   "agents_with_metrics": 0,
+   "avg_predicted_performance": null
+  }
+ },
+ "repo_context": {
+  "collected_at": "2026-11-14T08:07:21.065191800+00:00",
+  "collection_ms": 55989,
+  "rust_files": 1246,
+  "rust_loc": 465397,
+  "ts_files": 2108,
+  "ts_loc": 416726,
+  "test_functions": 287,
+  "unwrap_calls": 2854,
+  "todo_markers": 446,
+  "api_route_files": 200,
+  "next_pages": 151,
+  "sql_migrations": 198,
+  "markdown_docs": 1913,
+  "modules": {
+   "declared": 1058,
+   "wired": 988,
+   "mentioned_only": 34,
+   "orphan_candidates": 36,
+   "wired_pct": 93.38,
+   "api_modules": 108
+  }
+ },
+ "self_generated": {
+  "battery_inbox.jsonl": 110,
+  "battery_regulated.jsonl": 2,
+  "broker_contexts.jsonl": 2,
+  "game_dev_learning.jsonl": 8,
+  "github_repos.jsonl": 35,
+  "math2corpus.jsonl": 636,
+  "research_learnings.jsonl": 22,
+  "self_training.jsonl": 31,
+  "session-summary.jsonl": 1,
+  "session-verification.jsonl": 1,
+  "_prediction_feedback_exists": false,
+  "_external_sources": {
+   "github_repos": 35
+  }
+ },
+ "factcheck": {
+  "date": "2026-11-13T19:20:52Z",
+  "overall_accuracy_pct": 100.0,
+  "claims": 47,
+  "abstention_pct": 17.0,
+  "false_claims_caught": "16/16"
+ },
+ "git": {
+  "commits_24h": 9,
+  "commit_subjects_24h": [
+   "docs(agents): arranque unificado start-stack.ps1 + tarea ByeButStack",
+   "fix(scripts): unificar mapa de puertos + health checks compatibles PS5.1",
+   "feat(scripts): start-stack.ps1 â€” rearme completo Dockerâ†’Supabaseâ†’Ollamaâ†’",
+   "feat(mirror): test-file noise filter + seal/autonomy modules + sidecar startup f",
+   "feat(patent-forge): EPO OPS official provider for corpus-fetch",
+   "feat(patent-forge): rate-limit hardened corpus fetcher",
+   "feat(patent-forge): corpus deep paging + 503 backoff",
+   "feat(patent-forge): Jepson claim, means-plus-function, sequence diagram",
+   "feat(patent-forge): professional claim anatomy â€” method/system/CRM trio"
+  ],
+  "files_changed_24h": 17,
+  "lines_added_24h": 2360,
+  "lines_removed_24h": 203,
+  "last_commit": "290985ab 2026-11-13T08:55:12-03:00 docs(agents): arranque unificado start-stack.ps1 + tarea ByeButStack"
+ },
+ "metrics": {
+  "dataset_total_records": 1143,
+  "dataset_growth_24h": 170,
+  "verified_ratio": 0.2361111111111111,
+  "fine_tune_eligible": 59,
+  "finetune_pct": 0.0295,
+  "module_wired_pct": 93.38,
+  "orphan_candidates": 36,
+  "unwrap_calls": 2854,
+  "todo_markers": 446,
+  "test_functions": 287,
+  "api_route_files": 200,
+  "agent_executions_sampled": 0,
+  "github_repo_records": 35,
+  "self_generated_total": 848,
+  "sidecars_up": 4,
+  "commits_24h": 9,
+  "factcheck_accuracy_pct": 100.0
+ },
+ "deltas_vs_previous": {
+  "dataset_total_records": {
+   "prev": 1090,
+   "now": 1143,
+   "delta": 53,
+   "delta_pct": 4.86
+  },
+  "dataset_growth_24h": {
+   "prev": 122,
+   "now": 170,
+   "delta": 48,
+   "delta_pct": 39.34
+  },
+  "verified_ratio": {
+   "prev": 0.2459016393442623,
+   "now": 0.2361111111111111,
+   "delta": -0.0098,
+   "delta_pct": -3.98
+  },
+  "fine_tune_eligible": {
+   "prev": 46,
+   "now": 59,
+   "delta": 13,
+   "delta_pct": 28.26
+  },
+  "finetune_pct": {
+   "prev": 0.023,
+   "now": 0.0295,
+   "delta": 0.0065,
+   "delta_pct": 28.26
+  },
+  "module_wired_pct": {
+   "prev": 93.38,
+   "now": 93.38,
+   "delta": 0.0,
+   "delta_pct": 0.0
+  },
+  "orphan_candidates": {
+   "prev": 36,
+   "now": 36,
+   "delta": 0,
+   "delta_pct": 0.0
+  },
+  "unwrap_calls": {
+   "prev": 2854,
+   "now": 2854,
+   "delta": 0,
+   "delta_pct": 0.0
+  },
+  "todo_markers": {
+   "prev": 446,
+   "now": 446,
+   "delta": 0,
+   "delta_pct": 0.0
+  },
+  "test_functions": {
+   "prev": 287,
+   "now": 287,
+   "delta": 0,
+   "delta_pct": 0.0
+  },
+  "api_route_files": {
+   "prev": 199,
+   "now": 200,
+   "delta": 1,
+   "delta_pct": 0.5
+  },
+  "agent_executions_sampled": {
+   "prev": 0,
+   "now": 0,
+   "delta": 0,
+   "delta_pct": null
+  },
+  "sidecars_up": {
+   "prev": 5,
+   "now": 4,
+   "delta": -1,
+   "delta_pct": -20.0
+  },
+  "commits_24h": {
+   "prev": 9,
+   "now": 9,
+   "delta": 0,
+   "delta_pct": 0.0
+  },
+  "factcheck_accuracy_pct": {
+   "prev": 100.0,
+   "now": 100.0,
+   "delta": 0.0,
+   "delta_pct": 0.0
+  }
+ },
+ "autonomy_score": 49.2,
+ "previous_scorecard": "scorecard-20261114T072428Z.json",
+ "elapsed_s": 128.7
+}

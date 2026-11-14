@@ -1,0 +1,16 @@
+{
+ "ran_at": "2026-11-14T07:32:49Z",
+ "dry_run": true,
+ "token": false,
+ "domains": {
+  "agents:prediction": {
+   "query": "LLM forecasting prediction agent",
+   "found": 0,
+   "recorded": 0,
+   "deduped": 0,
+   "errors": [],
+   "total_count": 0
+  }
+ },
+ "elapsed_s": 0.4
+}
