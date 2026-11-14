@@ -1,8 +1,7 @@
-﻿// BYEBUT PROPRIETARY - TRADE SECRET
+#!/usr/bin/env node
+// BYEBUT PROPRIETARY - TRADE SECRET
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
-
-#!/usr/bin/env node
 
 /**
  * Script de corrección de BD - ByeBut
@@ -18,8 +17,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const client = new Client({
-  connectionString: process.env.DATABASE_URL || 
-    'postgresql://postgres:NWf8dq9KB%3AP_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres'
+  connectionString:
+    process.env.DATABASE_URL ||
+    'postgresql://postgres:<DB_PASSWORD>%3A<DB_PASSWORD>@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres',
 });
 
 const colors = {
@@ -29,7 +29,7 @@ const colors = {
   yellow: '\x1b[33m',
   blue: '\x1b[34m',
   cyan: '\x1b[36m',
-  bold: '\x1b[1m'
+  bold: '\x1b[1m',
 };
 
 const log = {
@@ -38,14 +38,14 @@ const log = {
   error: (msg) => console.log(`${colors.red}❌ ${msg}${colors.reset}`),
   warn: (msg) => console.log(`${colors.yellow}⚠️  ${msg}${colors.reset}`),
   header: (msg) => console.log(`\n${colors.bold}${colors.cyan}=== ${msg} ===${colors.reset}\n`),
-  item: (msg) => console.log(`  • ${msg}`)
+  item: (msg) => console.log(`  • ${msg}`),
 };
 
 async function executeMigrationFile(filePath) {
   try {
     const sql = fs.readFileSync(filePath, 'utf-8');
     const fileName = path.basename(filePath);
-    
+
     log.info(`Ejecutando: ${fileName}`);
     await client.query(sql);
     log.success(`✓ ${fileName}`);
@@ -63,24 +63,32 @@ async function fixDatabase() {
     log.success('Conectado a bcnlkieshcjseyyqnrwx');
 
     log.header('FASE 1: Verificar tabla verification_codes');
-    
+
     const verCodesExists = await client.query(`
       SELECT EXISTS (
         SELECT 1 FROM information_schema.tables 
         WHERE table_schema = 'public' AND table_name = 'verification_codes'
       );
     `);
-    
+
     if (!verCodesExists.rows[0].exists) {
       log.warn('verification_codes NO existe - ejecutando migración');
-      
+
       // Ejecutar la migración de verification_codes
-      const migPath = path.join(__dirname, '..', 'supabase', 'migrations', '20260804000003_verification_codes.sql');
+      const migPath = path.join(
+        __dirname,
+        '..',
+        'supabase',
+        '_archive',
+        'temp_disabled',
+        '.temp_migration_backup',
+        '20260804000003_verification_codes.sql'
+      );
       if (fs.existsSync(migPath)) {
         const success = await executeMigrationFile(migPath);
         if (!success) {
           log.warn('  Intentando crear tabla manualmente...');
-          
+
           // Crear tabla manualmente si la migración falla
           await client.query(`
             CREATE TABLE IF NOT EXISTS verification_codes (
@@ -109,18 +117,26 @@ async function fixDatabase() {
     }
 
     log.header('FASE 2: Verificar tabla dpa_providers');
-    
+
     const dpaExists = await client.query(`
       SELECT EXISTS (
         SELECT 1 FROM information_schema.tables 
         WHERE table_schema = 'public' AND table_name = 'dpa_providers'
       );
     `);
-    
+
     if (!dpaExists.rows[0].exists) {
       log.warn('dpa_providers NO existe - ejecutando migración');
-      
-      const migPath = path.join(__dirname, '..', 'supabase', 'migrations', '20260804000002_dpa_providers.sql');
+
+      const migPath = path.join(
+        __dirname,
+        '..',
+        'supabase',
+        '_archive',
+        'temp_disabled',
+        '.temp_migration_backup',
+        '20260804000002_dpa_providers.sql'
+      );
       if (fs.existsSync(migPath)) {
         await executeMigrationFile(migPath);
       }
@@ -129,7 +145,7 @@ async function fixDatabase() {
     }
 
     log.header('FASE 3: Verificar FK en verification_codes');
-    
+
     const fkCheck = await client.query(`
       SELECT EXISTS (
         SELECT 1 FROM information_schema.table_constraints
@@ -138,10 +154,10 @@ async function fixDatabase() {
         AND table_schema = 'public'
       );
     `);
-    
+
     if (!fkCheck.rows[0].exists) {
       log.warn('FK verification_codes_device_id_fkey NO existe - creando');
-      
+
       try {
         await client.query(`
           ALTER TABLE verification_codes
@@ -159,40 +175,43 @@ async function fixDatabase() {
     }
 
     log.header('FASE 4: Crear índices faltantes');
-    
+
     const indexesToCreate = [
       {
         name: 'idx_verification_codes_email',
         table: 'verification_codes',
-        columns: 'email'
+        columns: 'email',
       },
       {
         name: 'idx_verification_codes_expires',
         table: 'verification_codes',
-        columns: 'expires_at'
+        columns: 'expires_at',
       },
       {
         name: 'idx_verification_codes_device',
         table: 'verification_codes',
         columns: 'device_id',
-        where: 'device_id IS NOT NULL'
+        where: 'device_id IS NOT NULL',
       },
       {
         name: 'idx_verification_codes_user',
         table: 'verification_codes',
         columns: 'user_id',
-        where: 'user_id IS NOT NULL'
-      }
+        where: 'user_id IS NOT NULL',
+      },
     ];
-    
+
     for (const idx of indexesToCreate) {
-      const indexExists = await client.query(`
+      const indexExists = await client.query(
+        `
         SELECT EXISTS (
           SELECT 1 FROM pg_indexes
           WHERE indexname = $1 AND tablename = $2
         );
-      `, [idx.name, idx.table]);
-      
+      `,
+        [idx.name, idx.table]
+      );
+
       if (!indexExists.rows[0].exists) {
         const whereClause = idx.where ? ` WHERE ${idx.where}` : '';
         await client.query(`
@@ -206,7 +225,7 @@ async function fixDatabase() {
     }
 
     log.header('FASE 5: Verificar y habilitar RLS');
-    
+
     const rls = await client.query(`
       SELECT EXISTS (
         SELECT 1 FROM pg_tables
@@ -214,7 +233,7 @@ async function fixDatabase() {
         AND rowsecurity = true
       );
     `);
-    
+
     if (!rls.rows[0].exists) {
       log.warn('RLS no está habilitado en verification_codes - habilitando');
       await client.query('ALTER TABLE verification_codes ENABLE ROW LEVEL SECURITY;');
@@ -224,16 +243,24 @@ async function fixDatabase() {
     }
 
     log.header('FASE 6: Verificar migraciones de FIX aplicadas');
-    
+
     // Verificar si las migraciones de fix ya se ejecutaron
     const fixMigrations = [
       '20260827000002_drop_legacy_tables.sql',
       '20260901000001_fix_verification_codes_fk.sql',
-      '20260901000001_fix_dpa_audit_trigger.sql'
+      '20260901000001_fix_dpa_audit_trigger.sql',
     ];
-    
+
     for (const migFile of fixMigrations) {
-      const migPath = path.join(__dirname, '..', 'supabase', 'migrations', migFile);
+      const migPath = path.join(
+        __dirname,
+        '..',
+        'supabase',
+        '_archive',
+        'temp_disabled',
+        '.temp_migration_backup',
+        migFile
+      );
       if (fs.existsSync(migPath)) {
         log.item(`Migración ${migFile} encontrada`);
       } else {
@@ -242,7 +269,7 @@ async function fixDatabase() {
     }
 
     log.header('FASE 7: RESUMEN FINAL');
-    
+
     // Verificación final
     const finalCheck = await client.query(`
       SELECT 
@@ -257,16 +284,16 @@ async function fixDatabase() {
         (SELECT EXISTS(SELECT 1 FROM information_schema.table_constraints
          WHERE constraint_name = 'verification_codes_device_id_fkey')) as fk_exists;
     `);
-    
+
     const result = finalCheck.rows[0];
-    
+
     log.success('Estado final de la BD:');
     log.item(`Tablas base: ${result.tables}`);
     log.item(`Vistas: ${result.views}`);
     log.item(`verification_codes existe: ${result.verification_codes_exists ? '✅' : '❌'}`);
     log.item(`dpa_providers existe: ${result.dpa_providers_exists ? '✅' : '❌'}`);
     log.item(`FK verification_codes_device_id_fkey existe: ${result.fk_exists ? '✅' : '❌'}`);
-    
+
     if (result.verification_codes_exists && result.fk_exists) {
       log.success('\n🎉 Base de datos corregida exitosamente');
       return true;
@@ -274,7 +301,6 @@ async function fixDatabase() {
       log.warn('\n⚠️  Algunas tablas o constraints aún faltan');
       return false;
     }
-
   } catch (err) {
     log.error(`Error fatal: ${err.message}`);
     console.error(err);
@@ -285,9 +311,11 @@ async function fixDatabase() {
 }
 
 // Ejecutar
-fixDatabase().then((success) => {
-  process.exit(success ? 0 : 1);
-}).catch(err => {
-  log.error(`Error: ${err.message}`);
-  process.exit(1);
-});
+fixDatabase()
+  .then((success) => {
+    process.exit(success ? 0 : 1);
+  })
+  .catch((err) => {
+    log.error(`Error: ${err.message}`);
+    process.exit(1);
+  });

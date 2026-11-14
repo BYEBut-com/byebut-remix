@@ -21,7 +21,7 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
 - **`RAILWAY_TOKEN`** - Railway authentication token
   - Get from: [https://railway.app/account/tokens](https://railway.app/account/tokens)
   - Create token with "Read & Write" scope
-  - Current: `6a73442b-a523-43f8-9078-613bab031403`
+  - Current: `<RAILWAY_TOKEN>`
 
 ### Database & Supabase
 
@@ -40,10 +40,10 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
 
 - **`DATABASE_URL`** - PostgreSQL connection string
   - Format: `postgresql://user:password@host:port/database`
-  - Current: `postgresql://postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres`
+  - Current: `postgresql://postgres:<DB_PASSWORD>@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres`
 
 - **`SUPABASE_DB_PASSWORD`** - Database password
-  - Current: `NWf8dq9KB:P_znN`
+  - Current: `<DB_PASSWORD>`
 
 ### Authentication
 
@@ -111,12 +111,12 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
 # Settings → Secrets and variables → Actions → New repository secret
 
 #
-RAILWAY_TOKEN=6a73442b-a523-43f8-9078-613bab031403
+RAILWAY_TOKEN=<RAILWAY_TOKEN>
 SUPABASE_URL=[https://bcnlkieshcjseyyqnrwx.supabase.co](https://bcnlkieshcjseyyqnrwx.supabase.co)
 SUPABASE_ANON_KEY=[Get from Supabase dashboard → Settings → API]
 SUPABASE_SERVICE_ROLE_KEY=[Get from Supabase dashboard → Settings → API]
-DATABASE_URL=postgresql://postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres
-JWT_SECRET=02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66
+DATABASE_URL=postgresql://postgres:<DB_PASSWORD>@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres
+JWT_SECRET=<JWT_SECRET>
 E2E_TEST_EMAIL=e2e-test-user@byebut-test.com
 E2E_TEST_PASSWORD=TestPassword123!
 
@@ -182,12 +182,12 @@ Check GitHub Actions tab to see if workflows pass.
 
 ### ❌ Need to Add to GitHub
 
-- `RAILWAY_TOKEN` = `6a73442b-a523-43f8-9078-613bab031403`
+- `RAILWAY_TOKEN` = `<RAILWAY_TOKEN>`
 - `SUPABASE_URL` = `[https://bcnlkieshcjseyyqnrwx.supabase.co`](https://bcnlkieshcjseyyqnrwx.supabase.co`)
 - `SUPABASE_ANON_KEY` = [Get from Supabase dashboard]
 - `SUPABASE_SERVICE_ROLE_KEY` = [Get from Supabase dashboard]
-- `DATABASE_URL` = `postgresql://postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres`
-- `JWT_SECRET` = `02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66`
+- `DATABASE_URL` = `postgresql://postgres:<DB_PASSWORD>@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres`
+- `JWT_SECRET` = `<JWT_SECRET>`
 - `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`
 - `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (opcional, si usas Vercel)
 

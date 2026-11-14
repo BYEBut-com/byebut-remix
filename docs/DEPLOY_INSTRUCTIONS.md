@@ -70,7 +70,7 @@ NEXT_PUBLIC_API_URL=[https://byebut-backend-production.railway.app](https://byeb
 
 # Mercado Pago
 
-NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY=APP_USR-4ed9b8c9-9cbb-4516-be76-60743a872ead
+NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY=APP_USR-<REDACTED>-rotate-in-mercadopago-dashboard
 
 # Solana
 

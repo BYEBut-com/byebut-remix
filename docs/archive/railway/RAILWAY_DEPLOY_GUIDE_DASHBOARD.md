@@ -87,12 +87,12 @@ Ir a "Settings" → "Variables" y agregar las siguientes:
 ```
 SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
-SUPABASE_SECRET_KEY=sb_secret_JkRuglcip9nxbR78SiOfDw_rkX2BNWH
+SUPABASE_SECRET_KEY=<SUPABASE_SECRET_KEY>
 SUPABASE_JWKS_URL=https://bcnlkieshcjseyyqnrwx.supabase.co/auth/v1/.well-known/jwks.json
 SUPABASE_SERVICE_ROLE_KEY=[REDACTED_JWT_CREDENTIAL]
 SUPABASE_ANON_KEY=[REDACTED_JWT_CREDENTIAL]
 SUPABASE_PROJECT_REF=bcnlkieshcjseyyqnrwx
-SUPABASE_DB_PASSWORD=5HmpA2HNxtVQb
+SUPABASE_DB_PASSWORD=<DB_PASSWORD>
 SUPABASE_DB_HOST=aws-0-sa-east-1.pooler.supabase.com:5432
 ```
 
@@ -109,7 +109,7 @@ VITE_LANDING_URL=https://byebut.com
 **Database:**
 
 ```
-DATABASE_URL=postgresql://postgres.bcnlkieshcjseyyqnrwx:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+DATABASE_URL=postgresql://postgres.bcnlkieshcjseyyqnrwx:<DB_PASSWORD>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
 ```
 
 **Security (GENERAR NUEVOS SECRETS):**
@@ -137,9 +137,9 @@ SWARM_DATA_DIR=/var/lib/byebut/swarm
 **Mercado Pago:**
 
 ```
-MERCADOPAGO_PUBLIC_KEY=APP_USR-b3d88898-e44b-43ed-bfe3-3ff327ee46c8
-MERCADOPAGO_ACCESS_TOKEN=APP_USR-5967945047782307-060915-7a5c1c35020a7a9508d4bede49b50335-3427916460
-VITE_MERCADOPAGO_PUBLIC_KEY=APP_USR-b3d88898-e44b-43ed-bfe3-3ff327ee46c8
+MERCADOPAGO_PUBLIC_KEY=APP_USR-<REDACTED>-rotate-in-mercadopago-dashboard
+MERCADOPAGO_ACCESS_TOKEN=APP_USR-<REDACTED>-rotate-in-mercadopago-dashboard
+VITE_MERCADOPAGO_PUBLIC_KEY=APP_USR-<REDACTED>-rotate-in-mercadopago-dashboard
 MERCADOPAGO_TEST_USER=TESTUSER4986800368371944152
 MERCADOPAGO_TEST_USER_PASSWORD=diYBZkvryp
 MERCADOPAGO_APP_ID=5967945047782307

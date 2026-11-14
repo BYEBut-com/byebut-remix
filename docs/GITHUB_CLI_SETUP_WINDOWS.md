@@ -100,7 +100,7 @@ Si prefieres configurar los secrets manualmente en GitHub:
 - Value: `<SET_IN_RAILWAY_SECRETS>`
 
 - Name: `DATABASE_URL`
-- Value: `postgresql://postgres.bcnlkieshcjseyyqnrwx:NWf8dq9KB:P_znN@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
+- Value: `postgresql://postgres.bcnlkieshcjseyyqnrwx:<DB_PASSWORD>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
 
 **Vercel (obtener de Vercel dashboard):**
 

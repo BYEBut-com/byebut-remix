@@ -1,8 +1,7 @@
-﻿// BYEBUT PROPRIETARY - TRADE SECRET
+#!/usr/bin/env node
+// BYEBUT PROPRIETARY - TRADE SECRET
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
-
-#!/usr/bin/env node
 
 /**
  * Crear tablas que faltan directamente
@@ -11,21 +10,22 @@
 import { Client } from 'pg';
 
 const client = new Client({
-  connectionString: process.env.DATABASE_URL || 
-    'postgresql://postgres:NWf8dq9KB%3AP_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres'
+  connectionString:
+    process.env.DATABASE_URL ||
+    'postgresql://postgres:<DB_PASSWORD>%3A<DB_PASSWORD>@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres',
 });
 
 const colors = {
   reset: '\x1b[0m',
   red: '\x1b[31m',
   green: '\x1b[32m',
-  yellow: '\x1b[33m'
+  yellow: '\x1b[33m',
 };
 
 const log = {
   success: (msg) => console.log(`${colors.green}✅ ${msg}${colors.reset}`),
   error: (msg) => console.log(`${colors.red}❌ ${msg}${colors.reset}`),
-  warn: (msg) => console.log(`${colors.yellow}⚠️  ${msg}${colors.reset}`)
+  warn: (msg) => console.log(`${colors.yellow}⚠️  ${msg}${colors.reset}`),
 };
 
 async function createDPATable() {
@@ -119,7 +119,7 @@ async function createDPATable() {
         WHERE table_schema = 'public' AND table_name = 'dpa_providers'
       );
     `);
-    
+
     if (result.rows[0].exists) {
       log.success('\n🎉 dpa_providers tabla creada exitosamente');
       process.exit(0);
@@ -127,7 +127,6 @@ async function createDPATable() {
       log.error('dpa_providers NO fue creada');
       process.exit(1);
     }
-
   } catch (err) {
     log.error(`Error: ${err.message}`);
     process.exit(1);

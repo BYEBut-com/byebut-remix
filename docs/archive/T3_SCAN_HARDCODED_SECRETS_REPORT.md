@@ -43,10 +43,10 @@ scripts/run-migration-pg.mjs:17
   postgres:cvBJLSICHB0Oowtj@db.bcnlkieshcjseyyqnrwx.supabase.co
 
 scripts/production-setup/configure-production-env.ts:17
-  postgres:5HmpA2HNxtVQb@db.bcnlkieshcjseyyqnrwx.supabase.co
+  postgres:<DB_PASSWORD>@db.bcnlkieshcjseyyqnrwx.supabase.co
 
 scripts/ejecutar-con-service-role.ps1:36
-  postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co
+  postgres:<DB_PASSWORD>@db.bcnlkieshcjseyyqnrwx.supabase.co
 ```
 
 ### 2. Documentation Files (Medium Priority)
@@ -80,8 +80,8 @@ These use **test-only patterns** (clearly marked) and do NOT match production cr
 1. ✅ **Rotate all exposed Supabase passwords**:
    - `r_g8QxQ.7V4E2cD` → New password via Supabase Console
    - `cvBJLSICHB0Oowtj` → New password via Supabase Console
-   - `5HmpA2HNxtVQb` → New password via Supabase Console
-   - `NWf8dq9KB:P_znN` → New password via Supabase Console
+   - `<DB_PASSWORD>` → New password via Supabase Console
+   - `<DB_PASSWORD>` → New password via Supabase Console
 
 2. ✅ **Delete legacy scripts folder**:
 

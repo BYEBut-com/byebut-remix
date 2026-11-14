@@ -25,10 +25,10 @@
 - **Value:** `<SET_IN_RAILWAY_SECRETS_CRITICAL>`
 
 - **Name:** `SUPABASE_DB_PASSWORD`
-- **Value:** `NWf8dq9KB:P_znN`
+- **Value:** `<DB_PASSWORD>`
 
 - **Name:** `DATABASE_URL`
-- **Value:** `postgresql://postgres.bcnlkieshcjseyyqnrwx:NWf8dq9KB:P_znN@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
+- **Value:** `postgresql://postgres.bcnlkieshcjseyyqnrwx:<DB_PASSWORD>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
 
 ### **3. Vercel Configuration (USER MUST PROVIDE)**
 

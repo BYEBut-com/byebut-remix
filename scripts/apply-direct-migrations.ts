@@ -6,11 +6,17 @@ import { Client } from 'pg';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
+const dbPassword = process.env.SUPABASE_DB_PASSWORD;
+if (!dbPassword) {
+  console.error('SUPABASE_DB_PASSWORD no está seteada. Abortando.');
+  process.exit(1);
+}
+
 const clientConfig = {
   host: 'aws-0-sa-east-1.pooler.supabase.com',
   port: 5432,
   user: 'postgres.bcnlkieshcjseyyqnrwx',
-  password: '5HmpA2HNxtVQb',
+  password: dbPassword,
   database: 'postgres',
   ssl: {
     rejectUnauthorized: false,

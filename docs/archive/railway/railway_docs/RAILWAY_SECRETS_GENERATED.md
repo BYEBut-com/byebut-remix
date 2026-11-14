@@ -11,10 +11,10 @@
 ### **Backend Service (Node.js):**
 
 ```
-JWT_SECRET=02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66
-SESSION_SECRET=ca74136ae59744779f92f6c31b02a4fabf2c87ef64629f3069da2da241536a1b
-ENCRYPTION_KEY=f8a2c3d4e5f6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2
-SWARM_ENCRYPTION_KEY=a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c2
+JWT_SECRET=<JWT_SECRET>
+SESSION_SECRET=<SESSION_SECRET>
+ENCRYPTION_KEY=<ENCRYPTION_KEY>
+SWARM_ENCRYPTION_KEY=<SWARM_ENCRYPTION_KEY>
 ```
 
 ### **Rust Sidecar Service:**
@@ -40,15 +40,15 @@ Para cada variable del backend:
 
 1. Click "New Variable"
 2. Variable Name: `JWT_SECRET`
-3. Value: `02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66`
+3. Value: `<JWT_SECRET>`
 4. Service: `backend`
 5. Click "Save"
 
 Repetir para:
 
-- `SESSION_SECRET` → `ca74136ae59744779f92f6c31b02a4fabf2c87ef64629f3069da2da241536a1b`
-- `ENCRYPTION_KEY` → `f8a2c3d4e5f6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2`
-- `SWARM_ENCRYPTION_KEY` → `a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c2`
+- `SESSION_SECRET` → `<SESSION_SECRET>`
+- `ENCRYPTION_KEY` → `<ENCRYPTION_KEY>`
+- `SWARM_ENCRYPTION_KEY` → `<SWARM_ENCRYPTION_KEY>`
 
 ### **Paso 3: Configurar Secrets Rust Sidecar**
 

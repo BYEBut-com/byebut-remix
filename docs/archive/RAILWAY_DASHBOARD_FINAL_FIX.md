@@ -46,8 +46,8 @@
 
 - ✅ `SUPABASE_URL` = `https://bcnlkieshcjseyyqnrwx.supabase.co`
 - ✅ `SUPABASE_SERVICE_ROLE_KEY` = `[REDACTED_JWT_CREDENTIAL]`
-- ✅ `DATABASE_URL` = `postgresql://postgres.bcnlkieshcjseyyqnrwx:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
-- ✅ `JWT_SECRET` = `02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66`
+- ✅ `DATABASE_URL` = `postgresql://postgres.bcnlkieshcjseyyqnrwx:<DB_PASSWORD>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
+- ✅ `JWT_SECRET` = `<JWT_SECRET>`
 
 ### **STEP 3: Add Missing Variables (if needed)**
 

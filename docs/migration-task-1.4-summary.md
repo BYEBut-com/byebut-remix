@@ -162,7 +162,7 @@ This script:
 During migration execution, the following issues were resolved:
 
 1. **DATABASE_URL encoding**: Password containing special characters (`:`) was URL-encoded
-   - Fixed: `NWf8dq9KB:P_znN` → `NWf8dq9KB%3AP_znN`
+   - Fixed: `<DB_PASSWORD>` → `<DB_PASSWORD>%3A<DB_PASSWORD>`
 
 1. **Migration script paths**: Updated `runAllMigrations.ts` to correctly locate:
    - Project root: 2 levels up from `scripts/migrations/`

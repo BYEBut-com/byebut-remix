@@ -27,8 +27,8 @@ Even after fixing the health check path, you MUST add the 4 critical environment
 
 1. **SUPABASE_URL** = `https://bcnlkieshcjseyyqnrwx.supabase.co`
 2. **SUPABASE_SERVICE_ROLE_KEY** = `[REDACTED_JWT_CREDENTIAL]`
-3. **DATABASE_URL** = `postgresql://postgres.bcnlkieshcjseyyqnrwx:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
-4. **JWT_SECRET** = `02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66`
+3. **DATABASE_URL** = `postgresql://postgres.bcnlkieshcjseyyqnrwx:<DB_PASSWORD>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
+4. **JWT_SECRET** = `<JWT_SECRET>`
 
 ### **STEP 3: Redeploy**
 

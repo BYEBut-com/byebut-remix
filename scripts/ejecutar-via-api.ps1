@@ -4,7 +4,7 @@
 $ErrorActionPreference = "Stop"
 
 $projectRef = "bcnlkieshcjseyyqnrwx"
-$dbPassword = "NWf8dq9KB:P_znN"
+$dbPassword = "<DB_PASSWORD>"
 $migrationFile = "c:\Users\byebu\Desktop\ByeBut Remix\supabase\EXECUTE_CRITICAL_MIGRATIONS_2026-09-01.sql"
 
 Write-Host ""

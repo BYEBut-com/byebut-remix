@@ -1,8 +1,7 @@
-﻿// BYEBUT PROPRIETARY - TRADE SECRET
+#!/usr/bin/env node
+// BYEBUT PROPRIETARY - TRADE SECRET
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
-
-#!/usr/bin/env node
 
 /**
  * Script de análisis profundo de la base de datos ByeBut
@@ -18,8 +17,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const client = new Client({
-  connectionString: process.env.DATABASE_URL || 
-    'postgresql://postgres:NWf8dq9KB%3AP_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres'
+  connectionString:
+    process.env.DATABASE_URL ||
+    'postgresql://postgres:<DB_PASSWORD>%3A<DB_PASSWORD>@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres',
 });
 
 const colors = {
@@ -29,7 +29,7 @@ const colors = {
   yellow: '\x1b[33m',
   blue: '\x1b[34m',
   cyan: '\x1b[36m',
-  bold: '\x1b[1m'
+  bold: '\x1b[1m',
 };
 
 const log = {
@@ -38,7 +38,7 @@ const log = {
   error: (msg) => console.log(`${colors.red}❌ ${msg}${colors.reset}`),
   warn: (msg) => console.log(`${colors.yellow}⚠️  ${msg}${colors.reset}`),
   header: (msg) => console.log(`\n${colors.bold}${colors.cyan}=== ${msg} ===${colors.reset}\n`),
-  item: (msg) => console.log(`  • ${msg}`)
+  item: (msg) => console.log(`  • ${msg}`),
 };
 
 async function analyzeDatabase() {
@@ -56,12 +56,12 @@ async function analyzeDatabase() {
       AND table_type = 'BASE TABLE'
       ORDER BY table_name;
     `);
-    
+
     if (tables.rows.length === 0) {
       log.warn('No hay tablas base encontradas');
     } else {
       log.success(`Total de tablas: ${tables.rows.length}`);
-      tables.rows.forEach(row => log.item(row.table_name));
+      tables.rows.forEach((row) => log.item(row.table_name));
     }
 
     // 2. Verificar vistas
@@ -72,12 +72,12 @@ async function analyzeDatabase() {
       WHERE table_schema = 'public'
       ORDER BY table_name;
     `);
-    
+
     if (views.rows.length === 0) {
       log.warn('No hay vistas encontradas');
     } else {
       log.success(`Total de vistas: ${views.rows.length}`);
-      views.rows.forEach(row => log.item(row.table_name));
+      views.rows.forEach((row) => log.item(row.table_name));
     }
 
     // 3. Verificar devices_unified
@@ -88,14 +88,14 @@ async function analyzeDatabase() {
         WHERE table_schema = 'public' AND table_name = 'devices_unified'
       );
     `);
-    
+
     if (devicesUnified.rows[0].exists) {
       log.success('devices_unified existe');
-      
+
       // Contar registros
       const count = await client.query('SELECT COUNT(*) as count FROM devices_unified');
       log.item(`Registros: ${count.rows[0].count}`);
-      
+
       // Columnas
       const cols = await client.query(`
         SELECT column_name, data_type 
@@ -104,7 +104,7 @@ async function analyzeDatabase() {
         ORDER BY ordinal_position;
       `);
       log.item(`Columnas: ${cols.rows.length}`);
-      cols.rows.forEach(col => log.item(`  - ${col.column_name}: ${col.data_type}`));
+      cols.rows.forEach((col) => log.item(`  - ${col.column_name}: ${col.data_type}`));
     } else {
       log.error('devices_unified NO EXISTE - CRÍTICO');
     }
@@ -117,13 +117,13 @@ async function analyzeDatabase() {
         WHERE table_schema = 'public' AND table_name = 'verification_codes'
       );
     `);
-    
+
     if (verCodesExists.rows[0].exists) {
       log.success('verification_codes existe');
-      
+
       const count = await client.query('SELECT COUNT(*) as count FROM verification_codes');
       log.item(`Registros: ${count.rows[0].count}`);
-      
+
       // Verificar FK
       const fks = await client.query(`
         SELECT constraint_name, column_name, referenced_table_name, referenced_column_name
@@ -132,11 +132,13 @@ async function analyzeDatabase() {
         AND table_name = 'verification_codes'
         AND referenced_table_name IS NOT NULL;
       `);
-      
+
       if (fks.rows.length > 0) {
         log.item('Foreign Keys:');
-        fks.rows.forEach(fk => {
-          log.item(`  - ${fk.constraint_name}: ${fk.column_name} -> ${fk.referenced_table_name}(${fk.referenced_column_name})`);
+        fks.rows.forEach((fk) => {
+          log.item(
+            `  - ${fk.constraint_name}: ${fk.column_name} -> ${fk.referenced_table_name}(${fk.referenced_column_name})`
+          );
         });
       } else {
         log.warn('  Sin Foreign Keys encontradas');
@@ -153,7 +155,7 @@ async function analyzeDatabase() {
         WHERE table_schema = 'public' AND table_name = 'dpa_providers'
       );
     `);
-    
+
     if (dpaExists.rows[0].exists) {
       log.success('dpa_providers existe');
       const count = await client.query('SELECT COUNT(*) as count FROM dpa_providers');
@@ -170,12 +172,12 @@ async function analyzeDatabase() {
       WHERE trigger_schema = 'public'
       ORDER BY table_name, trigger_name;
     `);
-    
+
     if (triggers.rows.length === 0) {
       log.warn('No hay triggers encontrados');
     } else {
       log.success(`Total de triggers: ${triggers.rows.length}`);
-      triggers.rows.forEach(trig => {
+      triggers.rows.forEach((trig) => {
         log.item(`${trig.table_name}.${trig.trigger_name} (${trig.event_object_sql_statement})`);
       });
     }
@@ -188,13 +190,13 @@ async function analyzeDatabase() {
       WHERE routine_schema = 'public'
       ORDER BY routine_name;
     `);
-    
+
     if (functions.rows.length === 0) {
       log.warn('No hay funciones encontradas');
     } else {
       log.success(`Total de funciones: ${functions.rows.length}`);
       const truncated = functions.rows.slice(0, 10);
-      truncated.forEach(func => {
+      truncated.forEach((func) => {
         log.item(`${func.routine_name} (${func.routine_type})`);
       });
       if (functions.rows.length > 10) {
@@ -211,12 +213,12 @@ async function analyzeDatabase() {
       AND rowsecurity = true
       ORDER BY tablename;
     `);
-    
+
     if (rls.rows.length === 0) {
       log.warn('No hay tablas con RLS habilitado');
     } else {
       log.success(`Tablas con RLS: ${rls.rows.length}`);
-      rls.rows.forEach(row => log.item(row.tablename));
+      rls.rows.forEach((row) => log.item(row.tablename));
     }
 
     // 9. Verificar índices
@@ -227,17 +229,19 @@ async function analyzeDatabase() {
       WHERE schemaname = 'public'
       ORDER BY tablename, indexname;
     `);
-    
+
     log.success(`Total de índices: ${indexes.rows.length}`);
     const indexesByTable = {};
-    indexes.rows.forEach(idx => {
+    indexes.rows.forEach((idx) => {
       if (!indexesByTable[idx.tablename]) indexesByTable[idx.tablename] = [];
       indexesByTable[idx.tablename].push(idx.indexname);
     });
-    
-    Object.entries(indexesByTable).slice(0, 5).forEach(([table, inds]) => {
-      log.item(`${table}: ${inds.length} índices`);
-    });
+
+    Object.entries(indexesByTable)
+      .slice(0, 5)
+      .forEach(([table, inds]) => {
+        log.item(`${table}: ${inds.length} índices`);
+      });
 
     // 10. Verificar constraints
     log.header('10. CONSTRAINTS');
@@ -251,32 +255,36 @@ async function analyzeDatabase() {
       AND constraint_type IN ('FOREIGN KEY', 'UNIQUE', 'PRIMARY KEY')
       ORDER BY table_name, constraint_type;
     `);
-    
+
     log.success(`Total de constraints: ${constraints.rows.length}`);
-    
+
     // Agrupar por tipo
     const byType = {};
-    constraints.rows.forEach(c => {
+    constraints.rows.forEach((c) => {
       if (!byType[c.constraint_type]) byType[c.constraint_type] = 0;
       byType[c.constraint_type]++;
     });
-    
+
     Object.entries(byType).forEach(([type, count]) => {
       log.item(`${type}: ${count}`);
     });
 
     // 11. ANÁLISIS DE MIGRACIONES APLICADAS
     log.header('11. MIGRACIONES APLICADAS');
-    const migrations = await client.query(`
+    const migrations = await client
+      .query(
+        `
       SELECT name, executed_at 
       FROM _prisma_migrations 
       ORDER BY executed_at DESC 
       LIMIT 20;
-    `).catch(() => ({rows: []}));
-    
+    `
+      )
+      .catch(() => ({ rows: [] }));
+
     if (migrations.rows.length === 0) {
       log.warn('No se encontró tabla _prisma_migrations');
-      
+
       // Buscar table de migraciones de Supabase
       const supabaseMigs = await client.query(`
         SELECT 
@@ -286,23 +294,23 @@ async function analyzeDatabase() {
         WHERE tablename LIKE '%migration%'
         AND schemaname = 'public';
       `);
-      
+
       if (supabaseMigs.rows.length > 0) {
         log.info('Tabla de migraciones de Supabase encontrada');
-        supabaseMigs.rows.forEach(m => {
+        supabaseMigs.rows.forEach((m) => {
           log.item(`${m.schemaname}.${m.tablename}`);
         });
       }
     } else {
       log.success(`Últimas ${migrations.rows.length} migraciones aplicadas:`);
-      migrations.rows.forEach(m => {
+      migrations.rows.forEach((m) => {
         log.item(`${m.name} (${m.executed_at})`);
       });
     }
 
     // 12. VERIFICACIÓN DE INTEGRIDAD
     log.header('12. VERIFICACIÓN DE INTEGRIDAD');
-    
+
     // Verificar que devices_unified existe y tiene columnas requeridas
     const requiredColumns = ['id', 'device_id', 'user_id', 'device_type', 'storage_mode'];
     const devicesCols = await client.query(`
@@ -310,10 +318,10 @@ async function analyzeDatabase() {
       FROM information_schema.columns 
       WHERE table_schema = 'public' AND table_name = 'devices_unified'
     `);
-    
-    const colNames = devicesCols.rows.map(c => c.column_name);
-    const missingCols = requiredColumns.filter(c => !colNames.includes(c));
-    
+
+    const colNames = devicesCols.rows.map((c) => c.column_name);
+    const missingCols = requiredColumns.filter((c) => !colNames.includes(c));
+
     if (missingCols.length === 0) {
       log.success('Todas las columnas requeridas en devices_unified');
     } else {
@@ -322,7 +330,7 @@ async function analyzeDatabase() {
 
     // 13. RESUMEN FINAL
     log.header('13. RESUMEN Y RECOMENDACIONES');
-    
+
     const summary = {
       tablas: tables.rows.length,
       vistas: views.rows.length,
@@ -330,9 +338,9 @@ async function analyzeDatabase() {
       funciones: functions.rows.length,
       tablasRLS: rls.rows.length,
       indices: indexes.rows.length,
-      constraints: constraints.rows.length
+      constraints: constraints.rows.length,
     };
-    
+
     log.success('Estado general de la BD:');
     Object.entries(summary).forEach(([key, value]) => {
       log.item(`${key}: ${value}`);
@@ -340,23 +348,22 @@ async function analyzeDatabase() {
 
     // Recomendaciones
     log.info('Recomendaciones:');
-    
+
     if (!devicesUnified.rows[0].exists) {
       log.error('  1. Crear tabla devices_unified - CRÍTICO');
     } else {
       log.success('  ✓ devices_unified existe');
     }
-    
+
     if (verCodesExists.rows[0].exists) {
       log.success('  ✓ verification_codes existe');
     } else {
       log.error('  1. Crear tabla verification_codes');
     }
-    
+
     if (missingCols.length > 0) {
       log.error(`  2. Agregar columnas faltantes: ${missingCols.join(', ')}`);
     }
-
   } catch (err) {
     log.error(`Error durante análisis: ${err.message}`);
     console.error(err);
@@ -367,10 +374,12 @@ async function analyzeDatabase() {
 }
 
 // Ejecutar
-analyzeDatabase().then(() => {
-  log.header('Análisis completado');
-  process.exit(0);
-}).catch(err => {
-  log.error(`Error fatal: ${err.message}`);
-  process.exit(1);
-});
+analyzeDatabase()
+  .then(() => {
+    log.header('Análisis completado');
+    process.exit(0);
+  })
+  .catch((err) => {
+    log.error(`Error fatal: ${err.message}`);
+    process.exit(1);
+  });

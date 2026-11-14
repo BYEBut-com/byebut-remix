@@ -34,7 +34,7 @@ If you need to run migrations manually (e.g., for an existing database):
 
 ```bash
 # Set environment variables
-export DATABASE_URL="postgresql://postgres:7745ef2368d80357e5e724a47087f745f4aac03f17a95162c71e73e6b46d8dad@localhost:5432/byebut_staging"
+export DATABASE_URL="postgresql://postgres:<DB_PASSWORD>@localhost:5432/byebut_staging"
 
 # Run migrations in order
 psql $DATABASE_URL -f local/migrations/001_initial_schema.sql

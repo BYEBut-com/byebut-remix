@@ -26,7 +26,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Verificar DATABASE_URL
     let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgresql://postgres:NWf8dq9KB:P_znN@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres".to_string());
+        .unwrap_or_else(|_| "postgresql://postgres:<DB_PASSWORD>@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres".to_string());
 
     println!("📊 Conectando a Supabase...");
     let pool = PgPool::connect(&database_url).await?;

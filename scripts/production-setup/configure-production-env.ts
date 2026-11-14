@@ -8,29 +8,32 @@
 import { execSync } from 'child_process';
 import { existsSync } from 'fs';
 
-// Credenciales de producción (del archivo GITHUB_SECRETS_CONFIGURATION.md)
+// Credenciales de producción — LEER DE ENV, nunca hardcodear.
+// Setear antes de correr: SUPABASE_URL, SUPABASE_ANON_KEY,
+// SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL, JWT_SECRET, SESSION_SECRET,
+// ENCRYPTION_KEY, SWARM_ENCRYPTION_KEY, RAILWAY_TOKEN,
+// E2E_TEST_EMAIL, E2E_TEST_PASSWORD.
+function reqEnv(name: string): string {
+  const v = process.env[name];
+  if (!v) {
+    console.error(`❌ Falta variable de entorno requerida: ${name}`);
+    process.exit(1);
+  }
+  return v;
+}
+
 const PRODUCTION_CREDENTIALS = {
-  // Supabase
-  SUPABASE_URL: 'https://bcnlkieshcjseyyqnrwx.supabase.co',
-  SUPABASE_ANON_KEY:
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2ODkwODUsImV4cCI6MjEwMDI2NTA4NX0.i4qrHpZOLailDlOT94dgSSXct2HRQ5JNlqy8Ar-7UKQ',
-  SUPABASE_SERVICE_ROLE_KEY:
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDY4OTA4NSwiZXhwIjoyMTAwMjY1MDg1fQ.SDHo14GRiDBiSqsg_6VuIkccE9nZY2TT4ig3Xc_QF0A',
-  DATABASE_URL:
-    'postgresql://postgres:5HmpA2HNxtVQb@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres',
-
-  // JWT y Secrets
-  JWT_SECRET: '02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66',
-  SESSION_SECRET: 'ca74136ae59744779f92f6c31b02a4fabf2c87ef64629f3069da2da241536a1b',
-  ENCRYPTION_KEY: 'f8a2c3d4e5f6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2',
-  SWARM_ENCRYPTION_KEY: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c2',
-
-  // Railway
-  RAILWAY_TOKEN: '6a73442b-a523-43f8-9078-613bab031403',
-
-  // E2E Tests
-  E2E_TEST_EMAIL: 'e2e-test-user@byebut-test.com',
-  E2E_TEST_PASSWORD: 'TestPassword123!',
+  SUPABASE_URL: reqEnv('SUPABASE_URL'),
+  SUPABASE_ANON_KEY: reqEnv('SUPABASE_ANON_KEY'),
+  SUPABASE_SERVICE_ROLE_KEY: reqEnv('SUPABASE_SERVICE_ROLE_KEY'),
+  DATABASE_URL: reqEnv('DATABASE_URL'),
+  JWT_SECRET: reqEnv('JWT_SECRET'),
+  SESSION_SECRET: reqEnv('SESSION_SECRET'),
+  ENCRYPTION_KEY: reqEnv('ENCRYPTION_KEY'),
+  SWARM_ENCRYPTION_KEY: reqEnv('SWARM_ENCRYPTION_KEY'),
+  RAILWAY_TOKEN: reqEnv('RAILWAY_TOKEN'),
+  E2E_TEST_EMAIL: reqEnv('E2E_TEST_EMAIL'),
+  E2E_TEST_PASSWORD: reqEnv('E2E_TEST_PASSWORD'),
 };
 
 function checkCommand(command: string): boolean {
