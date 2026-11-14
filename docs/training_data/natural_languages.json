@@ -1,0 +1,146 @@
+{
+  "english": {
+    "code": "en",
+    "name": "English",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: Implement",
+      "FIXME": "FIXME: Fix",
+      "NOTE": "NOTE:",
+      "WARNING": "WARNING:"
+    }
+  },
+  "spanish": {
+    "code": "es",
+    "name": "Spanish",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: Implementar",
+      "FIXME": "FIXME: Corregir",
+      "NOTE": "NOTA:",
+      "WARNING": "ADVERTENCIA:"
+    }
+  },
+  "french": {
+    "code": "fr",
+    "name": "French",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: Implémenter",
+      "FIXME": "FIXME: Corriger",
+      "NOTE": "NOTE:",
+      "WARNING": "ATTENTION:"
+    }
+  },
+  "german": {
+    "code": "de",
+    "name": "German",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: Implementieren",
+      "FIXME": "FIXME: Beheben",
+      "NOTE": "HINWEIS:",
+      "WARNING": "WARNUNG:"
+    }
+  },
+  "italian": {
+    "code": "it",
+    "name": "Italian",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: Implementare",
+      "FIXME": "FIXME: Correggere",
+      "NOTE": "NOTA:",
+      "WARNING": "ATTENZIONE:"
+    }
+  },
+  "portuguese": {
+    "code": "pt",
+    "name": "Portuguese",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: Implementar",
+      "FIXME": "FIXME: Corrigir",
+      "NOTE": "NOTA:",
+      "WARNING": "AVISO:"
+    }
+  },
+  "russian": {
+    "code": "ru",
+    "name": "Russian",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: Реализовать",
+      "FIXME": "FIXME: Исправить",
+      "NOTE": "ПРИМЕЧАНИЕ:",
+      "WARNING": "ПРЕДУПРЕЖДЕНИЕ:"
+    }
+  },
+  "chinese": {
+    "code": "zh",
+    "name": "Chinese",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: ",
+      "FIXME": "FIXME: ",
+      "NOTE": ":",
+      "WARNING": ":"
+    }
+  },
+  "japanese": {
+    "code": "ja",
+    "name": "Japanese",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: ",
+      "FIXME": "FIXME: ",
+      "NOTE": ":",
+      "WARNING": ":"
+    }
+  },
+  "korean": {
+    "code": "ko",
+    "name": "Korean",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: ",
+      "FIXME": "FIXME: ",
+      "NOTE": ":",
+      "WARNING": ":"
+    }
+  },
+  "arabic": {
+    "code": "ar",
+    "name": "Arabic",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: ",
+      "FIXME": "FIXME: ",
+      "NOTE": ":",
+      "WARNING": ":"
+    }
+  },
+  "hindi": {
+    "code": "hi",
+    "name": "Hindi",
+    "comment_style": "//",
+    "doc_style": "///",
+    "phrases": {
+      "TODO": "TODO: ",
+      "FIXME": "FIXME: ",
+      "NOTE": ":",
+      "WARNING": ":"
+    }
+  }
+}

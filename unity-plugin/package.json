@@ -1,0 +1,11 @@
+{
+  "name": "com.byebut.ai",
+  "version": "0.1.0",
+  "displayName": "ByeBut AI",
+  "description": "Unity Editor plugin that connects the Unity Editor to rust-game-dev-sidecar (asset generation, GDD design docs, code translation).",
+  "unity": "2021.3",
+  "unityRelease": "0f1",
+  "keywords": ["ai", "game-dev", "assets", "design", "translation"],
+  "author": { "name": "ByeBut" },
+  "type": "tool"
+}

@@ -1,0 +1,16 @@
+[package]
+name = "byebut-lab"
+version = "0.1.0"
+edition = "2021"
+description = "ByeBut Lab - crates de experimentacion: Fusion Divina (omniscient_tester, predictive_debugger, quantum_*, sentinel_security, central_nervous_system). Modulos extraidos de rust-sidecar el 2026-11-13: son stores en memoria con tipos reales pero dependencias de fusion fantasma; viven aqui como laboratorio explicito, fuera del build de produccion."
+license = "Proprietary"
+
+[dependencies]
+byebut-sidecar = { path = "../rust-sidecar" }
+rust-shared-modules = { path = "../rust-shared-modules" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "1.0"
+tokio = { version = "1.42", features = ["full"] }
+uuid = { version = "1.0", features = ["v4"] }

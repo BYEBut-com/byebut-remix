@@ -1,0 +1,522 @@
+{
+  "typescript": {
+    "extensions": [
+      ".ts",
+      ".tsx"
+    ],
+    "frameworks": [
+      "React",
+      "Next.js",
+      "Vue",
+      "Angular"
+    ],
+    "patterns": [
+      "component",
+      "hook",
+      "context",
+      "api_route",
+      "server_action",
+      "middleware",
+      "layout",
+      "page",
+      "loading",
+      "error"
+    ],
+    "best_practices": [
+      "Use strict mode",
+      "Prefer const",
+      "Use async/await",
+      "Use functional components",
+      "Use custom hooks",
+      "Use TypeScript types",
+      "Use Zod for validation"
+    ]
+  },
+  "python": {
+    "extensions": [
+      ".py",
+      ".pyi"
+    ],
+    "frameworks": [
+      "Django",
+      "Flask",
+      "FastAPI",
+      "Tornado"
+    ],
+    "patterns": [
+      "class",
+      "function",
+      "decorator",
+      "context_manager",
+      "generator",
+      "async_function",
+      "dataclass",
+      "protocol"
+    ],
+    "best_practices": [
+      "Use type hints",
+      "Use dataclasses",
+      "Use context managers",
+      "Use f-strings",
+      "Follow PEP 8",
+      "Use virtual environments"
+    ]
+  },
+  "rust": {
+    "extensions": [
+      ".rs"
+    ],
+    "frameworks": [
+      "Axum",
+      "Actix",
+      "Rocket",
+      "Warp"
+    ],
+    "patterns": [
+      "struct",
+      "enum",
+      "trait",
+      "impl",
+      "async_fn",
+      "error_handling",
+      "iterator",
+      "closure",
+      "macro"
+    ],
+    "best_practices": [
+      "Use ownership correctly",
+      "Use Result<T, E>",
+      "Use Option<T>",
+      "Use iterators",
+      "Use derive macros"
+    ]
+  },
+  "go": {
+    "extensions": [
+      ".go"
+    ],
+    "frameworks": [
+      "Gin",
+      "Echo",
+      "Fiber",
+      "Chi"
+    ],
+    "patterns": [
+      "function",
+      "method",
+      "interface",
+      "struct",
+      "goroutine",
+      "channel",
+      "select",
+      "defer"
+    ],
+    "best_practices": [
+      "Use gofmt",
+      "Use goroutines",
+      "Use channels",
+      "Use interfaces",
+      "Handle errors properly"
+    ]
+  },
+  "java": {
+    "extensions": [
+      ".java"
+    ],
+    "frameworks": [
+      "Spring Boot",
+      "Quarkus",
+      "Micronaut"
+    ],
+    "patterns": [
+      "class",
+      "interface",
+      "enum",
+      "annotation",
+      "generic",
+      "lambda",
+      "stream",
+      "optional"
+    ],
+    "best_practices": [
+      "Use Java 17+ features",
+      "Use records",
+      "Use sealed classes",
+      "Use pattern matching",
+      "Use Optional"
+    ]
+  },
+  "cpp": {
+    "extensions": [
+      ".cpp",
+      ".cc",
+      ".cxx",
+      ".hpp"
+    ],
+    "frameworks": [
+      "Qt",
+      "Boost",
+      "STL"
+    ],
+    "patterns": [
+      "class",
+      "template",
+      "namespace",
+      "lambda",
+      "smart_pointer",
+      "iterator",
+      "algorithm"
+    ],
+    "best_practices": [
+      "Use smart pointers",
+      "Use RAII",
+      "Use STL",
+      "Use modern C++",
+      "Avoid raw pointers"
+    ]
+  },
+  "csharp": {
+    "extensions": [
+      ".cs"
+    ],
+    "frameworks": [
+      "ASP.NET Core",
+      "Entity Framework",
+      "Xamarin"
+    ],
+    "patterns": [
+      "class",
+      "interface",
+      "struct",
+      "enum",
+      "delegate",
+      "event",
+      "lambda",
+      "async_await"
+    ],
+    "best_practices": [
+      "Use C# 12 features",
+      "Use records",
+      "Use pattern matching",
+      "Use nullable reference types",
+      "Use async/await"
+    ]
+  },
+  "php": {
+    "extensions": [
+      ".php"
+    ],
+    "frameworks": [
+      "Laravel",
+      "Symfony",
+      "WordPress"
+    ],
+    "patterns": [
+      "class",
+      "function",
+      "trait",
+      "interface",
+      "namespace",
+      "autoload",
+      "mvc"
+    ],
+    "best_practices": [
+      "Use PHP 8.2+",
+      "Use type declarations",
+      "Use enums",
+      "Use PSR standards",
+      "Use Laravel best practices"
+    ]
+  },
+  "ruby": {
+    "extensions": [
+      ".rb"
+    ],
+    "frameworks": [
+      "Rails",
+      "Sinatra"
+    ],
+    "patterns": [
+      "class",
+      "module",
+      "method",
+      "block",
+      "proc",
+      "lambda",
+      "metaprogramming"
+    ],
+    "best_practices": [
+      "Use Ruby 3.2+",
+      "Use blocks",
+      "Use gems",
+      "Follow Ruby style guide",
+      "Use Rails conventions"
+    ]
+  },
+  "swift": {
+    "extensions": [
+      ".swift"
+    ],
+    "frameworks": [
+      "SwiftUI",
+      "UIKit",
+      "Combine"
+    ],
+    "patterns": [
+      "struct",
+      "class",
+      "enum",
+      "protocol",
+      "extension",
+      "async_await",
+      "actor"
+    ],
+    "best_practices": [
+      "Use Swift 5.9+",
+      "Use async/await",
+      "Use actors",
+      "Use property wrappers",
+      "Follow Swift style guide"
+    ]
+  },
+  "kotlin": {
+    "extensions": [
+      ".kt",
+      ".kts"
+    ],
+    "frameworks": [
+      "Spring",
+      "Ktor",
+      "Android"
+    ],
+    "patterns": [
+      "class",
+      "object",
+      "interface",
+      "enum",
+      "sealed_class",
+      "extension_function",
+      "coroutine"
+    ],
+    "best_practices": [
+      "Use Kotlin 1.9+",
+      "Use coroutines",
+      "Use sealed classes",
+      "Use extension functions",
+      "Follow Kotlin style guide"
+    ]
+  },
+  "scala": {
+    "extensions": [
+      ".scala",
+      ".sc"
+    ],
+    "frameworks": [
+      "Play",
+      "Akka",
+      "Lagom"
+    ],
+    "patterns": [
+      "class",
+      "object",
+      "trait",
+      "case_class",
+      "implicit",
+      "type_class",
+      "functional"
+    ],
+    "best_practices": [
+      "Use Scala 3",
+      "Use implicits",
+      "Use type classes",
+      "Use functional programming",
+      "Follow Scala style guide"
+    ]
+  },
+  "haskell": {
+    "extensions": [
+      ".hs",
+      ".lhs"
+    ],
+    "frameworks": [
+      "Yesod",
+      "Servant",
+      "Scotty"
+    ],
+    "patterns": [
+      "function",
+      "type",
+      "data",
+      "class",
+      "instance",
+      "monad",
+      "functor",
+      "applicative"
+    ],
+    "best_practices": [
+      "Use Haskell 2010",
+      "Use monads",
+      "Use typeclasses",
+      "Use lazy evaluation",
+      "Follow Haskell style guide"
+    ]
+  },
+  "elixir": {
+    "extensions": [
+      ".ex",
+      ".exs"
+    ],
+    "frameworks": [
+      "Phoenix",
+      "Nerves"
+    ],
+    "patterns": [
+      "module",
+      "function",
+      "macro",
+      "protocol",
+      "supervisor",
+      "agent",
+      "gen_server"
+    ],
+    "best_practices": [
+      "Use Elixir 1.15+",
+      "Use pattern matching",
+      "Use pipes",
+      "Use supervision trees",
+      "Follow Elixir style guide"
+    ]
+  },
+  "dart": {
+    "extensions": [
+      ".dart"
+    ],
+    "frameworks": [
+      "Flutter",
+      "AngularDart"
+    ],
+    "patterns": [
+      "class",
+      "mixin",
+      "extension",
+      "enum",
+      "async_await",
+      "stream",
+      "future"
+    ],
+    "best_practices": [
+      "Use Dart 3.0+",
+      "Use null safety",
+      "Use async/await",
+      "Use mixins",
+      "Follow Dart style guide"
+    ]
+  },
+  "lua": {
+    "extensions": [
+      ".lua"
+    ],
+    "frameworks": [
+      "Love2D",
+      "Redis",
+      "Nginx"
+    ],
+    "patterns": [
+      "function",
+      "table",
+      "metatable",
+      "coroutine",
+      "module",
+      "require",
+      "closure"
+    ],
+    "best_practices": [
+      "Use Lua 5.4",
+      "Use tables",
+      "Use metatables",
+      "Use coroutines",
+      "Follow Lua style guide"
+    ]
+  },
+  "perl": {
+    "extensions": [
+      ".pl",
+      ".pm"
+    ],
+    "frameworks": [
+      "CGI",
+      "Mojolicious"
+    ],
+    "patterns": [
+      "sub",
+      "package",
+      "use",
+      "require",
+      "regex",
+      "hash",
+      "array",
+      "reference"
+    ],
+    "best_practices": [
+      "Use Perl 5.36+",
+      "Use strict",
+      "Use warnings",
+      "Use regex",
+      "Follow Perl style guide"
+    ]
+  },
+  "r": {
+    "extensions": [
+      ".r",
+      ".R"
+    ],
+    "frameworks": [
+      "Shiny",
+      "plumber",
+      "tidyverse"
+    ],
+    "patterns": [
+      "function",
+      "vector",
+      "dataframe",
+      "list",
+      "factor",
+      "apply",
+      "lapply",
+      "sapply"
+    ],
+    "best_practices": [
+      "Use R 4.3+",
+      "Use tidyverse",
+      "Use data.table",
+      "Use ggplot2",
+      "Follow R style guide"
+    ]
+  },
+  "julia": {
+    "extensions": [
+      ".jl"
+    ],
+    "frameworks": [
+      "DataFrames",
+      "Plots",
+      "Flux"
+    ],
+    "patterns": [
+      "function",
+      "type",
+      "struct",
+      "module",
+      "macro",
+      "multiple_dispatch",
+      "comprehension"
+    ],
+    "best_practices": [
+      "Use Julia 1.9+",
+      "Use multiple dispatch",
+      "Use metaprogramming",
+      "Use DataFrames",
+      "Follow Julia style guide"
+    ]
+  }
+}

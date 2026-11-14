@@ -1,0 +1,119 @@
+{
+  "react": {
+    "version": "18+",
+    "language": "typescript",
+    "patterns": [
+      "functional_component",
+      "custom_hook",
+      "context_provider",
+      "higher_order_component",
+      "render_props"
+    ],
+    "best_practices": [
+      "Use functional components",
+      "Use hooks for state",
+      "Use Context for global state",
+      "Use memo for optimization",
+      "Use useCallback for functions"
+    ],
+    "anti_patterns": [
+      "Avoid class components",
+      "Avoid inline styles",
+      "Avoid mutating props",
+      "Avoid useEffect for data fetching"
+    ]
+  },
+  "nextjs": {
+    "version": "14+",
+    "language": "typescript",
+    "patterns": [
+      "app_router",
+      "server_component",
+      "client_component",
+      "api_route",
+      "server_action",
+      "middleware"
+    ],
+    "best_practices": [
+      "Use App Router",
+      "Use Server Components",
+      "Use Server Actions",
+      "Use API routes for external APIs",
+      "Use middleware for auth"
+    ],
+    "gotchas": [
+      "Server components cannot use hooks",
+      "Client components need 'use client'",
+      "API routes are serverless functions"
+    ]
+  },
+  "fastapi": {
+    "version": "0.100+",
+    "language": "python",
+    "patterns": [
+      "dependency_injection",
+      "pydantic_model",
+      "async_endpoint",
+      "websocket",
+      "background_task"
+    ],
+    "best_practices": [
+      "Use async/await",
+      "Use Pydantic for validation",
+      "Use dependency injection",
+      "Use HTTPException for errors",
+      "Use background tasks"
+    ],
+    "gotchas": [
+      "Use async def for async endpoints",
+      "Pydantic models for request/response",
+      "HTTPException for error handling"
+    ]
+  },
+  "axum": {
+    "version": "0.7+",
+    "language": "rust",
+    "patterns": [
+      "router_composition",
+      "extractor",
+      "middleware",
+      "state_management",
+      "error_handling"
+    ],
+    "best_practices": [
+      "Use extractors for request data",
+      "Use middleware for cross-cutting concerns",
+      "Use State for shared state",
+      "Use proper error handling",
+      "Use async/await"
+    ],
+    "gotchas": [
+      "Use extractors for request data",
+      "Use middleware for cross-cutting concerns",
+      "Use State for shared application state"
+    ]
+  },
+  "spring_boot": {
+    "version": "3.0+",
+    "language": "java",
+    "patterns": [
+      "rest_controller",
+      "service_layer",
+      "repository_pattern",
+      "dependency_injection",
+      "configuration"
+    ],
+    "best_practices": [
+      "Use Spring Boot 3.x",
+      "Use Java 17+ features",
+      "Use records for DTOs",
+      "Use dependency injection",
+      "Use JPA for persistence"
+    ],
+    "gotchas": [
+      "Use @RestController for REST APIs",
+      "Use @Service for business logic",
+      "Use @Repository for data access"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 # 🚨 Railway Deployment Troubleshooting Guide
 
-**Fecha:** 12 Agosto 2026  
+**Fecha:** 12 Agosto 2026
 **Objetivo:** Resolver problemas comunes durante despliegue Railway
 
 ---
@@ -11,11 +11,10 @@
 
 **Síntoma:**
 
-```
-Error: Cannot find module 'express'
+````Error: Cannot find module 'express'
 Error: Cannot find module '@supabase/supabase-js'
-```
 
+```text
 **Causa:** Dependencies no instaladas
 
 **Solución:**
@@ -31,11 +30,10 @@ Error: Cannot find module '@supabase/supabase-js'
 
 **Síntoma:**
 
-```
-Error: cargo build failed
+```Error: cargo build failed
 Error: Database connection failed
-```
 
+```text
 **Causa:** Dependencias de database o entorno
 
 **Solución:**
@@ -58,14 +56,14 @@ Error: Database connection failed
     "database": { "status": "unhealthy" }
   }
 }
-```
 
+```text
 **Causa:** Database connection issue
 
 **Solución:**
 
 1. Verificar `DATABASE_URL` en Railway variables
-2. Verificar que Supabase está online: https://supabase.com/dashboard
+2. Verificar que Supabase está online: [https://supabase.com/dashboard](https://supabase.com/dashboard)
 3. Test connection: `psql $DATABASE_URL -c "SELECT 1"`
 4. Verificar que `sslmode=require` está en DATABASE_URL
 
@@ -79,14 +77,14 @@ Error: Database connection failed
 {
   "rustSidecar": { "status": "unreachable" }
 }
-```
 
+```text
 **Causa:** Rust Sidecar no corriendo o no accesible
 
 **Solución:**
 
 1. Verificar que servicio rust-sidecar esté corriendo
-2. Verificar `RUST_SIDECAR_URL` en backend = `http://rust-sidecar:8080`
+2. Verificar `RUST_SIDECAR_URL` en backend = `[http://rust-sidecar:8080`](http://rust-sidecar:8080`)
 3. Verificar logs del servicio rust-sidecar
 4. Verificar que HOST = `0.0.0.0` en configuración Rust
 
@@ -96,17 +94,16 @@ Error: Database connection failed
 
 **Síntoma:**
 
-```
-Access to fetch at 'https://railway-url/api/...' from origin 'https://www.byebut.com'
+```Access to fetch at '[https://railway-url/api/...'](https://railway-url/api/...') from origin '[https://www.byebut.com'](https://www.byebut.com')
 has been blocked by CORS policy
-```
 
+```text
 **Causa:** Origen no permitido en backend
 
 **Solución:**
 
 1. Verificar `ALLOWED_ORIGINS` en Railway variables
-2. Asegurar que incluya: `https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app`
+2. Asegurar que incluya: `[https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app`](https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app`)
 3. Verificar `FRONTEND_URL` está configurado
 4. Redeploy backend después de cambios
 
@@ -116,11 +113,10 @@ has been blocked by CORS policy
 
 **Síntoma:**
 
-```
-Error: SUPABASE_URL is not defined
+```Error: SUPABASE_URL is not defined
 Error: JWT_SECRET is not defined
-```
 
+```text
 **Causa:** Variables no configuradas en Railway
 
 **Solución:**
@@ -136,11 +132,10 @@ Error: JWT_SECRET is not defined
 
 **Sintoma:**
 
-```
-Error: Port 3002 already in use
+```Error: Port 3002 already in use
 Error: Port 8080 already in use
-```
 
+```text
 **Causa:** Puerto conflictado
 
 **Solución:**
@@ -156,11 +151,10 @@ Error: Port 8080 already in use
 
 **Síntoma:**
 
-```
-Error: JavaScript heap out of memory
+```Error: JavaScript heap out of memory
 Error: Process exited with signal 9 (SIGKILL)
-```
 
+```text
 **Causa:** Límite de memoria del servicio
 
 **Solución:**
@@ -176,11 +170,10 @@ Error: Process exited with signal 9 (SIGKILL)
 
 **Sintoma:**
 
-```
-Error: Connection timeout
+```Error: Connection timeout
 Error: Database connection failed after 30s
-```
 
+```text
 **Causa:** Database connection slow o blocked
 
 **Solución:**
@@ -196,11 +189,10 @@ Error: Database connection failed after 30s
 
 **Síntoma:**
 
-```
-Error: 502 Bad Gateway
+```Error: 502 Bad Gateway
 Error: Service temporarily unavailable
-```
 
+```text
 **Causa:** Servicio no inició o crash
 
 **Solución:**
@@ -216,30 +208,27 @@ Error: Service temporarily unavailable
 
 ### **1. Verificar Logs**
 
-```
-Railway Dashboard → Servicio → Logs → View Logs
-```
+```Railway Dashboard → Servicio → Logs → View Logs
 
+```text
 - Buscar errores específicos
 - Verificar timestamps
 - Verificar que variables están cargadas
 
 ### **2. Verificar Environment Variables**
 
-```
-Railway Dashboard → Settings → Variables
-```
+```Railway Dashboard → Settings → Variables
 
+```text
 - Verificar que todas estén configuradas
 - Verificar que están en el servicio correcto
 - Verificar que no hay typos
 
 ### **3. Verificar Service Status**
 
-```
-Railway Dashboard → Proyecto → Services
-```
+```Railway Dashboard → Proyecto → Services
 
+```text
 - Verde: Corriendo bien
 - Amarillo: Build en progreso
 - Rojo: Error o stopped
@@ -247,11 +236,11 @@ Railway Dashboard → Proyecto → Services
 
 ### **4. Test Localmente**
 
-```
-# Simular Railway environment localmente
-NODE_ENV=production PORT=3002 node --import tsx server/index.ts
-```
+```# Simular Railway environment localmente
 
+NODE_ENV=production PORT=3002 node --import tsx server/index.ts
+
+```text
 - Verificar que código funciona en producción
 - Verificar que no hay dependencies de localhost específicas
 
@@ -277,8 +266,8 @@ NODE_ENV=production PORT=3002 node --import tsx server/index.ts
 ### **Contactar Railway Support**
 
 - Email: support@railway.app
-- Docs: https://docs.railway.app
-- Discord: https://discord.gg/railway
+- Docs: [https://docs.railway.app](https://docs.railway.app)
+- Discord: [https://discord.gg/railway](https://discord.gg/railway)
 
 ---
 
@@ -292,3 +281,4 @@ NODE_ENV=production PORT=3002 node --import tsx server/index.ts
 - **Railway Platform:** Contact Railway support
 
 **Estado:** Ready for deployment with comprehensive troubleshooting guide
+````

@@ -13,7 +13,7 @@
    - Click on service "byebut-remix"
    - Go to "Settings"
 
-2. **Change Health Check Path**
+1. **Change Health Check Path**
    - Find "Healthcheck path"
    - **Current value:** `/salud` (incorrect)
    - **Change to:** `/health` (correct)
@@ -25,10 +25,10 @@ Even after fixing the health check path, you MUST add the 4 critical environment
 
 **Go to Settings → Variables → New Variable:**
 
-1. **SUPABASE_URL** = `<SET_IN_RAILWAY_SECRETS>`
-2. **SUPABASE_SERVICE_ROLE_KEY** = `<SET_IN_RAILWAY_SECRETS_CRITICAL>`
-3. **DATABASE_URL** = `<SET_IN_RAILWAY_SECRETS_POSTGRESQL_URL>`
-4. **JWT_SECRET** = `<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>`
+1. **SUPABASE_URL** = `[https://bcnlkieshcjseyyqnrwx.supabase.co`](https://bcnlkieshcjseyyqnrwx.supabase.co`)
+2. **SUPABASE_SERVICE_ROLE_KEY** = `[REDACTED_JWT_CREDENTIAL]`
+3. **DATABASE_URL** = `postgresql://postgres.bcnlkieshcjseyyqnrwx:<DB_PASSWORD>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
+4. **JWT_SECRET** = `<JWT_SECRET>`
 
 ### **STEP 3: Redeploy**
 

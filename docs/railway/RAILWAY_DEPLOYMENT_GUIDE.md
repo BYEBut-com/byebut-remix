@@ -1,7 +1,7 @@
 # 🚀 Railway Deployment Guide - ByeBut Backend
 
-**Status:** ✅ **PREPARADO PARA DEPLOY**  
-**Fecha:** 12 Agosto 2026  
+**Status:** ✅ **PREPARADO PARA DEPLOY**
+**Fecha:** 12 Agosto 2026
 **Objetivo:** Mover backend de local (tu PC) a nube (Railway)
 
 ---
@@ -27,7 +27,7 @@
 
 ### **Paso 1: Crear Cuenta Railway**
 
-1. Ir a https://railway.app
+1. Ir a [https://railway.app](https://railway.app)
 2. Crear cuenta con GitHub
 3. Verificar email
 
@@ -53,10 +53,10 @@
 
 **Generador de secrets:**
 
-```bash
+````bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
 
+```text
 ### **Paso 4: Configurar Railway Services**
 
 Railway detectará automáticamente dos servicios:
@@ -66,6 +66,7 @@ Railway detectará automáticamente dos servicios:
 - Build Command: `npm install`
 - Start Command: `node --import tsx server/index.ts`
 - Port: 3002
+- Health endpoints: `/health`, `/api/health`, `/api/health/redis`
 
 **Servicio 2: rust-sidecar**
 
@@ -81,23 +82,22 @@ Railway incluye Redis automáticamente. Activar en Railway dashboard.
 
 1. Railway hará deploy automático
 2. Verificar logs en Railway dashboard
-3. Test health check: `https://byebut-remix-production.up.railway.app/health`
-4. Test Rust sidecar: `https://rust-sidecar-production.railway.app/api/health`
+3. Test health check: `[https://byebut-remix-production.up.railway.app/health`](https://byebut-remix-production.up.railway.app/health`)
+4. Test Rust sidecar: `[https://rust-sidecar-production.railway.app/api/health`](https://rust-sidecar-production.railway.app/api/health`)
 
 ### **Paso 7: Actualizar Frontend (Vercel)**
 
 **En Vercel dashboard → Settings → Environment Variables:**
 
-```
-NEXT_PUBLIC_API_URL=https://byebut-remix-production.up.railway.app
-```
+```NEXT_PUBLIC_API_URL=[https://byebut-remix-production.up.railway.app](https://byebut-remix-production.up.railway.app)
 
+```text
 **Deploy Vercel:**
 
 ```bash
 vercel --prod
-```
 
+```text
 ---
 
 ## 🔧 **CONFIGURACIONES TÉCNICAS REALIZADAS**
@@ -107,17 +107,17 @@ vercel --prod
 **Antes (local):**
 
 ```typescript
-const RUST_SIDECAR_URL = 'http://localhost:8080';
-```
+const RUST_SIDECAR_URL = '[http://localhost:8080';](http://localhost:8080';)
 
+```text
 **Después (Railway):**
 
 ```typescript
 const RUST_SIDECAR_URL =
   process.env.RUST_SIDECAR_URL ||
-  (process.env.NODE_ENV === 'production' ? 'http://rust-sidecar:8080' : 'http://localhost:8080');
-```
+  (process.env.NODE_ENV === 'production' ? '[http://rust-sidecar:8080'](http://rust-sidecar:8080') : '[http://localhost:8080'](http://localhost:8080'));
 
+```text
 **Explicación:** En Railway, ambos servicios corren en misma red interna, se comunican por nombre de servicio.
 
 ### **2. Host Binding Rust Sidecar**
@@ -126,20 +126,20 @@ const RUST_SIDECAR_URL =
 
 ```rust
 let host = "127.0.0.1"; // Solo localhost
-```
 
+```text
 **Después (Railway):**
 
 ```rust
-let host = env::var("HOST").unwrap_or_else(|_| {
+let host = env::var("HOST").unwrap_or_else( | _ | {
     if env::var("RAILWAY_ENVIRONMENT").is_ok() || env::var("NODE_ENV").as_deref() == Some("production") {
         "0.0.0.0" // Railway/cloud deployment
     } else {
         "127.0.0.1" // Local development
     }
 });
-```
 
+```text
 **Explicación:** Railway necesita `0.0.0.0` para aceptar conexiones externas.
 
 ### **3. Frontend API URLs**
@@ -147,18 +147,18 @@ let host = env::var("HOST").unwrap_or_else(|_| {
 **Antes (local):**
 
 ```typescript
-const API_BASE_URL = process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:3002';
-```
+const API_BASE_URL = process.env.NODE_ENV === 'production' ? '/api' : '[http://localhost:3002';](http://localhost:3002';)
 
+```text
 **Después (Railway):**
 
 ```typescript
 const API_BASE_URL =
   process.env.NODE_ENV === 'production'
-    ? process.env.NEXT_PUBLIC_API_URL || 'https://byebut-remix-production.up.railway.app'
-    : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-```
+    ? process.env.NEXT_PUBLIC_API_URL || '[https://byebut-remix-production.up.railway.app'](https://byebut-remix-production.up.railway.app')
+    : process.env.NEXT_PUBLIC_API_URL || '[http://localhost:3002';](http://localhost:3002';)
 
+```text
 **Explicación:** En producción Railway, usa URL completa del backend Railway.
 
 ### **4. Health Check Endpoint**
@@ -173,24 +173,24 @@ const API_BASE_URL =
 - Return overall health status
 - Railway usa esto para monitoreo
 
+**Nota de despliegue:** `/api/health/redis` está servido por el backend Node.js. Si ese endpoint devuelve 404, el request está yendo al servicio equivocado o a un deployment anterior, no al Rust sidecar.
+
 ---
 
 ## 📊 **ARQUITECTURA POST-DEPLOY**
 
 ### **Antes (Tu PC):**
 
-```
-Frontend (Vercel) → Backend (Tu PC:3002) → Rust Sidecar (Tu PC:8080) → Database (Supabase)
-```
+```Frontend (Vercel) → Backend (Tu PC:3002) → Rust Sidecar (Tu PC:8080) → Database (Supabase)
 
+```text
 **Problema:** Si tu PC está apagada, no funciona.
 
 ### **Después (Railway):**
 
-```
-Frontend (Vercel) → Backend (Railway:3002) → Rust Sidecar (Railway:8080) → Database (Supabase)
-```
+```Frontend (Vercel) → Backend (Railway:3002) → Rust Sidecar (Railway:8080) → Database (Supabase)
 
+```text
 **Beneficio:** No depende de tu PC. Siempre disponible.
 
 ---
@@ -216,9 +216,9 @@ Frontend (Vercel) → Backend (Railway:3002) → Rust Sidecar (Railway:8080) →
 ### **Test 1: Health Check**
 
 ```bash
-curl https://byebut-remix-production.up.railway.app/health
-```
+curl [https://byebut-remix-production.up.railway.app/health](https://byebut-remix-production.up.railway.app/health)
 
+```text
 **Respuesta esperada:**
 
 ```json
@@ -230,23 +230,23 @@ curl https://byebut-remix-production.up.railway.app/health
     "rustSidecar": { "status": "healthy" }
   }
 }
-```
 
+```text
 ### **Test 2: Backend API**
 
 ```bash
-curl https://byebut-remix-production.up.railway.app/api/auth/me
-```
+curl [https://byebut-remix-production.up.railway.app/api/auth/me](https://byebut-remix-production.up.railway.app/api/auth/me)
 
+```text
 ### **Test 3: Rust Sidecar**
 
 ```bash
-curl https://rust-sidecar-production.railway.app/api/health
-```
+curl [https://rust-sidecar-production.railway.app/api/health](https://rust-sidecar-production.railway.app/api/health)
 
+```text
 ### **Test 4: Frontend Integration**
 
-1. Abrir https://www.byebut.com
+1. Abrir [https://www.byebut.com](https://www.byebut.com)
 2. Navegar a dashboard
 3. Verificar que cargue datos reales
 4. Verificar que Swarm AI funcione
@@ -285,10 +285,11 @@ Si algo falla, puedes revertir:
 
 ```bash
 # Revertir NEXT_PUBLIC_API_URL
+
 vercel env rm NEXT_PUBLIC_API_URL
 vercel --prod
-```
 
+```text
 **Railway:**
 
 - Click "Redeploy" en Railway dashboard
@@ -323,3 +324,4 @@ vercel --prod
 - ✅ Aplicación funcional 24/7 sin tu PC
 
 **Estado actual:** ✅ **TODO PREPARADO PARA TU DEPLOY EN RAILWAY**
+````

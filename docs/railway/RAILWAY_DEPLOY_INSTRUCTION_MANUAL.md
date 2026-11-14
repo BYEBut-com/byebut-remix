@@ -6,7 +6,7 @@
 
 ## 📋 **PASO 1: LOGIN EN RAILWAY DASHBOARD**
 
-1. Abrir https://railway.app
+1. Abrir [https://railway.app](https://railway.app)
 2. Click "Sign In" (o usar cuenta ya existente)
 3. Usar el código: `RQRP-VRDV` si aparece
 4. O iniciar sesión directamente
@@ -45,63 +45,61 @@ Ir a "Settings" → "Variables" para cada servicio:
 
 ### **Backend Variables:**
 
-```
-NODE_ENV=production
+````NODE_ENV=production
 PORT=3002
-FRONTEND_URL=https://www.byebut.com
-VITE_API_URL=https://byebut-remix-production.up.railway.app
-VITE_LANDING_URL=https://byebut.com
-SUPABASE_URL=<SET_IN_RAILWAY_SECRETS>
-SUPABASE_PUBLISHABLE_KEY=<SET_IN_RAILWAY_SECRETS>
-SUPABASE_SECRET_KEY=<SET_IN_RAILWAY_SECRETS>
-SUPABASE_JWKS_URL=<SET_IN_RAILWAY_SECRETS>
-SUPABASE_SERVICE_ROLE_KEY=<SET_IN_RAILWAY_SECRETS_CRITICAL>
-SUPABASE_ANON_KEY=<SET_IN_RAILWAY_SECRETS>
-SUPABASE_PROJECT_REF=<SET_IN_RAILWAY_SECRETS>
-SUPABASE_DB_PASSWORD=<SET_IN_RAILWAY_SECRETS>
-SUPABASE_DB_HOST=<SET_IN_RAILWAY_SECRETS>
-DATABASE_URL=<SET_IN_RAILWAY_SECRETS_POSTGRESQL_URL>
-RUST_SIDECAR_URL=http://rust-sidecar:8080
+FRONTEND_URL=[https://www.byebut.com](https://www.byebut.com)
+VITE_API_URL=[https://byebut-remix-production.up.railway.app](https://byebut-remix-production.up.railway.app)
+VITE_LANDING_URL=[https://byebut.com](https://byebut.com)
+SUPABASE_URL=[https://bcnlkieshcjseyyqnrwx.supabase.co](https://bcnlkieshcjseyyqnrwx.supabase.co)
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
+SUPABASE_SECRET_KEY=<SUPABASE_SECRET_KEY>
+SUPABASE_JWKS_URL=[https://bcnlkieshcjseyyqnrwx.supabase.co/auth/v1/.well-known/jwks.json](https://bcnlkieshcjseyyqnrwx.supabase.co/auth/v1/.well-known/jwks.json)
+SUPABASE_SERVICE_ROLE_KEY=[REDACTED_JWT_CREDENTIAL]
+SUPABASE_ANON_KEY=[REDACTED_JWT_CREDENTIAL]
+SUPABASE_PROJECT_REF=bcnlkieshcjseyyqnrwx
+SUPABASE_DB_PASSWORD=<DB_PASSWORD>
+SUPABASE_DB_HOST=aws-0-sa-east-1.pooler.supabase.com:5432
+DATABASE_URL=postgresql://postgres.bcnlkieshcjseyyqnrwx:<DB_PASSWORD>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+RUST_SIDECAR_URL=[http://rust-sidecar:8080](http://rust-sidecar:8080)
 SWARM_DATA_DIR=/var/lib/byebut/swarm
-MERCADOPAGO_PUBLIC_KEY=<SET_IN_RAILWAY_SECRETS_PRODUCTION>
-MERCADOPAGO_ACCESS_TOKEN=<SET_IN_RAILWAY_SECRETS_PRODUCTION>
-VITE_MERCADOPAGO_PUBLIC_KEY=<SET_IN_RAILWAY_SECRETS_PRODUCTION>
-MERCADOPAGO_TEST_USER=<SET_IN_RAILWAY_SECRETS>
-MERCADOPAGO_TEST_USER_PASSWORD=<SET_IN_RAILWAY_SECRETS>
-MERCADOPAGO_APP_ID=<SET_IN_RAILWAY_SECRETS>
-MERCADOPAGO_USER_ID=<SET_IN_RAILWAY_SECRETS>
-R2_ACCOUNT_ID=<SET_IN_RAILWAY_SECRETS>
-R2_ACCESS_KEY_ID=<SET_IN_RAILWAY_SECRETS>
-R2_SECRET_ACCESS_KEY=<SET_IN_RAILWAY_SECRETS>
-R2_BUCKET=<SET_IN_RAILWAY_SECRETS>
-R2_ENDPOINT=<SET_IN_RAILWAY_SECRETS>
-R2_PUBLIC_BASE_URL=<SET_IN_RAILWAY_SECRETS>
-CLOUDFLARE_API_TOKEN=<SET_IN_RAILWAY_SECRETS>
+MERCADOPAGO_PUBLIC_KEY=APP_USR-<REDACTED>-rotate-in-mercadopago-dashboard
+MERCADOPAGO_ACCESS_TOKEN=APP_USR-<REDACTED>-rotate-in-mercadopago-dashboard
+VITE_MERCADOPAGO_PUBLIC_KEY=APP_USR-<REDACTED>-rotate-in-mercadopago-dashboard
+MERCADOPAGO_TEST_USER=TESTUSER4986800368371944152
+MERCADOPAGO_TEST_USER_PASSWORD=diYBZkvryp
+MERCADOPAGO_APP_ID=5967945047782307
+MERCADOPAGO_USER_ID=3427916460
+R2_ACCOUNT_ID=3855e5c720be5faa832a4e663172a56e
+R2_ACCESS_KEY_ID=[REDACTED_R2_ACCESS_KEY_ID]
+R2_SECRET_ACCESS_KEY=[REDACTED_R2_SECRET_ACCESS_KEY]
+R2_BUCKET=byebut-com
+R2_ENDPOINT=[https://3855e5c720be5faa832a4e663172a56e.r2.cloudflarestorage.com](https://3855e5c720be5faa832a4e663172a56e.r2.cloudflarestorage.com)
+R2_PUBLIC_BASE_URL=[https://3855e5c720be5faa832a4e663172a56e.r2.cloudflarestorage.com/byebut](https://3855e5c720be5faa832a4e663172a56e.r2.cloudflarestorage.com/byebut)
+CLOUDFLARE_API_TOKEN=[REDACTED_CLOUDFLARE_API_TOKEN]
 SENDGRID_FROM_EMAIL=noreply@byebut.com
 SENDGRID_FROM_NAME=ByeBut
-TWILIO_ACCOUNT_SID=<SET_IN_RAILWAY_SECRETS>
-TWILIO_AUTH_TOKEN=<SET_IN_RAILWAY_SECRETS>
-TWILIO_API_KEY=<SET_IN_RAILWAY_SECRETS>
-TWILIO_FROM_NUMBER=<SET_IN_RAILWAY_SECRETS>
-TWILIO_TEST_PHONE_NUMBER=<SET_IN_RAILWAY_SECRETS>
-ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
-JWT_SECRET=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
-SESSION_SECRET=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
-ENCRYPTION_KEY=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
-SWARM_ENCRYPTION_KEY=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
-```
+TWILIO_ACCOUNT_SID=[REDACTED_TWILIO_ACCOUNT_SID]
+TWILIO_AUTH_TOKEN=[REDACTED_TWILIO_AUTH_TOKEN]
+TWILIO_API_KEY=[REDACTED_TWILIO_API_KEY_SID]
+TWILIO_FROM_NUMBER=+17372508034
+TWILIO_TEST_PHONE_NUMBER=+59899402936
+ALLOWED_ORIGINS=[https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app](https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app)
+JWT_SECRET=<JWT_SECRET>
+SESSION_SECRET=<SESSION_SECRET>
+ENCRYPTION_KEY=<ENCRYPTION_KEY>
+SWARM_ENCRYPTION_KEY=<SWARM_ENCRYPTION_KEY>
 
+```text
 ### **Rust Sidecar Variables:**
 
-```
-HOST=0.0.0.0
+```HOST=0.0.0.0
 PORT=8080
 RUST_LOG=info
-DATABASE_URL=<SET_IN_RAILWAY_SECRETS_POSTGRESQL_URL>
-JWT_SECRET=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
-SWARM_ENCRYPTION_KEY=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
-```
+DATABASE_URL=postgresql://postgres.bcnlkieshcjseyyqnrwx:<DB_PASSWORD>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+JWT_SECRET=b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c2d3e4f5
+SWARM_ENCRYPTION_KEY=c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c2d3e4f5
 
+```text
 ---
 
 ## 🚀 **PASO 5: DEPLOY**
@@ -117,22 +115,22 @@ SWARM_ENCRYPTION_KEY=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
 ### **Test Backend:**
 
 ```bash
-curl https://[RUST_BACKEND_URL]/health
-```
+curl [https://[RUST_BACKEND_URL]/health](https://[RUST_BACKEND_URL]/health)
 
+```text
 ### **Test Rust Sidecar:**
 
 ```bash
-curl https://[RUST_SIDECAR_URL]/api/health
-```
+curl [https://[RUST_SIDECAR_URL]/api/health](https://[RUST_SIDECAR_URL]/api/health)
 
+```text
 ---
 
 ## 🌐 **PASO 7: ACTUALIZAR VERCEL**
 
 1. Ir a Vercel dashboard
 2. Variables de entorno
-3. Actualizar: `NEXT_PUBLIC_API_URL=https://[RUST_BACKEND_URL]`
+3. Actualizar: `NEXT_PUBLIC_API_URL=[https://[RUST_BACKEND_URL]`](https://[RUST_BACKEND_URL]`)
 4. Deploy Vercel
 
 ---
@@ -140,3 +138,4 @@ curl https://[RUST_SIDECAR_URL]/api/health
 ## ⚠️ **NOTA IMPORTANTE**
 
 Debido a que Railway CLI no soporta login directo con token en Windows, el deployment se debe hacer manualmente desde el dashboard. Los scripts automatizados que creé estarán disponibles para cuando el Railway CLI sea más compatible con Windows.
+````
