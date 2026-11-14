@@ -1,0 +1,2435 @@
+{
+  "generated_at": "2026-11-13T09:06:21.683Z",
+  "audit_source": "reports\\wiring-audit-2026-11-13.json",
+  "sidecar": "http://127.0.0.1:8084",
+  "endpoints": {
+    "total": 21,
+    "confirmed_missing": 21,
+    "exists_elsewhere": 0,
+    "unresolved": 0
+  },
+  "env_vars": {
+    "total": 229,
+    "defined": 28,
+    "used_no_default_found": 141,
+    "no_match": 0,
+    "unresolved": 60
+  },
+  "endpoint_results": [
+    {
+      "id": "/api/v1/apps/metrics/list",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/metrics/page.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/metrics/page.tsx",
+            "line": 20,
+            "text": "const response = await fetch('/api/v1/apps/metrics/list');"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/apps/metrics/list['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/apps/metrics/list",
+      "frontend_files": [
+        "landing-next/src/app/dashboard/5apps/metrics/page.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/apps/profiler/metrics",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/profiler/page.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/profiler/page.tsx",
+            "line": 20,
+            "text": "const response = await fetch('/api/v1/apps/profiler/metrics');"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/apps/profiler/metrics['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/apps/profiler/metrics",
+      "frontend_files": [
+        "landing-next/src/app/dashboard/5apps/profiler/page.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/apps/documents/status",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/documents/page.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/documents/page.tsx",
+            "line": 20,
+            "text": "const response = await fetch('/api/v1/apps/documents/status');"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/apps/documents/status['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/apps/documents/status",
+      "frontend_files": [
+        "landing-next/src/app/dashboard/5apps/documents/page.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/apps/health",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/5apps/page.tsx",
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/page.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 2,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/5apps/page.tsx",
+            "line": 23,
+            "text": "const response = await fetch('/api/v1/apps/health');"
+          },
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/page.tsx",
+            "line": 37,
+            "text": "const response = await fetch('/api/v1/apps/health');"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/apps/health['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/apps/health",
+      "frontend_files": [
+        "landing-next/src/app/5apps/page.tsx",
+        "landing-next/src/app/dashboard/5apps/page.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/apps/cache/metrics",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/5apps/cache/page.tsx",
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/cache/page.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 2,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/5apps/cache/page.tsx",
+            "line": 24,
+            "text": "const response = await fetch('/api/v1/apps/cache/metrics');"
+          },
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/cache/page.tsx",
+            "line": 26,
+            "text": "const response = await fetch('/api/v1/apps/cache/metrics');"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/apps/cache/metrics['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/apps/cache/metrics",
+      "frontend_files": [
+        "landing-next/src/app/5apps/cache/page.tsx",
+        "landing-next/src/app/dashboard/5apps/cache/page.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/apps/tasks/list",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/tasks/page.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/dashboard/5apps/tasks/page.tsx",
+            "line": 21,
+            "text": "const response = await fetch('/api/v1/apps/tasks/list');"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/apps/tasks/list['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/apps/tasks/list",
+      "frontend_files": [
+        "landing-next/src/app/dashboard/5apps/tasks/page.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/quantum/speculative/simulation",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/QuantumSpeculativePanel.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/QuantumSpeculativePanel.tsx",
+            "line": 95,
+            "text": "const res = await fetch('/api/v1/quantum/speculative/simulation', {"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/quantum/speculative/simulation['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/quantum/speculative/simulation",
+      "frontend_files": [
+        "landing-next/src/components/ide/QuantumSpeculativePanel.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/quantum/speculative/timeline-branch",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/QuantumSpeculativePanel.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/QuantumSpeculativePanel.tsx",
+            "line": 111,
+            "text": "const res = await fetch('/api/v1/quantum/speculative/timeline-branch', {"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/quantum/speculative/timeline-branch['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/quantum/speculative/timeline-branch",
+      "frontend_files": [
+        "landing-next/src/components/ide/QuantumSpeculativePanel.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/biological/health/",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/mobile/page.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/mobile/page.tsx",
+            "line": 72,
+            "text": "const response = await fetch(`/api/v1/biological/health/${selectedDevice}`, {"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/biological/health['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/biological/health/",
+      "frontend_files": [
+        "landing-next/src/app/mobile/page.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/analyze/image",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/agent/ByeButAgentConsole.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 2,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/agent/ByeButAgentConsole.tsx",
+            "line": 1113,
+            "text": "const response = await fetch('/api/v1/analyze/image', {"
+          },
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/agent/ByeButAgentConsole.tsx",
+            "line": 1159,
+            "text": "? '/api/v1/analyze/image'"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/analyze/image['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/analyze/image",
+      "frontend_files": [
+        "landing-next/src/components/agent/ByeButAgentConsole.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/energy/simulate",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/energy-discovery/page.tsx",
+        "C:/Users/byebu/Desktop/ByeBut Remix/scripts/wiring-audit/dispatch-verify.mjs"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 2,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/energy-discovery/page.tsx",
+            "line": 101,
+            "text": "const response = await fetch('/api/v1/energy/simulate', {"
+          },
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/scripts/wiring-audit/dispatch-verify.mjs",
+            "line": 107,
+            "text": "*  '/api/v1/energy/simulate' matchee '/api/v1/energy/simulate-physics'. */"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/energy/simulate['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/energy/simulate",
+      "frontend_files": [
+        "landing-next/src/app/energy-discovery/page.tsx"
+      ]
+    },
+    {
+      "id": "/api/organizations/:id/billing",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/EnterpriseDashboard.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/dashboard/dashboard/EnterpriseDashboard.tsx",
+            "line": 288,
+            "text": "const response = await fetch('/api/organizations/:id/billing');"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/organizations/[^/'\"`]+/billing['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/organizations/:id/billing",
+      "frontend_files": [
+        "landing-next/src/components/dashboard/dashboard/EnterpriseDashboard.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/organizations/demo/bulk-import/template",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx",
+            "line": 109,
+            "text": "const response = await fetch('/api/v1/organizations/demo/bulk-import/template', {"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/organizations/demo/bulk-import/template['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/organizations/demo/bulk-import/template",
+      "frontend_files": [
+        "landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/organizations/demo/bulk-import",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 2,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx",
+            "line": 109,
+            "text": "const response = await fetch('/api/v1/organizations/demo/bulk-import/template', {"
+          },
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx",
+            "line": 137,
+            "text": "const response = await fetch('/api/v1/organizations/demo/bulk-import', {"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/organizations/demo/bulk-import['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/organizations/demo/bulk-import",
+      "frontend_files": [
+        "landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/quantum/speculative/collapse",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/QuantumSpeculativePanel.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/ide/QuantumSpeculativePanel.tsx",
+            "line": 131,
+            "text": "const res = await fetch('/api/v1/quantum/speculative/collapse', {"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/quantum/speculative/collapse['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/quantum/speculative/collapse",
+      "frontend_files": [
+        "landing-next/src/components/ide/QuantumSpeculativePanel.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/organizations/demo/sso/config",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx",
+            "line": 169,
+            "text": "const response = await fetch('/api/v1/organizations/demo/sso/config', {"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/organizations/demo/sso/config['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/organizations/demo/sso/config",
+      "frontend_files": [
+        "landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/compliance/wizard/submit",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/ComplianceConfigWizard.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/ComplianceConfigWizard.tsx",
+            "line": 285,
+            "text": "const response = await fetch('/api/v1/compliance/wizard/submit', {"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/compliance/wizard/submit['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/compliance/wizard/submit",
+      "frontend_files": [
+        "landing-next/src/components/security/ComplianceConfigWizard.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/compliance/levels?org=",
+      "kind": "endpoint",
+      "attempts": 2,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/DownloadSecurityReport.tsx",
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityCompliancePanel.tsx",
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityDashboard.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 3,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/DownloadSecurityReport.tsx",
+            "line": 70,
+            "text": "const response = await fetch(`/api/v1/compliance/levels?org=${organizationId}`);"
+          },
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityCompliancePanel.tsx",
+            "line": 58,
+            "text": "const response = await fetch(`/api/v1/compliance/levels?org=${organizationId}`);"
+          },
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityDashboard.tsx",
+            "line": 74,
+            "text": "const response = await fetch(`/api/v1/compliance/levels?org=${organizationId}`);"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/compliance/levels['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/compliance/levels?org=",
+      "frontend_files": [
+        "landing-next/src/components/security/DownloadSecurityReport.tsx",
+        "landing-next/src/components/security/SecurityCompliancePanel.tsx",
+        "landing-next/src/components/security/SecurityDashboard.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/compliance/download-report",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/DownloadSecurityReport.tsx",
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityCompliancePanel.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 2,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/DownloadSecurityReport.tsx",
+            "line": 81,
+            "text": "const response = await fetch('/api/v1/compliance/download-report', {"
+          },
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityCompliancePanel.tsx",
+            "line": 82,
+            "text": "`/api/v1/compliance/download-report?organization_id=${organizationId}&format=pdf`"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/compliance/download-report['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/compliance/download-report",
+      "frontend_files": [
+        "landing-next/src/components/security/DownloadSecurityReport.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/compliance/download-report?organization_id=",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/DownloadSecurityReport.tsx",
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityCompliancePanel.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 2,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/DownloadSecurityReport.tsx",
+            "line": 81,
+            "text": "const response = await fetch('/api/v1/compliance/download-report', {"
+          },
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityCompliancePanel.tsx",
+            "line": 82,
+            "text": "`/api/v1/compliance/download-report?organization_id=${organizationId}&format=pdf`"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/compliance/download-report['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/compliance/download-report?organization_id=",
+      "frontend_files": [
+        "landing-next/src/components/security/SecurityCompliancePanel.tsx"
+      ]
+    },
+    {
+      "id": "/api/v1/audit/logs/",
+      "kind": "endpoint",
+      "attempts": 1,
+      "verdict": "confirmed_missing",
+      "detail": "sin definición en backend",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityCompliancePanel.tsx"
+      ],
+      "result": {
+        "files_scanned": 7649,
+        "inspection": "repo_grep",
+        "match_count": 1,
+        "matches": [
+          {
+            "file": "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/components/security/SecurityCompliancePanel.tsx",
+            "line": 68,
+            "text": "const response = await fetch(`/api/v1/audit/logs/${organizationId}?limit=10`);"
+          }
+        ],
+        "next_steps": [
+          {
+            "action": "Encadenar con un agente complementario",
+            "hint": "Ver /api/v1/subagents/agents para el registry completo",
+            "via": "POST /api/v1/subagents/execute"
+          }
+        ],
+        "pattern": "['\"`]/api/v1/audit/logs['\"`/?]",
+        "regex_mode": true,
+        "truncated": false
+      },
+      "raw_error": null,
+      "call": "/api/v1/audit/logs/",
+      "frontend_files": [
+        "landing-next/src/components/security/SecurityCompliancePanel.tsx"
+      ]
+    }
+  ],
+  "env_var_verdicts": {
+    "RUST_SIDECAR_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "RECONCILIATION_SCHEDUL": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "STAKING_DISTRIBUTION_HOUR_UT": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "STAKING_APY_CRON_ENABLED": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/cron/stakingApyCron.ts"
+      ]
+    },
+    "POR": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./config/valuation_config.yaml"
+      ]
+    },
+    "HOS": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "SUPABASE_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "ALLOWED_ORIGIN": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "FRONTEND_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "ADMIN_HEALTH_TOKEN": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/phase3-consolidation-2026-11-13/docs_root_railway/RAILWAY_GUIDE.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/MONITORING_SECURITY.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/railway/RAILWAY_GUIDE.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/SPRINT1_SECURITY_SUMMARY.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/env.d.ts"
+      ]
+    },
+    "NODE_EN": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "REDIS_REQUIRED": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/archive/DEPLOYMENT_READY_SUMMARY.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/archive/STAGING_DEPLOYMENT_STATUS.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/archive/STAGING_VALIDATION_NO_DOCKER.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/P0-5-REDIS-REQUIRED-CHECK.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/P0-IMPLEMENTATION-COMPLETE.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "ENABLE_BACKGROUND_JOBS": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/start-local.ps1",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/start-local.sh",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/index.ts"
+      ]
+    },
+    "ENABLE_AUXILIARY_JOBS": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/start-local.ps1",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/start-local.sh",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/env.d.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/index.ts"
+      ]
+    },
+    "WS_POR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "SENDGRID_API_KEY": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.example.staging",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.local",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway.production"
+      ]
+    },
+    "INTERNAL_QUEUE_TOKE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "API_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "ENABLE_MULTI_TENANT": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
+      ]
+    },
+    "DISABLE_RATE_LIMITING": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env"
+      ]
+    },
+    "RUST_MEDIA_SIDECAR_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "BYEBUT_WORKSPACE_ROO": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "RUST_SIDECAR_POR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "RUST_SIDECAR_HOS": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DEEPSEEK_TIMEOUT_M": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "ADMIN_EMAILS": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.local",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.local.20260827-011223"
+      ]
+    },
+    "RUST_AUTONOMOUS_SIDECAR_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "INTERNAL_BROADCAST_SECRET": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar-core/.env.example",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env.example"
+      ]
+    },
+    "RUST_WS_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "SENDGRID_FROM_EMAI": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "RUST_PREDICTION_SIDECAR_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "WS_SIDECAR_PORT": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/routes/dashboard/marketplace.ts"
+      ]
+    },
+    "HEARTBEAT_SYNC_IMMEDIATE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/API_VERSIONING.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/routes/devices-unified.ts"
+      ]
+    },
+    "DOWNLOAD_WIN_EXE_SHA25": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DOWNLOAD_WIN_MSI_SHA25": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DOWNLOAD_MAC_SHA25": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DOWNLOAD_LINUX_APPIMAGE_SHA25": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DOWNLOAD_LINUX_DEB_SHA25": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DOWNLOAD_WIN_EXE_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DOWNLOAD_WIN_MSI_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DOWNLOAD_MAC_DMG_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DOWNLOAD_LINUX_APPIMAGE_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DOWNLOAD_LINUX_DEB_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "REDIS_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "CLOUDFLARE_ZONE_I": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "CLOUDFLARE_API_KE": {
+      "verdict": "unresolved"
+    },
+    "BYE_TOKEN_RATE_PER_US": {
+      "verdict": "unresolved"
+    },
+    "BYE_TREASURY_ADDRES": {
+      "verdict": "unresolved"
+    },
+    "MERCADOPAGO_APP_ID": {
+      "verdict": "unresolved"
+    },
+    "MERCADOPAGO_APP_SECRET": {
+      "verdict": "unresolved"
+    },
+    "USE_DYNAMIC_MERCADOPAGO_TOKEN": {
+      "verdict": "unresolved"
+    },
+    "MERCADOPAGO_WEBHOOK_SECRE": {
+      "verdict": "unresolved"
+    },
+    "X_WEBHOOK_SECRE": {
+      "verdict": "unresolved"
+    },
+    "INSTAGRAM_APP_SECRE": {
+      "verdict": "unresolved"
+    },
+    "RUST_AUTONOMOUS_SIDECAR_URL_2": {
+      "verdict": "unresolved"
+    },
+    "RUST_AUTONOMOUS_SIDECAR_URL_3": {
+      "verdict": "unresolved"
+    },
+    "SOLANA_TREASURY_MIN_BALANC": {
+      "verdict": "unresolved"
+    },
+    "SOLANA_TREASURY_CURRENT_BALANC": {
+      "verdict": "unresolved"
+    },
+    "RUST_SIDECAR_CORE_UR": {
+      "verdict": "unresolved"
+    },
+    "SUPABASE_SERVICE_ROLE_KE": {
+      "verdict": "unresolved"
+    },
+    "BACKUP_DI": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "BACKUP_RETENTION_DAY": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "BACKUP_COMPRESSION": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.local",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.local.20260827-011223"
+      ]
+    },
+    "ALERT_EMAIL_TO": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.harness/trace/DESBLOQUEO_COMPLETADO_2026_08_31.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/scripts/backupCronJob.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/services/alerting.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/services/emailService.ts"
+      ]
+    },
+    "BACKUP_SCHEDUL": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DB_HOS": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DB_POR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DB_NAM": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DB_USE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DB_PASSWOR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "SUPABASE_DB_PASSWORD": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.example.staging",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.local",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway.production",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.github/workflows/supabase-migrations.yml"
+      ]
+    },
+    "REDIS_CLOUD_API_KEY": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/REDIS_CLOUD_SETUP.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/local-env.mjs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/scripts/configureRedisCloud.ts"
+      ]
+    },
+    "REDIS_CLOUD_API_USER_KEY": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/scripts/configureRedisCloud.ts"
+      ]
+    },
+    "SUPABASE_PROJECT_RE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "DUNNING_SCHEDUL": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "RETENTION_SCHEDUL": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_AUDIT_2026-11-13.md"
+      ]
+    },
+    "TWILIO_ACCOUNT_SID": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.local",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway.production",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.test",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.backup-20260819-193638.20260827-011223"
+      ]
+    },
+    "TWILIO_AUTH_TOKEN": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.local",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway.production",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.test",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.backup-20260819-193638.20260827-011223"
+      ]
+    },
+    "TWILIO_FROM_NUMBER": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.local",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway.production",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.test",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.backup-20260819-193638.20260827-011223"
+      ]
+    },
+    "TWILIO_TEST_PHONE_NUMBER": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.local",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.test",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.backup-20260819-193638.20260827-011223",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.local.20260827-011223"
+      ]
+    },
+    "LOG_LEVE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "ALERT_EMAIL_FRO": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "APP_SECRETS_MASTER_KEY": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/services/appSecretsService.ts"
+      ]
+    },
+    "B2B_DATA_PACKAGE_BASE_PRICE_US": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "VERRA_API_KEY": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.example.secure.20260827-011223",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env.example.secure"
+      ]
+    },
+    "GOLD_STANDARD_API_KEY": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/local-env.mjs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/env.d.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/services/carbonCredits.ts"
+      ]
+    },
+    "CLIMATETRADE_API_KEY": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/local-env.mjs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/env.d.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/services/carbonCredits.ts"
+      ]
+    },
+    "DB_MAX_CONNECTION": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "DB_MIN_CONNECTION": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "DB_IDLE_TIMEOUT_M": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "DB_CONNECTION_TIMEOUT_M": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "DB_SSL": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.example.secure.20260827-011223",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env.example.secure"
+      ]
+    },
+    "DB_SSL_REJECT_UNAUTHORIZED": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.local",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.example.secure.20260827-011223",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.local.20260827-011223",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env"
+      ]
+    },
+    "E2E_ENABLED": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.example.staging"
+      ]
+    },
+    "NEXT_PUBLIC_API_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "PINATA_API_KE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "PINATA_SECRET_KE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "IPFS_GATEWA": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "DD_API_KEY": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.local",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway.production",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.test",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.backup-20260819-193638.20260827-011223"
+      ]
+    },
+    "DD_SERVIC": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "DD_EN": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "DEBUG": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/env/.env.example.secure.20260827-011223",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./config/valuation_config.yaml",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.env",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env.example.secure"
+      ]
+    },
+    "MERCADOPAGO_ACCESS_TOKE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "MERCADOPAGO_PUBLIC_KE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "MERCADOPAGO_WEBHOOK_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "TWILIO_PHONE_NUMBER": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/fase-2-altos-completa.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/TWILIO_CONFIGURATION_COMPLETE_21AGO2026.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/services/mfaService.ts"
+      ]
+    },
+    "AWS_SES_REGION": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env"
+      ]
+    },
+    "AWS_ACCESS_KEY_ID": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env"
+      ]
+    },
+    "AWS_SECRET_ACCESS_KEY": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env"
+      ]
+    },
+    "SES_FROM_EMAI": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "SLACK_ENABLED": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/phase3-consolidation-2026-11-13/server_files/notificationService.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/services/notificationService.ts"
+      ]
+    },
+    "SLACK_WEBHOOK_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "SLACK_CHANNE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "EMAIL_ENABLED": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/phase3-consolidation-2026-11-13/server_files/notificationService.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/services/notificationService.ts"
+      ]
+    },
+    "SMTP_HOS": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "SMTP_POR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "SMTP_SECURE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/phase3-consolidation-2026-11-13/server_files/notificationService.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/services/notificationService.ts"
+      ]
+    },
+    "SMTP_USE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "SMTP_PAS": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "ALERT_RECIPIENTS": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/phase3-consolidation-2026-11-13/server_files/notificationService.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./server/services/notificationService.ts"
+      ]
+    },
+    "USERPROFIL": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "SIDECAR_API_KEY": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./logs/byebut-sidecar.2026-11-13",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/AUDITORIA_COMPLETA_2026-11-12.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/AUDITORIA_MAESTRA_2026-11-10.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/ESTADO_CONSOLIDADO_2026-11-11.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/INTEGRACION_STACK_2026-11-11.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/PENTEST_EXPRESS_2026-11-10.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "APP_SECRETS_ENCRYPTION_KEY": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
+      ]
+    },
+    "STAKING_APY_DEFAUL": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "STAKING_APY_MAX_DAILY_CA": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "R2_ACCOUNT_I": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "R2_BUCKE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "R2_ENDPOIN": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "R2_ACCESS_KEY_I": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "R2_SECRET_ACCESS_KE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "R2_PUBLIC_BASE_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "SYNC_INTERVAL_M": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "SUPABASE_ANON_KE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "DOCUMENT_ENCRYPTION_KE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "DEVICE_JWT_SECRE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "JWT_SECRE": {
+      "verdict": "unresolved"
+    },
+    "BACKEND_UR": {
+      "verdict": "unresolved"
+    },
+    "TEST_LIVE_SERVER": {
+      "verdict": "unresolved"
+    },
+    "TEST_MODE": {
+      "verdict": "unresolved"
+    },
+    "BYEBUT_PARENT_USER_I": {
+      "verdict": "unresolved"
+    },
+    "E2E_BACKEND_UR": {
+      "verdict": "unresolved"
+    },
+    "CACHE_SERVICE_DEBUG": {
+      "verdict": "unresolved"
+    },
+    "LOKI_UR": {
+      "verdict": "unresolved"
+    },
+    "LOKI_USERNAME": {
+      "verdict": "unresolved"
+    },
+    "LOKI_PASSWORD": {
+      "verdict": "unresolved"
+    },
+    "LOKI_BATCH_SIZ": {
+      "verdict": "unresolved"
+    },
+    "LOKI_BATCH_INTERVAL_M": {
+      "verdict": "unresolved"
+    },
+    "VERCEL_GIT_COMMIT_SH": {
+      "verdict": "unresolved"
+    },
+    "R2_BUCKET_NAM": {
+      "verdict": "unresolved"
+    },
+    "REDIS_TLS": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_RUST_SIDECAR_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "ENABLE_INTERNAL_IDE": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
+      ]
+    },
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "NEXT_PUBLIC_SITE_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "PREDICTION_SIDECAR_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "GO_BACKEND_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "AGENT_VERSIO": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "DEVICE_AGENT_RELEASE_SIGNATUR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "NEXT_PUBLIC_BACKEND_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "METRICS_BEARER_TOKEN": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/enterprise_funnel.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./landing-next/src/app/api/metrics/route.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "SOLANA_TREASURY_ADDRES": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "NEXT_PUBLIC_RUST_SIDECAR_WS_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "NEXT_PUBLIC_SUPABASE_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "NEXT_PUBLIC_SUPABASE_ANON_KE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json"
+      ]
+    },
+    "NEXT_PUBLIC_BLOCKCHAIN_ENABLED": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.harness/trace/COMMIT_MESSAGE.txt",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.harness/trace/contracts/archive/2026-08-31-feature-implementation-COMPLETE.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/phase3-consolidation-2026-11-13/supabase/.temp/pgdelta/catalog-local-migrations-e97e346964e3e9a9ec73920838f76e336b5e0cf202a3973966b6de8aad2e22db-1793967210985.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/phase3-consolidation-2026-11-13/supabase/.temp/pgdelta/catalog-local-migrations-f1d362cf422352b9e6716f1d1b029ab0087b4056707c82fb79ad5ccd9e276133-1793967289339.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/phase3-consolidation-2026-11-13/supabase/migrations/.temp_migration_backup/20260905000002_nft_achievements.sql",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/phase3-consolidation-2026-11-13/supabase/migrations/20260901000007_bye_token_transactions.sql",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/archive/READY-TO-DEPLOY.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/audit-landing-copy-2026-08-31.md"
+      ]
+    },
+    "NEXT_PUBLIC_ENABLE_MULTI_TENANT": {
+      "verdict": "unresolved"
+    },
+    "ENABLE_MOBILE": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_AGENT_URL": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_AGENT_INSPECT_URL": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_AGENT_APPLY_FIX_URL": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_AGENT_HEALTH_URL": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_GA4_ID": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_GTM_ID": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_CLARITY_ID": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_FACEBOOK_OAUTH_ENABLED": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_ENABLE_AUDIT": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_ENABLE_PREDICTIONS": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_ENABLE_AUTO_RECOVERY": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KE": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_ENABLE_WEBSOCKET": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_WS_UR": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_BACKEND_WS_UR": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_SWARM_API_UR": {
+      "verdict": "unresolved"
+    },
+    "INTERNAL_IDE_ADMIN_ID": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_BASE_UR": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_GOOGLE_VERIFICATION": {
+      "verdict": "unresolved"
+    },
+    "BYE_TOKEN_MIN": {
+      "verdict": "unresolved"
+    },
+    "SOLANA_POD_VERIFIE": {
+      "verdict": "unresolved"
+    },
+    "SOLANA_MULTISI": {
+      "verdict": "unresolved"
+    },
+    "SOLANA_RPC_UR": {
+      "verdict": "unresolved"
+    },
+    "SOLANA_PROGRAM_I": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_CARBON_NFT_ADDRESS_MAINNET": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_MAINNET": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_BYE_TOKEN_ADDRESS_MAINNET": {
+      "verdict": "unresolved"
+    },
+    "NEXT_PUBLIC_BYE_TOKEN_ADDRESS_TESTNET": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./landing-next/src/lib/web3/contracts.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md"
+      ]
+    },
+    "NFT_NOTARY_PRIVATE_KEY": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./landing-next/src/lib/web3/eip712Signer.test.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./landing-next/src/lib/web3/eip712Signer.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md"
+      ]
+    },
+    "OLLAMA_HOS": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md"
+      ]
+    },
+    "OBSERVER_MODE": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md"
+      ]
+    },
+    "DATABASE_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md"
+      ]
+    },
+    "NODE_TLS_REJECT_UNAUTHORIZED": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/apply-direct-migrations.ts",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/migrations/applyMasterFix.mjs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/migrations/applyMasterFixByParts.mjs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/migrations/checkColumns.mjs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/migrations/checkDBState.mjs"
+      ]
+    },
+    "CHECK_ENV_RUNTIME": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/config/check-env.ts"
+      ]
+    },
+    "OLLAMA_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md"
+      ]
+    },
+    "SUPABASE_DB_URL": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./backups/phase3-consolidation-2026-11-13/supabase/.temp/start-secrets/supabase_edge_runtime_ByeBut_Remix/env/docker.env",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./supabase/.temp/start-secrets/supabase_edge_runtime_ByeBut_Remix/env/docker.env"
+      ]
+    },
+    "DRY_RUN": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
+      ]
+    },
+    "ADMIN_EMAIL": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
+      ]
+    },
+    "DEVICE_JW": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md"
+      ]
+    },
+    "TEST_JWT": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/load-test-devices.js"
+      ]
+    },
+    "BYEBUT_LOCAL_ENV_PREPARED": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/start-local.mjs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/start-local.ps1",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/start-local.sh"
+      ]
+    },
+    "API_BASE_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md"
+      ]
+    },
+    "VITE_API_UR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md"
+      ]
+    },
+    "AGENT_API_KEY": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./ai_predictor/byebut_training_data.jsonl",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar/src/agent_interface/agent_http_client.rs"
+      ]
+    },
+    "BYEBUT_STAGING_BACKEND": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./ai_predictor/byebut_training_data.jsonl",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./docs/AGENT_DASHBOARD_OPERATIONS.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar/src/autonomous/staging.rs"
+      ]
+    },
+    "LLM_API_URL": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./ai_predictor/byebut_training_data.jsonl",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar/src/config.rs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/local-env.mjs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/local-env.test.mjs"
+      ]
+    },
+    "BRAVE_SEARCH_ALLOW_EGRESS": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
+      ]
+    },
+    "BYEBUT_PKCS11_LIB": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/BLOCKCHAIN_L1_AUDIT_2026-11-12.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar/src/api/blockchain_l1.rs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar/src/modules/blockchain/hsm_integration.rs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"
+      ]
+    },
+    "BYEBUT_HSM_PIN": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/BLOCKCHAIN_L1_AUDIT_2026-11-12.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs"
+      ]
+    },
+    "SOLC_PATH": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar/src/modules/blockchain/solidity_compiler.rs"
+      ]
+    },
+    "SOLC_JS_DIR": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar/src/modules/blockchain/solidity_compiler.rs"
+      ]
+    },
+    "LOCALAPPDATA": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.venv/Lib/site-packages/pip/_vendor/distlib/util.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.venv/Lib/site-packages/pip/_vendor/platformdirs/windows.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/click/utils.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/pip/_vendor/distlib/util.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/pip/_vendor/platformdirs/windows.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/pygments/lexers/installers.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/PyInstaller/configure.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/setuptools/_vendor/platformdirs/windows.py"
+      ]
+    },
+    "XDG_DATA_HOME": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.venv/Lib/site-packages/pip/_vendor/platformdirs/api.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.venv/Lib/site-packages/pip/_vendor/platformdirs/macos.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.venv/Lib/site-packages/pip/_vendor/platformdirs/unix.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.venv/Lib/site-packages/pip/_vendor/platformdirs/_xdg.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/PIL/ImageFont.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/pip/_vendor/platformdirs/unix.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/PyInstaller/configure.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/setuptools/_vendor/platformdirs/unix.py"
+      ]
+    },
+    "HOME": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.agents/instructions/PROMPT_06_TTS_REAL.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.venv/Lib/site-packages/pip/_vendor/platformdirs/unix.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.venv/Lib/site-packages/pip/_vendor/rich/control.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.venv/Lib/site-packages/pip/_vendor/rich/segment.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.venv/Lib/site-packages/pip/_vendor/rich/_windows_renderer.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/pip/_vendor/platformdirs/unix.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/pip/_vendor/pygments/formatters/img.py",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./device-agent/.venv/Lib/site-packages/pip/_vendor/requests/utils.py"
+      ]
+    },
+    "TOGETHER_API_KEY": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./ai_predictor/byebut_training_data.jsonl",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar/src/modules/unified_knowledge_engine.rs",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./scripts/setup/local-env.mjs"
+      ]
+    },
+    "HF_HOME": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-sidecar/src/speech/speech_to_text.rs"
+      ]
+    },
+    "SWARM_ENCRYPTION_KEY": {
+      "verdict": "defined",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.local",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.railway.production",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.staging"
+      ]
+    },
+    "LOOP_GOALS": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-autonomous-sidecar/src/bin/delegation_loop.rs"
+      ]
+    },
+    "BYEBUT_CODEGEN_TIMEOUT_SECS": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-autonomous-sidecar/src/subagents/code_generation_agent.rs"
+      ]
+    },
+    "BYEBUT_STRATEGY_PORTFOLIO": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-autonomous-sidecar/src/subagents/strategy_gate.rs"
+      ]
+    },
+    "BYEBUT_REPO_ROOT": {
+      "verdict": "used_no_default_found",
+      "evidence": [
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-audit-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/wiring-verify-2026-11-13.json",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./reports/WIRING_VERIFY_2026-11-13.md",
+        "C:/Users/byebu/Desktop/ByeBut Remix/./rust-prediction-sidecar/src/prediction_modules/repo_context.rs"
+      ]
+    }
+  }
+}
