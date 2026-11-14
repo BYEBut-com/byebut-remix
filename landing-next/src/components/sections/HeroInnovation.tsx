@@ -279,7 +279,7 @@ export function HeroInnovation({
                   <p className="mt-1 text-sm text-slate-200">{predictorSuggestion}</p>
                   {predictorFallback && (
                     <p className="mt-1 text-xs text-slate-400">
-                      Orientación local por segmento; el predictor no respondió.
+                      Orientación local por segmento; la sugerencia automática no respondió.
                     </p>
                   )}
                   {!predictorFallback && predictorBasis && (
