@@ -2,8 +2,9 @@
 # Optimized for Coolify deployment on Hetzner
 # Build context: repository root (path deps on ../rust-shared-modules)
 
-# Build stage
-FROM rust:1.82-slim as builder
+# Build stage — debe matchear rust-toolchain.toml (channel 1.98.1) para que
+# rustup no descargue un segundo toolchain en pleno build (OOM en Railway).
+FROM rust:1.98-slim as builder
 
 # Install build dependencies (including lld/clang for rapid link times)
 RUN apt-get update && apt-get install -y \
