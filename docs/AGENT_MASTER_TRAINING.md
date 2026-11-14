@@ -13,6 +13,7 @@
 Los agentes de Rust de ByeBut deben alcanzar las siguientes capacidades:
 
 #### Nivel 1: Generación de Código (Básico)
+
 - ✅ Generar código en 20+ lenguajes de programación
 - ✅ Crear endpoints REST/GraphQL
 - ✅ Implementar componentes UI
@@ -20,6 +21,7 @@ Los agentes de Rust de ByeBut deben alcanzar las siguientes capacidades:
 - ✅ Generar documentación técnica
 
 #### Nivel 2: Análisis y Comprensión (Intermedio)
+
 - ✅ Analizar código existente en cualquier lenguaje
 - ✅ Identificar patrones y anti-patrones
 - ✅ Sugerir refactorizaciones
@@ -27,6 +29,7 @@ Los agentes de Rust de ByeBut deben alcanzar las siguientes capacidades:
 - ✅ Optimizar performance
 
 #### Nivel 3: Predicción y Planificación (Avanzado)
+
 - ✅ Predecir bugs antes de que ocurran
 - ✅ Planificar arquitecturas de software
 - ✅ Estimar tiempos de desarrollo
@@ -34,6 +37,7 @@ Los agentes de Rust de ByeBut deben alcanzar las siguientes capacidades:
 - ✅ Optimizar recursos
 
 #### Nivel 4: Ejecución Autónoma (Experto)
+
 - ✅ Ejecutar pipelines completos de CI/CD
 - ✅ Gestionar proyectos end-to-end
 - ✅ Coordinar múltiples agentes
@@ -41,6 +45,7 @@ Los agentes de Rust de ByeBut deben alcanzar las siguientes capacidades:
 - ✅ Adaptarse a nuevos requerimientos
 
 #### Nivel 5: Conocimiento Multidisciplinario (Maestro)
+
 - ✅ Entender 28+ idiomas naturales
 - ✅ Generar documentación en cualquier idioma
 - ✅ Traducir código y documentación
@@ -83,20 +88,21 @@ Los agentes de Rust de ByeBut deben alcanzar las siguientes capacidades:
 
 #### Lenguajes Soportados (Nivel 1)
 
-| Categoría | Lenguajes | Nivel de Soporte |
-|-----------|-----------|------------------|
-| **Web Frontend** | TypeScript, JavaScript, JSX, TSX | Completo |
-| **Web Backend** | Python, Node.js, Go, Rust | Completo |
-| **Mobile** | Swift, Kotlin, Dart, React Native | Básico |
-| **Sistemas** | C, C++, Rust, Assembly | Básico |
-| **Scripting** | Python, Ruby, Perl, Lua, PHP | Completo |
-| **Funcional** | Haskell, Scala, Elixir, Erlang | Básico |
-| **Datos** | R, Julia, SQL, NoSQL | Básico |
-| **Configuración** | YAML, JSON, TOML, XML | Completo |
+| Categoría         | Lenguajes                         | Nivel de Soporte |
+| ----------------- | --------------------------------- | ---------------- |
+| **Web Frontend**  | TypeScript, JavaScript, JSX, TSX  | Completo         |
+| **Web Backend**   | Python, Node.js, Go, Rust         | Completo         |
+| **Mobile**        | Swift, Kotlin, Dart, React Native | Básico           |
+| **Sistemas**      | C, C++, Rust, Assembly            | Básico           |
+| **Scripting**     | Python, Ruby, Perl, Lua, PHP      | Completo         |
+| **Funcional**     | Haskell, Scala, Elixir, Erlang    | Básico           |
+| **Datos**         | R, Julia, SQL, NoSQL              | Básico           |
+| **Configuración** | YAML, JSON, TOML, XML             | Completo         |
 
 #### Capacidades por Lenguaje
 
 **TypeScript/JavaScript:**
+
 - Generación de componentes React/Vue/Angular
 - Creación de APIs REST/GraphQL
 - Implementación de hooks y contextos
@@ -104,6 +110,7 @@ Los agentes de Rust de ByeBut deben alcanzar las siguientes capacidades:
 - Optimización de bundles
 
 **Python:**
+
 - Creación de APIs con FastAPI/Django
 - Implementación de ML/AI models
 - Procesamiento de datos con Pandas
@@ -111,6 +118,7 @@ Los agentes de Rust de ByeBut deben alcanzar las siguientes capacidades:
 - Testing con pytest
 
 **Rust:**
+
 - Implementación de sistemas de alto rendimiento
 - Creación de APIs con Axum/Actix
 - Programación concurrente con Tokio
@@ -118,12 +126,14 @@ Los agentes de Rust de ByeBut deben alcanzar las siguientes capacidades:
 - Testing con cargo test
 
 **Go:**
+
 - Creación de microservicios
 - Implementación de concurrencia con goroutines
 - APIs REST con Gin/Echo
 - Testing con Go testing
 
 **Otros lenguajes:**
+
 - Generación básica de código
 - Traducción entre lenguajes
 - Refactorización automática
@@ -221,37 +231,37 @@ Los agentes de Rust de ByeBut deben alcanzar las siguientes capacidades:
 
 #### Idiomas Naturales (28+)
 
-| Idioma | Código | Nivel | Uso Principal |
-|--------|--------|-------|---------------|
-| Inglés | `en` | Nativo | Documentación técnica |
-| Español | `es` | Nativo | Comunicación con usuario |
-| Francés | `fr` | Avanzado | Documentación EU |
-| Alemán | `de` | Avanzado | Documentación técnica |
-| Italiano | `it` | Intermedio | Documentación EU |
-| Portugués | `pt` | Intermedio | Documentación BR |
-| Ruso | `ru` | Intermedio | Documentación RU |
-| Chino | `zh` | Intermedio | Documentación Asia |
-| Japonés | `ja` | Intermedio | Documentación Japón |
-| Coreano | `ko` | Intermedio | Documentación Corea |
-| Árabe | `ar` | Intermedio | Documentación MENA |
-| Hindi | `hi` | Intermedio | Documentación India |
-| Neerlandés | `nl` | Básico | Documentación EU |
-| Polaco | `pl` | Básico | Documentación EU |
-| Turco | `tr` | Básico | Documentación Turquía |
-| Sueco | `sv` | Básico | Documentación Escandinavia |
-| Noruego | `no` | Básico | Documentación Escandinavia |
-| Danés | `da` | Básico | Documentación Escandinavia |
-| Finés | `fi` | Básico | Documentación Escandinavia |
-| Griego | `el` | Básico | Documentación Grecia |
-| Hebreo | `he` | Básico | Documentación Israel |
-| Tailandés | `th` | Básico | Documentación Tailandia |
-| Vietnamita | `vi` | Básico | Documentación Vietnam |
-| Indonesio | `id` | Básico | Documentación Indonesia |
-| Malayo | `ms` | Básico | Documentación Malasia |
-| Catalán | `ca` | Básico | Documentación España |
-| Vasco | `eu` | Básico | Documentación España |
-| Gallego | `gl` | Básico | Documentación España |
-| Asturiano | `ast` | Básico | Documentación España |
+| Idioma     | Código | Nivel      | Uso Principal              |
+| ---------- | ------ | ---------- | -------------------------- |
+| Inglés     | `en`   | Nativo     | Documentación técnica      |
+| Español    | `es`   | Nativo     | Comunicación con usuario   |
+| Francés    | `fr`   | Avanzado   | Documentación EU           |
+| Alemán     | `de`   | Avanzado   | Documentación técnica      |
+| Italiano   | `it`   | Intermedio | Documentación EU           |
+| Portugués  | `pt`   | Intermedio | Documentación BR           |
+| Ruso       | `ru`   | Intermedio | Documentación RU           |
+| Chino      | `zh`   | Intermedio | Documentación Asia         |
+| Japonés    | `ja`   | Intermedio | Documentación Japón        |
+| Coreano    | `ko`   | Intermedio | Documentación Corea        |
+| Árabe      | `ar`   | Intermedio | Documentación MENA         |
+| Hindi      | `hi`   | Intermedio | Documentación India        |
+| Neerlandés | `nl`   | Básico     | Documentación EU           |
+| Polaco     | `pl`   | Básico     | Documentación EU           |
+| Turco      | `tr`   | Básico     | Documentación Turquía      |
+| Sueco      | `sv`   | Básico     | Documentación Escandinavia |
+| Noruego    | `no`   | Básico     | Documentación Escandinavia |
+| Danés      | `da`   | Básico     | Documentación Escandinavia |
+| Finés      | `fi`   | Básico     | Documentación Escandinavia |
+| Griego     | `el`   | Básico     | Documentación Grecia       |
+| Hebreo     | `he`   | Básico     | Documentación Israel       |
+| Tailandés  | `th`   | Básico     | Documentación Tailandia    |
+| Vietnamita | `vi`   | Básico     | Documentación Vietnam      |
+| Indonesio  | `id`   | Básico     | Documentación Indonesia    |
+| Malayo     | `ms`   | Básico     | Documentación Malasia      |
+| Catalán    | `ca`   | Básico     | Documentación España       |
+| Vasco      | `eu`   | Básico     | Documentación España       |
+| Gallego    | `gl`   | Básico     | Documentación España       |
+| Asturiano  | `ast`  | Básico     | Documentación España       |
 
 #### Capacidades Lingüísticas
 
@@ -583,30 +593,35 @@ pub struct CodeGenerationRequest {
 ## 7. Roadmap de Implementación
 
 ### Fase 1: Fundamentos (Completado)
+
 - ✅ Sistema de templates multi-lenguaje
 - ✅ Registry de entrenamiento
 - ✅ CodeGenerationAgent multi-lenguaje
 - ✅ Documentación básica
 
 ### Fase 2: Expansión (En Progreso)
+
 - [ ] Agregar más lenguajes (C#, F#, Dart, etc.)
 - [ ] Mejorar templates para lenguajes complejos
 - [ ] Integrar más frameworks
 - [ ] Agregar soporte para testing automatizado
 
 ### Fase 3: Inteligencia (Pendiente)
+
 - [ ] Implementar análisis semántico
 - [ ] Agregar predicción de bugs
 - [ ] Integrar machine learning
 - [ ] Mejorar comprensión de contexto
 
 ### Fase 4: Autonomía (Pendiente)
+
 - [ ] Ejecución autónoma de pipelines
 - [ ] Coordinación multi-agente
 - [ ] Aprendizaje continuo
 - [ ] Optimización automática
 
 ### Fase 5: Dominio (Pendiente)
+
 - [ ] Soporte completo de 28+ idiomas
 - [ ] Generación de documentación en cualquier idioma
 - [ ] Traducción automática de código
@@ -619,18 +634,22 @@ pub struct CodeGenerationRequest {
 ### 8.1 Problemas Comunes
 
 #### "El código generado no compila"
+
 - **Causa**: Instrucción ambigua o incompleta
 - **Solución**: Ser más específico, proporcionar ejemplos
 
 #### "El lenguaje no es soportado"
+
 - **Causa**: Lenguaje no implementado aún
 - **Solución**: Usar lenguaje similar o esperar implementación
 
 #### "El prompt es muy largo"
+
 - **Causa**: Instrucción excesivamente detallada
 - **Solución**: Dividir en múltiples tareas más pequeñas
 
 #### "El modelo genera código incorrecto"
+
 - **Causa**: Falta de contexto o ejemplos
 - **Solución**: Proporcionar más contexto, usar few-shot learning
 
@@ -660,6 +679,7 @@ Este manual proporciona una guía completa para el entrenamiento y uso del siste
 El sistema está en constante evolución, y este documento será actualizado a medida que se agreguen nuevas capacidades y se mejoren las existentes.
 
 **Próximos pasos:**
+
 1. Completar implementación de Fase 2
 2. Iniciar Fase 3 con análisis semántico
 3. Desarrollar sistema de feedback loop
@@ -667,5 +687,5 @@ El sistema está en constante evolución, y este documento será actualizado a m
 
 ---
 
-*Documento generado como parte del sistema de entrenamiento de agentes ByeBut.*
-*Versión 2.0 - 2025-01-XX*
+_Documento generado como parte del sistema de entrenamiento de agentes ByeBut._
+_Versión 2.0 - 2025-01-XX_

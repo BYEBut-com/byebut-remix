@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const MIGRATIONS_DIR = path.join(__dirname, '../supabase/migrations');
+const MIGRATIONS_DIR = path.join(__dirname, '../../supabase/_archive/server_supabase/migrations');
 
 console.log('\n🚀 ByeBut Carbon Hashrate - Database Migrations\n');
 console.log('='.repeat(80));

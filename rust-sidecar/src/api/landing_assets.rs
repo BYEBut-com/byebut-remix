@@ -10,7 +10,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::modules::landing_asset_coordinator::LandingAssetCoordinator;
-use crate::modules::landing_generator::{AppBlueprint, LandingSpec, LandingGenerator};
+use crate::modules::landing_generator::{AppBlueprint, LandingGenerator, LandingSpec};
 
 /// Request para generar landing con assets
 #[derive(Debug, Deserialize)]
@@ -114,7 +114,7 @@ pub async fn check_assets_status(
     // Check if session has cached assets
     // For now, we'll return a simple response
     // In production, this would check the actual cache
-    
+
     HttpResponse::Ok().json(AssetsStatusResponse {
         session_id: session_id.to_string(),
         assets_cached: false, // Placeholder
@@ -160,7 +160,10 @@ pub async fn clear_expired_cache(
 /// Landing Assets API routes
 pub fn landing_assets_routes() -> actix_web::Scope {
     web::scope("/api/v1/landing")
-        .route("/generate-with-assets", web::post().to(generate_landing_with_assets))
+        .route(
+            "/generate-with-assets",
+            web::post().to(generate_landing_with_assets),
+        )
         .route("/assets/status", web::post().to(check_assets_status))
         .route("/assets/clear-session", web::post().to(clear_session_cache))
         .route("/assets/clear-expired", web::post().to(clear_expired_cache))

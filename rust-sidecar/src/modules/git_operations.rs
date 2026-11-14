@@ -246,11 +246,11 @@ impl GitOperations {
             let target = head
                 .target()
                 .ok_or_else(|| "HEAD no apunta a ningún commit (rama unborn)".to_string())?;
-            let commit = repo
+            let head_commit = repo
                 .find_commit(target)
                 .map_err(|e| format!("Failed to find HEAD commit: {}", e))?;
 
-            repo.branch(branch_name, &commit, false)
+            repo.branch(branch_name, &head_commit, false)
                 .map_err(|e| format!("Failed to create branch: {}", e))?;
         }
 
@@ -299,7 +299,7 @@ impl GitOperations {
         for entry in statuses.iter() {
             let path = entry
                 .path()
-                .map(|p| p.to_string_lossy().to_string())
+                .map(str::to_string)
                 .unwrap_or_else(|| "<non-utf8-path>".to_string());
             let entry_status = entry.status();
 

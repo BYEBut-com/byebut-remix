@@ -21,6 +21,7 @@ import {
 } from '../middleware/errorHandler.js';
 import logger from '../services/logger.js';
 import esgCertificationService from '../services/esgCertificationService.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -36,7 +37,7 @@ router.use(extractJWT(), authenticateUser());
 
 router.post(
   '/',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
       throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
@@ -57,8 +58,11 @@ router.post(
 
 router.get(
   '/:id',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     const certification = await esgCertificationService.getESGCertification(id);
     res.status(200).json(certification);
   })
@@ -70,8 +74,11 @@ router.get(
 
 router.post(
   '/:id/issue',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     const { certificate_url } = req.body;
 
     if (!certificate_url) {
@@ -89,8 +96,11 @@ router.post(
 
 router.post(
   '/:id/renew',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     const certification = await esgCertificationService.renewESGCertification({
       certification_id: id,
       ...req.body,
@@ -105,8 +115,11 @@ router.post(
 
 router.get(
   '/:id/validate',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     const validation = await esgCertificationService.validateCertificateForAudit(id);
     res.status(200).json(validation);
   })

@@ -23,6 +23,7 @@ import {
 } from '../middleware/errorHandler.js';
 import logger from '../services/logger.js';
 import consultingService from '../services/consultingService.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -38,7 +39,7 @@ router.use(extractJWT(), authenticateUser());
 
 router.post(
   '/projects',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
       throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
@@ -59,8 +60,11 @@ router.post(
 
 router.get(
   '/projects/:id',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     const project = await consultingService.getConsultingProject(id);
     res.status(200).json(project);
   })
@@ -72,8 +76,11 @@ router.get(
 
 router.post(
   '/projects/:id/start',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     await consultingService.startConsultingProject(id);
     res.status(200).json({ status: 'started', project_id: id });
   })
@@ -85,8 +92,11 @@ router.post(
 
 router.post(
   '/projects/:id/track-hours',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     const project = await consultingService.trackHoursDelivered({
       project_id: id,
       ...req.body,
@@ -101,8 +111,11 @@ router.post(
 
 router.post(
   '/projects/:id/complete',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     const project = await consultingService.completeConsultingProject({
       project_id: id,
       ...req.body,
@@ -117,8 +130,11 @@ router.post(
 
 router.post(
   '/projects/:id/invoice',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     const invoiceInfo = await consultingService.generateProjectInvoice(id);
     res.status(200).json(invoiceInfo);
   })
@@ -130,7 +146,7 @@ router.post(
 
 router.post(
   '/retainer',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
       throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');

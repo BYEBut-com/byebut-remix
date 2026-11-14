@@ -31,7 +31,9 @@ export default function EsgDashboardPage() {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  useEffect(() => { setIsMounted(true); }, []);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -48,7 +50,9 @@ export default function EsgDashboardPage() {
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
           <p className="text-slate-400 mb-4">Debés iniciar sesión para ver métricas ESG</p>
-          <a href="/auth" className="text-emerald-600 hover:underline">Ir a autenticación</a>
+          <a href="/auth" className="text-emerald-600 hover:underline">
+            Ir a autenticación
+          </a>
         </div>
       </div>
     );
@@ -84,7 +88,6 @@ export default function EsgDashboardPage() {
 
   return (
     <div className="space-y-8 pb-16">
-
       {/* ── Hero Header ────────────────────────────────────────────────── */}
       <div
         className="relative rounded-3xl overflow-hidden p-8 md:p-10"
@@ -93,10 +96,14 @@ export default function EsgDashboardPage() {
         }}
       >
         {/* Decorative orbs */}
-        <div className="absolute top-0 right-0 w-80 h-80 rounded-full opacity-10 blur-3xl"
-          style={{ background: 'radial-gradient(circle, #34d399, transparent)' }} />
-        <div className="absolute bottom-0 left-0 w-64 h-64 rounded-full opacity-10 blur-3xl"
-          style={{ background: 'radial-gradient(circle, #818cf8, transparent)' }} />
+        <div
+          className="absolute top-0 right-0 w-80 h-80 rounded-full opacity-10 blur-3xl"
+          style={{ background: 'radial-gradient(circle, #34d399, transparent)' }}
+        />
+        <div
+          className="absolute bottom-0 left-0 w-64 h-64 rounded-full opacity-10 blur-3xl"
+          style={{ background: 'radial-gradient(circle, #818cf8, transparent)' }}
+        />
 
         <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-start gap-4">
@@ -116,17 +123,26 @@ export default function EsgDashboardPage() {
                 </span>
               </div>
               <p className="text-emerald-200/80 text-sm mt-2 max-w-lg">
-                Reporte de impacto ambiental generado por el Rust Sidecar.
-                Datos sintéticos — no representan telemetría operativa real.
+                Reporte de impacto ambiental generado por el Rust Sidecar. Datos sintéticos — no
+                representan telemetría operativa real.
               </p>
               <div className="flex flex-wrap gap-3 mt-4">
                 {[
-                  { label: 'GRI 305', color: 'bg-emerald-500/30 text-emerald-200 border-emerald-500/40' },
+                  {
+                    label: 'GRI 305',
+                    color: 'bg-emerald-500/30 text-emerald-200 border-emerald-500/40',
+                  },
                   { label: 'SASB TC-SI', color: 'bg-blue-500/30 text-blue-200 border-blue-500/40' },
                   { label: 'TCFD', color: 'bg-sky-500/30 text-sky-200 border-sky-500/40' },
-                  { label: 'ISO 14064', color: 'bg-violet-500/30 text-violet-200 border-violet-500/40' },
+                  {
+                    label: 'ISO 14064',
+                    color: 'bg-violet-500/30 text-violet-200 border-violet-500/40',
+                  },
                 ].map((badge) => (
-                  <span key={badge.label} className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${badge.color}`}>
+                  <span
+                    key={badge.label}
+                    className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${badge.color}`}
+                  >
                     {badge.label}
                   </span>
                 ))}
@@ -136,7 +152,9 @@ export default function EsgDashboardPage() {
 
           <div className="flex flex-col items-end gap-3">
             <div className="text-right">
-              <p className="text-emerald-300/60 text-xs font-semibold uppercase tracking-wider">Score global</p>
+              <p className="text-emerald-300/60 text-xs font-semibold uppercase tracking-wider">
+                Score global
+              </p>
               <p className="text-5xl font-black text-white mt-1">{data.esg_score.toFixed(1)}</p>
               <p className="text-emerald-300/60 text-xs">sobre 100 puntos</p>
             </div>
@@ -161,8 +179,13 @@ export default function EsgDashboardPage() {
       />
 
       {/* ── Tabs ─────────────────────────────────────────────────────── */}
-      <div className="flex gap-1 p-1 rounded-xl w-fit"
-        style={{ background: 'rgba(255,255,255,0.6)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.7)' }}
+      <div
+        className="flex gap-1 p-1 rounded-xl w-fit"
+        style={{
+          background: 'rgba(255,255,255,0.6)',
+          backdropFilter: 'blur(12px)',
+          border: '1px solid rgba(255,255,255,0.7)',
+        }}
       >
         {TABS.map((tab) => (
           <button
@@ -203,7 +226,9 @@ export default function EsgDashboardPage() {
             report_hash={data.report_hash}
             events_verified={data.events_verified}
             is_auditable={data.is_auditable && !isSimulated}
-            onCopy={() => toast({ title: '¡Copiado!', description: 'Merkle Root copiado al portapapeles.' })}
+            onCopy={() =>
+              toast({ title: '¡Copiado!', description: 'Merkle Root copiado al portapapeles.' })
+            }
           />
 
           <KeyAchievementsSection achievements={data.key_achievements} />
@@ -213,9 +238,7 @@ export default function EsgDashboardPage() {
       )}
 
       {/* ── Tab: Certificates ────────────────────────────────────────── */}
-      {activeTab === 'certificates' && (
-        <EsgCertificatesTable certificates={certificates} />
-      )}
+      {activeTab === 'certificates' && <EsgCertificatesTable certificates={certificates} />}
 
       {/* ── Tab: Standards ───────────────────────────────────────────── */}
       {activeTab === 'standards' && (

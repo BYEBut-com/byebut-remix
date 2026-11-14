@@ -99,7 +99,10 @@ impl LandingAssetCoordinator {
     ) -> Result<LandingAssets, String> {
         // Check cache first
         {
-            let cache = self.cache.read().map_err(|e| format!("Lock error: {}", e))?;
+            let cache = self
+                .cache
+                .read()
+                .map_err(|e| format!("Lock error: {}", e))?;
             if let Some(session_cache) = cache.get(&session_id) {
                 if !session_cache.is_expired(self.cache_ttl_minutes) {
                     // Return cached assets if available
@@ -110,10 +113,22 @@ impl LandingAssetCoordinator {
                         session_cache.get("sound"),
                     ) {
                         return Ok(LandingAssets {
-                            logo_url: Some(format!("data:{};base64,{}", logo.mime_type, logo.base64)),
-                            hero_image_url: Some(format!("data:{};base64,{}", hero.mime_type, hero.base64)),
-                            click_sound_url: Some(format!("data:{};base64,{}", sound.mime_type, sound.base64)),
-                            og_image_url: Some(format!("data:{};base64,{}", og.mime_type, og.base64)),
+                            logo_url: Some(format!(
+                                "data:{};base64,{}",
+                                logo.mime_type, logo.base64
+                            )),
+                            hero_image_url: Some(format!(
+                                "data:{};base64,{}",
+                                hero.mime_type, hero.base64
+                            )),
+                            click_sound_url: Some(format!(
+                                "data:{};base64,{}",
+                                sound.mime_type, sound.base64
+                            )),
+                            og_image_url: Some(format!(
+                                "data:{};base64,{}",
+                                og.mime_type, og.base64
+                            )),
                         });
                     }
                 }
@@ -138,8 +153,13 @@ impl LandingAssetCoordinator {
 
         // Cache assets
         {
-            let mut cache = self.cache.write().map_err(|e| format!("Lock error: {}", e))?;
-            let session_cache = cache.entry(session_id).or_insert_with(|| AssetCache::new(session_id));
+            let mut cache = self
+                .cache
+                .write()
+                .map_err(|e| format!("Lock error: {}", e))?;
+            let session_cache = cache
+                .entry(session_id)
+                .or_insert_with(|| AssetCache::new(session_id));
             session_cache.insert("hero".to_string(), hero.clone());
             session_cache.insert("logo".to_string(), logo.clone());
             session_cache.insert("og".to_string(), og.clone());
@@ -160,12 +180,18 @@ impl LandingAssetCoordinator {
         app_name: &str,
         app_type: &str,
     ) -> Result<GeneratedAsset, String> {
-        let prompt = format!("{} {} landing hero banner, modern sleek design", app_name, app_type);
-        
+        let prompt = format!(
+            "{} {} landing hero banner, modern sleek design",
+            app_name, app_type
+        );
+
         // Call BSRE generate-image endpoint
         let client = reqwest::Client::new();
         let response = client
-            .post(&format!("{}/api/v1/media/generate-image", self.bsre_base_url))
+            .post(&format!(
+                "{}/api/v1/media/generate-image",
+                self.bsre_base_url
+            ))
             .json(&serde_json::json!({
                 "prompt": prompt,
                 "provider": "sovereign",
@@ -216,10 +242,13 @@ impl LandingAssetCoordinator {
     /// Generate logo using BSRE
     async fn generate_logo(&self, app_name: &str) -> Result<GeneratedAsset, String> {
         let prompt = format!("{} logo, minimalist modern design", app_name);
-        
+
         let client = reqwest::Client::new();
         let response = client
-            .post(&format!("{}/api/v1/media/generate-image", self.bsre_base_url))
+            .post(&format!(
+                "{}/api/v1/media/generate-image",
+                self.bsre_base_url
+            ))
             .json(&serde_json::json!({
                 "prompt": prompt,
                 "provider": "sovereign",
@@ -272,11 +301,17 @@ impl LandingAssetCoordinator {
         app_name: &str,
         app_type: &str,
     ) -> Result<GeneratedAsset, String> {
-        let prompt = format!("{} {} social share card, optimized for 1200x630", app_name, app_type);
-        
+        let prompt = format!(
+            "{} {} social share card, optimized for 1200x630",
+            app_name, app_type
+        );
+
         let client = reqwest::Client::new();
         let response = client
-            .post(&format!("{}/api/v1/media/generate-image", self.bsre_base_url))
+            .post(&format!(
+                "{}/api/v1/media/generate-image",
+                self.bsre_base_url
+            ))
             .json(&serde_json::json!({
                 "prompt": prompt,
                 "provider": "sovereign",
@@ -329,11 +364,14 @@ impl LandingAssetCoordinator {
     async fn generate_click_sound(&self) -> Result<GeneratedAsset, String> {
         // For now, generate a simple base64 placeholder sound
         // In production, this would call BSRE's audio synthesis
-        let dummy_audio = "data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAAABAAEAQBA"; // Placeholder
-        
+        let dummy_audio =
+            "data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAAABAAEAQBA"; // Placeholder
+
         Ok(GeneratedAsset {
             asset_type: AssetType::ClickSound,
-            base64: dummy_audio.trim_start_matches("data:audio/wav;base64,").to_string(),
+            base64: dummy_audio
+                .trim_start_matches("data:audio/wav;base64,")
+                .to_string(),
             mime_type: "audio/wav".to_string(),
             generation_time_ms: 10,
             width: None,
@@ -343,17 +381,23 @@ impl LandingAssetCoordinator {
 
     /// Clear expired cache entries
     pub async fn clear_expired_cache(&self) -> Result<usize, String> {
-        let mut cache = self.cache.write().map_err(|e| format!("Lock error: {}", e))?;
+        let mut cache = self
+            .cache
+            .write()
+            .map_err(|e| format!("Lock error: {}", e))?;
         let initial_count = cache.len();
-        
+
         cache.retain(|_, session_cache| !session_cache.is_expired(self.cache_ttl_minutes));
-        
+
         Ok(initial_count - cache.len())
     }
 
     /// Clear cache for a specific session
     pub async fn clear_session_cache(&self, session_id: Uuid) -> Result<bool, String> {
-        let mut cache = self.cache.write().map_err(|e| format!("Lock error: {}", e))?;
+        let mut cache = self
+            .cache
+            .write()
+            .map_err(|e| format!("Lock error: {}", e))?;
         Ok(cache.remove(&session_id).is_some())
     }
 }
@@ -374,7 +418,7 @@ mod tests {
     fn test_asset_cache() {
         let session_id = Uuid::new_v4();
         let mut cache = AssetCache::new(session_id);
-        
+
         let asset = GeneratedAsset {
             asset_type: AssetType::HeroImage,
             base64: "test".to_string(),
@@ -383,7 +427,7 @@ mod tests {
             width: Some(100),
             height: Some(100),
         };
-        
+
         cache.insert("test".to_string(), asset);
         assert!(cache.get("test").is_some());
     }
@@ -392,17 +436,17 @@ mod tests {
     fn test_cache_expiration() {
         let session_id = Uuid::new_v4();
         let cache = AssetCache::new(session_id);
-        
+
         // Fresh cache should not be expired
         assert!(!cache.is_expired(30));
-        
+
         // Create cache with old timestamp
         let old_cache = AssetCache {
             session_id,
             assets: HashMap::new(),
             created_at: chrono::Utc::now() - chrono::Duration::minutes(31),
         };
-        
+
         // Should be expired
         assert!(old_cache.is_expired(30));
     }

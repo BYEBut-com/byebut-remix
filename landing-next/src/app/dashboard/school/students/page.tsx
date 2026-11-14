@@ -85,9 +85,11 @@ export default function SchoolStudentsPage() {
     setClassroomCount(classrooms.length);
 
     const deviceLists = await Promise.all(
-      classrooms.slice(0, 12).map((c) =>
-        fetchJson<{ devices?: ClassroomDevice[] }>(`/api/v1/schools/classrooms/${c.id}/devices`)
-      )
+      classrooms
+        .slice(0, 12)
+        .map((c) =>
+          fetchJson<{ devices?: ClassroomDevice[] }>(`/api/v1/schools/classrooms/${c.id}/devices`)
+        )
     );
 
     const flat: StudentRow[] = [];
@@ -205,8 +207,8 @@ export default function SchoolStudentsPage() {
             </p>
           ) : rows.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No hay dispositivos registrados todavía. Los alumnos aparecen acá cuando se vincula
-              su dispositivo desde el aula.
+              No hay dispositivos registrados todavía. Los alumnos aparecen acá cuando se vincula su
+              dispositivo desde el aula.
             </p>
           ) : (
             <div className="overflow-x-auto">

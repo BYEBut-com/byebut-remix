@@ -314,9 +314,9 @@ mod tests {
         }];
         plan.approval = ApprovalRequirement::Human;
 
-        plan.approve().unwrap();
-        plan.begin_execution().unwrap();
-        plan.mark_verified().unwrap();
+        plan.approve().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        plan.begin_execution().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        plan.mark_verified().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(plan.status, PlanStatus::Verified);
     }

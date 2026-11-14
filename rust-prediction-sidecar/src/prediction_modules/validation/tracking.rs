@@ -126,7 +126,7 @@ impl PredictionTrackingSystem {
         .fetch_all(pool)
         .await?;
 
-        let mut records = self.records.write().unwrap();
+        let mut records = self.records.write().unwrap_or_else(|e| e.into_inner());
         let mut loaded = 0usize;
         let mut predictor_names = std::collections::HashSet::new();
         for row in rows {
@@ -468,32 +468,35 @@ impl PredictionTrackingSystem {
 
         let cutoff = Utc::now() - Duration::days(30);
         let (recent, baseline): (Vec<&PredictionRecord>, Vec<&PredictionRecord>) =
-            predictor_records.iter().copied().partition(|r| {
-                r.prediction_timestamp >= cutoff
-            });
+            predictor_records
+                .iter()
+                .copied()
+                .partition(|r| r.prediction_timestamp >= cutoff);
 
         // Si hay suficientes datos recientes, comparar ventana reciente vs baseline;
         // si no, comparar la última mitad vs la primera mitad (walk-forward style).
-        let (recent_errors, baseline_errors): (Vec<f64>, Vec<f64>) = if recent.len() >= 5
-            && baseline.len() >= 5
-        {
-            (
-                recent.iter().filter_map(|r| r.error).collect::<Vec<f64>>(),
-                baseline.iter().filter_map(|r| r.error).collect::<Vec<f64>>(),
-            )
-        } else {
-            let mid = predictor_records.len() / 2;
-            (
-                predictor_records[mid..]
-                    .iter()
-                    .filter_map(|r| r.error)
-                    .collect::<Vec<f64>>(),
-                predictor_records[..mid]
-                    .iter()
-                    .filter_map(|r| r.error)
-                    .collect::<Vec<f64>>(),
-            )
-        };
+        let (recent_errors, baseline_errors): (Vec<f64>, Vec<f64>) =
+            if recent.len() >= 5 && baseline.len() >= 5 {
+                (
+                    recent.iter().filter_map(|r| r.error).collect::<Vec<f64>>(),
+                    baseline
+                        .iter()
+                        .filter_map(|r| r.error)
+                        .collect::<Vec<f64>>(),
+                )
+            } else {
+                let mid = predictor_records.len() / 2;
+                (
+                    predictor_records[mid..]
+                        .iter()
+                        .filter_map(|r| r.error)
+                        .collect::<Vec<f64>>(),
+                    predictor_records[..mid]
+                        .iter()
+                        .filter_map(|r| r.error)
+                        .collect::<Vec<f64>>(),
+                )
+            };
 
         if recent_errors.is_empty() || baseline_errors.is_empty() {
             return DriftStatus::None;
@@ -537,11 +540,7 @@ impl PredictionTrackingSystem {
                 let mut sorted: Vec<_> = records.iter().collect();
                 sorted.sort_by(|a, b| b.1.prediction_timestamp.cmp(&a.1.prediction_timestamp));
 
-                let to_remove: Vec<Uuid> = sorted
-                    .iter()
-                    .skip(10_000)
-                    .map(|(id, _)| **id)
-                    .collect();
+                let to_remove: Vec<Uuid> = sorted.iter().skip(10_000).map(|(id, _)| **id).collect();
 
                 for id in to_remove {
                     records.remove(&id);
@@ -647,8 +646,10 @@ mod tests {
     #[test]
     fn test_metrics_count_pending_predictions() {
         let tracker = PredictionTrackingSystem::new();
-        let id1 = tracker.record_prediction("pending_mix".to_string(), "type".to_string(), 100.0, 0.9);
-        let id2 = tracker.record_prediction("pending_mix".to_string(), "type".to_string(), 200.0, 0.9);
+        let id1 =
+            tracker.record_prediction("pending_mix".to_string(), "type".to_string(), 100.0, 0.9);
+        let id2 =
+            tracker.record_prediction("pending_mix".to_string(), "type".to_string(), 200.0, 0.9);
         tracker.record_prediction("pending_mix".to_string(), "type".to_string(), 300.0, 0.9);
 
         tracker.actualize_prediction(id1, 105.0).unwrap();
@@ -672,12 +673,8 @@ mod tests {
         let tracker = PredictionTrackingSystem::new();
         // Confianza alta (0.99) pero accuracy baja (muchos errores) → overconfident
         for i in 0..12 {
-            let id = tracker.record_prediction(
-                "overconf".to_string(),
-                "t".to_string(),
-                100.0,
-                0.99,
-            );
+            let id =
+                tracker.record_prediction("overconf".to_string(), "t".to_string(), 100.0, 0.99);
             // 50% error → is_calibrated = false → avg_accuracy = 0
             tracker.actualize_prediction(id, 150.0 + i as f64).unwrap();
         }
@@ -691,12 +688,8 @@ mod tests {
         let tracker = PredictionTrackingSystem::new();
         // Confianza baja (0.50) con accuracy perfecta → underconfident → factor > 1
         for _ in 0..12 {
-            let id = tracker.record_prediction(
-                "underconf".to_string(),
-                "t".to_string(),
-                100.0,
-                0.50,
-            );
+            let id =
+                tracker.record_prediction("underconf".to_string(), "t".to_string(), 100.0, 0.50);
             tracker.actualize_prediction(id, 100.0).unwrap();
         }
         let adj = tracker.auto_calibrate("underconf").unwrap();
@@ -711,12 +704,7 @@ mod tests {
         // Como prediction_timestamp es Utc::now() para todos, el fallback
         // mitades aplica: primera mitad baseline, segunda mitad reciente.
         for i in 0..10 {
-            let id = tracker.record_prediction(
-                "drifty".to_string(),
-                "t".to_string(),
-                100.0,
-                0.9,
-            );
+            let id = tracker.record_prediction("drifty".to_string(), "t".to_string(), 100.0, 0.9);
             let actual = if i < 5 { 101.0 } else { 200.0 }; // 1% vs 100% error
             tracker.actualize_prediction(id, actual).unwrap();
         }
@@ -727,12 +715,7 @@ mod tests {
     fn test_drift_detection_none_when_stable() {
         let tracker = PredictionTrackingSystem::new();
         for _ in 0..10 {
-            let id = tracker.record_prediction(
-                "stable".to_string(),
-                "t".to_string(),
-                100.0,
-                0.9,
-            );
+            let id = tracker.record_prediction("stable".to_string(), "t".to_string(), 100.0, 0.9);
             tracker.actualize_prediction(id, 101.0).unwrap();
         }
         assert_eq!(tracker.detect_drift("stable"), DriftStatus::None);

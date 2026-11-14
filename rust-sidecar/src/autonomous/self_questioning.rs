@@ -338,19 +338,24 @@ impl SelfQuestioningSystem {
         logic: &LogicChain,
     ) -> Result<QuestionAnswer> {
         let answer = match question.question_type {
-            QuestionType::Consistency => QuestionAnswer {
-                is_valid: self.check_step_consistency(
-                    logic
-                        .steps
-                        .iter()
-                        .find(|s| s.id == question.target_step)
-                        .unwrap(),
-                    logic,
-                )?,
-                confidence: 0.9,
-                requires_correction: false,
-                explanation: "Consistency check completed".to_string(),
-            },
+            QuestionType::Consistency => {
+                let step = logic
+                    .steps
+                    .iter()
+                    .find(|s| s.id == question.target_step)
+                    .ok_or_else(|| {
+                        crate::error::SidecarError::Other(format!(
+                            "Step {} not found in logic chain",
+                            question.target_step
+                        ))
+                    })?;
+                QuestionAnswer {
+                    is_valid: self.check_step_consistency(step, logic)?,
+                    confidence: 0.9,
+                    requires_correction: false,
+                    explanation: "Consistency check completed".to_string(),
+                }
+            }
             QuestionType::Validity => {
                 QuestionAnswer {
                     is_valid: true, // Simplified for now

@@ -2,10 +2,10 @@
 
 ## Resumen
 
-| Área | Total | Resultado |
-|---|---|---|
-| Endpoints "faltantes" | 21 | 21 confirmados faltantes · 0 existen en otro lado · 0 sin resolver |
-| Env vars | 229 | 28 definidas · 141 usadas sin definición · 0 sin match · 60 sin resolver |
+| Área                  | Total | Resultado                                                                |
+| --------------------- | ----- | ------------------------------------------------------------------------ |
+| Endpoints "faltantes" | 21    | 21 confirmados faltantes · 0 existen en otro lado · 0 sin resolver       |
+| Env vars              | 229   | 28 definidas · 141 usadas sin definición · 0 sin match · 60 sin resolver |
 
 ## Endpoints
 

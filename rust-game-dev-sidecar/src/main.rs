@@ -7,7 +7,7 @@
 
 use actix_web::{web, App, HttpServer, HttpResponse, Responder, middleware};
 use actix_cors::Cors;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use tracing::info;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.5: Meta-Orchestrator integration
@@ -22,9 +22,46 @@ mod tests;
 use api::configure_routes;
 use modules::game_learning_engine::{GameLearningEngine, GameLearningBridge};
 
+static SIDECAR_API_KEY: OnceLock<Option<String>> = OnceLock::new();
+static DEFAULT_HOST: &str = "127.0.0.1";
+static DEFAULT_PORT: u16 = 8090;
+
+async fn sidecar_api_key_guard(
+    req: actix_web::dev::ServiceRequest,
+    next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
+) -> Result<
+    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
+    actix_web::Error,
+> {
+    if matches!(req.path(), "/live" | "/ready" | "/health") {
+        return next.call(req).await;
+    }
+
+    if let Some(expected) = SIDECAR_API_KEY.get().and_then(|k| k.as_deref()) {
+        let header_key = req
+            .headers()
+            .get("x-sidecar-key")
+            .and_then(|v| v.to_str().ok());
+        let query_key = req
+            .query_string()
+            .split('&')
+            .find_map(|pair| pair.strip_prefix("key=").map(str::to_string));
+        let provided = header_key.map(str::to_string).or(query_key);
+
+        if provided.as_deref() != Some(expected) {
+            return Err(actix_web::error::ErrorUnauthorized(
+                "invalid or missing X-Sidecar-Key",
+            ));
+        }
+    }
+
+    next.call(req).await
+}
+
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     // Initialize tracing
+    dotenvy::dotenv().ok();
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -33,7 +70,29 @@ async fn main() -> std::io::Result<()> {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    info!("🎮 ByeBut Game Dev Sidecar starting on port 8090...");
+    // GAME_DEV_SIDECAR_HOST / GAME_DEV_SIDECAR_PORT (default 127.0.0.1:8090)
+    let host = std::env::var("GAME_DEV_SIDECAR_HOST")
+        .unwrap_or_else(|_| DEFAULT_HOST.to_string());
+    let port = match std::env::var("GAME_DEV_SIDECAR_PORT") {
+        Ok(port) => port.parse::<u16>().map_err(std::io::Error::other)?,
+        Err(std::env::VarError::NotPresent) => DEFAULT_PORT,
+        Err(error) => return Err(std::io::Error::other(error)),
+    };
+    let bind_address = format!("{}:{}", host, port);
+
+    let sidecar_api_key = std::env::var("SIDECAR_API_KEY")
+        .ok()
+        .filter(|k| !k.is_empty());
+    if host != DEFAULT_HOST && sidecar_api_key.is_none() {
+        tracing::warn!(
+            host = %host,
+            "SIDECAR WARNING: bound to non-localhost interface WITHOUT SIDECAR_API_KEY — \
+             all API routes are reachable by anyone who can connect"
+        );
+    }
+    let _ = SIDECAR_API_KEY.set(sidecar_api_key);
+
+    info!("🎮 ByeBut Game Dev Sidecar starting on {}...", bind_address);
 
     // Initialize Game Learning Engine
     let game_learning_engine = Arc::new(GameLearningEngine::new());
@@ -53,25 +112,46 @@ async fn main() -> std::io::Result<()> {
         }
     };
 
-    let bind_address = "127.0.0.1:8090";
     let meta_orchestrator_clone = meta_orchestrator.clone(); // Wave 4 Task 6.5
+    // Stores compartidos: el factory de HttpServer corre por worker (6) —
+    // instancias creadas adentro quedan fragmentadas por worker.
+    let asset_store = Arc::new(api::assets::AssetStore::default());
+    let llm_cache = Arc::new(modules::llm_cache::LlmCache::new());
+    // History + manifest: instanciados FUERA del factory (compartidos por workers).
+    let history_store = Arc::new(api::history::HistoryStore::new());
+    let asset_manifest = Arc::new(api::assets::AssetManifest::new());
 
     HttpServer::new(move || {
         let cors = Cors::permissive();
         let engine = game_learning_engine.clone();
         let meta_orchestrator_data = meta_orchestrator_clone.clone(); // Wave 4 Task 6.5
+        let asset_store = asset_store.clone();
+        let llm_cache = llm_cache.clone();
+        let history_store = history_store.clone();
+        let asset_manifest = asset_manifest.clone();
 
         App::new()
             .wrap(cors)
             .wrap(middleware::Logger::default())
             .wrap(middleware::Compress::default())
+            .wrap(middleware::from_fn(sidecar_api_key_guard))
             .app_data(web::Data::new(engine))
+            .app_data(web::Data::new(asset_store))
+            .app_data(web::Data::new(llm_cache))
+            .app_data(web::Data::new(history_store))
+            .app_data(web::Data::new(asset_manifest))
             .app_data(web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.5: Meta-Orchestrator registration
-            .configure(configure_routes)
-            .route("/health", web::get().to(health_check))
+            // Intelligence endpoints — LLM-backed (Ollama byebut-mistral).
+            // OJO: van ANTES de configure_routes — el scope "/api/v1/game-dev"
+            // matchea por prefijo y devolvía 404 para /design y /translate.
+            .route("/api/v1/game-dev/design", web::post().to(api::intelligence::generate_design))
+            .route("/api/v1/game-dev/translate", web::post().to(api::intelligence::translate_code))
+            .route("/api/v1/game-dev/consistency", web::post().to(api::intelligence::check_consistency))
             .route("/api/v1/game-dev/learning/metrics", web::get().to(get_learning_metrics))
             .route("/api/v1/game-dev/learning/insights", web::get().to(get_learning_insights))
             .route("/api/v1/game-dev/learning/sync", web::post().to(sync_learning))
+            .configure(configure_routes)
+            .route("/health", web::get().to(health_check))
     })
     .bind(bind_address)?
     .run()
@@ -83,7 +163,7 @@ async fn health_check() -> impl Responder {
         "status": "healthy",
         "service": "rust-game-dev-sidecar",
         "version": "0.1.0",
-        "port": 8090,
+        "port": std::env::var("GAME_DEV_SIDECAR_PORT").ok().and_then(|v| v.parse::<u16>().ok()).unwrap_or(8090),
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }

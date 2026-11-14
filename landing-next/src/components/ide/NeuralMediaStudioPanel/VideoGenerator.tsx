@@ -64,10 +64,18 @@ export function VideoGenerator({ state, onChange, onGenerate }: VideoGeneratorPr
             value={state.fps}
             onChange={(e) => onChange({ fps: parseInt(e.target.value) })}
           >
-            <option value={15} className="bg-[#151B2E]">15 (Rápido)</option>
-            <option value={24} className="bg-[#151B2E]">24 (Cine)</option>
-            <option value={30} className="bg-[#151B2E]">30 (Estándar)</option>
-            <option value={60} className="bg-[#151B2E]">60 (Alto)</option>
+            <option value={15} className="bg-[#151B2E]">
+              15 (Rápido)
+            </option>
+            <option value={24} className="bg-[#151B2E]">
+              24 (Cine)
+            </option>
+            <option value={30} className="bg-[#151B2E]">
+              30 (Estándar)
+            </option>
+            <option value={60} className="bg-[#151B2E]">
+              60 (Alto)
+            </option>
           </select>
         </div>
 

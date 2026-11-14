@@ -504,8 +504,22 @@ mod tests {
     #[test]
     fn test_wellness_engine_creation() {
         let engine = WellnessEngine::new();
-        assert_eq!(engine.curfew_rules.read().unwrap_or_else(|e| e.into_inner()).len(), 0);
-        assert_eq!(engine.habits.read().unwrap_or_else(|e| e.into_inner()).len(), 0);
+        assert_eq!(
+            engine
+                .curfew_rules
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .len(),
+            0
+        );
+        assert_eq!(
+            engine
+                .habits
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .len(),
+            0
+        );
     }
 
     #[test]
@@ -528,7 +542,14 @@ mod tests {
 
         let result = engine.add_curfew_rule(rule);
         assert!(result.is_ok());
-        assert_eq!(engine.curfew_rules.read().unwrap_or_else(|e| e.into_inner()).len(), 1);
+        assert_eq!(
+            engine
+                .curfew_rules
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .len(),
+            1
+        );
     }
 
     #[test]
@@ -546,7 +567,14 @@ mod tests {
 
         let result = engine.add_habit(habit);
         assert!(result.is_ok());
-        assert_eq!(engine.habits.read().unwrap_or_else(|e| e.into_inner()).len(), 1);
+        assert_eq!(
+            engine
+                .habits
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .len(),
+            1
+        );
     }
 
     #[test]
@@ -576,7 +604,14 @@ mod tests {
 
         let xp = engine.complete_habit(completion).unwrap();
         assert_eq!(xp, 30);
-        assert_eq!(engine.habit_completions.read().unwrap_or_else(|e| e.into_inner()).len(), 1);
+        assert_eq!(
+            engine
+                .habit_completions
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .len(),
+            1
+        );
     }
 
     #[test]

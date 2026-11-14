@@ -171,7 +171,15 @@ async fn generate_carbon_vc(
     };
 
     let organization_id = match req.get("organization_id").and_then(|v| v.as_str()) {
-        Some(s) if !s.is_empty() => Some(Uuid::parse_str(s).unwrap()),
+        Some(s) if !s.is_empty() => match Uuid::parse_str(s) {
+            Ok(id) => Some(id),
+            Err(_) => {
+                return HttpResponse::BadRequest().json(serde_json::json!({
+                    "error": "invalid_organization_id",
+                    "message": "Invalid organization ID format"
+                }));
+            }
+        },
         _ => None,
     };
 

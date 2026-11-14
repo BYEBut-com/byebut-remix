@@ -548,7 +548,7 @@ impl DecisionEngine {
     ) -> Result<DecisionOption> {
         let best_id = scores
             .iter()
-            .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+            .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
             .map(|(id, _)| id)
             .ok_or_else(|| SidecarError::internal("No options available"))?;
 

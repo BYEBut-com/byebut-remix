@@ -99,8 +99,7 @@ function MegaMenu({ items }: { items: SubMenuItem[] }) {
   );
 }
 
-const hoverScale =
-  'transition-transform duration-150 hover:scale-105 active:scale-95';
+const hoverScale = 'transition-transform duration-150 hover:scale-105 active:scale-95';
 
 export function UnfoldingHeader() {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);

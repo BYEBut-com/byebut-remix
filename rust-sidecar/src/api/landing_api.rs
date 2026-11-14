@@ -71,10 +71,7 @@ pub async fn generate_landing_handler(
         session_id: session_id.clone(),
         app_name,
         spec,
-        preview_html_url: format!(
-            "http://localhost:3000/ide/landing-preview/{}",
-            session_id
-        ),
+        preview_html_url: format!("http://localhost:3000/ide/landing-preview/{}", session_id),
         publish_url: None, // Phase 3b: one-click publish
         generated_at: chrono::Utc::now().to_rfc3339(),
     })

@@ -234,7 +234,7 @@ impl AdvancedLLMClient {
         let http_client = reqwest::Client::builder()
             .timeout(Duration::from_secs(config.timeout_seconds))
             .build()
-            .unwrap();
+            .expect("HTTP client build failed");
 
         Self {
             config,

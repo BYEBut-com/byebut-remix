@@ -54,9 +54,18 @@ fn main() {
         .research_niche("game_dev".to_string())
         .expect("Failed to research game_dev niche");
 
-    println!("✅ Market Size: ${:.2}B", market_research.market_size_estimate_usd / 1e9);
-    println!("✅ Growth Rate: {:.1}% CAGR", market_research.growth_rate_pct);
-    println!("✅ Opportunities: {}", market_research.key_opportunities.len());
+    println!(
+        "✅ Market Size: ${:.2}B",
+        market_research.market_size_estimate_usd / 1e9
+    );
+    println!(
+        "✅ Growth Rate: {:.1}% CAGR",
+        market_research.growth_rate_pct
+    );
+    println!(
+        "✅ Opportunities: {}",
+        market_research.key_opportunities.len()
+    );
     println!("✅ Trends: {}", market_research.emerging_trends.len());
     println!();
 
@@ -74,12 +83,12 @@ fn main() {
     // 3. Revenue Projections
     println!("💰 Step 3: Revenue Projections (5-Year Plan)...");
     let revenue_projections = RevenueProjections {
-        year_1: 773_000.0,      // $773K ARR Year 1
-        year_2: 2_100_000.0,    // $2.1M ARR Year 2
-        year_3: 6_800_000.0,    // $6.8M ARR Year 3
-        year_4: 15_000_000.0,   // $15M ARR Year 4
-        year_5: 35_000_000.0,   // $35M ARR Year 5
-        cagr_5y: 113.0,         // 113% CAGR
+        year_1: 773_000.0,    // $773K ARR Year 1
+        year_2: 2_100_000.0,  // $2.1M ARR Year 2
+        year_3: 6_800_000.0,  // $6.8M ARR Year 3
+        year_4: 15_000_000.0, // $15M ARR Year 4
+        year_5: 35_000_000.0, // $35M ARR Year 5
+        cagr_5y: 113.0,       // 113% CAGR
     };
 
     println!("✅ Year 1: ${:.1}M ARR", revenue_projections.year_1 / 1e6);
@@ -101,7 +110,8 @@ fn main() {
             name: "Unreal Marketplace".to_string(),
             market_share: 15.0,
             threat_level: "High".to_string(),
-            counter_strategy: "Rust performance + ESG carbon-negative vs high carbon footprint".to_string(),
+            counter_strategy: "Rust performance + ESG carbon-negative vs high carbon footprint"
+                .to_string(),
         },
         CompetitorAnalysis {
             name: "GitHub Copilot".to_string(),
@@ -132,9 +142,18 @@ fn main() {
         attack_vectors,
     };
 
-    println!("✅ Analyzed {} competitors", competitive_analysis.competitors.len());
-    println!("✅ Identified {} ByeBut advantages", competitive_analysis.byebut_advantages.len());
-    println!("✅ Identified {} attack vectors", competitive_analysis.attack_vectors.len());
+    println!(
+        "✅ Analyzed {} competitors",
+        competitive_analysis.competitors.len()
+    );
+    println!(
+        "✅ Identified {} ByeBut advantages",
+        competitive_analysis.byebut_advantages.len()
+    );
+    println!(
+        "✅ Identified {} attack vectors",
+        competitive_analysis.attack_vectors.len()
+    );
     println!();
 
     // 5. Combine Analysis
@@ -151,24 +170,50 @@ fn main() {
 
     println!("🎯 TOP PREDICTIONS (by Priority Score):");
     let mut sorted_preds = analysis.predictions.clone();
-    sorted_preds.sort_by(|a, b| b.priority_score.partial_cmp(&a.priority_score).unwrap());
+    sorted_preds.sort_by(|a, b| b.priority_score.partial_cmp(&a.priority_score).unwrap_or(std::cmp::Ordering::Equal));
 
     for (i, pred) in sorted_preds.iter().take(5).enumerate() {
-        println!("{}. {} (Priority: {:.1})", i + 1, pred.title, pred.priority_score);
-        println!("   Impact: {:.1} | Risk: {:.1} | Effort: {:.1}", pred.impact_score, pred.risk_score, pred.effort_score);
-        println!("   Cost: ${:.0} | Time: {:.0}h | ROI: {:.1} months", pred.estimated_cost_usd, pred.estimated_time_hours, pred.roi_months);
-        println!("   Confidence: {:.1}% | Source: {:?}", pred.confidence_pct, pred.source);
+        println!(
+            "{}. {} (Priority: {:.1})",
+            i + 1,
+            pred.title,
+            pred.priority_score
+        );
+        println!(
+            "   Impact: {:.1} | Risk: {:.1} | Effort: {:.1}",
+            pred.impact_score, pred.risk_score, pred.effort_score
+        );
+        println!(
+            "   Cost: ${:.0} | Time: {:.0}h | ROI: {:.1} months",
+            pred.estimated_cost_usd, pred.estimated_time_hours, pred.roi_months
+        );
+        println!(
+            "   Confidence: {:.1}% | Source: {:?}",
+            pred.confidence_pct, pred.source
+        );
         println!();
     }
 
     println!("💡 RECOMMENDED ROADMAP (by Implementation Order):");
     let roadmap = vec![
-        ("Unity Plugin (Basic)", 4, "Unity FFI bindings + Sovereign Render"),
-        ("Unreal Integration", 6, "Unreal C++ wrappers + Blueprint support"),
+        (
+            "Unity Plugin (Basic)",
+            4,
+            "Unity FFI bindings + Sovereign Render",
+        ),
+        (
+            "Unreal Integration",
+            6,
+            "Unreal C++ wrappers + Blueprint support",
+        ),
         ("Rust SDK Core", 3, "cdylib library + engine bridge"),
         ("Code Generator (Unity)", 5, "Unity C# patterns training"),
         ("Character Consistency", 8, "ML-based tracking engine"),
-        ("Cross-platform Gen", 10, "Unity ↔ Unreal ↔ Godot translator"),
+        (
+            "Cross-platform Gen",
+            10,
+            "Unity ↔ Unreal ↔ Godot translator",
+        ),
         ("AI Game Designer", 12, "Mechanics + balance generation"),
         ("Performance Profiler", 6, "Predictive bottleneck detection"),
     ];
@@ -194,7 +239,8 @@ fn main() {
     println!();
 
     // 7. Save to JSON
-    let json_output = serde_json::to_string_pretty(&analysis).expect("Failed to serialize analysis");
+    let json_output =
+        serde_json::to_string_pretty(&analysis).expect("Failed to serialize analysis");
     let output_path = "docs/game_dev_sdk_analysis.json";
     std::fs::write(output_path, json_output).expect("Failed to write analysis");
     println!("✅ Full analysis saved to: {}", output_path);

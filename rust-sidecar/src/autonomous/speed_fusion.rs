@@ -172,7 +172,7 @@ impl SpeedFusionEngine {
         let semaphore = self.semaphore.clone();
 
         for source in sources {
-            let permit = semaphore.clone().acquire_owned().await.unwrap();
+            let permit = semaphore.clone().acquire_owned().await.expect("semaphore closed");
             let cache = self.cache.clone();
 
             join_set.spawn(async move {

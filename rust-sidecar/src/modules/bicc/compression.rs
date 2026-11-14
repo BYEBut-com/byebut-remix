@@ -14,10 +14,10 @@ use std::time::Instant;
 /// Compression levels
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CompressionLevel {
-    Fast,      // Level 3
-    Default,   // Level 9
-    High,      // Level 15
-    Ultra,     // Level 19
+    Fast,    // Level 3
+    Default, // Level 9
+    High,    // Level 15
+    Ultra,   // Level 19
 }
 
 impl CompressionLevel {
@@ -70,25 +70,26 @@ impl CompressionEngine {
     /// Compress data using zstd
     pub fn compress(&self, data: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
         let start = Instant::now();
-        
+
         // Use zstd compression
         let compressed = zstd::encode_all(data, self.level.to_zstd_level())?;
-        
+
         let elapsed = start.elapsed().as_millis();
-        
+
         // Update stats
         {
             let mut stats = self.stats.write().unwrap_or_else(|e| e.into_inner());
             stats.total_input_bytes += data.len() as u64;
             stats.total_compressed_bytes += compressed.len() as u64;
             stats.compression_time_ms += elapsed as u64;
-            
+
             if data.len() > 0 {
                 stats.compression_ratio = compressed.len() as f64 / data.len() as f64;
             }
-            
+
             if elapsed > 0 {
-                stats.avg_compression_speed_mbps = (data.len() as f64 / 1_000_000.0) / (elapsed as f64 / 1000.0);
+                stats.avg_compression_speed_mbps =
+                    (data.len() as f64 / 1_000_000.0) / (elapsed as f64 / 1000.0);
             }
         }
 
@@ -98,19 +99,20 @@ impl CompressionEngine {
     /// Decompress data using zstd
     pub fn decompress(&self, compressed: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
         let start = Instant::now();
-        
+
         let decompressed = zstd::decode_all(compressed)?;
-        
+
         let elapsed = start.elapsed().as_millis();
-        
+
         // Update stats
         {
             let mut stats = self.stats.write().unwrap_or_else(|e| e.into_inner());
             stats.total_decompressed_bytes += decompressed.len() as u64;
             stats.decompression_time_ms += elapsed as u64;
-            
+
             if elapsed > 0 {
-                stats.avg_decompression_speed_mbps = (decompressed.len() as f64 / 1_000_000.0) / (elapsed as f64 / 1000.0);
+                stats.avg_decompression_speed_mbps =
+                    (decompressed.len() as f64 / 1_000_000.0) / (elapsed as f64 / 1000.0);
             }
         }
 

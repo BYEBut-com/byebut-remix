@@ -85,7 +85,9 @@ export default function EsgCertificatesTable({ certificates }: EsgCertificatesTa
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-slate-700">Mis Certificados ESG</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Con Merkle proof auditable (IPCC 2023 AR6)</p>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Con Merkle proof auditable (IPCC 2023 AR6)
+            </p>
           </div>
           <span className="text-xs font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">
             {certificates.length} certificado{certificates.length !== 1 ? 's' : ''}

@@ -38,21 +38,36 @@ También acepta `claims: ["...", "..."]` para saltear la extracción.
   "country": "uy",
   "mode": "fast",
   "sources_retrieved": 3,
-  "claims": [{
-    "claim": "La inflación de Uruguay fue 4.9% en 2026",
-    "verdict": "supported",
-    "confidence": 0.8,
-    "evidence": [{"source": "INE Uruguay (vía datosUruguay)", "url": "...", "snippet": "inflación IPC acumulada 12 meses — 2026-10: 4.9%"}],
-    "notes": ["...dato nacional fresco"]
-  }],
-  "claim_review": [{
-    "@context": "https://schema.org",
-    "@type": "ClaimReview",
-    "claimReviewed": "La inflación de Uruguay fue 4.9% en 2026",
-    "reviewRating": {"ratingValue": 4, "bestRating": 4, "worstRating": 1, "alternateName": "True"},
-    "author": {"@type": "Organization", "name": "ByeBut FactCheck"},
-    "datePublished": "2026-11-13T16:00:00Z"
-  }],
+  "claims": [
+    {
+      "claim": "La inflación de Uruguay fue 4.9% en 2026",
+      "verdict": "supported",
+      "confidence": 0.8,
+      "evidence": [
+        {
+          "source": "INE Uruguay (vía datosUruguay)",
+          "url": "...",
+          "snippet": "inflación IPC acumulada 12 meses — 2026-10: 4.9%"
+        }
+      ],
+      "notes": ["...dato nacional fresco"]
+    }
+  ],
+  "claim_review": [
+    {
+      "@context": "https://schema.org",
+      "@type": "ClaimReview",
+      "claimReviewed": "La inflación de Uruguay fue 4.9% en 2026",
+      "reviewRating": {
+        "ratingValue": 4,
+        "bestRating": 4,
+        "worstRating": 1,
+        "alternateName": "True"
+      },
+      "author": { "@type": "Organization", "name": "ByeBut FactCheck" },
+      "datePublished": "2026-11-13T16:00:00Z"
+    }
+  ],
   "checked_at": "2026-11-13T16:00:00Z"
 }
 ```
@@ -64,7 +79,7 @@ El bloque `claim_review[]` se embebe directo en HTML:
 
 ```html
 <script type="application/ld+json">
-[{ /* pegar claim_review[0] acá */ }]
+  [{/* pegar claim_review[0] acá */}]
 </script>
 ```
 
@@ -82,15 +97,15 @@ curl -X POST https://TU-HOST/api/v1/factcheck \
 ### JavaScript (Node / browser)
 
 ```js
-const res = await fetch("https://TU-HOST/api/v1/factcheck", {
-  method: "POST",
+const res = await fetch('https://TU-HOST/api/v1/factcheck', {
+  method: 'POST',
   headers: {
-    "Content-Type": "application/json",
-    "x-api-key": process.env.BYEBUT_KEY,
+    'Content-Type': 'application/json',
+    'x-api-key': process.env.BYEBUT_KEY,
   },
   body: JSON.stringify({
-    text: "Post o artículo a verificar",
-    country: "uy",
+    text: 'Post o artículo a verificar',
+    country: 'uy',
   }),
 });
 const report = await res.json();
@@ -115,14 +130,14 @@ for c in report["claims"]:
 
 ## Otros endpoints
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/api/v1/factcheck` | Esta documentación (JSON) |
-| GET | `/api/v1/factcheck/health` | Estado del servicio |
-| GET | `/api/v1/factcheck/usage` | Consumo por API key (auth) |
-| POST | `/api/v1/factcheck/admin/keys` | Emitir key (admin) |
-| GET | `/api/v1/factcheck/admin/keys` | Listar keys (admin) |
-| DELETE | `/api/v1/factcheck/admin/keys/{key}` | Revocar key (admin) |
+| Método | Ruta                                 | Descripción                |
+| ------ | ------------------------------------ | -------------------------- |
+| GET    | `/api/v1/factcheck`                  | Esta documentación (JSON)  |
+| GET    | `/api/v1/factcheck/health`           | Estado del servicio        |
+| GET    | `/api/v1/factcheck/usage`            | Consumo por API key (auth) |
+| POST   | `/api/v1/factcheck/admin/keys`       | Emitir key (admin)         |
+| GET    | `/api/v1/factcheck/admin/keys`       | Listar keys (admin)        |
+| DELETE | `/api/v1/factcheck/admin/keys/{key}` | Revocar key (admin)        |
 
 ## Persistencia y administración de keys
 
@@ -161,11 +176,11 @@ memoria sin romperse.
 
 ## Billing (Mercado Pago)
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/api/v1/factcheck/billing/plans` | Precios públicos (público) |
-| POST | `/api/v1/factcheck/billing/checkout` | Crea preferencia MP → `checkout_url` |
-| POST | `/api/v1/factcheck/billing/webhook` | Callback de MP → activa la key al confirmar pago |
+| Método | Ruta                                 | Descripción                                      |
+| ------ | ------------------------------------ | ------------------------------------------------ |
+| GET    | `/api/v1/factcheck/billing/plans`    | Precios públicos (público)                       |
+| POST   | `/api/v1/factcheck/billing/checkout` | Crea preferencia MP → `checkout_url`             |
+| POST   | `/api/v1/factcheck/billing/webhook`  | Callback de MP → activa la key al confirmar pago |
 
 **Flujo**: `checkout {plan:"pro"|"business", email?}` → devuelve
 `api_key` dedicada + `checkout_url` de MP → el cliente paga → MP llama al
@@ -176,6 +191,7 @@ payload solo) → si `approved`, la key se activa con el plan en caliente.
 `pro` $49/mes (1.000 req/día) · `business` $299/mes (10.000 req/día).
 
 **Env necesario para cobrar**:
+
 - `BYEBUT_MP_ACCESS_TOKEN` — Access Token de Mercado Pago (prod o test).
 - `BYEBUT_PUBLIC_URL` — dominio público (para `notification_url` de MP).
 

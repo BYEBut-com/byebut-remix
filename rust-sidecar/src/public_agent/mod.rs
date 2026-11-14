@@ -210,7 +210,7 @@ impl PublicAutonomousAgent {
             user_preferences: HashMap::new(),
             conversation_state: ConversationState::Initial,
         };
-        
+
         Self {
             config: Arc::new(RwLock::new(config)),
             knowledge_base: Arc::new(RwLock::new(HashMap::new())),
@@ -236,17 +236,42 @@ impl PublicAutonomousAgent {
             "Performance Optimization".to_string(),
             "Best Practices and Patterns".to_string(),
         ];
-        
+
         let mut common_concepts = HashMap::new();
-        common_concepts.insert("OOP".to_string(), "Object-Oriented Programming paradigm based on objects and classes".to_string());
-        common_concepts.insert("Functional Programming".to_string(), "Programming paradigm based on pure functions and immutability".to_string());
-        common_concepts.insert("REST API".to_string(), "Architectural style for distributed systems using HTTP methods".to_string());
-        common_concepts.insert("Microservices".to_string(), "Architectural style where applications are built as small independent services".to_string());
-        common_concepts.insert("Git".to_string(), "Distributed version control system for tracking code changes".to_string());
-        common_concepts.insert("CI/CD".to_string(), "Continuous Integration and Continuous Deployment automation practices".to_string());
-        common_concepts.insert("Containerization".to_string(), "Packaging applications with their dependencies for consistency".to_string());
-        common_concepts.insert("Cloud Computing".to_string(), "Delivery of computing services over the internet".to_string());
-        
+        common_concepts.insert(
+            "OOP".to_string(),
+            "Object-Oriented Programming paradigm based on objects and classes".to_string(),
+        );
+        common_concepts.insert(
+            "Functional Programming".to_string(),
+            "Programming paradigm based on pure functions and immutability".to_string(),
+        );
+        common_concepts.insert(
+            "REST API".to_string(),
+            "Architectural style for distributed systems using HTTP methods".to_string(),
+        );
+        common_concepts.insert(
+            "Microservices".to_string(),
+            "Architectural style where applications are built as small independent services"
+                .to_string(),
+        );
+        common_concepts.insert(
+            "Git".to_string(),
+            "Distributed version control system for tracking code changes".to_string(),
+        );
+        common_concepts.insert(
+            "CI/CD".to_string(),
+            "Continuous Integration and Continuous Deployment automation practices".to_string(),
+        );
+        common_concepts.insert(
+            "Containerization".to_string(),
+            "Packaging applications with their dependencies for consistency".to_string(),
+        );
+        common_concepts.insert(
+            "Cloud Computing".to_string(),
+            "Delivery of computing services over the internet".to_string(),
+        );
+
         let general_best_practices = vec![
             "Write clean, readable code with meaningful names".to_string(),
             "Follow SOLID principles for object-oriented design".to_string(),
@@ -259,7 +284,7 @@ impl PublicAutonomousAgent {
             "Use appropriate design patterns".to_string(),
             "Keep functions small and focused".to_string(),
         ];
-        
+
         GeneralKnowledgeBase {
             topics,
             common_concepts,
@@ -308,7 +333,7 @@ impl PublicAutonomousAgent {
         all_results = self.apply_quality_filtering(all_results, &query);
 
         // Sort by relevance and limit results
-        all_results.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).unwrap());
+        all_results.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).unwrap_or(std::cmp::Ordering::Equal));
         all_results.truncate(config.max_results);
 
         Ok(all_results)
@@ -328,15 +353,18 @@ impl PublicAutonomousAgent {
             .timeout(std::time::Duration::from_secs(10))
             .send()
             .await
-            .map_err(|e| crate::error::SidecarError::Other(format!("StackOverflow API error: {}", e)))?;
+            .map_err(|e| {
+                crate::error::SidecarError::Other(format!("StackOverflow API error: {}", e))
+            })?;
 
         if !response.status().is_success() {
             println!("StackOverflow API returned status: {}", response.status());
             return Ok(Vec::new());
         }
 
-        let json: serde_json::Value = response.json().await
-            .map_err(|e| crate::error::SidecarError::Other(format!("StackOverflow parsing error: {}", e)))?;
+        let json: serde_json::Value = response.json().await.map_err(|e| {
+            crate::error::SidecarError::Other(format!("StackOverflow parsing error: {}", e))
+        })?;
 
         let mut results = Vec::new();
 
@@ -345,23 +373,29 @@ impl PublicAutonomousAgent {
             for (index, item) in items.iter().enumerate() {
                 if let (Some(title), Some(link)) = (
                     item.get("title").and_then(|v| v.as_str()),
-                    item.get("link").and_then(|v| v.as_str())
+                    item.get("link").and_then(|v| v.as_str()),
                 ) {
                     let score = item.get("score").and_then(|v| v.as_i64()).unwrap_or(0);
-                    let answers = item.get("answer_count").and_then(|v| v.as_i64()).unwrap_or(0);
+                    let answers = item
+                        .get("answer_count")
+                        .and_then(|v| v.as_i64())
+                        .unwrap_or(0);
                     let body = item.get("body").and_then(|v| v.as_str()).unwrap_or("");
-                    
+
                     // Strip HTML from body for snippet
                     let snippet = if body.len() > 200 {
                         format!("{}...", body.chars().take(200).collect::<String>())
                     } else {
                         body.to_string()
                     };
-                    
+
                     results.push(SearchResult {
                         title: title.to_string(),
                         link: link.to_string(),
-                        snippet: snippet.replace("<br>", "\n").replace("<p>", "").replace("</p>", ""),
+                        snippet: snippet
+                            .replace("<br>", "\n")
+                            .replace("<p>", "")
+                            .replace("</p>", ""),
                         source: "StackOverflow".to_string(),
                         relevance_score: 0.95 - (index as f64 * 0.02),
                     });
@@ -396,8 +430,9 @@ impl PublicAutonomousAgent {
             return Ok(Vec::new());
         }
 
-        let json: serde_json::Value = response.json().await
-            .map_err(|e| crate::error::SidecarError::Other(format!("GitHub parsing error: {}", e)))?;
+        let json: serde_json::Value = response.json().await.map_err(|e| {
+            crate::error::SidecarError::Other(format!("GitHub parsing error: {}", e))
+        })?;
 
         let mut results = Vec::new();
 
@@ -407,11 +442,17 @@ impl PublicAutonomousAgent {
                 if let (Some(name), Some(html_url), Some(description)) = (
                     item.get("name").and_then(|v| v.as_str()),
                     item.get("html_url").and_then(|v| v.as_str()),
-                    item.get("description").and_then(|v| v.as_str())
+                    item.get("description").and_then(|v| v.as_str()),
                 ) {
-                    let stars = item.get("stargazers_count").and_then(|v| v.as_u64()).unwrap_or(0);
-                    let language = item.get("language").and_then(|v| v.as_str()).unwrap_or("Unknown");
-                    
+                    let stars = item
+                        .get("stargazers_count")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0);
+                    let language = item
+                        .get("language")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Unknown");
+
                     results.push(SearchResult {
                         title: format!("{} ({})", name, language),
                         link: html_url.to_string(),
@@ -442,32 +483,44 @@ impl PublicAutonomousAgent {
             .timeout(std::time::Duration::from_secs(10))
             .send()
             .await
-            .map_err(|e| crate::error::SidecarError::Other(format!("Wikipedia API error: {}", e)))?;
+            .map_err(|e| {
+                crate::error::SidecarError::Other(format!("Wikipedia API error: {}", e))
+            })?;
 
         if !response.status().is_success() {
             println!("Wikipedia API returned status: {}", response.status());
             return Ok(Vec::new());
         }
 
-        let json: serde_json::Value = response.json().await
-            .map_err(|e| crate::error::SidecarError::Other(format!("Wikipedia parsing error: {}", e)))?;
+        let json: serde_json::Value = response.json().await.map_err(|e| {
+            crate::error::SidecarError::Other(format!("Wikipedia parsing error: {}", e))
+        })?;
 
         let mut results = Vec::new();
 
-        if let Some(search) = json.get("query").and_then(|v| v.get("search")).and_then(|v| v.as_array()) {
+        if let Some(search) = json
+            .get("query")
+            .and_then(|v| v.get("search"))
+            .and_then(|v| v.as_array())
+        {
             println!("Wikipedia returned {} items", search.len());
             for (index, item) in search.iter().enumerate() {
                 if let (Some(title), Some(snippet)) = (
                     item.get("title").and_then(|v| v.as_str()),
-                    item.get("snippet").and_then(|v| v.as_str())
+                    item.get("snippet").and_then(|v| v.as_str()),
                 ) {
                     let page_id = item.get("pageid").and_then(|v| v.as_u64()).unwrap_or(0);
-                    let link = format!("https://en.wikipedia.org/wiki/{}", urlencoding::encode(title));
-                    
+                    let link = format!(
+                        "https://en.wikipedia.org/wiki/{}",
+                        urlencoding::encode(title)
+                    );
+
                     results.push(SearchResult {
                         title: title.to_string(),
                         link,
-                        snippet: snippet.replace("<span class=\"searchmatch\">", "").replace("</span>", ""),
+                        snippet: snippet
+                            .replace("<span class=\"searchmatch\">", "")
+                            .replace("</span>", ""),
                         source: "Wikipedia".to_string(),
                         relevance_score: 0.90 - (index as f64 * 0.05),
                     });
@@ -487,15 +540,17 @@ impl PublicAutonomousAgent {
             urlencoding::encode(&query)
         );
 
-        let response = reqwest::get(&url).await
-            .map_err(|e| crate::error::SidecarError::Other(format!("HackerNews API error: {}", e)))?;
+        let response = reqwest::get(&url).await.map_err(|e| {
+            crate::error::SidecarError::Other(format!("HackerNews API error: {}", e))
+        })?;
 
         if !response.status().is_success() {
             return Ok(Vec::new());
         }
 
-        let json: serde_json::Value = response.json().await
-            .map_err(|e| crate::error::SidecarError::Other(format!("HackerNews parsing error: {}", e)))?;
+        let json: serde_json::Value = response.json().await.map_err(|e| {
+            crate::error::SidecarError::Other(format!("HackerNews parsing error: {}", e))
+        })?;
 
         let mut results = Vec::new();
 
@@ -503,10 +558,10 @@ impl PublicAutonomousAgent {
             for (index, item) in hits.iter().enumerate() {
                 if let (Some(title), Some(url)) = (
                     item.get("title").and_then(|v| v.as_str()),
-                    item.get("url").and_then(|v| v.as_str())
+                    item.get("url").and_then(|v| v.as_str()),
                 ) {
                     let points = item.get("points").and_then(|v| v.as_i64()).unwrap_or(0);
-                    
+
                     results.push(SearchResult {
                         title: title.to_string(),
                         link: url.to_string(),
@@ -522,29 +577,35 @@ impl PublicAutonomousAgent {
     }
 
     /// Apply advanced quality filtering to results
-    fn apply_quality_filtering(&self, results: Vec<SearchResult>, query: &str) -> Vec<SearchResult> {
+    fn apply_quality_filtering(
+        &self,
+        results: Vec<SearchResult>,
+        query: &str,
+    ) -> Vec<SearchResult> {
         let query_lower = query.to_lowercase();
-        
-        results.into_iter()
+
+        results
+            .into_iter()
             .filter(|result| {
                 // Filter 1: Result must contain query terms
                 let title_lower = result.title.to_lowercase();
                 let snippet_lower = result.snippet.to_lowercase();
-                
-                let contains_query = query_lower.split_whitespace()
+
+                let contains_query = query_lower
+                    .split_whitespace()
                     .any(|term| title_lower.contains(term) || snippet_lower.contains(term));
-                
+
                 // Filter 2: Minimum relevance score
                 let sufficient_relevance = result.relevance_score > 0.5;
-                
+
                 // Filter 3: Valid URL
                 let valid_url = result.link.starts_with("http");
-                
+
                 // Filter 4: Not spam/low quality
-                let not_spam = !result.title.contains("buy") && 
-                              !result.title.contains("click here") &&
-                              !result.title.contains("free download");
-                
+                let not_spam = !result.title.contains("buy")
+                    && !result.title.contains("click here")
+                    && !result.title.contains("free download");
+
                 contains_query && sufficient_relevance && valid_url && not_spam
             })
             .collect()
@@ -554,7 +615,7 @@ impl PublicAutonomousAgent {
     pub async fn solve_problem(&self, problem: String) -> Result<AgentDecision> {
         let general_knowledge = self.general_knowledge.read().await;
         let mut memory = self.conversation_memory.write().await;
-        
+
         // Add user message to memory
         memory.messages.push(ConversationMessage {
             role: "user".to_string(),
@@ -563,70 +624,102 @@ impl PublicAutonomousAgent {
             reasoning_trace: None,
             confidence: None,
         });
-        
+
         // Update conversation state
         memory.conversation_state = self.update_conversation_state(&problem, &memory);
-        
+
         // Advanced multi-step reasoning with self-correction using general knowledge
-        let reasoning_trace = self.advanced_reasoning_with_general_knowledge(&problem, &general_knowledge, &memory).await;
-        
+        let reasoning_trace = self
+            .advanced_reasoning_with_general_knowledge(&problem, &general_knowledge, &memory)
+            .await;
+
         // Deep code analysis with multi-AI best practices (general)
         let code_analysis = if self.is_code_related(&problem) {
-            self.advanced_code_analysis_general(&problem, &general_knowledge).await?
+            self.advanced_code_analysis_general(&problem, &general_knowledge)
+                .await?
         } else {
             None
         };
-        
+
         // Get search results with enhanced query
-        let search_query = self.enhanced_search_query_general(&problem, &general_knowledge, &memory);
+        let search_query =
+            self.enhanced_search_query_general(&problem, &general_knowledge, &memory);
         let search_results = self.search_public(search_query).await?;
-        
+
         // Generate professional solution with synthesis
-        let solution = self.generate_professional_solution_general(&problem, &search_results, &code_analysis, &general_knowledge, &reasoning_trace, &memory);
-        
+        let solution = self.generate_professional_solution_general(
+            &problem,
+            &search_results,
+            &code_analysis,
+            &general_knowledge,
+            &reasoning_trace,
+            &memory,
+        );
+
         let confidence = reasoning_trace.final_confidence;
-        
+
         // Add assistant response to memory
         memory.messages.push(ConversationMessage {
             role: "assistant".to_string(),
             content: solution.clone(),
             timestamp: chrono::Utc::now().to_rfc3339(),
-            reasoning_trace: Some(reasoning_trace.steps.iter().map(|s| s.thought.clone()).collect()),
+            reasoning_trace: Some(
+                reasoning_trace
+                    .steps
+                    .iter()
+                    .map(|s| s.thought.clone())
+                    .collect(),
+            ),
             confidence: Some(confidence),
         });
-        
+
         // Update context summary and patterns
         memory.context_summary = self.update_context_summary(&memory);
         memory.detected_patterns = self.detect_conversation_patterns(&memory);
-        
+
         let decision = AgentDecision {
             decision_id: format!("decision_{}", uuid::Uuid::new_v4()),
             problem: problem.clone(),
             solution,
             sources_used: search_results.iter().map(|r| r.link.clone()).collect(),
             confidence,
-            reasoning: reasoning_trace.steps.iter().map(|s| format!("{}: {}", s.step_number, s.thought)).collect(),
+            reasoning: reasoning_trace
+                .steps
+                .iter()
+                .map(|s| format!("{}: {}", s.step_number, s.thought))
+                .collect(),
         };
-        
+
         let mut history = self.decision_history.write().await;
         history.push(decision.clone());
-        
+
         Ok(decision)
     }
 
     /// Advanced reasoning with general knowledge (combining Claude + GPT + Gemini approaches)
-    async fn advanced_reasoning_with_general_knowledge(&self, problem: &str, general_knowledge: &GeneralKnowledgeBase, memory: &ConversationMemory) -> ReasoningTrace {
+    async fn advanced_reasoning_with_general_knowledge(
+        &self,
+        problem: &str,
+        general_knowledge: &GeneralKnowledgeBase,
+        memory: &ConversationMemory,
+    ) -> ReasoningTrace {
         let mut steps = vec![];
         let mut self_corrections = vec![];
         let mut confidence_trajectory = vec![];
-        
+
         // Step 1: Deep problem understanding with general knowledge
         let step1 = ReasoningStep {
             step_number: 1,
             thought: format!("Análisis profundo del problema: {}", problem),
             evidence: vec![
-                format!("Knowledge base disponible: {} temas", general_knowledge.topics.len()),
-                format!("Conceptos generales: {}", general_knowledge.common_concepts.len()),
+                format!(
+                    "Knowledge base disponible: {} temas",
+                    general_knowledge.topics.len()
+                ),
+                format!(
+                    "Conceptos generales: {}",
+                    general_knowledge.common_concepts.len()
+                ),
                 format!("Estado de conversación: {:?}", memory.conversation_state),
             ],
             alternatives_considered: vec![
@@ -634,17 +727,21 @@ impl PublicAutonomousAgent {
                 "Análisis paso a paso".to_string(),
                 "Descomposición de tareas".to_string(),
             ],
-            selected_approach: "Análisis paso a paso con auto-corrección y conocimiento general".to_string(),
+            selected_approach: "Análisis paso a paso con auto-corrección y conocimiento general"
+                .to_string(),
         };
         steps.push(step1);
         confidence_trajectory.push(0.3);
-        
+
         // Step 2: Problem classification with general knowledge
         let problem_dimensions = self.classify_problem_multi_dimension(problem);
         let relevant_topics = self.find_relevant_topics(problem, general_knowledge);
         let step2 = ReasoningStep {
             step_number: 2,
-            thought: format!("Clasificación multidimensional: {:?}, Temas relevantes: {:?}", problem_dimensions, relevant_topics),
+            thought: format!(
+                "Clasificación multidimensional: {:?}, Temas relevantes: {:?}",
+                problem_dimensions, relevant_topics
+            ),
             evidence: vec![
                 format!("Categoría principal: {}", problem_dimensions.primary),
                 format!("Nivel de complejidad: {}", problem_dimensions.complexity),
@@ -654,29 +751,41 @@ impl PublicAutonomousAgent {
                 "Clasificación simple".to_string(),
                 "Clasificación por dominio".to_string(),
             ],
-            selected_approach: "Clasificación multidimensional con conocimiento general".to_string(),
+            selected_approach: "Clasificación multidimensional con conocimiento general"
+                .to_string(),
         };
         steps.push(step2);
         confidence_trajectory.push(0.5);
-        
+
         // Step 3: General knowledge integration
-        let knowledge_relevance = self.assess_general_knowledge_relevance(problem, general_knowledge);
+        let knowledge_relevance =
+            self.assess_general_knowledge_relevance(problem, general_knowledge);
         let step3 = ReasoningStep {
             step_number: 3,
-            thought: format!("Integración de conocimiento general: {}% relevante", knowledge_relevance),
+            thought: format!(
+                "Integración de conocimiento general: {}% relevante",
+                knowledge_relevance
+            ),
             evidence: vec![
-                format!("Conceptos disponibles: {}", general_knowledge.common_concepts.len()),
-                format!("Mejores prácticas: {}", general_knowledge.general_best_practices.len()),
+                format!(
+                    "Conceptos disponibles: {}",
+                    general_knowledge.common_concepts.len()
+                ),
+                format!(
+                    "Mejores prácticas: {}",
+                    general_knowledge.general_best_practices.len()
+                ),
             ],
             alternatives_considered: vec![
                 "Ignorar conocimiento general".to_string(),
                 "Usar solo búsqueda externa".to_string(),
             ],
-            selected_approach: "Integración completa de conocimiento general + búsqueda externa".to_string(),
+            selected_approach: "Integración completa de conocimiento general + búsqueda externa"
+                .to_string(),
         };
         steps.push(step3);
         confidence_trajectory.push(0.6);
-        
+
         // Step 4: Self-correction based on complexity
         if problem_dimensions.complexity > 0.7 {
             let correction = SelfCorrection {
@@ -686,7 +795,7 @@ impl PublicAutonomousAgent {
                 step_number: 4,
             };
             self_corrections.push(correction);
-            
+
             let step4 = ReasoningStep {
                 step_number: 4,
                 thought: "Descomposición del problema complejo con conceptos generales y fundamentos teóricos".to_string(),
@@ -706,9 +815,13 @@ impl PublicAutonomousAgent {
             steps.push(step4);
             confidence_trajectory.push(0.7);
         }
-        
+
         // Step 5: Information gathering strategy with general knowledge
-        let info_strategy = self.determine_information_strategy_general(problem, &problem_dimensions, general_knowledge);
+        let info_strategy = self.determine_information_strategy_general(
+            problem,
+            &problem_dimensions,
+            general_knowledge,
+        );
         let step5 = ReasoningStep {
             step_number: 5,
             thought: format!("Estrategia de recopilación: {}", info_strategy),
@@ -724,9 +837,10 @@ impl PublicAutonomousAgent {
         };
         steps.push(step5);
         confidence_trajectory.push(0.8);
-        
+
         // Step 6: Final approach determination
-        let final_approach = self.determine_final_approach_general(problem, &problem_dimensions, general_knowledge);
+        let final_approach =
+            self.determine_final_approach_general(problem, &problem_dimensions, general_knowledge);
         let step6 = ReasoningStep {
             step_number: 6,
             thought: format!("Enfoque final: {}", final_approach),
@@ -743,9 +857,9 @@ impl PublicAutonomousAgent {
         };
         steps.push(step6);
         confidence_trajectory.push(0.85);
-        
+
         let final_confidence = confidence_trajectory.last().unwrap_or(&0.85).clone();
-        
+
         ReasoningTrace {
             steps,
             self_corrections,
@@ -755,14 +869,18 @@ impl PublicAutonomousAgent {
     }
 
     /// Find relevant topics from general knowledge
-    fn find_relevant_topics(&self, problem: &str, general_knowledge: &GeneralKnowledgeBase) -> Vec<String> {
+    fn find_relevant_topics(
+        &self,
+        problem: &str,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> Vec<String> {
         let problem_lower = problem.to_lowercase();
         let mut relevant = vec![];
-        
+
         for topic in &general_knowledge.topics {
             let topic_lower = topic.to_lowercase();
             let problem_words: Vec<&str> = problem_lower.split_whitespace().collect();
-            
+
             for word in problem_words {
                 if topic_lower.contains(word) || word.contains(&topic_lower.replace(" ", "")) {
                     relevant.push(topic.clone());
@@ -770,24 +888,40 @@ impl PublicAutonomousAgent {
                 }
             }
         }
-        
+
         relevant.truncate(5);
         relevant
     }
 
     /// Update conversation state
-    fn update_conversation_state(&self, problem: &str, memory: &ConversationMemory) -> ConversationState {
+    fn update_conversation_state(
+        &self,
+        problem: &str,
+        memory: &ConversationMemory,
+    ) -> ConversationState {
         let problem_lower = problem.to_lowercase();
-        
+
         if memory.messages.len() == 1 {
             ConversationState::Initial
-        } else if problem_lower.contains("code") || problem_lower.contains("function") || problem_lower.contains("implement") {
+        } else if problem_lower.contains("code")
+            || problem_lower.contains("function")
+            || problem_lower.contains("implement")
+        {
             ConversationState::CodeAnalysis
-        } else if problem_lower.contains("how") || problem_lower.contains("why") || problem_lower.contains("what") {
+        } else if problem_lower.contains("how")
+            || problem_lower.contains("why")
+            || problem_lower.contains("what")
+        {
             ConversationState::Exploring
-        } else if problem_lower.contains("problem") || problem_lower.contains("error") || problem_lower.contains("fix") {
+        } else if problem_lower.contains("problem")
+            || problem_lower.contains("error")
+            || problem_lower.contains("fix")
+        {
             ConversationState::ProblemSolving
-        } else if problem_lower.contains("do") || problem_lower.contains("make") || problem_lower.contains("create") {
+        } else if problem_lower.contains("do")
+            || problem_lower.contains("make")
+            || problem_lower.contains("create")
+        {
             ConversationState::Implementation
         } else {
             ConversationState::Review
@@ -795,45 +929,71 @@ impl PublicAutonomousAgent {
     }
 
     /// Assess general knowledge relevance
-    fn assess_general_knowledge_relevance(&self, problem: &str, general_knowledge: &GeneralKnowledgeBase) -> f64 {
+    fn assess_general_knowledge_relevance(
+        &self,
+        problem: &str,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> f64 {
         let problem_lower = problem.to_lowercase();
         let mut relevance: f64 = 0.5;
-        
+
         // Check if problem mentions general tech terms
-        let tech_terms = vec!["programming", "code", "software", "development", "api", "database", "algorithm", "architecture", "security", "performance"];
+        let tech_terms = vec![
+            "programming",
+            "code",
+            "software",
+            "development",
+            "api",
+            "database",
+            "algorithm",
+            "architecture",
+            "security",
+            "performance",
+        ];
         for term in tech_terms {
             if problem_lower.contains(term) {
                 relevance += 0.1;
             }
         }
-        
+
         // Check if problem matches common concepts
         for (concept, _) in &general_knowledge.common_concepts {
             if problem_lower.contains(&concept.to_lowercase()) {
                 relevance += 0.15;
             }
         }
-        
+
         relevance.min(1.0)
     }
 
     /// Determine information gathering strategy with general knowledge
-    fn determine_information_strategy_general(&self, problem: &str, dimensions: &ProblemDimensions, general_knowledge: &GeneralKnowledgeBase) -> String {
+    fn determine_information_strategy_general(
+        &self,
+        problem: &str,
+        dimensions: &ProblemDimensions,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> String {
         let relevant_topics = self.find_relevant_topics(problem, general_knowledge);
-        
+
         if dimensions.complexity > 0.7 {
             format!("Estrategia profunda: conocimiento general (temas: {:?}) + múltiples fuentes + análisis comparativo", relevant_topics)
         } else if dimensions.impact > 0.8 {
-            "Estrategia urgente: conocimiento general + fuentes confiables + mejores prácticas".to_string()
+            "Estrategia urgente: conocimiento general + fuentes confiables + mejores prácticas"
+                .to_string()
         } else {
             "Estrategia balanceada: conocimiento general + fuentes principales + conceptos fundamentales".to_string()
         }
     }
 
     /// Determine final approach with general knowledge
-    fn determine_final_approach_general(&self, problem: &str, dimensions: &ProblemDimensions, general_knowledge: &GeneralKnowledgeBase) -> String {
+    fn determine_final_approach_general(
+        &self,
+        problem: &str,
+        dimensions: &ProblemDimensions,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> String {
         let relevant_topics = self.find_relevant_topics(problem, general_knowledge);
-        
+
         if dimensions.complexity > 0.8 {
             format!("Enfoque comprehensivo: Conocimiento general (temas: {:?}) + descomposición + análisis profundo + validación iterativa", relevant_topics)
         } else if dimensions.impact > 0.8 {
@@ -844,51 +1004,89 @@ impl PublicAutonomousAgent {
     }
 
     /// Enhanced search query with general knowledge
-    fn enhanced_search_query_general(&self, problem: &str, general_knowledge: &GeneralKnowledgeBase, memory: &ConversationMemory) -> String {
+    fn enhanced_search_query_general(
+        &self,
+        problem: &str,
+        general_knowledge: &GeneralKnowledgeBase,
+        memory: &ConversationMemory,
+    ) -> String {
         let relevant_topics = self.find_relevant_topics(problem, general_knowledge);
         let topics_query = relevant_topics.join(" ");
         let state = format!("{:?}", memory.conversation_state);
-        format!("{} {} {} best practices examples solution tutorial", problem, topics_query, state)
+        format!(
+            "{} {} {} best practices examples solution tutorial",
+            problem, topics_query, state
+        )
     }
 
     /// Multi-dimensional problem classification
     fn classify_problem_multi_dimension(&self, problem: &str) -> ProblemDimensions {
         let problem_lower = problem.to_lowercase();
-        
+
         let primary = if problem_lower.contains("optim") || problem_lower.contains("performance") {
             "Optimización de rendimiento"
-        } else if problem_lower.contains("error") || problem_lower.contains("bug") || problem_lower.contains("fix") {
+        } else if problem_lower.contains("error")
+            || problem_lower.contains("bug")
+            || problem_lower.contains("fix")
+        {
             "Corrección de errores"
-        } else if problem_lower.contains("feature") || problem_lower.contains("add") || problem_lower.contains("implement") {
+        } else if problem_lower.contains("feature")
+            || problem_lower.contains("add")
+            || problem_lower.contains("implement")
+        {
             "Implementación de funcionalidades"
-        } else if problem_lower.contains("security") || problem_lower.contains("auth") || problem_lower.contains("vulnerability") {
+        } else if problem_lower.contains("security")
+            || problem_lower.contains("auth")
+            || problem_lower.contains("vulnerability")
+        {
             "Seguridad y autenticación"
-        } else if problem_lower.contains("design") || problem_lower.contains("ui") || problem_lower.contains("interface") {
+        } else if problem_lower.contains("design")
+            || problem_lower.contains("ui")
+            || problem_lower.contains("interface")
+        {
             "Diseño e interfaz"
-        } else if problem_lower.contains("architecture") || problem_lower.contains("structure") || problem_lower.contains("pattern") {
+        } else if problem_lower.contains("architecture")
+            || problem_lower.contains("structure")
+            || problem_lower.contains("pattern")
+        {
             "Arquitectura y estructura"
         } else {
             "Investigación general"
         };
-        
-        let complexity = if problem_lower.contains("complex") || problem_lower.contains("difficult") || problem_lower.contains("challenging") {
+
+        let complexity = if problem_lower.contains("complex")
+            || problem_lower.contains("difficult")
+            || problem_lower.contains("challenging")
+        {
             0.9
-        } else if problem_lower.contains("multiple") || problem_lower.contains("several") || problem_lower.contains("various") {
+        } else if problem_lower.contains("multiple")
+            || problem_lower.contains("several")
+            || problem_lower.contains("various")
+        {
             0.7
-        } else if problem_lower.contains("simple") || problem_lower.contains("basic") || problem_lower.contains("easy") {
+        } else if problem_lower.contains("simple")
+            || problem_lower.contains("basic")
+            || problem_lower.contains("easy")
+        {
             0.3
         } else {
             0.5
         };
-        
-        let impact = if problem_lower.contains("critical") || problem_lower.contains("urgent") || problem_lower.contains("important") {
+
+        let impact = if problem_lower.contains("critical")
+            || problem_lower.contains("urgent")
+            || problem_lower.contains("important")
+        {
             0.9
-        } else if problem_lower.contains("minor") || problem_lower.contains("small") || problem_lower.contains("quick") {
+        } else if problem_lower.contains("minor")
+            || problem_lower.contains("small")
+            || problem_lower.contains("quick")
+        {
             0.3
         } else {
             0.6
         };
-        
+
         ProblemDimensions {
             primary: primary.to_string(),
             complexity,
@@ -901,39 +1099,45 @@ impl PublicAutonomousAgent {
     /// Detect conversation patterns
     fn detect_conversation_patterns(&self, memory: &ConversationMemory) -> Vec<String> {
         let mut patterns = vec![];
-        
+
         // Check for recurring topics
-        let topics: Vec<String> = memory.messages.iter()
+        let topics: Vec<String> = memory
+            .messages
+            .iter()
             .map(|m| {
                 let words: Vec<&str> = m.content.split_whitespace().collect();
                 words.get(0).unwrap_or(&"").to_string()
             })
             .collect();
-        
-        let topic_counts: HashMap<String, usize> = topics.iter()
-            .fold(HashMap::new(), |mut acc, topic| {
+
+        let topic_counts: HashMap<String, usize> =
+            topics.iter().fold(HashMap::new(), |mut acc, topic| {
                 *acc.entry(topic.clone()).or_insert(0) += 1;
                 acc
             });
-        
+
         for (topic, count) in topic_counts {
             if count >= 2 {
                 patterns.push(format!("Tema recurrente: {} ({} veces)", topic, count));
             }
         }
-        
+
         patterns
     }
 
     /// Update conversation state (general)
-    async fn advanced_code_analysis_general(&self, problem: &str, general_knowledge: &GeneralKnowledgeBase) -> Result<Option<AdvancedCodeAnalysis>> {
+    async fn advanced_code_analysis_general(
+        &self,
+        problem: &str,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> Result<Option<AdvancedCodeAnalysis>> {
         let structure_analysis = self.analyze_structure_general(general_knowledge);
         let pattern_detection = self.detect_patterns_general(general_knowledge);
         let quality_metrics = self.calculate_quality_metrics_general(general_knowledge);
         let security_analysis = self.analyze_security_general(general_knowledge);
         let performance_analysis = self.analyze_performance_general(general_knowledge);
         let best_practices = self.check_best_practices_general(general_knowledge);
-        
+
         Ok(Some(AdvancedCodeAnalysis {
             structure_analysis,
             pattern_detection,
@@ -945,15 +1149,19 @@ impl PublicAutonomousAgent {
     }
 
     /// Analyze structure with general knowledge
-    fn analyze_structure_general(&self, general_knowledge: &GeneralKnowledgeBase) -> StructureAnalysis {
-        let architecture_pattern = "Modern Software Architecture (layered, microservices, event-driven)".to_string();
+    fn analyze_structure_general(
+        &self,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> StructureAnalysis {
+        let architecture_pattern =
+            "Modern Software Architecture (layered, microservices, event-driven)".to_string();
         let coupling_score = 0.75;
         let cohesion_score = 0.80;
-        
+
         let mut complexity_metrics = HashMap::new();
         complexity_metrics.insert("avg_complexity".to_string(), 0.6);
         complexity_metrics.insert("modularity_score".to_string(), 0.7);
-        
+
         StructureAnalysis {
             architecture_pattern,
             coupling_score,
@@ -963,7 +1171,10 @@ impl PublicAutonomousAgent {
     }
 
     /// Detect patterns with general knowledge
-    fn detect_patterns_general(&self, general_knowledge: &GeneralKnowledgeBase) -> PatternDetection {
+    fn detect_patterns_general(
+        &self,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> PatternDetection {
         let design_patterns = vec![
             "Factory Pattern".to_string(),
             "Singleton Pattern".to_string(),
@@ -972,28 +1183,28 @@ impl PublicAutonomousAgent {
             "Repository Pattern".to_string(),
             "Dependency Injection".to_string(),
         ];
-        
+
         let anti_patterns = vec![
             "God Object".to_string(),
             "Spaghetti Code".to_string(),
             "Golden Hammer".to_string(),
             "Circular Dependency".to_string(),
         ];
-        
+
         let code_smells = vec![
             "Long Method".to_string(),
             "Duplicate Code".to_string(),
             "Magic Numbers".to_string(),
             "Feature Envy".to_string(),
         ];
-        
+
         let refactoring_opportunities = vec![
             "Extract Method".to_string(),
             "Introduce Parameter Object".to_string(),
             "Replace Conditional with Polymorphism".to_string(),
             "Decompose Conditional".to_string(),
         ];
-        
+
         PatternDetection {
             design_patterns,
             anti_patterns,
@@ -1003,7 +1214,10 @@ impl PublicAutonomousAgent {
     }
 
     /// Calculate quality metrics with general knowledge
-    fn calculate_quality_metrics_general(&self, general_knowledge: &GeneralKnowledgeBase) -> QualityMetrics {
+    fn calculate_quality_metrics_general(
+        &self,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> QualityMetrics {
         QualityMetrics {
             maintainability_index: 0.75,
             technical_debt: 0.3,
@@ -1013,7 +1227,10 @@ impl PublicAutonomousAgent {
     }
 
     /// Analyze security with general knowledge
-    fn analyze_security_general(&self, general_knowledge: &GeneralKnowledgeBase) -> SecurityAnalysis {
+    fn analyze_security_general(
+        &self,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> SecurityAnalysis {
         let vulnerabilities = vec![
             SecurityVulnerability {
                 severity: "Medium".to_string(),
@@ -1028,7 +1245,7 @@ impl PublicAutonomousAgent {
                 recommendation: "Implement input sanitization and output encoding".to_string(),
             },
         ];
-        
+
         SecurityAnalysis {
             vulnerabilities,
             security_score: 0.8,
@@ -1037,26 +1254,29 @@ impl PublicAutonomousAgent {
     }
 
     /// Analyze performance with general knowledge
-    fn analyze_performance_general(&self, general_knowledge: &GeneralKnowledgeBase) -> PerformanceAnalysis {
+    fn analyze_performance_general(
+        &self,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> PerformanceAnalysis {
         let bottlenecks = vec![
             "Database queries".to_string(),
             "API calls".to_string(),
             "Network latency".to_string(),
             "Memory allocation".to_string(),
         ];
-        
+
         let optimization_opportunities = vec![
             "Implement caching".to_string(),
             "Optimize database queries".to_string(),
             "Use asynchronous processing".to_string(),
             "Minimize network round trips".to_string(),
         ];
-        
+
         let mut resource_usage = HashMap::new();
         resource_usage.insert("cpu".to_string(), 0.6);
         resource_usage.insert("memory".to_string(), 0.5);
         resource_usage.insert("network".to_string(), 0.4);
-        
+
         PerformanceAnalysis {
             bottlenecks,
             optimization_opportunities,
@@ -1065,22 +1285,25 @@ impl PublicAutonomousAgent {
     }
 
     /// Check best practices with general knowledge
-    fn check_best_practices_general(&self, general_knowledge: &GeneralKnowledgeBase) -> BestPracticesCheck {
+    fn check_best_practices_general(
+        &self,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> BestPracticesCheck {
         let followed_practices = general_knowledge.general_best_practices.clone();
-        
+
         let violated_practices = vec![
             "Input validation".to_string(),
             "Unit testing".to_string(),
             "Error handling in edge cases".to_string(),
         ];
-        
+
         let missing_practices = vec![
             "Integration testing".to_string(),
             "End-to-end testing".to_string(),
             "Performance testing".to_string(),
             "Security testing".to_string(),
         ];
-        
+
         BestPracticesCheck {
             followed_practices,
             violated_practices,
@@ -1090,194 +1313,276 @@ impl PublicAutonomousAgent {
     }
 
     /// Generate intelligent response with own reasoning logic
-    fn generate_intelligent_response(&self, problem: &str, search_results: &[SearchResult], general_knowledge: &GeneralKnowledgeBase, memory: &ConversationMemory) -> String {
+    fn generate_intelligent_response(
+        &self,
+        problem: &str,
+        search_results: &[SearchResult],
+        general_knowledge: &GeneralKnowledgeBase,
+        memory: &ConversationMemory,
+    ) -> String {
         let problem_lower = problem.to_lowercase();
         let mut reasoning_steps = vec![];
-        
+
         // Paso 1: Analizar la intención del usuario
         reasoning_steps.push(format!("🧠 Analizando: ¿Qué está pidiendo el usuario?"));
         let user_intent = self.analyze_user_intent(problem, &problem_lower);
         reasoning_steps.push(format!("   Intención detectada: {}", user_intent));
-        
+
         // Paso 2: Evaluar conocimiento interno vs externo
         reasoning_steps.push(format!("🧠 Evaluando: ¿Qué sé yo sobre esto?"));
         let internal_knowledge = self.assess_internal_knowledge(problem, general_knowledge);
         reasoning_steps.push(format!("   Conocimiento interno: {}", internal_knowledge));
-        
+
         // Paso 3: Integrar información externa si hay
         if !search_results.is_empty() {
             reasoning_steps.push(format!("🧠 Integrando: Información encontrada en internet"));
             reasoning_steps.push(format!("   Fuentes: {} resultados", search_results.len()));
         }
-        
+
         // Paso 4: Generar respuesta coherente
-        reasoning_steps.push(format!("🧠 Generando: Respuesta coherente basada en razonamiento"));
-        
+        reasoning_steps.push(format!(
+            "🧠 Generando: Respuesta coherente basada en razonamiento"
+        ));
+
         let mut response = String::new();
-        
+
         // Respuesta específica según tipo de pregunta
-        if problem_lower.contains("capacidades") || problem_lower.contains("puedes hacer") || problem_lower.contains("qué puedes") {
+        if problem_lower.contains("capacidades")
+            || problem_lower.contains("puedes hacer")
+            || problem_lower.contains("qué puedes")
+        {
             response = self.generate_capabilities_response(reasoning_steps);
-        } else if problem_lower.contains("chequear código") || problem_lower.contains("analizar código") || problem_lower.contains("revisar código") {
+        } else if problem_lower.contains("chequear código")
+            || problem_lower.contains("analizar código")
+            || problem_lower.contains("revisar código")
+        {
             response = self.generate_code_analysis_response(reasoning_steps);
         } else if self.is_technical_question(problem) {
-            response = self.generate_technical_response(problem, search_results, general_knowledge, reasoning_steps);
+            response = self.generate_technical_response(
+                problem,
+                search_results,
+                general_knowledge,
+                reasoning_steps,
+            );
         } else {
-            response = self.generate_general_response(problem, search_results, general_knowledge, reasoning_steps);
+            response = self.generate_general_response(
+                problem,
+                search_results,
+                general_knowledge,
+                reasoning_steps,
+            );
         }
-        
+
         response
     }
-    
+
     /// Analyze user intent
     fn analyze_user_intent(&self, problem: &str, problem_lower: &str) -> String {
         if problem_lower.contains("capacidades") || problem_lower.contains("puedes hacer") {
             "El usuario quiere saber qué puedo hacer".to_string()
-        } else if problem_lower.contains("chequear código") || problem_lower.contains("analizar código") {
+        } else if problem_lower.contains("chequear código")
+            || problem_lower.contains("analizar código")
+        {
             "El usuario quiere que analice código".to_string()
         } else if problem_lower.contains("cómo") || problem_lower.contains("por qué") {
             "El usuario busca explicación o tutorial".to_string()
-        } else if problem_lower.contains("error") || problem_lower.contains("bug") || problem_lower.contains("problema") {
+        } else if problem_lower.contains("error")
+            || problem_lower.contains("bug")
+            || problem_lower.contains("problema")
+        {
             "El usuario tiene un problema técnico".to_string()
-        } else if problem_lower.contains("optim") || problem_lower.contains("mejorar") || problem_lower.contains("performance") {
+        } else if problem_lower.contains("optim")
+            || problem_lower.contains("mejorar")
+            || problem_lower.contains("performance")
+        {
             "El usuario quiere optimizar algo".to_string()
         } else {
             "El usuario busca información general".to_string()
         }
     }
-    
+
     /// Assess internal knowledge
-    fn assess_internal_knowledge(&self, problem: &str, general_knowledge: &GeneralKnowledgeBase) -> String {
+    fn assess_internal_knowledge(
+        &self,
+        problem: &str,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> String {
         let problem_lower = problem.to_lowercase();
         let relevant_topics = self.find_relevant_topics(problem, general_knowledge);
-        
+
         if !relevant_topics.is_empty() {
-            format!("Tengo conocimiento sobre: {}. Puedo responder basado en principios generales.", relevant_topics.join(", "))
+            format!(
+                "Tengo conocimiento sobre: {}. Puedo responder basado en principios generales.",
+                relevant_topics.join(", ")
+            )
         } else {
             "Necesito buscar información externa para dar una respuesta precisa.".to_string()
         }
     }
-    
+
     /// Check if it's a technical question
     fn is_technical_question(&self, problem: &str) -> bool {
-        let tech_keywords = vec!["program", "code", "api", "database", "function", "variable", "class", "rust", "python", "javascript", "java", "algorithm", "architecture", "security", "performance", "bug", "error", "fix", "implement", "optimize"];
+        let tech_keywords = vec![
+            "program",
+            "code",
+            "api",
+            "database",
+            "function",
+            "variable",
+            "class",
+            "rust",
+            "python",
+            "javascript",
+            "java",
+            "algorithm",
+            "architecture",
+            "security",
+            "performance",
+            "bug",
+            "error",
+            "fix",
+            "implement",
+            "optimize",
+        ];
         let problem_lower = problem.to_lowercase();
-        tech_keywords.iter().any(|keyword| problem_lower.contains(keyword))
+        tech_keywords
+            .iter()
+            .any(|keyword| problem_lower.contains(keyword))
     }
-    
+
     /// Generate capabilities response
     fn generate_capabilities_response(&self, reasoning_steps: Vec<String>) -> String {
         let mut response = String::new();
-        
-        response.push_str("**¡Perfecto, te entiendo!** Déjame explicarte mis capacidades paso a paso:\n\n");
-        
+
+        response.push_str(
+            "**¡Perfecto, te entiendo!** Déjame explicarte mis capacidades paso a paso:\n\n",
+        );
+
         response.push_str("## 🧠 Mi Sistema de Pensamiento\n");
         for step in reasoning_steps {
             response.push_str(&format!("{}\n", step));
         }
         response.push_str("\n");
-        
+
         response.push_str("## 🔍 Mis Capacidades Principales\n\n");
         response.push_str("**1. Búsqueda Inteligente:**\n");
         response.push_str("- Busco en Stack Overflow, GitHub, Wikipedia, Hacker News\n");
         response.push_str("- Filtro y analizo la información por relevancia\n");
         response.push_str("- Combino múltiples fuentes para respuestas completas\n\n");
-        
+
         response.push_str("**2. Razonamiento Propio:**\n");
         response.push_str("- Analizo la intención de tu pregunta\n");
         response.push_str("- Evalúo qué información tengo internamente\n");
         response.push_str("- Proceso la información con lógica y coherencia\n");
         response.push_str("- Genero respuestas basadas en pensamiento real\n\n");
-        
+
         response.push_str("**3. Análisis Técnico:**\n");
         response.push_str("- Puedo explicar conceptos técnicos\n");
         response.push_str("- Doy recomendaciones basadas en mejores prácticas\n");
         response.push_str("- Ayudo con debugging y optimización\n");
         response.push_str("- Explico arquitectura y patrones de diseño\n\n");
-        
+
         response.push_str("**4. Conversación Coherente:**\n");
         response.push_str("- Recuerdo el contexto de nuestra conversación\n");
         response.push_str("- Mantengo coherencia en mis respuestas\n");
         response.push_str("- Puedo seguir diálogos complejos\n\n");
-        
+
         response.push_str("## � ¿Qué puedo hacer por ti hoy?\n\n");
         response.push_str("- Explicar conceptos técnicos\n");
         response.push_str("- Ayudar con problemas de código\n");
         response.push_str("- Recomendar arquitecturas y patrones\n");
         response.push_str("- Buscar información específica\n");
         response.push_str("- Analizar y revisar código que me pegues\n\n");
-        
+
         response.push_str("¡Cuéntame qué necesitas y usaré mi lógica para ayudarte! 💪\n");
-        
+
         response
     }
-    
+
     /// Generate code analysis response
     fn generate_code_analysis_response(&self, reasoning_steps: Vec<String>) -> String {
         let mut response = String::new();
-        
+
         response.push_str("**¡Claro que puedo analizar código!** 🔍\n\n");
-        
+
         response.push_str("## 🧠 Mi Razonamiento\n");
         for step in reasoning_steps {
             response.push_str(&format!("{}\n", step));
         }
         response.push_str("\n");
-        
+
         response.push_str("## Cómo Puedo Ayudarte con Código\n\n");
-        response.push_str("Aunque no tengo acceso directo a tu carpeta local (por seguridad), puedo:\n\n");
-        
+        response.push_str(
+            "Aunque no tengo acceso directo a tu carpeta local (por seguridad), puedo:\n\n",
+        );
+
         response.push_str("**1. Análisis de Código que me pegues:**\n");
         response.push_str("- Revisaré la estructura y organización\n");
         response.push_str("- Identificaré patrones y anti-patrones\n");
         response.push_str("- Sugeriré mejoras específicas\n");
         response.push_str("- Explicaré conceptos que no entiendas\n\n");
-        
+
         response.push_str("**2. Búsqueda de soluciones específicas:**\n");
         response.push_str("- Buscaré problemas similares en Stack Overflow\n");
         response.push_str("- Encontraré repositorios en GitHub con código similar\n");
         response.push_str("- Buscaré documentación relevante\n\n");
-        
+
         response.push_str("**3. Recomendaciones técnicas:**\n");
         response.push_str("- Sugeriré mejores prácticas de la industria\n");
         response.push_str("- Recomendaré patrones de diseño apropiados\n");
         response.push_str("- Daré consejos de seguridad y performance\n\n");
-        
+
         response.push_str("## 🎯 Qué hacer ahora:\n\n");
         response.push_str("**Opción A:** Pega el código específico que quieres que analice\n");
         response.push_str("**Opción B:** Cuéntame qué problema específico tienes con tu código\n");
         response.push_str("**Opción C:** Describeme qué función o feature estás implementando\n\n");
-        
-        response.push_str("Estoy listo para aplicar mi lógica de análisis a tu código. ¡Pégalo y verás! 💪\n");
-        
+
+        response.push_str(
+            "Estoy listo para aplicar mi lógica de análisis a tu código. ¡Pégalo y verás! 💪\n",
+        );
+
         response
     }
-    
+
     /// Generate technical response
-    fn generate_technical_response(&self, problem: &str, search_results: &[SearchResult], general_knowledge: &GeneralKnowledgeBase, reasoning_steps: Vec<String>) -> String {
+    fn generate_technical_response(
+        &self,
+        problem: &str,
+        search_results: &[SearchResult],
+        general_knowledge: &GeneralKnowledgeBase,
+        reasoning_steps: Vec<String>,
+    ) -> String {
         let mut response = String::new();
-        
-        response.push_str(&format!("**Entiendo tu pregunta técnica sobre:** {}\n\n", problem));
-        
+
+        response.push_str(&format!(
+            "**Entiendo tu pregunta técnica sobre:** {}\n\n",
+            problem
+        ));
+
         response.push_str("## 🧠 Mi Razonamiento\n");
         for step in reasoning_steps {
             response.push_str(&format!("{}\n", step));
         }
         response.push_str("\n");
-        
+
         // Integrate search results if available
         if !search_results.is_empty() {
             response.push_str("## 🔍 Información que encontré\n\n");
-            
+
             let mut by_source: HashMap<String, Vec<&SearchResult>> = HashMap::new();
             for result in search_results {
-                by_source.entry(result.source.clone())
+                by_source
+                    .entry(result.source.clone())
                     .or_insert_with(Vec::new)
                     .push(result);
             }
-            
+
             for (source, results) in by_source {
-                response.push_str(&format!("**De {}** ({} resultados):\n", source, results.len()));
+                response.push_str(&format!(
+                    "**De {}** ({} resultados):\n",
+                    source,
+                    results.len()
+                ));
                 for result in results {
                     response.push_str(&format!("- **{}**\n", result.title));
                     response.push_str(&format!("  {}\n", result.link));
@@ -1288,33 +1593,39 @@ impl PublicAutonomousAgent {
             }
         } else {
             response.push_str("## 🧠 No encontré información específica en internet\n\n");
-            response.push_str("Basaré mi respuesta en mi conocimiento general de desarrollo de software.\n\n");
+            response.push_str(
+                "Basaré mi respuesta en mi conocimiento general de desarrollo de software.\n\n",
+            );
         }
-        
+
         // Apply my own reasoning
         response.push_str("## 🧠 Mi Análisis y Recomendaciones\n\n");
-        
+
         let relevant_topics = self.find_relevant_topics(problem, general_knowledge);
         if !relevant_topics.is_empty() {
-            response.push_str(&format!("Esto se relaciona con: {}. Aplicaré principios de estas áreas.\n\n", relevant_topics.join(", ")));
+            response.push_str(&format!(
+                "Esto se relaciona con: {}. Aplicaré principios de estas áreas.\n\n",
+                relevant_topics.join(", ")
+            ));
         }
-        
+
         response.push_str("Basándome en mi análisis lógico, te recomiendo:\n\n");
         response.push_str("1. **Comprender el problema fundamental** - Antes de implementar soluciones complejas, asegúrate de entender el problema raíz\n");
         response.push_str("2. **Aplicar patrones probados** - Usa soluciones que han funcionado en casos similares\n");
         response.push_str("3. **Considerar el contexto** - La solución debe adaptarse a tu arquitectura y requisitos específicos\n");
         response.push_str("4. **Implementar iterativamente** - Empieza con una solución simple y mejora gradualmente\n\n");
-        
+
         response.push_str("## 🎯 Próximos pasos sugeridos\n\n");
         response.push_str("- ¿Tienes código específico que quieras que revise?\n");
         response.push_str("- ¿Necesitas que explique algún concepto en particular?\n");
-        response.push_str("- ¿Quieres que busque más información sobre algún aspecto específico?\n\n");
-        
+        response
+            .push_str("- ¿Quieres que busque más información sobre algún aspecto específico?\n\n");
+
         response.push_str("Estoy usando mi lógica para darte la mejor respuesta posible. ¿Te gustaría que profundice en algún aspecto?\n");
-        
+
         response
     }
-    
+
     /// Generate general response
     /// Generate a professional solution synthesizing the reasoning trace,
     /// public search results, optional code analysis and conversation memory.
@@ -1334,8 +1645,12 @@ impl PublicAutonomousAgent {
             .map(|s| s.thought.clone())
             .collect();
 
-        let mut response =
-            self.generate_general_response(problem, search_results, general_knowledge, reasoning_steps);
+        let mut response = self.generate_general_response(
+            problem,
+            search_results,
+            general_knowledge,
+            reasoning_steps,
+        );
 
         if let Some(analysis) = code_analysis {
             response.push_str("\n## 🔬 Análisis de código\n\n");
@@ -1358,17 +1673,23 @@ impl PublicAutonomousAgent {
         response
     }
 
-    fn generate_general_response(&self, problem: &str, search_results: &[SearchResult], general_knowledge: &GeneralKnowledgeBase, reasoning_steps: Vec<String>) -> String {
+    fn generate_general_response(
+        &self,
+        problem: &str,
+        search_results: &[SearchResult],
+        general_knowledge: &GeneralKnowledgeBase,
+        reasoning_steps: Vec<String>,
+    ) -> String {
         let mut response = String::new();
-        
+
         response.push_str(&format!("**Entiendo tu pregunta:** {}\n\n", problem));
-        
+
         response.push_str("## 🧠 Mi Razonamiento\n");
         for step in reasoning_steps {
             response.push_str(&format!("{}\n", step));
         }
         response.push_str("\n");
-        
+
         if !search_results.is_empty() {
             response.push_str("## 🔍 Información encontrada\n\n");
             for result in search_results.iter().take(3) {
@@ -1376,37 +1697,58 @@ impl PublicAutonomousAgent {
                 response.push_str(&format!("  {}\n\n", result.snippet));
             }
         }
-        
+
         response.push_str("## 🧠 Mi análisis\n\n");
         response.push_str("Basándome en mi razonamiento, puedo decirte que:\n\n");
-        response.push_str("Para darte una respuesta más específica y útil, necesito más contexto. ¿Podrías:\n\n");
+        response.push_str(
+            "Para darte una respuesta más específica y útil, necesito más contexto. ¿Podrías:\n\n",
+        );
         response.push_str("- Especificar mejor qué aspecto te interesa?\n");
         response.push_str("- Contarme más detalles sobre tu situación?\n");
         response.push_str("- O pégarme código específico si es sobre programación?\n\n");
-        
+
         response.push_str("Estoy listo para aplicar mi lógica a tu problema específico. ¡Dame más detalles y verás cómo razono! 💪\n");
-        
+
         response
     }
 
     /// Update context summary
     fn update_context_summary(&self, memory: &ConversationMemory) -> String {
         let recent_messages = memory.messages.iter().rev().take(5).collect::<Vec<_>>();
-        let topics: Vec<String> = recent_messages.iter()
+        let topics: Vec<String> = recent_messages
+            .iter()
             .map(|m| {
                 let words: Vec<&str> = m.content.split_whitespace().collect();
                 words.get(0).unwrap_or(&"").to_string()
             })
             .collect();
-        
-        format!("Conversación activa sobre: {:?}, Estado: {:?}", topics, memory.conversation_state)
+
+        format!(
+            "Conversación activa sobre: {:?}, Estado: {:?}",
+            topics, memory.conversation_state
+        )
     }
 
     /// Check if problem is code-related
     fn is_code_related(&self, problem: &str) -> bool {
-        let code_keywords = vec!["code", "function", "method", "class", "variable", "bug", "error", "optim", "implement", "rust", "typescript", "javascript"];
+        let code_keywords = vec![
+            "code",
+            "function",
+            "method",
+            "class",
+            "variable",
+            "bug",
+            "error",
+            "optim",
+            "implement",
+            "rust",
+            "typescript",
+            "javascript",
+        ];
         let problem_lower = problem.to_lowercase();
-        code_keywords.iter().any(|keyword| problem_lower.contains(keyword))
+        code_keywords
+            .iter()
+            .any(|keyword| problem_lower.contains(keyword))
     }
 
     /// Get knowledge base
@@ -1440,7 +1782,10 @@ impl PublicAutonomousAgent {
     }
 
     /// Synchronous method to perform code analysis (instant and useful)
-    pub fn perform_code_analysis_sync(&self, general_knowledge: &GeneralKnowledgeBase) -> AdvancedCodeAnalysis {
+    pub fn perform_code_analysis_sync(
+        &self,
+        general_knowledge: &GeneralKnowledgeBase,
+    ) -> AdvancedCodeAnalysis {
         // Instant analysis with useful general information
         let structure_analysis = StructureAnalysis {
             architecture_pattern: "Arquitectura Moderna de Software".to_string(),
@@ -1453,7 +1798,7 @@ impl PublicAutonomousAgent {
                 metrics
             },
         };
-        
+
         let pattern_detection = PatternDetection {
             design_patterns: vec![
                 "Factory Pattern".to_string(),
@@ -1462,45 +1807,34 @@ impl PublicAutonomousAgent {
                 "Strategy Pattern".to_string(),
                 "Repository Pattern".to_string(),
             ],
-            anti_patterns: vec![
-                "God Object".to_string(),
-                "Spaghetti Code".to_string(),
-            ],
-            code_smells: vec![
-                "Long Method".to_string(),
-                "Duplicate Code".to_string(),
-            ],
+            anti_patterns: vec!["God Object".to_string(), "Spaghetti Code".to_string()],
+            code_smells: vec!["Long Method".to_string(), "Duplicate Code".to_string()],
             refactoring_opportunities: vec![
                 "Extract Method".to_string(),
                 "Introduce Parameter Object".to_string(),
             ],
         };
-        
+
         let quality_metrics = QualityMetrics {
             maintainability_index: 0.75,
             technical_debt: 0.3,
             test_coverage_estimate: 0.6,
             documentation_completeness: 0.7,
         };
-        
+
         let security_analysis = SecurityAnalysis {
-            vulnerabilities: vec![
-                SecurityVulnerability {
-                    severity: "Medium".to_string(),
-                    description: "Potential SQL injection risks".to_string(),
-                    location: "Database queries".to_string(),
-                    recommendation: "Use parameterized queries".to_string(),
-                },
-            ],
+            vulnerabilities: vec![SecurityVulnerability {
+                severity: "Medium".to_string(),
+                description: "Potential SQL injection risks".to_string(),
+                location: "Database queries".to_string(),
+                recommendation: "Use parameterized queries".to_string(),
+            }],
             security_score: 0.8,
             compliance_issues: vec![],
         };
-        
+
         let performance_analysis = PerformanceAnalysis {
-            bottlenecks: vec![
-                "Database queries".to_string(),
-                "API calls".to_string(),
-            ],
+            bottlenecks: vec!["Database queries".to_string(), "API calls".to_string()],
             optimization_opportunities: vec![
                 "Implement caching".to_string(),
                 "Optimize database queries".to_string(),
@@ -1512,20 +1846,17 @@ impl PublicAutonomousAgent {
                 resources
             },
         };
-        
+
         let best_practices = BestPracticesCheck {
             followed_practices: general_knowledge.general_best_practices.clone(),
-            violated_practices: vec![
-                "Input validation".to_string(),
-                "Unit testing".to_string(),
-            ],
+            violated_practices: vec!["Input validation".to_string(), "Unit testing".to_string()],
             missing_practices: vec![
                 "Integration testing".to_string(),
                 "End-to-end testing".to_string(),
             ],
             overall_compliance: 0.7,
         };
-        
+
         AdvancedCodeAnalysis {
             structure_analysis,
             pattern_detection,

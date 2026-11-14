@@ -74,10 +74,11 @@ pub fn block_timestamp() -> u64 {
 pub fn caller_address() -> Vec<u8> {
     // Allocate a buffer for the address (max 32 bytes for an address)
     let mut buffer = [0u8; 32];
-    let len = unsafe { host_caller_address(buffer.as_mut_ptr()) };
+    let len = unsafe { host_caller_address(buffer.as_mut_ptr()) } as usize;
 
-    // Truncate to actual length
-    buffer[..len as usize].to_vec()
+    // Clamp to buffer size: a misbehaving host must not cause OOB panic
+    let len = len.min(buffer.len());
+    buffer[..len].to_vec()
 }
 
 /// Get a value from contract storage
@@ -107,10 +108,16 @@ pub fn storage_get(key: &[u8]) -> Option<Vec<u8>> {
     };
 
     if value_len == 0 {
-        None
-    } else {
-        Some(value_buffer[..value_len as usize].to_vec())
+        return None;
     }
+
+    let value_len = value_len as usize;
+    // The host function has no way to know our buffer capacity; a value
+    // larger than the buffer cannot be represented safely.
+    if value_len > value_buffer.len() {
+        return None;
+    }
+    Some(value_buffer[..value_len].to_vec())
 }
 
 /// Set a value in contract storage

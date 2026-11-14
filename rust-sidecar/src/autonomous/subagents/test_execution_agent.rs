@@ -87,7 +87,9 @@ impl TestFramework {
         if project_path.join("pom.xml").exists() {
             frameworks.push(TestFramework::MavenTest);
         }
-        if project_path.join("build.gradle").exists() || project_path.join("build.gradle.kts").exists() {
+        if project_path.join("build.gradle").exists()
+            || project_path.join("build.gradle.kts").exists()
+        {
             frameworks.push(TestFramework::GradleTest);
         }
 
@@ -171,10 +173,7 @@ impl TestExecutionAgent {
     }
 
     /// Ejecutar tests con un framework específico
-    fn execute_framework(
-        &self,
-        framework: TestFramework,
-    ) -> Result<TestExecutionResult, String> {
+    fn execute_framework(&self, framework: TestFramework) -> Result<TestExecutionResult, String> {
         let start = std::time::Instant::now();
         let project_path = Path::new(&self.config.project_path);
 
@@ -230,7 +229,10 @@ impl TestExecutionAgent {
             }
         }
 
-        info!("Ejecutando tests con {:?}: {:?} {:?}", framework, cmd, args_for_log);
+        info!(
+            "Ejecutando tests con {:?}: {:?} {:?}",
+            framework, cmd, args_for_log
+        );
 
         let output = command
             .output()
@@ -587,7 +589,11 @@ mod tests {
 
         // Crear Cargo.toml para detectar Rust
         std::fs::create_dir_all(&project_path).unwrap();
-        std::fs::write(project_path.join("Cargo.toml"), "[package]\nname = \"test\"").unwrap();
+        std::fs::write(
+            project_path.join("Cargo.toml"),
+            "[package]\nname = \"test\"",
+        )
+        .unwrap();
 
         let frameworks = TestFramework::detect_from_project(&project_path);
         assert!(frameworks.contains(&TestFramework::CargoTest));

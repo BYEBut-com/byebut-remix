@@ -19,8 +19,8 @@ export default function GovernmentDashboard() {
           <Landmark className="w-10 h-10 text-cyan-400 mx-auto" />
           <h2 className="text-lg font-semibold">Módulo en preparación</h2>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
-            El panel de gobierno se habilita cuando la institución publique sus programas y datos
-            de impacto. No mostramos métricas de ejemplo.
+            El panel de gobierno se habilita cuando la institución publique sus programas y datos de
+            impacto. No mostramos métricas de ejemplo.
           </p>
           <Link
             href="/dashboard"

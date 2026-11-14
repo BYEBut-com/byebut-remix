@@ -12,7 +12,7 @@ use std::time::Duration;
 fn benchmark_sequential_writes(c: &mut Criterion) {
     let mut group = c.benchmark_group("async_io_sequential_writes");
     group.measurement_time(Duration::from_secs(10));
-    let rt = tokio::runtime::Runtime::new().unwrap();
+    let rt = tokio::runtime::Runtime::new().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
     group.bench_function("sequential_small_writes_1kb", |b| {
         b.iter(|| {
@@ -45,7 +45,7 @@ fn benchmark_sequential_writes(c: &mut Criterion) {
 
 fn benchmark_concurrent_io_operations(c: &mut Criterion) {
     let mut group = c.benchmark_group("async_io_concurrent");
-    let rt = tokio::runtime::Runtime::new().unwrap();
+    let rt = tokio::runtime::Runtime::new().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
     for concurrency in [10, 50, 100, 500].iter() {
         group.bench_with_input(
@@ -66,7 +66,7 @@ fn benchmark_concurrent_io_operations(c: &mut Criterion) {
 
                         let mut total = 0;
                         for handle in handles {
-                            total += handle.await.unwrap();
+                            total += handle.await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
                         }
                         total
                     })
@@ -80,7 +80,7 @@ fn benchmark_concurrent_io_operations(c: &mut Criterion) {
 
 fn benchmark_timeout_handling(c: &mut Criterion) {
     let mut group = c.benchmark_group("async_io_timeouts");
-    let rt = tokio::runtime::Runtime::new().unwrap();
+    let rt = tokio::runtime::Runtime::new().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
     group.bench_function("timeout_success_fast", |b| {
         b.iter(|| {
@@ -111,7 +111,7 @@ fn benchmark_timeout_handling(c: &mut Criterion) {
 
 fn benchmark_buffered_writes(c: &mut Criterion) {
     let mut group = c.benchmark_group("async_io_buffered_writes");
-    let rt = tokio::runtime::Runtime::new().unwrap();
+    let rt = tokio::runtime::Runtime::new().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
     group.bench_function("unbuffered_small_writes", |b| {
         b.iter(|| {

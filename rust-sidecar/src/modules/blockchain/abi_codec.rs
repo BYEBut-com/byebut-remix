@@ -23,8 +23,8 @@
 //! - Type checking estricto
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 
 /// Error específico de ABI Codec
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -227,7 +227,8 @@ impl AbiCodec {
 
     /// Registra un evento
     pub fn register_event(&mut self, event: AbiEvent) {
-        let inputs_types: Vec<AbiType> = event.inputs.iter().map(|p| p.param_type.clone()).collect();
+        let inputs_types: Vec<AbiType> =
+            event.inputs.iter().map(|p| p.param_type.clone()).collect();
         let selector = self.compute_selector(&event.name, &inputs_types);
         self.events.insert(selector, event);
     }
@@ -248,7 +249,10 @@ impl AbiCodec {
         hasher.update(signature.as_bytes());
         let hash = hasher.finalize();
 
-        format!("{:08x}", u32::from_be_bytes([hash[0], hash[1], hash[2], hash[3]]))
+        format!(
+            "{:08x}",
+            u32::from_be_bytes([hash[0], hash[1], hash[2], hash[3]])
+        )
     }
 
     /// Convierte tipo a string
@@ -389,7 +393,12 @@ impl AbiCodec {
     }
 
     /// Decode un valor individual
-    fn decode_value(&self, data: &[u8], offset: &mut usize, abi_type: &AbiType) -> Result<AbiValue, AbiCodecError> {
+    fn decode_value(
+        &self,
+        data: &[u8],
+        offset: &mut usize,
+        abi_type: &AbiType,
+    ) -> Result<AbiValue, AbiCodecError> {
         match abi_type {
             AbiType::Uint(_) => {
                 let bytes = Self::read_word(data, *offset)?;
@@ -426,21 +435,26 @@ impl AbiCodec {
                 let end = start.checked_add(length).ok_or_else(|| {
                     AbiCodecError::DecodingError("Overflow en longitud ABI".to_string())
                 })?;
-                let value = data.get(start..end).ok_or_else(|| {
-                    AbiCodecError::DecodingError(format!(
-                        "ABI data truncado en Bytes: {}..{} (len={})",
-                        start, end, data.len()
-                    ))
-                })?.to_vec();
+                let value = data
+                    .get(start..end)
+                    .ok_or_else(|| {
+                        AbiCodecError::DecodingError(format!(
+                            "ABI data truncado en Bytes: {}..{} (len={})",
+                            start,
+                            end,
+                            data.len()
+                        ))
+                    })?
+                    .to_vec();
                 *offset += 32;
                 Ok(AbiValue::Bytes(value))
             }
             AbiType::String => {
                 let bytes_value = self.decode_value(data, offset, &AbiType::Bytes)?;
                 if let AbiValue::Bytes(bytes) = bytes_value {
-                    Ok(AbiValue::String(String::from_utf8(bytes).map_err(|_| {
-                        AbiCodecError::DecodingError("Invalid UTF-8 string".to_string())
-                    })?))
+                    Ok(AbiValue::String(String::from_utf8(bytes).map_err(
+                        |_| AbiCodecError::DecodingError("Invalid UTF-8 string".to_string()),
+                    )?))
                 } else {
                     Err(AbiCodecError::DecodingError("Expected bytes".to_string()))
                 }
@@ -453,9 +467,15 @@ impl AbiCodec {
     }
 
     /// Parsea un log de evento
-    pub fn parse_event_log(&self, topics: &[Vec<u8>], data: &[u8]) -> Result<DecodedEventLog, AbiCodecError> {
+    pub fn parse_event_log(
+        &self,
+        topics: &[Vec<u8>],
+        data: &[u8],
+    ) -> Result<DecodedEventLog, AbiCodecError> {
         if topics.is_empty() {
-            return Err(AbiCodecError::EventParseError("No topics provided".to_string()));
+            return Err(AbiCodecError::EventParseError(
+                "No topics provided".to_string(),
+            ));
         }
 
         let selector = hex::encode(&topics[0]);
@@ -497,7 +517,11 @@ impl AbiCodec {
     }
 
     /// Decode un parámetro indexado
-    fn decode_indexed_param(&self, data: &[u8], abi_type: &AbiType) -> Result<AbiValue, AbiCodecError> {
+    fn decode_indexed_param(
+        &self,
+        data: &[u8],
+        abi_type: &AbiType,
+    ) -> Result<AbiValue, AbiCodecError> {
         match abi_type {
             AbiType::Uint(_) => {
                 if data.len() < 32 {
@@ -521,20 +545,28 @@ impl AbiCodec {
     }
 
     /// Convierte valor de Rust a ABI
-    pub fn rust_to_abi(&self, rust_value: &serde_json::Value, abi_type: &AbiType) -> Result<AbiValue, AbiCodecError> {
+    pub fn rust_to_abi(
+        &self,
+        rust_value: &serde_json::Value,
+        abi_type: &AbiType,
+    ) -> Result<AbiValue, AbiCodecError> {
         match (rust_value, abi_type) {
             (serde_json::Value::Number(n), AbiType::Uint(_)) => {
-                let v = n.as_u64().ok_or_else(|| AbiCodecError::ConversionError(format!(
-                    "Número fuera de rango u64 para Uint: {}",
-                    n
-                )))?;
+                let v = n.as_u64().ok_or_else(|| {
+                    AbiCodecError::ConversionError(format!(
+                        "Número fuera de rango u64 para Uint: {}",
+                        n
+                    ))
+                })?;
                 Ok(AbiValue::Uint(v as u128))
             }
             (serde_json::Value::Number(n), AbiType::Int(_)) => {
-                let v = n.as_i64().ok_or_else(|| AbiCodecError::ConversionError(format!(
-                    "Número fuera de rango i64 para Int: {}",
-                    n
-                )))?;
+                let v = n.as_i64().ok_or_else(|| {
+                    AbiCodecError::ConversionError(format!(
+                        "Número fuera de rango i64 para Int: {}",
+                        n
+                    ))
+                })?;
                 Ok(AbiValue::Int(v as i128))
             }
             (serde_json::Value::String(s), AbiType::Address) => Ok(AbiValue::Address(s.clone())),

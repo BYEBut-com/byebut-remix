@@ -13,11 +13,11 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::modules::strategic_risk_orchestrator::{
-    ExpertRiskAlert, ExpertRiskType, FundingMilestone, KnowledgeDelegationLevel,
-    MarketSignal as StrategicMarketSignal, MarketSignalType, MilestoneStatus, ProjectContext, ProjectPhase,
-    RareExpert, StrategicDashboard, StrategicRiskConfig, StrategicRiskOrchestrator,
-    StrategicRiskSignal, StrategicRiskSeverity, TechnicalMVP, VestingSchedule,
-    ExpertPerformanceMetrics,
+    ExpertPerformanceMetrics, ExpertRiskAlert, ExpertRiskType, FundingMilestone,
+    KnowledgeDelegationLevel, MarketSignal as StrategicMarketSignal, MarketSignalType,
+    MilestoneStatus, ProjectContext, ProjectPhase, RareExpert, StrategicDashboard,
+    StrategicRiskConfig, StrategicRiskOrchestrator, StrategicRiskSeverity, StrategicRiskSignal,
+    TechnicalMVP, VestingSchedule,
 };
 
 // ============================================================================
@@ -89,7 +89,7 @@ impl<T> ApiResponse<T> {
             error: None,
         }
     }
-    
+
     pub fn error(message: String) -> Self {
         ApiResponse {
             success: false,
@@ -135,7 +135,7 @@ pub async fn create_project(
         current_phase: ProjectPhase::Year1Foundations,
         rare_experts_count: req.rare_experts_count,
     };
-    
+
     let config = StrategicRiskConfig {
         key_man_risk_threshold: 0.7,
         runway_warning_months: 6.0,
@@ -143,12 +143,12 @@ pub async fn create_project(
         knowledge_delegation_target: KnowledgeDelegationLevel::Delegated,
         enable_real_time_monitoring: true,
     };
-    
+
     let _orchestrator = StrategicRiskOrchestrator::new(context, config);
-    
+
     // Note: In production, this would update the orchestrator in state
     // For now, we return success message
-    
+
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
         "message": "Project created successfully",
         "project_name": req.project_name,
@@ -171,7 +171,7 @@ pub async fn register_expert(
         vested_so_far_pct: 0.0,
         start_date: chrono::Utc::now(),
     };
-    
+
     let expert = RareExpert {
         id: Uuid::new_v4(),
         name: req.name.clone(),
@@ -190,7 +190,7 @@ pub async fn register_expert(
             last_activity: chrono::Utc::now(),
         },
     };
-    
+
     match state.orchestrator.register_expert(expert) {
         Ok(_) => HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
             "message": "Expert registered successfully",
@@ -202,11 +202,9 @@ pub async fn register_expert(
 
 /// GET /api/v1/strategic-risk/experts/risks
 /// Evaluar riesgos de key-man dependency
-pub async fn evaluate_key_man_risks(
-    state: web::Data<StrategicRiskState>,
-) -> impl Responder {
+pub async fn evaluate_key_man_risks(state: web::Data<StrategicRiskState>) -> impl Responder {
     let alerts = state.orchestrator.evaluate_key_man_risk();
-    
+
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
         "alerts": alerts,
         "count": alerts.len(),
@@ -215,11 +213,9 @@ pub async fn evaluate_key_man_risks(
 
 /// GET /api/v1/strategic-risk/runway
 /// Obtener proyección de runway
-pub async fn get_runway_projection(
-    state: web::Data<StrategicRiskState>,
-) -> impl Responder {
+pub async fn get_runway_projection(state: web::Data<StrategicRiskState>) -> impl Responder {
     let projection = state.orchestrator.project_runway();
-    
+
     HttpResponse::Ok().json(ApiResponse::success(projection))
 }
 
@@ -229,8 +225,10 @@ pub async fn update_burn_rate(
     state: web::Data<StrategicRiskState>,
     req: web::Json<UpdateBurnRateRequest>,
 ) -> impl Responder {
-    state.orchestrator.update_monthly_burn(req.actual_burn_usd, req.reasons.clone());
-    
+    state
+        .orchestrator
+        .update_monthly_burn(req.actual_burn_usd, req.reasons.clone());
+
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
         "message": "Burn rate updated successfully",
         "actual_burn_usd": req.actual_burn_usd,
@@ -239,11 +237,9 @@ pub async fn update_burn_rate(
 
 /// GET /api/v1/strategic-risk/financial/milestones
 /// Verificar milestones financieros
-pub async fn check_funding_milestones(
-    state: web::Data<StrategicRiskState>,
-) -> impl Responder {
+pub async fn check_funding_milestones(state: web::Data<StrategicRiskState>) -> impl Responder {
     let risk_signals = state.orchestrator.check_funding_milestones();
-    
+
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
         "risk_signals": risk_signals,
         "count": risk_signals.len(),
@@ -263,7 +259,7 @@ pub async fn add_market_signal(
         "Low" => StrategicRiskSeverity::Low,
         _ => StrategicRiskSeverity::Medium,
     };
-    
+
     let signal = StrategicMarketSignal {
         id: Uuid::new_v4(),
         signal_type: req.signal_type.clone(),
@@ -274,9 +270,9 @@ pub async fn add_market_signal(
         impact_assessment: req.impact_assessment.clone(),
         recommended_response: req.recommended_response.clone(),
     };
-    
+
     state.orchestrator.add_market_signal(signal);
-    
+
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
         "message": "Market signal added successfully",
         "signal_type": req.signal_type,
@@ -293,11 +289,11 @@ pub async fn create_mvp(
         Ok(dt) => dt.with_timezone(&chrono::Utc),
         Err(_) => {
             return HttpResponse::BadRequest().json(ApiResponse::<serde_json::Value>::error(
-                "Invalid target_completion format. Use ISO 8601 (RFC 3339)".to_string()
+                "Invalid target_completion format. Use ISO 8601 (RFC 3339)".to_string(),
             ));
         }
     };
-    
+
     let mvp = TechnicalMVP {
         id: Uuid::new_v4(),
         name: req.name.clone(),
@@ -309,9 +305,9 @@ pub async fn create_mvp(
         customer_beta_count: 0,
         status: crate::modules::strategic_risk_orchestrator::MVPStatus::Planning,
     };
-    
+
     state.orchestrator.create_technical_mvp(mvp);
-    
+
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
         "message": "Technical MVP created successfully",
         "mvp_name": req.name,
@@ -320,11 +316,9 @@ pub async fn create_mvp(
 
 /// GET /api/v1/strategic-risk/risks/active
 /// Obtener riesgos activos
-pub async fn get_active_risks(
-    state: web::Data<StrategicRiskState>,
-) -> impl Responder {
+pub async fn get_active_risks(state: web::Data<StrategicRiskState>) -> impl Responder {
     let risks = state.orchestrator.get_active_risks();
-    
+
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
         "risks": risks,
         "count": risks.len(),
@@ -333,11 +327,9 @@ pub async fn get_active_risks(
 
 /// GET /api/v1/strategic-risk/dashboard
 /// Obtener dashboard de estado estratégico
-pub async fn get_dashboard(
-    state: web::Data<StrategicRiskState>,
-) -> impl Responder {
+pub async fn get_dashboard(state: web::Data<StrategicRiskState>) -> impl Responder {
     let dashboard = state.orchestrator.get_dashboard();
-    
+
     HttpResponse::Ok().json(ApiResponse::success(dashboard))
 }
 
@@ -353,7 +345,10 @@ pub fn configure_routes(cfg: &mut web::ServiceConfig) {
             .route("/experts/risks", web::get().to(evaluate_key_man_risks))
             .route("/runway", web::get().to(get_runway_projection))
             .route("/financial/burn-rate", web::post().to(update_burn_rate))
-            .route("/financial/milestones", web::get().to(check_funding_milestones))
+            .route(
+                "/financial/milestones",
+                web::get().to(check_funding_milestones),
+            )
             .route("/market/signals", web::post().to(add_market_signal))
             .route("/mvp", web::post().to(create_mvp))
             .route("/risks/active", web::get().to(get_active_risks))

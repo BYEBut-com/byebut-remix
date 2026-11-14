@@ -194,7 +194,10 @@ impl LandingCopyGenerator {
     }
 
     /// Generate landing copy
-    pub async fn generate_copy(&self, request: LandingCopyRequest) -> Result<LandingCopyResult, String> {
+    pub async fn generate_copy(
+        &self,
+        request: LandingCopyRequest,
+    ) -> Result<LandingCopyResult, String> {
         let start = std::time::Instant::now();
 
         let copy = if request.use_llm {
@@ -221,7 +224,10 @@ impl LandingCopyGenerator {
     }
 
     /// Generate copy from templates
-    fn generate_copy_from_template(&self, request: &LandingCopyRequest) -> Result<LandingCopy, String> {
+    fn generate_copy_from_template(
+        &self,
+        request: &LandingCopyRequest,
+    ) -> Result<LandingCopy, String> {
         let domain = &request.blueprint.app_type;
         let app_name = &request.blueprint.app_name;
         let templates = self
@@ -255,10 +261,12 @@ impl LandingCopyGenerator {
             .iter()
             .zip(templates.feature_descriptions.iter())
             .take(4)
-            .map(|(title, desc)| crate::modules::content_generation_engine::FeatureCopy {
-                title: title.clone(),
-                description: desc.clone(),
-            })
+            .map(
+                |(title, desc)| crate::modules::content_generation_engine::FeatureCopy {
+                    title: title.clone(),
+                    description: desc.clone(),
+                },
+            )
             .collect();
 
         let testimonial_quote = templates
@@ -284,7 +292,10 @@ impl LandingCopyGenerator {
     }
 
     /// Generate copy with LLM
-    async fn generate_copy_with_llm(&self, request: &LandingCopyRequest) -> Result<LandingCopy, String> {
+    async fn generate_copy_with_llm(
+        &self,
+        request: &LandingCopyRequest,
+    ) -> Result<LandingCopy, String> {
         let prompt = self.build_llm_prompt(request);
 
         // Call Ollama API
@@ -372,7 +383,11 @@ Return as JSON:
     }
 
     /// Parse LLM output into LandingCopy
-    fn parse_llm_output(&self, output: &str, request: &LandingCopyRequest) -> Result<LandingCopy, String> {
+    fn parse_llm_output(
+        &self,
+        output: &str,
+        request: &LandingCopyRequest,
+    ) -> Result<LandingCopy, String> {
         // Try to parse as JSON
         if let Ok(json) = serde_json::from_str::<serde_json::Value>(output) {
             let hero_headline = json
@@ -393,7 +408,10 @@ Return as JSON:
                 .unwrap_or("Comenzar")
                 .to_string();
 
-            let cta_secondary = json.get("cta_secondary").and_then(|v| v.as_str()).map(|s| s.to_string());
+            let cta_secondary = json
+                .get("cta_secondary")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
 
             let features_copy: Vec<_> = json
                 .get("features")
@@ -461,25 +479,22 @@ Return as JSON:
         // Use legal compliance engine for detailed check
         let content_text = format!(
             "{} {} {} {}",
-            copy.hero_headline,
-            copy.hero_subheadline,
-            copy.cta_primary,
-            copy.cta_section_headline
+            copy.hero_headline, copy.hero_subheadline, copy.cta_primary, copy.cta_section_headline
         );
 
         // Simple compliance check (would use full LegalComplianceEngine in production)
         let compliant = issues.is_empty();
 
-        ComplianceCheck {
-            compliant,
-            issues,
-        }
+        ComplianceCheck { compliant, issues }
     }
 }
 
 impl Default for LandingCopyGenerator {
     fn default() -> Self {
-        Self::new("http://localhost:11434".to_string(), "byebut-mistral:latest".to_string())
+        Self::new(
+            "http://localhost:11434".to_string(),
+            "byebut-mistral:latest".to_string(),
+        )
     }
 }
 

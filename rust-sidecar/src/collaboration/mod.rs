@@ -8,4 +8,6 @@
 
 pub mod multi_user;
 
-pub use multi_user::{MultiUserCollaborationManager, CollaborationSession, CollaborationStatistics};
+pub use multi_user::{
+    CollaborationSession, CollaborationStatistics, MultiUserCollaborationManager,
+};

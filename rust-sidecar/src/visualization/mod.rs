@@ -7,4 +7,6 @@
 
 pub mod knowledge_graph;
 
-pub use knowledge_graph::{KnowledgeGraphVisualizer, KnowledgeGraph, VisualizationConfig, GraphExport};
+pub use knowledge_graph::{
+    GraphExport, KnowledgeGraph, KnowledgeGraphVisualizer, VisualizationConfig,
+};

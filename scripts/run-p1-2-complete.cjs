@@ -95,7 +95,7 @@ async function main() {
 
     // 1. Apply Migration P1.2
     console.log('🚀 Aplicando archivo de migración 20260829000001_carbon_double_spending_prevention.sql...');
-    const migrationFile = path.join(__dirname, '..', 'supabase', 'migrations', '20260829000001_carbon_double_spending_prevention.sql');
+    const migrationFile = path.join(__dirname, '..', 'supabase', '_archive', 'temp_disabled', '.temp_migration_backup', '20260829000001_carbon_double_spending_prevention.sql');
     const migrationSql = fs.readFileSync(migrationFile, 'utf8');
     await client.query(migrationSql);
     console.log('✅ Migración P1.2 aplicada exitosamente a Supabase!\n');

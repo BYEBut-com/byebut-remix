@@ -122,7 +122,10 @@ async fn get_compliance(
             "message": format!("Unknown ESG standard '{}'. Valid: gri305, sasb, tcfd, esrs, consolidated", standard_str),
         }));
     };
-    match state.esg_onchain.verify_esg_compliance(&entity_id, standard) {
+    match state
+        .esg_onchain
+        .verify_esg_compliance(&entity_id, standard)
+    {
         Ok(score) => HttpResponse::Ok().json(serde_json::json!({
             "entity_id": entity_id,
             "standard": standard_str,
@@ -233,11 +236,10 @@ async fn retire_credit(
     state: web::Data<Arc<BlockchainEsgState>>,
     req: web::Json<RetireCreditRequest>,
 ) -> impl Responder {
-    match state.carbon_engine.retire_carbon_credit(
-        &req.credit_id,
-        &req.owner_address,
-        &req.reason,
-    ) {
+    match state
+        .carbon_engine
+        .retire_carbon_credit(&req.credit_id, &req.owner_address, &req.reason)
+    {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({
             "credit_id": req.credit_id,
             "retired": true,
@@ -271,7 +273,10 @@ async fn get_credits_by_owner(
     path: web::Path<String>,
 ) -> impl Responder {
     let owner_address = path.into_inner();
-    match state.carbon_engine.get_carbon_credits_by_owner(&owner_address) {
+    match state
+        .carbon_engine
+        .get_carbon_credits_by_owner(&owner_address)
+    {
         Ok(credits) => HttpResponse::Ok().json(serde_json::json!({
             "owner_address": owner_address,
             "count": credits.len(),
@@ -324,9 +329,7 @@ async fn verify_impact(
 
 /// GET /impact/verifiers — list registered verifiers and reputations.
 #[actix_web::get("/impact/verifiers")]
-async fn list_verifiers(
-    state: web::Data<Arc<BlockchainEsgState>>,
-) -> impl Responder {
+async fn list_verifiers(state: web::Data<Arc<BlockchainEsgState>>) -> impl Responder {
     let engine = state.impact_engine.lock().await;
     let verifiers: Vec<_> = engine.get_all_verifiers().into_iter().cloned().collect();
     HttpResponse::Ok().json(serde_json::json!({
@@ -339,18 +342,14 @@ async fn list_verifiers(
 
 /// GET /zk/stats — ZK system statistics.
 #[actix_web::get("/zk/stats")]
-async fn zk_stats(
-    state: web::Data<Arc<BlockchainEsgState>>,
-) -> impl Responder {
+async fn zk_stats(state: web::Data<Arc<BlockchainEsgState>>) -> impl Responder {
     let system = state.zk_system.lock().await;
     HttpResponse::Ok().json(system.get_stats())
 }
 
 /// GET /zk/circuits — list registered ZK circuits.
 #[actix_web::get("/zk/circuits")]
-async fn zk_circuits(
-    state: web::Data<Arc<BlockchainEsgState>>,
-) -> impl Responder {
+async fn zk_circuits(state: web::Data<Arc<BlockchainEsgState>>) -> impl Responder {
     let system = state.zk_system.lock().await;
     HttpResponse::Ok().json(serde_json::json!({
         "count": system.list_circuits().len(),

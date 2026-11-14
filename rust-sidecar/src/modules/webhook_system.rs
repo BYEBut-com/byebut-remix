@@ -1,32 +1,32 @@
 //! Webhook System
-//! 
+//!
 //! Centralized webhook dispatcher for external integrations
 //! Decouples integrations from frontend - Rust handles all triggers
 //! Single source of truth for all external notifications
 
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
-use uuid::Uuid;
+use reqwest::Client;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
-use reqwest::Client;
 use thiserror::Error;
+use uuid::Uuid;
 
 #[derive(Error, Debug)]
 pub enum WebhookError {
     #[error("Webhook delivery failed: {0}")]
     DeliveryFailed(String),
-    
+
     #[error("Invalid webhook URL: {0}")]
     InvalidUrl(String),
-    
+
     #[error("Webhook not found: {0}")]
     WebhookNotFound(Uuid),
-    
+
     #[error("Serialization error: {0}")]
     SerializationError(String),
-    
+
     #[error("HTTP client error: {0}")]
     HttpClientError(String),
 }
@@ -101,8 +101,7 @@ impl WebhookManager {
             http_client: Client::builder()
                 .timeout(Duration::from_secs(30))
                 .build()
-                .map_err(|e| WebhookError::HttpClientError(e.to_string()))
-                .unwrap(),
+                .unwrap_or_else(|e| panic!("HTTP client initialization failed: {}", e)),
             delivery_history: Arc::new(RwLock::new(Vec::new())),
         }
     }
@@ -111,25 +110,32 @@ impl WebhookManager {
     pub fn register_webhook(&self, config: WebhookConfig) -> WebhookResult<Uuid> {
         // Validate URL
         if !config.url.starts_with("http://") && !config.url.starts_with("https://") {
-            return Err(WebhookError::InvalidUrl("URL must start with http:// or https://".to_string()));
+            return Err(WebhookError::InvalidUrl(
+                "URL must start with http:// or https://".to_string(),
+            ));
         }
 
         let webhook_id = config.id;
-        
+
         // Store webhook
         {
-            let mut webhooks = self.webhooks.write().map_err(|e| 
-                WebhookError::HttpClientError(format!("Lock error: {}", e))
-            )?;
+            let mut webhooks = self
+                .webhooks
+                .write()
+                .map_err(|e| WebhookError::HttpClientError(format!("Lock error: {}", e)))?;
             webhooks.insert(webhook_id, config.clone());
         }
 
         // Index by user
         {
-            let mut user_webhooks = self.user_webhooks.write().map_err(|e| 
-                WebhookError::HttpClientError(format!("Lock error: {}", e))
-            )?;
-            user_webhooks.entry(config.user_id).or_insert_with(Vec::new).push(webhook_id);
+            let mut user_webhooks = self
+                .user_webhooks
+                .write()
+                .map_err(|e| WebhookError::HttpClientError(format!("Lock error: {}", e)))?;
+            user_webhooks
+                .entry(config.user_id)
+                .or_insert_with(Vec::new)
+                .push(webhook_id);
         }
 
         Ok(webhook_id)
@@ -138,18 +144,21 @@ impl WebhookManager {
     /// Unregister a webhook
     pub fn unregister_webhook(&self, webhook_id: Uuid) -> WebhookResult<()> {
         let webhook = {
-            let mut webhooks = self.webhooks.write().map_err(|e| 
-                WebhookError::HttpClientError(format!("Lock error: {}", e))
-            )?;
-            webhooks.remove(&webhook_id)
+            let mut webhooks = self
+                .webhooks
+                .write()
+                .map_err(|e| WebhookError::HttpClientError(format!("Lock error: {}", e)))?;
+            webhooks
+                .remove(&webhook_id)
                 .ok_or(WebhookError::WebhookNotFound(webhook_id))?
         };
 
         // Remove from user index
         {
-            let mut user_webhooks = self.user_webhooks.write().map_err(|e| 
-                WebhookError::HttpClientError(format!("Lock error: {}", e))
-            )?;
+            let mut user_webhooks = self
+                .user_webhooks
+                .write()
+                .map_err(|e| WebhookError::HttpClientError(format!("Lock error: {}", e)))?;
             if let Some(webhook_ids) = user_webhooks.get_mut(&webhook.user_id) {
                 webhook_ids.retain(|id| *id != webhook_id);
             }
@@ -160,18 +169,22 @@ impl WebhookManager {
 
     /// Get webhooks for a user
     pub fn get_user_webhooks(&self, user_id: Uuid) -> WebhookResult<Vec<WebhookConfig>> {
-        let user_webhooks = self.user_webhooks.read().map_err(|e| 
-            WebhookError::HttpClientError(format!("Lock error: {}", e))
-        )?;
+        let user_webhooks = self
+            .user_webhooks
+            .read()
+            .map_err(|e| WebhookError::HttpClientError(format!("Lock error: {}", e)))?;
 
-        let webhook_ids = user_webhooks.get(&user_id)
+        let webhook_ids = user_webhooks
+            .get(&user_id)
             .ok_or(WebhookError::WebhookNotFound(user_id))?;
 
-        let webhooks = self.webhooks.read().map_err(|e| 
-            WebhookError::HttpClientError(format!("Lock error: {}", e))
-        )?;
+        let webhooks = self
+            .webhooks
+            .read()
+            .map_err(|e| WebhookError::HttpClientError(format!("Lock error: {}", e)))?;
 
-        let configs: Vec<WebhookConfig> = webhook_ids.iter()
+        let configs: Vec<WebhookConfig> = webhook_ids
+            .iter()
             .filter_map(|id| webhooks.get(id).cloned())
             .collect();
 
@@ -179,9 +192,14 @@ impl WebhookManager {
     }
 
     /// Trigger webhooks for an event
-    pub async fn trigger_event(&self, event: WebhookEvent, user_id: Uuid, data: serde_json::Value) -> WebhookResult<Vec<WebhookDeliveryResult>> {
+    pub async fn trigger_event(
+        &self,
+        event: WebhookEvent,
+        user_id: Uuid,
+        data: serde_json::Value,
+    ) -> WebhookResult<Vec<WebhookDeliveryResult>> {
         let webhooks = self.get_user_webhooks(user_id)?;
-        
+
         let event_id = Uuid::new_v4();
         let payload = WebhookPayload {
             event: event.clone(),
@@ -207,10 +225,15 @@ impl WebhookManager {
     }
 
     /// Deliver webhook to a single endpoint
-    async fn deliver_webhook(&self, webhook: &WebhookConfig, payload: &WebhookPayload) -> WebhookDeliveryResult {
+    async fn deliver_webhook(
+        &self,
+        webhook: &WebhookConfig,
+        payload: &WebhookPayload,
+    ) -> WebhookDeliveryResult {
         let signature = self.generate_signature(payload, &webhook.secret);
 
-        let result = self.http_client
+        let result = self
+            .http_client
             .post(&webhook.url)
             .header("X-ByeBut-Webhook-Signature", signature)
             .header("X-ByeBut-Event", format!("{:?}", payload.event))
@@ -226,7 +249,7 @@ impl WebhookManager {
             Ok(response) => {
                 let status_code = response.status().as_u16();
                 let response_body = response.text().await.ok();
-                
+
                 let success = (200..300).contains(&status_code);
 
                 if !success {
@@ -276,7 +299,7 @@ impl WebhookManager {
         if let Some(webhook) = webhooks.get_mut(&webhook_id) {
             webhook.failure_count += 1;
             webhook.last_triggered = Some(Utc::now());
-            
+
             // Disable webhook after too many failures
             if webhook.failure_count >= 10 {
                 webhook.active = false;
@@ -295,10 +318,14 @@ impl WebhookManager {
 
     /// Get delivery history
     pub fn get_delivery_history(&self, webhook_id: Option<Uuid>) -> Vec<WebhookDeliveryResult> {
-        let history = self.delivery_history.read().unwrap_or_else(|e| e.into_inner());
-        
+        let history = self
+            .delivery_history
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
+
         if let Some(id) = webhook_id {
-            history.iter()
+            history
+                .iter()
                 .filter(|r| r.webhook_id == id)
                 .cloned()
                 .collect()
@@ -310,10 +337,12 @@ impl WebhookManager {
     /// Test webhook delivery
     pub async fn test_webhook(&self, webhook_id: Uuid) -> WebhookResult<WebhookDeliveryResult> {
         let webhook = {
-            let webhooks = self.webhooks.read().map_err(|e| 
-                WebhookError::HttpClientError(format!("Lock error: {}", e))
-            )?;
-            webhooks.get(&webhook_id)
+            let webhooks = self
+                .webhooks
+                .read()
+                .map_err(|e| WebhookError::HttpClientError(format!("Lock error: {}", e)))?;
+            webhooks
+                .get(&webhook_id)
                 .cloned()
                 .ok_or(WebhookError::WebhookNotFound(webhook_id))?
         };
@@ -338,7 +367,7 @@ mod tests {
     fn test_webhook_registration() {
         let manager = WebhookManager::new();
         let user_id = Uuid::new_v4();
-        
+
         let config = WebhookConfig {
             id: Uuid::new_v4(),
             user_id,
@@ -359,7 +388,7 @@ mod tests {
     fn test_invalid_url() {
         let manager = WebhookManager::new();
         let user_id = Uuid::new_v4();
-        
+
         let config = WebhookConfig {
             id: Uuid::new_v4(),
             user_id,

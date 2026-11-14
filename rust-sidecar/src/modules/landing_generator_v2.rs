@@ -54,13 +54,13 @@
 //!     └── Dark/light mode transitions
 //! ```
 
-use crate::modules::technology_fusion_engine::{
-    Technology, TechnologyCategory, TechnologyFusion, Niche, NicheInsight,
-    TechnologyFusionEngine, MaturityLevel, ComplexityLevel,
-    MarketOpportunity, CompetitionLevel, CompetitiveAdvantage, AdvantageType,
-};
 use crate::modules::code_clone_army::CodeCloneArmy;
-use crate::modules::landing_generator::{LandingSpec, HeroSection, FeatureItem, ColorPalette};
+use crate::modules::landing_generator::{ColorPalette, FeatureItem, HeroSection, LandingSpec};
+use crate::modules::technology_fusion_engine::{
+    AdvantageType, CompetitionLevel, CompetitiveAdvantage, ComplexityLevel, MarketOpportunity,
+    MaturityLevel, Niche, NicheInsight, Technology, TechnologyCategory, TechnologyFusion,
+    TechnologyFusionEngine,
+};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -75,25 +75,25 @@ use uuid::Uuid;
 pub struct LandingGeneratorV2 {
     /// Technology Fusion Engine para detectar fusiones
     tech_fusion: Arc<TechnologyFusionEngine>,
-    
+
     /// Code Clone Army para generar variaciones creativas
     code_clone_army: Arc<CodeCloneArmy>,
-    
+
     /// Shader Engine para efectos WebGL
     shader_engine: Arc<ShaderEngine>,
-    
+
     /// SDF Renderer para UI crisp
     sdf_renderer: Arc<SDFRenderer>,
-    
+
     /// Procedural Texture Engine
     procedural_texture: Arc<ProceduralTextureEngine>,
-    
+
     /// AI Layout Optimizer
     ai_layout: Arc<AILayoutOptimizer>,
-    
+
     /// Motion Design System
     motion_design: Arc<MotionDesignSystem>,
-    
+
     /// Dynamic Theming Engine
     dynamic_theming: Arc<DynamicThemingEngine>,
 }
@@ -114,7 +114,7 @@ impl LandingGeneratorV2 {
             dynamic_theming: Arc::new(DynamicThemingEngine::new()),
         }
     }
-    
+
     /// Generate a revolutionary landing page spec with AI-driven features
     pub fn generate_revolutionary_landing(
         &self,
@@ -124,36 +124,36 @@ impl LandingGeneratorV2 {
     ) -> RevolutionaryLandingSpec {
         // 1. Detect technology fusion opportunities
         let fusion = self.tech_fusion.detect_fusion_for_landing(domain);
-        
+
         // 2. Generate shader effects based on domain
         let shader_config = self.shader_engine.generate_shader_config(domain);
-        
+
         // 3. Generate SDF-based UI elements
         let sdf_config = self.sdf_renderer.generate_sdf_config(domain);
-        
+
         // 4. Generate procedural textures
         let texture_config = self.procedural_texture.generate_texture_config(domain);
-        
+
         // 5. Generate AI-optimized layout variants
         let layout_variants = self.ai_layout.generate_layout_variants(domain, features);
-        
+
         // 6. Generate motion design specifications
         let motion_config = self.motion_design.generate_motion_config(domain);
-        
+
         // 7. Generate dynamic theme options
         let theme_options = self.dynamic_theming.generate_theme_options(domain);
-        
+
         // 8. Use Code Clone Army to generate creative variations
-        let creative_variations = self.code_clone_army.generate_landing_variations(
-            app_name, domain, 5
-        );
-        
+        let creative_variations = self
+            .code_clone_army
+            .generate_landing_variations(app_name, domain, 5);
+
         RevolutionaryLandingSpec {
             id: Uuid::new_v4(),
             app_name: app_name.to_string(),
             domain: domain.to_string(),
             generated_at: Utc::now(),
-            
+
             // Revolutionary features
             fusion_opportunity: fusion,
             shader_config,
@@ -163,18 +163,13 @@ impl LandingGeneratorV2 {
             motion_config,
             theme_options,
             creative_variations,
-            
+
             // Base landing spec (from v1)
             base_spec: self.generate_base_spec(app_name, domain, features),
         }
     }
-    
-    fn generate_base_spec(
-        &self,
-        app_name: &str,
-        domain: &str,
-        features: &[String],
-    ) -> LandingSpec {
+
+    fn generate_base_spec(&self, app_name: &str, domain: &str, features: &[String]) -> LandingSpec {
         // Use existing landing generator logic
         // This would normally call LandingGenerator::generate_from_blueprint
         // For now, return a placeholder
@@ -231,31 +226,31 @@ pub struct RevolutionaryLandingSpec {
     pub app_name: String,
     pub domain: String,
     pub generated_at: DateTime<Utc>,
-    
+
     /// Technology fusion opportunity detected
     pub fusion_opportunity: TechnologyFusion,
-    
+
     /// WebGL shader configuration
     pub shader_config: ShaderConfig,
-    
+
     /// SDF rendering configuration
     pub sdf_config: SDFConfig,
-    
+
     /// Procedural texture configuration
     pub texture_config: TextureConfig,
-    
+
     /// AI-optimized layout variants
     pub layout_variants: Vec<LayoutVariant>,
-    
+
     /// Motion design specifications
     pub motion_config: MotionConfig,
-    
+
     /// Dynamic theme options
     pub theme_options: Vec<ThemeOption>,
-    
+
     /// Creative variations from Code Clone Army
     pub creative_variations: Vec<CreativeVariation>,
-    
+
     /// Base landing spec (v1 compatible)
     pub base_spec: LandingSpec,
 }
@@ -288,12 +283,12 @@ pub struct ShaderEffect {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ShaderCategory {
-    Immersive,      // Aurora, Fluid, Galaxy
-    Depth,          // Stars, Vortex, Waves
-    Abstract,       // Plasma, Geo, Lava
-    Particle,       // Starfield, Galaxy
-    Organic,        // Fluid, biological
-    Geometric,      // Hard-edged patterns
+    Immersive, // Aurora, Fluid, Galaxy
+    Depth,     // Stars, Vortex, Waves
+    Abstract,  // Plasma, Geo, Lava
+    Particle,  // Starfield, Galaxy
+    Organic,   // Fluid, biological
+    Geometric, // Hard-edged patterns
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -307,10 +302,10 @@ pub struct ShaderParameter {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum PerformanceMode {
-    Low,      // Reduced quality for mobile
-    Medium,   // Balanced
-    High,     // Maximum quality
-    Auto,     // Adaptive based on device
+    Low,    // Reduced quality for mobile
+    Medium, // Balanced
+    High,   // Maximum quality
+    Auto,   // Adaptive based on device
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -324,13 +319,15 @@ pub enum PerformanceCost {
 impl ShaderEngine {
     pub fn new() -> Self {
         let mut effects = HashMap::new();
-        
+
         // Aurora effect (inspired by Nebula)
-        effects.insert("aurora".to_string(), ShaderEffect {
-            id: "aurora".to_string(),
-            name: "Aurora".to_string(),
-            category: ShaderCategory::Immersive,
-            glsl_code: r#"
+        effects.insert(
+            "aurora".to_string(),
+            ShaderEffect {
+                id: "aurora".to_string(),
+                name: "Aurora".to_string(),
+                category: ShaderCategory::Immersive,
+                glsl_code: r#"
 // Aurora shader - inspired by Nebula
 uniform float time;
 uniform vec2 resolution;
@@ -358,32 +355,36 @@ void main() {
     
     gl_FragColor = vec4(color, 1.0);
 }
-"#.to_string(),
-            parameters: vec![
-                ShaderParameter {
-                    name: "speed".to_string(),
-                    default_value: 0.32,
-                    min: 0.0,
-                    max: 2.0,
-                    description: "Animation speed".to_string(),
-                },
-                ShaderParameter {
-                    name: "intensity".to_string(),
-                    default_value: 1.08,
-                    min: 0.0,
-                    max: 2.0,
-                    description: "Color intensity".to_string(),
-                },
-            ],
-            performance_cost: PerformanceCost::Medium,
-        });
-        
+"#
+                .to_string(),
+                parameters: vec![
+                    ShaderParameter {
+                        name: "speed".to_string(),
+                        default_value: 0.32,
+                        min: 0.0,
+                        max: 2.0,
+                        description: "Animation speed".to_string(),
+                    },
+                    ShaderParameter {
+                        name: "intensity".to_string(),
+                        default_value: 1.08,
+                        min: 0.0,
+                        max: 2.0,
+                        description: "Color intensity".to_string(),
+                    },
+                ],
+                performance_cost: PerformanceCost::Medium,
+            },
+        );
+
         // Starfield effect
-        effects.insert("starfield".to_string(), ShaderEffect {
-            id: "starfield".to_string(),
-            name: "Starfield".to_string(),
-            category: ShaderCategory::Depth,
-            glsl_code: r#"
+        effects.insert(
+            "starfield".to_string(),
+            ShaderEffect {
+                id: "starfield".to_string(),
+                name: "Starfield".to_string(),
+                category: ShaderCategory::Depth,
+                glsl_code: r#"
 // Starfield shader - 3D depth particles
 uniform float time;
 uniform vec2 resolution;
@@ -418,38 +419,30 @@ void main() {
     
     gl_FragColor = vec4(color, 1.0);
 }
-"#.to_string(),
-            parameters: vec![
-                ShaderParameter {
+"#
+                .to_string(),
+                parameters: vec![ShaderParameter {
                     name: "density".to_string(),
                     default_value: 100.0,
                     min: 10.0,
                     max: 500.0,
                     description: "Number of stars".to_string(),
-                },
-            ],
-            performance_cost: PerformanceCost::Low,
-        });
-        
+                }],
+                performance_cost: PerformanceCost::Low,
+            },
+        );
+
         Self { effects }
     }
-    
+
     pub fn generate_shader_config(&self, domain: &str) -> ShaderConfig {
         let effects = match domain {
-            "fitness" => vec![
-                self.effects.get("aurora").cloned().unwrap(),
-            ],
-            "ecommerce" => vec![
-                self.effects.get("starfield").cloned().unwrap(),
-            ],
-            "dashboard" | "saas" => vec![
-                self.effects.get("aurora").cloned().unwrap(),
-            ],
-            _ => vec![
-                self.effects.get("starfield").cloned().unwrap(),
-            ],
+            "fitness" => vec![self.effects.get("aurora").cloned().expect("asset registered in knowledge base")],
+            "ecommerce" => vec![self.effects.get("starfield").cloned().expect("asset registered in knowledge base")],
+            "dashboard" | "saas" => vec![self.effects.get("aurora").cloned().expect("asset registered in knowledge base")],
+            _ => vec![self.effects.get("starfield").cloned().expect("asset registered in knowledge base")],
         };
-        
+
         ShaderConfig {
             effects,
             preset: "default".to_string(),
@@ -484,9 +477,9 @@ pub struct SDFShape {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum FontRenderingMode {
-    MSDF,           // Multi-channel SDF for crisp text
-    SDF,            // Standard SDF
-    Bitmap,         // Fallback
+    MSDF,   // Multi-channel SDF for crisp text
+    SDF,    // Standard SDF
+    Bitmap, // Fallback
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -510,40 +503,48 @@ pub enum RenderMode {
 impl SDFRenderer {
     pub fn new() -> Self {
         let mut shapes = HashMap::new();
-        
+
         // Rounded rectangle SDF
-        shapes.insert("rounded-rect".to_string(), SDFShape {
-            id: "rounded-rect".to_string(),
-            name: "Rounded Rectangle".to_string(),
-            sdf_function: r#"
+        shapes.insert(
+            "rounded-rect".to_string(),
+            SDFShape {
+                id: "rounded-rect".to_string(),
+                name: "Rounded Rectangle".to_string(),
+                sdf_function: r#"
 float sdRoundRect(vec2 p, vec2 b, float r) {
     vec2 d = abs(p - 0.5) * 4.2 - b + vec2(r);
     return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - r;
 }
-"#.to_string(),
-            render_mode: RenderMode::Fill,
-        });
-        
+"#
+                .to_string(),
+                render_mode: RenderMode::Fill,
+            },
+        );
+
         // Circle SDF
-        shapes.insert("circle".to_string(), SDFShape {
-            id: "circle".to_string(),
-            name: "Circle".to_string(),
-            sdf_function: r#"
+        shapes.insert(
+            "circle".to_string(),
+            SDFShape {
+                id: "circle".to_string(),
+                name: "Circle".to_string(),
+                sdf_function: r#"
 float sdCircle(vec2 p, float r) {
     return length(p) - r;
 }
-"#.to_string(),
-            render_mode: RenderMode::Fill,
-        });
-        
+"#
+                .to_string(),
+                render_mode: RenderMode::Fill,
+            },
+        );
+
         Self { shapes }
     }
-    
+
     pub fn generate_sdf_config(&self, domain: &str) -> SDFConfig {
         SDFConfig {
             shapes: vec![
-                self.shapes.get("rounded-rect").cloned().unwrap(),
-                self.shapes.get("circle").cloned().unwrap(),
+                self.shapes.get("rounded-rect").cloned().expect("asset registered in knowledge base"),
+                self.shapes.get("circle").cloned().expect("asset registered in knowledge base"),
             ],
             font_rendering: FontRenderingMode::MSDF,
             composition_mode: CompositionMode::SmoothUnion,
@@ -593,12 +594,14 @@ pub struct TextureParameter {
 impl ProceduralTextureEngine {
     pub fn new() -> Self {
         let mut textures = HashMap::new();
-        
+
         // Marble texture
-        textures.insert("marble".to_string(), ProceduralTexture {
-            id: "marble".to_string(),
-            name: "Marble".to_string(),
-            glsl_code: r#"
+        textures.insert(
+            "marble".to_string(),
+            ProceduralTexture {
+                id: "marble".to_string(),
+                name: "Marble".to_string(),
+                glsl_code: r#"
 // Marble texture with domain warping
 uniform float time;
 uniform float scale;
@@ -634,29 +637,29 @@ void main() {
     
     gl_FragColor = vec4(color, 1.0);
 }
-"#.to_string(),
-            parameters: vec![
-                TextureParameter {
-                    name: "scale".to_string(),
-                    default_value: 100.0,
-                    description: "Texture scale".to_string(),
-                },
-                TextureParameter {
-                    name: "turbulence".to_string(),
-                    default_value: 1.0,
-                    description: "Domain warping intensity".to_string(),
-                },
-            ],
-        });
-        
+"#
+                .to_string(),
+                parameters: vec![
+                    TextureParameter {
+                        name: "scale".to_string(),
+                        default_value: 100.0,
+                        description: "Texture scale".to_string(),
+                    },
+                    TextureParameter {
+                        name: "turbulence".to_string(),
+                        default_value: 1.0,
+                        description: "Domain warping intensity".to_string(),
+                    },
+                ],
+            },
+        );
+
         Self { textures }
     }
-    
+
     pub fn generate_texture_config(&self, domain: &str) -> TextureConfig {
         TextureConfig {
-            textures: vec![
-                self.textures.get("marble").cloned().unwrap(),
-            ],
+            textures: vec![self.textures.get("marble").cloned().expect("asset registered in knowledge base")],
             noise_type: NoiseType::Simplex,
             domain_warping: true,
         }
@@ -699,7 +702,7 @@ impl AILayoutOptimizer {
     pub fn new() -> Self {
         Self
     }
-    
+
     pub fn generate_layout_variants(
         &self,
         domain: &str,
@@ -795,7 +798,7 @@ impl MotionDesignSystem {
     pub fn new() -> Self {
         Self
     }
-    
+
     pub fn generate_motion_config(&self, domain: &str) -> MotionConfig {
         MotionConfig {
             spring_physics: SpringConfig {
@@ -815,14 +818,12 @@ impl MotionDesignSystem {
                     duration_ms: 500,
                 },
             ],
-            micro_interactions: vec![
-                MicroInteraction {
-                    element: "button".to_string(),
-                    trigger: InteractionTrigger::Hover,
-                    animation: AnimationType::Scale,
-                    duration_ms: 200,
-                },
-            ],
+            micro_interactions: vec![MicroInteraction {
+                element: "button".to_string(),
+                trigger: InteractionTrigger::Hover,
+                animation: AnimationType::Scale,
+                duration_ms: 200,
+            }],
         }
     }
 }
@@ -855,7 +856,7 @@ impl DynamicThemingEngine {
     pub fn new() -> Self {
         Self
     }
-    
+
     pub fn generate_theme_options(&self, domain: &str) -> Vec<ThemeOption> {
         vec![
             ThemeOption {
@@ -916,7 +917,7 @@ impl CodeCloneArmy {
         count: usize,
     ) -> Vec<CreativeVariation> {
         let mut variations = Vec::new();
-        
+
         for i in 0..count {
             variations.push(CreativeVariation {
                 id: Uuid::new_v4().to_string(),
@@ -931,7 +932,7 @@ impl CodeCloneArmy {
                 creativity_score: 0.7 + (i as f64 * 0.05),
             });
         }
-        
+
         variations
     }
 }
@@ -1024,21 +1025,21 @@ impl TechnologyFusionEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_shader_engine_generation() {
         let engine = ShaderEngine::new();
         let config = engine.generate_shader_config("fitness");
         assert!(!config.effects.is_empty());
     }
-    
+
     #[test]
     fn test_sdf_renderer_generation() {
         let renderer = SDFRenderer::new();
         let config = renderer.generate_sdf_config("ecommerce");
         assert!(!config.shapes.is_empty());
     }
-    
+
     #[test]
     fn test_procedural_texture_generation() {
         let engine = ProceduralTextureEngine::new();

@@ -57,12 +57,12 @@ async function main() {
   try {
     // Ejecutar migraciones FASE 4
     const geoRoutingSuccess = await executeMigration(
-      'migrations/create_geo_routing_tables.sql',
+      'supabase/_archive/legacy_root_migrations/create_geo_routing_tables.sql',
       'FASE 4.1: Geo-Routing (Multi-region Deployment)'
     );
 
     const aiMlSuccess = await executeMigration(
-      'migrations/create_ai_ml_tables.sql',
+      'supabase/_archive/legacy_root_migrations/create_ai_ml_tables.sql',
       'FASE 4.3: AI/ML Features (Advanced Analytics & Personalization)'
     );
 

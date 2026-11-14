@@ -20,10 +20,12 @@
 //! - Merkle proof verification: <2ms
 //! - Anti-sybil check: <1ms
 
+use crate::modules::blockchain::impact_proof::{derive_device_secret, BlockImpactProof};
 use crate::modules::blockchain::state_db::StateDb;
-use crate::modules::blockchain::impact_proof::{BlockImpactProof, derive_device_secret};
-use crate::modules::unified_prediction_engine::{PredictionLearningEngine, PredictionExecutionRecord};
 use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
+use crate::modules::unified_prediction_engine::{
+    PredictionExecutionRecord, PredictionLearningEngine,
+};
 use anyhow::Result;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -105,14 +107,16 @@ impl ImpactVerificationEngine {
 
     /// Register a verifier
     pub fn register_verifier(&mut self, verifier_id: String) {
-        self.verifier_reputation.entry(verifier_id.clone()).or_insert(VerifierReputation {
-            verifier_id,
-            total_verifications: 0,
-            successful_verifications: 0,
-            failed_verifications: 0,
-            reputation_score: 0.5,
-            last_verification: Utc::now().timestamp(),
-        });
+        self.verifier_reputation
+            .entry(verifier_id.clone())
+            .or_insert(VerifierReputation {
+                verifier_id,
+                total_verifications: 0,
+                successful_verifications: 0,
+                failed_verifications: 0,
+                reputation_score: 0.5,
+                last_verification: Utc::now().timestamp(),
+            });
     }
 
     /// Verify an impact proof
@@ -152,7 +156,10 @@ impl ImpactVerificationEngine {
         // 2. Anti-sybil check
         let anti_sybil_result = self.anti_sybil_check(proof);
         if !anti_sybil_result.passed {
-            issues.push(format!("Anti-sybil check failed: {}", anti_sybil_result.reasons.join(", ")));
+            issues.push(format!(
+                "Anti-sybil check failed: {}",
+                anti_sybil_result.reasons.join(", ")
+            ));
             verified = false;
         }
 
@@ -164,8 +171,17 @@ impl ImpactVerificationEngine {
         }
 
         // Update verifier reputation
-        let reputation = self.verifier_reputation.get_mut(verifier_id).unwrap();
-        reputation.update(verified);
+        self.verifier_reputation
+            .entry(verifier_id.to_string())
+            .or_insert_with(|| VerifierReputation {
+                verifier_id: verifier_id.to_string(),
+                total_verifications: 0,
+                successful_verifications: 0,
+                failed_verifications: 0,
+                reputation_score: 0.5,
+                last_verification: Utc::now().timestamp(),
+            })
+            .update(verified);
 
         let elapsed = start.elapsed().as_millis() as f64;
 
@@ -398,7 +414,8 @@ mod tests {
             1000,
             &device_secret,
             HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         let result = engine.anti_sybil_check(&proof);
         assert!(result.passed);
@@ -422,7 +439,8 @@ mod tests {
             1000,
             &device_secret,
             HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         // Verificar que el proof tiene un hash válido
         assert!(engine.verify_merkle_proof(&proof));
@@ -444,7 +462,8 @@ mod tests {
             1000,
             &device_secret,
             HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         // Crear un Merkle root simulado
         let proof_hash = engine.compute_proof_hash(&proof);
@@ -481,7 +500,8 @@ mod tests {
             1000,
             &device_secret1,
             HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         let device_secret2 = derive_device_secret("device-2");
         let proof2 = BlockImpactProof::new(
@@ -492,7 +512,8 @@ mod tests {
             1000,
             &device_secret2,
             HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         // Compute hashes de ambas hojas
         let hash1 = engine.compute_proof_hash(&proof1);

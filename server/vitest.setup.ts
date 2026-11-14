@@ -24,6 +24,11 @@ if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/byebut_test';
 }
 
+// Dummy Supabase env for frontend tests (createClient is mocked below)
+process.env.NEXT_PUBLIC_SUPABASE_URL ??= 'https://test.supabase.co';
+process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??= 'test-anon-key';
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??= 'test-anon-key';
+
 // Mock Supabase client with comprehensive method support
 vi.mock('@supabase/supabase-js', () => ({
   createClient: vi.fn(() => {
@@ -146,6 +151,24 @@ vi.mock('@supabase/supabase-js', () => ({
       }),
       auth: {
         getUser: vi.fn(() => Promise.resolve({ data: { user: null }, error: null })),
+        getSession: vi.fn(() => Promise.resolve({ data: { session: null }, error: null })),
+        setSession: vi.fn(() => Promise.resolve({ data: { session: null, user: null }, error: null })),
+        signInWithPassword: vi.fn(() =>
+          Promise.resolve({ data: { session: null, user: null }, error: null })
+        ),
+        signInWithOAuth: vi.fn(() => Promise.resolve({ data: { provider: 'google', url: null }, error: null })),
+        signInWithOtp: vi.fn(() => Promise.resolve({ data: {}, error: null })),
+        signInWithIdToken: vi.fn(() =>
+          Promise.resolve({ data: { session: null, user: null }, error: null })
+        ),
+        signUp: vi.fn(() => Promise.resolve({ data: { session: null, user: null }, error: null })),
+        signOut: vi.fn(() => Promise.resolve({ error: null })),
+        updateUser: vi.fn(() => Promise.resolve({ data: { user: null }, error: null })),
+        verifyOtp: vi.fn(() => Promise.resolve({ data: { session: null, user: null }, error: null })),
+        resetPasswordForEmail: vi.fn(() => Promise.resolve({ data: {}, error: null })),
+        onAuthStateChange: vi.fn(() => ({
+          data: { subscription: { unsubscribe: vi.fn() } },
+        })),
       },
       rpc: vi.fn(() =>
         Promise.resolve({

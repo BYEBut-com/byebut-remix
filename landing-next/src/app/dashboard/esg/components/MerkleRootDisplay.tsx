@@ -93,12 +93,16 @@ export default function MerkleRootDisplay({
       <div className="flex flex-wrap gap-6 mt-4 text-xs">
         <div>
           <p className="text-slate-400 font-medium">Eventos verificados</p>
-          <p className="font-bold text-slate-700 text-base mt-0.5">{events_verified.toLocaleString('es-AR')}</p>
+          <p className="font-bold text-slate-700 text-base mt-0.5">
+            {events_verified.toLocaleString('es-AR')}
+          </p>
         </div>
         {report_hash && (
           <div>
             <p className="text-slate-400 font-medium">Report Hash</p>
-            <code className="font-mono text-slate-400 text-xs mt-0.5 block">{report_hash.slice(0, 20)}…</code>
+            <code className="font-mono text-slate-400 text-xs mt-0.5 block">
+              {report_hash.slice(0, 20)}…
+            </code>
           </div>
         )}
         <div>

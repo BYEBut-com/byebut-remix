@@ -35,13 +35,13 @@
 use curve25519_dalek::constants::RISTRETTO_BASEPOINT_POINT;
 use curve25519_dalek::ristretto::{CompressedRistretto, RistrettoPoint};
 use curve25519_dalek::scalar::Scalar;
-use subtle::ConstantTimeEq;
+use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha512};
 use std::collections::HashMap;
+use subtle::ConstantTimeEq;
 use tracing::info;
 use uuid::Uuid;
-use rand::RngCore;
 
 /// Error específico de ZK Proving System
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -65,8 +65,12 @@ pub enum ZkError {
 impl std::fmt::Display for ZkError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ZkError::ProofGenerationError(msg) => write!(f, "Error en generación de prueba: {}", msg),
-            ZkError::ProofVerificationError(msg) => write!(f, "Error en verificación de prueba: {}", msg),
+            ZkError::ProofGenerationError(msg) => {
+                write!(f, "Error en generación de prueba: {}", msg)
+            }
+            ZkError::ProofVerificationError(msg) => {
+                write!(f, "Error en verificación de prueba: {}", msg)
+            }
             ZkError::CircuitError(msg) => write!(f, "Error en circuito: {}", msg),
             ZkError::TrustedSetupError(msg) => write!(f, "Error en trusted setup: {}", msg),
             ZkError::RecursiveProofError(msg) => write!(f, "Error en prueba recursiva: {}", msg),
@@ -268,13 +272,9 @@ impl ZkProvingSystem {
     ) -> Result<ProofGenerationResult, ZkError> {
         let start = std::time::Instant::now();
 
-        let circuit = self
-            .circuits
-            .get(circuit_id)
-            .ok_or_else(|| ZkError::CircuitError(format!(
-                "Circuito {} no encontrado",
-                circuit_id
-            )))?;
+        let circuit = self.circuits.get(circuit_id).ok_or_else(|| {
+            ZkError::CircuitError(format!("Circuito {} no encontrado", circuit_id))
+        })?;
 
         if circuit.system != ZkSystem::Snark {
             return Err(ZkError::CircuitError(
@@ -327,13 +327,9 @@ impl ZkProvingSystem {
     ) -> Result<ProofGenerationResult, ZkError> {
         let start = std::time::Instant::now();
 
-        let circuit = self
-            .circuits
-            .get(circuit_id)
-            .ok_or_else(|| ZkError::CircuitError(format!(
-                "Circuito {} no encontrado",
-                circuit_id
-            )))?;
+        let circuit = self.circuits.get(circuit_id).ok_or_else(|| {
+            ZkError::CircuitError(format!("Circuito {} no encontrado", circuit_id))
+        })?;
 
         if circuit.system != ZkSystem::Stark {
             return Err(ZkError::CircuitError(
@@ -412,25 +408,28 @@ impl ZkProvingSystem {
         };
 
         match self.config.default_system {
-            ZkSystem::Snark => self.generate_snark_proof(circuit_id, state_transition).await,
-            ZkSystem::Stark => self.generate_stark_proof(circuit_id, state_transition).await,
-            _ => Err(ZkError::CircuitError(
-                "Sistema ZK no soportado".to_string(),
-            )),
+            ZkSystem::Snark => {
+                self.generate_snark_proof(circuit_id, state_transition)
+                    .await
+            }
+            ZkSystem::Stark => {
+                self.generate_stark_proof(circuit_id, state_transition)
+                    .await
+            }
+            _ => Err(ZkError::CircuitError("Sistema ZK no soportado".to_string())),
         }
     }
 
     /// Verifica una prueba ZK
-    pub async fn verify_proof(&mut self, proof_id: &str) -> Result<ProofVerificationResult, ZkError> {
+    pub async fn verify_proof(
+        &mut self,
+        proof_id: &str,
+    ) -> Result<ProofVerificationResult, ZkError> {
         let start = std::time::Instant::now();
 
-        let proof = self
-            .proofs
-            .get(proof_id)
-            .ok_or_else(|| ZkError::ProofVerificationError(format!(
-                "Prueba {} no encontrada",
-                proof_id
-            )))?;
+        let proof = self.proofs.get(proof_id).ok_or_else(|| {
+            ZkError::ProofVerificationError(format!("Prueba {} no encontrada", proof_id))
+        })?;
 
         info!("Verificando prueba {}", proof_id);
 
@@ -477,17 +476,16 @@ impl ZkProvingSystem {
 
         let start = std::time::Instant::now();
 
-        info!("Generando prueba recursiva con {} pruebas internas", proof_ids.len());
+        info!(
+            "Generando prueba recursiva con {} pruebas internas",
+            proof_ids.len()
+        );
 
         // Validar que todas las pruebas existen y están verificadas
         for proof_id in &proof_ids {
-            let proof = self
-                .proofs
-                .get(proof_id)
-                .ok_or_else(|| ZkError::RecursiveProofError(format!(
-                    "Prueba {} no encontrada",
-                    proof_id
-                )))?;
+            let proof = self.proofs.get(proof_id).ok_or_else(|| {
+                ZkError::RecursiveProofError(format!("Prueba {} no encontrada", proof_id))
+            })?;
 
             if !proof.verified {
                 return Err(ZkError::RecursiveProofError(format!(
@@ -566,10 +564,7 @@ impl ZkProvingSystem {
     // ========================================================================
 
     /// Hash del statement público: liga circuito + transición + inputs.
-    fn sigma_statement_hash(
-        circuit_hash: &str,
-        st: &StateTransition,
-    ) -> [u8; 64] {
+    fn sigma_statement_hash(circuit_hash: &str, st: &StateTransition) -> [u8; 64] {
         let mut h = Sha512::new();
         h.update(b"byebut-zk-sigma-v1");
         h.update(circuit_hash.as_bytes());
@@ -699,11 +694,7 @@ impl ZkProvingSystem {
     /// Obtiene estadísticas del sistema
     pub fn get_stats(&self) -> ZkStats {
         let total_proofs = self.proofs.len();
-        let verified_proofs = self
-            .proofs
-            .values()
-            .filter(|p| p.verified)
-            .count();
+        let verified_proofs = self.proofs.values().filter(|p| p.verified).count();
         let total_circuits = self.circuits.len();
 
         ZkStats {
@@ -746,7 +737,7 @@ mod tests {
     async fn test_zk_proving_system_creation() {
         let config = ZkConfig::default();
         let system = ZkProvingSystem::new(config);
-        
+
         let stats = system.get_stats();
         assert_eq!(stats.total_proofs, 0);
         assert_eq!(stats.total_circuits, 0);
@@ -888,7 +879,10 @@ mod tests {
             .await
             .unwrap();
 
-        let verify_result = system.verify_proof(&gen_result.proof.proof_id).await.unwrap();
+        let verify_result = system
+            .verify_proof(&gen_result.proof.proof_id)
+            .await
+            .unwrap();
 
         assert!(verify_result.valid);
         assert!(verify_result.verification_time_ms > 0);
@@ -972,7 +966,9 @@ mod tests {
         };
         let mut system = ZkProvingSystem::new(config);
 
-        let result = system.generate_recursive_proof(vec!["proof1".to_string()]).await;
+        let result = system
+            .generate_recursive_proof(vec!["proof1".to_string()])
+            .await;
         assert!(matches!(result, Err(ZkError::RecursiveProofError(_))));
     }
 

@@ -38,7 +38,7 @@ pub struct PredictorMetrics {
     pub predictor_name: String,
     pub total_predictions: u64,
     pub total_actualized: u64,
-    pub mae: f64, // Mean Absolute Error
+    pub mae: f64,  // Mean Absolute Error
     pub rmse: f64, // Root Mean Square Error
     pub mape: f64, // Mean Absolute Percentage Error
     pub calibration_error: f64,
@@ -97,35 +97,50 @@ impl PredictionTrackingSystem {
     }
 
     /// Actualizar con valor actual (cuando se conozca el resultado)
-    pub fn actualize_prediction(&self, prediction_id: Uuid, actual_value: f64) -> Result<(), String> {
-        let mut records = self.records.write().unwrap_or_else(|e| e.into_inner());
+    pub fn actualize_prediction(
+        &self,
+        prediction_id: Uuid,
+        actual_value: f64,
+    ) -> Result<(), String> {
+        // Scope del write lock: update_metrics toma records.read() y un
+        // RwLock de std no permite read mientras el mismo thread tiene write
+        // (deadlock). Hay que liberar el guard ANTES de actualizar métricas.
+        let (predictor_name, error_pct, is_calibrated) = {
+            let mut records = self.records.write().unwrap_or_else(|e| e.into_inner());
 
-        let record = records
-            .get_mut(&prediction_id)
-            .ok_or_else(|| format!("Prediction {} not found", prediction_id))?;
+            let record = records
+                .get_mut(&prediction_id)
+                .ok_or_else(|| format!("Prediction {} not found", prediction_id))?;
 
-        record.actual_value = Some(actual_value);
-        record.actual_timestamp = Some(Utc::now());
+            record.actual_value = Some(actual_value);
+            record.actual_timestamp = Some(Utc::now());
 
-        let error = (record.predicted_value - actual_value).abs();
-        let error_pct = if record.predicted_value != 0.0 {
-            error / record.predicted_value.abs() * 100.0
-        } else {
-            0.0
+            let error = (record.predicted_value - actual_value).abs();
+            let error_pct = if record.predicted_value != 0.0 {
+                error / record.predicted_value.abs() * 100.0
+            } else {
+                0.0
+            };
+
+            record.error = Some(error);
+            record.error_pct = Some(error_pct);
+            record.is_calibrated = error_pct < self.recalibration_threshold * 100.0;
+
+            (
+                record.predictor_name.clone(),
+                error_pct,
+                record.is_calibrated,
+            )
         };
 
-        record.error = Some(error);
-        record.error_pct = Some(error_pct);
-        record.is_calibrated = error_pct < self.recalibration_threshold * 100.0;
-
-        // Actualizar métricas del predictor
-        self.update_metrics(&record.predictor_name);
+        // Actualizar métricas del predictor (ya sin el write lock tomado)
+        self.update_metrics(&predictor_name);
 
         tracing::info!(
             "[PredictionTracking] Actualized prediction {}: error={:.2}%, calibrated={}",
             prediction_id,
             error_pct,
-            record.is_calibrated
+            is_calibrated
         );
 
         Ok(())
@@ -168,12 +183,14 @@ impl PredictionTrackingSystem {
         let avg_confidence = predictor_records
             .iter()
             .map(|r| r.predicted_confidence)
-            .sum::<f64>() / predictor_records.len() as f64;
+            .sum::<f64>()
+            / predictor_records.len() as f64;
 
         let avg_accuracy = predictor_records
             .iter()
             .map(|r| if r.is_calibrated { 1.0 } else { 0.0 })
-            .sum::<f64>() / predictor_records.len() as f64;
+            .sum::<f64>()
+            / predictor_records.len() as f64;
 
         let calibration_error = (avg_confidence - avg_accuracy).abs();
 
@@ -216,8 +233,7 @@ impl PredictionTrackingSystem {
     /// Verificar si un predictor necesita recalibración
     pub fn needs_recalibration(&self, predictor_name: &str) -> bool {
         if let Some(metrics) = self.get_metrics(predictor_name) {
-            metrics.mape > self.recalibration_threshold * 100.0
-                || metrics.calibration_error > 0.15
+            metrics.mape > self.recalibration_threshold * 100.0 || metrics.calibration_error > 0.15
         } else {
             false
         }
@@ -241,11 +257,7 @@ impl PredictionTrackingSystem {
             let mut sorted: Vec<_> = records.iter().collect();
             sorted.sort_by(|a, b| b.1.prediction_timestamp.cmp(&a.1.prediction_timestamp));
 
-            let to_remove: Vec<Uuid> = sorted
-                .iter()
-                .skip(10_000)
-                .map(|(id, _)| **id)
-                .collect();
+            let to_remove: Vec<Uuid> = sorted.iter().skip(10_000).map(|(id, _)| **id).collect();
 
             for id in to_remove {
                 records.remove(&id);

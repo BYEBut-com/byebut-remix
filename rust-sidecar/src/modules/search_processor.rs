@@ -3,9 +3,9 @@
 //! Candle calcula similitud sobre vectores léxicos determinísticos de tokens y
 //! n-gramas; no se descargan ni se cargan modelos de lenguaje.
 
-use rust_shared_modules::web_search::SearchResult;
 use candle_core::{Device, Tensor};
 use lru::LruCache;
+use rust_shared_modules::web_search::SearchResult;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sqlx::{sqlite::SqlitePoolOptions, SqlitePool};

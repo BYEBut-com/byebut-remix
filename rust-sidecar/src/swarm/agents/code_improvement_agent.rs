@@ -430,9 +430,7 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
             } else {
                 file_path.to_string()
             };
-            let chunk_proposal = self
-                .analyze_and_propose(&task, chunk, &chunk_label)
-                .await?;
+            let chunk_proposal = self.analyze_and_propose(&task, chunk, &chunk_label).await?;
             improved_parts.push(chunk_proposal.proposed_content);
             descriptions.push(chunk_proposal.change_description);
             confidence_sum += chunk_proposal.confidence_score;

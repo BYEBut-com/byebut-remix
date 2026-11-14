@@ -11,12 +11,16 @@
 
 use actix_web::{web, HttpRequest, HttpResponse};
 use serde::{Deserialize, Serialize};
-use tracing::{error, info};
+use tracing::{error, info, warn};
 
 use crate::modules::business_context::BusinessSegment;
 use crate::modules::media_generation::{
     generate_video,
-    provider_adapter::{GenerationMode, MediaGenerationRequest, MediaType, OutputFormat, Quality},
+    pollinations_adapter::PollinationsAdapter,
+    provider_adapter::{
+        GenerationMode, MediaGenerationRequest, MediaGenerationResult, MediaType, OutputFormat,
+        ProviderAdapter, Quality,
+    },
     LocalImageGenerator, VideoRequest,
 };
 
@@ -163,8 +167,33 @@ pub async fn generate_image(
         num_variations: 1,
     };
 
-    // Generador local (sin API key, determinístico)
-    match LocalImageGenerator::generate(&media_request).await {
+    // Selección de provider según `model` (antes se ignoraba):
+    // "flux"/"flux-pro"/"turbo" → Pollinations FLUX real (API gratuita,
+    // bytes PNG verdaderos); "local" → generador algorítmico soberano.
+    // Si Pollinations falla tras sus reintentos, fallback a local — el
+    // header X-Provider declara siempre el provider REAL usado.
+    let use_pollinations = !payload.model.eq_ignore_ascii_case("local");
+    let result: Result<MediaGenerationResult, String> = if use_pollinations {
+        let adapter = PollinationsAdapter::new(&payload.model);
+        match adapter.generate(&media_request).await {
+            Ok(r) => Ok(r),
+            Err(poll_err) => {
+                warn!(
+                    "Pollinations failed ({}), falling back to local generator",
+                    poll_err
+                );
+                LocalImageGenerator::generate(&media_request)
+                    .await
+                    .map_err(|e| e.to_string())
+            }
+        }
+    } else {
+        LocalImageGenerator::generate(&media_request)
+            .await
+            .map_err(|e| e.to_string())
+    };
+
+    match result {
         Ok(result) => {
             info!(
                 "Image ready: {} bytes PNG in {}ms via {}",
@@ -174,8 +203,14 @@ pub async fn generate_image(
             );
 
             // Cabeceras de metadatos para el cliente
+            // Content-Type según el formato REAL devuelto (Pollinations
+            // puede devolver JPEG; el generador local siempre PNG).
+            let content_type = match result.format.as_str() {
+                "jpeg" | "jpg" => "image/jpeg",
+                _ => "image/png",
+            };
             HttpResponse::Ok()
-                .content_type("image/png")
+                .content_type(content_type)
                 .append_header((
                     "X-Generation-Time-Ms",
                     result.generation_time_ms.to_string(),
@@ -249,7 +284,7 @@ pub async fn generate_video_endpoint(
         quality_preset: None, // usa fps/width/height del payload directamente
         include_audio: false, // audio opt-in, deshabilitado por defecto en endpoint
         creative_mode: payload.creative_mode, // modo creativo para estilos híbridos
-        segment, // segmento de negocio para personalización
+        segment,              // segmento de negocio para personalización
     };
 
     // generate_video usa ffmpeg (subprocess bloqueante + FS IO).

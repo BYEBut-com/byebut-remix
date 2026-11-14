@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use tracing::warn;
 use std::sync::{Arc, RwLock};
+use tracing::warn;
 use uuid::Uuid;
 
 // ============================================================================
@@ -232,7 +232,11 @@ impl PredictionLearningEngine {
             }
         };
         use std::io::Write;
-        match std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        match std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+        {
             Ok(mut f) => {
                 if let Err(e) = writeln!(f, "{}", line) {
                     warn!("[LearningEngine] append {} falló: {}", path.display(), e);
@@ -248,12 +252,17 @@ impl PredictionLearningEngine {
 
     fn ingest(&self, record: PredictionExecutionRecord, persist: bool) {
         {
-            let mut history = self.execution_history.write().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            let mut history = self.execution_history.write().expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            );
             history.insert(record.prediction_id, record.clone());
         }
 
         let domain = record.domain;
-        let mut metrics_map = self.accuracy_metrics.write().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let mut metrics_map = self
+            .accuracy_metrics
+            .write()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let metrics = metrics_map
             .entry(domain)
@@ -312,7 +321,10 @@ impl PredictionLearningEngine {
     }
 
     pub fn calibrate_confidence(&self, base_confidence: f64, domain: Option<DomainType>) -> f64 {
-        let metrics_map = self.accuracy_metrics.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let metrics_map = self
+            .accuracy_metrics
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let metrics = if let Some(d) = domain {
             metrics_map.get(&d).cloned().unwrap_or_default()
@@ -370,7 +382,10 @@ impl PredictionLearningEngine {
     }
 
     pub fn get_metrics(&self) -> PredictionAccuracyMetrics {
-        let metrics_map = self.accuracy_metrics.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let metrics_map = self
+            .accuracy_metrics
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let all_metrics: Vec<_> = metrics_map.values().collect();
         if all_metrics.is_empty() {
             PredictionAccuracyMetrics::default()
@@ -415,12 +430,20 @@ impl PredictionLearningEngine {
     }
 
     pub fn get_domain_metrics(&self, domain: DomainType) -> PredictionAccuracyMetrics {
-        let metrics_map = self.accuracy_metrics.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let metrics_map = self
+            .accuracy_metrics
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         metrics_map.get(&domain).cloned().unwrap_or_default()
     }
 
-    pub fn get_all_domain_metrics(&self) -> std::collections::HashMap<DomainType, PredictionAccuracyMetrics> {
-        self.accuracy_metrics.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").clone()
+    pub fn get_all_domain_metrics(
+        &self,
+    ) -> std::collections::HashMap<DomainType, PredictionAccuracyMetrics> {
+        self.accuracy_metrics
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
+            .clone()
     }
 
     pub fn get_execution_history(&self) -> Vec<PredictionExecutionRecord> {
@@ -433,21 +456,17 @@ impl PredictionLearningEngine {
     }
 
     fn calculate_dynamic_alpha(&self, domain: DomainType) -> f64 {
-        let history = self.execution_history.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let domain_records: Vec<_> = history
-            .values()
-            .filter(|r| r.domain == domain)
-            .collect();
+        let history = self
+            .execution_history
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let domain_records: Vec<_> = history.values().filter(|r| r.domain == domain).collect();
 
         if domain_records.len() < 5 {
             return 0.1;
         }
 
-        let recent_records: Vec<_> = domain_records
-            .iter()
-            .rev()
-            .take(20)
-            .collect();
+        let recent_records: Vec<_> = domain_records.iter().rev().take(20).collect();
 
         let mut cost_errors: Vec<f64> = Vec::new();
         let mut time_errors: Vec<f64> = Vec::new();
@@ -455,15 +474,18 @@ impl PredictionLearningEngine {
 
         for record in recent_records {
             if record.predicted_cost > 0.0 {
-                let error = (record.predicted_cost - record.actual_cost).abs() / record.predicted_cost;
+                let error =
+                    (record.predicted_cost - record.actual_cost).abs() / record.predicted_cost;
                 cost_errors.push(error);
             }
             if record.predicted_time_hours > 0.0 {
-                let error = (record.predicted_time_hours - record.actual_time_hours).abs() / record.predicted_time_hours;
+                let error = (record.predicted_time_hours - record.actual_time_hours).abs()
+                    / record.predicted_time_hours;
                 time_errors.push(error);
             }
             if record.predicted_impact > 0.0 {
-                let error = (record.predicted_impact - record.actual_impact).abs() / record.predicted_impact;
+                let error = (record.predicted_impact - record.actual_impact).abs()
+                    / record.predicted_impact;
                 impact_errors.push(error);
             }
         }
@@ -481,7 +503,12 @@ impl PredictionLearningEngine {
         alpha
     }
 
-    fn calculate_variance(&self, cost_errors: &[f64], time_errors: &[f64], impact_errors: &[f64]) -> f64 {
+    fn calculate_variance(
+        &self,
+        cost_errors: &[f64],
+        time_errors: &[f64],
+        impact_errors: &[f64],
+    ) -> f64 {
         let all_errors: Vec<f64> = cost_errors
             .iter()
             .chain(time_errors.iter())
@@ -494,11 +521,8 @@ impl PredictionLearningEngine {
         }
 
         let mean = all_errors.iter().sum::<f64>() / all_errors.len() as f64;
-        let variance = all_errors
-            .iter()
-            .map(|&x| (x - mean).powi(2))
-            .sum::<f64>()
-            / all_errors.len() as f64;
+        let variance =
+            all_errors.iter().map(|&x| (x - mean).powi(2)).sum::<f64>() / all_errors.len() as f64;
 
         variance
     }
@@ -507,7 +531,8 @@ impl PredictionLearningEngine {
         let threshold = 0.5;
 
         if record.predicted_cost > 0.0 {
-            let cost_deviation = (record.predicted_cost - record.actual_cost).abs() / record.predicted_cost;
+            let cost_deviation =
+                (record.predicted_cost - record.actual_cost).abs() / record.predicted_cost;
             if cost_deviation > threshold {
                 let error_type = if record.actual_cost > record.predicted_cost {
                     "cost_overflow"
@@ -525,10 +550,15 @@ impl PredictionLearningEngine {
                     deviation_pct: cost_deviation * 100.0,
                     severity: self.calculate_severity(cost_deviation),
                     detected_at: Utc::now(),
-                    context: format!("Cost prediction error: predicted={:.2}, actual={:.2}", record.predicted_cost, record.actual_cost),
+                    context: format!(
+                        "Cost prediction error: predicted={:.2}, actual={:.2}",
+                        record.predicted_cost, record.actual_cost
+                    ),
                 };
 
-                let mut unknowns = self.unknown_unknowns.write().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+                let mut unknowns = self.unknown_unknowns.write().expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+                );
                 unknowns.push(unknown_unknown);
                 drop(unknowns);
 
@@ -553,7 +583,10 @@ impl PredictionLearningEngine {
     }
 
     pub fn get_unknown_unknowns(&self) -> Vec<UnknownUnknownRecord> {
-        self.unknown_unknowns.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").clone()
+        self.unknown_unknowns
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
+            .clone()
     }
 }
 
@@ -590,7 +623,10 @@ impl PredictionFeedbackLoop {
     }
 
     pub fn has_sufficient_data_for_tuning(&self) -> bool {
-        self.learning_engine.get_metrics().total_predictions_executed as i64 >= self.min_samples_for_tuning
+        self.learning_engine
+            .get_metrics()
+            .total_predictions_executed as i64
+            >= self.min_samples_for_tuning
     }
 
     pub fn get_learning_engine(&self) -> Arc<PredictionLearningEngine> {
@@ -630,8 +666,8 @@ mod tests {
     #[test]
     fn record_roundtrip_with_new_fields() {
         let record = sample_record();
-        let json = serde_json::to_string(&record).unwrap();
-        let parsed: PredictionExecutionRecord = serde_json::from_str(&json).unwrap();
+        let json = serde_json::to_string(&record).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let parsed: PredictionExecutionRecord = serde_json::from_str(&json).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(parsed.method_id.as_deref(), Some("ensemble"));
         assert_eq!(parsed.features.get("hour_of_day"), Some(&14.0));
         assert_eq!(parsed.ensemble_members.len(), 1);
@@ -664,7 +700,7 @@ mod tests {
     #[test]
     fn persisted_store_replays_extended_records() {
         let dir = std::env::temp_dir().join(format!("byebut_le_test_{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(&dir).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let path = dir.join("records.jsonl");
         let _ = std::fs::remove_file(&path);
 

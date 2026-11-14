@@ -19,7 +19,7 @@ async function executeSchema() {
   console.log('🌍 Ejecutando Carbon Engine Schema en Supabase...');
 
   try {
-    const schemaPath = join(__dirname, '../../migrations/carbon_engine_schema.sql');
+    const schemaPath = join(__dirname, '../../supabase/_archive/legacy_root_migrations/carbon_engine_schema.sql');
     const schemaSQL = readFileSync(schemaPath, 'utf-8');
 
     console.log('📄 SQL cargado (', schemaSQL.length, ' caracteres)');

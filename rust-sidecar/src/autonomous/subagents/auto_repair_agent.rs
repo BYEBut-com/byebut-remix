@@ -13,7 +13,7 @@
 //! - Learning de fixes exitosos
 
 use super::{Subagent, SubagentResult, Task};
-use crate::autonomous::code_mutator::{CodeMutator, CodeMutation, ChangeType, MutationResult};
+use crate::autonomous::code_mutator::{ChangeType, CodeMutation, CodeMutator, MutationResult};
 use crate::modules::error_pattern_database::{ErrorPatternDatabase, Language, PatternMatch};
 use crate::modules::rollback_manager::RollbackManager;
 use async_trait::async_trait;
@@ -79,7 +79,9 @@ impl AutoRepairAgent {
 
     /// Analizar error y buscar patrones
     fn analyze_error(&self, request: &AutoRepairRequest) -> Vec<PatternMatch> {
-        let patterns = self.error_db.find_patterns(&request.error_message, request.language);
+        let patterns = self
+            .error_db
+            .find_patterns(&request.error_message, request.language);
 
         info!(
             "Análisis de error: {} patrones encontrados para '{}'",
@@ -131,7 +133,8 @@ impl AutoRepairAgent {
             .map_err(|e| format!("Error leyendo archivo: {}", e))?;
 
         // Crear snapshot antes de modificar
-        self.rollback_manager.create_snapshot(file_path)
+        self.rollback_manager
+            .create_snapshot(file_path)
             .map_err(|e| format!("Error creando snapshot: {}", e))?;
 
         // Determinar tipo de cambio basado en el fix
@@ -148,7 +151,9 @@ impl AutoRepairAgent {
         };
 
         // Aplicar mutación
-        let result = self.mutator.apply_mutation(&mutation)
+        let result = self
+            .mutator
+            .apply_mutation(&mutation)
             .map_err(|e| format!("Error aplicando mutación: {}", e))?;
 
         // Si falló, hacer rollback automático
@@ -167,7 +172,9 @@ impl AutoRepairAgent {
         let content = std::fs::read_to_string(&full_path)
             .map_err(|e| format!("Error leyendo archivo para validación: {}", e))?;
 
-        let validation = self.mutator.validate_syntax(&full_path, &content)
+        let validation = self
+            .mutator
+            .validate_syntax(&full_path, &content)
             .map_err(|e| format!("Error validando sintaxis: {}", e))?;
 
         if validation.is_valid {
@@ -202,7 +209,10 @@ impl AutoRepairAgent {
 
         // 2. Usar el patrón con mayor confianza
         let best_pattern = &patterns[0];
-        debug!("Mejor patrón: {} (confianza: {})", best_pattern.pattern.pattern_id, best_pattern.confidence);
+        debug!(
+            "Mejor patrón: {} (confianza: {})",
+            best_pattern.pattern.pattern_id, best_pattern.confidence
+        );
 
         // 3. Generar fix
         let fix = match self.generate_fix(best_pattern, &request) {
@@ -261,10 +271,12 @@ impl AutoRepairAgent {
         // 7. Si no validó, hacer rollback
         if !validation_result {
             warn!("Fix no validó, haciendo rollback");
-            self.rollback_manager.auto_rollback_if_needed(&mutation_result);
+            self.rollback_manager
+                .auto_rollback_if_needed(&mutation_result);
 
             // Registrar fallo en la base de datos
-            self.error_db.record_fix_failure(&best_pattern.pattern.pattern_id);
+            self.error_db
+                .record_fix_failure(&best_pattern.pattern.pattern_id);
 
             return AutoRepairResult {
                 success: false,
@@ -277,7 +289,8 @@ impl AutoRepairAgent {
         }
 
         // 8. Fix exitoso - registrar en la base de datos
-        self.error_db.record_fix_success(&best_pattern.pattern.pattern_id);
+        self.error_db
+            .record_fix_success(&best_pattern.pattern.pattern_id);
 
         info!("Reparación exitosa completada");
 
@@ -325,7 +338,9 @@ impl Subagent for AutoRepairAgent {
             SubagentResult::failure(
                 task.task_id.clone(),
                 self.name(),
-                result.error_message.unwrap_or_else(|| "Reparación falló".to_string()),
+                result
+                    .error_message
+                    .unwrap_or_else(|| "Reparación falló".to_string()),
                 elapsed_ms,
             )
         }

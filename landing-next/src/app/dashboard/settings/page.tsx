@@ -62,7 +62,12 @@ export default function SettingsPage() {
 
             <div>
               <Label htmlFor="email">Email</Label>
-              <Input id="email" defaultValue={user?.email || ''} disabled className="bg-[#0B0F19]" />
+              <Input
+                id="email"
+                defaultValue={user?.email || ''}
+                disabled
+                className="bg-[#0B0F19]"
+              />
             </div>
           </div>
         </div>

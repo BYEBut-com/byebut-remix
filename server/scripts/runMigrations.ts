@@ -28,7 +28,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   },
 });
 
-const MIGRATIONS_DIR = path.join(__dirname, '../supabase/migrations');
+const MIGRATIONS_DIR = path.join(__dirname, '../../supabase/_archive/server_supabase/migrations');
 
 interface Migration {
   filename: string;

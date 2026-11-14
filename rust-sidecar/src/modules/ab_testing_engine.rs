@@ -291,22 +291,25 @@ impl ABTestingEngine {
         }
 
         // Análisis estadístico simplificado (en producción usar librería proper)
-        let control_metrics = test.metrics.variant_metrics.get(
-            &test
-                .variants
-                .iter()
-                .find(|v| v.is_control)
-                .unwrap()
-                .variant_id,
-        );
-        let treatment_metrics = test.metrics.variant_metrics.get(
-            &test
-                .variants
-                .iter()
-                .find(|v| !v.is_control)
-                .unwrap()
-                .variant_id,
-        );
+        let control_variant = test
+            .variants
+            .iter()
+            .find(|v| v.is_control)
+            .ok_or_else(|| anyhow::anyhow!("Test {} sin variante control", test_id))?;
+        let treatment_variant = test
+            .variants
+            .iter()
+            .find(|v| !v.is_control)
+            .ok_or_else(|| anyhow::anyhow!("Test {} sin variante treatment", test_id))?;
+
+        let control_metrics = test
+            .metrics
+            .variant_metrics
+            .get(&control_variant.variant_id);
+        let treatment_metrics = test
+            .metrics
+            .variant_metrics
+            .get(&treatment_variant.variant_id);
 
         if let (Some(control), Some(treatment)) = (control_metrics, treatment_metrics) {
             let control_rate = control.conversion_rate;
@@ -319,19 +322,9 @@ impl ABTestingEngine {
             };
 
             let winner = if treatment_rate > control_rate {
-                test.variants
-                    .iter()
-                    .find(|v| !v.is_control)
-                    .unwrap()
-                    .variant_id
-                    .clone()
+                treatment_variant.variant_id.clone()
             } else {
-                test.variants
-                    .iter()
-                    .find(|v| v.is_control)
-                    .unwrap()
-                    .variant_id
-                    .clone()
+                control_variant.variant_id.clone()
             };
 
             let confidence = self.calculate_statistical_significance(control, treatment);

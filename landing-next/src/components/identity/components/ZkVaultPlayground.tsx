@@ -10,7 +10,9 @@ import { ZKProof, ZKVerificationResult } from '../core/zk/types';
 
 export const ZkVaultPlayground: React.FC = () => {
   const { activeDID, credentials, generateZKProof, verifyZKProof } = useIdentity();
-  const [selectedCircuit, setSelectedCircuit] = useState<'AgeGating' | 'ProofOfHumanity'>('AgeGating');
+  const [selectedCircuit, setSelectedCircuit] = useState<'AgeGating' | 'ProofOfHumanity'>(
+    'AgeGating'
+  );
   const [isComputing, setIsComputing] = useState(false);
   const [latestProof, setLatestProof] = useState<ZKProof | null>(null);
   const [verificationResult, setVerificationResult] = useState<ZKVerificationResult | null>(null);
@@ -28,11 +30,7 @@ export const ZkVaultPlayground: React.FC = () => {
       if (selectedCircuit === 'AgeGating') {
         // Private input: actual birth year (e.g. 1998)
         // Public input: required minimum age (18)
-        proof = await generateZKProof(
-          'AgeGating',
-          { birthYear: 1998 },
-          { minAge: 18 }
-        );
+        proof = await generateZKProof('AgeGating', { birthYear: 1998 }, { minAge: 18 });
       } else {
         // Sybil resistance nullifier
         proof = await generateZKProof(
@@ -77,7 +75,8 @@ export const ZkVaultPlayground: React.FC = () => {
             Bóveda de Credenciales & Pruebas ZK en Vivo
           </h2>
           <p className="text-muted-foreground text-sm md:text-base max-w-2xl mx-auto">
-            Experimenta cómo la criptografía de conocimiento cero permite demostrar atributos y unicidad matemática frente a terceros sin divulgar jamás tu información privada.
+            Experimenta cómo la criptografía de conocimiento cero permite demostrar atributos y
+            unicidad matemática frente a terceros sin divulgar jamás tu información privada.
           </p>
         </div>
 
@@ -91,13 +90,17 @@ export const ZkVaultPlayground: React.FC = () => {
 
             {credentials.length === 0 ? (
               <Card className="bg-zinc-900/30 border-zinc-800 p-6 text-center text-zinc-500 text-sm">
-                No hay credenciales en la bóveda local. Genera una identidad para recibir credenciales génesis.
+                No hay credenciales en la bóveda local. Genera una identidad para recibir
+                credenciales génesis.
               </Card>
             ) : (
               credentials.map((vc) => {
                 const typeName = vc.type[1] || 'Credencial Soberana';
                 return (
-                  <Card key={vc.id} className="bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700 transition-colors">
+                  <Card
+                    key={vc.id}
+                    className="bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700 transition-colors"
+                  >
                     <CardHeader className="pb-3">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-900/40">
@@ -135,12 +138,17 @@ export const ZkVaultPlayground: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Cpu className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-xl text-white">Generador de Pruebas ZK-SNARK</CardTitle>
+                    <CardTitle className="text-xl text-white">
+                      Generador de Pruebas ZK-SNARK
+                    </CardTitle>
                   </div>
-                  <span className="text-[11px] font-mono text-zinc-400">Curva: BN254 / Groth16</span>
+                  <span className="text-[11px] font-mono text-zinc-400">
+                    Curva: BN254 / Groth16
+                  </span>
                 </div>
                 <CardDescription className="text-xs text-zinc-400">
-                  Selecciona una afirmación criptográfica para generar una prueba matemática en tu navegador.
+                  Selecciona una afirmación criptográfica para generar una prueba matemática en tu
+                  navegador.
                 </CardDescription>
               </CardHeader>
 
@@ -240,12 +248,16 @@ export const ZkVaultPlayground: React.FC = () => {
                     <div className="grid grid-cols-2 gap-2 text-[11px] font-mono bg-zinc-950/70 p-2.5 rounded border border-zinc-900">
                       <div>
                         <span className="text-zinc-500 block">COMMITMENT HASH:</span>
-                        <span className="text-emerald-400 break-all">{latestProof.commitment.slice(0, 22)}...</span>
+                        <span className="text-emerald-400 break-all">
+                          {latestProof.commitment.slice(0, 22)}...
+                        </span>
                       </div>
                       {latestProof.nullifierHash && (
                         <div>
                           <span className="text-zinc-500 block">NULLIFIER HASH:</span>
-                          <span className="text-emerald-400 break-all">{latestProof.nullifierHash.slice(0, 22)}...</span>
+                          <span className="text-emerald-400 break-all">
+                            {latestProof.nullifierHash.slice(0, 22)}...
+                          </span>
                         </div>
                       )}
                     </div>
@@ -257,7 +269,9 @@ export const ZkVaultPlayground: React.FC = () => {
                         onClick={() => setShowProofDetails(!showProofDetails)}
                         className="text-xs h-7 text-zinc-400 hover:text-white"
                       >
-                        {showProofDetails ? 'Ocultar Coordenadas Groth16' : 'Ver Coordenadas de Curva Elíptica (pi_a, pi_b, pi_c)'}
+                        {showProofDetails
+                          ? 'Ocultar Coordenadas Groth16'
+                          : 'Ver Coordenadas de Curva Elíptica (pi_a, pi_b, pi_c)'}
                       </Button>
                     </div>
 

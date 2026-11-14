@@ -317,7 +317,7 @@ const mountOrder = [
                 let start = SystemTime::now();
                 match self.run_command(cmd).await {
                     Ok(output) => {
-                        let duration_ms = start.elapsed().unwrap().as_millis();
+                        let duration_ms = start.elapsed().unwrap_or_default().as_millis();
                         eprintln!("   ✓ {} — {}ms", label, duration_ms);
                         self.state.subtasks.insert(
                             label.replace(' ', "_"),
@@ -340,7 +340,7 @@ const mountOrder = [
                             SubtaskResult {
                                 name: label.to_string(),
                                 status: TaskStatus::Failed,
-                                duration_ms: start.elapsed().unwrap().as_millis(),
+                                duration_ms: start.elapsed().unwrap_or_default().as_millis(),
                                 error: Some(e.to_string()),
                                 learning_payload: None,
                             },

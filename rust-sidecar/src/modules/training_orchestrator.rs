@@ -68,8 +68,8 @@ pub struct TrainingExample {
     pub domain: TrainingDomain,
     pub input_query: String,
     pub expected_output: String,
-    pub difficulty: DifficultyLevel,  // progresión de curriculum
-    pub confidence: f64,               // 0.6–1.0: confianza en el ejemplo
+    pub difficulty: DifficultyLevel, // progresión de curriculum
+    pub confidence: f64,             // 0.6–1.0: confianza en el ejemplo
     pub source_agent: Option<String>,
     pub verified_by: Option<String>,
     pub tags: Vec<String>,
@@ -116,17 +116,17 @@ pub struct TrainingTaskResult {
 pub struct CrossValidationResult {
     pub example_id: String,
     pub domain: TrainingDomain,
-    pub agent_outputs: Vec<(String, String)>,  // (agent_name, output)
-    pub consensus_score: f64,                   // 0.0–1.0
-    pub agreement_count: usize,                 // cuántos agentes acordaron
+    pub agent_outputs: Vec<(String, String)>, // (agent_name, output)
+    pub consensus_score: f64,                 // 0.0–1.0
+    pub agreement_count: usize,               // cuántos agentes acordaron
     pub divergence_analysis: Option<DivergenceAnalysis>,
     pub validated_at: chrono::DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DivergenceAnalysis {
-    pub primary_groups: Vec<Vec<String>>,  // clusters de agentes con salidas similares
-    pub outliers: Vec<String>,              // agentes muy diferentes
+    pub primary_groups: Vec<Vec<String>>, // clusters de agentes con salidas similares
+    pub outliers: Vec<String>,            // agentes muy diferentes
     pub likely_causes: Vec<String>,
 }
 
@@ -141,7 +141,7 @@ pub struct TrainingPassResult {
     pub accuracy_std: f64,
     pub unknown_unknowns_detected: usize,
     pub new_training_examples: usize,
-    pub improvement_delta: f64,  // vs. pasada anterior
+    pub improvement_delta: f64, // vs. pasada anterior
     pub duration_secs: u64,
     pub timestamp: chrono::DateTime<Utc>,
 }
@@ -149,11 +149,11 @@ pub struct TrainingPassResult {
 /// Métrica de coherencia global del dataset
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CoherenceMetrics {
-    pub dataset_coherence_score: f64,        // consistency de ejemplos similares
-    pub cross_agent_alignment: f64,          // acuerdo entre agentes (0.0–1.0)
-    pub feedback_loop_latency_secs: f64,     // tiempo cierre feedback
-    pub unknown_unknowns_rate: f64,          // anomalías/semana
-    pub training_data_currency: f64,         // ejemplo antigüedad promedio
+    pub dataset_coherence_score: f64, // consistency de ejemplos similares
+    pub cross_agent_alignment: f64,   // acuerdo entre agentes (0.0–1.0)
+    pub feedback_loop_latency_secs: f64, // tiempo cierre feedback
+    pub unknown_unknowns_rate: f64,   // anomalías/semana
+    pub training_data_currency: f64,  // ejemplo antigüedad promedio
     pub measured_at: chrono::DateTime<Utc>,
 }
 
@@ -164,11 +164,12 @@ pub struct CoherenceMetrics {
 /// Curriculum de aprendizaje progresivo
 pub struct ProgressiveCurriculum {
     /// Ejemplos agrupados por dominio y dificultad
-    examples_by_domain_difficulty: Arc<RwLock<HashMap<(TrainingDomain, DifficultyLevel), Vec<TrainingExample>>>>,
-    
+    examples_by_domain_difficulty:
+        Arc<RwLock<HashMap<(TrainingDomain, DifficultyLevel), Vec<TrainingExample>>>>,
+
     /// Estado de cada agente: qué dificultad máxima alcanzó
     agent_progress: Arc<RwLock<HashMap<String, DifficultyLevel>>>,
-    
+
     /// Métricas de progreso
     metrics: Arc<RwLock<CoherenceMetrics>>,
 }
@@ -211,13 +212,12 @@ impl ProgressiveCurriculum {
     }
 
     /// Registrar progreso de agente
-    pub async fn record_agent_progress(
-        &self,
-        agent_name: &str,
-        accuracy: f64,
-    ) {
+    pub async fn record_agent_progress(&self, agent_name: &str, accuracy: f64) {
         let mut progress = self.agent_progress.write().await;
-        let current_level = progress.get(agent_name).copied().unwrap_or(DifficultyLevel::Beginner);
+        let current_level = progress
+            .get(agent_name)
+            .copied()
+            .unwrap_or(DifficultyLevel::Beginner);
 
         if accuracy > 0.85 && current_level < DifficultyLevel::Expert {
             let next_level = match current_level {
@@ -263,13 +263,13 @@ pub async fn execute_agent_training_task(
     // o lo ejecutaría directamente si está en-proceso
 
     let start = std::time::Instant::now();
-    
+
     // Simular: agent genera respuesta
     let output = format!(
         "Response from {} for domain {:?}",
         agent_name, example.domain
     );
-    
+
     let elapsed = start.elapsed().as_millis() as u64;
 
     Ok(TrainingTaskResult {
@@ -450,11 +450,7 @@ impl CrossAgentValidator {
 // ============================================================================
 
 /// Extraer insights de resultados de validación
-pub fn extract_unknown_unknowns(
-    expected: &str,
-    actual: &str,
-    confidence: f64,
-) -> Option<String> {
+pub fn extract_unknown_unknowns(expected: &str, actual: &str, confidence: f64) -> Option<String> {
     // Anomalía: si la confianza fue alta pero el resultado divergió significativamente
     if confidence > 0.8 && string_distance(expected, actual) > 0.5 {
         Some(format!(
@@ -526,10 +522,10 @@ impl TrainingOrchestrator {
         );
 
         // 1. Obtener ejemplos del curriculum
-        let examples =
-            self.curriculum
-                .get_next_training_batch(agent_name, domain, corpus_size)
-                .await;
+        let examples = self
+            .curriculum
+            .get_next_training_batch(agent_name, domain, corpus_size)
+            .await;
 
         if examples.is_empty() {
             return Err(format!(
@@ -546,10 +542,7 @@ impl TrainingOrchestrator {
                     results.push(result);
                 }
                 Err(e) => {
-                    tracing::error!(
-                        "[TrainingOrchestrator] Task execution failed: {}",
-                        e
-                    );
+                    tracing::error!("[TrainingOrchestrator] Task execution failed: {}", e);
                 }
             }
         }
@@ -575,9 +568,7 @@ impl TrainingOrchestrator {
         // 4. Detectar unknown unknowns
         let unknown_unknowns = results
             .iter()
-            .filter(|r| {
-                extract_unknown_unknowns(&r.output, &r.output, r.confidence).is_some()
-            })
+            .filter(|r| extract_unknown_unknowns(&r.output, &r.output, r.confidence).is_some())
             .count();
 
         // 5. Registrar progreso
@@ -663,11 +654,7 @@ impl TrainingOrchestrator {
     /// Obtener audit trail
     pub async fn get_audit_trail(&self, limit: usize) -> Vec<AuditLogEntry> {
         let log = self.audit_log.read().await;
-        log.iter()
-            .rev()
-            .take(limit)
-            .cloned()
-            .collect()
+        log.iter().rev().take(limit).cloned().collect()
     }
 }
 

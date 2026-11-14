@@ -12,16 +12,16 @@
 //! - presentation_generator: Generación de slides y speeches
 //! - realtime_orchestrator: Coordinador en tiempo real
 
-pub mod llm_client;
-pub mod rag_engine;
 pub mod context_engine;
 pub mod emotional_engine;
+pub mod llm_client;
 pub mod presentation_generator;
+pub mod rag_engine;
 pub mod realtime_orchestrator;
 
-pub use llm_client::PresentationLLMClient;
-pub use rag_engine::RAGEngine;
 pub use context_engine::ContextEngine;
 pub use emotional_engine::EmotionalIntelligenceEngine;
+pub use llm_client::PresentationLLMClient;
 pub use presentation_generator::PresentationGenerator;
+pub use rag_engine::RAGEngine;
 pub use realtime_orchestrator::RealTimeOrchestrator;

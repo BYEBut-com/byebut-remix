@@ -17,8 +17,8 @@ use crate::agent_interface::code_inspector::FindingCategory;
 use crate::mirror::{ImprovementOption, MirrorService};
 use crate::swarm::agents::ImprovementTask;
 use crate::swarm::types::{
-    AgentRole, AutonomyLevel, CorrelationId, MessagePriority, SwarmMessage,
-    SwarmMessagePayload, DEFAULT_TENANT_ID,
+    AgentRole, AutonomyLevel, CorrelationId, MessagePriority, SwarmMessage, SwarmMessagePayload,
+    DEFAULT_TENANT_ID,
 };
 use crate::swarm::SwarmOrchestrator;
 use crate::tick_scheduler::{TickGroup, TickResult, TickTask};
@@ -41,11 +41,7 @@ fn mirror_interval() -> Duration {
 fn option_description(option: &ImprovementOption) -> String {
     let mut p = format!(
         "{} ({:?}) in {}:{} — {}",
-        option.title,
-        option.category,
-        option.file_path,
-        option.line_start,
-        option.description
+        option.title, option.category, option.file_path, option.line_start, option.description
     );
     if let Some(fix) = &option.suggested_fix {
         p.push_str(&format!(" Suggested fix: {}", fix));
@@ -56,21 +52,16 @@ fn option_description(option: &ImprovementOption) -> String {
 /// Construye el `SwarmMessage` que entrega una opción al CodeImprovementAgent.
 /// Compartido entre `POST /mirror/apply` y este task autónomo.
 /// `task_hint` (opcional) reemplaza la descripción derivada del finding.
-pub fn build_option_message(
-    option: &ImprovementOption,
-    task_hint: Option<String>,
-) -> SwarmMessage {
+pub fn build_option_message(option: &ImprovementOption, task_hint: Option<String>) -> SwarmMessage {
     let description = task_hint.unwrap_or_else(|| option_description(option));
     let task = match option.category {
         FindingCategory::Security => ImprovementTask::SecurityEnhancement { description },
         FindingCategory::BugRisk => ImprovementTask::BugFix { description },
-        FindingCategory::Performance => {
-            ImprovementTask::PerformanceOptimization { description }
-        }
+        FindingCategory::Performance => ImprovementTask::PerformanceOptimization { description },
         FindingCategory::CodeQuality => ImprovementTask::Refactoring { description },
-        FindingCategory::SEO | FindingCategory::Accessibility => {
-            ImprovementTask::Custom { prompt: description }
-        }
+        FindingCategory::SEO | FindingCategory::Accessibility => ImprovementTask::Custom {
+            prompt: description,
+        },
     };
     let task_json = serde_json::to_string(&task).unwrap_or_else(|_| {
         serde_json::to_string(&ImprovementTask::Custom {
@@ -91,6 +82,68 @@ pub fn build_option_message(
             task: task_json,
             file_path: option.file_path.clone(),
         },
+    }
+}
+
+/// Intervalo entre mediciones de precisión (default 24h). Como el
+/// sampleo es determinista por snapshot, re-juzgar el mismo contenido no
+/// aporta — el intervalo evita gastar LLM calls al pedo.
+fn precision_interval() -> Duration {
+    let secs = std::env::var("MIRROR_PRECISION_INTERVAL_SECS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(24 * 3600);
+    Duration::from_secs(secs)
+}
+
+fn precision_sample() -> usize {
+    std::env::var("MIRROR_PRECISION_SAMPLE")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(3)
+        .clamp(1, 50)
+}
+
+/// Corre `measure_precision` si corresponde (pasó el intervalo desde el
+/// último reporte). Best-effort: sin LLM o si falla, solo loguea — la
+/// medición nunca rompe el ciclo del espejo.
+async fn maybe_run_precision(service: &Arc<MirrorService>, snapshot_id: &str) {
+    let due = match service.precision_history() {
+        Ok(reports) => match reports.last() {
+            Some(r) => match chrono::DateTime::parse_from_rfc3339(&r.measured_at) {
+                Ok(t) => {
+                    let age = chrono::Utc::now().signed_duration_since(t);
+                    age.to_std()
+                        .map(|e| e > precision_interval())
+                        .unwrap_or(true)
+                }
+                Err(_) => true,
+            },
+            None => true,
+        },
+        Err(_) => true,
+    };
+    if !due {
+        return;
+    }
+
+    match service.measure_precision(precision_sample()).await {
+        Ok(report) => {
+            info!(
+                "[MirrorAutonomy] precision measured: {} judged, overall={:?}",
+                report.judged, report.overall_precision
+            );
+            let payload = format!(
+                "judged={}|errors={}|overall={:?}",
+                report.judged, report.llm_errors, report.overall_precision
+            );
+            if let Err(e) = service.record_seal("precision", snapshot_id, &payload) {
+                warn!("[MirrorAutonomy] failed to seal precision run: {}", e);
+            }
+        }
+        Err(e) => {
+            info!("[MirrorAutonomy] precision skipped: {}", e);
+        }
     }
 }
 
@@ -116,6 +169,10 @@ async fn run_cycle(service: Arc<MirrorService>, orchestrator: Arc<SwarmOrchestra
             return;
         }
     };
+
+    // Medición de precisión (LLM-as-judge) si pasó el intervalo — alimenta
+    // la auto-calibración de `latest_options`. Best-effort, no bloquea.
+    maybe_run_precision(&service, &snapshot.snapshot_id).await;
 
     let autonomy = orchestrator.get_autonomy_level().await;
     info!(
@@ -156,9 +213,11 @@ async fn run_cycle(service: Arc<MirrorService>, orchestrator: Arc<SwarmOrchestra
 
     // Sellar el ciclo autónomo en la cadena tamper-evident (Fase 4).
     // El snapshot ya quedó sellado dentro de take_snapshot().
-    let seal_payload = format!("snapshot={}|dispatched={}", snapshot.snapshot_id, dispatched);
-    if let Err(e) = service.record_seal("autonomous_cycle", &snapshot.snapshot_id, &seal_payload)
-    {
+    let seal_payload = format!(
+        "snapshot={}|dispatched={}",
+        snapshot.snapshot_id, dispatched
+    );
+    if let Err(e) = service.record_seal("autonomous_cycle", &snapshot.snapshot_id, &seal_payload) {
         warn!("[MirrorAutonomy] failed to seal cycle: {}", e);
     }
 }
@@ -251,9 +310,7 @@ impl TickTask for MirrorAutonomyTask {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::agent_interface::code_inspector::{
-        CodeInspector, FindingSeverity,
-    };
+    use crate::agent_interface::code_inspector::{CodeInspector, FindingSeverity};
     use crate::mirror::{Effort, OptionStatus};
     use crate::swarm::types::SwarmMessagePayload;
 
@@ -272,6 +329,7 @@ mod tests {
             priority_score: 50.0,
             estimated_effort: Effort::Small,
             status: OptionStatus::Proposed,
+            rule_precision: None,
         }
     }
 
@@ -290,7 +348,12 @@ mod tests {
             assert_eq!(msg.recipient, Some(AgentRole::Habit));
             match &msg.payload {
                 SwarmMessagePayload::CodeImprovementRequest { task, file_path } => {
-                    assert!(task.contains(expected), "{} -> {}", category_str(&category), task);
+                    assert!(
+                        task.contains(expected),
+                        "{} -> {}",
+                        category_str(&category),
+                        task
+                    );
                     assert_eq!(file_path, "src/foo.rs");
                 }
                 other => panic!("unexpected payload: {:?}", other),
@@ -349,7 +412,10 @@ mod tests {
 
         // Primer tick: dispara el ciclo async (snapshot pesado en background).
         let first = task.tick(50);
-        assert!(matches!(first, TickResult::Completed { .. } | TickResult::Deferred { .. }));
+        assert!(matches!(
+            first,
+            TickResult::Completed { .. } | TickResult::Deferred { .. }
+        ));
 
         // Segundo tick inmediato: dentro del intervalo -> Deferred.
         let second = task.tick(50);

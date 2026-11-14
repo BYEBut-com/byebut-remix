@@ -4,7 +4,8 @@
 //! This is the single source of truth for user state across all frontends
 
 use crate::modules::meta_orchestrator::{
-    FlowState, OnboardingData, TransitionTrigger, UserFlowPlugin as UserFlowOrchestrator, UserPreferences,
+    FlowState, OnboardingData, TransitionTrigger, UserFlowPlugin as UserFlowOrchestrator,
+    UserPreferences,
 };
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};

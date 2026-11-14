@@ -18,9 +18,7 @@ use crate::modules::landing_dpg_optimizer::{
     DpgOptimizationResult, LandingDpgOptimizer, LandingLayoutParameters,
 };
 use crate::modules::landing_generator::AppBlueprint;
-use crate::modules::landing_learning_engine::{
-    LandingEngagementMetrics, LandingLearningEngine,
-};
+use crate::modules::landing_learning_engine::{LandingEngagementMetrics, LandingLearningEngine};
 
 // ============================================================================
 // Request/Response Types
@@ -245,7 +243,10 @@ pub async fn record_engagement(
             error: None,
         }),
         Err(e) => {
-            error!("[LandingOptimizationAPI] Engagement recording failed: {}", e);
+            error!(
+                "[LandingOptimizationAPI] Engagement recording failed: {}",
+                e
+            );
             HttpResponse::InternalServerError().json(RecordEngagementResponse {
                 success: false,
                 error: Some(e),
@@ -301,7 +302,10 @@ pub async fn optimize_prompt(
         req.domain
     );
 
-    match learning_engine.optimize_bsre_prompt(&req.domain, &req.prompt).await {
+    match learning_engine
+        .optimize_bsre_prompt(&req.domain, &req.prompt)
+        .await
+    {
         Ok(optimized) => HttpResponse::Ok().json(OptimizePromptResponse {
             success: true,
             optimized: Some(optimized),

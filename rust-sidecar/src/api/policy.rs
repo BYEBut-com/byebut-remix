@@ -65,7 +65,7 @@ pub async fn validate_compliance(
 
     match validator
         .lock()
-        .unwrap()
+        .unwrap_or_else(|e| e.into_inner())
         .validate_compliance(&organization_id, &rules)
     {
         Ok(validation) => HttpResponse::Ok().json(ComplianceResponse {
@@ -85,7 +85,7 @@ pub async fn validate_legal(
     let (organization_id, jurisdiction) = path.into_inner();
     match validator
         .lock()
-        .unwrap()
+        .unwrap_or_else(|e| e.into_inner())
         .validate_legal(&organization_id, &jurisdiction)
     {
         Ok(is_valid) => HttpResponse::Ok().json(serde_json::json!({
@@ -103,7 +103,11 @@ pub async fn create_audit_log(
     validator: web::Data<std::sync::Mutex<PolicyValidator>>,
     req: web::Json<AuditLog>,
 ) -> impl Responder {
-    match validator.lock().unwrap_or_else(|e| e.into_inner()).create_audit_log(req.into_inner()) {
+    match validator
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .create_audit_log(req.into_inner())
+    {
         Ok(_) => HttpResponse::Ok().json(serde_json::json!({
             "status": "created"
         })),
@@ -134,7 +138,7 @@ pub async fn generate_report(
 
     match validator
         .lock()
-        .unwrap()
+        .unwrap_or_else(|e| e.into_inner())
         .generate_report(&organization_id, period_start, period_end)
     {
         Ok(report) => HttpResponse::Ok().json(serde_json::json!({

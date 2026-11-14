@@ -10,8 +10,8 @@
 //! - Distribución cold/hot storage (95% cold, 5% hot)
 //! - Merkle Sum Tree opcional para incluir montos en el árbol
 
-use sha2::{Digest, Sha256};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -115,8 +115,16 @@ impl ProofOfReservesEngine {
     }
 
     /// Calcula el hash de un nodo interno (para Merkle Sum Tree)
-    fn hash_internal_node(left_hash: &str, right_hash: &str, left_balance: u64, right_balance: u64) -> String {
-        let data = format!("{}:{}:{}:{}", left_hash, right_hash, left_balance, right_balance);
+    fn hash_internal_node(
+        left_hash: &str,
+        right_hash: &str,
+        left_balance: u64,
+        right_balance: u64,
+    ) -> String {
+        let data = format!(
+            "{}:{}:{}:{}",
+            left_hash, right_hash, left_balance, right_balance
+        );
         Self::hash_data(data.as_bytes())
     }
 
@@ -126,8 +134,13 @@ impl ProofOfReservesEngine {
             return Err("Error: La lista de balances está vacía".to_string());
         }
 
+        // Orden canónico por user_id: el árbol no debe depender del orden en
+        // que el caller pasó las balances ni del orden de iteración de HashMap.
+        let mut sorted: Vec<&UserBalance> = balances.iter().collect();
+        sorted.sort_by(|a, b| a.user_id.cmp(&b.user_id));
+
         // Calcular hashes de las hojas
-        let mut leaf_hashes: Vec<(String, u64)> = balances
+        let mut leaf_hashes: Vec<(String, u64)> = sorted
             .iter()
             .map(|b| (Self::hash_leaf(&b.user_id, b.balance), b.balance))
             .collect();
@@ -176,7 +189,10 @@ impl ProofOfReservesEngine {
         // Calcular distribución cold/hot (95% cold, 5% hot)
         let cold_storage = (total_balance as f64 * 0.95) as u64;
         let hot_storage = total_balance - cold_storage;
-        *self.storage_distribution.lock().unwrap_or_else(|e| e.into_inner()) = StorageDistribution {
+        *self
+            .storage_distribution
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = StorageDistribution {
             total_balance,
             cold_storage,
             hot_storage,
@@ -190,17 +206,21 @@ impl ProofOfReservesEngine {
     /// Genera un Merkle Proof para un usuario específico
     pub fn generate_proof(&self, user_id: &str) -> Result<MerkleProof, String> {
         let balances = self.user_balances.lock().unwrap_or_else(|e| e.into_inner());
-        let balances_vec: Vec<UserBalance> = balances.values().cloned().collect();
+        // Mismo orden canónico que build_merkle_tree (HashMap itera al azar).
+        let mut balances_vec: Vec<UserBalance> = balances.values().cloned().collect();
+        balances_vec.sort_by(|a, b| a.user_id.cmp(&b.user_id));
 
         if balances_vec.is_empty() {
             return Err("Error: No hay balances registrados".to_string());
         }
 
-        let user_balance = balances.get(user_id)
+        let user_balance = balances
+            .get(user_id)
             .ok_or_else(|| format!("Error: Usuario {} no encontrado", user_id))?;
 
         let root = self.merkle_root.lock().unwrap_or_else(|e| e.into_inner());
-        let root_hash = root.as_ref()
+        let root_hash = root
+            .as_ref()
             .ok_or_else(|| "Error: Merkle root no calculado".to_string())?;
 
         // Generar la prueba
@@ -225,7 +245,13 @@ impl ProofOfReservesEngine {
         let mut proof = Vec::new();
         let mut current_level: Vec<(String, u64, String)> = balances
             .iter()
-            .map(|b| (Self::hash_leaf(&b.user_id, b.balance), b.balance, b.user_id.clone()))
+            .map(|b| {
+                (
+                    Self::hash_leaf(&b.user_id, b.balance),
+                    b.balance,
+                    b.user_id.clone(),
+                )
+            })
             .collect();
 
         // Encontrar el índice del usuario en el nivel actual
@@ -312,7 +338,10 @@ impl ProofOfReservesEngine {
 
     /// Obtiene el Merkle Root actual
     pub fn get_merkle_root(&self) -> Option<String> {
-        self.merkle_root.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        self.merkle_root
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     /// Obtiene el balance total
@@ -322,18 +351,30 @@ impl ProofOfReservesEngine {
 
     /// Obtiene la distribución cold/hot
     pub fn get_storage_distribution(&self) -> StorageDistribution {
-        self.storage_distribution.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        self.storage_distribution
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     /// Obtiene el estado completo del Proof of Reserves
     pub fn get_state(&self) -> Result<ProofOfReservesState, String> {
         let root = self.merkle_root.lock().unwrap_or_else(|e| e.into_inner());
-        let root_hash = root.as_ref()
+        let root_hash = root
+            .as_ref()
             .ok_or_else(|| "Error: Merkle root no calculado".to_string())?;
 
         let total = *self.total_balance.lock().unwrap_or_else(|e| e.into_inner());
-        let distribution = self.storage_distribution.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        let user_count = self.user_balances.lock().unwrap_or_else(|e| e.into_inner()).len();
+        let distribution = self
+            .storage_distribution
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        let user_count = self
+            .user_balances
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .len();
 
         Ok(ProofOfReservesState {
             merkle_root: root_hash.clone(),
@@ -348,10 +389,13 @@ impl ProofOfReservesEngine {
     /// Agrega o actualiza un balance de usuario
     pub fn set_user_balance(&self, user_id: &str, balance: u64) {
         let mut balances = self.user_balances.lock().unwrap_or_else(|e| e.into_inner());
-        balances.insert(user_id.to_string(), UserBalance {
-            user_id: user_id.to_string(),
-            balance,
-        });
+        balances.insert(
+            user_id.to_string(),
+            UserBalance {
+                user_id: user_id.to_string(),
+                balance,
+            },
+        );
     }
 
     /// Obtiene el balance de un usuario
@@ -363,14 +407,38 @@ impl ProofOfReservesEngine {
     /// Inicializa con datos de demostración
     pub fn init_demo_data(&self) -> Result<String, String> {
         let demo_balances = vec![
-            UserBalance { user_id: "user_001".to_string(), balance: 1_000_000 },
-            UserBalance { user_id: "user_002".to_string(), balance: 500_000 },
-            UserBalance { user_id: "user_003".to_string(), balance: 2_500_000 },
-            UserBalance { user_id: "user_004".to_string(), balance: 750_000 },
-            UserBalance { user_id: "user_005".to_string(), balance: 1_250_000 },
-            UserBalance { user_id: "user_006".to_string(), balance: 3_000_000 },
-            UserBalance { user_id: "user_007".to_string(), balance: 150_000 },
-            UserBalance { user_id: "user_008".to_string(), balance: 900_000 },
+            UserBalance {
+                user_id: "user_001".to_string(),
+                balance: 1_000_000,
+            },
+            UserBalance {
+                user_id: "user_002".to_string(),
+                balance: 500_000,
+            },
+            UserBalance {
+                user_id: "user_003".to_string(),
+                balance: 2_500_000,
+            },
+            UserBalance {
+                user_id: "user_004".to_string(),
+                balance: 750_000,
+            },
+            UserBalance {
+                user_id: "user_005".to_string(),
+                balance: 1_250_000,
+            },
+            UserBalance {
+                user_id: "user_006".to_string(),
+                balance: 3_000_000,
+            },
+            UserBalance {
+                user_id: "user_007".to_string(),
+                balance: 150_000,
+            },
+            UserBalance {
+                user_id: "user_008".to_string(),
+                balance: 900_000,
+            },
         ];
 
         self.build_merkle_tree(&demo_balances)
@@ -385,9 +453,18 @@ mod tests {
     fn test_merkle_tree_construction() {
         let engine = ProofOfReservesEngine::new();
         let balances = vec![
-            UserBalance { user_id: "user1".to_string(), balance: 100 },
-            UserBalance { user_id: "user2".to_string(), balance: 200 },
-            UserBalance { user_id: "user3".to_string(), balance: 300 },
+            UserBalance {
+                user_id: "user1".to_string(),
+                balance: 100,
+            },
+            UserBalance {
+                user_id: "user2".to_string(),
+                balance: 200,
+            },
+            UserBalance {
+                user_id: "user3".to_string(),
+                balance: 300,
+            },
         ];
 
         let result = engine.build_merkle_tree(&balances);
@@ -399,8 +476,14 @@ mod tests {
     fn test_proof_generation() {
         let engine = ProofOfReservesEngine::new();
         let balances = vec![
-            UserBalance { user_id: "user1".to_string(), balance: 100 },
-            UserBalance { user_id: "user2".to_string(), balance: 200 },
+            UserBalance {
+                user_id: "user1".to_string(),
+                balance: 100,
+            },
+            UserBalance {
+                user_id: "user2".to_string(),
+                balance: 200,
+            },
         ];
 
         engine.build_merkle_tree(&balances).unwrap();
@@ -412,8 +495,14 @@ mod tests {
     fn test_proof_verification() {
         let engine = ProofOfReservesEngine::new();
         let balances = vec![
-            UserBalance { user_id: "user1".to_string(), balance: 100 },
-            UserBalance { user_id: "user2".to_string(), balance: 200 },
+            UserBalance {
+                user_id: "user1".to_string(),
+                balance: 100,
+            },
+            UserBalance {
+                user_id: "user2".to_string(),
+                balance: 200,
+            },
         ];
 
         engine.build_merkle_tree(&balances).unwrap();
@@ -425,9 +514,10 @@ mod tests {
     #[test]
     fn test_storage_distribution() {
         let engine = ProofOfReservesEngine::new();
-        let balances = vec![
-            UserBalance { user_id: "user1".to_string(), balance: 1_000_000 },
-        ];
+        let balances = vec![UserBalance {
+            user_id: "user1".to_string(),
+            balance: 1_000_000,
+        }];
 
         engine.build_merkle_tree(&balances).unwrap();
         let distribution = engine.get_storage_distribution();

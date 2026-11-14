@@ -31,10 +31,10 @@ pub enum ValidationStatus {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PredictionDomain {
-    Legislative,  // Requiere alta confianza, múltiples fuentes
-    Market,       // Tolerancia media, fuentes externas
-    Operational,  // Baja tolerancia, datos internos
-    Biological,   // Alta confianza, datos médicos
+    Legislative, // Requiere alta confianza, múltiples fuentes
+    Market,      // Tolerancia media, fuentes externas
+    Operational, // Baja tolerancia, datos internos
+    Biological,  // Alta confianza, datos médicos
 }
 
 /// Configuración de validación por dominio
@@ -157,8 +157,7 @@ impl PredictionValidator {
         let p = successes as f64 / n_f;
         let denominator = 1.0 + z * z / n_f;
         let center = (p + z * z / (2.0 * n_f)) / denominator;
-        let margin =
-            z * ((p * (1.0 - p) + z * z / (4.0 * n_f)) / n_f).sqrt() / denominator;
+        let margin = z * ((p * (1.0 - p) + z * z / (4.0 * n_f)) / n_f).sqrt() / denominator;
         (center - margin, center + margin)
     }
 
@@ -176,10 +175,8 @@ impl PredictionValidator {
             };
         }
 
-        let validated_sources: Vec<DataSource> = sources
-            .into_iter()
-            .filter(|s| s.is_validated)
-            .collect();
+        let validated_sources: Vec<DataSource> =
+            sources.into_iter().filter(|s| s.is_validated).collect();
 
         if validated_sources.len() < self.config.minimum_sources as usize {
             return ValidationResult {
@@ -213,8 +210,7 @@ impl PredictionValidator {
                 status: ValidationStatus::InsufficientData,
                 reason: Some(format!(
                     "All data sources are older than {} days for {:?}",
-                    self.config.max_data_age_days,
-                    self.config.domain
+                    self.config.max_data_age_days, self.config.domain
                 )),
                 data_sources: recent_sources,
                 methodology: None,
@@ -403,18 +399,10 @@ impl PredictionValidator {
         }
 
         let mean = values.iter().sum::<f64>() / values.len() as f64;
-        let variance = values
-            .iter()
-            .map(|v| (v - mean).powi(2))
-            .sum::<f64>()
-            / values.len() as f64;
+        let variance = values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / values.len() as f64;
         let std_dev = variance.sqrt();
 
-        let coefficient_of_variation = if mean > 0.0 {
-            std_dev / mean
-        } else {
-            0.0
-        };
+        let coefficient_of_variation = if mean > 0.0 { std_dev / mean } else { 0.0 };
 
         if coefficient_of_variation > 0.3 {
             Some(format!(
@@ -447,7 +435,13 @@ impl PredictionValidator {
             };
         }
 
-        self.validate_prediction(data_sources, methodology, confidence, error_margin, assumptions)
+        self.validate_prediction(
+            data_sources,
+            methodology,
+            confidence,
+            error_margin,
+            assumptions,
+        )
     }
 }
 

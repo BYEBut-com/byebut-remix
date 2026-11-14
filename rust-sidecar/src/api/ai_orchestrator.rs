@@ -82,7 +82,10 @@ pub async fn resolve_approval(
     let action_id = path.into_inner();
     let reviewer = req.reviewer.as_deref().unwrap_or("supervisor_human");
 
-    if let Some(action) = state.approval_queue.resolve(&action_id, req.approve, reviewer) {
+    if let Some(action) = state
+        .approval_queue
+        .resolve(&action_id, req.approve, reviewer)
+    {
         HttpResponse::Ok().json(ApiResponse {
             success: true,
             data: Some(action),

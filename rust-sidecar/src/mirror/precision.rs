@@ -8,9 +8,7 @@
 
 use crate::agent_interface::code_inspector::{FindingCategory, InspectionFinding};
 use crate::error::{Result, SidecarError};
-use crate::llm_integration::{
-    AdvancedLLMClient, ChatMessage, GenerationParams, MessageRole,
-};
+use crate::llm_integration::{AdvancedLLMClient, ChatMessage, GenerationParams, MessageRole};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -78,6 +76,8 @@ pub struct PrecisionReport {
 }
 
 const MAX_SNIPPET_CHARS: usize = 1800;
+const MAX_CONTEXT_CHARS: usize = 3500;
+const CONTEXT_LINES: u32 = 6;
 
 /// Categorías muestreadas por igual (las 6 del inspector).
 const CATEGORIES: &[FindingCategory] = &[
@@ -92,19 +92,67 @@ const CATEGORIES: &[FindingCategory] = &[
 /// Sampleo estratificado: hasta `per_category` findings por categoría,
 /// orden determinista por `id` para que corridas distintas del mismo
 /// snapshot juzguen el mismo subset.
-pub fn stratified_sample(findings: &[InspectionFinding], per_category: usize) -> Vec<InspectionFinding> {
+pub fn stratified_sample(
+    findings: &[InspectionFinding],
+    per_category: usize,
+) -> Vec<InspectionFinding> {
     let mut out = Vec::new();
     for cat in CATEGORIES {
-        let mut group: Vec<&InspectionFinding> = findings
-            .iter()
-            .filter(|f| &f.category == cat)
-            .collect();
+        let mut group: Vec<&InspectionFinding> =
+            findings.iter().filter(|f| &f.category == cat).collect();
         group.sort_by(|a, b| a.id.cmp(&b.id));
         for f in group.into_iter().take(per_category) {
             out.push(f.clone());
         }
     }
     out
+}
+
+/// Resuelve el path del finding a un archivo real. Los findings pueden
+/// venir prefijados con el nombre del dir raíz ("ByeBut Remix/..."), así
+/// que se prueban ambas formas relativas al cwd.
+fn resolve_finding_path(file_path: &str) -> Option<std::path::PathBuf> {
+    let p = std::path::Path::new(file_path);
+    if p.is_file() {
+        return Some(p.to_path_buf());
+    }
+    // strip primer componente ("ByeBut Remix/...")
+    let mut it = p.components();
+    it.next()?;
+    let stripped: std::path::PathBuf = it.as_path().to_path_buf();
+    if stripped.is_file() {
+        return Some(stripped);
+    }
+    None
+}
+
+/// Lee contexto alrededor de las líneas del finding (±`CONTEXT_LINES`,
+/// numerado). Devuelve `None` si el archivo no se puede leer — el caller
+/// cae al `original_code` del finding.
+fn read_context(file_path: &str, line_start: u32, line_end: u32) -> Option<String> {
+    let path = resolve_finding_path(file_path)?;
+    let content = std::fs::read_to_string(&path).ok()?;
+    let lines: Vec<&str> = content.lines().collect();
+    let start = line_start.saturating_sub(1 + CONTEXT_LINES) as usize;
+    let end = ((line_end as usize) + CONTEXT_LINES as usize).min(lines.len());
+    if start >= end {
+        return None;
+    }
+    let mut out = String::new();
+    for (i, l) in lines[start..end].iter().enumerate() {
+        let n = start + i + 1;
+        let marker = if n >= line_start as usize && n <= line_end as usize {
+            ">"
+        } else {
+            " "
+        };
+        out.push_str(&format!("{}{:>5}| {}\n", marker, n, l));
+        if out.len() > MAX_CONTEXT_CHARS {
+            out.truncate(MAX_CONTEXT_CHARS);
+            break;
+        }
+    }
+    Some(out)
 }
 
 /// Parsea el veredicto desde la respuesta libre del LLM. Acepta las
@@ -120,32 +168,33 @@ pub fn parse_verdict(text: &str) -> Verdict {
     }
 }
 
-fn judge_prompt(f: &InspectionFinding) -> String {
+fn judge_prompt(f: &InspectionFinding, context: Option<&str>) -> String {
     let snippet: String = f.original_code.chars().take(MAX_SNIPPET_CHARS).collect();
+    let code_block = match context {
+        Some(ctx) => format!(
+            "Code context (lines marked > are the flagged ones):\n```\n{}\n```\n\n\
+             Inspector snippet (may be truncated):\n```\n{}\n```",
+            ctx, snippet
+        ),
+        None => format!("Code snippet:\n```\n{}\n```", snippet),
+    };
     format!(
         "You are auditing a static-analysis finding. Decide if it is a REAL issue \
-         in the shown code (not a false positive from a naive pattern match).\n\n\
+         in the shown code (not a false positive from a naive pattern match). \
+         Only answer UNCERTAIN if the context genuinely does not allow a verdict.\n\n\
          File: {} (lines {}-{})\n\
          Rule: {} — {}\n\
          Severity: {:?}\n\
-         Code snippet:\n```\n{}\n```\n\n\
+         {}\n\n\
          Reply on the FIRST line with exactly one of: TRUE_POSITIVE, FALSE_POSITIVE, UNCERTAIN. \
          Then one sentence of justification.",
-        f.file_path,
-        f.line_start,
-        f.line_end,
-        f.title,
-        f.description,
-        f.severity,
-        snippet,
+        f.file_path, f.line_start, f.line_end, f.title, f.description, f.severity, code_block,
     )
 }
 
 /// Juzga un finding con el LLM. Devuelve `(verdict, reason)`.
-async fn judge(
-    llm: &AdvancedLLMClient,
-    f: &InspectionFinding,
-) -> Result<(Verdict, String)> {
+async fn judge(llm: &AdvancedLLMClient, f: &InspectionFinding) -> Result<(Verdict, String)> {
+    let context = read_context(&f.file_path, f.line_start, f.line_end);
     let messages = vec![
         ChatMessage {
             role: MessageRole::System,
@@ -155,7 +204,7 @@ async fn judge(
         },
         ChatMessage {
             role: MessageRole::User,
-            content: judge_prompt(f),
+            content: judge_prompt(f, context.as_deref()),
             tool_calls: None,
             tool_call_id: None,
         },
@@ -197,13 +246,16 @@ fn aggregate(
     llm_errors: usize,
 ) -> PrecisionReport {
     let mut cats: BTreeMap<String, (usize, usize, usize, usize, FindingCategory)> = BTreeMap::new();
-    let mut rules: BTreeMap<String, (usize, usize, usize, usize, FindingCategory)> = BTreeMap::new();
+    let mut rules: BTreeMap<String, (usize, usize, usize, usize, FindingCategory)> =
+        BTreeMap::new();
     let mut tp_total = 0usize;
     let mut fp_total = 0usize;
 
     for v in &verdicts {
         let cat_key = serde_json::to_string(&v.category).unwrap_or_default();
-        let e = cats.entry(cat_key).or_insert((0, 0, 0, 0, v.category.clone()));
+        let e = cats
+            .entry(cat_key)
+            .or_insert((0, 0, 0, 0, v.category.clone()));
         e.0 += 1;
         match v.verdict {
             Verdict::TruePositive => {
@@ -218,7 +270,11 @@ fn aggregate(
         }
 
         let r = rules
-            .entry(format!("{}::{}", serde_json::to_string(&v.category).unwrap_or_default(), v.title))
+            .entry(format!(
+                "{}::{}",
+                serde_json::to_string(&v.category).unwrap_or_default(),
+                v.title
+            ))
             .or_insert((0, 0, 0, 0, v.category.clone()));
         r.0 += 1;
         match v.verdict {
@@ -243,7 +299,10 @@ fn aggregate(
     let mut by_rule: Vec<RulePrecision> = rules
         .into_iter()
         .map(|(key, (judged, tp, fp, unc, cat))| RulePrecision {
-            rule: key.split_once("::").map(|(_, t)| t.to_string()).unwrap_or(key),
+            rule: key
+                .split_once("::")
+                .map(|(_, t)| t.to_string())
+                .unwrap_or(key),
             category: cat,
             judged,
             true_positives: tp,
@@ -315,6 +374,41 @@ pub async fn measure_precision(
     Ok(report)
 }
 
+/// Precision suavizada por regla (`"Category::title"`) agregando TODOS
+/// los reportes de `precision.jsonl`. Los verdicts se deduplican por
+/// `finding_id` (gana el más reciente — los reportes vienen viejo→nuevo)
+/// para no contar dos veces el mismo finding re-juzgado. Solo reglas con
+/// ≥1 verdict decisivo (TP/FP) entran; UNCERTAIN no cuenta ni a favor ni
+/// en contra. Suavizado Beta(1,1): `(tp+1)/(tp+fp+2)`.
+pub fn rule_precisions(reports: &[PrecisionReport]) -> BTreeMap<String, f64> {
+    // finding_id → (rule_key, verdict); el último reporte pisa al anterior.
+    let mut latest: std::collections::HashMap<String, (String, Verdict)> =
+        std::collections::HashMap::new();
+    for r in reports {
+        for v in &r.verdicts {
+            let key = format!("{:?}::{}", v.category, v.title);
+            latest.insert(v.finding_id.clone(), (key, v.verdict));
+        }
+    }
+
+    let mut counts: std::collections::HashMap<String, (usize, usize)> =
+        std::collections::HashMap::new();
+    for (key, verdict) in latest.into_values() {
+        let e = counts.entry(key).or_insert((0, 0));
+        match verdict {
+            Verdict::TruePositive => e.0 += 1,
+            Verdict::FalsePositive => e.1 += 1,
+            Verdict::Uncertain => {}
+        }
+    }
+
+    counts
+        .into_iter()
+        .filter(|(_, (tp, fp))| tp + fp > 0)
+        .map(|(k, (tp, fp))| (k, (tp + 1) as f64 / (tp + fp + 2) as f64))
+        .collect()
+}
+
 /// Append del reporte a `precision.jsonl` (una línea JSON por corrida).
 pub fn append_report(data_dir: &Path, report: &PrecisionReport) -> Result<()> {
     std::fs::create_dir_all(data_dir)?;
@@ -373,8 +467,14 @@ mod tests {
 
     #[test]
     fn parse_verdict_variants() {
-        assert_eq!(parse_verdict("TRUE_POSITIVE\nbecause..."), Verdict::TruePositive);
-        assert_eq!(parse_verdict("false positive: it's fine"), Verdict::FalsePositive);
+        assert_eq!(
+            parse_verdict("TRUE_POSITIVE\nbecause..."),
+            Verdict::TruePositive
+        );
+        assert_eq!(
+            parse_verdict("false positive: it's fine"),
+            Verdict::FalsePositive
+        );
         assert_eq!(parse_verdict("maybe?"), Verdict::Uncertain);
         assert_eq!(parse_verdict(""), Verdict::Uncertain);
     }
@@ -383,8 +483,16 @@ mod tests {
     fn stratified_sample_caps_per_category_and_is_deterministic() {
         let mut findings = Vec::new();
         for i in 0..10 {
-            findings.push(finding(&format!("s{}", i), FindingCategory::Security, "SQLInjection"));
-            findings.push(finding(&format!("b{}", i), FindingCategory::BugRisk, "NullPointer"));
+            findings.push(finding(
+                &format!("s{}", i),
+                FindingCategory::Security,
+                "SQLInjection",
+            ));
+            findings.push(finding(
+                &format!("b{}", i),
+                FindingCategory::BugRisk,
+                "NullPointer",
+            ));
         }
         let sample = stratified_sample(&findings, 3);
         assert_eq!(sample.len(), 6); // 3 security + 3 bugrisk
@@ -408,16 +516,39 @@ mod tests {
             reason: String::new(),
         };
         let verdicts = vec![
-            mk("1", FindingCategory::Security, "SQLInjection", Verdict::TruePositive),
-            mk("2", FindingCategory::Security, "SQLInjection", Verdict::FalsePositive),
-            mk("3", FindingCategory::Security, "HardcodedCredentials", Verdict::Uncertain),
+            mk(
+                "1",
+                FindingCategory::Security,
+                "SQLInjection",
+                Verdict::TruePositive,
+            ),
+            mk(
+                "2",
+                FindingCategory::Security,
+                "SQLInjection",
+                Verdict::FalsePositive,
+            ),
+            mk(
+                "3",
+                FindingCategory::Security,
+                "HardcodedCredentials",
+                Verdict::Uncertain,
+            ),
         ];
         let report = aggregate("snap1", 5, verdicts, 0);
         assert_eq!(report.judged, 3);
         assert_eq!(report.overall_precision, Some(0.5));
-        let sec = report.by_category.iter().find(|c| c.category == FindingCategory::Security).unwrap();
+        let sec = report
+            .by_category
+            .iter()
+            .find(|c| c.category == FindingCategory::Security)
+            .unwrap();
         assert_eq!(sec.precision, Some(0.5));
-        let rule = report.by_rule.iter().find(|r| r.rule == "SQLInjection").unwrap();
+        let rule = report
+            .by_rule
+            .iter()
+            .find(|r| r.rule == "SQLInjection")
+            .unwrap();
         assert_eq!(rule.judged, 2);
         assert_eq!(rule.precision, Some(0.5));
     }
@@ -454,10 +585,74 @@ mod tests {
         assert_eq!(report.llm_errors, 0);
     }
 
+    #[test]
+    fn rule_precisions_dedups_by_finding_and_smooths() {
+        let mk_verdict = |fid: &str, v: Verdict| FindingVerdict {
+            finding_id: fid.to_string(),
+            file_path: "f".to_string(),
+            line_start: 1,
+            line_end: 1,
+            category: FindingCategory::Security,
+            title: "SQLInjection".to_string(),
+            verdict: v,
+            reason: String::new(),
+        };
+        let report = |fid_verdicts: Vec<FindingVerdict>| PrecisionReport {
+            measured_at: "t".to_string(),
+            snapshot_id: "s".to_string(),
+            requested_sample: 1,
+            judged: fid_verdicts.len(),
+            llm_errors: 0,
+            overall_precision: None,
+            by_category: vec![],
+            by_rule: vec![],
+            verdicts: fid_verdicts,
+        };
+        // Mismo finding juzgado dos veces: el veredicto más reciente gana
+        // (FP viejo → TP nuevo = cuenta como TP una sola vez).
+        let r1 = report(vec![mk_verdict("f1", Verdict::FalsePositive)]);
+        let r2 = report(vec![
+            mk_verdict("f1", Verdict::TruePositive),
+            mk_verdict("f2", Verdict::FalsePositive),
+        ]);
+        let map = rule_precisions(&[r1, r2]);
+        let p = map.get("Security::SQLInjection").copied().unwrap();
+        // tp=1, fp=1 → (1+1)/(1+1+2) = 0.5
+        assert!((p - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn rule_precisions_ignores_uncertain_only_rules() {
+        let v = FindingVerdict {
+            finding_id: "f".to_string(),
+            file_path: "f".to_string(),
+            line_start: 1,
+            line_end: 1,
+            category: FindingCategory::SEO,
+            title: "NoTitle".to_string(),
+            verdict: Verdict::Uncertain,
+            reason: String::new(),
+        };
+        let r = PrecisionReport {
+            measured_at: "t".to_string(),
+            snapshot_id: "s".to_string(),
+            requested_sample: 1,
+            judged: 1,
+            llm_errors: 0,
+            overall_precision: None,
+            by_category: vec![],
+            by_rule: vec![],
+            verdicts: vec![v],
+        };
+        assert!(rule_precisions(&[r]).is_empty());
+    }
+
     #[tokio::test]
     async fn measure_precision_requires_llm() {
         let findings = vec![finding("a", FindingCategory::Security, "X")];
-        let err = measure_precision(None, &findings, "snap", 1).await.unwrap_err();
+        let err = measure_precision(None, &findings, "snap", 1)
+            .await
+            .unwrap_err();
         assert!(err.to_string().contains("LLM"));
     }
 }

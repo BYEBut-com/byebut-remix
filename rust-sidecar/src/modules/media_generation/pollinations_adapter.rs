@@ -55,15 +55,16 @@ impl PollinationsAdapter {
         &self,
         prompt: &str,
         format: &OutputFormat,
-        quality: &Quality,
+        _quality: &Quality,
         seed: u64,
     ) -> String {
         let (width, height) = self.dimensions(format);
         let encoded = urlencoding::encode(prompt);
-        let enhance = matches!(quality, Quality::HD);
+        // `enhance=true` ahora requiere pago en Pollinations (HTTP 402) —
+        // queda desactivado: la calidad la dan width/height y el modelo.
         format!(
-            "https://image.pollinations.ai/prompt/{}?width={}&height={}&model={}&seed={}&nologo=true&enhance={}",
-            encoded, width, height, self.model, seed, enhance
+            "https://image.pollinations.ai/prompt/{}?width={}&height={}&model={}&seed={}&nologo=true&enhance=false",
+            encoded, width, height, self.model, seed
         )
     }
 }
@@ -151,13 +152,11 @@ impl ProviderAdapter for PollinationsAdapter {
                     })?;
 
                     // Validar magic bytes PNG (0x89 0x50 0x4E 0x47) o JPEG (0xFF 0xD8 0xFF)
-                    let is_valid_image = if bytes.len() >= 4 {
-                        &bytes[0..4] == b"\x89PNG" || &bytes[0..3] == b"\xFF\xD8\xFF"
-                    } else {
-                        false
-                    };
-
-                    if !is_valid_image {
+                    // y detectar el formato REAL — Pollinations devuelve
+                    // JPEG por defecto aunque el endpoint sirva image/png.
+                    let is_png = bytes.len() >= 4 && &bytes[0..4] == b"\x89PNG";
+                    let is_jpeg = bytes.len() >= 3 && &bytes[0..3] == b"\xFF\xD8\xFF";
+                    if !is_png && !is_jpeg {
                         last_err = format!(
                             "Response is not a valid image (got {} bytes, first 4: {:02X?})",
                             bytes.len(),
@@ -166,6 +165,7 @@ impl ProviderAdapter for PollinationsAdapter {
                         error!("{}", last_err);
                         continue;
                     }
+                    let format = if is_jpeg { "jpeg" } else { "png" };
 
                     let elapsed = start.elapsed().as_millis() as u64;
                     let (width, height) = self.dimensions(&request.output_format);
@@ -182,7 +182,7 @@ impl ProviderAdapter for PollinationsAdapter {
                         id: request.id,
                         media_data: bytes.to_vec(),
                         media_type: MediaType::Image,
-                        format: "png".to_string(),
+                        format: format.to_string(),
                         width,
                         height,
                         quality_score: 0.92,

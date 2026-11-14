@@ -122,9 +122,9 @@ pub enum Transaction {
     },
     /// Mint impact reward transaction (native $BYE token minting)
     MintImpactReward {
-        validator: String,      // Validator address
-        impact_points: u64,     // Impact points earned
-        reward_amount: u64,      // $BYE tokens to mint
+        validator: String,  // Validator address
+        impact_points: u64, // Impact points earned
+        reward_amount: u64, // $BYE tokens to mint
         nonce: u64,
     },
     /// Transfer $BYE tokens
@@ -243,9 +243,10 @@ impl Block {
                 *current += reward_amount;
 
                 if *current > daily_limit_per_device {
-                    return Err(anyhow!(BlockError::ValidationFailed(
-                        format!("Device {} exceeded daily emission limit: {} > {}", validator, current, daily_limit_per_device)
-                    )));
+                    return Err(anyhow!(BlockError::ValidationFailed(format!(
+                        "Device {} exceeded daily emission limit: {} > {}",
+                        validator, current, daily_limit_per_device
+                    ))));
                 }
             }
         }
@@ -270,7 +271,8 @@ impl Block {
     /// Verify total minted equals total valid impact proofs
     pub fn verify_mint_vs_impact(&self) -> Result<()> {
         let total_minted = self.total_minted();
-        let total_impact_points: u64 = self.impact_proofs
+        let total_impact_points: u64 = self
+            .impact_proofs
             .iter()
             .filter_map(|proof| {
                 if proof.status == ProofStatus::Valid {
@@ -282,9 +284,10 @@ impl Block {
             .sum();
 
         if total_minted != total_impact_points {
-            return Err(anyhow!(BlockError::ValidationFailed(
-                format!("Total minted {} does not equal total impact points {}", total_minted, total_impact_points)
-            )));
+            return Err(anyhow!(BlockError::ValidationFailed(format!(
+                "Total minted {} does not equal total impact points {}",
+                total_minted, total_impact_points
+            ))));
         }
 
         Ok(())

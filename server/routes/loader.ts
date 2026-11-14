@@ -17,6 +17,7 @@ import carbonLogRoutes from './carbon-log.js';
 import agentRoutes from './agent.js';
 import agentLearningRoutes from './agent_learning.js';
 import organizationRoutes from './organizations.js';
+import organizationPeopleRoutes from './organizationPeople.js';
 // import deviceRoutes from './devices.js'; // UNUSED - use devicesUnifiedRoutes instead
 import devicesUnifiedRoutes from './devices-unified.js';
 import challengeRoutes from './challenges.js';
@@ -46,7 +47,6 @@ import validationRoutes from './validation.js';
 import reportsRoutes from './reports.js';
 import ssoRoutes from './sso.js';
 import enterpriseSSORoutes from './enterpriseSSO.js';
-import notificationRoutes from './notifications.js';
 import carbonCreditsRoutes from './carbonCredits.js';
 import downloadRoutes from './downloads.js';
 import tamperingRoutes from './tampering.js';
@@ -148,6 +148,7 @@ import consultingRoutes from './consulting.js';
 import metricsRoutes from './metrics.js';
 import blockchainRoutes from './blockchain.js';
 import { blockchainL1Routes, blockchainEsgRoutes } from './blockchain_l1.js';
+import { gameDevRoutes } from './game_dev.js';
 import speechRoutes from './speech.js';
 import gifRoutes from './gif_explanations.js';
 import trainingFeedbackLoopsRoutes from './training-feedback-loops.js';
@@ -157,6 +158,7 @@ import platformWebhooksRoutes from './platform-webhooks.js';
 import codeCloneArmyRoutes from './codeCloneArmy.js';
 import ecoPointsRoutes from './ecoPoints.js';
 import contentGenerationRoutes from './content-generation.js';
+import wiringAuditRoutes from './wiringAudit.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -166,7 +168,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/auth/webauthn', webauthnRoutes);
   apiV1Router.use('/auth/signup', authRateLimiter, signupRoutes);
   apiV1Router.use('/kyc', extractJWT(), authenticateUser(), kycRoutes);
-  apiV1Router.use('/organizations', organizationRateLimiter, organizationRoutes);
+  apiV1Router.use('/organizations', organizationRateLimiter, extractJWT(), authenticateUser(), organizationRoutes);
+  apiV1Router.use('/organizations', organizationRateLimiter, extractJWT(), authenticateUser(), organizationPeopleRoutes);
   apiV1Router.use('/enterprise-sso', enterpriseSSORoutes);
   apiV1Router.use('/me', userRateLimiter, meRoutes);
   apiV1Router.use('/user', userProfileRoutes);
@@ -334,7 +337,6 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/storage', storageRoutes);
   apiV1Router.use('/metaverse', metaverseRoutes);
   apiV1Router.use('/webhooks', webhookRoutes);
-  apiV1Router.use('/notifications', notificationRoutes);
 
   // Prediction Engine - Proxy to rust-prediction-sidecar — PRIMERO (rutas públicas: /landing/*, /health, /recommendations, /metrics)
   apiV1Router.use('/predictions', predictionRustRoutes);
@@ -345,6 +347,9 @@ export function loadRoutes(app: Express) {
   // Autonomous Sidecar - Proxy to rust-autonomous-sidecar (2026-10-28)
   apiV1Router.use('/autonomous-rust', extractJWT(), authenticateUser(), autonomousRustRoutes);
   apiV1Router.use('/audit', auditRoutes);
+  // Detector de wiriado real (2026-11-13): auditoría estática de todas las
+  // conexiones — Express↔frontend, sidecars Rust↔proxies, huérfanos, env vars.
+  apiV1Router.use('/wiring-audit', wiringAuditRoutes);
   apiV1Router.use('/learning', learningRoutes);
 
   // ByeBut Chain L1 Native Blockchain & $BYE Token
@@ -352,6 +357,10 @@ export function loadRoutes(app: Express) {
   // Extended L1 surface (~75 handlers) + ESG on-chain — authenticated proxy
   apiV1Router.use('/blockchain-l1', blockchainL1Routes);
   apiV1Router.use('/esg-onchain', blockchainEsgRoutes);
+
+  // Game Dev Sidecar — proxy autenticado a rust-game-dev-sidecar:8090
+  // (Unity/Unreal/Godot asset gen, design, code translation, learning)
+  apiV1Router.use('/game-dev', gameDevRoutes);
 
   // Voice Orchestrator Gateway (Voice UI + Decision Gate + SSE Events)
   apiV1Router.use('/voice', voiceRoutes);

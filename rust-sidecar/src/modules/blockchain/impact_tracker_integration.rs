@@ -18,11 +18,17 @@
 //! - Merkle root computation: <2ms (batch of 1000 proofs)
 
 use crate::modules::blockchain::consensus_engine::ImpactType;
-use crate::modules::blockchain::impact_proof::{BlockImpactProof, derive_device_secret, merkle_root_impact_proofs};
+use crate::modules::blockchain::impact_proof::{
+    derive_device_secret, merkle_root_impact_proofs, BlockImpactProof,
+};
 use crate::modules::blockchain::state_db::StateDb;
-use crate::modules::co2_tracker::{BatchScreenTimeEvent, RealTimeCo2Event, Co2BatchResult, DeviceImpactProof};
-use crate::modules::unified_prediction_engine::{PredictionLearningEngine, PredictionExecutionRecord};
+use crate::modules::co2_tracker::{
+    BatchScreenTimeEvent, Co2BatchResult, DeviceImpactProof, RealTimeCo2Event,
+};
 use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
+use crate::modules::unified_prediction_engine::{
+    PredictionExecutionRecord, PredictionLearningEngine,
+};
 use anyhow::{anyhow, Result};
 use chrono::Utc;
 use std::collections::HashMap;
@@ -56,7 +62,10 @@ impl ImpactTrackerIntegration {
     /// # Returns
     ///
     /// BlockImpactProof ready for on-chain registration
-    pub fn convert_realtime_event_to_impact_proof(&self, event: &RealTimeCo2Event) -> Result<BlockImpactProof> {
+    pub fn convert_realtime_event_to_impact_proof(
+        &self,
+        event: &RealTimeCo2Event,
+    ) -> Result<BlockImpactProof> {
         let device_secret = derive_device_secret(&event.device_id);
 
         // Determine impact type and value based on event data
@@ -73,7 +82,10 @@ impl ImpactTrackerIntegration {
         // Build metadata
         let mut metadata = HashMap::new();
         metadata.insert("user_id".to_string(), event.user_id.clone());
-        metadata.insert("device_type".to_string(), format!("{:?}", event.device_type));
+        metadata.insert(
+            "device_type".to_string(),
+            format!("{:?}", event.device_type),
+        );
         metadata.insert("region".to_string(), format!("{:?}", event.region));
         metadata.insert("source".to_string(), event.source.clone());
 
@@ -125,7 +137,10 @@ impl ImpactTrackerIntegration {
         // Build metadata
         let mut metadata = HashMap::new();
         metadata.insert("user_id".to_string(), event.user_id.clone());
-        metadata.insert("device_type".to_string(), format!("{:?}", event.device_type));
+        metadata.insert(
+            "device_type".to_string(),
+            format!("{:?}", event.device_type),
+        );
         metadata.insert("event_id".to_string(), event.event_id.clone());
         metadata.insert("source".to_string(), "batch_processing".to_string());
 
@@ -151,13 +166,19 @@ impl ImpactTrackerIntegration {
     /// # Returns
     ///
     /// BlockImpactProof ready for on-chain registration
-    pub fn convert_device_proof_to_block_proof(&self, device_proof: &DeviceImpactProof) -> Result<BlockImpactProof> {
+    pub fn convert_device_proof_to_block_proof(
+        &self,
+        device_proof: &DeviceImpactProof,
+    ) -> Result<BlockImpactProof> {
         let device_secret = derive_device_secret(&device_proof.device_id);
 
         // Build metadata
         let mut metadata = HashMap::new();
         metadata.insert("owner_id".to_string(), device_proof.owner_id.clone());
-        metadata.insert("impact_points".to_string(), device_proof.impact_points.to_string());
+        metadata.insert(
+            "impact_points".to_string(),
+            device_proof.impact_points.to_string(),
+        );
 
         let proof = BlockImpactProof::new(
             format!("proof-{}", Uuid::new_v4()),
@@ -181,7 +202,10 @@ impl ImpactTrackerIntegration {
     /// # Returns
     ///
     /// Vector of BlockImpactProof ready for on-chain registration
-    pub fn convert_batch_result_to_proofs(&self, batch_result: &Co2BatchResult) -> Result<Vec<BlockImpactProof>> {
+    pub fn convert_batch_result_to_proofs(
+        &self,
+        batch_result: &Co2BatchResult,
+    ) -> Result<Vec<BlockImpactProof>> {
         let mut proofs = Vec::with_capacity(batch_result.device_proofs.len());
 
         for device_proof in &batch_result.device_proofs {
@@ -211,7 +235,8 @@ impl ImpactTrackerIntegration {
 
         // Verify proof signature first
         let device_secret = derive_device_secret(&proof.device_id);
-        proof.verify_signature(&device_secret)
+        proof
+            .verify_signature(&device_secret)
             .map_err(|e| anyhow!("Proof signature verification failed: {}", e))?;
 
         // Persist to State DB
@@ -266,8 +291,13 @@ impl ImpactTrackerIntegration {
         // Verify all proofs
         for proof in &proofs {
             let device_secret = derive_device_secret(&proof.device_id);
-            proof.verify_signature(&device_secret)
-                .map_err(|e| anyhow!("Proof {} signature verification failed: {}", proof.proof_id, e))?;
+            proof.verify_signature(&device_secret).map_err(|e| {
+                anyhow!(
+                    "Proof {} signature verification failed: {}",
+                    proof.proof_id,
+                    e
+                )
+            })?;
         }
 
         // Persist all proofs to State DB
@@ -328,7 +358,10 @@ impl ImpactTrackerIntegration {
     /// # Returns
     ///
     /// Vector of impact proofs of the specified type
-    pub fn get_impact_proofs_by_type(&self, impact_type: ImpactType) -> Result<Vec<BlockImpactProof>> {
+    pub fn get_impact_proofs_by_type(
+        &self,
+        impact_type: ImpactType,
+    ) -> Result<Vec<BlockImpactProof>> {
         Ok(self.state_db.get_impact_proofs_by_type(impact_type)?)
     }
 
@@ -376,12 +409,16 @@ mod tests {
             source: "test".to_string(),
         };
 
-        let proof = integration.convert_realtime_event_to_impact_proof(&event).unwrap();
+        let proof = integration
+            .convert_realtime_event_to_impact_proof(&event)
+            .unwrap();
 
         assert_eq!(proof.device_id, "device-1");
         assert_eq!(proof.impact_type, ImpactType::Carbon);
         assert_eq!(proof.value, 0.5);
-        assert!(proof.verify_signature(&derive_device_secret("device-1")).is_ok());
+        assert!(proof
+            .verify_signature(&derive_device_secret("device-1"))
+            .is_ok());
     }
 
     #[test]
@@ -399,11 +436,15 @@ mod tests {
             timestamp: Utc::now(),
         };
 
-        let proof = integration.convert_batch_event_to_impact_proof(&event, 0.28).unwrap();
+        let proof = integration
+            .convert_batch_event_to_impact_proof(&event, 0.28)
+            .unwrap();
 
         assert_eq!(proof.device_id, "device-1");
         assert!(proof.value > 0.0);
-        assert!(proof.verify_signature(&derive_device_secret("device-1")).is_ok());
+        assert!(proof
+            .verify_signature(&derive_device_secret("device-1"))
+            .is_ok());
     }
 
     #[test]
@@ -421,12 +462,16 @@ mod tests {
             timestamp: Utc::now(),
         };
 
-        let proof = integration.convert_device_proof_to_block_proof(&device_proof).unwrap();
+        let proof = integration
+            .convert_device_proof_to_block_proof(&device_proof)
+            .unwrap();
 
         assert_eq!(proof.device_id, "device-1");
         assert_eq!(proof.impact_type, ImpactType::Carbon);
         assert_eq!(proof.value, 10.0);
-        assert!(proof.verify_signature(&derive_device_secret("device-1")).is_ok());
+        assert!(proof
+            .verify_signature(&derive_device_secret("device-1"))
+            .is_ok());
     }
 
     #[test]
@@ -444,7 +489,8 @@ mod tests {
             1000,
             &device_secret,
             HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         let result = integration.register_impact_proof(proof);
         assert!(result.is_ok());
@@ -467,7 +513,8 @@ mod tests {
                 1000 + i as u64,
                 &device_secret,
                 HashMap::new(),
-            ).unwrap();
+            )
+            .unwrap();
             proofs.push(proof);
         }
 
@@ -492,7 +539,8 @@ mod tests {
             1000,
             &device_secret,
             HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         integration.register_impact_proof(proof).unwrap();
 
@@ -516,7 +564,8 @@ mod tests {
             1000,
             &device_secret,
             HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         let proof2 = BlockImpactProof::new(
             "proof-2".to_string(),
@@ -526,16 +575,21 @@ mod tests {
             1001,
             &device_secret,
             HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         integration.register_impact_proof(proof1).unwrap();
         integration.register_impact_proof(proof2).unwrap();
 
-        let carbon_proofs = integration.get_impact_proofs_by_type(ImpactType::Carbon).unwrap();
+        let carbon_proofs = integration
+            .get_impact_proofs_by_type(ImpactType::Carbon)
+            .unwrap();
         assert_eq!(carbon_proofs.len(), 1);
         assert_eq!(carbon_proofs[0].proof_id, "proof-1");
 
-        let energy_proofs = integration.get_impact_proofs_by_type(ImpactType::Energy).unwrap();
+        let energy_proofs = integration
+            .get_impact_proofs_by_type(ImpactType::Energy)
+            .unwrap();
         assert_eq!(energy_proofs.len(), 1);
         assert_eq!(energy_proofs[0].proof_id, "proof-2");
     }
@@ -555,7 +609,8 @@ mod tests {
             1000,
             &device_secret,
             HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         let proof2 = BlockImpactProof::new(
             "proof-2".to_string(),
@@ -565,12 +620,15 @@ mod tests {
             1001,
             &device_secret,
             HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         integration.register_impact_proof(proof1).unwrap();
         integration.register_impact_proof(proof2).unwrap();
 
-        let total = integration.compute_total_impact_for_device("device-1").unwrap();
+        let total = integration
+            .compute_total_impact_for_device("device-1")
+            .unwrap();
         assert_eq!(total, 80.0);
     }
 
@@ -607,7 +665,9 @@ mod tests {
             ],
         };
 
-        let proofs = integration.convert_batch_result_to_proofs(&batch_result).unwrap();
+        let proofs = integration
+            .convert_batch_result_to_proofs(&batch_result)
+            .unwrap();
         assert_eq!(proofs.len(), 2);
         assert_eq!(proofs[0].device_id, "device-1");
         assert_eq!(proofs[1].device_id, "device-2");

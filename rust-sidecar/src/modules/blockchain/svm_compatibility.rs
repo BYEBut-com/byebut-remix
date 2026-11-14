@@ -59,7 +59,9 @@ impl std::fmt::Display for SvmError {
         match self {
             SvmError::ProgramLoadError(msg) => write!(f, "Error en carga de programa: {}", msg),
             SvmError::ExecutionError(msg) => write!(f, "Error en ejecución: {}", msg),
-            SvmError::AccountAdaptationError(msg) => write!(f, "Error en adaptación de cuentas: {}", msg),
+            SvmError::AccountAdaptationError(msg) => {
+                write!(f, "Error en adaptación de cuentas: {}", msg)
+            }
             SvmError::SimulationError(msg) => write!(f, "Error en simulación: {}", msg),
             SvmError::InvalidBpfBytecode(msg) => write!(f, "Bytecode BPF inválido: {}", msg),
             SvmError::Internal(msg) => write!(f, "Error interno: {}", msg),
@@ -233,7 +235,11 @@ impl SvmCompatibilityLayer {
     }
 
     /// Adapta una cuenta desde el modelo de ByeBut Chain
-    pub fn adapt_account(&mut self, address: String, data: Vec<u8>) -> Result<SvmAccount, SvmError> {
+    pub fn adapt_account(
+        &mut self,
+        address: String,
+        data: Vec<u8>,
+    ) -> Result<SvmAccount, SvmError> {
         let account = SvmAccount {
             address: address.clone(),
             data,
@@ -276,7 +282,10 @@ impl SvmCompatibilityLayer {
             match self.run_ebpf_program(&program_bytes, &instruction.data) {
                 Ok((units, result)) => {
                     total_units += units;
-                    all_logs.push(format!("Program {} exit: {}", instruction.program_id, result));
+                    all_logs.push(format!(
+                        "Program {} exit: {}",
+                        instruction.program_id, result
+                    ));
                 }
                 Err(e) => {
                     last_error = Some(e);
@@ -308,11 +317,7 @@ impl SvmCompatibilityLayer {
     /// Las syscalls de Solana (sol_log_, sol_memcpy_, etc.) NO están
     /// registradas: programas que las invoquen fallan con error explícito.
     /// Devuelve (instrucciones ejecutadas, valor de retorno r0).
-    fn run_ebpf_program(
-        &self,
-        program_bytes: &[u8],
-        input: &[u8],
-    ) -> Result<(u64, u64), String> {
+    fn run_ebpf_program(&self, program_bytes: &[u8], input: &[u8]) -> Result<(u64, u64), String> {
         let loader = Arc::new(BuiltinProgram::new_mock());
         let is_elf = program_bytes.len() >= 4 && &program_bytes[0..4] == b"\x7fELF";
 
@@ -360,7 +365,13 @@ impl SvmCompatibilityLayer {
         let memory_mapping = MemoryMapping::new(regions, executable.get_config(), sbpf_version)
             .map_err(|e| format!("memory mapping failed: {}", e))?;
 
-        let mut vm = EbpfVm::new(loader, sbpf_version, &mut context_object, memory_mapping, stack_len);
+        let mut vm = EbpfVm::new(
+            loader,
+            sbpf_version,
+            &mut context_object,
+            memory_mapping,
+            stack_len,
+        );
         let (insn_count, result) = vm.execute_program(&executable, true);
 
         let ret: Result<u64, String> = result
@@ -450,7 +461,7 @@ mod tests {
     fn test_svm_compatibility_layer_creation() {
         let config = SvmConfig::default();
         let layer = SvmCompatibilityLayer::new(config);
-        
+
         let stats = layer.get_stats();
         assert_eq!(stats.total_programs, 0);
         assert_eq!(stats.total_accounts, 0);
@@ -464,7 +475,9 @@ mod tests {
         let mut bytecode = vec![0x7f, b'E', b'L', b'F']; // ELF magic
         bytecode.extend_from_slice(&[0u8; 100]);
 
-        layer.load_program("test_program".to_string(), bytecode).unwrap();
+        layer
+            .load_program("test_program".to_string(), bytecode)
+            .unwrap();
 
         let stats = layer.get_stats();
         assert_eq!(stats.total_programs, 1);
@@ -504,7 +517,9 @@ mod tests {
 
         // Programa eBPF crudo real: `exit` (0x95) — 1 instrucción, retorna 0
         let bytecode = vec![0x95, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
-        layer.load_program("program_id".to_string(), bytecode).unwrap();
+        layer
+            .load_program("program_id".to_string(), bytecode)
+            .unwrap();
 
         // Crear transacción
         let tx = SvmTransaction {
@@ -542,7 +557,9 @@ mod tests {
         bytecode.extend_from_slice(&[0u8; 100]);
         // forzar validación de carga: len%8==0 para pasar validate_bpf_bytecode
         bytecode.truncate(104);
-        layer.load_program("bad_program".to_string(), bytecode).unwrap();
+        layer
+            .load_program("bad_program".to_string(), bytecode)
+            .unwrap();
 
         let tx = SvmTransaction {
             tx_id: "bad_tx".to_string(),
@@ -574,7 +591,9 @@ mod tests {
         let mut layer = SvmCompatibilityLayer::new(config);
 
         let bytecode = vec![0x95, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
-        layer.load_program("program_id".to_string(), bytecode).unwrap();
+        layer
+            .load_program("program_id".to_string(), bytecode)
+            .unwrap();
 
         let tx = SvmTransaction {
             tx_id: "test_tx".to_string(),

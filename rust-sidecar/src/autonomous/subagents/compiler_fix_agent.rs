@@ -99,9 +99,7 @@ impl CompilerFixAgent {
                 };
 
                 // Buscar la línea de ubicación en las siguientes líneas
-                let location = lines[idx + 1..]
-                    .iter()
-                    .find(|l| l.contains("-->"));
+                let location = lines[idx + 1..].iter().find(|l| l.contains("-->"));
                 let Some(location) = location else {
                     continue;
                 };
@@ -133,13 +131,27 @@ impl CompilerFixAgent {
     /// Sugerir fix basado en tipo de error
     fn suggest_fix(&self, error_type: &RustErrorType) -> Option<String> {
         match error_type {
-            RustErrorType::UseAfterMove => Some("Usar .clone() antes de mover el valor".to_string()),
-            RustErrorType::BorrowChecker => Some("Agregar lifetime parameters o usar tipos owned".to_string()),
-            RustErrorType::TypeMismatch => Some("Usar casting: as tipo o cambiar el tipo declarado".to_string()),
-            RustErrorType::MissingTrait => Some("Implementar el trait con #[derive(...)] o impl Trait".to_string()),
-            RustErrorType::Lifetime => Some("Agregar lifetime parameters: 'a, 'b, etc.".to_string()),
-            RustErrorType::UndeclaredVariable => Some("Declarar la variable o verificar spelling".to_string()),
-            RustErrorType::MissingReturn => Some("Agregar return explicito o remover ;".to_string()),
+            RustErrorType::UseAfterMove => {
+                Some("Usar .clone() antes de mover el valor".to_string())
+            }
+            RustErrorType::BorrowChecker => {
+                Some("Agregar lifetime parameters o usar tipos owned".to_string())
+            }
+            RustErrorType::TypeMismatch => {
+                Some("Usar casting: as tipo o cambiar el tipo declarado".to_string())
+            }
+            RustErrorType::MissingTrait => {
+                Some("Implementar el trait con #[derive(...)] o impl Trait".to_string())
+            }
+            RustErrorType::Lifetime => {
+                Some("Agregar lifetime parameters: 'a, 'b, etc.".to_string())
+            }
+            RustErrorType::UndeclaredVariable => {
+                Some("Declarar la variable o verificar spelling".to_string())
+            }
+            RustErrorType::MissingReturn => {
+                Some("Agregar return explicito o remover ;".to_string())
+            }
             RustErrorType::Other => None,
         }
     }

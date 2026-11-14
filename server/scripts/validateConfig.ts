@@ -260,10 +260,10 @@ function main() {
 
   // Migration Files
   console.log('📁 Migration Files');
-  logResult(validateFileExists('migrations/create_dunning_states_table.sql', 'Migrations'));
-  logResult(validateFileExists('migrations/create_upsell_tables.sql', 'Migrations'));
-  logResult(validateFileExists('migrations/create_retention_tables.sql', 'Migrations'));
-  logResult(validateFileExists('migrations/create_ab_testing_tables.sql', 'Migrations'));
+  logResult(validateFileExists('supabase/_archive/legacy_root_migrations/create_dunning_states_table.sql', 'Migrations'));
+  logResult(validateFileExists('supabase/_archive/legacy_root_migrations/create_upsell_tables.sql', 'Migrations'));
+  logResult(validateFileExists('supabase/_archive/legacy_root_migrations/create_retention_tables.sql', 'Migrations'));
+  logResult(validateFileExists('supabase/_archive/legacy_root_migrations/create_ab_testing_tables.sql', 'Migrations'));
   console.log('');
 
   // Service Files

@@ -18,6 +18,7 @@ import { verifyDeviceJWTMiddleware } from '../lib/device-jwt';
 import { calculateCarbonSaved } from '../services/carbonCalculator';
 import { logger } from '../services/logger';
 import { broadcastEvent } from './broadcast.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -178,7 +179,7 @@ const router = Router();
  * Response 201:
  *   { success: true, co2_saved_kg, calculation_factors, eco_points_awarded }
  */
-router.post('/log', verifyDeviceJWTMiddleware(), async (req: any, res: any) => {
+router.post('/log', verifyDeviceJWTMiddleware(), async (req: AuthenticatedRequest, res: any) => {
   // ── 1. Validate body ──────────────────────────────────────────────────────
   const parseResult = CarbonLogBodySchema.safeParse(req.body);
   if (!parseResult.success) {
@@ -195,6 +196,12 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: any, res: any) => {
 
   const body: CarbonLogBody = parseResult.data;
   const deviceAuth = req.deviceAuth; // set by verifyDeviceJWTMiddleware
+  if (!deviceAuth || !deviceAuth.account_id) {
+    return res.status(401).json({
+      error: 'Unauthorized',
+      message: 'Device authentication with account required',
+    });
+  }
 
   // ── 2. Authorise: device_id in body must match JWT payload ────────────────
   if (body.device_id !== deviceAuth.device_id) {
@@ -394,10 +401,10 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: any, res: any) => {
  *   - For each recommendation: difficulty ∈ {easy, medium, hard}
  *   - For each recommendation: potential_savings_kg_per_day >= 0
  */
-router.get('/recommendations', async (req: any, res: any) => {
+router.get('/recommendations', async (req: AuthenticatedRequest, res: any) => {
   try {
     const accountId = req.query.account_id as string | undefined;
-    const daysParam = Math.min(90, Math.max(1, parseInt(req.query.days || '30', 10)));
+    const daysParam = Math.min(90, Math.max(1, parseInt(String(req.query.days || '30'), 10)));
 
     if (!accountId) {
       return res.status(400).json({

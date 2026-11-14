@@ -1,12 +1,13 @@
 import { Client } from 'pg';
 
-const connectionString = 'postgresql://postgres.bcnlkieshcjseyyqnrwx:NWf8dq9KB:P_znN@aws-0-sa-east-1.pooler.supabase.com:5432/postgres';
+const connectionString =
+  'postgresql://postgres.bcnlkieshcjseyyqnrwx:NWf8dq9KB:P_znN@aws-0-sa-east-1.pooler.supabase.com:5432/postgres';
 
 const client = new Client({
   connectionString,
   ssl: {
-    rejectUnauthorized: false
-  }
+    rejectUnauthorized: false,
+  },
 });
 
 async function verifyMigrations() {
@@ -34,7 +35,7 @@ async function verifyMigrations() {
     `);
 
     console.log(`✅ Tablas encontradas: ${tablesResult.rows.length}/7`);
-    tablesResult.rows.forEach(row => {
+    tablesResult.rows.forEach((row) => {
       console.log(`  ✅ ${row.table_name}`);
     });
 
@@ -56,7 +57,7 @@ async function verifyMigrations() {
       ORDER BY tablename;
     `);
 
-    rlsResult.rows.forEach(row => {
+    rlsResult.rows.forEach((row) => {
       const status = row.rowsecurity ? '✅ Habilitado' : '❌ Deshabilitado';
       console.log(`  ${status} - ${row.tablename}`);
     });
@@ -81,16 +82,16 @@ async function verifyMigrations() {
 
     console.log(`✅ Políticas encontradas: ${policiesResult.rows.length}`);
     const policiesByTable = {};
-    policiesResult.rows.forEach(row => {
+    policiesResult.rows.forEach((row) => {
       if (!policiesByTable[row.tablename]) {
         policiesByTable[row.tablename] = [];
       }
       policiesByTable[row.tablename].push(row.policyname);
     });
 
-    Object.keys(policiesByTable).forEach(table => {
+    Object.keys(policiesByTable).forEach((table) => {
       console.log(`  ${table}:`);
-      policiesByTable[table].forEach(policy => {
+      policiesByTable[table].forEach((policy) => {
         console.log(`    ✅ ${policy}`);
       });
     });
@@ -115,16 +116,16 @@ async function verifyMigrations() {
 
     console.log(`✅ Índices encontrados: ${indexesResult.rows.length}`);
     const indexesByTable = {};
-    indexesResult.rows.forEach(row => {
+    indexesResult.rows.forEach((row) => {
       if (!indexesByTable[row.tablename]) {
         indexesByTable[row.tablename] = [];
       }
       indexesByTable[row.tablename].push(row.indexname);
     });
 
-    Object.keys(indexesByTable).forEach(table => {
+    Object.keys(indexesByTable).forEach((table) => {
       console.log(`  ${table}:`);
-      indexesByTable[table].forEach(index => {
+      indexesByTable[table].forEach((index) => {
         console.log(`    ✅ ${index}`);
       });
     });
@@ -140,7 +141,7 @@ async function verifyMigrations() {
     `);
 
     console.log(`✅ Triggers encontrados: ${triggersResult.rows.length}`);
-    triggersResult.rows.forEach(row => {
+    triggersResult.rows.forEach((row) => {
       console.log(`  ✅ ${row.event_object_table}: ${row.trigger_name}`);
     });
 
@@ -172,8 +173,10 @@ async function verifyMigrations() {
     `);
 
     console.log(`✅ Foreign keys encontradas: ${fkResult.rows.length}`);
-    fkResult.rows.forEach(row => {
-      console.log(`  ✅ ${row.table_name}.${row.column_name} → ${row.foreign_table_name}.${row.foreign_column_name}`);
+    fkResult.rows.forEach((row) => {
+      console.log(
+        `  ✅ ${row.table_name}.${row.column_name} → ${row.foreign_table_name}.${row.foreign_column_name}`
+      );
     });
 
     console.log('\n🎉 ¡Verificación completada exitosamente!');
@@ -183,7 +186,6 @@ async function verifyMigrations() {
     console.log(`  - Índices: ${indexesResult.rows.length}`);
     console.log(`  - Triggers: ${triggersResult.rows.length}`);
     console.log(`  - Foreign Keys: ${fkResult.rows.length}`);
-
   } catch (error) {
     console.error('\n❌ Error durante la verificación:', error.message);
     console.error('Detalle:', error);

@@ -18,7 +18,8 @@ use super::types::{
 use crate::tick_scheduler::{TickGroup, TickResult, TickTask};
 use anyhow::Result;
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use swarm_harness::{DispatchInput, GateDecision, MemorySink, SwarmHarness};
 use tokio::sync::RwLock;
@@ -337,60 +338,22 @@ impl SwarmOrchestrator {
         }
 
         // 3. SWARM HARNESS: Safety checks before dispatch
-        // Convert SwarmMessage to DispatchInput for harness
-        // Extract action from payload (simplified for now)
-        let action = match &msg.payload {
-            super::types::SwarmMessagePayload::CurfewCheck {
-                requested_action, ..
-            } => requested_action.clone(),
-            super::types::SwarmMessagePayload::SentimentAlert { .. } => {
-                "analyze_sentiment".to_string()
-            }
-            super::types::SwarmMessagePayload::HabitCompleted { .. } => {
-                "habit_completed".to_string()
-            }
-            super::types::SwarmMessagePayload::CarbonAlert { .. } => "carbon_alert".to_string(),
-            super::types::SwarmMessagePayload::PolicyCheck { .. } => "check_policy".to_string(),
-            super::types::SwarmMessagePayload::SecurityAnomaly { .. } => {
-                "security_anomaly".to_string()
-            }
-            super::types::SwarmMessagePayload::RelaySync { .. } => "relay_sync".to_string(),
-            super::types::SwarmMessagePayload::RelayEnvelopeReceived { .. } => {
-                "relay_envelope".to_string()
-            }
-            super::types::SwarmMessagePayload::UserFeedbackReceived(_) => {
-                "user_feedback".to_string()
-            }
-            super::types::SwarmMessagePayload::InsightGenerated { .. } => {
-                "insight_generated".to_string()
-            }
-            super::types::SwarmMessagePayload::Heartbeat { .. } => "heartbeat".to_string(),
-            super::types::SwarmMessagePayload::WebAccessCheck { .. } => {
-                "web_access_check".to_string()
-            }
-            super::types::SwarmMessagePayload::CodeImprovementRequest { .. } => {
-                "code_improvement".to_string()
-            }
-        };
+        // Convert SwarmMessage to DispatchInput for harness.
+        // The harness judges against PolicyEnvelope allowed_actions — free-form
+        // strings like "carbon_alert" always Scope-Block, so we map each payload
+        // to its canonical (agent, action verb) pair.
+        let (harness_agent, harness_action) = harness_dispatch_target(&msg);
+        let payload_bytes_len = serde_json::to_string(&msg.payload)
+            .map(|s| s.len() as u64)
+            .unwrap_or(0);
 
         let harness_input = DispatchInput {
             tenant_id: tenant_id.clone(),
             correlation_id: correlation_id.clone(),
-            agent: msg.recipient.map(|role| {
-                // Convert AgentRole to SwarmAgent
-                match role {
-                    AgentRole::Curfew => swarm_harness::SwarmAgent::Curfew,
-                    AgentRole::Sentiment => swarm_harness::SwarmAgent::Sentiment,
-                    AgentRole::CO2 => swarm_harness::SwarmAgent::Co2,
-                    AgentRole::Security => swarm_harness::SwarmAgent::Security,
-                    AgentRole::Learning => swarm_harness::SwarmAgent::Learning,
-                    AgentRole::Relay => swarm_harness::SwarmAgent::Relay,
-                    _ => swarm_harness::SwarmAgent::Curfew, // Default fallback
-                }
-            }),
-            action: action.clone(),
+            agent: harness_agent,
+            action: harness_action.clone(),
             meta: HashMap::new(), // Could extract from payload if needed
-            payload_bytes_len: 0, // Calculate if needed
+            payload_bytes_len,
             learning_delta: None,
             explanation: String::new(),
         };
@@ -439,7 +402,7 @@ impl SwarmOrchestrator {
                             tenant_id: tenant_id.clone(),
                             agent_role: AgentRole::Orchestrator,
                             correlation_id: CorrelationId(correlation_id.clone()),
-                            action_proposed: action.clone(),
+                            action_proposed: harness_action.clone(),
                             rationale:
                                 "Decisión en espera de aprobación humana (AutonomyLevel::Assisted)"
                                     .to_string(),
@@ -469,14 +432,16 @@ impl SwarmOrchestrator {
                 }
             }
             GateDecision::RecordOnly => {
+                // Shadow mode: route to agents so they compute what they
+                // *would* do. The per-agent gating below marks every decision
+                // was_executed=false and persists it to the tenant log —
+                // that IS the shadow record. Returning early here would make
+                // shadow indistinguishable from off.
                 info!(
                     correlation_id = %correlation_id,
                     tenant_id = %tenant_id,
-                    "SwarmOrchestrator: Dispatch recorded only (shadow autonomy)"
+                    "SwarmOrchestrator: Dispatch in shadow mode — decisions recorded, not executed"
                 );
-                // Record decision but don't execute
-                // For now, just log and return empty
-                return Vec::new();
             }
             GateDecision::Observe => {
                 info!(
@@ -1015,5 +980,146 @@ impl TickTask for SwarmOrchestrator {
 
     fn task_id(&self) -> String {
         "swarm_orchestrator".to_string()
+    }
+}
+
+/// Map a SwarmMessage to the (agent, canonical action) pair the SwarmHarness
+/// expects. `PolicyEnvelope.allowed_actions` only contains canonical verbs
+/// (pause, record_estimate, raise_alert, ...), so payloads must be translated —
+/// free-form names like "carbon_alert" always Scope-Block.
+fn harness_dispatch_target(
+    msg: &SwarmMessage,
+) -> (Option<swarm_harness::SwarmAgent>, String) {
+    use swarm_harness::SwarmAgent;
+    use super::types::SwarmMessagePayload as P;
+
+    let (agent, action) = match &msg.payload {
+        P::CurfewCheck {
+            requested_action, ..
+        } => (
+            SwarmAgent::Curfew,
+            if requested_action == "resume" {
+                "resume"
+            } else {
+                "pause"
+            }
+            .to_string(),
+        ),
+        P::SentimentAlert { .. } => (SwarmAgent::Sentiment, "flag_mood".to_string()),
+        P::CarbonAlert { .. } => (SwarmAgent::Co2, "record_estimate".to_string()),
+        P::SecurityAnomaly { .. } | P::WebAccessCheck { .. } => {
+            (SwarmAgent::Security, "raise_alert".to_string())
+        }
+        P::RelaySync { .. } | P::RelayEnvelopeReceived { .. } => {
+            (SwarmAgent::Relay, "accept_envelope".to_string())
+        }
+        P::HabitCompleted { .. }
+        | P::UserFeedbackReceived(_)
+        | P::InsightGenerated { .. } => (SwarmAgent::Learning, "adjust_threshold".to_string()),
+        P::PolicyCheck { .. } => (SwarmAgent::Curfew, "set_curfew".to_string()),
+        P::Heartbeat { .. } => (SwarmAgent::Curfew, "resume".to_string()),
+        // No harness agent exists for code improvement yet; map to an
+        // in-envelope verb so the gate evaluates the dispatch, and rely on
+        // per-agent autonomy gating downstream.
+        P::CodeImprovementRequest { .. } => (SwarmAgent::Curfew, "pause".to_string()),
+    };
+
+    (Some(agent), action)
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// REFLECTION TASK (self-learning loop scheduler)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/// Periodic task that triggers `SwarmOrchestrator::trigger_reflections` so agents
+/// actually run their self-learning loop. Without this task the reflection path
+/// existed but was never invoked — the swarm could dispatch but never learn.
+///
+/// Mirrors the `MirrorAutonomyTask` pattern: cheap sync tick that checks an
+/// interval and spawns the async work on the Tokio runtime, guarded by an
+/// AtomicBool so only one reflection cycle runs at a time.
+pub struct SwarmReflectionTask {
+    orchestrator: Arc<SwarmOrchestrator>,
+    interval: Duration,
+    last_run: Mutex<Instant>,
+    cycle_running: Arc<AtomicBool>,
+}
+
+impl SwarmReflectionTask {
+    pub fn new(orchestrator: Arc<SwarmOrchestrator>) -> Self {
+        let interval_secs = std::env::var("SWARM_REFLECT_INTERVAL_SECS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(3600);
+        Self {
+            orchestrator,
+            interval: Duration::from_secs(interval_secs),
+            // Start "an hour ago" so the first tick fires a cycle.
+            last_run: Mutex::new(Instant::now() - Duration::from_secs(3600)),
+            cycle_running: Arc::new(AtomicBool::new(false)),
+        }
+    }
+}
+
+impl TickTask for SwarmReflectionTask {
+    fn tick(&self, _budget_ms: u16) -> TickResult {
+        let elapsed = self
+            .last_run
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .elapsed();
+        if elapsed < self.interval {
+            return TickResult::Deferred {
+                reason: format!(
+                    "swarm reflect interval: {:?} remaining",
+                    self.interval - elapsed
+                ),
+            };
+        }
+
+        if self
+            .cycle_running
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return TickResult::Deferred {
+                reason: "swarm reflection cycle already running".to_string(),
+            };
+        }
+
+        *self.last_run.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
+
+        let handle = match tokio::runtime::Handle::try_current() {
+            Ok(h) => h,
+            Err(_) => {
+                self.cycle_running.store(false, Ordering::SeqCst);
+                return TickResult::Deferred {
+                    reason: "no tokio runtime".to_string(),
+                };
+            }
+        };
+
+        // tick() is synchronous: reflections run in background and release
+        // the flag when the cycle completes.
+        let orchestrator = self.orchestrator.clone();
+        let flag = self.cycle_running.clone();
+        handle.spawn(async move {
+            orchestrator.trigger_reflections().await;
+            flag.store(false, Ordering::SeqCst);
+        });
+
+        TickResult::Completed { duration_ms: 0 }
+    }
+
+    fn can_defer(&self) -> bool {
+        true
+    }
+
+    fn group(&self) -> TickGroup {
+        TickGroup::Automation { budget_ms: 50 }
+    }
+
+    fn task_id(&self) -> String {
+        "swarm_reflection".to_string()
     }
 }

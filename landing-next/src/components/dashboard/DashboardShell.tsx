@@ -395,10 +395,7 @@ function Breadcrumb({ pathname }: { pathname: string }) {
   }));
 
   return (
-    <nav
-      aria-label="breadcrumb"
-      className="mb-4 flex items-center gap-1 text-sm text-slate-400"
-    >
+    <nav aria-label="breadcrumb" className="mb-4 flex items-center gap-1 text-sm text-slate-400">
       <Link href="/" className="hover:text-slate-200 transition-colors">
         Home
       </Link>

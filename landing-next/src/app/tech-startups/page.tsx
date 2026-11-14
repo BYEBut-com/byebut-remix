@@ -330,7 +330,11 @@ export default function TechStartupsPage() {
       </section>
 
       {/* Pricing Section (SSOT @byebut/pricing) */}
-      <VerticalPricingSection segment="tech-startups" title="Precios para startups tecnológicas" subtitle="Planes transparentes, sin costos ocultos, que escalan con tu equipo" />
+      <VerticalPricingSection
+        segment="tech-startups"
+        title="Precios para startups tecnológicas"
+        subtitle="Planes transparentes, sin costos ocultos, que escalan con tu equipo"
+      />
 
       {/* CTA Section */}
       <section className="py-20 bg-gradient-to-r from-slate-700 to-slate-800 text-white">

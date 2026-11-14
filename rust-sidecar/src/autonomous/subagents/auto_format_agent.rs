@@ -40,11 +40,21 @@ impl AutoFormatAgent {
         let (formatter, cmd, args): (&str, &str, Vec<String>) = match request.language {
             Language::Rust => ("rustfmt", "rustfmt", vec![request.file_path.clone()]),
             Language::Python => ("black", "black", vec![request.file_path.clone()]),
-            Language::JavaScript | Language::TypeScript => {
-                ("prettier", "prettier", vec!["--write".to_string(), request.file_path.clone()])
-            }
-            Language::Go => ("gofmt", "gofmt", vec!["-w".to_string(), request.file_path.clone()]),
-            Language::Java => ("google-java-format", "google-java-format", vec!["-i".to_string(), request.file_path.clone()]),
+            Language::JavaScript | Language::TypeScript => (
+                "prettier",
+                "prettier",
+                vec!["--write".to_string(), request.file_path.clone()],
+            ),
+            Language::Go => (
+                "gofmt",
+                "gofmt",
+                vec!["-w".to_string(), request.file_path.clone()],
+            ),
+            Language::Java => (
+                "google-java-format",
+                "google-java-format",
+                vec!["-i".to_string(), request.file_path.clone()],
+            ),
             _ => return Err("Lenguaje no soportado para formateo".to_string()),
         };
 

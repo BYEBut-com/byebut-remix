@@ -1,16 +1,16 @@
 {
- "ran_at": "2026-11-14T07:36:41Z",
- "dry_run": true,
- "token": false,
- "domains": {
-  "factcheck": {
-   "query": "fact-checking in:name,description stars:>20",
-   "found": 2,
-   "recorded": 2,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 83
-  }
- },
- "elapsed_s": 2.1
+  "ran_at": "2026-11-14T07:36:41Z",
+  "dry_run": true,
+  "token": false,
+  "domains": {
+    "factcheck": {
+      "query": "fact-checking in:name,description stars:>20",
+      "found": 2,
+      "recorded": 2,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 83
+    }
+  },
+  "elapsed_s": 2.1
 }

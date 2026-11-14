@@ -7,10 +7,10 @@
 //! - Real-time collaboration between human and AI
 
 pub mod dialogue_manager;
-pub mod voice_pipeline;
-pub mod voice_interface;
 pub mod human_validator;
+pub mod voice_interface;
+pub mod voice_pipeline;
 
 pub use dialogue_manager::DialogueManager;
-pub use voice_interface::VoiceInterface;
 pub use human_validator::HumanValidator;
+pub use voice_interface::VoiceInterface;

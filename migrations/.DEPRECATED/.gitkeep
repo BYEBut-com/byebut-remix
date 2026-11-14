@@ -1,5 +1,0 @@
-# This directory contains legacy migrations from before consolidation (August 2026)
-# These migrations are archived for historical reference only.
-# DO NOT run these migrations directly - they are superseded by supabase/migrations/
-#
-# For current migrations, see: supabase/migrations/

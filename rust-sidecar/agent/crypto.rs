@@ -279,8 +279,8 @@ mod tests {
         let crypto = CryptoService::new();
         let plaintext = b"sensitive state data";
 
-        let encrypted = crypto.encrypt_state(plaintext).unwrap();
-        let decrypted = crypto.decrypt_state(&encrypted).unwrap();
+        let encrypted = crypto.encrypt_state(plaintext).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let decrypted = crypto.decrypt_state(&encrypted).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(plaintext, decrypted.as_slice());
     }

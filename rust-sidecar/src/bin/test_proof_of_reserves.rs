@@ -17,7 +17,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("--- Test 1: Obtener Merkle Root ---");
     let merkle_root = engine.get_merkle_root().unwrap_or_default();
     println!("Merkle Root: {}", merkle_root);
-    println!("Longitud: {} caracteres (SHA-256 = 64)\n", merkle_root.len());
+    println!(
+        "Longitud: {} caracteres (SHA-256 = 64)\n",
+        merkle_root.len()
+    );
 
     // Test 2: Obtener total de $BYE en custodia
     println!("--- Test 2: Obtener Total de $BYE en Custodia ---");
@@ -29,8 +32,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Test 3: Obtener distribución cold/hot
     println!("--- Test 3: Distribución Cold/Hot Storage ---");
     let distribution = engine.get_storage_distribution();
-    println!("Cold Storage: {} wei ({:.2}%)", distribution.cold_storage, distribution.cold_percentage);
-    println!("Hot Storage: {} wei ({:.2}%)", distribution.hot_storage, distribution.hot_percentage);
+    println!(
+        "Cold Storage: {} wei ({:.2}%)",
+        distribution.cold_storage, distribution.cold_percentage
+    );
+    println!(
+        "Hot Storage: {} wei ({:.2}%)",
+        distribution.hot_storage, distribution.hot_percentage
+    );
     println!("Total: {} wei\n", distribution.total_balance);
 
     // Test 4: Generar proof para un usuario
@@ -91,7 +100,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut balances: Vec<UserBalance> = (1..=state.user_count)
         .map(|i| UserBalance {
             user_id: format!("user_{:03}", i),
-            balance: engine.get_user_balance(&format!("user_{:03}", i)).unwrap_or(0),
+            balance: engine
+                .get_user_balance(&format!("user_{:03}", i))
+                .unwrap_or(0),
         })
         .collect();
     for b in balances.iter_mut() {

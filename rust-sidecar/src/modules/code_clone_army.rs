@@ -29,8 +29,8 @@ use tokio::sync::RwLock;
 use crate::modules::code_generator::CodeGenerator;
 // use crate::modules::code_generator_offline::CodeGeneratorOffline; // No existe
 use crate::modules::meta_learning_engine::LearningEngine; // MetaLearningEngine no existe, usar LearningEngine
-// use crate::modules::cicd_generator::CICDGenerator; // No existe
-// use crate::modules::test_generator::TestGenerator; // No existe
+                                                          // use crate::modules::cicd_generator::CICDGenerator; // No existe
+                                                          // use crate::modules::test_generator::TestGenerator; // No existe
 
 // ============================================================================
 // TYPES & ERROR HANDLING
@@ -40,25 +40,25 @@ use crate::modules::meta_learning_engine::LearningEngine; // MetaLearningEngine 
 pub enum CodeCloneError {
     #[error("Code generator error: {0}")]
     GeneratorError(String),
-    
+
     #[error("Code generator offline error: {0}")]
     OfflineGeneratorError(String),
-    
+
     #[error("Meta learning error: {0}")]
     LearningError(String),
-    
+
     #[error("CI/CD generator error: {0}")]
     CICDError(String),
-    
+
     #[error("Test generator error: {0}")]
     TestGeneratorError(String),
-    
+
     #[error("Style learning error: {0}")]
     StyleLearningError(String),
-    
+
     #[error("Pattern library error: {0}")]
     PatternLibraryError(String),
-    
+
     #[error("Quality gate error: {0}")]
     QualityGateError(String),
 }
@@ -132,65 +132,75 @@ pub struct StyleLearningEvent {
 impl MultiVerticalStyleLearner {
     pub fn new() -> Self {
         let mut style_profiles = HashMap::new();
-        
+
         // Rust style profile
-        style_profiles.insert("rust".to_string(), StyleProfile {
-            language: "rust".to_string(),
-            naming_convention: NamingConvention::SnakeCase,
-            indentation_style: IndentationStyle::Spaces4,
-            comment_style: CommentStyle::DocComments,
-            code_organization: CodeOrganization {
-                use_declarations: true,
-                imports_organization: true,
-                struct_ordering: true,
-                function_ordering: true,
+        style_profiles.insert(
+            "rust".to_string(),
+            StyleProfile {
+                language: "rust".to_string(),
+                naming_convention: NamingConvention::SnakeCase,
+                indentation_style: IndentationStyle::Spaces4,
+                comment_style: CommentStyle::DocComments,
+                code_organization: CodeOrganization {
+                    use_declarations: true,
+                    imports_organization: true,
+                    struct_ordering: true,
+                    function_ordering: true,
+                },
+                common_patterns: vec![
+                    "pub fn function_name".to_string(),
+                    "pub struct StructName".to_string(),
+                    "impl StructName".to_string(),
+                ],
+                last_learned: Utc::now(),
             },
-            common_patterns: vec![
-                "pub fn function_name".to_string(),
-                "pub struct StructName".to_string(),
-                "impl StructName".to_string(),
-            ],
-            last_learned: Utc::now(),
-        });
-        
+        );
+
         // TypeScript style profile
-        style_profiles.insert("typescript".to_string(), StyleProfile {
-            language: "typescript".to_string(),
-            naming_convention: NamingConvention::CamelCase,
-            indentation_style: IndentationStyle::Spaces2,
-            comment_style: CommentStyle::DocComments,
-            code_organization: CodeOrganization {
-                use_declarations: true,
-                imports_organization: true,
-                struct_ordering: true,
-                function_ordering: true,
+        style_profiles.insert(
+            "typescript".to_string(),
+            StyleProfile {
+                language: "typescript".to_string(),
+                naming_convention: NamingConvention::CamelCase,
+                indentation_style: IndentationStyle::Spaces2,
+                comment_style: CommentStyle::DocComments,
+                code_organization: CodeOrganization {
+                    use_declarations: true,
+                    imports_organization: true,
+                    struct_ordering: true,
+                    function_ordering: true,
+                },
+                common_patterns: vec![
+                    "export function functionName".to_string(),
+                    "export interface InterfaceName".to_string(),
+                    "const variableName".to_string(),
+                ],
+                last_learned: Utc::now(),
             },
-            common_patterns: vec![
-                "export function functionName".to_string(),
-                "export interface InterfaceName".to_string(),
-                "const variableName".to_string(),
-            ],
-            last_learned: Utc::now(),
-        });
-        
+        );
+
         Self {
             style_profiles,
             learning_history: Vec::new(),
             last_updated: Utc::now(),
         }
     }
-    
+
     pub fn learn_from_code(&mut self, language: &str, code: &str, file_path: &str) -> Result<()> {
-        let profile = self.style_profiles.get_mut(language)
-            .ok_or_else(|| CodeCloneError::StyleLearningError(format!("No style profile for language: {}", language)))?;
-        
+        let profile = self.style_profiles.get_mut(language).ok_or_else(|| {
+            CodeCloneError::StyleLearningError(format!(
+                "No style profile for language: {}",
+                language
+            ))
+        })?;
+
         // Learn patterns from code
         for line in code.lines() {
             if line.contains("pub fn ") || line.contains("pub struct ") {
                 profile.common_patterns.push(line.to_string());
             }
         }
-        
+
         self.learning_history.push(StyleLearningEvent {
             language: language.to_string(),
             file_path: file_path.to_string(),
@@ -198,13 +208,13 @@ impl MultiVerticalStyleLearner {
             confidence: 0.8,
             learned_at: Utc::now(),
         });
-        
+
         profile.last_learned = Utc::now();
         self.last_updated = Utc::now();
-        
+
         Ok(())
     }
-    
+
     pub fn get_style_profile(&self, language: &str) -> Option<&StyleProfile> {
         self.style_profiles.get(language)
     }
@@ -247,15 +257,21 @@ pub enum PatternType {
 impl CrossDomainPatternLibrary {
     pub fn new() -> Self {
         let mut patterns = HashMap::new();
-        
+
         // Add common patterns
-        patterns.insert("error-handling".to_string(), CodePattern {
-            id: "error-handling".to_string(),
-            name: "Error Handling".to_string(),
-            description: "Standard error handling pattern".to_string(),
-            pattern_type: PatternType::Behavioral,
-            domains: vec!["blockchain".to_string(), "biological".to_string(), "wellness".to_string()],
-            code_template: r#"
+        patterns.insert(
+            "error-handling".to_string(),
+            CodePattern {
+                id: "error-handling".to_string(),
+                name: "Error Handling".to_string(),
+                description: "Standard error handling pattern".to_string(),
+                pattern_type: PatternType::Behavioral,
+                domains: vec![
+                    "blockchain".to_string(),
+                    "biological".to_string(),
+                    "wellness".to_string(),
+                ],
+                code_template: r#"
 match result {
     Ok(value) => value,
     Err(e) => {
@@ -263,51 +279,61 @@ match result {
         return Err(e.into());
     }
 }
-"#.to_string(),
-            usage_count: 0,
-            effectiveness_score: 0.95,
-        });
-        
-        patterns.insert("async-function".to_string(), CodePattern {
-            id: "async-function".to_string(),
-            name: "Async Function".to_string(),
-            description: "Async function pattern".to_string(),
-            pattern_type: PatternType::Structural,
-            domains: vec!["blockchain".to_string(), "api".to_string(), "network".to_string()],
-            code_template: r#"
+"#
+                .to_string(),
+                usage_count: 0,
+                effectiveness_score: 0.95,
+            },
+        );
+
+        patterns.insert(
+            "async-function".to_string(),
+            CodePattern {
+                id: "async-function".to_string(),
+                name: "Async Function".to_string(),
+                description: "Async function pattern".to_string(),
+                pattern_type: PatternType::Structural,
+                domains: vec![
+                    "blockchain".to_string(),
+                    "api".to_string(),
+                    "network".to_string(),
+                ],
+                code_template: r#"
 pub async fn function_name() -> Result<T> {
     // Implementation
 }
-"#.to_string(),
-            usage_count: 0,
-            effectiveness_score: 0.90,
-        });
-        
+"#
+                .to_string(),
+                usage_count: 0,
+                effectiveness_score: 0.90,
+            },
+        );
+
         Self {
             patterns,
             pattern_usage: HashMap::new(),
             last_updated: Utc::now(),
         }
     }
-    
+
     pub fn add_pattern(&mut self, pattern: CodePattern) {
         let id = pattern.id.clone();
         self.patterns.insert(id.clone(), pattern.clone());
         self.pattern_usage.insert(id, 0);
         self.last_updated = Utc::now();
     }
-    
+
     pub fn get_pattern(&self, pattern_id: &str) -> Option<&CodePattern> {
         self.patterns.get(pattern_id)
     }
-    
+
     pub fn get_patterns_for_domain(&self, domain: &str) -> Vec<&CodePattern> {
         self.patterns
             .values()
             .filter(|p| p.domains.contains(&domain.to_string()))
             .collect()
     }
-    
+
     pub fn increment_usage(&mut self, pattern_id: &str) {
         if let Some(count) = self.pattern_usage.get_mut(pattern_id) {
             *count += 1;
@@ -352,21 +378,29 @@ impl MultiLanguageCodeGenerator {
             last_generated: Utc::now(),
         }
     }
-    
+
     pub fn generate_code(&mut self, language: &str, prompt: &str, context: &str) -> Result<String> {
         if !self.supported_languages.contains(&language.to_string()) {
-            return Err(CodeCloneError::GeneratorError(format!("Language {} not supported", language)));
+            return Err(CodeCloneError::GeneratorError(format!(
+                "Language {} not supported",
+                language
+            )));
         }
-        
+
         // In a real implementation, this would use an LLM or code generator
         // For now, we'll use template-based generation
         let generated_code = match language {
             "rust" => self.generate_rust(prompt, context),
             "typescript" => self.generate_typescript(prompt, context),
             "sql" => self.generate_sql(prompt, context),
-            _ => return Err(CodeCloneError::GeneratorError(format!("Generation not implemented for {}", language))),
+            _ => {
+                return Err(CodeCloneError::GeneratorError(format!(
+                    "Generation not implemented for {}",
+                    language
+                )))
+            }
         };
-        
+
         self.generation_history.push(GenerationEvent {
             language: language.to_string(),
             prompt: prompt.to_string(),
@@ -375,11 +409,11 @@ impl MultiLanguageCodeGenerator {
             duration_ms: 100,
             generated_at: Utc::now(),
         });
-        
+
         self.last_generated = Utc::now();
         Ok(generated_code)
     }
-    
+
     fn generate_rust(&self, prompt: &str, context: &str) -> String {
         format!(
             r#"// Generated for: {}
@@ -393,7 +427,7 @@ pub fn function_name() -> Result<()> {{
             prompt, context
         )
     }
-    
+
     fn generate_typescript(&self, prompt: &str, context: &str) -> String {
         format!(
             r#"// Generated for: {}
@@ -406,7 +440,7 @@ export function functionName(): void {{
             prompt, context
         )
     }
-    
+
     fn generate_sql(&self, prompt: &str, context: &str) -> String {
         format!(
             r#"-- Generated for: {}
@@ -481,49 +515,61 @@ pub struct QualityIssue {
 impl MultiStackQualityGates {
     pub fn new() -> Self {
         let mut gates = HashMap::new();
-        
+
         // Rust gates
-        gates.insert("rust-lint".to_string(), QualityGate {
-            id: "rust-lint".to_string(),
-            name: "Rust Lint".to_string(),
-            description: "Clippy linting for Rust".to_string(),
-            gate_type: GateType::Lint,
-            stack: "rust".to_string(),
-            severity: GateSeverity::Warning,
-            enabled: true,
-        });
-        
-        gates.insert("rust-typecheck".to_string(), QualityGate {
-            id: "rust-typecheck".to_string(),
-            name: "Rust Type Check".to_string(),
-            description: "Type checking for Rust".to_string(),
-            gate_type: GateType::TypeCheck,
-            stack: "rust".to_string(),
-            severity: GateSeverity::Error,
-            enabled: true,
-        });
-        
+        gates.insert(
+            "rust-lint".to_string(),
+            QualityGate {
+                id: "rust-lint".to_string(),
+                name: "Rust Lint".to_string(),
+                description: "Clippy linting for Rust".to_string(),
+                gate_type: GateType::Lint,
+                stack: "rust".to_string(),
+                severity: GateSeverity::Warning,
+                enabled: true,
+            },
+        );
+
+        gates.insert(
+            "rust-typecheck".to_string(),
+            QualityGate {
+                id: "rust-typecheck".to_string(),
+                name: "Rust Type Check".to_string(),
+                description: "Type checking for Rust".to_string(),
+                gate_type: GateType::TypeCheck,
+                stack: "rust".to_string(),
+                severity: GateSeverity::Error,
+                enabled: true,
+            },
+        );
+
         // TypeScript gates
-        gates.insert("typescript-lint".to_string(), QualityGate {
-            id: "typescript-lint".to_string(),
-            name: "TypeScript Lint".to_string(),
-            description: "ESLint for TypeScript".to_string(),
-            gate_type: GateType::Lint,
-            stack: "typescript".to_string(),
-            severity: GateSeverity::Warning,
-            enabled: true,
-        });
-        
-        gates.insert("typescript-typecheck".to_string(), QualityGate {
-            id: "typescript-typecheck".to_string(),
-            name: "TypeScript Type Check".to_string(),
-            description: "TypeScript type checking".to_string(),
-            gate_type: GateType::TypeCheck,
-            stack: "typescript".to_string(),
-            severity: GateSeverity::Error,
-            enabled: true,
-        });
-        
+        gates.insert(
+            "typescript-lint".to_string(),
+            QualityGate {
+                id: "typescript-lint".to_string(),
+                name: "TypeScript Lint".to_string(),
+                description: "ESLint for TypeScript".to_string(),
+                gate_type: GateType::Lint,
+                stack: "typescript".to_string(),
+                severity: GateSeverity::Warning,
+                enabled: true,
+            },
+        );
+
+        gates.insert(
+            "typescript-typecheck".to_string(),
+            QualityGate {
+                id: "typescript-typecheck".to_string(),
+                name: "TypeScript Type Check".to_string(),
+                description: "TypeScript type checking".to_string(),
+                gate_type: GateType::TypeCheck,
+                stack: "typescript".to_string(),
+                severity: GateSeverity::Error,
+                enabled: true,
+            },
+        );
+
         Self {
             gates,
             gate_results: HashMap::new(),
@@ -531,15 +577,16 @@ impl MultiStackQualityGates {
             last_checked: Utc::now(),
         }
     }
-    
+
     pub fn run_gate(&mut self, gate_id: &str, file_path: &str) -> Result<GateResult> {
-        let gate = self.gates.get(gate_id)
-            .ok_or_else(|| CodeCloneError::QualityGateError(format!("Gate {} not found", gate_id)))?;
-        
+        let gate = self.gates.get(gate_id).ok_or_else(|| {
+            CodeCloneError::QualityGateError(format!("Gate {} not found", gate_id))
+        })?;
+
         // In a real implementation, this would run the actual lint/typecheck
         let issues = Vec::new();
         let passed = issues.is_empty() || gate.severity == GateSeverity::Warning;
-        
+
         let result = GateResult {
             gate_id: gate_id.to_string(),
             passed,
@@ -547,18 +594,20 @@ impl MultiStackQualityGates {
             issues,
             checked_at: Utc::now(),
         };
-        
-        self.gate_results.insert(gate_id.to_string(), result.clone());
+
+        self.gate_results
+            .insert(gate_id.to_string(), result.clone());
         self.last_checked = Utc::now();
-        
+
         Ok(result)
     }
-    
+
     pub fn run_all_gates_for_stack(&mut self, stack: &str) -> Vec<GateResult> {
         let mut results = Vec::new();
 
         // Coleccionar gate_ids primero para evitar borrow checker
-        let gate_ids: Vec<String> = self.gates
+        let gate_ids: Vec<String> = self
+            .gates
             .iter()
             .filter(|(_, gate)| gate.stack == stack && gate.enabled)
             .map(|(gate_id, _)| gate_id.clone())
@@ -569,7 +618,7 @@ impl MultiStackQualityGates {
                 results.push(result);
             }
         }
-        
+
         results
     }
 }
@@ -589,7 +638,7 @@ pub struct CodeCloneArmy {
     meta_learning: Arc<LearningEngine>, // Usar LearningEngine en lugar de MetaLearningEngine
     // cicd_generator: Arc<CICDGenerator>, // No existe
     // test_generator: Arc<TestGenerator>, // No existe
-    
+
     // SISTEMAS NUEVOS - AGREGADOS
     multi_vertical_style_learner: Arc<RwLock<MultiVerticalStyleLearner>>,
     cross_domain_pattern_library: Arc<RwLock<CrossDomainPatternLibrary>>,
@@ -598,10 +647,7 @@ pub struct CodeCloneArmy {
 }
 
 impl CodeCloneArmy {
-    pub fn new(
-        code_generator: Arc<CodeGenerator>,
-        meta_learning: Arc<LearningEngine>,
-    ) -> Self {
+    pub fn new(code_generator: Arc<CodeGenerator>, meta_learning: Arc<LearningEngine>) -> Self {
         Self {
             code_generator,
             meta_learning,
@@ -611,48 +657,54 @@ impl CodeCloneArmy {
             multi_stack_quality_gates: Arc::new(RwLock::new(MultiStackQualityGates::new())),
         }
     }
-    
+
     /// Learn style from code
     pub async fn learn_style(&self, language: &str, code: &str, file_path: &str) -> Result<()> {
         let mut style_learner = self.multi_vertical_style_learner.write().await;
         style_learner.learn_from_code(language, code, file_path)?;
         Ok(())
     }
-    
+
     /// Get style profile for a language
     pub async fn get_style_profile(&self, language: &str) -> Option<StyleProfile> {
         let style_learner = self.multi_vertical_style_learner.read().await;
         style_learner.get_style_profile(language).cloned()
     }
-    
+
     /// Add pattern to library
     pub async fn add_pattern(&self, pattern: CodePattern) -> Result<()> {
         let mut pattern_library = self.cross_domain_pattern_library.write().await;
         pattern_library.add_pattern(pattern);
         Ok(())
     }
-    
+
     /// Get patterns for a domain
     pub async fn get_patterns_for_domain(&self, domain: &str) -> Vec<CodePattern> {
         let pattern_library = self.cross_domain_pattern_library.read().await;
-        pattern_library.get_patterns_for_domain(domain)
+        pattern_library
+            .get_patterns_for_domain(domain)
             .into_iter()
             .map(|p| p.clone())
             .collect()
     }
-    
+
     /// Generate code in a specific language
-    pub async fn generate_code(&self, language: &str, prompt: &str, context: &str) -> Result<String> {
+    pub async fn generate_code(
+        &self,
+        language: &str,
+        prompt: &str,
+        context: &str,
+    ) -> Result<String> {
         let mut generator = self.multi_language_generator.write().await;
         generator.generate_code(language, prompt, context)
     }
-    
+
     /// Run quality gates for a stack
     pub async fn run_quality_gates(&self, stack: &str) -> Vec<GateResult> {
         let mut quality_gates = self.multi_stack_quality_gates.write().await;
         quality_gates.run_all_gates_for_stack(stack)
     }
-    
+
     /// Increment pattern usage
     pub async fn increment_pattern_usage(&self, pattern_id: &str) {
         let mut pattern_library = self.cross_domain_pattern_library.write().await;
@@ -663,27 +715,29 @@ impl CodeCloneArmy {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[tokio::test]
     async fn test_style_learning() {
         let mut style_learner = MultiVerticalStyleLearner::new();
-        
+
         let rust_code = r#"
 pub fn test_function() -> Result<()> {
     Ok(())
 }
 "#;
-        
-        style_learner.learn_from_code("rust", rust_code, "test.rs").unwrap();
-        
+
+        style_learner
+            .learn_from_code("rust", rust_code, "test.rs")
+            .unwrap();
+
         assert_eq!(style_learner.style_profiles.len(), 2); // rust + typescript
         assert!(style_learner.learning_history.len() == 1);
     }
-    
+
     #[tokio::test]
     async fn test_pattern_library() {
         let mut pattern_library = CrossDomainPatternLibrary::new();
-        
+
         let pattern = CodePattern {
             id: "test-pattern".to_string(),
             name: "Test Pattern".to_string(),
@@ -694,27 +748,29 @@ pub fn test_function() -> Result<()> {
             usage_count: 0,
             effectiveness_score: 0.5,
         };
-        
+
         pattern_library.add_pattern(pattern);
-        
+
         assert_eq!(pattern_library.patterns.len(), 3); // 2 defaults + 1 new
     }
-    
+
     #[tokio::test]
     async fn test_multi_language_generator() {
         let mut generator = MultiLanguageCodeGenerator::new();
-        
+
         let rust_code = generator.generate_code("rust", "test", "context").unwrap();
         assert!(rust_code.contains("pub fn"));
-        
-        let typescript_code = generator.generate_code("typescript", "test", "context").unwrap();
+
+        let typescript_code = generator
+            .generate_code("typescript", "test", "context")
+            .unwrap();
         assert!(typescript_code.contains("export function"));
     }
-    
+
     #[tokio::test]
     async fn test_quality_gates() {
         let mut quality_gates = MultiStackQualityGates::new();
-        
+
         let results = quality_gates.run_all_gates_for_stack("rust");
         assert_eq!(results.len(), 2); // rust-lint + rust-typecheck
     }

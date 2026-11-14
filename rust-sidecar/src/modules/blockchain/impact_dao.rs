@@ -76,8 +76,8 @@ pub struct Proposal {
     pub voting_start: i64,
     pub voting_end: i64,
     pub quorum_requirement: f64, // % de impacto total requerido
-    pub yes_votes: f64,         // Impact score acumulado a favor
-    pub no_votes: f64,          // Impact score acumulado en contra
+    pub yes_votes: f64,          // Impact score acumulado a favor
+    pub no_votes: f64,           // Impact score acumulado en contra
     pub total_voting_power: f64, // Impact score total disponible
     pub created_at: i64,
     pub updated_at: i64,
@@ -119,7 +119,7 @@ pub struct Vote {
     pub vote_id: String,
     pub proposal_id: String,
     pub voter_address: String,
-    pub vote: bool, // true = yes, false = no
+    pub vote: bool,        // true = yes, false = no
     pub voting_power: f64, // Impact score del voter
     pub voted_at: i64,
 }
@@ -154,10 +154,7 @@ pub struct ImpactDao {
 
 impl ImpactDao {
     /// Crear nueva DAO
-    pub fn new(
-        state_db: Arc<StateDb>,
-        learning_engine: Arc<PredictionLearningEngine>,
-    ) -> Self {
+    pub fn new(state_db: Arc<StateDb>, learning_engine: Arc<PredictionLearningEngine>) -> Self {
         Self {
             state_db,
             learning_engine,
@@ -169,7 +166,8 @@ impl ImpactDao {
 
     /// Registrar miembro con su impact score
     pub fn register_member(&mut self, address: String, impact_score: f64) {
-        self.member_impact_scores.insert(address.clone(), impact_score);
+        self.member_impact_scores
+            .insert(address.clone(), impact_score);
         debug!(address, impact_score, "Miembro registrado en DAO");
     }
 
@@ -202,7 +200,9 @@ impl ImpactDao {
             .unwrap_or(0.0);
 
         if proposer_score < 10.0 {
-            return Err(anyhow::anyhow!("Impact score insuficiente para crear proposal (mínimo 10.0)"));
+            return Err(anyhow::anyhow!(
+                "Impact score insuficiente para crear proposal (mínimo 10.0)"
+            ));
         }
 
         // Validar quorum
@@ -258,12 +258,7 @@ impl ImpactDao {
     /// * `proposal_id` - ID de la proposal
     /// * `voter_address` - Dirección del votante
     /// * `vote` - true = yes, false = no
-    pub fn cast_vote(
-        &mut self,
-        proposal_id: &str,
-        voter_address: &str,
-        vote: bool,
-    ) -> Result<()> {
+    pub fn cast_vote(&mut self, proposal_id: &str, voter_address: &str, vote: bool) -> Result<()> {
         let start = std::time::Instant::now();
 
         // Obtener proposal
@@ -286,8 +281,12 @@ impl ImpactDao {
             .ok_or_else(|| anyhow::anyhow!("No eres miembro de la DAO"))?;
 
         // Verificar que no haya votado ya
-        let votes = self.votes.get(proposal_id).unwrap();
-        if votes.iter().any(|v| v.voter_address == voter_address) {
+        if self
+            .votes
+            .get(proposal_id)
+            .map(|votes| votes.iter().any(|v| v.voter_address == voter_address))
+            .unwrap_or(false)
+        {
             return Err(anyhow::anyhow!("Ya votaste en esta proposal"));
         }
 
@@ -312,9 +311,10 @@ impl ImpactDao {
         }
 
         // Almacenar voto
-        if let Some(votes) = self.votes.get_mut(proposal_id) {
-            votes.push(vote_record);
-        }
+        self.votes
+            .entry(proposal_id.to_string())
+            .or_default()
+            .push(vote_record);
 
         let elapsed = start.elapsed().as_millis() as f64;
 
@@ -441,7 +441,7 @@ mod tests {
                 "Upgrade v2.0".to_string(),
                 "Mejoras de seguridad".to_string(),
                 "0x123".to_string(),
-                24, // 24 horas
+                24,  // 24 horas
                 0.5, // 50% quorum
             )
             .unwrap();

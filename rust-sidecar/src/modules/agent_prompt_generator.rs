@@ -328,8 +328,8 @@ mod tests {
 
     #[test]
     fn test_generate_full_stack() {
-        let prompt = AgentPromptRequest::new("Implementar endpoint /health en rust-sidecar")
-            .generate();
+        let prompt =
+            AgentPromptRequest::new("Implementar endpoint /health en rust-sidecar").generate();
         assert!(prompt.contains("Implementar endpoint /health en rust-sidecar"));
         assert!(prompt.contains("FULL-STACK"));
         assert!(!prompt.contains("{{TASK_DESCRIPTION}}"));

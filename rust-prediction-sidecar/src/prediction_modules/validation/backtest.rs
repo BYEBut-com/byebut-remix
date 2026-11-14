@@ -211,9 +211,7 @@ mod tests {
 
     #[test]
     fn test_backtest_noisy_predictions() {
-        let data: Vec<_> = (0..30)
-            .map(|i| sample(i as f64 + 5.0, i as f64))
-            .collect();
+        let data: Vec<_> = (0..30).map(|i| sample(i as f64 + 5.0, i as f64)).collect();
         let bt = Backtester::new(10, 5);
         let r = bt.backtest(data);
         assert!(r.mae > 0.0);

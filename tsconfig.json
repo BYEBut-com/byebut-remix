@@ -13,7 +13,6 @@
     "moduleDetection": "force",
     "allowJs": true,
     "jsx": "react-jsx",
-    "baseUrl": ".",
     "ignoreDeprecations": "5.0",
     "paths": {
       "@byebut/pricing": ["./packages/pricing/src/index.ts"]

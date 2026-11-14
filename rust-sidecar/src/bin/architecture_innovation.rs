@@ -40,7 +40,10 @@ fn main() {
         println!("   Esfuerzo: {}", prediction.effort_score);
         println!("   Prioridad: {}", prediction.priority_score);
         println!("   Costo estimado: ${}", prediction.estimated_cost_usd);
-        println!("   Tiempo estimado: {} horas", prediction.estimated_time_hours);
+        println!(
+            "   Tiempo estimado: {} horas",
+            prediction.estimated_time_hours
+        );
         println!("   Confianza: {}%", prediction.confidence_pct);
         println!("   Pasos de implementación:");
         for (j, step) in prediction.implementation_steps.iter().enumerate() {
@@ -51,12 +54,19 @@ fn main() {
     // Recomendación final
     let best_prediction = predictions
         .iter()
-        .max_by(|a, b| a.priority_score.partial_cmp(&b.priority_score).unwrap_or(std::cmp::Ordering::Equal))
+        .max_by(|a, b| {
+            a.priority_score
+                .partial_cmp(&b.priority_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
         .expect("Al menos una predicción");
 
     println!("\n🎯 RECOMENDACIÓN FINAL");
     println!("   Arquitectura: {}", best_prediction.title);
-    println!("   Razón: Mayor prioridad ({})", best_prediction.priority_score);
+    println!(
+        "   Razón: Mayor prioridad ({})",
+        best_prediction.priority_score
+    );
     println!("   Confianza: {}%", best_prediction.confidence_pct);
     println!("\n💡 ESTA IDEA ES TUYA, LOCAL, CERRADA - NO SALE DE ACÁ");
 }

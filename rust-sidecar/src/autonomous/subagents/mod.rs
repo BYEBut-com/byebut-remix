@@ -61,18 +61,18 @@ pub mod security_agent; // Security automation subagent
 mod source_snapshot;
 #[macro_use]
 pub mod streaming_subagent;
+pub mod auto_format_agent;
+pub mod auto_repair_agent;
 pub mod cancellation;
 pub mod code_generation_agent;
+pub mod compiler_fix_agent;
+pub mod dependency_fix_agent;
 pub mod document_writer_agent;
+pub mod migration_validator_agent;
 pub mod shared_result;
 pub mod state_inspector;
 pub mod test_execution_agent;
-pub mod auto_repair_agent;
-pub mod compiler_fix_agent;
-pub mod dependency_fix_agent;
 pub mod warning_cleaner_agent;
-pub mod auto_format_agent;
-pub mod migration_validator_agent;
 
 // ========== SISTEMA EXTRAORDINARIO DE SUBAGENTES RUST (22+ AGENTES) ==========
 pub mod agent_evolution;
@@ -97,6 +97,8 @@ pub use agent_mesh::{AgentMesh, AgentMessage};
 pub use agent_registry::{
     AgentCategory, AgentId, AgentMetadata, AgentRegistry, AvailabilityStatus, PerformanceMetrics,
 };
+pub use auto_format_agent::{AutoFormatAgent, AutoFormatRequest, AutoFormatResult};
+pub use auto_repair_agent::{AutoRepairAgent, AutoRepairRequest, AutoRepairResult};
 pub use cancellation::{
     cancel_task, register_token, remove_token, CancellationToken, ACTIVE_TOKENS,
 };
@@ -108,14 +110,10 @@ pub use code_generation_agent::{
     parse_generated_files, AllowedCodeFile, CodeGenerationAgent, CodeGenerationRequest,
     GeneratedCodeFile,
 };
+pub use compiler_fix_agent::{
+    CompilerFixAgent, CompilerFixRequest, CompilerFixResult, RustCompilerError, RustErrorType,
+};
 pub use concurrency::ConcurrencyLimiter;
-pub use test_execution_agent::{TestExecutionAgent, TestExecutionConfig, TestFramework};
-pub use auto_repair_agent::{AutoRepairAgent, AutoRepairRequest, AutoRepairResult};
-pub use compiler_fix_agent::{CompilerFixAgent, CompilerFixRequest, CompilerFixResult, RustCompilerError, RustErrorType};
-pub use dependency_fix_agent::{DependencyFixAgent, DependencyFixRequest, DependencyFixResult, DependencyAction, DependencyManager};
-pub use warning_cleaner_agent::{WarningCleanerAgent, WarningCleanRequest, WarningCleanResult};
-pub use auto_format_agent::{AutoFormatAgent, AutoFormatRequest, AutoFormatResult};
-pub use migration_validator_agent::{MigrationValidatorAgent, MigrationValidationRequest, MigrationValidationResult, DatabaseType};
 pub use continuous_feedback_loop::{
     ExecutionFeedback, FeedbackCollector, ImprovementTrigger, ModelUpdater, TriggerType,
 };
@@ -123,12 +121,19 @@ pub use cross_agent_learning_layer::{
     ExecutionRecord, FailureAnalysis, FailureRecord, KnowledgeGraph, KnowledgeNode, KnowledgeType,
     PatternMiningEngine, PracticesPropagation,
 };
+pub use dependency_fix_agent::{
+    DependencyAction, DependencyFixAgent, DependencyFixRequest, DependencyFixResult,
+    DependencyManager,
+};
 pub use document_writer_agent::{
     DocumentWriteResult, DocumentWriteTask, DocumentWriterAgent, WorkspaceWriterAgent, WriteMode,
     WriteStatus,
 };
 pub use executor_engine::{
     ExecutorEngineMetrics, SubagentExecutorEngine, TaskExecutionRecord, TaskExecutionStatus,
+};
+pub use migration_validator_agent::{
+    DatabaseType, MigrationValidationRequest, MigrationValidationResult, MigrationValidatorAgent,
 };
 pub use performance_monitor::{PerformanceMonitor, SubagentEcosystemMetrics};
 pub use roadmap_orchestration::{
@@ -142,6 +147,8 @@ pub use state_inspector::{
 };
 pub use streaming_subagent::{HubSnapshot, LogEntry, SharedStreamingHub, StreamingHub, GLOBAL_HUB};
 pub use task_router::{DelegationRequest, DelegationResult, TaskRouter};
+pub use test_execution_agent::{TestExecutionAgent, TestExecutionConfig, TestFramework};
+pub use warning_cleaner_agent::{WarningCleanRequest, WarningCleanResult, WarningCleanerAgent};
 
 pub use autodiscovery::AutoDiscoveryAgent;
 pub use cicd_prediction_agent::CICDPredictionAgent;
@@ -589,7 +596,7 @@ impl SubagentOrchestrator {
                 .clone()
                 .acquire_owned()
                 .await
-                .unwrap();
+                .expect("semaphore closed");
 
             // Clonar referencias necesarias para la tarea async
             let registry = self.subagent_registry.clone();

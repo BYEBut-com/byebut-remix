@@ -178,7 +178,10 @@ impl ParallelExecutor {
 
     /// Get validator balance
     pub fn get_validator_balance(&self, validator: &str) -> u64 {
-        self.validator_balances.get(validator).map(|r| *r).unwrap_or(0)
+        self.validator_balances
+            .get(validator)
+            .map(|r| *r)
+            .unwrap_or(0)
     }
 
     /// Set validator balance (for genesis or manual adjustment)
@@ -190,7 +193,10 @@ impl ParallelExecutor {
     pub async fn process_mint_rewards(&self, transactions: &[ParallelTransaction]) {
         for tx in transactions {
             if let Some(mint_data) = &tx.mint_reward {
-                let mut balance = self.validator_balances.entry(mint_data.validator.clone()).or_insert(0);
+                let mut balance = self
+                    .validator_balances
+                    .entry(mint_data.validator.clone())
+                    .or_insert(0);
                 *balance += mint_data.reward_amount;
 
                 debug!(
@@ -340,7 +346,7 @@ impl ParallelExecutor {
 
             join_set.spawn(async move {
                 // Acquire semaphore (limit concurrency)
-                let _permit = semaphore.acquire().await.unwrap();
+                let _permit = semaphore.acquire().await.expect("semaphore closed");
 
                 // Execute transaction using WASM VM
                 let result = execute_single_transaction(tx, &state_cache, wasm_vm).await;

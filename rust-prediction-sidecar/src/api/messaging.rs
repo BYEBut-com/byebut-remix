@@ -99,10 +99,7 @@ async fn publish_handler(
     };
 
     {
-        let mut queues = state
-            .queues
-            .write()
-            .unwrap_or_else(|p| p.into_inner());
+        let mut queues = state.queues.write().unwrap_or_else(|p| p.into_inner());
         let queue = queues.entry(topic.clone()).or_insert_with(VecDeque::new);
         queue.push_back(msg.clone());
         if queue.len() > 200 {
@@ -162,10 +159,7 @@ async fn subscribe_handler(
         }
     }
 
-    info!(
-        "[Messaging] '{}' subscribed to '{}'",
-        subscriber, topic
-    );
+    info!("[Messaging] '{}' subscribed to '{}'", subscriber, topic);
 
     HttpResponse::Ok().json(serde_json::json!({
         "status": "subscribed",
@@ -185,10 +179,7 @@ async fn consume_handler(
     let limit = req.limit.unwrap_or(10).min(100);
 
     let messages: Vec<BusMessage> = {
-        let mut queues = state
-            .queues
-            .write()
-            .unwrap_or_else(|p| p.into_inner());
+        let mut queues = state.queues.write().unwrap_or_else(|p| p.into_inner());
         let queue = queues.entry(topic.clone()).or_insert_with(VecDeque::new);
         let take = limit.min(queue.len());
         queue.drain(..take).collect()
@@ -205,10 +196,7 @@ async fn consume_handler(
 
 /// GET /api/v1/messaging/status
 async fn status_handler(state: web::Data<Arc<MessagingState>>) -> impl Responder {
-    let queues = state
-        .queues
-        .read()
-        .unwrap_or_else(|p| p.into_inner());
+    let queues = state.queues.read().unwrap_or_else(|p| p.into_inner());
     let subs = state
         .subscriptions
         .read()
@@ -216,12 +204,7 @@ async fn status_handler(state: web::Data<Arc<MessagingState>>) -> impl Responder
 
     let topic_stats: serde_json::Value = queues
         .iter()
-        .map(|(t, q)| {
-            (
-                t.clone(),
-                serde_json::json!({ "queued_messages": q.len() }),
-            )
-        })
+        .map(|(t, q)| (t.clone(), serde_json::json!({ "queued_messages": q.len() })))
         .collect::<serde_json::Map<_, _>>()
         .into();
 
@@ -237,27 +220,15 @@ async fn status_handler(state: web::Data<Arc<MessagingState>>) -> impl Responder
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-pub fn configure_messaging(
-    cfg: &mut web::ServiceConfig,
-    messaging_state: Arc<MessagingState>,
-) {
+pub fn configure_messaging(cfg: &mut web::ServiceConfig, messaging_state: Arc<MessagingState>) {
     cfg.app_data(web::Data::new(messaging_state))
-        .route(
-            "/api/v1/messaging/publish",
-            web::post().to(publish_handler),
-        )
+        .route("/api/v1/messaging/publish", web::post().to(publish_handler))
         .route(
             "/api/v1/messaging/subscribe",
             web::post().to(subscribe_handler),
         )
-        .route(
-            "/api/v1/messaging/consume",
-            web::post().to(consume_handler),
-        )
-        .route(
-            "/api/v1/messaging/status",
-            web::get().to(status_handler),
-        );
+        .route("/api/v1/messaging/consume", web::post().to(consume_handler))
+        .route("/api/v1/messaging/status", web::get().to(status_handler));
 }
 
 #[cfg(test)]
@@ -268,9 +239,9 @@ mod tests {
     #[actix_web::test]
     async fn publish_returns_message_id() {
         let state = Arc::new(MessagingState::new());
-        let app = test::init_service(
-            App::new().configure(|cfg| configure_messaging(cfg, state.clone()))
-        ).await;
+        let app =
+            test::init_service(App::new().configure(|cfg| configure_messaging(cfg, state.clone())))
+                .await;
 
         let req = test::TestRequest::post()
             .uri("/api/v1/messaging/publish")
@@ -283,7 +254,10 @@ mod tests {
         let resp = test::call_service(&app, req).await;
         assert_eq!(resp.status(), StatusCode::OK);
         let body: serde_json::Value =
-            serde_json::from_slice(&to_bytes(resp.into_body()).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            serde_json::from_slice(&to_bytes(resp.into_body()).await.expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            ))
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(body["status"], "published");
         assert!(body["message_id"].as_str().is_some());
     }
@@ -291,9 +265,9 @@ mod tests {
     #[actix_web::test]
     async fn subscribe_and_consume_roundtrip() {
         let state = Arc::new(MessagingState::new());
-        let app = test::init_service(
-            App::new().configure(|cfg| configure_messaging(cfg, state.clone()))
-        ).await;
+        let app =
+            test::init_service(App::new().configure(|cfg| configure_messaging(cfg, state.clone())))
+                .await;
 
         // Subscribe
         let sub_req = test::TestRequest::post()
@@ -328,16 +302,19 @@ mod tests {
         let cons_resp = test::call_service(&app, cons_req).await;
         assert_eq!(cons_resp.status(), StatusCode::OK);
         let body: serde_json::Value =
-            serde_json::from_slice(&to_bytes(cons_resp.into_body()).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            serde_json::from_slice(&to_bytes(cons_resp.into_body()).await.expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            ))
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(body["count"], 1);
     }
 
     #[actix_web::test]
     async fn status_reports_operational() {
         let state = Arc::new(MessagingState::new());
-        let app = test::init_service(
-            App::new().configure(|cfg| configure_messaging(cfg, state.clone()))
-        ).await;
+        let app =
+            test::init_service(App::new().configure(|cfg| configure_messaging(cfg, state.clone())))
+                .await;
 
         let req = test::TestRequest::get()
             .uri("/api/v1/messaging/status")
@@ -345,16 +322,19 @@ mod tests {
         let resp = test::call_service(&app, req).await;
         assert_eq!(resp.status(), StatusCode::OK);
         let body: serde_json::Value =
-            serde_json::from_slice(&to_bytes(resp.into_body()).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            serde_json::from_slice(&to_bytes(resp.into_body()).await.expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            ))
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(body["status"], "operational");
     }
 
     #[actix_web::test]
     async fn publish_missing_topic_returns_400() {
         let state = Arc::new(MessagingState::new());
-        let app = test::init_service(
-            App::new().configure(|cfg| configure_messaging(cfg, state.clone()))
-        ).await;
+        let app =
+            test::init_service(App::new().configure(|cfg| configure_messaging(cfg, state.clone())))
+                .await;
 
         let req = test::TestRequest::post()
             .uri("/api/v1/messaging/publish")

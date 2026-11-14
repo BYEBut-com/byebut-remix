@@ -98,13 +98,20 @@ impl NotebookManager {
     /// Create a new NotebookManager with SQLite database
     /// The database file will be created at the specified path
     pub async fn new(db_path: &str) -> Result<Self> {
+        // Acepta path plano ("data/notebooks.db") o URL sqlx ("sqlite:...").
+        let fs_path = db_path.strip_prefix("sqlite:").unwrap_or(db_path);
         // Ensure parent directory exists
-        if let Some(parent) = Path::new(db_path).parent() {
+        if let Some(parent) = Path::new(fs_path).parent() {
             std::fs::create_dir_all(parent)?;
         }
 
-        // Create SQLite connection pool
-        let pool = SqlitePool::connect(db_path).await?;
+        // sqlx no crea el archivo por defecto — mismo patrón que bybotbot/memory.rs.
+        use sqlx::sqlite::SqliteConnectOptions;
+        use std::str::FromStr;
+        let connect_options = SqliteConnectOptions::from_str(db_path)
+            .unwrap_or_else(|_| SqliteConnectOptions::new().filename(db_path))
+            .create_if_missing(true);
+        let pool = SqlitePool::connect_with(connect_options).await?;
 
         // Run schema migration
         let schema = include_str!("../../seeds/notebook_schema.sql");
@@ -253,6 +260,59 @@ impl NotebookManager {
         .await?;
 
         Ok(())
+    }
+
+    /// Load all sources of a notebook (inverse of `add_source`).
+    pub async fn get_sources(&self, notebook_id: Uuid) -> Result<Vec<Source>> {
+        let rows = sqlx::query(
+            "SELECT source_type, path, url, content, title, page_count, duration_seconds, transcript
+             FROM sources WHERE notebook_id = ?1 ORDER BY created_at ASC",
+        )
+        .bind(notebook_id.to_string())
+        .fetch_all(&self.pool)
+        .await?;
+
+        let mut sources = Vec::with_capacity(rows.len());
+        for row in rows {
+            let source_type: String = row.try_get("source_type")?;
+            let path: Option<String> = row.try_get("path")?;
+            let url: Option<String> = row.try_get("url")?;
+            let content: String = row.try_get("content").unwrap_or_default();
+            let title: Option<String> = row.try_get("title")?;
+            let page_count: Option<i64> = row.try_get("page_count")?;
+            let duration_seconds: Option<i64> = row.try_get("duration_seconds")?;
+            let transcript: Option<String> = row.try_get("transcript")?;
+
+            let source = match source_type.as_str() {
+                "pdf" => Source::Pdf {
+                    path: path.unwrap_or_default(),
+                    content,
+                    page_count: page_count.unwrap_or(0) as u32,
+                },
+                "docx" => Source::Docx {
+                    path: path.unwrap_or_default(),
+                    content,
+                },
+                "web" => Source::Web {
+                    url: url.unwrap_or_default(),
+                    content,
+                    title,
+                },
+                "audio" => Source::Audio {
+                    path: path.unwrap_or_default(),
+                    transcript,
+                    duration_seconds: duration_seconds.map(|d| d as u32),
+                },
+                "video" => Source::Video {
+                    path: path.unwrap_or_default(),
+                    transcript,
+                    duration_seconds: duration_seconds.map(|d| d as u32),
+                },
+                _ => Source::Text { content, title },
+            };
+            sources.push(source);
+        }
+        Ok(sources)
     }
 
     /// Generate an artifact from notebook sources

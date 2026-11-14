@@ -70,16 +70,19 @@ impl Pkcs11Backend {
             .map(|p| AuthPin::new(p.into()));
 
         let pkcs11 = Pkcs11::new(&lib).map_err(|e| {
-            HsmError::ConnectionError(format!("No se pudo cargar la librería PKCS#11 {:?}: {}", lib, e))
+            HsmError::ConnectionError(format!(
+                "No se pudo cargar la librería PKCS#11 {:?}: {}",
+                lib, e
+            ))
         })?;
 
         pkcs11
             .initialize(CInitializeArgs::new(CInitializeFlags::OS_LOCKING_OK))
             .map_err(|e| HsmError::ConnectionError(format!("C_Initialize falló: {}", e)))?;
 
-        let slots = pkcs11.get_slots_with_token().map_err(|e| {
-            HsmError::HsmUnavailable
-        })?;
+        let slots = pkcs11
+            .get_slots_with_token()
+            .map_err(|e| HsmError::HsmUnavailable)?;
         if slots.is_empty() {
             return Err(HsmError::HsmUnavailable);
         }
@@ -91,9 +94,9 @@ impl Pkcs11Backend {
             .unwrap_or(0);
         let slot = slots[slot_index];
 
-        let token_info = pkcs11.get_token_info(slot).map_err(|e| {
-            HsmError::ConnectionError(format!("C_GetTokenInfo falló: {}", e))
-        })?;
+        let token_info = pkcs11
+            .get_token_info(slot)
+            .map_err(|e| HsmError::ConnectionError(format!("C_GetTokenInfo falló: {}", e)))?;
 
         let info = Pkcs11TokenInfo {
             library: lib.display().to_string(),
@@ -109,10 +112,7 @@ impl Pkcs11Backend {
             info.library, info.slot_index, info.label, info.manufacturer_id, info.model
         );
 
-        Ok(Some((
-            Self { pkcs11, slot, pin },
-            info,
-        )))
+        Ok(Some((Self { pkcs11, slot, pin }, info)))
     }
 
     /// Abre sesión RW, hace login si hay PIN configurado, ejecuta `f` y
@@ -191,7 +191,12 @@ impl Pkcs11Backend {
     }
 
     /// Busca el handle de la clave (privada o pública) por label.
-    fn find_key(&self, session: &Session, key_id: &str, private: bool) -> Result<cryptoki::object::ObjectHandle, HsmError> {
+    fn find_key(
+        &self,
+        session: &Session,
+        key_id: &str,
+        private: bool,
+    ) -> Result<cryptoki::object::ObjectHandle, HsmError> {
         let template = vec![
             Attribute::Class(if private {
                 ObjectClass::PRIVATE_KEY
@@ -202,12 +207,13 @@ impl Pkcs11Backend {
             Attribute::Label(key_id.as_bytes().to_vec()),
             Attribute::KeyType(KeyType::EC_EDWARDS),
         ];
-        let handles = session.find_objects(&template).map_err(|e| {
-            HsmError::Internal(format!("C_FindObjects falló: {}", e))
-        })?;
-        handles.into_iter().next().ok_or_else(|| {
-            HsmError::KeyNotFound(format!("{} en token PKCS#11", key_id))
-        })
+        let handles = session
+            .find_objects(&template)
+            .map_err(|e| HsmError::Internal(format!("C_FindObjects falló: {}", e)))?;
+        handles
+            .into_iter()
+            .next()
+            .ok_or_else(|| HsmError::KeyNotFound(format!("{} en token PKCS#11", key_id)))
     }
 
     /// Firma `data` con la clave privada en el token. La clave nunca sale
@@ -248,12 +254,14 @@ impl Pkcs11Backend {
                 Attribute::Token(true),
                 Attribute::KeyType(KeyType::EC_EDWARDS),
             ];
-            let handles = session.find_objects(&template).map_err(|e| {
-                HsmError::Internal(format!("C_FindObjects falló: {}", e))
-            })?;
+            let handles = session
+                .find_objects(&template)
+                .map_err(|e| HsmError::Internal(format!("C_FindObjects falló: {}", e)))?;
             let mut labels = Vec::new();
             for h in handles {
-                if let Ok(attrs) = session.get_attributes(h, &[cryptoki::object::AttributeType::Label]) {
+                if let Ok(attrs) =
+                    session.get_attributes(h, &[cryptoki::object::AttributeType::Label])
+                {
                     for a in attrs {
                         if let Attribute::Label(l) = a {
                             if !l.is_empty() {

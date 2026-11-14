@@ -3,7 +3,8 @@
  * Transport Layer Security (TLS 1.3) Zero-Knowledge Attestations
  */
 
-export type TLSDataProvider = 'GitHub' | 'Banking' | 'Academic' | 'DomainEmail' | 'GovernmentPortal';
+export type TLSDataProvider =
+  'GitHub' | 'Banking' | 'Academic' | 'DomainEmail' | 'GovernmentPortal';
 
 export interface TLSNotarySession {
   sessionId: string;

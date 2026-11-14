@@ -16,11 +16,8 @@
 //! - Reduced from 50+ modules to ~30 core modules
 
 pub mod ab_testing_engine;
-pub mod adversarial_game_theory; // Strategic Counter-Intelligence (AlphaGo-Style)
 pub mod bicc; // BICC (ByeBut Intelligent Compression Cache) - Patent Pending 2026-10-28
-// Meta-Orchestrator - Fusión de orchestrator, extraordinary_orchestrator, ai_orchestrator, nuclear_orchestrator, biological/recovery_orchestrator
-pub mod meta_orchestrator;
-pub mod strategic_risk_orchestrator; // Strategic Risk Orchestrator - Gestión de riesgos para proyectos deep tech (2026-11-03)
+              // Meta-Orchestrator - Fusión de orchestrator, extraordinary_orchestrator, ai_orchestrator, nuclear_orchestrator, biological/recovery_orchestrator
 #[deprecated(note = "Usar meta_orchestrator::AiPlugin en su lugar")]
 pub mod agent_prompt_generator; // Generador de prompts maestros parametrizados para agentes externos (2026-11-06)
 pub mod ai_orchestrator;
@@ -30,46 +27,49 @@ pub mod biological;
 pub mod blind_relay;
 pub mod blockchain; // ByeBut Chain L1 - Proof-of-Impact consensus engine
 pub mod business_context;
+pub mod meta_orchestrator;
+pub mod strategic_risk_orchestrator; // Strategic Risk Orchestrator - Gestión de riesgos para proyectos deep tech (2026-11-03)
 // CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
 // → implementación real en rust-sidecar-core; shim de compatibilidad
 pub mod co2_tracker;
+pub mod code_clone_army;
 pub mod common;
-pub mod financial_sovereignty; // Sovereign Financial & Cap Table Engine
 pub mod content_generation_engine;
-pub mod fusion; // Ultimate Fusion Engine - 10 fusiones revolucionarias (2026-11-02)
 pub mod context_analyzer; // Motor de análisis de contexto para decisiones adaptativas
 pub mod context_awareness_engine; // NEW: Chat-Build context tracking + AI chips (Unicorn Phase 2, 2026-10-20)
 pub mod context_detection;
-pub mod sentient_architect; // NEW: Arquitecto Consciente - Fusión divina (2026-10-20)
-pub mod code_clone_army; // NEW: Ejército de Clones de Código - Fusión divina (2026-10-20)
-pub mod omniscient_tester; // NEW: Tester Omnisciente - Fusión divina (2026-10-20)
-pub mod predictive_debugger; // NEW: Debugger Predictivo - Fusión divina (2026-10-20)
-pub mod quantum_speculative_engine; // NEW: Motor de Realidad Especulativa Cuántica - Fusión divina (2026-10-20)
-pub mod quantum_performance_optimizer; // NEW: Optimizador de Rendimiento Cuántico - Fusión divina (2026-10-20)
-pub mod sentinel_security; // NEW: Centinela de Seguridad - Fusión divina (2026-10-20)
-pub mod central_nervous_system; // NEW: Sistema Nervioso Central - Cerebro divino que conecta todo (2026-10-20)
-pub mod presentation_agent; // NEW: Agente de Presentaciones "Messi Level" - Socio Fundador Local Cerrado (2026-10-21)
-pub mod ollama_client; // NEW: Ollama Client - CPU-only LLM (Mistral 7B Q4_K_M) - Innovación sin GPU (2026-10-21)
-pub mod prediction_validation_layer; // NEW: Capa de Validación de Predicciones - NO especulación, solo datos reales (2026-11-06)
-pub mod prediction_tracking; // NEW: Sistema de Tracking de Predicciones - MAE, RMSE, recalibración continua (2026-11-06)
+pub mod financial_sovereignty; // Sovereign Financial & Cap Table Engine
+pub mod fusion; // Ultimate Fusion Engine - 10 fusiones revolucionarias (2026-11-02)
+pub mod sentient_architect; // NEW: Arquitecto Consciente - Fusión divina (2026-10-20) // NEW: Ejército de Clones de Código - Fusión divina (2026-10-20). Consumidor vivo: landing_generator_v2.
+                                                                                       // Fusión Divina restante (omniscient_tester, predictive_debugger,
+                                                                                       // quantum_performance_optimizer, sentinel_security, central_nervous_system) → movida al crate
+                                                                                       // `byebut-lab` (2026-11-13, Plan de Consolidación Fase 2): stores en memoria con deps de
+                                                                                       // fusión fantasma, laboratorio explícito fuera del build de producción.
+                                                                                       // Excepción 2026-11-13: quantum_speculative_engine es auto-contenido (solo serde/chrono)
+                                                                                       // y se necesita en producción → vive AQUÍ y se expone vía /v1/quantum/speculative/*.
 pub mod byebut_rag; // NEW: ByeBut RAG - Retrieval-Augmented Generation para código ByeBut (2026-10-21)
-pub mod landing_generator;
-pub mod landing_generator_v2; // NEW: Landing page spec generator from AppBlueprint (Unicorn Phase 3, 2026-10-20)
 pub mod landing_asset_coordinator; // NEW: Landing Asset Coordinator - BSRE asset generation with cache (Unicorn Phase 3, 2026-10-20)
 pub mod landing_composition_engine; // NEW: Landing Composition Engine - HTML/CSS/JS rendering (Unicorn Phase 3, 2026-11-03)
 pub mod landing_copy_generator; // NEW: Landing Copy Generator - LLM-powered copywriting (Unicorn Phase 3, 2026-11-04)
 pub mod landing_dpg_optimizer; // NEW: Landing DPG Optimizer - DPG + BSRE integration (Phase 2 - T4, 2026-11-03)
+pub mod landing_generator;
+pub mod landing_generator_v2; // NEW: Landing page spec generator from AppBlueprint (Unicorn Phase 3, 2026-10-20)
 pub mod landing_learning_engine; // NEW: Landing Learning Engine - Engagement tracking & learning (Phase 2 - T5, 2026-11-03)
-pub mod logging_engine; // NEW: Logging engine con rotación de archivos (2026-10-19)
-// CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
-// → implementación real en rust-sidecar-core; shim de compatibilidad
+pub mod logging_engine;
+pub mod ollama_client; // NEW: Ollama Client - CPU-only LLM (Mistral 7B Q4_K_M) - Innovación sin GPU (2026-10-21)
+pub mod prediction_tracking; // NEW: Sistema de Tracking de Predicciones - MAE, RMSE, recalibración continua (2026-11-06)
+pub mod prediction_validation_layer; // NEW: Capa de Validación de Predicciones - NO especulación, solo datos reales (2026-11-06)
+pub mod presentation_agent; // NEW: Agente de Presentaciones "Messi Level" - Socio Fundador Local Cerrado (2026-10-21)
+pub mod quantum_speculative_engine; // NEW: Logging engine con rotación de archivos (2026-10-19)
+                                    // CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
+                                    // → implementación real en rust-sidecar-core; shim de compatibilidad
 pub mod crypto_envelope;
 pub mod data_loss_prevention;
 pub mod data_sovereignty;
 pub mod decision_fabric;
 pub mod dialogue_gate;
 pub mod energy_discovery_v2; // Energy discovery system - core module
-// pub mod extraordinary_orchestrator; // Fusionado en meta_orchestrator
+                             // pub mod extraordinary_orchestrator; // Fusionado en meta_orchestrator
 pub mod fatigue_predictor;
 pub mod general_knowledge;
 // ========== CONSOLIDATED ENGINES (Wave 0-3 Consolidation) ==========
@@ -87,7 +87,7 @@ pub mod imperial_intelligence_engine;
 // CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
 // → implementación real en rust-sidecar-core; shim de compatibilidad
 pub mod intelligence_engine;
-pub mod intelligent_cache;
+// intelligent_cache eliminado 2026-11-13 (duplicado; canónico BICC en shared-modules)
 pub mod interactive_training_bot;
 pub mod legal_compliance_engine;
 pub mod market_research_engine;
@@ -104,11 +104,12 @@ pub mod media_generation; // VideoCreator - Image & Video generation for marketi
 pub mod modality_ml_model; // Modelo ML para decisiones óptimas de modalidad
 pub mod multi_product_pricing_engine;
 pub mod multiverse_router;
-pub mod policy_validator;
 pub mod plugin_marketplace;
-pub mod post_quantum_lattice;
-pub mod proof_of_reserves; // NEW: Proof of Reserves - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
+pub mod policy_validator;
+// post_quantum_lattice eliminado 2026-11-13 (duplicado; canónico en shared-modules)
+pub mod cohesive_ecosystem;
 pub mod prompt_loader;
+pub mod proof_of_reserves; // NEW: Proof of Reserves - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
 pub mod scientific_calculator;
 pub mod security_middleware;
 pub mod security_sentry; // Sovereign Guardian with Kill-Switch & Path Auditing
@@ -116,7 +117,6 @@ pub mod sentiment_analyzer;
 pub mod sustainable_materials;
 pub mod swarm_mesh;
 pub mod system_bridge;
-pub mod cohesive_ecosystem;
 pub mod system_prompts;
 pub mod technology_fusion_engine;
 pub mod tenant_router;
@@ -134,14 +134,7 @@ pub mod ecosystem_fusion_engine;
 pub mod error_pattern_database; // Error Pattern Database - Base de datos de errores conocidos y fixes
 pub mod esg_reporting_engine; // ESG Reporting: GRI 305, SASB TC-SI, TCFD, ESRS E1 // Ecosystem Fusion: Wellbeing + Energy + Carbon + $BYE
 pub mod rollback_manager; // Rollback Manager - Gestión automática de rollbacks
-pub mod ast_manipulation; // AST Manipulation Engine - Manipulación de AST de código Rust
 
-// 5 New Apps (2026-09-26)
-pub mod cache_manager; // Intelligent cache with eviction policies
-pub mod document_analyzer; // Document analysis and extraction
-pub mod metrics_dashboard; // Real-time metrics aggregation
-pub mod perf_profiler; // Performance profiling and analysis
-pub mod task_executor; // Autonomous task execution
 pub mod telemetry; // OpenTelemetry distributed tracing
 
 // Autonomous Development Modules
@@ -219,7 +212,7 @@ pub mod iaea_knowledge_scraper; // IKS - IAEA Knowledge Scraper
 pub mod nuclear_common; // Estructuras de datos nucleares comunes
 pub mod nuclear_enhanced_climate_tracker; // NECT - Nuclear Enhanced Climate Tracker
 pub mod nuclear_material_science; // NMS - Nuclear Material Science
-// pub mod nuclear_orchestrator; // Fusionado en meta_orchestrator::NuclearPlugin
+                                  // pub mod nuclear_orchestrator; // Fusionado en meta_orchestrator::NuclearPlugin
 pub mod nuclear_security_integration; // NSI - Nuclear Security Integration
 pub mod nuclear_water_intelligence; // NWI - Nuclear Water Intelligence
 
@@ -240,8 +233,8 @@ pub mod byebut_rag_enhanced;
 // Blockchain + Neural Learning + Code Generator + Hybrid RAG + Prediction +
 // Extraordinary Orchestrator into a fully cohesive system.
 pub mod cohesion_bridge;
-pub mod sidecar_mesh; // Sidecar Mesh - Conexión entre todos los sidecars Rust (2026-11-03)
-pub mod multi_agent_capture; // Captures events from ALL agents (Swarm, Autonomous, Biological, Blockchain)
+pub mod multi_agent_capture;
+pub mod sidecar_mesh; // Sidecar Mesh - Conexión entre todos los sidecars Rust (2026-11-03) // Captures events from ALL agents (Swarm, Autonomous, Biological, Blockchain)
 
 // ========== RECOVERED ORPHAN MODULES (2026-11-11) ==========
 // Files that existed on disk but were never declared. Wired back so they
@@ -251,14 +244,11 @@ pub mod ab_testing; // A/B testing coordination (distinct from ab_testing_engine
 pub mod autonomous_mode; // 100% local autonomous operation, zero egress
 pub mod curfew_engine; // DEPRECATED → prefer wellness_engine
 pub mod event_sourcing; // Immutable event log / audit trail
-pub mod habit_tracker; // DEPRECATED → prefer wellness_engine
-pub mod hybrid_rag_promlines; // Residual prompt-line structs for HybridRAG
-pub mod local_ai; // DEPRECATED → prefer intelligence_engine (child-safety classifier)
-pub mod marketing_agent; // Marketing automation agent (social publishing)
+                        // hybrid_rag_promlines eliminado 2026-11-13 (residual sin consumidores; HybridRAG vive en unified_knowledge_engine)
 pub mod orchestrator; // User Flow Orchestrator (landing→signup→onboarding→dashboard)
-pub mod physics_simulation; // Molecular/quantum physics simulation core
+                      // physics_simulation + smart_cache eliminados 2026-11-13 (sin consumidores; BICC canónico en shared-modules)
 pub mod rule_engine; // DEPRECATED → prefer intelligence_engine (AST rule evaluator + DPI)
-pub mod smart_cache; // Centralized TTL cache layer
+                     // smart_cache eliminado 2026-11-13 (duplicado; BICC canónico en shared-modules)
 pub mod webhook_system; // Centralized webhook dispatcher
 
 // Legacy modules removed - use consolidated versions:

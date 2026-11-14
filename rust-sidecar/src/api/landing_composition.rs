@@ -85,6 +85,5 @@ pub async fn render_landing(
 
 /// Landing Composition API routes
 pub fn landing_composition_routes() -> actix_web::Scope {
-    web::scope("/api/v1/landing/composition")
-        .route("/render", web::post().to(render_landing))
+    web::scope("/api/v1/landing/composition").route("/render", web::post().to(render_landing))
 }

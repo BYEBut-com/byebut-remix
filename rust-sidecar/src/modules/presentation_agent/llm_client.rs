@@ -6,8 +6,8 @@
 //! 💡 ESTA IDEA ES TUYA, LOCAL, CERRADA - NO SALE DE ACÁ
 
 use crate::error::{Result, SidecarError};
-use crate::modules::ollama_client::OllamaClient;
 use crate::modules::byebut_rag::ByeButRag;
+use crate::modules::ollama_client::OllamaClient;
 use std::sync::Arc;
 
 /// Cliente LLM para Presentation Agent con RAG
@@ -71,18 +71,23 @@ impl PresentationLLMClient {
 
     /// Generar texto (sin RAG)
     pub async fn generate(&self, prompt: &str) -> Result<String> {
-        self.ollama_client.generate(prompt).await
+        self.ollama_client
+            .generate(prompt)
+            .await
             .map_err(|e| SidecarError::Other(e))
     }
 
     /// Generar texto con RAG (con conocimiento del código ByeBut)
     pub async fn generate_with_rag(&self, query: &str) -> Result<String> {
-        if !self.use_rag || self.rag.is_none() {
+        if !self.use_rag {
             return self.generate(query).await;
         }
+        let Some(rag) = self.rag.as_ref() else {
+            return self.generate(query).await;
+        };
 
-        let rag = self.rag.as_ref().unwrap();
-        rag.generate_with_rag(query, &self.ollama_client).await
+        rag.generate_with_rag(query, &self.ollama_client)
+            .await
             .map_err(|e| SidecarError::Other(e))
     }
 
@@ -91,24 +96,23 @@ impl PresentationLLMClient {
     where
         F: FnMut(String),
     {
-        self.ollama_client.generate_stream(prompt, callback).await
+        self.ollama_client
+            .generate_stream(prompt, callback)
+            .await
             .map_err(|e| SidecarError::Other(e))
     }
 
     /// Generar texto con RAG y streaming
-    pub async fn generate_with_rag_stream<F>(
-        &self,
-        query: &str,
-        callback: F,
-    ) -> Result<String>
+    pub async fn generate_with_rag_stream<F>(&self, query: &str, callback: F) -> Result<String>
     where
         F: FnMut(String),
     {
-        if !self.use_rag || self.rag.is_none() {
+        if !self.use_rag {
             return self.generate_stream(query, callback).await;
         }
-
-        let rag = self.rag.as_ref().unwrap();
+        let Some(rag) = self.rag.as_ref() else {
+            return self.generate_stream(query, callback).await;
+        };
 
         // Buscar contexto
         let relevant_docs = rag.search(query, 1);
@@ -130,7 +134,9 @@ impl PresentationLLMClient {
             context_limited, query
         );
 
-        self.ollama_client.generate_stream(&prompt, callback).await
+        self.ollama_client
+            .generate_stream(&prompt, callback)
+            .await
             .map_err(|e| SidecarError::Other(e))
     }
 

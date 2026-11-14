@@ -42,7 +42,9 @@ struct OptimizeThresholdsRequest {
 async fn get_automation_metrics(
     continuous_learning: web::Data<Arc<Mutex<ContinuousLearning>>>,
 ) -> Result<HttpResponse> {
-    let learning = continuous_learning.lock().unwrap_or_else(|e| e.into_inner());
+    let learning = continuous_learning
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let prediction_stats = learning.get_prediction_accuracy();
     let healing_stats = learning.get_healing_success_rate();
     let lessons = learning.get_all_lessons();
@@ -62,7 +64,9 @@ async fn get_automation_metrics(
 async fn get_current_thresholds(
     continuous_learning: web::Data<Arc<Mutex<ContinuousLearning>>>,
 ) -> Result<HttpResponse> {
-    let learning = continuous_learning.lock().unwrap_or_else(|e| e.into_inner());
+    let learning = continuous_learning
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let thresholds = learning.get_current_thresholds();
     Ok(HttpResponse::Ok().json(thresholds))
 }
@@ -72,7 +76,9 @@ async fn optimize_thresholds(
     continuous_learning: web::Data<Arc<Mutex<ContinuousLearning>>>,
     _req: web::Json<OptimizeThresholdsRequest>,
 ) -> Result<HttpResponse> {
-    let mut learning = continuous_learning.lock().unwrap_or_else(|e| e.into_inner());
+    let mut learning = continuous_learning
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let result = learning.optimize_thresholds();
     Ok(HttpResponse::Ok().json(result))
 }
@@ -91,7 +97,9 @@ async fn get_lessons_learned(
     continuous_learning: web::Data<Arc<Mutex<ContinuousLearning>>>,
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> Result<HttpResponse> {
-    let learning = continuous_learning.lock().unwrap_or_else(|e| e.into_inner());
+    let learning = continuous_learning
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
 
     if let Some(failure_type) = query.get("failure_type") {
         let lessons = learning.get_lessons_by_type(failure_type);
@@ -116,7 +124,9 @@ async fn get_statistics(
     self_healing: web::Data<Arc<Mutex<SelfHealingOrchestrator>>>,
     console_alerts: web::Data<Arc<ConsoleAlertSystem>>,
 ) -> Result<HttpResponse> {
-    let learning = continuous_learning.lock().unwrap_or_else(|e| e.into_inner());
+    let learning = continuous_learning
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let _healing = self_healing.lock().unwrap_or_else(|e| e.into_inner());
     let alerts = console_alerts.get_alerts();
 

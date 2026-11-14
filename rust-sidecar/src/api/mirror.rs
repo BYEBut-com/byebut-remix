@@ -4,13 +4,8 @@
 //! list/get them, diff two points in time, and list prioritized improvement
 //! options. See `docs/PLAN_CODE_MIRROR_2026-11-12.md`.
 
-use crate::agent_interface::code_inspector::FindingCategory;
+use crate::mirror::autonomy_task::build_option_message;
 use crate::mirror::MirrorService;
-use crate::swarm::agents::ImprovementTask;
-use crate::swarm::types::{
-    AgentRole, CorrelationId, MessagePriority, SwarmMessage, SwarmMessagePayload,
-    DEFAULT_TENANT_ID,
-};
 use crate::swarm::SwarmOrchestrator;
 use actix_web::{web, HttpResponse, Responder};
 use serde::Deserialize;
@@ -36,6 +31,11 @@ pub struct DiffQuery {
 #[derive(Debug, Deserialize)]
 pub struct OptionsQuery {
     pub limit: Option<usize>,
+    /// Si true, enriquece `suggested_fix` de las top-N con el LLM
+    /// (requiere cliente LLM configurado; si no, devuelve lo heurístico).
+    pub enrich: Option<bool>,
+    /// Cuántas opciones enriquecer (default 5, máx 20).
+    pub enrich_limit: Option<usize>,
 }
 
 fn error_response(context: &str, e: impl std::fmt::Display) -> HttpResponse {
@@ -103,10 +103,16 @@ async fn options_handler(
     query: web::Query<OptionsQuery>,
 ) -> impl Responder {
     let limit = query.limit.unwrap_or(20).min(200);
-    match service.latest_options(limit) {
-        Ok(options) => HttpResponse::Ok().json(options),
-        Err(e) => error_response("failed to build mirror options", e),
+    let options = match service.latest_options(limit) {
+        Ok(options) => options,
+        Err(e) => return error_response("failed to build mirror options", e),
+    };
+    if query.enrich.unwrap_or(false) {
+        let enrich_limit = query.enrich_limit.unwrap_or(5).min(20);
+        let options = service.enrich_options(options, enrich_limit).await;
+        return HttpResponse::Ok().json(options);
     }
+    HttpResponse::Ok().json(options)
 }
 
 /// POST /api/v1/mirror/apply — turn an approved improvement option into a
@@ -143,55 +149,22 @@ async fn apply_handler(
         }
     };
 
-    // Compose the improvement task from the finding (+ optional hint).
-    let prompt = body.task.clone().unwrap_or_else(|| {
-        let mut p = format!(
-            "{} ({:?}) in {}:{} — {}",
-            option.title,
-            option.category,
-            option.file_path,
-            option.line_start,
-            option.description
-        );
-        if let Some(fix) = &option.suggested_fix {
-            p.push_str(&format!(" Suggested fix: {}", fix));
-        }
-        p
-    });
-    // Map the finding category to the agent's task taxonomy.
-    let task = match option.category {
-        FindingCategory::Security => ImprovementTask::SecurityEnhancement { description: prompt },
-        FindingCategory::BugRisk => ImprovementTask::BugFix { description: prompt },
-        FindingCategory::Performance => {
-            ImprovementTask::PerformanceOptimization { description: prompt }
-        }
-        FindingCategory::CodeQuality => ImprovementTask::Refactoring { description: prompt },
-        FindingCategory::SEO | FindingCategory::Accessibility => {
-            ImprovementTask::Custom { prompt }
-        }
-    };
-    let task_json = match serde_json::to_string(&task) {
-        Ok(j) => j,
-        Err(e) => return error_response("failed to serialize improvement task", e),
-    };
-
-    // Dispatch to the CodeImprovementAgent. It registers under
-    // AgentRole::Habit (its SwarmAgent::role()).
-    let msg = SwarmMessage {
-        correlation_id: CorrelationId::new(),
-        tenant_id: DEFAULT_TENANT_ID.to_string(),
-        sender: AgentRole::Orchestrator,
-        recipient: Some(AgentRole::Habit),
-        priority: MessagePriority::Normal,
-        timestamp_ms: chrono::Utc::now().timestamp_millis() as u64,
-        payload: SwarmMessagePayload::CodeImprovementRequest {
-            task: task_json,
-            file_path: option.file_path.clone(),
-        },
-    };
+    // Compose the improvement task from the finding (+ optional hint) and
+    // dispatch it to the CodeImprovementAgent (registered under
+    // AgentRole::Habit). Shared builder with the autonomous tick task.
+    let msg = build_option_message(option, body.task.clone());
+    let seal_payload = format!("{}|{}", option.option_id, option.file_path);
 
     let autonomy = orchestrator.get_autonomy_level().await;
     let decisions = orchestrator.dispatch(msg).await;
+
+    // Sellar la acción en la cadena tamper-evident (Fase 4).
+    if let Err(e) = service.record_seal("apply", &option.option_id, &seal_payload) {
+        warn!(
+            "mirror API: failed to seal apply for {}: {}",
+            option.option_id, e
+        );
+    }
 
     HttpResponse::Ok().json(serde_json::json!({
         "option_id": option.option_id,
@@ -200,6 +173,51 @@ async fn apply_handler(
         "decisions": decisions,
         "note": "Agent autonomy is separate from swarm global level; check decision.was_executed",
     }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PrecisionQuery {
+    /// Findings a juzgar POR CATEGORÍA (default 5, máx 50). Total ≈ 6×N.
+    pub sample: Option<usize>,
+}
+
+/// GET /api/v1/mirror/precision?sample=N — mide la precisión del inspector
+/// sobre el último snapshot con el LLM como juez (sampleo estratificado).
+/// Lento: una llamada LLM por finding. Requiere LLM configurado.
+async fn precision_handler(
+    service: web::Data<Arc<MirrorService>>,
+    query: web::Query<PrecisionQuery>,
+) -> impl Responder {
+    let per_category = query.sample.unwrap_or(5).clamp(1, 50);
+    match service.measure_precision(per_category).await {
+        Ok(report) => HttpResponse::Ok().json(report),
+        Err(e) => error_response("failed to measure mirror precision", e),
+    }
+}
+
+/// GET /api/v1/mirror/precision/history — reportes de precisión anteriores.
+async fn precision_history_handler(service: web::Data<Arc<MirrorService>>) -> impl Responder {
+    match service.precision_history() {
+        Ok(reports) => HttpResponse::Ok().json(reports),
+        Err(e) => error_response("failed to load precision history", e),
+    }
+}
+
+/// GET /api/v1/mirror/seals — cadena tamper-evident de sellos del espejo
+/// (Fase 4): cada snapshot, apply y ciclo autónomo queda hash-encadenado.
+async fn list_seals_handler(service: web::Data<Arc<MirrorService>>) -> impl Responder {
+    match service.list_seals() {
+        Ok(seals) => HttpResponse::Ok().json(seals),
+        Err(e) => error_response("failed to list mirror seals", e),
+    }
+}
+
+/// GET /api/v1/mirror/seals/verify — verifica la integridad de la cadena.
+async fn verify_seals_handler(service: web::Data<Arc<MirrorService>>) -> impl Responder {
+    match service.verify_seals() {
+        Ok(report) => HttpResponse::Ok().json(report),
+        Err(e) => error_response("failed to verify mirror seals", e),
+    }
 }
 
 /// `/api/v1/mirror` scope (mounted under the global `/api` scope in main.rs).
@@ -211,4 +229,11 @@ pub fn mirror_routes() -> actix_web::Scope {
         .route("/diff", web::get().to(diff_handler))
         .route("/options", web::get().to(options_handler))
         .route("/apply", web::post().to(apply_handler))
+        .route("/precision", web::get().to(precision_handler))
+        .route(
+            "/precision/history",
+            web::get().to(precision_history_handler),
+        )
+        .route("/seals", web::get().to(list_seals_handler))
+        .route("/seals/verify", web::get().to(verify_seals_handler))
 }

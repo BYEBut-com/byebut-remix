@@ -16,7 +16,7 @@ struct ScreenFrameMessage {
     timestamp: u64,
     frame_number: u32,
     region: Option<ScreenRegion>, // Optional region capture
-    gif_mode: bool, // GIF generation mode
+    gif_mode: bool,               // GIF generation mode
 }
 
 /// Screen region for capture
@@ -102,7 +102,9 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for ScreenCaptureWebS
                     // GIF mode: buffer frames
                     if frame_msg.gif_mode && self.gif_state.is_recording {
                         if self.gif_state.frames.len() < self.gif_state.max_frames {
-                            self.gif_state.frames.push_back(frame_msg.frame_data.clone());
+                            self.gif_state
+                                .frames
+                                .push_back(frame_msg.frame_data.clone());
                         }
                     }
 
@@ -116,7 +118,10 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for ScreenCaptureWebS
                         )
                     } else {
                         (
-                            format!("📷 Frame #{} - Datos insuficientes para análisis ({} bytes)", frame_number, data_size),
+                            format!(
+                                "📷 Frame #{} - Datos insuficientes para análisis ({} bytes)",
+                                frame_number, data_size
+                            ),
                             vec![],
                             0.0,
                         )
@@ -155,7 +160,11 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for ScreenCaptureWebS
 }
 
 impl ScreenCaptureWebSocket {
-    fn handle_control_message(&mut self, control: ScreenControlMessage, ctx: &mut ws::WebsocketContext<Self>) {
+    fn handle_control_message(
+        &mut self,
+        control: ScreenControlMessage,
+        ctx: &mut ws::WebsocketContext<Self>,
+    ) {
         match control.action.as_str() {
             "start_gif_recording" => {
                 self.gif_state.is_recording = true;
@@ -167,20 +176,26 @@ impl ScreenCaptureWebSocket {
                 if let Some(fps) = control.fps {
                     self.gif_state.fps = fps;
                 }
-                ctx.text(serde_json::json!({
-                    "type": "gif_recording_started",
-                    "fps": self.gif_state.fps,
-                    "max_frames": self.gif_state.max_frames
-                }).to_string());
+                ctx.text(
+                    serde_json::json!({
+                        "type": "gif_recording_started",
+                        "fps": self.gif_state.fps,
+                        "max_frames": self.gif_state.max_frames
+                    })
+                    .to_string(),
+                );
             }
             "stop_gif_recording" => {
                 self.gif_state.is_recording = false;
                 let frames: Vec<String> = self.gif_state.frames.drain(..).collect();
-                ctx.text(serde_json::json!({
-                    "type": "gif_recording_stopped",
-                    "frame_count": frames.len(),
-                    "frames": frames
-                }).to_string());
+                ctx.text(
+                    serde_json::json!({
+                        "type": "gif_recording_stopped",
+                        "frame_count": frames.len(),
+                        "frames": frames
+                    })
+                    .to_string(),
+                );
             }
             _ => {}
         }

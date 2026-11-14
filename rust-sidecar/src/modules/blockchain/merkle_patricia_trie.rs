@@ -685,37 +685,53 @@ mod tests {
     fn test_spv_proof_for_cross_chain_bridge() {
         // Simular un recibo de transferencia $BYE para bridge EVM/Solana
         let mut trie = MerklePatriciaTrie::new();
-        
+
         // Insertar recibo de transferencia (simula on-chain data)
         let receipt_key = b"transfer_receipt_0x123";
-        let receipt_value = r#"{"from":"0xabc","to":"0xdef","amount":1000,"block":12345}"#.as_bytes().to_vec();
-        
+        let receipt_value = r#"{"from":"0xabc","to":"0xdef","amount":1000,"block":12345}"#
+            .as_bytes()
+            .to_vec();
+
         trie.insert(receipt_key, receipt_value.clone()).unwrap();
         let root = trie.root();
-        
+
         // Generar SPV proof (como lo haría el bridge)
         let proof = trie.generate_proof(receipt_key).unwrap();
-        
+
         // Verificar proof (como lo haría un bridge EVM/Solana)
         let result = MerklePatriciaTrie::verify_proof(root, receipt_key, &receipt_value, &proof);
-        assert!(result.is_ok(), "SPV proof verification should succeed for valid receipt");
-        
+        assert!(
+            result.is_ok(),
+            "SPV proof verification should succeed for valid receipt"
+        );
+
         // Test de seguridad: proof modificado debe fallar
         let mut bad_value = receipt_value.clone();
         bad_value[0] ^= 0xFF; // Corromper el valor
         let bad_result = MerklePatriciaTrie::verify_proof(root, receipt_key, &bad_value, &proof);
-        assert!(bad_result.is_err(), "Modified proof should fail verification");
-        
+        assert!(
+            bad_result.is_err(),
+            "Modified proof should fail verification"
+        );
+
         // Test de seguridad: root modificado debe fallar
         let mut bad_root = root;
         bad_root[0] ^= 0xFF;
-        let bad_root_result = MerklePatriciaTrie::verify_proof(bad_root, receipt_key, &receipt_value, &proof);
-        assert!(bad_root_result.is_err(), "Modified root should fail verification");
-        
+        let bad_root_result =
+            MerklePatriciaTrie::verify_proof(bad_root, receipt_key, &receipt_value, &proof);
+        assert!(
+            bad_root_result.is_err(),
+            "Modified root should fail verification"
+        );
+
         // Test de seguridad: key incorrecto debe fallar
         let wrong_key = b"transfer_receipt_0x999";
-        let wrong_key_result = MerklePatriciaTrie::verify_proof(root, wrong_key, &receipt_value, &proof);
-        assert!(wrong_key_result.is_err(), "Wrong key should fail verification");
+        let wrong_key_result =
+            MerklePatriciaTrie::verify_proof(root, wrong_key, &receipt_value, &proof);
+        assert!(
+            wrong_key_result.is_err(),
+            "Wrong key should fail verification"
+        );
     }
 
     #[test]

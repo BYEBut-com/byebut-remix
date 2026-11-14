@@ -8,6 +8,7 @@
 ## 1. Lo que el mercado sufre (evidencia real)
 
 ### 1.1 "La AI me pisó el código" — sin versionado ni vuelta atrás
+
 - Rosebud (HN): "my changes would get wiped out by the next iteration";
   "I couldn't figure out a way to 'go back' to a previous iteration";
   código reemplazado por `// The rest of your code here.`
@@ -17,6 +18,7 @@
   `/history/{id}`, `/restore` + UI de historial en el plugin.
 
 ### 1.2 Acoplamiento frágil asset↔código
+
 - Rosebud: la AI referencia assets que no existen; genera código que apunta
   a assets faltantes y no se recupera.
 - **Fricción**: generación de asset y de código son silos; nada garantiza
@@ -28,6 +30,7 @@
   el prompt de translate/design ("asset-aware prompting").
 
 ### 1.3 "AI games feel samey" — sin anclaje de estilo
+
 - Reddit consenso: juegos one-shot se sienten genéricos; la solución es
   iteración disciplinada, no más generación.
 - Pipeline guides (Tripo, Forgehouse, Atlas): consistencia = reference
@@ -41,6 +44,7 @@
   no invención.
 
 ### 1.4 Proveniencia/licencias — el miedo legal
+
 - Studios: "cannot identify which tool/model/prompt produced a commercial
   asset" → bloquea uso comercial.
 - **Fricción**: no hay manifest por asset (qué prompt, qué modelo, qué
@@ -51,6 +55,7 @@
   `/{id}/manifest`.
 
 ### 1.5 Costo de iteración — "token spend on small changes"
+
 - Summer Engine/Rosebud: quejas de que cambios chicos queman muchos
   créditos; "no one is giving away a meaningful amount of compute for free".
 - **Fricción**: cada iteración cuesta dinero → menos iteración → peor
@@ -60,6 +65,7 @@
   Esto ya es un moat real; hay que **comunicarlo** (carbon + $0/iteración).
 
 ### 1.6 El "último 20%" — engines y lo que la AI no puede verificar
+
 - Optional Rule: AI hace el 80% inicial; engines exigen frame budget,
   determinismo, thread safety — fallas invisibles que el modelo no detecta.
 - **Fricción**: código generado compila pero tiene races/no-determinismo.
@@ -68,6 +74,7 @@
   "más prompts". Futuro: tests generados junto al código traducido.
 
 ### 1.7 Lock-in y ownership
+
 - Reddit #1 dealbreaker: plataformas que atrapan tu juego (sin export,
   sin código fuente).
 - **ByeBut ventaja**: multi-engine por diseño (mismo SDK para Unity/
@@ -76,6 +83,7 @@
   "tu juego es tuyo, tu pipeline es tuyo, tu GPU es tuya".
 
 ### 1.8 Brecha 3D
+
 - Todos los pipelines de assets duele: retopo, UVs, rigging, polycount.
   Scenario/Tripo lo hacen en cloud pago.
 - **ByeBut hoy**: solo imágenes 2D (Sovereign Render). 3D queda como
@@ -83,16 +91,16 @@
 
 ## 2. Mapa fricción → solución ByeBut (estado)
 
-| # | Fricción | Solución ByeBut | Estado |
-|---|----------|-----------------|--------|
-| 1 | Sin undo/versionado | `/game-dev/history` + restore + UI | 🔨 Agent A+B |
-| 2 | Asset↔código desconectados | `/assets/manifest` + asset-aware prompts | 🔨 Agent A / siguiente iteración |
-| 3 | Samey / sin estilo | palette consistency + style anchor | 🔨 Agent A+B |
-| 4 | Proveniencia/licencias | AssetManifest + endpoints manifest | 🔨 Agent A |
-| 5 | Costo por iteración | Local-first + cache + routing (ya existe) | ✅ Ventaja — comunicar |
-| 6 | Último 20% engines | DPG determinista + futuro test-gen | 🔜 Roadmap |
-| 7 | Lock-in | Multi-engine SDK + assets estándar | ✅ Ventaja estructural |
-| 8 | Brecha 3D | — | 🔜 Roadmap (no MVP) |
+| #   | Fricción                   | Solución ByeBut                           | Estado                           |
+| --- | -------------------------- | ----------------------------------------- | -------------------------------- |
+| 1   | Sin undo/versionado        | `/game-dev/history` + restore + UI        | 🔨 Agent A+B                     |
+| 2   | Asset↔código desconectados | `/assets/manifest` + asset-aware prompts  | 🔨 Agent A / siguiente iteración |
+| 3   | Samey / sin estilo         | palette consistency + style anchor        | 🔨 Agent A+B                     |
+| 4   | Proveniencia/licencias     | AssetManifest + endpoints manifest        | 🔨 Agent A                       |
+| 5   | Costo por iteración        | Local-first + cache + routing (ya existe) | ✅ Ventaja — comunicar           |
+| 6   | Último 20% engines         | DPG determinista + futuro test-gen        | 🔜 Roadmap                       |
+| 7   | Lock-in                    | Multi-engine SDK + assets estándar        | ✅ Ventaja estructural           |
+| 8   | Brecha 3D                  | —                                         | 🔜 Roadmap (no MVP)              |
 
 ## 3. Innovaciones que el predictor/no-mercado sugiere y nadie hace
 

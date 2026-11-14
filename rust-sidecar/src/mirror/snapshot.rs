@@ -103,7 +103,11 @@ pub struct SnapshotMeta {
 }
 
 impl MirrorSnapshot {
-    pub fn new(findings: Vec<InspectionFinding>, files_skipped: usize, files_scanned: usize) -> Self {
+    pub fn new(
+        findings: Vec<InspectionFinding>,
+        files_skipped: usize,
+        files_scanned: usize,
+    ) -> Self {
         let scores = compute_scores(&findings, files_scanned);
         Self {
             snapshot_id: Uuid::new_v4().to_string(),
@@ -192,7 +196,10 @@ pub fn collect_files(roots: &[PathBuf]) -> (Vec<InspectionFile>, usize) {
 
     for root in roots {
         if !root.exists() {
-            warn!("MirrorService: scan root does not exist: {}", root.display());
+            warn!(
+                "MirrorService: scan root does not exist: {}",
+                root.display()
+            );
             continue;
         }
         for entry in WalkDir::new(root)
@@ -316,8 +323,7 @@ pub fn compute_scores(findings: &[InspectionFinding], files_scanned: usize) -> M
     let security_score = category_score(findings, FindingCategory::Security, files_scanned);
     let bug_risk_score = category_score(findings, FindingCategory::BugRisk, files_scanned);
     let performance_score = category_score(findings, FindingCategory::Performance, files_scanned);
-    let overall_score =
-        0.4 * security_score + 0.4 * bug_risk_score + 0.2 * performance_score;
+    let overall_score = 0.4 * security_score + 0.4 * bug_risk_score + 0.2 * performance_score;
     MirrorScores {
         security_score,
         bug_risk_score,
@@ -346,7 +352,10 @@ pub fn append_snapshot(data_dir: &Path, snapshot: &MirrorSnapshot) -> Result<()>
     file.write_all(line.as_bytes())?;
 
     // Rotation: keep the most recent KEEP_SNAPSHOTS lines.
-    if std::fs::metadata(&path).map(|m| m.len() > MAX_STORE_BYTES).unwrap_or(false) {
+    if std::fs::metadata(&path)
+        .map(|m| m.len() > MAX_STORE_BYTES)
+        .unwrap_or(false)
+    {
         if let Ok(content) = std::fs::read_to_string(&path) {
             let lines: Vec<&str> = content.lines().collect();
             if lines.len() > KEEP_SNAPSHOTS {

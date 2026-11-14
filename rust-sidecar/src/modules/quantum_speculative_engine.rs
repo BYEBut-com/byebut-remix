@@ -32,25 +32,25 @@ use tokio::sync::RwLock;
 pub enum QuantumSpeculativeError {
     #[error("Multiverse router error: {0}")]
     MultiverseError(String),
-    
+
     #[error("Quantum swarm error: {0}")]
     QuantumSwarmError(String),
-    
+
     #[error("Post-quantum lattice error: {0}")]
     PostQuantumError(String),
-    
+
     #[error("Simulation error: {0}")]
     SimulationError(String),
-    
+
     #[error("Timeline branching error: {0}")]
     TimelineError(String),
-    
+
     #[error("Dimension selection error: {0}")]
     SelectionError(String),
-    
+
     #[error("Transition error: {0}")]
     TransitionError(String),
-    
+
     #[error("Phase resonance error: {0}")]
     ResonanceError(String),
 }
@@ -119,26 +119,26 @@ impl CrossVerticalSimulation {
             last_simulated: Utc::now(),
         }
     }
-    
+
     pub fn add_simulation(&mut self, simulation: VerticalSimulation) {
         let simulation_id = simulation.simulation_id.clone();
         self.simulations.insert(simulation_id, simulation);
         self.last_simulated = Utc::now();
     }
-    
+
     pub fn add_result(&mut self, result: SimulationResult) {
         let simulation_id = result.simulation_id.clone();
         self.simulation_results.insert(simulation_id, result);
         self.last_simulated = Utc::now();
     }
-    
+
     pub fn get_simulations_for_vertical(&self, vertical: &str) -> Vec<&VerticalSimulation> {
         self.simulations
             .values()
             .filter(|s| s.vertical == vertical)
             .collect()
     }
-    
+
     pub fn get_result(&self, simulation_id: &str) -> Option<&SimulationResult> {
         self.simulation_results.get(simulation_id)
     }
@@ -204,8 +204,14 @@ impl TimelineBranching {
             last_branched: Utc::now(),
         }
     }
-    
-    pub fn create_timeline(&mut self, timeline_id: &str, name: &str, state: String, parent_id: Option<String>) -> Result<Timeline> {
+
+    pub fn create_timeline(
+        &mut self,
+        timeline_id: &str,
+        name: &str,
+        state: String,
+        parent_id: Option<String>,
+    ) -> Result<Timeline> {
         let branch_depth = if parent_id.is_some() { 1 } else { 0 };
         let timeline = Timeline {
             timeline_id: timeline_id.to_string(),
@@ -216,14 +222,22 @@ impl TimelineBranching {
             created_at: Utc::now(),
             is_active: true,
         };
-        
-        self.timelines.insert(timeline_id.to_string(), timeline.clone());
+
+        self.timelines
+            .insert(timeline_id.to_string(), timeline.clone());
         self.last_branched = Utc::now();
-        
+
         Ok(timeline)
     }
-    
-    pub fn create_branch(&mut self, branch_id: &str, from_timeline_id: &str, to_timeline_id: &str, branch_point: &str, reason: &str) -> Result<TimelineBranch> {
+
+    pub fn create_branch(
+        &mut self,
+        branch_id: &str,
+        from_timeline_id: &str,
+        to_timeline_id: &str,
+        branch_point: &str,
+        reason: &str,
+    ) -> Result<TimelineBranch> {
         let branch = TimelineBranch {
             branch_id: branch_id.to_string(),
             from_timeline_id: from_timeline_id.to_string(),
@@ -232,9 +246,9 @@ impl TimelineBranching {
             branch_reason: reason.to_string(),
             created_at: Utc::now(),
         };
-        
+
         self.branches.insert(branch_id.to_string(), branch.clone());
-        
+
         self.branch_history.push(BranchEvent {
             event_id: format!("event-{}", Utc::now().timestamp()),
             branch_id: branch_id.to_string(),
@@ -242,30 +256,33 @@ impl TimelineBranching {
             description: format!("Branch created: {}", reason),
             event_at: Utc::now(),
         });
-        
+
         self.last_branched = Utc::now();
-        
+
         Ok(branch)
     }
-    
+
     pub fn switch_timeline(&mut self, timeline_id: &str) -> Result<()> {
         if let Some(timeline) = self.timelines.get_mut(timeline_id) {
             timeline.is_active = true;
-            
+
             // Deactivate all other timelines
             for (id, t) in self.timelines.iter_mut() {
                 if id != timeline_id {
                     t.is_active = false;
                 }
             }
-            
+
             self.last_branched = Utc::now();
             Ok(())
         } else {
-            Err(QuantumSpeculativeError::TimelineError(format!("Timeline {} not found", timeline_id)))
+            Err(QuantumSpeculativeError::TimelineError(format!(
+                "Timeline {} not found",
+                timeline_id
+            )))
         }
     }
-    
+
     pub fn get_active_timeline(&self) -> Option<&Timeline> {
         self.timelines.values().find(|t| t.is_active)
     }
@@ -321,32 +338,34 @@ impl MultiDimensionalSelection {
             last_selected: Utc::now(),
         }
     }
-    
+
     pub fn add_dimension(&mut self, dimension: Dimension) {
         let dimension_id = dimension.dimension_id.clone();
         self.dimensions.insert(dimension_id, dimension);
         self.last_selected = Utc::now();
     }
-    
+
     pub fn add_criteria(&mut self, criteria: SelectionCriteria) {
         let criteria_id = criteria.criteria_id.clone();
         self.selection_criteria.insert(criteria_id, criteria);
         self.last_selected = Utc::now();
     }
-    
+
     pub fn select_optimal_dimension(&mut self) -> Result<SelectionEvent> {
         if self.dimensions.is_empty() {
-            return Err(QuantumSpeculativeError::SelectionError("No dimensions available".to_string()));
+            return Err(QuantumSpeculativeError::SelectionError(
+                "No dimensions available".to_string(),
+            ));
         }
-        
+
         // Calculate scores for each dimension
         let mut best_dimension = None;
         let mut best_score = f64::NEG_INFINITY;
-        
+
         for (dimension_id, dimension) in &self.dimensions {
             let mut score = 0.0;
             let mut total_weight = 0.0;
-            
+
             for (criteria_id, criteria) in &self.selection_criteria {
                 if let Some(&metric_value) = dimension.metrics.get(&criteria.metric_name) {
                     let dimension_score = if let Some(preferred) = criteria.preferred_value {
@@ -354,22 +373,22 @@ impl MultiDimensionalSelection {
                     } else {
                         metric_value
                     };
-                    
+
                     score += dimension_score * criteria.weight;
                     total_weight += criteria.weight;
                 }
             }
-            
+
             if total_weight > 0.0 {
                 score /= total_weight;
             }
-            
+
             if score > best_score {
                 best_score = score;
                 best_dimension = Some(dimension_id.clone());
             }
         }
-        
+
         if let Some(dimension_id) = best_dimension {
             let event = SelectionEvent {
                 event_id: format!("selection-{}", Utc::now().timestamp()),
@@ -378,13 +397,15 @@ impl MultiDimensionalSelection {
                 rationale: format!("Optimal dimension selected with score {}", best_score),
                 selected_at: Utc::now(),
             };
-            
+
             self.selection_history.push(event.clone());
             self.last_selected = Utc::now();
-            
+
             Ok(event)
         } else {
-            Err(QuantumSpeculativeError::SelectionError("Failed to select dimension".to_string()))
+            Err(QuantumSpeculativeError::SelectionError(
+                "Failed to select dimension".to_string(),
+            ))
         }
     }
 }
@@ -440,10 +461,15 @@ impl ZeroCopyTransitions {
             last_transitioned: Utc::now(),
         }
     }
-    
-    pub fn transition(&mut self, from_dimension: &str, to_dimension: &str, zero_copy: bool) -> Result<Transition> {
+
+    pub fn transition(
+        &mut self,
+        from_dimension: &str,
+        to_dimension: &str,
+        zero_copy: bool,
+    ) -> Result<Transition> {
         let transition_id = format!("transition-{}-{}", from_dimension, to_dimension);
-        
+
         // Check cache for zero-copy
         if zero_copy {
             if let Some(cached_data) = self.transition_cache.get(&transition_id) {
@@ -454,18 +480,19 @@ impl ZeroCopyTransitions {
                     to_dimension: to_dimension.to_string(),
                     transition_type: TransitionType::Instant,
                     zero_copy: true,
-                    duration_ms: 1, // Near-instant
+                    duration_ms: 1,            // Near-instant
                     data_transferred_bytes: 0, // Zero-copy
                     transitioned_at: Utc::now(),
                 };
-                
-                self.transitions.insert(transition_id.clone(), transition.clone());
+
+                self.transitions
+                    .insert(transition_id.clone(), transition.clone());
                 self.last_transitioned = Utc::now();
-                
+
                 return Ok(transition);
             }
         }
-        
+
         // Regular transition
         let transition = Transition {
             transition_id: transition_id.clone(),
@@ -477,9 +504,10 @@ impl ZeroCopyTransitions {
             data_transferred_bytes: if zero_copy { 0 } else { 1024 },
             transitioned_at: Utc::now(),
         };
-        
-        self.transitions.insert(transition_id.clone(), transition.clone());
-        
+
+        self.transitions
+            .insert(transition_id.clone(), transition.clone());
+
         self.transition_history.push(TransitionEvent {
             event_id: format!("event-{}", Utc::now().timestamp()),
             transition_id: transition_id.clone(),
@@ -487,14 +515,15 @@ impl ZeroCopyTransitions {
             error: None,
             event_at: Utc::now(),
         });
-        
+
         self.last_transitioned = Utc::now();
-        
+
         Ok(transition)
     }
-    
+
     pub fn cache_transition(&mut self, transition_id: &str, data: String) {
-        self.transition_cache.insert(transition_id.to_string(), data);
+        self.transition_cache
+            .insert(transition_id.to_string(), data);
         self.last_transitioned = Utc::now();
     }
 }
@@ -538,13 +567,13 @@ impl PhaseResonance {
             last_resonated: Utc::now(),
         }
     }
-    
+
     pub fn add_frequency(&mut self, frequency: ResonanceFrequency) {
         let frequency_id = frequency.frequency_id.clone();
         self.resonance_frequencies.insert(frequency_id, frequency);
         self.last_resonated = Utc::now();
     }
-    
+
     pub fn achieve_resonance(&mut self, frequency_id: &str) -> Result<ResonanceEvent> {
         if let Some(_frequency) = self.resonance_frequencies.get(frequency_id) {
             let event = ResonanceEvent {
@@ -554,13 +583,16 @@ impl PhaseResonance {
                 resonance_time_ms: 50, // Near-instant resonance
                 event_at: Utc::now(),
             };
-            
+
             self.resonance_history.push(event.clone());
             self.last_resonated = Utc::now();
-            
+
             Ok(event)
         } else {
-            Err(QuantumSpeculativeError::ResonanceError(format!("Frequency {} not found", frequency_id)))
+            Err(QuantumSpeculativeError::ResonanceError(format!(
+                "Frequency {} not found",
+                frequency_id
+            )))
         }
     }
 }
@@ -592,15 +624,20 @@ impl QuantumSpeculativeEngine {
             phase_resonance: Arc::new(RwLock::new(PhaseResonance::new())),
         }
     }
-    
+
     /// Simulate change across multiple verticals
-    pub async fn simulate_cross_vertical(&self, verticals: Vec<String>, change_type: ChangeType, change_description: &str) -> Result<Vec<SimulationResult>> {
+    pub async fn simulate_cross_vertical(
+        &self,
+        verticals: Vec<String>,
+        change_type: ChangeType,
+        change_description: &str,
+    ) -> Result<Vec<SimulationResult>> {
         let mut simulation = self.cross_vertical_simulation.write().await;
         let mut results = Vec::new();
-        
+
         for vertical in &verticals {
             let simulation_id = format!("sim-{}-{}", vertical, Utc::now().timestamp());
-            
+
             let vertical_sim = VerticalSimulation {
                 simulation_id: simulation_id.clone(),
                 vertical: vertical.clone(),
@@ -611,9 +648,9 @@ impl QuantumSpeculativeEngine {
                 simulation_duration_ms: 100,
                 started_at: Utc::now(),
             };
-            
+
             simulation.add_simulation(vertical_sim);
-            
+
             let result = SimulationResult {
                 simulation_id: simulation_id.clone(),
                 vertical: vertical.clone(),
@@ -629,78 +666,102 @@ impl QuantumSpeculativeEngine {
                 confidence: 0.9,
                 completed_at: Utc::now(),
             };
-            
+
             simulation.add_result(result.clone());
             results.push(result);
         }
-        
+
         Ok(results)
     }
-    
+
     /// Create a new timeline
-    pub async fn create_timeline(&self, timeline_id: &str, name: &str, state: String, parent_id: Option<String>) -> Result<Timeline> {
+    pub async fn create_timeline(
+        &self,
+        timeline_id: &str,
+        name: &str,
+        state: String,
+        parent_id: Option<String>,
+    ) -> Result<Timeline> {
         let mut branching = self.timeline_branching.write().await;
         branching.create_timeline(timeline_id, name, state, parent_id)
     }
-    
+
     /// Create a branch between timelines
-    pub async fn create_branch(&self, branch_id: &str, from_timeline_id: &str, to_timeline_id: &str, branch_point: &str, reason: &str) -> Result<TimelineBranch> {
+    pub async fn create_branch(
+        &self,
+        branch_id: &str,
+        from_timeline_id: &str,
+        to_timeline_id: &str,
+        branch_point: &str,
+        reason: &str,
+    ) -> Result<TimelineBranch> {
         let mut branching = self.timeline_branching.write().await;
-        branching.create_branch(branch_id, from_timeline_id, to_timeline_id, branch_point, reason)
+        branching.create_branch(
+            branch_id,
+            from_timeline_id,
+            to_timeline_id,
+            branch_point,
+            reason,
+        )
     }
-    
+
     /// Switch to a different timeline
     pub async fn switch_timeline(&self, timeline_id: &str) -> Result<()> {
         let mut branching = self.timeline_branching.write().await;
         branching.switch_timeline(timeline_id)
     }
-    
+
     /// Get active timeline
     pub async fn get_active_timeline(&self) -> Option<Timeline> {
         let branching = self.timeline_branching.read().await;
         branching.get_active_timeline().cloned()
     }
-    
+
     /// Add a dimension for selection
     pub async fn add_dimension(&self, dimension: Dimension) -> Result<()> {
         let mut selection = self.multi_dimensional_selection.write().await;
         selection.add_dimension(dimension);
         Ok(())
     }
-    
+
     /// Add selection criteria
     pub async fn add_criteria(&self, criteria: SelectionCriteria) -> Result<()> {
         let mut selection = self.multi_dimensional_selection.write().await;
         selection.add_criteria(criteria);
         Ok(())
     }
-    
+
     /// Select optimal dimension
     pub async fn select_optimal_dimension(&self) -> Result<SelectionEvent> {
         let mut selection = self.multi_dimensional_selection.write().await;
         selection.select_optimal_dimension()
     }
-    
+
     /// Transition between dimensions
-    pub async fn transition(&self, from_dimension: &str, to_dimension: &str, zero_copy: bool) -> Result<Transition> {
+    pub async fn transition(
+        &self,
+        from_dimension: &str,
+        to_dimension: &str,
+        zero_copy: bool,
+    ) -> Result<Transition> {
         let mut transitions = self.zero_copy_transitions.write().await;
         transitions.transition(from_dimension, to_dimension, zero_copy)
     }
-    
+
     /// Cache a transition for zero-copy
     pub async fn cache_transition(&self, transition_id: &str, data: String) -> Result<()> {
         let mut transitions = self.zero_copy_transitions.write().await;
         transitions.cache_transition(transition_id, data);
         Ok(())
     }
-    
+
     /// Add resonance frequency
     pub async fn add_frequency(&self, frequency: ResonanceFrequency) -> Result<()> {
         let mut resonance = self.phase_resonance.write().await;
         resonance.add_frequency(frequency);
         Ok(())
     }
-    
+
     /// Achieve resonance
     pub async fn achieve_resonance(&self, frequency_id: &str) -> Result<ResonanceEvent> {
         let mut resonance = self.phase_resonance.write().await;
@@ -711,38 +772,44 @@ impl QuantumSpeculativeEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[tokio::test]
     async fn test_cross_vertical_simulation() {
         let engine = QuantumSpeculativeEngine::new();
-        
-        let results = engine.simulate_cross_vertical(
-            vec!["blockchain".to_string(), "wellness".to_string()],
-            ChangeType::ModuleAdded,
-            "Test change"
-        ).await.unwrap();
-        
+
+        let results = engine
+            .simulate_cross_vertical(
+                vec!["blockchain".to_string(), "wellness".to_string()],
+                ChangeType::ModuleAdded,
+                "Test change",
+            )
+            .await
+            .unwrap();
+
         assert_eq!(results.len(), 2);
     }
-    
+
     #[tokio::test]
     async fn test_timeline_branching() {
         let engine = QuantumSpeculativeEngine::new();
-        
+
         let timeline = engine
             .create_timeline("timeline-1", "Main", "state1".to_string(), None)
             .await
             .unwrap();
         assert_eq!(timeline.timeline_id, "timeline-1");
-        
-        let branch = engine.create_branch("branch-1", "timeline-1", "timeline-2", "point-1", "test").await.unwrap();
+
+        let branch = engine
+            .create_branch("branch-1", "timeline-1", "timeline-2", "point-1", "test")
+            .await
+            .unwrap();
         assert_eq!(branch.from_timeline_id, "timeline-1");
     }
-    
+
     #[tokio::test]
     async fn test_multi_dimensional_selection() {
         let engine = QuantumSpeculativeEngine::new();
-        
+
         let dimension = Dimension {
             dimension_id: "dim-1".to_string(),
             name: "Test Dimension".to_string(),
@@ -754,9 +821,9 @@ mod tests {
             },
             created_at: Utc::now(),
         };
-        
+
         engine.add_dimension(dimension).await.unwrap();
-        
+
         let criteria = SelectionCriteria {
             criteria_id: "crit-1".to_string(),
             metric_name: "performance".to_string(),
@@ -765,25 +832,25 @@ mod tests {
             max_value: None,
             preferred_value: Some(1.0),
         };
-        
+
         engine.add_criteria(criteria).await.unwrap();
-        
+
         let event = engine.select_optimal_dimension().await.unwrap();
         assert_eq!(event.selected_dimension_id, "dim-1");
     }
-    
+
     #[tokio::test]
     async fn test_zero_copy_transitions() {
         let engine = QuantumSpeculativeEngine::new();
-        
+
         let transition = engine.transition("dim-1", "dim-2", true).await.unwrap();
         assert!(transition.zero_copy);
     }
-    
+
     #[tokio::test]
     async fn test_phase_resonance() {
         let engine = QuantumSpeculativeEngine::new();
-        
+
         let frequency = ResonanceFrequency {
             frequency_id: "freq-1".to_string(),
             dimension: "dim-1".to_string(),
@@ -792,9 +859,9 @@ mod tests {
             amplitude: 1.0,
             quality_factor: 100.0,
         };
-        
+
         engine.add_frequency(frequency).await.unwrap();
-        
+
         let event = engine.achieve_resonance("freq-1").await.unwrap();
         assert!(event.resonance_achieved);
     }

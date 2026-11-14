@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   invokeAgent,
   invokeAgentWithLearning,
@@ -11,8 +11,19 @@ import {
 } from './agent_learning';
 
 describe('Agent Learning DeepSeek Local Integration & Continuous Learning System', () => {
+  const originalSidecarUrl = process.env.RUST_SIDECAR_URL;
   beforeEach(() => {
     learningStorage.clear();
+    // Force the deterministic offline fallback: the canned guidance is what
+    // these assertions target; a live sidecar/LLM makes them non-hermetic.
+    process.env.RUST_SIDECAR_URL = 'http://127.0.0.1:1';
+  });
+  afterEach(() => {
+    if (originalSidecarUrl === undefined) {
+      delete process.env.RUST_SIDECAR_URL;
+    } else {
+      process.env.RUST_SIDECAR_URL = originalSidecarUrl;
+    }
   });
 
   describe('DeepSeek Local Invocation & Fallback', () => {

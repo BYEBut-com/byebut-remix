@@ -233,7 +233,7 @@ impl AgentRegistry {
                     "cross_agent_sync",
                     "pattern_propagation",
                     "knowledge_transfer",
-                    "meta_learning", // IDE hook compatibility
+                    "meta_learning",       // IDE hook compatibility
                     "feedback_collection", // IDE hook compatibility
                 ],
             ),
@@ -392,19 +392,38 @@ mod tests {
 
         // Verify IDE-specific capabilities are registered
         let code_analysis_agents = registry.get_agents_by_capability("code_analysis").await;
-        assert!(!code_analysis_agents.is_empty(), "code_analysis capability should exist");
+        assert!(
+            !code_analysis_agents.is_empty(),
+            "code_analysis capability should exist"
+        );
 
         let meta_learning_agents = registry.get_agents_by_capability("meta_learning").await;
-        assert!(!meta_learning_agents.is_empty(), "meta_learning capability should exist");
+        assert!(
+            !meta_learning_agents.is_empty(),
+            "meta_learning capability should exist"
+        );
 
         let pattern_detection_agents = registry.get_agents_by_capability("pattern_detection").await;
-        assert!(!pattern_detection_agents.is_empty(), "pattern_detection capability should exist");
+        assert!(
+            !pattern_detection_agents.is_empty(),
+            "pattern_detection capability should exist"
+        );
 
-        let feedback_collection_agents = registry.get_agents_by_capability("feedback_collection").await;
-        assert!(!feedback_collection_agents.is_empty(), "feedback_collection capability should exist");
+        let feedback_collection_agents = registry
+            .get_agents_by_capability("feedback_collection")
+            .await;
+        assert!(
+            !feedback_collection_agents.is_empty(),
+            "feedback_collection capability should exist"
+        );
 
-        let terminal_cmd_agents = registry.get_agents_by_capability("terminal_command_prediction").await;
-        assert!(!terminal_cmd_agents.is_empty(), "terminal_command_prediction capability should exist");
+        let terminal_cmd_agents = registry
+            .get_agents_by_capability("terminal_command_prediction")
+            .await;
+        assert!(
+            !terminal_cmd_agents.is_empty(),
+            "terminal_command_prediction capability should exist"
+        );
     }
 
     #[tokio::test]
@@ -426,10 +445,14 @@ mod tests {
         let pattern_detection_agents = registry.get_agents_by_capability("pattern_detection").await;
         assert!(pattern_detection_agents.contains(&"PatternMiningAgent".to_string()));
 
-        let feedback_collection_agents = registry.get_agents_by_capability("feedback_collection").await;
+        let feedback_collection_agents = registry
+            .get_agents_by_capability("feedback_collection")
+            .await;
         assert!(feedback_collection_agents.contains(&"CrossAgentLearning".to_string()));
 
-        let terminal_cmd_agents = registry.get_agents_by_capability("terminal_command_prediction").await;
+        let terminal_cmd_agents = registry
+            .get_agents_by_capability("terminal_command_prediction")
+            .await;
         assert!(terminal_cmd_agents.contains(&"TerminalCommandPredictionAgent".to_string()));
     }
 

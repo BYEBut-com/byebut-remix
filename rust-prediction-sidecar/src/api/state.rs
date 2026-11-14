@@ -101,7 +101,9 @@ async fn set_state_handler(
         let mut data = state.data.write().unwrap_or_else(|p| p.into_inner());
         data.insert(key.clone(), req.value.clone());
     }
-    state.updates_count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    state
+        .updates_count
+        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 
     info!("[SharedState] Key '{}' updated", key);
 
@@ -139,7 +141,9 @@ async fn atomic_update_handler(
         data.insert(key.clone(), val.clone());
     }
 
-    state.updates_count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    state
+        .updates_count
+        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 
     HttpResponse::Ok().json(serde_json::json!({
         "status": "ok",
@@ -166,14 +170,14 @@ async fn state_status_handler(state: web::Data<Arc<SharedStateStore>>) -> impl R
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-pub fn configure_state(
-    cfg: &mut web::ServiceConfig,
-    state_store: Arc<SharedStateStore>,
-) {
+pub fn configure_state(cfg: &mut web::ServiceConfig, state_store: Arc<SharedStateStore>) {
     cfg.app_data(web::Data::new(state_store))
         .route("/api/v1/state/get", web::get().to(get_state_handler))
         .route("/api/v1/state/set", web::post().to(set_state_handler))
-        .route("/api/v1/state/atomic-update", web::post().to(atomic_update_handler))
+        .route(
+            "/api/v1/state/atomic-update",
+            web::post().to(atomic_update_handler),
+        )
         .route("/api/v1/state/status", web::get().to(state_status_handler));
 }
 
@@ -185,9 +189,9 @@ mod tests {
     #[actix_web::test]
     async fn state_set_and_get_works() {
         let store = Arc::new(SharedStateStore::new());
-        let app = test::init_service(
-            App::new().configure(|cfg| configure_state(cfg, store.clone()))
-        ).await;
+        let app =
+            test::init_service(App::new().configure(|cfg| configure_state(cfg, store.clone())))
+                .await;
 
         let set_req = test::TestRequest::post()
             .uri("/api/v1/state/set")
@@ -204,8 +208,11 @@ mod tests {
             .to_request();
         let get_resp = test::call_service(&app, get_req).await;
         assert_eq!(get_resp.status(), StatusCode::OK);
-        let body = to_bytes(get_resp.into_body()).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let json: Value = serde_json::from_slice(&body).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let body = to_bytes(get_resp.into_body())
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let json: Value = serde_json::from_slice(&body)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(json["found"], true);
         assert_eq!(json["value"]["hello"], "world");
     }
@@ -213,9 +220,9 @@ mod tests {
     #[actix_web::test]
     async fn state_atomic_update_works() {
         let store = Arc::new(SharedStateStore::new());
-        let app = test::init_service(
-            App::new().configure(|cfg| configure_state(cfg, store.clone()))
-        ).await;
+        let app =
+            test::init_service(App::new().configure(|cfg| configure_state(cfg, store.clone())))
+                .await;
 
         let req = test::TestRequest::post()
             .uri("/api/v1/state/atomic-update")
@@ -226,8 +233,11 @@ mod tests {
             .to_request();
         let resp = test::call_service(&app, req).await;
         assert_eq!(resp.status(), StatusCode::OK);
-        let body = to_bytes(resp.into_body()).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let json: Value = serde_json::from_slice(&body).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let body = to_bytes(resp.into_body())
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let json: Value = serde_json::from_slice(&body)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(json["counter"], 5);
     }
 }

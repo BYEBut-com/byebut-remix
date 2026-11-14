@@ -188,13 +188,14 @@ impl KnowledgeGraphVisualizer {
 
         // Code nodes
         let code_status = kb.code.read().await.get_status();
-        
+
         // Create a mock module list for visualization
         let mut modules_list = Vec::new();
         for _ in 0..code_status.total_modules {
             modules_list.push(CodeModuleInfo {
                 path: format!("src/module_{}.rs", uuid::Uuid::new_v4()),
-                complexity: (code_status.total_functions as f64 / code_status.total_modules as f64).ceil() as u32,
+                complexity: (code_status.total_functions as f64 / code_status.total_modules as f64)
+                    .ceil() as u32,
             });
         }
 
@@ -202,7 +203,12 @@ impl KnowledgeGraphVisualizer {
             nodes.push(KnowledgeNode {
                 node_id: format!("code-{}", uuid::Uuid::new_v4()),
                 node_type: NodeType::CodeModule,
-                label: module.path.split('/').last().unwrap_or(&module.path).to_string(),
+                label: module
+                    .path
+                    .split('/')
+                    .last()
+                    .unwrap_or(&module.path)
+                    .to_string(),
                 description: format!("Code module with {} functions", module.complexity),
                 connections: Vec::new(),
                 importance: (module.complexity as f64 / 20.0).min(1.0),
@@ -276,7 +282,7 @@ impl KnowledgeGraphVisualizer {
     async fn generate_edges(&self, nodes: &mut Vec<KnowledgeNode>, edges: &mut Vec<KnowledgeEdge>) {
         // Connect code modules that depend on each other
         for i in 0..nodes.len() {
-            for j in (i+1)..nodes.len() {
+            for j in (i + 1)..nodes.len() {
                 let node_a = &nodes[i];
                 let node_b = &nodes[j];
 
@@ -339,7 +345,9 @@ impl KnowledgeGraphVisualizer {
 
         // Same prefix or similar naming
         if a_lower.len() > 3 && b_lower.len() > 3 {
-            let prefix_len = a_lower.chars().zip(b_lower.chars())
+            let prefix_len = a_lower
+                .chars()
+                .zip(b_lower.chars())
                 .take_while(|(a, b)| a == b)
                 .count();
 
@@ -352,14 +360,21 @@ impl KnowledgeGraphVisualizer {
     }
 
     /// Identify clusters in the graph
-    async fn identify_clusters(&self, nodes: &[KnowledgeNode], edges: &[KnowledgeEdge]) -> Vec<GraphCluster> {
+    async fn identify_clusters(
+        &self,
+        nodes: &[KnowledgeNode],
+        edges: &[KnowledgeEdge],
+    ) -> Vec<GraphCluster> {
         let mut clusters = Vec::new();
 
         // Cluster by node type
         let mut type_groups: HashMap<String, Vec<String>> = HashMap::new();
         for node in nodes {
             let type_name = format!("{:?}", node.node_type);
-            type_groups.entry(type_name).or_insert_with(Vec::new).push(node.node_id.clone());
+            type_groups
+                .entry(type_name)
+                .or_insert_with(Vec::new)
+                .push(node.node_id.clone());
         }
 
         for (cluster_type, node_ids) in type_groups {
@@ -378,18 +393,22 @@ impl KnowledgeGraphVisualizer {
     /// Get theme color for cluster type
     fn get_theme_for_type(&self, cluster_type: &str) -> String {
         match cluster_type {
-            "CodeModule" => "#3B82F6".to_string(), // Blue
-            "Function" => "#10B981".to_string(), // Green
+            "CodeModule" => "#3B82F6".to_string(),    // Blue
+            "Function" => "#10B981".to_string(),      // Green
             "Documentation" => "#F59E0B".to_string(), // Orange
-            "Decision" => "#EF4444".to_string(), // Red
-            "Commit" => "#8B5CF6".to_string(), // Purple
-            "Experience" => "#EC4899".to_string(), // Pink
-            _ => "#6B7280".to_string(), // Gray
+            "Decision" => "#EF4444".to_string(),      // Red
+            "Commit" => "#8B5CF6".to_string(),        // Purple
+            "Experience" => "#EC4899".to_string(),    // Pink
+            _ => "#6B7280".to_string(),               // Gray
         }
     }
 
     /// Calculate graph metadata
-    fn calculate_metadata(&self, nodes: &[KnowledgeNode], edges: &[KnowledgeEdge]) -> GraphMetadata {
+    fn calculate_metadata(
+        &self,
+        nodes: &[KnowledgeNode],
+        edges: &[KnowledgeEdge],
+    ) -> GraphMetadata {
         let total_nodes = nodes.len();
         let total_edges = edges.len();
 
@@ -400,7 +419,11 @@ impl KnowledgeGraphVisualizer {
         };
 
         let average_degree = if total_nodes > 0 {
-            nodes.iter().map(|n| n.connections.len() as f64).sum::<f64>() / total_nodes as f64
+            nodes
+                .iter()
+                .map(|n| n.connections.len() as f64)
+                .sum::<f64>()
+                / total_nodes as f64
         } else {
             0.0
         };
@@ -429,24 +452,36 @@ impl KnowledgeGraphVisualizer {
 
         let export = GraphExport {
             format: "d3".to_string(), // Default to D3.js format
-            nodes: graph.nodes.into_iter().map(|n| ExportNode {
-                id: n.node_id,
-                label: n.label,
-                node_type: format!("{:?}", n.node_type),
-                value: n.importance,
-                group: n.node_type.to_string(),
-            }).collect(),
-            links: graph.edges.into_iter().map(|e| ExportLink {
-                source: e.source,
-                target: e.target,
-                value: e.strength,
-                relationship: format!("{:?}", e.relationship),
-            }).collect(),
-            clusters: graph.clusters.into_iter().map(|c| ExportCluster {
-                id: c.cluster_id,
-                nodes: c.nodes,
-                theme: c.theme,
-            }).collect(),
+            nodes: graph
+                .nodes
+                .into_iter()
+                .map(|n| ExportNode {
+                    id: n.node_id,
+                    label: n.label,
+                    node_type: format!("{:?}", n.node_type),
+                    value: n.importance,
+                    group: n.node_type.to_string(),
+                })
+                .collect(),
+            links: graph
+                .edges
+                .into_iter()
+                .map(|e| ExportLink {
+                    source: e.source,
+                    target: e.target,
+                    value: e.strength,
+                    relationship: format!("{:?}", e.relationship),
+                })
+                .collect(),
+            clusters: graph
+                .clusters
+                .into_iter()
+                .map(|c| ExportCluster {
+                    id: c.cluster_id,
+                    nodes: c.nodes,
+                    theme: c.theme,
+                })
+                .collect(),
         };
 
         Ok(export)

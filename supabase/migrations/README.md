@@ -2,11 +2,18 @@
 
 This directory contains all database migrations for ByeBut Remix using Supabase CLI format.
 
+> **Corrección 2026-11-13 (consolidación FASE 3)**: el directorio contiene
+> **18 migraciones activas** (20240903–20261108). Las ~180 migraciones/scripts
+> dispersos (`supabase/*.sql` PHASE*, `server/supabase/`, `migrations/` raíz y los
+> `.temp_disabled*`) fueron **movidos** a `supabase/_archive/` — ver
+> `supabase/_archive/README.md`. Nada fue borrado; pendiente verificar contra la
+> DB real (`supabase_migrations.schema_migrations`) antes de eliminar el archive.
+
 ## Overview
 
-- **48 migrations** from 2026-07-24 to 2026-08-24
+- **18 migrations** (2026-09-01 → 2026-11-08) — las etapas 20260724–20260824
+  descritas abajo viven ahora en `supabase/_archive/temp_disabled/.temp_migration_backup/`
 - **Timestamped format** following Supabase CLI conventions
-- **Consolidated schema** including all tables, RLS policies, functions, and indices
 
 ## Migration Stages
 
@@ -132,9 +139,10 @@ git push origin main
 
 ## Legacy Migrations
 
-**Deprecated:** See `migrations/MIGRATION_CONSOLIDATION.md`
-
-All legacy migrations (001-069) are archived in `migrations/.DEPRECATED/` for reference only.
+**Archived 2026-11-13:** todo el material legacy fue consolidado en
+`supabase/_archive/` (ver su README). Las migraciones 001-069 están en
+`supabase/_archive/legacy_root_migrations/DEPRECATED_hidden/` y el backup
+`.temp_migration_backup/` en `supabase/_archive/temp_disabled/`.
 
 ## Troubleshooting
 

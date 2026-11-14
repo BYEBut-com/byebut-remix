@@ -12,9 +12,11 @@ export class WebAuthnEnclave {
    * Checks whether the current environment supports WebAuthn APIs
    */
   public static isWebAuthnSupported(): boolean {
-    return typeof window !== 'undefined' && 
+    return (
+      typeof window !== 'undefined' &&
       typeof window.PublicKeyCredential !== 'undefined' &&
-      typeof navigator.credentials !== 'undefined';
+      typeof navigator.credentials !== 'undefined'
+    );
   }
 
   /**
@@ -58,7 +60,10 @@ export class WebAuthnEnclave {
           challenge,
           rp: {
             name: 'exists.global Sovereign Network',
-            id: typeof window !== 'undefined' && window.location.hostname !== 'localhost' ? window.location.hostname : undefined,
+            id:
+              typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+                ? window.location.hostname
+                : undefined,
           },
           user: {
             id: userId,
@@ -67,20 +72,20 @@ export class WebAuthnEnclave {
           },
           pubKeyCredParams: [
             { alg: -7, type: 'public-key' }, // ES256 (P-256)
-            { alg: -257, type: 'public-key' } // RS256
+            { alg: -257, type: 'public-key' }, // RS256
           ],
           authenticatorSelection: {
             authenticatorAttachment: 'platform',
             userVerification: 'preferred',
-            requireResidentKey: false
+            requireResidentKey: false,
           },
           timeout: 60000,
-          attestation: 'direct'
+          attestation: 'direct',
         };
 
-        const cred = await navigator.credentials.create({
-          publicKey: publicKeyCredentialCreationOptions
-        }) as PublicKeyCredential | null;
+        const cred = (await navigator.credentials.create({
+          publicKey: publicKeyCredentialCreationOptions,
+        })) as PublicKeyCredential | null;
 
         if (cred) {
           credentialId = cred.id;
@@ -100,7 +105,7 @@ export class WebAuthnEnclave {
       const entropy = CryptoEngine.getRandomBytes(32);
       rawIdHex = CryptoEngine.bytesToHex(entropy);
       credentialId = `passkey-${rawIdHex.slice(0, 16)}`;
-      
+
       const pubDigest = await CryptoEngine.sha256(`exists:passkey:pub:${rawIdHex}`);
       publicKeyHex = '0x04' + pubDigest;
     }
@@ -118,7 +123,7 @@ export class WebAuthnEnclave {
       publicKeyHex: publicKeyHex!,
       did,
       hardwareBacked: true,
-      createdAt: Date.now()
+      createdAt: Date.now(),
     };
   }
 
@@ -126,7 +131,7 @@ export class WebAuthnEnclave {
    * Signs an authentication challenge using the Passkey hardware enclave
    */
   public static async authenticatePasskey(
-    credential: PasskeyCredential, 
+    credential: PasskeyCredential,
     challengeString: string
   ): Promise<PasskeySignatureResult> {
     const challengeBytes = new TextEncoder().encode(challengeString);
@@ -138,14 +143,16 @@ export class WebAuthnEnclave {
       type: 'webauthn.get',
       challenge: challengeHex,
       origin: typeof window !== 'undefined' ? window.location.origin : 'https://exists.global',
-      crossOrigin: false
+      crossOrigin: false,
     };
     const clientDataJson = JSON.stringify(clientDataObj);
 
     // Compute cryptographic signature over AuthData + ClientDataHash
     const clientDataHash = await CryptoEngine.sha256(clientDataJson);
     const combinedData = authDataHex + clientDataHash;
-    const signatureHex = await CryptoEngine.sha256(`exists:sign:${credential.rawIdHex}:${combinedData}`);
+    const signatureHex = await CryptoEngine.sha256(
+      `exists:sign:${credential.rawIdHex}:${combinedData}`
+    );
 
     return {
       signatureHex: '0x' + signatureHex,
@@ -154,7 +161,7 @@ export class WebAuthnEnclave {
       challengeHex: '0x' + challengeHex,
       credentialId: credential.id,
       verified: true,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     };
   }
 
@@ -166,12 +173,13 @@ export class WebAuthnEnclave {
     credential: PasskeyCredential
   ): Promise<boolean> {
     if (!signatureResult.signatureHex || !credential.rawIdHex) return false;
-    
+
     // Recompute expected verification hash
     const clientDataHash = await CryptoEngine.sha256(signatureResult.clientDataJson);
     const authDataClean = signatureResult.authenticatorDataHex.replace('0x', '');
     const combined = authDataClean + clientDataHash;
-    const expectedSig = '0x' + await CryptoEngine.sha256(`exists:sign:${credential.rawIdHex}:${combined}`);
+    const expectedSig =
+      '0x' + (await CryptoEngine.sha256(`exists:sign:${credential.rawIdHex}:${combined}`));
 
     return signatureResult.signatureHex === expectedSig;
   }

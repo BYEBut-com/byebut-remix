@@ -175,7 +175,14 @@ impl MusicStyle {
             return Self::Cyberpunk;
         }
         // Fallback determinístico
-        let styles = [Self::Minimal, Self::Energetic, Self::Calm, Self::Corporate, Self::Cosmic, Self::Cyberpunk];
+        let styles = [
+            Self::Minimal,
+            Self::Energetic,
+            Self::Calm,
+            Self::Corporate,
+            Self::Cosmic,
+            Self::Cyberpunk,
+        ];
         styles[(hash % styles.len() as u64) as usize]
     }
 
@@ -196,7 +203,7 @@ impl MusicStyle {
         match self {
             Self::Minimal => vec![0, 2, 4, 7, 9], // Pentatónica menor
             Self::Energetic => vec![0, 2, 4, 5, 7, 9, 11], // Diatónica mayor
-            Self::Calm => vec![0, 3, 5, 7, 10], // Pentatónica mayor
+            Self::Calm => vec![0, 3, 5, 7, 10],   // Pentatónica mayor
             Self::Corporate => vec![0, 2, 4, 5, 7, 9], // Diatónica mayor (sin 7ma)
             Self::Cosmic => vec![0, 2, 5, 7, 10], // Hexatónica
             Self::Cyberpunk => vec![0, 1, 4, 6, 7, 10], // Cromática parcial
@@ -210,9 +217,10 @@ impl MusicStyle {
 
 /// Hash determinístico del prompt
 fn hash_prompt(prompt: &str) -> u64 {
-    prompt
-        .bytes()
-        .fold(0u64, |acc, b| acc.wrapping_mul(6364136223846793005u64).wrapping_add(b as u64 + 1))
+    prompt.bytes().fold(0u64, |acc, b| {
+        acc.wrapping_mul(6364136223846793005u64)
+            .wrapping_add(b as u64 + 1)
+    })
 }
 
 /// Hash determinístico 2D
@@ -247,7 +255,13 @@ impl Waveform {
     fn sample(&self, phase: f32) -> f32 {
         match self {
             Self::Sine => (phase * 2.0 * PI).sin(),
-            Self::Square => if phase < 0.5 { 1.0 } else { -1.0 },
+            Self::Square => {
+                if phase < 0.5 {
+                    1.0
+                } else {
+                    -1.0
+                }
+            }
             Self::Sawtooth => 2.0 * (phase - 0.5),
             Self::Triangle => {
                 if phase < 0.5 {
@@ -324,7 +338,8 @@ impl AdsrEnvelope {
         } else if t < self.attack + self.decay + sustain_dur.max(0.0) {
             self.sustain
         } else {
-            let release_progress = (t - (self.attack + self.decay + sustain_dur.max(0.0))) / self.release;
+            let release_progress =
+                (t - (self.attack + self.decay + sustain_dur.max(0.0))) / self.release;
             self.sustain * (1.0 - release_progress).max(0.0)
         }
     }
@@ -343,7 +358,9 @@ fn generate_samples(
 
     match audio_type {
         AudioType::Sfx => generate_sfx_samples(prompt, duration_secs, hash, &mut samples),
-        AudioType::Background => generate_background_samples(prompt, duration_secs, style, hash, &mut samples),
+        AudioType::Background => {
+            generate_background_samples(prompt, duration_secs, style, hash, &mut samples)
+        }
         AudioType::Voiceover => generate_voiceover_placeholder(duration_secs, &mut samples),
     }
 
@@ -356,18 +373,19 @@ fn generate_sfx_samples(prompt: &str, duration_secs: u32, hash: u64, samples: &m
     let p = prompt.to_lowercase();
 
     // Detectar tipo de SFX
-    let (waveform, freq_start, freq_end, envelope_type) = if p.contains("click") || p.contains("tap") {
-        (Waveform::Sine, 800.0, 1200.0, "short")
-    } else if p.contains("notification") || p.contains("bell") || p.contains("chime") {
-        (Waveform::Sine, 523.25, 659.25, "medium") // C5 -> E5
-    } else if p.contains("alert") || p.contains("warning") || p.contains("error") {
-        (Waveform::Square, 440.0, 880.0, "medium")
-    } else if p.contains("success") || p.contains("complete") {
-        (Waveform::Triangle, 523.25, 783.99, "long") // C5 -> G5
-    } else {
-        // Default click
-        (Waveform::Sine, 800.0, 1200.0, "short")
-    };
+    let (waveform, freq_start, freq_end, envelope_type) =
+        if p.contains("click") || p.contains("tap") {
+            (Waveform::Sine, 800.0, 1200.0, "short")
+        } else if p.contains("notification") || p.contains("bell") || p.contains("chime") {
+            (Waveform::Sine, 523.25, 659.25, "medium") // C5 -> E5
+        } else if p.contains("alert") || p.contains("warning") || p.contains("error") {
+            (Waveform::Square, 440.0, 880.0, "medium")
+        } else if p.contains("success") || p.contains("complete") {
+            (Waveform::Triangle, 523.25, 783.99, "long") // C5 -> G5
+        } else {
+            // Default click
+            (Waveform::Sine, 800.0, 1200.0, "short")
+        };
 
     let envelope = match envelope_type {
         "short" => AdsrEnvelope {
@@ -474,7 +492,8 @@ fn generate_background_samples(
             let sample = (Waveform::Sine.sample(phase) * 0.7
                 + Waveform::Sine.sample((phase * 2.0) % 1.0) * 0.2
                 + Waveform::Sine.sample((phase * 3.0) % 1.0) * 0.1)
-                * env * 0.3;
+                * env
+                * 0.3;
 
             // Acumular en buffer (sumar si ya existe)
             if sample_idx < samples.len() {
@@ -747,7 +766,10 @@ mod tests {
         };
         let r1 = generate_audio(&request);
         let r2 = generate_audio(&request);
-        assert_eq!(r1.audio_bytes, r2.audio_bytes, "Audio should be deterministic");
+        assert_eq!(
+            r1.audio_bytes, r2.audio_bytes,
+            "Audio should be deterministic"
+        );
         assert_eq!(r1.prompt_hash, r2.prompt_hash);
     }
 
@@ -769,7 +791,10 @@ mod tests {
         };
         let r1 = generate_audio(&req1);
         let r2 = generate_audio(&req2);
-        assert_ne!(r1.audio_bytes, r2.audio_bytes, "Different prompts should produce different audio");
+        assert_ne!(
+            r1.audio_bytes, r2.audio_bytes,
+            "Different prompts should produce different audio"
+        );
         assert_ne!(r1.prompt_hash, r2.prompt_hash);
     }
 
@@ -804,11 +829,26 @@ mod tests {
 
     #[test]
     fn test_music_style_detection() {
-        assert_eq!(MusicStyle::from_prompt("minimal calm", 0), MusicStyle::Minimal);
-        assert_eq!(MusicStyle::from_prompt("energetic upbeat", 0), MusicStyle::Energetic);
-        assert_eq!(MusicStyle::from_prompt("corporate business", 0), MusicStyle::Corporate);
-        assert_eq!(MusicStyle::from_prompt("cosmic space", 0), MusicStyle::Cosmic);
-        assert_eq!(MusicStyle::from_prompt("cyber neon", 0), MusicStyle::Cyberpunk);
+        assert_eq!(
+            MusicStyle::from_prompt("minimal calm", 0),
+            MusicStyle::Minimal
+        );
+        assert_eq!(
+            MusicStyle::from_prompt("energetic upbeat", 0),
+            MusicStyle::Energetic
+        );
+        assert_eq!(
+            MusicStyle::from_prompt("corporate business", 0),
+            MusicStyle::Corporate
+        );
+        assert_eq!(
+            MusicStyle::from_prompt("cosmic space", 0),
+            MusicStyle::Cosmic
+        );
+        assert_eq!(
+            MusicStyle::from_prompt("cyber neon", 0),
+            MusicStyle::Cyberpunk
+        );
     }
 
     #[test]

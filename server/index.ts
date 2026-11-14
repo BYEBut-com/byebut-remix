@@ -216,11 +216,41 @@ app.get('/api/ping', (_req: Request, res: Response) => {
   res.status(200).json({ ok: true });
 });
 
+const HEALTH_DEPENDENCY_TIMEOUT_MS = 5000;
+
+function withTimeout<T>(promise: Promise<T>, fallback: T, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((resolve) =>
+      setTimeout(() => {
+        logger.warn(`Health check dependency timed out: ${label}`);
+        resolve(fallback);
+      }, HEALTH_DEPENDENCY_TIMEOUT_MS)
+    ),
+  ]);
+}
+
 app.get('/api/health', async (_req: Request, res: Response) => {
   const [database, redis, rust] = await Promise.all([
-    checkDatabaseHealth(),
-    checkRedisHealth(),
-    rustBridge.healthCheck().catch(() => ({ status: 'down' })),
+    withTimeout(
+      checkDatabaseHealth(),
+      { status: 'unhealthy' as const, message: 'health check timeout' },
+      'database'
+    ),
+    withTimeout(
+      checkRedisHealth(),
+      {
+        status: 'degraded' as const,
+        configured: !!process.env.REDIS_URL,
+        message: 'health check timeout',
+      },
+      'redis'
+    ),
+    withTimeout(
+      rustBridge.healthCheck().catch(() => ({ status: 'down' })),
+      { status: 'down' },
+      'rust-sidecar'
+    ),
   ]);
   const rustStatus = rust.status === 'ok' || rust.status === 'healthy' ? 'up' : 'down';
   const overallStatus =
@@ -266,9 +296,21 @@ app.get('/api/health/admin', async (req: Request, res: Response) => {
     }
 
     const [rustHealth, dbHealth, redisHealth] = await Promise.all([
-      rustBridge.healthCheck(),
-      checkDatabaseHealth(),
-      checkRedisHealth(),
+      withTimeout(rustBridge.healthCheck(), { status: 'down' }, 'rust-sidecar'),
+      withTimeout(
+        checkDatabaseHealth(),
+        { status: 'unhealthy' as const, message: 'health check timeout' },
+        'database'
+      ),
+      withTimeout(
+        checkRedisHealth(),
+        {
+          status: 'degraded' as const,
+          configured: !!process.env.REDIS_URL,
+          message: 'health check timeout',
+        },
+        'redis'
+      ),
     ]);
 
     const sidecarUp = rustHealth.status === 'ok' || rustHealth.status === 'healthy';
@@ -434,6 +476,16 @@ app.get('/api/version', (_req: Request, res: Response) => {
     documentation: '/API_VERSIONING.md',
     breaking_changes: [],
     deprecations: [],
+  });
+});
+
+// Image analysis endpoint — not implemented yet (wiring fix 2026-11-13).
+// 501 honesto: el agente console muestra el error en vez de un 404 silencioso.
+app.post('/api/v1/analyze/image', (_req: Request, res: Response) => {
+  res.status(501).json({
+    success: false,
+    error: 'image_analysis_not_implemented',
+    note: 'Image/screenshot analysis is not implemented yet',
   });
 });
 

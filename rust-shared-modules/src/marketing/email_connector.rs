@@ -137,6 +137,12 @@ impl PlatformConnector for EmailConnector {
     }
 
     async fn publish(&self, content: PlatformContent) -> Result<PublishResult, String> {
+        if let super::factcheck_gate::GateResult::Blocked(reason) =
+            super::factcheck_gate::pre_publish_check(&content.text).await
+        {
+            return Err(format!("factcheck_blocked: {}", reason));
+        }
+
         let to_email = content.metadata.get("to_email")
             .and_then(|v| v.as_str())
             .ok_or("Missing to_email in metadata")?;

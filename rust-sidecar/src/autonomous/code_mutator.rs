@@ -104,10 +104,7 @@ impl CodeMutator {
         let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         // CARGO_MANIFEST_DIR es `c:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar`
         // Por tanto su parent directo es la raíz del repositorio (`ByeBut Remix`)
-        let workspace_root = manifest_dir
-            .parent()
-            .unwrap_or(&manifest_dir)
-            .to_path_buf();
+        let workspace_root = manifest_dir.parent().unwrap_or(&manifest_dir).to_path_buf();
 
         let config = config.unwrap_or_default();
         let backup_dir = workspace_root.join(".mutation_backups");

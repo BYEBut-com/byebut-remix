@@ -29,7 +29,6 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::{debug, error, info, warn};
 
-
 /// Versión de CID (Content Identifier)
 const CID_VERSION: u8 = 1;
 /// Codec para contenido raw
@@ -60,8 +59,12 @@ impl std::fmt::Display for DhtStorageError {
             DhtStorageError::ContentNotFound(cid) => write!(f, "Contenido {} no encontrado", cid),
             DhtStorageError::InvalidCid => write!(f, "CID inválido"),
             DhtStorageError::ReplicationError(msg) => write!(f, "Error de replicación: {}", msg),
-            DhtStorageError::AvailabilityError(msg) => write!(f, "Error de disponibilidad: {}", msg),
-            DhtStorageError::ContentTooLarge(size) => write!(f, "Contenido muy grande: {} bytes", size),
+            DhtStorageError::AvailabilityError(msg) => {
+                write!(f, "Error de disponibilidad: {}", msg)
+            }
+            DhtStorageError::ContentTooLarge(size) => {
+                write!(f, "Contenido muy grande: {} bytes", size)
+            }
             DhtStorageError::Internal(msg) => write!(f, "Error interno: {}", msg),
         }
     }
@@ -170,7 +173,7 @@ impl Default for DhtStorageConfig {
         Self {
             replication_factor: DEFAULT_REPLICATION_FACTOR,
             max_content_size: 10 * 1024 * 1024, // 10 MB
-            content_ttl_secs: 0, // Sin TTL por defecto
+            content_ttl_secs: 0,                // Sin TTL por defecto
             enable_encryption: false,
             enable_merkle_proofs: true,
         }
@@ -249,10 +252,7 @@ impl DhtStorage {
     pub fn put(&mut self, data: Vec<u8>) -> Result<DhtPutResult, DhtStorageError> {
         let start = std::time::Instant::now();
 
-        info!(
-            size = data.len(),
-            "Almacenando contenido en DHT"
-        );
+        info!(size = data.len(), "Almacenando contenido en DHT");
 
         // Validar tamaño
         if data.len() > self.config.max_content_size {
@@ -462,9 +462,7 @@ impl DhtStorage {
         let expired: Vec<String> = self
             .content
             .iter()
-            .filter(|(_, content)| {
-                now - content.created_at > self.config.content_ttl_secs as i64
-            })
+            .filter(|(_, content)| now - content.created_at > self.config.content_ttl_secs as i64)
             .map(|(cid, _)| cid.clone())
             .collect();
 
@@ -615,7 +613,8 @@ mod tests {
     fn test_get_content_not_found() {
         let mut dht = create_test_dht_storage();
         // Usar un CID que no existe (basado en un hash que no está en el DHT)
-        let non_existent_cid = "cid1-1111111111111111111111111111111111111111111111111111111111111111";
+        let non_existent_cid =
+            "cid1-1111111111111111111111111111111111111111111111111111111111111111";
         let result = dht.get(non_existent_cid);
 
         // Verificar que devuelve un error (puede ser ContentNotFound o InvalidCid)

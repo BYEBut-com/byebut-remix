@@ -1213,13 +1213,13 @@ impl KnowledgeIngester {
         &self,
         prompts: Vec<String>,
     ) -> Result<Vec<ReasoningPattern>> {
-        if self.groq_client.is_none() || self.config.groq_api_key.is_none() {
+        let (Some(client), Some(api_key)) = (
+            self.groq_client.as_ref(),
+            self.config.groq_api_key.as_ref(),
+        ) else {
             tracing::warn!("Groq client not configured, skipping extraction");
             return Ok(Vec::new());
-        }
-
-        let client = self.groq_client.as_ref().unwrap();
-        let api_key = self.config.groq_api_key.as_ref().unwrap();
+        };
         let mut patterns = Vec::new();
 
         for (idx, prompt) in prompts.iter().enumerate() {
@@ -1274,13 +1274,13 @@ impl KnowledgeIngester {
 
     /// Extraer embeddings de Together AI
     pub async fn extract_together_embeddings(&self, texts: Vec<String>) -> Result<Vec<Embedding>> {
-        if self.together_client.is_none() || self.config.together_api_key.is_none() {
+        let (Some(client), Some(api_key)) = (
+            self.together_client.as_ref(),
+            self.config.together_api_key.as_ref(),
+        ) else {
             tracing::warn!("Together AI client not configured, skipping extraction");
             return Ok(Vec::new());
-        }
-
-        let client = self.together_client.as_ref().unwrap();
-        let api_key = self.config.together_api_key.as_ref().unwrap();
+        };
         let mut embeddings = Vec::new();
 
         for (idx, text) in texts.iter().enumerate() {
@@ -2948,18 +2948,18 @@ impl UnifiedKnowledgeEngine {
         let local_kb = Arc::new(LocalKnowledgeBase::new(kb_config).await?);
         let knowledge_graph = Arc::new(UniversalKnowledgeGraph::new());
 
-        let ingester =
-            ingester_config.map(|config| Arc::new(KnowledgeIngester::new(config).unwrap()));
+        let ingester = match ingester_config {
+            Some(config) => Some(Arc::new(KnowledgeIngester::new(config)?)),
+            None => None,
+        };
 
-        let synthesizer = synthesizer_config.map(|config| {
-            let kb = (*local_kb).clone();
-            Arc::new(
-                KnowledgeSynthesizer::new(config, kb)
-                    .now_or_never()
-                    .unwrap()
-                    .unwrap(),
-            )
-        });
+        let synthesizer = match synthesizer_config {
+            Some(config) => {
+                let kb = (*local_kb).clone();
+                Some(Arc::new(KnowledgeSynthesizer::new(config, kb).await?))
+            }
+            None => None,
+        };
 
         let hybrid_rag = if let (Some(rag_config), Some(ai)) = (rag_config, local_ai) {
             let mut rag = HybridRAG::new(ai, local_kb.clone(), rag_config);

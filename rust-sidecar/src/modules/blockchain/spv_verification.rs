@@ -22,7 +22,7 @@
 //! - Timestamp validation
 //! - Fraud detection
 
-use crate::modules::blockchain::bridge_common::{ChainId, BridgeError};
+use crate::modules::blockchain::bridge_common::{BridgeError, ChainId};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -194,8 +194,7 @@ impl SpvVerifier {
 
         debug!(
             verified,
-            verification_time_ms,
-            "Verificación de Merkle proof completada"
+            verification_time_ms, "Verificación de Merkle proof completada"
         );
 
         verified
@@ -321,9 +320,7 @@ impl SpvVerifier {
 
         info!(
             verified = true,
-            confirmations,
-            verification_time_ms,
-            "Transacción SPV verificada exitosamente"
+            confirmations, verification_time_ms, "Transacción SPV verificada exitosamente"
         );
 
         Ok(SpvVerificationResult {
@@ -352,11 +349,9 @@ impl SpvVerifier {
             }
         }
 
-        self.header_cache.insert(header.block_number, header.clone());
-        debug!(
-            block_number = header.block_number,
-            "Block header cacheado"
-        );
+        self.header_cache
+            .insert(header.block_number, header.clone());
+        debug!(block_number = header.block_number, "Block header cacheado");
     }
 
     /// Obtener block header de caché
@@ -495,9 +490,7 @@ impl SpvVerifier {
 
         info!(
             verified = true,
-            confirmations,
-            verification_time_ms,
-            "Transacción Solana SPV verificada exitosamente"
+            confirmations, verification_time_ms, "Transacción Solana SPV verificada exitosamente"
         );
 
         Ok(SpvVerificationResult {

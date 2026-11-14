@@ -37,6 +37,23 @@ const MultiverseCollapseSchema = z.object({
   candidate_branch_ids: z.array(z.string()).min(1),
 });
 
+// Speculative engine real (rust-sidecar /api/v1/quantum/speculative/*,
+// wireado 2026-11-13 — antes era traducción a multiverse/fork y 501).
+const SpeculativeSimulationSchema = z.object({
+  verticals: z.array(z.string()).optional(),
+  changeDescription: z.string().optional(),
+  change_description: z.string().optional(),
+  baselineState: z.string().optional(),
+  baseline_state: z.string().optional(),
+});
+
+const SpeculativeBranchSchema = z.object({
+  changeDescription: z.string().optional(),
+  change_description: z.string().optional(),
+  parentTimeline: z.string().optional(),
+  parent_timeline: z.string().optional(),
+});
+
 // Helper para forward de error
 function handleProxyError(err: unknown, res: Response, requestId: string, endpoint: string) {
   if (err instanceof AxiosError) {
@@ -145,6 +162,123 @@ router.post(
     }
   })
 );
+
+// POST /speculative/collapse — alias para QuantumSpeculativePanel
+// (wiring fix 2026-11-13). Mismo upstream /multiverse/collapse: el payload
+// {candidate_branch_ids} es idéntico.
+router.post(
+  '/speculative/collapse',
+  asyncHandler(async (req: Request, res: Response) => {
+    const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
+    const parsed = MultiverseCollapseSchema.safeParse(req.body);
+    if (!parsed.success)
+      return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
+    try {
+      const response = await axios.post(
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}/multiverse/collapse`,
+        parsed.data,
+        { timeout: DEFAULT_TIMEOUT_MS }
+      );
+      return res.status(response.status).json(response.data);
+    } catch (err) {
+      return handleProxyError(err, res, requestId, '/quantum/speculative/collapse');
+    }
+  })
+);
+
+// POST /speculative/timeline-branch — engine real TimelineBranching
+// (rust-sidecar modules/quantum_speculative_engine). Wireado 2026-11-13.
+router.post(
+  '/speculative/timeline-branch',
+  asyncHandler(async (req: Request, res: Response) => {
+    const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
+    const parsed = SpeculativeBranchSchema.safeParse(req.body);
+    if (!parsed.success)
+      return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
+    try {
+      const response = await axios.post(
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}/speculative/timeline-branch`,
+        parsed.data,
+        { timeout: DEFAULT_TIMEOUT_MS }
+      );
+      return res.status(response.status).json(response.data);
+    } catch (err) {
+      return handleProxyError(err, res, requestId, '/quantum/speculative/timeline-branch');
+    }
+  })
+);
+
+// POST /speculative/simulation — engine real CrossVerticalSimulation.
+// Wireado 2026-11-13 (antes 501 honesto).
+router.post(
+  '/speculative/simulation',
+  asyncHandler(async (req: Request, res: Response) => {
+    const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
+    const parsed = SpeculativeSimulationSchema.safeParse(req.body);
+    if (!parsed.success)
+      return res.status(400).json({ error: 'VALIDATION_ERROR', issues: parsed.error.issues });
+    try {
+      const response = await axios.post(
+        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}/speculative/simulation`,
+        parsed.data,
+        { timeout: DEFAULT_TIMEOUT_MS }
+      );
+      return res.status(response.status).json(response.data);
+    } catch (err) {
+      return handleProxyError(err, res, requestId, '/quantum/speculative/simulation');
+    }
+  })
+);
+
+// ─── Speculative engine: selection / transitions / resonance ─────────────
+// Sub-sistemas restantes de quantum_speculative_engine (wireados 2026-11-13).
+// Proxy genérico: el upstream ya valida; acá solo se forwardea.
+
+const proxySpeculative = (
+  method: 'get' | 'post',
+  upstreamPath: string,
+  endpoint: string
+) =>
+  asyncHandler(async (req: Request, res: Response) => {
+    const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
+    try {
+      const response =
+        method === 'get'
+          ? await axios.get(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}${upstreamPath}`, {
+              timeout: DEFAULT_TIMEOUT_MS,
+            })
+          : await axios.post(
+              `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.QUANTUM}${upstreamPath}`,
+              req.body ?? {},
+              { timeout: DEFAULT_TIMEOUT_MS }
+            );
+      return res.status(response.status).json(response.data);
+    } catch (err) {
+      return handleProxyError(err, res, requestId, endpoint);
+    }
+  });
+
+const SPECULATIVE_PROXY_ROUTES: Array<[string, 'get' | 'post', string]> = [
+  ['/speculative/selection', 'get', '/quantum/speculative/selection'],
+  ['/speculative/selection/dimensions', 'post', '/quantum/speculative/selection/dimensions'],
+  ['/speculative/selection/criteria', 'post', '/quantum/speculative/selection/criteria'],
+  ['/speculative/selection/select', 'post', '/quantum/speculative/selection/select'],
+  ['/speculative/transitions', 'get', '/quantum/speculative/transitions'],
+  ['/speculative/transitions', 'post', '/quantum/speculative/transitions'],
+  ['/speculative/transitions/cache', 'post', '/quantum/speculative/transitions/cache'],
+  ['/speculative/resonance', 'get', '/quantum/speculative/resonance'],
+  ['/speculative/resonance/frequencies', 'post', '/quantum/speculative/resonance/frequencies'],
+  ['/speculative/resonance/achieve', 'post', '/quantum/speculative/resonance/achieve'],
+];
+
+for (const [routePath, method, endpoint] of SPECULATIVE_PROXY_ROUTES) {
+  const handler = proxySpeculative(method, routePath, endpoint);
+  if (method === 'get') {
+    router.get(routePath, handler);
+  } else {
+    router.post(routePath, handler);
+  }
+}
 
 // GET /mitochondrial/health
 router.get(

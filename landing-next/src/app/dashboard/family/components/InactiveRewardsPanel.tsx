@@ -66,7 +66,7 @@ export function InactiveRewardsPanel() {
                 {(data.total_bye_earned ?? 0).toFixed(6)}
               </div>
               <div className="text-xs text-green-600 mt-1">
-                {(data.transaction_count ?? 0)} transacciones
+                {data.transaction_count ?? 0} transacciones
               </div>
             </div>
 
@@ -76,7 +76,7 @@ export function InactiveRewardsPanel() {
                 Tiempo Inactivo
               </div>
               <div className="text-2xl font-bold text-blue-900">
-                {formatTime((data.total_inactive_seconds ?? 0))}
+                {formatTime(data.total_inactive_seconds ?? 0)}
               </div>
               <div className="text-xs text-blue-600 mt-1">
                 {(data.total_inactive_hours ?? 0).toFixed(2)} horas totales

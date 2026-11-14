@@ -179,9 +179,7 @@ pub async fn cross_validate_example(
 }
 
 /// POST /api/v1/training/feedback
-pub async fn record_feedback(
-    req: web::Json<FeedbackRequest>,
-) -> ActixResult<HttpResponse> {
+pub async fn record_feedback(req: web::Json<FeedbackRequest>) -> ActixResult<HttpResponse> {
     tracing::info!(
         "[TrainingAPI] Recording feedback for prediction {}: predicted={}, actual={}",
         req.prediction_id,

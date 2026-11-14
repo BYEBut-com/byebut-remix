@@ -53,6 +53,23 @@ router.get('/events/resource/:resourceId', async (req: Request, res: Response) =
   }
 });
 
+// GET /audit/logs/:orgId — alias usado por SecurityCompliancePanel
+// (wiring fix 2026-11-13). orgId se trata como resourceId del audit trail.
+router.get('/logs/:orgId', async (req: Request, res: Response) => {
+  try {
+    const trail = await blockchainAuditService.getResourceAuditTrail(
+      req.params.orgId as string
+    );
+    const limitQuery = req.query.limit;
+    const limit = Math.min(parseInt(String(limitQuery)) || 100, 500);
+    const events = Array.isArray(trail) ? trail.slice(0, limit) : trail;
+    res.json(events);
+  } catch (error) {
+    logger.error('Failed to get org audit logs', { error });
+    res.status(500).json({ error: 'Failed to get audit logs' });
+  }
+});
+
 /**
  * GET /audit/events/actor/:actorId
  * Get all audit events for an actor

@@ -162,9 +162,7 @@ export function BatchTab({ state, onChange, onGenerate }: BatchGeneratorProps) {
                     />
                   ) : (
                     <div className="flex aspect-square w-full items-center justify-center rounded bg-[#090D16]">
-                      <span className="text-xs text-red-400">
-                        {result.status || 'Error'}
-                      </span>
+                      <span className="text-xs text-red-400">{result.status || 'Error'}</span>
                     </div>
                   )}
                   <p className="mt-2 text-xs text-slate-400">

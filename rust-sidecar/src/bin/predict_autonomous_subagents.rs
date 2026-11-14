@@ -23,7 +23,10 @@ fn main() {
             priority: 95.0,
             effort_hours: 40.0,
             risk: 70.0,
-            dependencies: vec!["CompilerFixAgent".to_string(), "ErrorPatternDatabase".to_string()],
+            dependencies: vec![
+                "CompilerFixAgent".to_string(),
+                "ErrorPatternDatabase".to_string(),
+            ],
         },
         Component {
             name: "CompilerFixAgent".to_string(),
@@ -92,7 +95,7 @@ fn main() {
 
     // Ordenar por prioridad
     let mut sorted = components.clone();
-    sorted.sort_by(|a, b| b.priority.partial_cmp(&a.priority).unwrap());
+    sorted.sort_by(|a, b| b.priority.partial_cmp(&a.priority).unwrap_or(std::cmp::Ordering::Equal));
 
     println!("📊 Análisis de Prioridad (según Predictor)\n");
     println!("# | Componente                 | Prioridad | Effort (h) | Riesgo | Dependencias");
@@ -136,7 +139,10 @@ fn main() {
 
     println!("Fase 1: Sin dependencias, alta prioridad");
     for comp in &phase1 {
-        println!("  - {} ({:.1}h, riesgo {:.1})", comp.name, comp.effort_hours, comp.risk);
+        println!(
+            "  - {} ({:.1}h, riesgo {:.1})",
+            comp.name, comp.effort_hours, comp.risk
+        );
     }
 
     let phase2: Vec<&Component> = components
@@ -146,17 +152,20 @@ fn main() {
 
     println!("\nFase 2: Con dependencias, alta prioridad");
     for comp in &phase2 {
-        println!("  - {} ({:.1}h, riesgo {:.1}) - deps: {:?}", comp.name, comp.effort_hours, comp.risk, comp.dependencies);
+        println!(
+            "  - {} ({:.1}h, riesgo {:.1}) - deps: {:?}",
+            comp.name, comp.effort_hours, comp.risk, comp.dependencies
+        );
     }
 
-    let phase3: Vec<&Component> = components
-        .iter()
-        .filter(|c| c.priority < 80.0)
-        .collect();
+    let phase3: Vec<&Component> = components.iter().filter(|c| c.priority < 80.0).collect();
 
     println!("\nFase 3: Prioridad media/baja");
     for comp in &phase3 {
-        println!("  - {} ({:.1}h, riesgo {:.1})", comp.name, comp.effort_hours, comp.risk);
+        println!(
+            "  - {} ({:.1}h, riesgo {:.1})",
+            comp.name, comp.effort_hours, comp.risk
+        );
     }
 
     println!("\n✅ Análisis completado");

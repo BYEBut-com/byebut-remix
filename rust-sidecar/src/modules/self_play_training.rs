@@ -131,7 +131,9 @@ impl SelfPlayTrainingEngine {
         let is_running = self.is_running.clone();
 
         tokio::spawn(async move {
-            let mut interval = interval(Duration::from_millis(SelfPlayConfig::default().training_interval_ms));
+            let mut interval = interval(Duration::from_millis(
+                SelfPlayConfig::default().training_interval_ms,
+            ));
 
             loop {
                 interval.tick().await;
@@ -160,7 +162,8 @@ impl SelfPlayTrainingEngine {
                     timing_predictor.clone(),
                     tasks_per_session,
                     variance,
-                ).await;
+                )
+                .await;
 
                 // Actualizar estadísticas
                 let mut stats_guard = stats.lock().await;
@@ -221,15 +224,19 @@ impl SelfPlayTrainingEngine {
         for i in 0..tasks_count {
             // Generar tarea sintética
             let task_type = task_types[i % task_types.len()].to_string();
-            let task_id = format!("self-play-{}-{}", crate::modules::performance_metrics::now_ms(), i);
+            let task_id = format!(
+                "self-play-{}-{}",
+                crate::modules::performance_metrics::now_ms(),
+                i
+            );
 
             // Simular tiempo base según tipo de tarea
             let base_duration = match task_type.as_str() {
-                "code_generation" => 5000,   // 5s
-                "image_generation" => 3000,  // 3s
-                "video_generation" => 10000, // 10s
-                "analysis" => 2000,         // 2s
-                "optimization" => 4000,     // 4s
+                "code_generation" => 5000,                  // 5s
+                "image_generation" => 3000,                 // 3s
+                "video_generation" => 10000,                // 10s
+                "analysis" => 2000,                         // 2s
+                "optimization" => 4000,                     // 4s
                 "financial_sovereignty_simulation" => 2500, // 2.5s Monte Carlo Cap Table
                 "adversarial_shield_counterplay" => 3500,   // 3.5s MCTS Clause Counterplay
                 _ => 3000,
@@ -336,7 +343,8 @@ impl SelfPlayTrainingEngine {
             self.timing_predictor.clone(),
             tasks_count,
             variance,
-        ).await
+        )
+        .await
     }
 }
 

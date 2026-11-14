@@ -41,11 +41,11 @@ pub struct BrandIdentity {
 /// Paleta de colores WCAG AA compliant
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ColorPalette {
-    pub primary: String,      // Hex
-    pub secondary: String,   // Hex
-    pub accent: String,       // Hex
-    pub background: String,  // Hex
-    pub text: String,        // Hex
+    pub primary: String,    // Hex
+    pub secondary: String,  // Hex
+    pub accent: String,     // Hex
+    pub background: String, // Hex
+    pub text: String,       // Hex
     pub light_mode: LightModePalette,
     pub dark_mode: DarkModePalette,
 }
@@ -335,12 +335,12 @@ impl Domain {
 /// Genera paleta de colores determinística basada en hash del nombre
 fn generate_color_palette(name: &str, domain: Domain) -> ColorPalette {
     let hash = hash_string(name);
-    
+
     // Generar colores base usando HSL
     let primary_hue = (hash % 360) as f32 / 360.0;
     let secondary_hue = ((hash + 120) % 360) as f32 / 360.0;
     let accent_hue = ((hash + 240) % 360) as f32 / 360.0;
-    
+
     // Ajustar saturación y luminosidad según dominio
     let (saturation, lightness) = match domain {
         Domain::Wellness => (0.6, 0.5),
@@ -356,13 +356,13 @@ fn generate_color_palette(name: &str, domain: Domain) -> ColorPalette {
         Domain::Creative => (0.85, 0.55),
         Domain::Default => (0.6, 0.5),
     };
-    
+
     let primary = hsl_to_hex(primary_hue, saturation, lightness);
     let secondary = hsl_to_hex(secondary_hue, saturation * 0.8, lightness + 0.1);
     let accent = hsl_to_hex(accent_hue, saturation * 0.9, lightness - 0.1);
     let background = hsl_to_hex(0.0, 0.0, 0.98);
     let text = hsl_to_hex(0.0, 0.0, 0.1);
-    
+
     // Modo claro
     let light_mode = LightModePalette {
         background: "#FFFFFF".to_string(),
@@ -371,7 +371,7 @@ fn generate_color_palette(name: &str, domain: Domain) -> ColorPalette {
         text_secondary: "#6C757D".to_string(),
         border: "#DEE2E6".to_string(),
     };
-    
+
     // Modo oscuro
     let dark_mode = DarkModePalette {
         background: "#121212".to_string(),
@@ -380,7 +380,7 @@ fn generate_color_palette(name: &str, domain: Domain) -> ColorPalette {
         text_secondary: "#A0A0A0".to_string(),
         border: "#333333".to_string(),
     };
-    
+
     ColorPalette {
         primary,
         secondary,
@@ -394,8 +394,10 @@ fn generate_color_palette(name: &str, domain: Domain) -> ColorPalette {
 
 /// Hash determinístico de string
 fn hash_string(s: &str) -> u64 {
-    s.bytes()
-        .fold(0u64, |acc, b| acc.wrapping_mul(6364136223846793005u64).wrapping_add(b as u64 + 1))
+    s.bytes().fold(0u64, |acc, b| {
+        acc.wrapping_mul(6364136223846793005u64)
+            .wrapping_add(b as u64 + 1)
+    })
 }
 
 /// Convierte HSL a hex string
@@ -410,7 +412,11 @@ fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
         let v = (l * 255.0) as u8;
         return (v, v, v);
     }
-    let q = if l < 0.5 { l * (1.0 + s) } else { l + s - l * s };
+    let q = if l < 0.5 {
+        l * (1.0 + s)
+    } else {
+        l + s - l * s
+    };
     let p = 2.0 * l - q;
     let r = hue_to_rgb(p, q, h + 1.0 / 3.0);
     let g = hue_to_rgb(p, q, h);
@@ -419,11 +425,21 @@ fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
 }
 
 fn hue_to_rgb(p: f32, q: f32, mut t: f32) -> f32 {
-    if t < 0.0 { t += 1.0; }
-    if t > 1.0 { t -= 1.0; }
-    if t < 1.0 / 6.0 { return p + (q - p) * 6.0 * t; }
-    if t < 1.0 / 2.0 { return q; }
-    if t < 2.0 / 3.0 { return p + (q - p) * (2.0 / 3.0 - t) * 6.0; }
+    if t < 0.0 {
+        t += 1.0;
+    }
+    if t > 1.0 {
+        t -= 1.0;
+    }
+    if t < 1.0 / 6.0 {
+        return p + (q - p) * 6.0 * t;
+    }
+    if t < 1.0 / 2.0 {
+        return q;
+    }
+    if t < 2.0 / 3.0 {
+        return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+    }
     p
 }
 
@@ -431,10 +447,10 @@ fn hue_to_rgb(p: f32, q: f32, mut t: f32) -> f32 {
 fn calculate_contrast(foreground: &str, background: &str) -> f32 {
     let fg_lum = relative_luminance(foreground);
     let bg_lum = relative_luminance(background);
-    
+
     let lighter = fg_lum.max(bg_lum);
     let darker = fg_lum.min(bg_lum);
-    
+
     (lighter + 0.05) / (darker + 0.05)
 }
 
@@ -444,11 +460,23 @@ fn relative_luminance(hex: &str) -> f32 {
     let r = u8::from_str_radix(&hex[0..2], 16).unwrap_or(0) as f32 / 255.0;
     let g = u8::from_str_radix(&hex[2..4], 16).unwrap_or(0) as f32 / 255.0;
     let b = u8::from_str_radix(&hex[4..6], 16).unwrap_or(0) as f32 / 255.0;
-    
-    let r_lin = if r <= 0.03928 { r / 12.92 } else { ((r + 0.055) / 1.055).powf(2.4) };
-    let g_lin = if g <= 0.03928 { g / 12.92 } else { ((g + 0.055) / 1.055).powf(2.4) };
-    let b_lin = if b <= 0.03928 { b / 12.92 } else { ((b + 0.055) / 1.055).powf(2.4) };
-    
+
+    let r_lin = if r <= 0.03928 {
+        r / 12.92
+    } else {
+        ((r + 0.055) / 1.055).powf(2.4)
+    };
+    let g_lin = if g <= 0.03928 {
+        g / 12.92
+    } else {
+        ((g + 0.055) / 1.055).powf(2.4)
+    };
+    let b_lin = if b <= 0.03928 {
+        b / 12.92
+    } else {
+        ((b + 0.055) / 1.055).powf(2.4)
+    };
+
     0.2126 * r_lin + 0.7152 * g_lin + 0.0722 * b_lin
 }
 
@@ -468,32 +496,32 @@ fn generate_logo(name: &str, domain: Domain, palette: &ColorPalette) -> Vec<u8> 
     let width = 512u32;
     let height = 512u32;
     let hash = hash_string(name);
-    
+
     let mut img: RgbaImage = ImageBuffer::new(width, height);
-    
+
     // Obtener colores de la paleta
     let primary_rgb = hex_to_rgb(&palette.primary);
     let secondary_rgb = hex_to_rgb(&palette.secondary);
     let accent_rgb = hex_to_rgb(&palette.accent);
-    
+
     // Fondo gradiente
     for (x, y, pixel) in img.enumerate_pixels_mut() {
         let fx = x as f32 / width as f32;
         let fy = y as f32 / height as f32;
-        
+
         // Gradiente radial
         let cx = 0.5;
         let cy = 0.5;
         let dist = ((fx - cx).powi(2) + (fy - cy).powi(2)).sqrt();
         let blend = (dist * std::f32::consts::PI).sin().abs().clamp(0.0, 1.0);
-        
+
         let r = (primary_rgb.0 as f32 * blend + secondary_rgb.0 as f32 * (1.0 - blend)) as u8;
         let g = (primary_rgb.1 as f32 * blend + secondary_rgb.1 as f32 * (1.0 - blend)) as u8;
         let b = (primary_rgb.2 as f32 * blend + secondary_rgb.2 as f32 * (1.0 - blend)) as u8;
-        
+
         *pixel = Rgba([r, g, b, 255]);
     }
-    
+
     // Geometría basada en dominio
     let accent_array = [accent_rgb.0, accent_rgb.1, accent_rgb.2, 255];
     match domain {
@@ -527,18 +555,18 @@ fn generate_logo(name: &str, domain: Domain, palette: &ColorPalette) -> Vec<u8> 
             draw_circle(&mut img, 256, 256, 180, accent_array, 5);
         }
     }
-    
+
     // Iniciales del nombre
     let initials: String = name
         .split_whitespace()
         .filter_map(|w| w.chars().next())
         .collect::<String>()
         .to_uppercase();
-    
+
     if !initials.is_empty() {
         draw_text_centered(&mut img, &initials, 256, 256, [255, 255, 255, 255], 48);
     }
-    
+
     // Convertir a PNG bytes
     let mut buffer = Cursor::new(Vec::new());
     img.write_to(&mut buffer, image::ImageFormat::Png).unwrap();
@@ -576,7 +604,16 @@ fn draw_triangle(img: &mut RgbaImage, cx: i32, cy: i32, size: i32, color: [u8; 4
     draw_polygon(img, &points, color, width);
 }
 
-fn draw_rounded_rect(img: &mut RgbaImage, x: i32, y: i32, w: i32, h: i32, radius: i32, color: [u8; 4], width: i32) {
+fn draw_rounded_rect(
+    img: &mut RgbaImage,
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+    radius: i32,
+    color: [u8; 4],
+    width: i32,
+) {
     // Dibujar rectángulo simple con borde
     for i in 0..width {
         for px in x..x + w {
@@ -637,13 +674,13 @@ fn draw_line(img: &mut RgbaImage, x1: i32, y1: i32, x2: i32, y2: i32, color: [u8
     let sx = if x1 < x2 { 1 } else { -1 };
     let sy = if y1 < y2 { 1 } else { -1 };
     let mut err = dx - dy;
-    
+
     let mut x = x1;
     let mut y = y1;
-    
+
     loop {
-        for w in -(width/2)..=(width/2) {
-            for wx in -(width/2)..=(width/2) {
+        for w in -(width / 2)..=(width / 2) {
+            for wx in -(width / 2)..=(width / 2) {
                 let px = x + wx;
                 let py = y + w;
                 if px >= 0 && py >= 0 && px < img.width() as i32 && py < img.height() as i32 {
@@ -651,8 +688,10 @@ fn draw_line(img: &mut RgbaImage, x1: i32, y1: i32, x2: i32, y2: i32, color: [u8
                 }
             }
         }
-        
-        if x == x2 && y == y2 { break; }
+
+        if x == x2 && y == y2 {
+            break;
+        }
         let e2 = 2 * err;
         if e2 > -dy {
             err -= dy;
@@ -665,11 +704,18 @@ fn draw_line(img: &mut RgbaImage, x1: i32, y1: i32, x2: i32, y2: i32, color: [u8
     }
 }
 
-fn draw_text_centered(img: &mut RgbaImage, text: &str, cx: i32, cy: i32, color: [u8; 4], scale: u32) {
+fn draw_text_centered(
+    img: &mut RgbaImage,
+    text: &str,
+    cx: i32,
+    cy: i32,
+    color: [u8; 4],
+    scale: u32,
+) {
     let total_width = text.len() as i32 * (6 * scale as i32); // 6 = char width + spacing
     let start_x = cx - total_width / 2;
     let start_y = cy - (7 * scale as i32) / 2;
-    
+
     for (i, ch) in text.chars().enumerate() {
         let bm = char_bitmap_5x7(ch);
         for (row, bits) in bm.iter().enumerate() {
@@ -681,7 +727,11 @@ fn draw_text_centered(img: &mut RgbaImage, text: &str, cx: i32, cy: i32, color: 
                         for sx in 0..scale as i32 {
                             let fx = px + sx;
                             let fy = py + sy;
-                            if fx >= 0 && fy >= 0 && fx < img.width() as i32 && fy < img.height() as i32 {
+                            if fx >= 0
+                                && fy >= 0
+                                && fx < img.width() as i32
+                                && fy < img.height() as i32
+                            {
                                 img.put_pixel(fx as u32, fy as u32, Rgba(color));
                             }
                         }
@@ -694,43 +744,43 @@ fn draw_text_centered(img: &mut RgbaImage, text: &str, cx: i32, cy: i32, color: 
 
 fn char_bitmap_5x7(c: char) -> [u8; 7] {
     match c {
-        'A' => [0x0E,0x11,0x1F,0x11,0x11,0x00,0x00],
-        'B' => [0x1E,0x11,0x1E,0x11,0x1E,0x00,0x00],
-        'C' => [0x0E,0x11,0x10,0x11,0x0E,0x00,0x00],
-        'D' => [0x1E,0x09,0x09,0x09,0x1E,0x00,0x00],
-        'E' => [0x1F,0x10,0x1E,0x10,0x1F,0x00,0x00],
-        'F' => [0x1F,0x10,0x1E,0x10,0x10,0x00,0x00],
-        'G' => [0x0E,0x10,0x13,0x11,0x0E,0x00,0x00],
-        'H' => [0x11,0x11,0x1F,0x11,0x11,0x00,0x00],
-        'I' => [0x0E,0x04,0x04,0x04,0x0E,0x00,0x00],
-        'J' => [0x07,0x02,0x02,0x12,0x0C,0x00,0x00],
-        'K' => [0x11,0x12,0x1C,0x12,0x11,0x00,0x00],
-        'L' => [0x10,0x10,0x10,0x10,0x1F,0x00,0x00],
-        'M' => [0x11,0x1B,0x15,0x11,0x11,0x00,0x00],
-        'N' => [0x11,0x19,0x15,0x13,0x11,0x00,0x00],
-        'O' => [0x0E,0x11,0x11,0x11,0x0E,0x00,0x00],
-        'P' => [0x1E,0x11,0x1E,0x10,0x10,0x00,0x00],
-        'Q' => [0x0E,0x11,0x11,0x13,0x0F,0x00,0x00],
-        'R' => [0x1E,0x11,0x1E,0x12,0x11,0x00,0x00],
-        'S' => [0x0E,0x10,0x0E,0x01,0x0E,0x00,0x00],
-        'T' => [0x1F,0x04,0x04,0x04,0x04,0x00,0x00],
-        'U' => [0x11,0x11,0x11,0x11,0x0E,0x00,0x00],
-        'V' => [0x11,0x11,0x11,0x0A,0x04,0x00,0x00],
-        'W' => [0x11,0x11,0x15,0x1B,0x11,0x00,0x00],
-        'X' => [0x11,0x0A,0x04,0x0A,0x11,0x00,0x00],
-        'Y' => [0x11,0x0A,0x04,0x04,0x04,0x00,0x00],
-        'Z' => [0x1F,0x02,0x04,0x08,0x1F,0x00,0x00],
-        '0' => [0x0E,0x11,0x15,0x11,0x0E,0x00,0x00],
-        '1' => [0x04,0x0C,0x04,0x04,0x0E,0x00,0x00],
-        '2' => [0x0E,0x11,0x06,0x08,0x1F,0x00,0x00],
-        '3' => [0x0E,0x11,0x06,0x11,0x0E,0x00,0x00],
-        '4' => [0x02,0x06,0x0A,0x1F,0x02,0x00,0x00],
-        '5' => [0x1F,0x10,0x1E,0x01,0x1E,0x00,0x00],
-        '6' => [0x0E,0x10,0x1E,0x11,0x0E,0x00,0x00],
-        '7' => [0x1F,0x01,0x02,0x04,0x08,0x00,0x00],
-        '8' => [0x0E,0x11,0x0E,0x11,0x0E,0x00,0x00],
-        '9' => [0x0E,0x11,0x0F,0x01,0x0E,0x00,0x00],
-        _ => [0x00,0x00,0x00,0x00,0x00,0x00,0x00],
+        'A' => [0x0E, 0x11, 0x1F, 0x11, 0x11, 0x00, 0x00],
+        'B' => [0x1E, 0x11, 0x1E, 0x11, 0x1E, 0x00, 0x00],
+        'C' => [0x0E, 0x11, 0x10, 0x11, 0x0E, 0x00, 0x00],
+        'D' => [0x1E, 0x09, 0x09, 0x09, 0x1E, 0x00, 0x00],
+        'E' => [0x1F, 0x10, 0x1E, 0x10, 0x1F, 0x00, 0x00],
+        'F' => [0x1F, 0x10, 0x1E, 0x10, 0x10, 0x00, 0x00],
+        'G' => [0x0E, 0x10, 0x13, 0x11, 0x0E, 0x00, 0x00],
+        'H' => [0x11, 0x11, 0x1F, 0x11, 0x11, 0x00, 0x00],
+        'I' => [0x0E, 0x04, 0x04, 0x04, 0x0E, 0x00, 0x00],
+        'J' => [0x07, 0x02, 0x02, 0x12, 0x0C, 0x00, 0x00],
+        'K' => [0x11, 0x12, 0x1C, 0x12, 0x11, 0x00, 0x00],
+        'L' => [0x10, 0x10, 0x10, 0x10, 0x1F, 0x00, 0x00],
+        'M' => [0x11, 0x1B, 0x15, 0x11, 0x11, 0x00, 0x00],
+        'N' => [0x11, 0x19, 0x15, 0x13, 0x11, 0x00, 0x00],
+        'O' => [0x0E, 0x11, 0x11, 0x11, 0x0E, 0x00, 0x00],
+        'P' => [0x1E, 0x11, 0x1E, 0x10, 0x10, 0x00, 0x00],
+        'Q' => [0x0E, 0x11, 0x11, 0x13, 0x0F, 0x00, 0x00],
+        'R' => [0x1E, 0x11, 0x1E, 0x12, 0x11, 0x00, 0x00],
+        'S' => [0x0E, 0x10, 0x0E, 0x01, 0x0E, 0x00, 0x00],
+        'T' => [0x1F, 0x04, 0x04, 0x04, 0x04, 0x00, 0x00],
+        'U' => [0x11, 0x11, 0x11, 0x11, 0x0E, 0x00, 0x00],
+        'V' => [0x11, 0x11, 0x11, 0x0A, 0x04, 0x00, 0x00],
+        'W' => [0x11, 0x11, 0x15, 0x1B, 0x11, 0x00, 0x00],
+        'X' => [0x11, 0x0A, 0x04, 0x0A, 0x11, 0x00, 0x00],
+        'Y' => [0x11, 0x0A, 0x04, 0x04, 0x04, 0x00, 0x00],
+        'Z' => [0x1F, 0x02, 0x04, 0x08, 0x1F, 0x00, 0x00],
+        '0' => [0x0E, 0x11, 0x15, 0x11, 0x0E, 0x00, 0x00],
+        '1' => [0x04, 0x0C, 0x04, 0x04, 0x0E, 0x00, 0x00],
+        '2' => [0x0E, 0x11, 0x06, 0x08, 0x1F, 0x00, 0x00],
+        '3' => [0x0E, 0x11, 0x06, 0x11, 0x0E, 0x00, 0x00],
+        '4' => [0x02, 0x06, 0x0A, 0x1F, 0x02, 0x00, 0x00],
+        '5' => [0x1F, 0x10, 0x1E, 0x01, 0x1E, 0x00, 0x00],
+        '6' => [0x0E, 0x10, 0x1E, 0x11, 0x0E, 0x00, 0x00],
+        '7' => [0x1F, 0x01, 0x02, 0x04, 0x08, 0x00, 0x00],
+        '8' => [0x0E, 0x11, 0x0E, 0x11, 0x0E, 0x00, 0x00],
+        '9' => [0x0E, 0x11, 0x0F, 0x01, 0x0E, 0x00, 0x00],
+        _ => [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
     }
 }
 
@@ -760,7 +810,7 @@ fn generate_ui_theme(palette: &ColorPalette, typography: &TypographyConfig) -> U
             "fontSizes": typography.font_sizes
         }
     });
-    
+
     // CSS variables
     let css_variables = format!(
         r#"/* Generated Brand Theme CSS Variables */
@@ -839,13 +889,33 @@ fn generate_ui_theme(palette: &ColorPalette, typography: &TypographyConfig) -> U
         typography.font_sizes.xxl,
         typography.font_sizes.xxxl,
         typography.font_sizes.xxxxl,
-        typography.font_weights.iter().find(|&&w| w == 300).unwrap_or(&400),
-        typography.font_weights.iter().find(|&&w| w == 400).unwrap_or(&400),
-        typography.font_weights.iter().find(|&&w| w == 500).unwrap_or(&500),
-        typography.font_weights.iter().find(|&&w| w == 600).unwrap_or(&600),
-        typography.font_weights.iter().find(|&&w| w == 700).unwrap_or(&700)
+        typography
+            .font_weights
+            .iter()
+            .find(|&&w| w == 300)
+            .unwrap_or(&400),
+        typography
+            .font_weights
+            .iter()
+            .find(|&&w| w == 400)
+            .unwrap_or(&400),
+        typography
+            .font_weights
+            .iter()
+            .find(|&&w| w == 500)
+            .unwrap_or(&500),
+        typography
+            .font_weights
+            .iter()
+            .find(|&&w| w == 600)
+            .unwrap_or(&600),
+        typography
+            .font_weights
+            .iter()
+            .find(|&&w| w == 700)
+            .unwrap_or(&700)
     );
-    
+
     UITheme {
         theme_json,
         css_variables,
@@ -859,39 +929,39 @@ fn generate_ui_theme(palette: &ColorPalette, typography: &TypographyConfig) -> U
 /// Genera identidad de marca completa
 pub fn generate_brand_identity(request: &BrandRequest) -> BrandIdentity {
     let start = Instant::now();
-    
+
     info!("Generating brand identity for: {}", request.app_name);
-    
+
     // Parsear dominio
     let domain = Domain::from_str(&request.domain);
-    
+
     // Generar paleta de colores
     let color_palette = generate_color_palette(&request.app_name, domain);
-    
+
     // Verificar WCAG AA compliance
     let contrast_normal = check_wcag_aa(&color_palette.text, &color_palette.background, false);
     let contrast_large = check_wcag_aa(&color_palette.text, &color_palette.background, true);
-    
+
     if !contrast_normal {
         warn!("Normal text contrast below WCAG AA threshold");
     }
     if !contrast_large {
         warn!("Large text contrast below WCAG AA threshold");
     }
-    
+
     // Generar tipografía
     let typography = domain.typography();
-    
+
     // Generar logo
     let logo_bytes = generate_logo(&request.app_name, domain, &color_palette);
-    
+
     // Generar UI theme
     let ui_theme = generate_ui_theme(&color_palette, &typography);
-    
+
     let generation_time_ms = start.elapsed().as_millis() as u64;
-    
+
     info!("Brand identity generated in {}ms", generation_time_ms);
-    
+
     BrandIdentity {
         logo_bytes,
         color_palette,
@@ -908,7 +978,7 @@ pub fn generate_brand_identity(request: &BrandRequest) -> BrandIdentity {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_logo_generation() {
         let request = BrandRequest {
@@ -917,55 +987,63 @@ mod tests {
             domain: "tech".to_string(),
             style_preference: Some("modern".to_string()),
         };
-        
+
         let domain = Domain::from_str(&request.domain);
         let palette = generate_color_palette(&request.app_name, domain);
         let logo = generate_logo(&request.app_name, domain, &palette);
-        
+
         assert!(!logo.is_empty(), "Logo should not be empty");
         assert!(logo.len() > 1000, "Logo should be substantial size");
     }
-    
+
     #[test]
     fn test_color_palette_wcag_compliance() {
         let palette = generate_color_palette("TestApp", Domain::Tech);
-        
+
         // Verificar contraste texto normal
         let contrast_normal = check_wcag_aa(&palette.text, &palette.background, false);
         assert!(contrast_normal, "Normal text should meet WCAG AA");
-        
+
         // Verificar contraste texto grande
         let contrast_large = check_wcag_aa(&palette.text, &palette.background, true);
         assert!(contrast_large, "Large text should meet WCAG AA");
-        
+
         // Verificar contraste en modo claro
-        let light_contrast = check_wcag_aa(&palette.light_mode.text_primary, &palette.light_mode.background, false);
+        let light_contrast = check_wcag_aa(
+            &palette.light_mode.text_primary,
+            &palette.light_mode.background,
+            false,
+        );
         assert!(light_contrast, "Light mode text should meet WCAG AA");
-        
+
         // Verificar contraste en modo oscuro
-        let dark_contrast = check_wcag_aa(&palette.dark_mode.text_primary, &palette.dark_mode.background, false);
+        let dark_contrast = check_wcag_aa(
+            &palette.dark_mode.text_primary,
+            &palette.dark_mode.background,
+            false,
+        );
         assert!(dark_contrast, "Dark mode text should meet WCAG AA");
     }
-    
+
     #[test]
     fn test_typography_domain_matching() {
         let wellness = Domain::Wellness.typography();
         assert_eq!(wellness.heading_font, "Inter");
         assert_eq!(wellness.body_font, "Inter");
-        
+
         let finance = Domain::Finance.typography();
         assert_eq!(finance.heading_font, "Playfair Display");
         assert_eq!(finance.body_font, "Lato");
-        
+
         let tech = Domain::Tech.typography();
         assert_eq!(tech.heading_font, "SF Pro Display");
         assert_eq!(tech.body_font, "JetBrains Mono");
-        
+
         let gaming = Domain::Gaming.typography();
         assert_eq!(gaming.heading_font, "Poppins");
         assert_eq!(gaming.body_font, "Montserrat");
     }
-    
+
     #[test]
     fn test_determinism() {
         let request1 = BrandRequest {
@@ -974,30 +1052,48 @@ mod tests {
             domain: "tech".to_string(),
             style_preference: None,
         };
-        
+
         let request2 = BrandRequest {
             app_name: "DeterministicApp".to_string(),
             description: "Test".to_string(),
             domain: "tech".to_string(),
             style_preference: None,
         };
-        
+
         let identity1 = generate_brand_identity(&request1);
         let identity2 = generate_brand_identity(&request2);
-        
+
         // Verificar que los logos sean idénticos
-        assert_eq!(identity1.logo_bytes, identity2.logo_bytes, "Logos should be identical");
-        
+        assert_eq!(
+            identity1.logo_bytes, identity2.logo_bytes,
+            "Logos should be identical"
+        );
+
         // Verificar que las paletas sean idénticas
-        assert_eq!(identity1.color_palette.primary, identity2.color_palette.primary);
-        assert_eq!(identity1.color_palette.secondary, identity2.color_palette.secondary);
-        assert_eq!(identity1.color_palette.accent, identity2.color_palette.accent);
-        
+        assert_eq!(
+            identity1.color_palette.primary,
+            identity2.color_palette.primary
+        );
+        assert_eq!(
+            identity1.color_palette.secondary,
+            identity2.color_palette.secondary
+        );
+        assert_eq!(
+            identity1.color_palette.accent,
+            identity2.color_palette.accent
+        );
+
         // Verificar que la tipografía sea idéntica
-        assert_eq!(identity1.typography.heading_font, identity2.typography.heading_font);
-        assert_eq!(identity1.typography.body_font, identity2.typography.body_font);
+        assert_eq!(
+            identity1.typography.heading_font,
+            identity2.typography.heading_font
+        );
+        assert_eq!(
+            identity1.typography.body_font,
+            identity2.typography.body_font
+        );
     }
-    
+
     #[test]
     fn test_different_names_generate_different_identities() {
         let request1 = BrandRequest {
@@ -1006,62 +1102,71 @@ mod tests {
             domain: "tech".to_string(),
             style_preference: None,
         };
-        
+
         let request2 = BrandRequest {
             app_name: "AppTwo".to_string(),
             description: "Test".to_string(),
             domain: "tech".to_string(),
             style_preference: None,
         };
-        
+
         let identity1 = generate_brand_identity(&request1);
         let identity2 = generate_brand_identity(&request2);
-        
+
         // Verificar que los logos sean diferentes
-        assert_ne!(identity1.logo_bytes, identity2.logo_bytes, "Logos should be different");
-        
+        assert_ne!(
+            identity1.logo_bytes, identity2.logo_bytes,
+            "Logos should be different"
+        );
+
         // Verificar que las paletas sean diferentes
-        assert_ne!(identity1.color_palette.primary, identity2.color_palette.primary);
+        assert_ne!(
+            identity1.color_palette.primary,
+            identity2.color_palette.primary
+        );
     }
-    
+
     #[test]
     fn test_contrast_calculation() {
         // Negro sobre blanco - alto contraste
         let contrast = calculate_contrast("#000000", "#FFFFFF");
         assert!(contrast > 20.0, "Black on white should have high contrast");
-        
+
         // Blanco sobre negro - alto contraste
         let contrast = calculate_contrast("#FFFFFF", "#000000");
         assert!(contrast > 20.0, "White on black should have high contrast");
-        
+
         // Gris sobre gris - bajo contraste
         let contrast = calculate_contrast("#808080", "#909090");
         assert!(contrast < 2.0, "Similar grays should have low contrast");
     }
-    
+
     #[test]
     fn test_hash_determinism() {
         let hash1 = hash_string("TestString");
         let hash2 = hash_string("TestString");
         let hash3 = hash_string("DifferentString");
-        
+
         assert_eq!(hash1, hash2, "Same string should produce same hash");
-        assert_ne!(hash1, hash3, "Different strings should produce different hashes");
+        assert_ne!(
+            hash1, hash3,
+            "Different strings should produce different hashes"
+        );
     }
-    
+
     #[test]
     fn test_hsl_to_rgb_conversion() {
         let (r, g, b) = hsl_to_rgb(0.0, 0.0, 0.5); // Gris medio
         assert_eq!(r, g);
         assert_eq!(g, b);
         assert!(r > 100 && r < 150);
-        
+
         let (r, g, b) = hsl_to_rgb(0.0, 1.0, 0.5); // Rojo puro
         assert!(r > 200);
         assert!(g < 50);
         assert!(b < 50);
     }
-    
+
     #[test]
     fn test_domain_parsing() {
         assert_eq!(Domain::from_str("wellness"), Domain::Wellness);

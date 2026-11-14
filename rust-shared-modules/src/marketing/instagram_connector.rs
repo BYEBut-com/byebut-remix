@@ -68,6 +68,12 @@ impl PlatformConnector for InstagramConnector {
     }
 
     async fn publish(&self, content: PlatformContent) -> Result<PublishResult, String> {
+        if let super::factcheck_gate::GateResult::Blocked(reason) =
+            super::factcheck_gate::pre_publish_check(&content.text).await
+        {
+            return Err(format!("factcheck_blocked: {}", reason));
+        }
+
         let _content_type = content.metadata.get("content_type")
             .and_then(|v| v.as_str())
             .unwrap_or("post");

@@ -8,17 +8,18 @@
 
 ## 1. EL MAPA DE LOS DOMINADORES (verificado nov-2026)
 
-| Player | Qué dominan | Debilidad estructural |
-|---|---|---|
-| **Unity AI** (Muse deprecado oct-2025 → "Unity AI" beta) | Editor integrado, agentic assistant, MCP server, plan/agent mode | 100% cloud (Unity Cloud), modelos third-party vía gateway, sin generación procedural propia, pricing por suscripción Unity |
-| **Unreal/Fab Copilots** (Ultimate Engine CoPilot, Claude Unreal, CodeScape) | 1.655 tools nativas, "design doc → build plan", 9.4M acciones AI, $49–$275 | Plugins de terceros, cada uno atado a UE5; ninguno es cross-engine ni local-first |
-| **Rosebud AI** | Prompt→playable en browser, 2.5M+ juegos, a16z/Khosla/Karpathy | Consumer/Jam, ~$2M revenue, 13 empleados — no es herramienta profesional |
-| **Layer.ai / Scenario / Ludo** | Assets: sprites, spritesheets, style training (LoRA), MCP+REST+SDK |_por-CU / credit-metered; generan assets, **no tocan código ni diseño** |
-| **Roblox / Buildbox / GDevelop** | Creación no-code cautiva | Ecosistemas cerrados |
+| Player                                                                      | Qué dominan                                                                | Debilidad estructural                                                                                                      |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Unity AI** (Muse deprecado oct-2025 → "Unity AI" beta)                    | Editor integrado, agentic assistant, MCP server, plan/agent mode           | 100% cloud (Unity Cloud), modelos third-party vía gateway, sin generación procedural propia, pricing por suscripción Unity |
+| **Unreal/Fab Copilots** (Ultimate Engine CoPilot, Claude Unreal, CodeScape) | 1.655 tools nativas, "design doc → build plan", 9.4M acciones AI, $49–$275 | Plugins de terceros, cada uno atado a UE5; ninguno es cross-engine ni local-first                                          |
+| **Rosebud AI**                                                              | Prompt→playable en browser, 2.5M+ juegos, a16z/Khosla/Karpathy             | Consumer/Jam, ~$2M revenue, 13 empleados — no es herramienta profesional                                                   |
+| **Layer.ai / Scenario / Ludo**                                              | Assets: sprites, spritesheets, style training (LoRA), MCP+REST+SDK         | _por-CU / credit-metered; generan assets, **no tocan código ni diseño**                                                    |
+| **Roblox / Buildbox / GDevelop**                                            | Creación no-code cautiva                                                   | Ecosistemas cerrados                                                                                                       |
 
 **Insight clave del mercado**: los dominadores se reparten el mercado en dos mitades que **nadie une**:
-- *Generación de assets* (Layer, Scenario, Muse generators) — sin código, sin diseño, sin engine-awareness profundo.
-- *Agente dentro del editor* (Unity AI, UE Copilots) — cloud-dependent, atado a UN engine, sin assets propietarios.
+
+- _Generación de assets_ (Layer, Scenario, Muse generators) — sin código, sin diseño, sin engine-awareness profundo.
+- _Agente dentro del editor_ (Unity AI, UE Copilots) — cloud-dependent, atado a UN engine, sin assets propietarios.
 
 **ByeBut está posicionado exactamente en la intersección vacía**: assets propietarios (Sovereign Render/DPG, carbon-aware) + código cross-engine + diseño + learning propio, todo local.
 
@@ -28,17 +29,17 @@
 
 No es roadmap — es lo que respondió 200 OK en vivo hoy:
 
-| Capacidad | Estado | Evidencia |
-|---|---|---|
-| Asset generation (image/video procedural) | ✅ Real | `POST /api/v1/{unity,unreal,godot}/generate` → DPG engine en media-sidecar:8083, con `carbon_footprint_g` por asset |
-| Game Design Doc via LLM | ✅ Real | `POST /api/v1/game-dev/design` → Ollama byebut-mistral, GDD completo en Markdown |
-| Code translation C#/C++/GDScript | ✅ Real | `POST /api/v1/game-dev/translate` → qwen2.5-coder:7b, **27s**, output correcto verificado |
-| Fast tier (drafts) | ✅ Real | `"fast":true` → qwen2.5:1.5b en **2.4s** |
-| Response cache | ✅ Real | segundo request idéntico → `"cached":true` en **6ms** |
-| Character consistency check | ✅ Real (heurístico) | `POST /api/v1/game-dev/consistency` |
-| Learning persistente | ✅ Real | `game_dev_learning.jsonl` en battery canónico, dedup, dominio `gamedev:*` |
-| FFI SDK (C ABI) | ✅ Compila | `byebut-game-dev-sdk` cdylib + header C — falta consumidor |
-| Proxy autenticado | ✅ Montado | `server/routes/game_dev.ts` → `/api/v1/game-dev/*` |
+| Capacidad                                 | Estado               | Evidencia                                                                                                           |
+| ----------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Asset generation (image/video procedural) | ✅ Real              | `POST /api/v1/{unity,unreal,godot}/generate` → DPG engine en media-sidecar:8083, con `carbon_footprint_g` por asset |
+| Game Design Doc via LLM                   | ✅ Real              | `POST /api/v1/game-dev/design` → Ollama byebut-mistral, GDD completo en Markdown                                    |
+| Code translation C#/C++/GDScript          | ✅ Real              | `POST /api/v1/game-dev/translate` → qwen2.5-coder:7b, **27s**, output correcto verificado                           |
+| Fast tier (drafts)                        | ✅ Real              | `"fast":true` → qwen2.5:1.5b en **2.4s**                                                                            |
+| Response cache                            | ✅ Real              | segundo request idéntico → `"cached":true` en **6ms**                                                               |
+| Character consistency check               | ✅ Real (heurístico) | `POST /api/v1/game-dev/consistency`                                                                                 |
+| Learning persistente                      | ✅ Real              | `game_dev_learning.jsonl` en battery canónico, dedup, dominio `gamedev:*`                                           |
+| FFI SDK (C ABI)                           | ✅ Compila           | `byebut-game-dev-sdk` cdylib + header C — falta consumidor                                                          |
+| Proxy autenticado                         | ✅ Montado           | `server/routes/game_dev.ts` → `/api/v1/game-dev/*`                                                                  |
 
 **Números honestos**: modelo grande ~6min/request en CPU local; fast tier ~2-7s; cache ~6ms. El gap de latencia vs cloud se resuelve con fast tier + cache + (futuro) GPU.
 
@@ -60,7 +61,7 @@ Ningún competidor traduce C#↔C++↔GDScript ni convierte un GDD en implementa
 
 - **Ya funcional**: `/translate` con qwen2.5-coder (27s, correcto) + `/design` con GDD completo.
 - **El salto**: endpoint `POST /game-dev/build` que reciba GDD → desglose en tareas → generación por engine → salida en el formato del engine target (scenes .tscn, C# scripts, Blueprints JSON).
-- **Moat**: es la única herramienta que trata el *design doc como fuente de verdad cross-engine*.
+- **Moat**: es la única herramienta que trata el _design doc como fuente de verdad cross-engine_.
 
 ### 🥉 V3 — Carbon-Aware / ESG Generation (el diferenciador que nadie puede afirmar)
 
@@ -97,28 +98,31 @@ No al consumidor final (Rosebud ya ganó ahí con $22M y comunidad). **A los dom
 
 ## 5. RIESGOS HONESTOS
 
-| Riesgo | Severidad | Mitigación |
-|---|---|---|
-| Latencia LLM en CPU (6min modelo grande) | Alta | fast tier (2.4s) + cache (6ms) ya implementados; GPU o API híbrida para quality tier |
-| Calidad de modelos chicos (qwen 1.5b inventa sintaxis) | Media | `source`/`degraded` honestos; fast tier = draft, no producción; code-specialized 7b para calidad |
-| Plugins de engine requieren engine instalado para validar | Media | Empezar con Godot (liviano, open); FFI ya compila |
-| Unity/Unreal pueden copiar features | Baja-media | El moat no es una feature — es el stack integrado (assets+code+diseño+ESG+learning local) |
-| Mercado prompt-to-playable es chico vs engines | Media | Enfoque B2B tools, no consumer games |
+| Riesgo                                                    | Severidad  | Mitigación                                                                                       |
+| --------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------ |
+| Latencia LLM en CPU (6min modelo grande)                  | Alta       | fast tier (2.4s) + cache (6ms) ya implementados; GPU o API híbrida para quality tier             |
+| Calidad de modelos chicos (qwen 1.5b inventa sintaxis)    | Media      | `source`/`degraded` honestos; fast tier = draft, no producción; code-specialized 7b para calidad |
+| Plugins de engine requieren engine instalado para validar | Media      | Empezar con Godot (liviano, open); FFI ya compila                                                |
+| Unity/Unreal pueden copiar features                       | Baja-media | El moat no es una feature — es el stack integrado (assets+code+diseño+ESG+learning local)        |
+| Mercado prompt-to-playable es chico vs engines            | Media      | Enfoque B2B tools, no consumer games                                                             |
 
 ---
 
 ## 6. PLAN DE ITERACIÓN (próximos 90 días)
 
 **Sprint 1 (semana 1-2) — Demo que vende**:
-- Plugin Godot mínimo: botón en editor → `POST :8090/api/v1/assets/generate` → asset aparece en proyecto. *Esto es el video de 60 segundos que demuestra la patente.*
+
+- Plugin Godot mínimo: botón en editor → `POST :8090/api/v1/assets/generate` → asset aparece en proyecto. _Esto es el video de 60 segundos que demuestra la patente._
 - Endpoint `/game-dev/build` v0: GDD → tasks → code por engine.
 
 **Sprint 2 (semana 3-6) — Validación con usuarios reales**:
+
 - Publicar plugin Godot open-source en su asset library + repo.
 - 5-10 indie devs beta → medir: tiempo de generación, % de assets usados en juegos reales, willingness to pay.
 - Cada uso alimenta `game_dev_learning.jsonl` → primer fine-tune de byebut-mistral-game-dev.
 
 **Sprint 3 (semana 7-12) — Moat**:
+
 - ESG report por proyecto (V3) — único en el mercado.
 - Plugin Unity (C#) llamando al mismo HTTP — la historia "one SDK, three engines".
 - Pitch a 3-5 studios medianos con caso de estudio del indie beta.
@@ -133,4 +137,4 @@ El mercado está fragmentado: assets sin código (Layer/Scenario), código sin a
 
 La jugada no es "otro generador de assets" — es **ser la capa de IA soberana y carbon-aware para el game dev profesional**, empezando por Godot donde el lock-in es cero y la comunidad tiene hambre de herramientas serias y gratuitas.
 
-*Próximo paso concreto: plugin Godot MVP (Sprint 1).*
+_Próximo paso concreto: plugin Godot MVP (Sprint 1)._

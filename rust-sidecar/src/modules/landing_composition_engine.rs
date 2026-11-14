@@ -397,25 +397,40 @@ export default {}Landing;"#,
     /// Renderizar logo
     fn render_logo(&self, spec: &LandingSpec) -> String {
         if let Some(logo_url) = &spec.assets.logo_url {
-            format!(r#"<img src="{}" alt="{} Logo" class="h-8 w-8">"#, logo_url, spec.app_name)
+            format!(
+                r#"<img src="{}" alt="{} Logo" class="h-8 w-8">"#,
+                logo_url, spec.app_name
+            )
         } else {
-            format!(r#"<div class="h-8 w-8 bg-{} rounded"></div>"#, spec.palette.primary)
+            format!(
+                r#"<div class="h-8 w-8 bg-{} rounded"></div>"#,
+                spec.palette.primary
+            )
         }
     }
 
     /// Renderizar logo para React
     fn render_react_logo(&self, spec: &LandingSpec) -> String {
         if let Some(logo_url) = &spec.assets.logo_url {
-            format!(r#"<img src="{}" alt="{} Logo" className="h-8 w-8" />"#, logo_url, spec.app_name)
+            format!(
+                r#"<img src="{}" alt="{} Logo" className="h-8 w-8" />"#,
+                logo_url, spec.app_name
+            )
         } else {
-            format!(r#"<div className="h-8 w-8 bg-{} rounded"></div>"#, spec.palette.primary)
+            format!(
+                r#"<div className="h-8 w-8 bg-{} rounded"></div>"#,
+                spec.palette.primary
+            )
         }
     }
 
     /// Renderizar badge
     fn render_badge(&self, badge: &Option<String>) -> String {
         if let Some(badge) = badge {
-            format!(r#"<div class="bg-{} text-white px-4 py-1 rounded-full text-sm mb-4 inline-block">{}</div>"#, "262 83% 58%", badge)
+            format!(
+                r#"<div class="bg-{} text-white px-4 py-1 rounded-full text-sm mb-4 inline-block">{}</div>"#,
+                "262 83% 58%", badge
+            )
         } else {
             String::new()
         }
@@ -424,7 +439,10 @@ export default {}Landing;"#,
     /// Renderizar secondary CTA
     fn render_secondary_cta(&self, cta: &Option<String>) -> String {
         if let Some(cta) = cta {
-            format!(r#"<button class="px-8 py-3 rounded-lg font-semibold text-lg border-2 border-white text-white hover:bg-white hover:text-gray-900 transition">{}</button>"#, cta)
+            format!(
+                r#"<button class="px-8 py-3 rounded-lg font-semibold text-lg border-2 border-white text-white hover:bg-white hover:text-gray-900 transition">{}</button>"#,
+                cta
+            )
         } else {
             String::new()
         }
@@ -433,9 +451,15 @@ export default {}Landing;"#,
     /// Renderizar hero image
     fn render_hero_image(&self, spec: &LandingSpec) -> String {
         if let Some(hero_url) = &spec.hero.hero_image_url {
-            format!(r#"<img src="{}" alt="Hero" class="mt-12 mx-auto rounded-lg shadow-2xl max-w-4xl">"#, hero_url)
+            format!(
+                r#"<img src="{}" alt="Hero" class="mt-12 mx-auto rounded-lg shadow-2xl max-w-4xl">"#,
+                hero_url
+            )
         } else if let Some(hero_url) = &spec.assets.hero_image_url {
-            format!(r#"<img src="{}" alt="Hero" class="mt-12 mx-auto rounded-lg shadow-2xl max-w-4xl">"#, hero_url)
+            format!(
+                r#"<img src="{}" alt="Hero" class="mt-12 mx-auto rounded-lg shadow-2xl max-w-4xl">"#,
+                hero_url
+            )
         } else {
             String::new()
         }
@@ -536,22 +560,21 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {{
 
     /// Construir metadata
     fn build_metadata(&self, spec: &LandingSpec) -> RenderMetadata {
-        let word_count = spec
-            .hero
-            .headline
-            .split_whitespace()
-            .count()
+        let word_count = spec.hero.headline.split_whitespace().count()
             + spec.hero.subheadline.split_whitespace().count()
             + spec
                 .features
                 .iter()
-                .map(|f| f.title.split_whitespace().count() + f.description.split_whitespace().count())
+                .map(|f| {
+                    f.title.split_whitespace().count() + f.description.split_whitespace().count()
+                })
                 .sum::<usize>();
 
         RenderMetadata {
             title: spec.seo.title.clone(),
             description: spec.seo.description.clone(),
-            has_hero_image: spec.hero.hero_image_url.is_some() || spec.assets.hero_image_url.is_some(),
+            has_hero_image: spec.hero.hero_image_url.is_some()
+                || spec.assets.hero_image_url.is_some(),
             has_logo: spec.assets.logo_url.is_some(),
             has_audio: spec.assets.click_sound_url.is_some(),
             features_count: spec.features.len(),

@@ -3,12 +3,9 @@
 //! Endpoints:
 //! - POST /api/v1/ui/generate-component - Generate UI component from media assets
 
+use crate::modules::ui_generation::{AdaptiveComponentGenerator, ComponentRequest};
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
-use crate::modules::ui_generation::{
-    AdaptiveComponentGenerator,
-    ComponentRequest,
-};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct GenerateComponentRequest {
@@ -73,14 +70,14 @@ pub struct ErrorResponse {
 /// POST /api/v1/ui/generate-component
 ///
 /// Generate a UI component from media assets
-pub async fn generate_component(
-    req: web::Json<GenerateComponentRequest>,
-) -> impl Responder {
+pub async fn generate_component(req: web::Json<GenerateComponentRequest>) -> impl Responder {
     // Convert request to internal types
     let component_type = match req.component_type.to_lowercase().as_str() {
         "herocard" | "hero_card" => crate::modules::ui_generation::ComponentType::HeroCard,
         "logo" => crate::modules::ui_generation::ComponentType::Logo,
-        "backgroundvideo" | "background_video" => crate::modules::ui_generation::ComponentType::BackgroundVideo,
+        "backgroundvideo" | "background_video" => {
+            crate::modules::ui_generation::ComponentType::BackgroundVideo
+        }
         "audioplayer" | "audio_player" => crate::modules::ui_generation::ComponentType::AudioPlayer,
         "brandbanner" | "brand_banner" => crate::modules::ui_generation::ComponentType::BrandBanner,
         _ => {
@@ -105,8 +102,12 @@ pub async fn generate_component(
 
     let styling = match req.styling.to_lowercase().as_str() {
         "tailwind" => crate::modules::ui_generation::StylingPreference::Tailwind,
-        "cssmodules" | "css_modules" => crate::modules::ui_generation::StylingPreference::CssModules,
-        "styledcomponents" | "styled_components" => crate::modules::ui_generation::StylingPreference::StyledComponents,
+        "cssmodules" | "css_modules" => {
+            crate::modules::ui_generation::StylingPreference::CssModules
+        }
+        "styledcomponents" | "styled_components" => {
+            crate::modules::ui_generation::StylingPreference::StyledComponents
+        }
         "inlinecss" | "inline_css" => crate::modules::ui_generation::StylingPreference::InlineCss,
         _ => {
             return HttpResponse::BadRequest().json(ErrorResponse {
@@ -195,32 +196,27 @@ pub async fn generate_component(
         .with_responsive(req.enable_responsive);
 
     match generator.generate_component(&component_request) {
-        Ok(result) => {
-            HttpResponse::Ok().json(GenerateComponentResponse {
-                success: true,
-                component_code: result.component_code,
-                hook_code: result.hook_code,
-                styles_code: result.styles_code,
-                import_statements: result.import_statements,
-                component_name: result.component_name,
-                asset_files: result.asset_files,
-                error: None,
-            })
-        }
-        Err(e) => {
-            HttpResponse::BadRequest().json(ErrorResponse {
-                success: false,
-                error: e.to_string(),
-            })
-        }
+        Ok(result) => HttpResponse::Ok().json(GenerateComponentResponse {
+            success: true,
+            component_code: result.component_code,
+            hook_code: result.hook_code,
+            styles_code: result.styles_code,
+            import_statements: result.import_statements,
+            component_name: result.component_name,
+            asset_files: result.asset_files,
+            error: None,
+        }),
+        Err(e) => HttpResponse::BadRequest().json(ErrorResponse {
+            success: false,
+            error: e.to_string(),
+        }),
     }
 }
 
 /// Configure UI generation routes
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(
-        web::resource("/api/v1/ui/generate-component")
-            .route(web::post().to(generate_component))
+        web::resource("/api/v1/ui/generate-component").route(web::post().to(generate_component)),
     );
 }
 
@@ -232,20 +228,38 @@ mod tests {
     fn test_convert_component_type() {
         // Test component type conversion
         let types = vec![
-            ("herocard", crate::modules::ui_generation::ComponentType::HeroCard),
+            (
+                "herocard",
+                crate::modules::ui_generation::ComponentType::HeroCard,
+            ),
             ("logo", crate::modules::ui_generation::ComponentType::Logo),
-            ("backgroundvideo", crate::modules::ui_generation::ComponentType::BackgroundVideo),
-            ("audioplayer", crate::modules::ui_generation::ComponentType::AudioPlayer),
-            ("brandbanner", crate::modules::ui_generation::ComponentType::BrandBanner),
+            (
+                "backgroundvideo",
+                crate::modules::ui_generation::ComponentType::BackgroundVideo,
+            ),
+            (
+                "audioplayer",
+                crate::modules::ui_generation::ComponentType::AudioPlayer,
+            ),
+            (
+                "brandbanner",
+                crate::modules::ui_generation::ComponentType::BrandBanner,
+            ),
         ];
 
         for (input, expected) in types {
             let result = match input.to_lowercase().as_str() {
                 "herocard" | "hero_card" => crate::modules::ui_generation::ComponentType::HeroCard,
                 "logo" => crate::modules::ui_generation::ComponentType::Logo,
-                "backgroundvideo" | "background_video" => crate::modules::ui_generation::ComponentType::BackgroundVideo,
-                "audioplayer" | "audio_player" => crate::modules::ui_generation::ComponentType::AudioPlayer,
-                "brandbanner" | "brand_banner" => crate::modules::ui_generation::ComponentType::BrandBanner,
+                "backgroundvideo" | "background_video" => {
+                    crate::modules::ui_generation::ComponentType::BackgroundVideo
+                }
+                "audioplayer" | "audio_player" => {
+                    crate::modules::ui_generation::ComponentType::AudioPlayer
+                }
+                "brandbanner" | "brand_banner" => {
+                    crate::modules::ui_generation::ComponentType::BrandBanner
+                }
                 _ => panic!("Invalid type"),
             };
             assert_eq!(result, expected);

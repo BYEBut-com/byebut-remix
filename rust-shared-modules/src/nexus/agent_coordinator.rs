@@ -171,19 +171,19 @@ impl AgentCoordinator {
 
     /// Integrar con feedback loop
     pub fn record_feedback(&self, feedback: ExecutionFeedback) {
-        let mut loop_system = self.feedback_loop.lock().unwrap();
+        let mut loop_system = self.feedback_loop.lock().unwrap_or_else(|e| e.into_inner());
         loop_system.record_feedback(feedback);
     }
 
     /// Obtener métricas del feedback loop
     pub fn get_feedback_metrics(&self) -> Vec<super::feedback_loop::AgentPerformanceMetrics> {
-        let loop_system = self.feedback_loop.lock().unwrap();
+        let loop_system = self.feedback_loop.lock().unwrap_or_else(|e| e.into_inner());
         loop_system.get_all_metrics()
     }
 
     /// Aplicar learning loop
     pub fn apply_learning(&self) -> HashMap<String, f64> {
-        let mut loop_system = self.feedback_loop.lock().unwrap();
+        let mut loop_system = self.feedback_loop.lock().unwrap_or_else(|e| e.into_inner());
         loop_system.apply_learning()
     }
 
@@ -216,7 +216,7 @@ impl AgentCoordinator {
 
     /// Obtener estadísticas del coordinador
     pub fn get_coordinator_stats(&self) -> CoordinatorStats {
-        let loop_system = self.feedback_loop.lock().unwrap();
+        let loop_system = self.feedback_loop.lock().unwrap_or_else(|e| e.into_inner());
         let feedback_stats = loop_system.get_global_stats();
 
         CoordinatorStats {

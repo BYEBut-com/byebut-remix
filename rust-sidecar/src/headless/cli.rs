@@ -83,7 +83,9 @@ impl HeadlessArgs {
     pub fn validate(&self) -> Result<(), String> {
         if self.headless {
             if self.app_id.is_none() && self.template.is_none() {
-                return Err("Either --app-id or --template is required in headless mode".to_string());
+                return Err(
+                    "Either --app-id or --template is required in headless mode".to_string()
+                );
             }
             if self.output.is_none() {
                 return Err("--output is required in headless mode".to_string());

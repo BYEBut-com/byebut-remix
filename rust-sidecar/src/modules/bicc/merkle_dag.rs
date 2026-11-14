@@ -67,7 +67,7 @@ impl MerkleDAGStorage {
         enable_deduplication: bool,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         std::fs::create_dir_all(&storage_dir)?;
-        
+
         Ok(Self {
             storage_dir,
             chunk_size,
@@ -128,7 +128,11 @@ impl MerkleDAGStorage {
         self.store_chunk(&manifest_hash, manifest_bytes)?;
 
         // Update references
-        let chunk_ids: Vec<String> = manifest.chunks.iter().map(|c| c.storage_id.clone()).collect();
+        let chunk_ids: Vec<String> = manifest
+            .chunks
+            .iter()
+            .map(|c| c.storage_id.clone())
+            .collect();
         {
             let mut refs = self.references.write().unwrap_or_else(|e| e.into_inner());
             refs.insert(manifest_hash.clone(), chunk_ids);
@@ -162,9 +166,13 @@ impl MerkleDAGStorage {
     }
 
     /// Store single chunk
-    fn store_chunk(&self, storage_id: &str, content: Vec<u8>) -> Result<(), Box<dyn std::error::Error>> {
+    fn store_chunk(
+        &self,
+        storage_id: &str,
+        content: Vec<u8>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         let mut entries = self.entries.write().unwrap_or_else(|e| e.into_inner());
-        
+
         if let Some(entry) = entries.get_mut(storage_id) {
             // Increment reference count
             let mut ref_count = entry.ref_count.blocking_lock();
@@ -191,7 +199,7 @@ impl MerkleDAGStorage {
         let entry = entries
             .get(storage_id)
             .ok_or_else(|| format!("Chunk {} not found", storage_id))?;
-        
+
         Ok(entry.content.clone())
     }
 
@@ -206,7 +214,7 @@ impl MerkleDAGStorage {
     pub fn garbage_collect(&self) -> Result<usize, Box<dyn std::error::Error>> {
         let mut entries = self.entries.write().unwrap_or_else(|e| e.into_inner());
         let refs = self.references.read().unwrap_or_else(|e| e.into_inner());
-        
+
         // Collect all referenced storage IDs
         let mut referenced = std::collections::HashSet::new();
         for chunk_ids in refs.values() {
@@ -233,7 +241,7 @@ impl MerkleDAGStorage {
     pub fn stats(&self) -> BICCStats {
         let entries = self.entries.read().unwrap_or_else(|e| e.into_inner());
         let refs = self.references.read().unwrap_or_else(|e| e.into_inner());
-        
+
         let total_chunks = entries.len();
         let total_bytes: usize = entries.values().map(|e| e.size_bytes).sum();
         let total_refs = refs.len();

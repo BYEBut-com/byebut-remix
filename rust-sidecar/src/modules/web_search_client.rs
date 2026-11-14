@@ -2,8 +2,8 @@
 
 use crate::modules::data_sovereignty::EgressMonitor;
 use crate::modules::search_processor::{SearchProcessor, SearchProcessorError};
-use rust_shared_modules::web_search::SearchResult;
 use reqwest::Client;
+use rust_shared_modules::web_search::SearchResult;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};

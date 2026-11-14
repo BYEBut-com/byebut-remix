@@ -45,9 +45,9 @@ use super::anticipation::{AnticipationEngine, RiskCategory, RiskSeverity, RiskSi
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum ProjectPhase {
-    Year1Foundations,     // Cimientos y reclutamiento
-    Year2Prototyping,     // Prototipado y patentes
-    Year3Integration,     // Integración sistémica
+    Year1Foundations,       // Cimientos y reclutamiento
+    Year2Prototyping,       // Prototipado y patentes
+    Year3Integration,       // Integración sistémica
     Year4Commercialization, // Go-to-market
     Completed,
     Failed,
@@ -67,26 +67,26 @@ pub enum StrategicRiskSeverity {
 #[serde(rename_all = "snake_case")]
 pub enum StrategicRiskCategory {
     // Talent Risk
-    KeyManDependency,     // Dependencia de experto crítico
-    KnowledgeGap,         // Brecha de conocimiento no documentado
-    ExpertRetention,      // Riesgo de salida de experto
-    
+    KeyManDependency, // Dependencia de experto crítico
+    KnowledgeGap,     // Brecha de conocimiento no documentado
+    ExpertRetention,  // Riesgo de salida de experto
+
     // Financial Risk
-    RunwayExhaustion,     // Agotamiento de runway
-    MilestoneMiss,        // Falla de milestone técnico
-    BurnRateIncrease,     // Aumento inesperado de burn rate
-    FundingGap,           // Brecha de financiamiento
-    
+    RunwayExhaustion, // Agotamiento de runway
+    MilestoneMiss,    // Falla de milestone técnico
+    BurnRateIncrease, // Aumento inesperado de burn rate
+    FundingGap,       // Brecha de financiamiento
+
     // Market Risk
-    MarketShift,          // Cambio en mercado antes de lanzamiento
-    CompetitorThreat,     // Amenaza competitiva nueva
+    MarketShift,            // Cambio en mercado antes de lanzamiento
+    CompetitorThreat,       // Amenaza competitiva nueva
     TechnologyObsolescence, // Obsolescencia tecnológica
-    RegulatoryChange,     // Cambio regulatorio
-    
+    RegulatoryChange,       // Cambio regulatorio
+
     // Execution Risk
-    TechnicalBlocker,     // Bloqueador técnico no anticipado
-    PartnershipFailure,   // Falla de partnership
-    SupplyChain,          // Problema en supply chain
+    TechnicalBlocker,   // Bloqueador técnico no anticipado
+    PartnershipFailure, // Falla de partnership
+    SupplyChain,        // Problema en supply chain
 }
 
 impl std::fmt::Display for StrategicRiskCategory {
@@ -144,10 +144,10 @@ pub struct VestingSchedule {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum KnowledgeDelegationLevel {
-    None,         // Todo el conocimiento está en el experto
-    Partial,      // Alguna documentación, pero cuello de botella
-    Delegated,    // Conocimiento transferido a senior engineers
-    Validated,    // Transferencia validada y verificada
+    None,      // Todo el conocimiento está en el experto
+    Partial,   // Alguna documentación, pero cuello de botella
+    Delegated, // Conocimiento transferido a senior engineers
+    Validated, // Transferencia validada y verificada
 }
 
 /// Perfil de experto raro
@@ -189,7 +189,7 @@ pub struct ExpertRiskAlert {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum ExpertRiskType {
-    HighDependency,      // Demasiada dependencia de este experto
+    HighDependency,     // Demasiada dependencia de este experto
     LowDelegation,      // Baja delegación de conocimiento
     VestingRisk,        // Riesgo de pérdida por vesting
     PerformanceDecline, // Decline en desempeño
@@ -277,13 +277,13 @@ pub struct MarketSignal {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum MarketSignalType {
-    NewCompetitor,          // Nuevo competidor detectado
-    CompetitorFunding,      // Competitor levantó capital
-    CompetitorLaunch,       // Competitor lanzó producto
-    PatentFiling,           // Patent filing relevante
-    RegulatoryChange,       // Cambio regulatorio
-    TechnologyBreakthrough, // Breakthrough tecnológico
-    MarketDemandShift,      // Cambio en demanda de mercado
+    NewCompetitor,           // Nuevo competidor detectado
+    CompetitorFunding,       // Competitor levantó capital
+    CompetitorLaunch,        // Competitor lanzó producto
+    PatentFiling,            // Patent filing relevante
+    RegulatoryChange,        // Cambio regulatorio
+    TechnologyBreakthrough,  // Breakthrough tecnológico
+    MarketDemandShift,       // Cambio en demanda de mercado
     PartnershipAnnouncement, // Partnership competitor
 }
 
@@ -346,21 +346,18 @@ pub struct StrategicRiskOrchestrator {
     market_signals: Arc<RwLock<Vec<MarketSignal>>>,
     risk_signals: Arc<RwLock<Vec<StrategicRiskSignal>>>,
     technical_mvps: Arc<RwLock<Vec<TechnicalMVP>>>,
-    
+
     anticipation_engine: Arc<AnticipationEngine>,
-    
+
     config: StrategicRiskConfig,
 }
 
 impl StrategicRiskOrchestrator {
-    pub fn new(
-        project_context: ProjectContext,
-        config: StrategicRiskConfig,
-    ) -> Self {
+    pub fn new(project_context: ProjectContext, config: StrategicRiskConfig) -> Self {
         let total_budget = project_context.total_budget_usd;
         let duration_months = project_context.total_duration_months;
         let initial_burn_rate = total_budget / duration_months as f64;
-        
+
         let financial_state = FinancialState {
             total_budget_usd: total_budget,
             remaining_budget_usd: total_budget,
@@ -370,7 +367,7 @@ impl StrategicRiskOrchestrator {
             funding_milestones: Vec::new(),
             last_updated: Utc::now(),
         };
-        
+
         StrategicRiskOrchestrator {
             project_context: Arc::new(RwLock::new(project_context)),
             experts: Arc::new(RwLock::new(HashMap::new())),
@@ -382,7 +379,7 @@ impl StrategicRiskOrchestrator {
             config,
         }
     }
-    
+
     /// Registrar un experto raro
     pub fn register_expert(&self, expert: RareExpert) -> Result<(), String> {
         let expert_name = expert.name.clone();
@@ -391,16 +388,16 @@ impl StrategicRiskOrchestrator {
         info!("Registered rare expert: {}", expert_name);
         Ok(())
     }
-    
+
     /// Evaluar riesgo de key-man dependency
     pub fn evaluate_key_man_risk(&self) -> Vec<ExpertRiskAlert> {
         let experts = self.experts.read().unwrap_or_else(|e| e.into_inner());
         let mut alerts = Vec::new();
-        
+
         for (_, expert) in experts.iter() {
             // Riesgo 1: Alta dependencia + baja delegación
-            if expert.key_dependency_areas.len() > 3 
-                && expert.knowledge_delegation == KnowledgeDelegationLevel::None 
+            if expert.key_dependency_areas.len() > 3
+                && expert.knowledge_delegation == KnowledgeDelegationLevel::None
             {
                 alerts.push(ExpertRiskAlert {
                     expert_id: expert.id,
@@ -415,11 +412,14 @@ impl StrategicRiskOrchestrator {
                     created_at: Utc::now(),
                 });
             }
-            
+
             // Riesgo 2: Baja delegación en fase avanzada
-            let context = self.project_context.read().unwrap_or_else(|e| e.into_inner());
-            if context.current_phase == ProjectPhase::Year3Integration 
-                && expert.knowledge_delegation != KnowledgeDelegationLevel::Validated 
+            let context = self
+                .project_context
+                .read()
+                .unwrap_or_else(|e| e.into_inner());
+            if context.current_phase == ProjectPhase::Year3Integration
+                && expert.knowledge_delegation != KnowledgeDelegationLevel::Validated
             {
                 alerts.push(ExpertRiskAlert {
                     expert_id: expert.id,
@@ -429,13 +429,15 @@ impl StrategicRiskOrchestrator {
                         "Expert {} in Year 3 with insufficient knowledge delegation",
                         expert.name
                     ),
-                    recommended_action: "Priorizar validación de conocimiento antes de Year 4".to_string(),
+                    recommended_action: "Priorizar validación de conocimiento antes de Year 4"
+                        .to_string(),
                     created_at: Utc::now(),
                 });
             }
-            
+
             // Riesgo 3: Performance decline
-            let days_since_activity = (Utc::now() - expert.performance_metrics.last_activity).num_days();
+            let days_since_activity =
+                (Utc::now() - expert.performance_metrics.last_activity).num_days();
             if days_since_activity > 14 {
                 alerts.push(ExpertRiskAlert {
                     expert_id: expert.id,
@@ -443,46 +445,51 @@ impl StrategicRiskOrchestrator {
                     severity: StrategicRiskSeverity::Medium,
                     description: format!(
                         "Expert {} has no activity for {} days",
-                        expert.name,
-                        days_since_activity
+                        expert.name, days_since_activity
                     ),
-                    recommended_action: "Reunión 1:1 para evaluar engagement y blockers".to_string(),
+                    recommended_action: "Reunión 1:1 para evaluar engagement y blockers"
+                        .to_string(),
                     created_at: Utc::now(),
                 });
             }
         }
-        
+
         alerts
     }
-    
+
     /// Proyectar runway con variaciones
     pub fn project_runway(&self) -> RunwayProjection {
-        let financial = self.financial_state.read().unwrap_or_else(|e| e.into_inner());
+        let financial = self
+            .financial_state
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
         let remaining = financial.remaining_budget_usd;
         let current_burn = financial.monthly_burn_rate_usd;
-        
+
         let runway_months = remaining / current_burn;
         let exhaustion_date = Utc::now() + Duration::days((runway_months * 30.0) as i64);
-        
+
         // Calcular riesgo basado en variaciones históricas
         let risk_factors = Vec::new();
         let confidence = if financial.monthly_variances.len() > 3 {
             // Si hay variaciones históricas, calcular confianza
-            let avg_variance: f64 = financial.monthly_variances
+            let avg_variance: f64 = financial
+                .monthly_variances
                 .iter()
                 .map(|v| v.variance_pct.abs())
-                .sum::<f64>() / financial.monthly_variances.len() as f64;
+                .sum::<f64>()
+                / financial.monthly_variances.len() as f64;
             (1.0 - (avg_variance / 100.0)).max(0.5)
         } else {
             0.8 // Default confidence
         };
-        
+
         let assumptions = vec![
             format!("Current burn rate: ${:.0}/month", current_burn),
             format!("No major technical blockers"),
             format!("No unexpected regulatory changes"),
         ];
-        
+
         RunwayProjection {
             current_date: Utc::now(),
             runway_months,
@@ -492,15 +499,18 @@ impl StrategicRiskOrchestrator {
             risk_factors,
         }
     }
-    
+
     /// Verificar milestones financieros
     pub fn check_funding_milestones(&self) -> Vec<StrategicRiskSignal> {
-        let financial = self.financial_state.read().unwrap_or_else(|e| e.into_inner());
+        let financial = self
+            .financial_state
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
         let mut risk_signals = Vec::new();
-        
+
         for milestone in &financial.funding_milestones {
             let days_until = (milestone.target_date - Utc::now()).num_days();
-            
+
             // Alerta si milestone en riesgo
             if days_until < 30 && milestone.status == MilestoneStatus::Pending {
                 risk_signals.push(StrategicRiskSignal {
@@ -512,14 +522,15 @@ impl StrategicRiskOrchestrator {
                         milestone.name, days_until
                     ),
                     impact_assessment: "Could delay next funding round by 3-6 months".to_string(),
-                    mitigation_strategy: "Escalate to stakeholders, consider interim consulting revenue".to_string(),
+                    mitigation_strategy:
+                        "Escalate to stakeholders, consider interim consulting revenue".to_string(),
                     confidence: 0.9,
                     detected_at: Utc::now(),
                     source: "milestone_monitoring".to_string(),
                     related_milestone: Some(milestone.id.clone()),
                 });
             }
-            
+
             // Alerta si milestone missed
             if days_until < 0 && milestone.status != MilestoneStatus::Completed {
                 risk_signals.push(StrategicRiskSignal {
@@ -531,8 +542,10 @@ impl StrategicRiskOrchestrator {
                         milestone.name,
                         days_until.abs()
                     ),
-                    impact_assessment: "Investor confidence at risk, may affect next round".to_string(),
-                    mitigation_strategy: "Immediate communication with investors, revised timeline".to_string(),
+                    impact_assessment: "Investor confidence at risk, may affect next round"
+                        .to_string(),
+                    mitigation_strategy: "Immediate communication with investors, revised timeline"
+                        .to_string(),
                     confidence: 1.0,
                     detected_at: Utc::now(),
                     source: "milestone_monitoring".to_string(),
@@ -540,24 +553,34 @@ impl StrategicRiskOrchestrator {
                 });
             }
         }
-        
+
         risk_signals
     }
-    
+
     /// Agregar señal de mercado
     pub fn add_market_signal(&self, signal: MarketSignal) {
-        let mut signals = self.market_signals.write().unwrap_or_else(|e| e.into_inner());
-        signals.push(signal);
-        
+        // Scope del write lock: analyze_market_signal toma market_signals.read()
+        // y un RwLock de std no permite read mientras el mismo thread tiene write.
+        {
+            let mut signals = self
+                .market_signals
+                .write()
+                .unwrap_or_else(|e| e.into_inner());
+            signals.push(signal);
+        }
+
         // Analizar y generar riesgo estratégico si aplica
         self.analyze_market_signal();
     }
-    
+
     /// Analizar señal de mercado y generar alertas
     fn analyze_market_signal(&self) {
-        let signals = self.market_signals.read().unwrap_or_else(|e| e.into_inner());
+        let signals = self
+            .market_signals
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
         let latest = signals.last();
-        
+
         if let Some(signal) = latest {
             match signal.signal_type {
                 MarketSignalType::NewCompetitor | MarketSignalType::CompetitorLaunch => {
@@ -573,7 +596,7 @@ impl StrategicRiskOrchestrator {
                         source: format!("market_intelligence:{}", signal.source),
                         related_milestone: None,
                     };
-                    
+
                     let mut risks = self.risk_signals.write().unwrap_or_else(|e| e.into_inner());
                     risks.push(risk);
                     warn!("Competitor threat detected: {}", signal.description);
@@ -591,7 +614,7 @@ impl StrategicRiskOrchestrator {
                         source: format!("market_intelligence:{}", signal.source),
                         related_milestone: None,
                     };
-                    
+
                     let mut risks = self.risk_signals.write().unwrap_or_else(|e| e.into_inner());
                     risks.push(risk);
                     error!("Technology obsolescence risk: {}", signal.description);
@@ -600,14 +623,17 @@ impl StrategicRiskOrchestrator {
             }
         }
     }
-    
+
     /// Actualizar burn rate mensual
     pub fn update_monthly_burn(&self, actual_burn_usd: f64, reasons: Vec<String>) {
-        let mut financial = self.financial_state.write().unwrap_or_else(|e| e.into_inner());
-        
+        let mut financial = self
+            .financial_state
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
+
         let projected = financial.monthly_burn_rate_usd;
         let variance_pct = ((actual_burn_usd - projected) / projected) * 100.0;
-        
+
         let variance = MonthlyVariance {
             month: Utc::now(),
             projected_burn_usd: projected,
@@ -615,13 +641,13 @@ impl StrategicRiskOrchestrator {
             variance_pct,
             reasons,
         };
-        
+
         financial.monthly_variances.push(variance);
         financial.monthly_burn_rate_usd = actual_burn_usd;
         financial.remaining_budget_usd -= actual_burn_usd;
         financial.runway_months = financial.remaining_budget_usd / actual_burn_usd;
         financial.last_updated = Utc::now();
-        
+
         // Alerta si variación significativa
         if variance_pct.abs() > 20.0 {
             let risk = StrategicRiskSignal {
@@ -640,70 +666,110 @@ impl StrategicRiskOrchestrator {
                     "Runway reduced to {:.1} months",
                     financial.runway_months
                 ),
-                mitigation_strategy: "Review expenses, consider cost optimization or interim revenue".to_string(),
+                mitigation_strategy:
+                    "Review expenses, consider cost optimization or interim revenue".to_string(),
                 confidence: 0.95,
                 detected_at: Utc::now(),
                 source: "financial_monitoring".to_string(),
                 related_milestone: None,
             };
-            
+
             let mut risks = self.risk_signals.write().unwrap_or_else(|e| e.into_inner());
             risks.push(risk);
-            warn!("Significant burn rate variance detected: {:.1}%", variance_pct);
+            warn!(
+                "Significant burn rate variance detected: {:.1}%",
+                variance_pct
+            );
         }
     }
-    
+
     /// Crear MVP técnico
     pub fn create_technical_mvp(&self, mvp: TechnicalMVP) {
-        let mut mvps = self.technical_mvps.write().unwrap_or_else(|e| e.into_inner());
+        let mut mvps = self
+            .technical_mvps
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         mvps.push(mvp);
         info!("Created technical MVP for early market validation");
     }
-    
+
     /// Obtener resumen de riesgos activos
     pub fn get_active_risks(&self) -> Vec<StrategicRiskSignal> {
         let risks = self.risk_signals.read().unwrap_or_else(|e| e.into_inner());
         let cutoff = Utc::now() - Duration::days(30); // Últimos 30 días
-        
-        risks.iter()
+
+        risks
+            .iter()
             .filter(|r| r.detected_at > cutoff)
             .cloned()
             .collect()
     }
-    
+
     /// Obtener dashboard de estado
     pub fn get_dashboard(&self) -> StrategicDashboard {
-        let context = self.project_context.read().unwrap_or_else(|e| e.into_inner());
-        let financial = self.financial_state.read().unwrap_or_else(|e| e.into_inner());
-        let experts = self.experts.read().unwrap_or_else(|e| e.into_inner());
+        // Los guards de lectura se liberan antes de llamar métodos que toman
+        // los mismos locks (project_runway lee financial_state, get_active_risks
+        // lee risk_signals): read-recursivo en el mismo thread puede deadlockear
+        // si hay un writer en espera.
+        let (project_name, current_phase) = {
+            let context = self
+                .project_context
+                .read()
+                .unwrap_or_else(|e| e.into_inner());
+            (context.project_name.clone(), context.current_phase.clone())
+        };
+        let (remaining_budget_usd, monthly_burn_rate_usd) = {
+            let financial = self
+                .financial_state
+                .read()
+                .unwrap_or_else(|e| e.into_inner());
+            (
+                financial.remaining_budget_usd,
+                financial.monthly_burn_rate_usd,
+            )
+        };
+        let (experts_count, experts_with_low_delegation) = {
+            let experts = self.experts.read().unwrap_or_else(|e| e.into_inner());
+            (
+                experts.len() as u32,
+                experts
+                    .values()
+                    .filter(|e| e.knowledge_delegation == KnowledgeDelegationLevel::None)
+                    .count() as u32,
+            )
+        };
+        let market_signals_count = self
+            .market_signals
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .len() as u32;
+
         let active_risks = self.get_active_risks();
         let runway = self.project_runway();
-        
-        let critical_risks = active_risks.iter()
+
+        let critical_risks = active_risks
+            .iter()
             .filter(|r| r.severity == StrategicRiskSeverity::Critical)
             .count();
-        
-        let high_risks = active_risks.iter()
+
+        let high_risks = active_risks
+            .iter()
             .filter(|r| r.severity == StrategicRiskSeverity::High)
             .count();
-        
-        let experts_with_low_delegation = experts.values()
-            .filter(|e| e.knowledge_delegation == KnowledgeDelegationLevel::None)
-            .count() as u32;
-        
+
         StrategicDashboard {
-            project_name: context.project_name.clone(),
-            current_phase: context.current_phase.clone(),
+            project_name,
+            current_phase,
             runway_months: runway.runway_months,
             runway_exhaustion_date: runway.runway_exhaustion_date,
-            remaining_budget_usd: financial.remaining_budget_usd,
-            monthly_burn_rate_usd: financial.monthly_burn_rate_usd,
-            experts_count: experts.len() as u32,
+            remaining_budget_usd,
+            monthly_burn_rate_usd,
+            experts_count,
             experts_with_low_delegation,
             active_risks_count: active_risks.len() as u32,
             critical_risks_count: critical_risks as u32,
             high_risks_count: high_risks as u32,
-            market_signals_count: self.market_signals.read().unwrap_or_else(|e| e.into_inner()).len() as u32,
+            market_signals_count,
             last_updated: Utc::now(),
         }
     }
@@ -739,7 +805,7 @@ impl Default for StrategicRiskOrchestrator {
             current_phase: ProjectPhase::Year1Foundations,
             rare_experts_count: 6,
         };
-        
+
         let config = StrategicRiskConfig {
             key_man_risk_threshold: 0.7,
             runway_warning_months: 6.0,
@@ -747,7 +813,7 @@ impl Default for StrategicRiskOrchestrator {
             knowledge_delegation_target: KnowledgeDelegationLevel::Delegated,
             enable_real_time_monitoring: true,
         };
-        
+
         Self::new(context, config)
     }
 }
@@ -759,20 +825,20 @@ impl Default for StrategicRiskOrchestrator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_strategic_risk_orchestrator_creation() {
         let orchestrator = StrategicRiskOrchestrator::default();
         let dashboard = orchestrator.get_dashboard();
-        
+
         assert_eq!(dashboard.project_name, "Deep Tech Project");
         assert_eq!(dashboard.experts_count, 0);
     }
-    
+
     #[test]
     fn test_expert_registration() {
         let orchestrator = StrategicRiskOrchestrator::default();
-        
+
         let expert = RareExpert {
             id: Uuid::new_v4(),
             name: "Dr. Expert".to_string(),
@@ -803,27 +869,27 @@ mod tests {
                 last_activity: Utc::now(),
             },
         };
-        
+
         orchestrator.register_expert(expert).unwrap();
         let alerts = orchestrator.evaluate_key_man_risk();
-        
+
         assert!(!alerts.is_empty());
         assert_eq!(alerts[0].alert_type, ExpertRiskType::HighDependency);
     }
-    
+
     #[test]
     fn test_runway_projection() {
         let orchestrator = StrategicRiskOrchestrator::default();
         let runway = orchestrator.project_runway();
-        
+
         assert!(runway.runway_months > 0.0);
         assert!(runway.confidence > 0.0);
     }
-    
+
     #[test]
     fn test_market_signal() {
         let orchestrator = StrategicRiskOrchestrator::default();
-        
+
         let signal = MarketSignal {
             id: Uuid::new_v4(),
             signal_type: MarketSignalType::NewCompetitor,
@@ -834,10 +900,10 @@ mod tests {
             impact_assessment: "Could reduce market share by 20%".to_string(),
             recommended_response: "Accelerate timeline, consider patent filing".to_string(),
         };
-        
+
         orchestrator.add_market_signal(signal);
         let risks = orchestrator.get_active_risks();
-        
+
         assert!(!risks.is_empty());
     }
 }

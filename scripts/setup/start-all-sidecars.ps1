@@ -46,6 +46,7 @@ $sidecars = @(
       HOST = '127.0.0.1'
       RUST_AUTONOMOUS_SIDECAR_PORT = '8084'
       RUST_LOG = 'info'
+      BATTERY_VERIFIER_INTERVAL_SECS = '600'
     }
   },
   @{

@@ -37,7 +37,7 @@ export class CryptoEngine {
    */
   public static bytesToHex(bytes: Uint8Array): string {
     return Array.from(bytes)
-      .map(b => b.toString(16).padStart(2, '0'))
+      .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   }
 
@@ -60,7 +60,8 @@ export class CryptoEngine {
    * SHA-256 asynchronous hash returning hex string
    */
   public static async sha256(data: string | Uint8Array): Promise<string> {
-    const buffer = typeof data === 'string' ? new TextEncoder().encode(data) : (data as Uint8Array<ArrayBuffer>);
+    const buffer =
+      typeof data === 'string' ? new TextEncoder().encode(data) : (data as Uint8Array<ArrayBuffer>);
     const hashBuffer = await this.crypto.subtle.digest('SHA-256', buffer);
     return this.bytesToHex(new Uint8Array(hashBuffer));
   }
@@ -87,12 +88,12 @@ export class CryptoEngine {
   public static async generateKeyPair(): Promise<KeyPair> {
     const entropy = this.getRandomBytes(32);
     const privateKeyHex = '0x' + this.bytesToHex(entropy);
-    
+
     // Derive public key via double SHA-256 + salt
     const pubSeed = await this.sha256(entropy);
     const pubHash = await this.sha256('exists:pub:' + pubSeed);
     const publicKeyHex = '0x04' + pubHash; // uncompressed format representation
-    
+
     // Fingerprint (first 16 chars of hash)
     const fingerprint = (await this.sha256(publicKeyHex)).slice(0, 16);
 
@@ -112,7 +113,7 @@ export class CryptoEngine {
     const normalized = seed.trim().toLowerCase();
     const digest = await this.sha256('exists:seed:' + normalized);
     const privateKeyHex = '0x' + digest;
-    
+
     const pubSeed = await this.sha256(this.hexToBytes(digest));
     const pubHash = await this.sha256('exists:pub:' + pubSeed);
     const publicKeyHex = '0x04' + pubHash;
@@ -153,7 +154,11 @@ export class CryptoEngine {
   /**
    * Verifies an authenticated payload signature
    */
-  public static async verifySignature(payload: string, signatureHex: string, privateKeyHex: string): Promise<boolean> {
+  public static async verifySignature(
+    payload: string,
+    signatureHex: string,
+    privateKeyHex: string
+  ): Promise<boolean> {
     try {
       const expectedSignature = await this.signPayload(payload, privateKeyHex);
       return expectedSignature === signatureHex;
@@ -165,7 +170,10 @@ export class CryptoEngine {
   /**
    * Generates a Pedersen-style commitment hash: Commit(value, blindingFactor) = SHA256(value || blindingFactor)
    */
-  public static async createCommitment(value: string | number, blindingFactor?: string): Promise<{ commitment: string; blindingFactor: string }> {
+  public static async createCommitment(
+    value: string | number,
+    blindingFactor?: string
+  ): Promise<{ commitment: string; blindingFactor: string }> {
     const r = blindingFactor || this.bytesToHex(this.getRandomBytes(16));
     const commitment = await this.sha256(`commit:${value}:${r}`);
     return { commitment, blindingFactor: r };

@@ -22,8 +22,8 @@
 //! - Reputation system
 //! - Sybil resistance via stake
 
-use crate::modules::blockchain::state_db::StateDb;
 use crate::modules::blockchain::layer1_token_engine::L1TokenEngine;
+use crate::modules::blockchain::state_db::StateDb;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -253,8 +253,7 @@ impl PermissionlessValidators {
 
         info!(
             address,
-            stake_amount,
-            "Registrando nuevo validador permissionless"
+            stake_amount, "Registrando nuevo validador permissionless"
         );
 
         // Validar stake mínimo
@@ -298,7 +297,8 @@ impl PermissionlessValidators {
         };
 
         // Registrar validador
-        self.validators.insert(validator_id.clone(), validator.clone());
+        self.validators
+            .insert(validator_id.clone(), validator.clone());
 
         // Persistir en State DB
         if let Err(e) = self.persist_validator(&validator) {
@@ -617,7 +617,10 @@ impl PermissionlessValidators {
     }
 
     /// Obtener validadores por estado
-    pub fn get_validators_by_status(&self, status: ValidatorStatus) -> Vec<&PermissionlessValidator> {
+    pub fn get_validators_by_status(
+        &self,
+        status: ValidatorStatus,
+    ) -> Vec<&PermissionlessValidator> {
         self.validators
             .values()
             .filter(|v| v.status == status)
@@ -641,10 +644,18 @@ impl PermissionlessValidators {
     pub fn get_stats(&self) -> PermissionlessValidatorStats {
         let total = self.validators.len();
         let active = self.get_validators_by_status(ValidatorStatus::Active).len();
-        let pending = self.get_validators_by_status(ValidatorStatus::Pending).len();
-        let unbonding = self.get_validators_by_status(ValidatorStatus::Unbonding).len();
-        let inactive = self.get_validators_by_status(ValidatorStatus::Inactive).len();
-        let slashed = self.get_validators_by_status(ValidatorStatus::Slashed).len();
+        let pending = self
+            .get_validators_by_status(ValidatorStatus::Pending)
+            .len();
+        let unbonding = self
+            .get_validators_by_status(ValidatorStatus::Unbonding)
+            .len();
+        let inactive = self
+            .get_validators_by_status(ValidatorStatus::Inactive)
+            .len();
+        let slashed = self
+            .get_validators_by_status(ValidatorStatus::Slashed)
+            .len();
 
         let total_staked: u64 = self
             .validators
@@ -703,8 +714,8 @@ pub struct PermissionlessValidatorStats {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::blockchain::state_db::StateDb;
     use crate::modules::blockchain::layer1_token_engine::L1TokenEngine;
+    use crate::modules::blockchain::state_db::StateDb;
     use std::sync::Arc;
 
     fn create_test_permissionless_validators() -> PermissionlessValidators {
@@ -840,7 +851,9 @@ mod tests {
             )
             .unwrap();
 
-        let validator = validators.get_validator(&register_result.validator_id).unwrap();
+        let validator = validators
+            .get_validator(&register_result.validator_id)
+            .unwrap();
         assert!(validator.stake.reputation_score < 100);
     }
 

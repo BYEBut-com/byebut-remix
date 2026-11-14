@@ -28,6 +28,7 @@ import {
   bridgeWalletState,
   verifyBridgeReceipt,
 } from '../services/layer2BridgeService.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -172,7 +173,7 @@ router.use(extractJWT(), authenticateUser());
  */
 router.post(
   '/wallet/create',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -204,7 +205,7 @@ router.post(
  */
 router.get(
   '/wallet',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -271,8 +272,11 @@ router.get(
  */
 router.get(
   '/wallet/:address',
-  asyncHandler(async (req: any, res: Response) => {
-    const { address } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const address = Array.isArray(req.params.address) ? req.params.address[0] : req.params.address;
+    if (!address) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     const userId = req.user?.id;
 
     if (!userId) {
@@ -326,7 +330,7 @@ router.get(
  */
 router.post(
   '/transfer',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -408,7 +412,7 @@ router.post(
  */
 router.post(
   '/stake',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -536,7 +540,7 @@ router.get(
  */
 router.post(
   '/bridge/settle-l1',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -660,7 +664,7 @@ router.post(
  */
 router.post(
   '/bridge/:userId',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { userId } = req.params;
     const authenticatedUserId = req.user?.id;
 
@@ -721,7 +725,7 @@ router.post(
  */
 router.post(
   '/subscription/pay',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {

@@ -94,10 +94,10 @@ router.get('/', requireAccountAccess(), async (req, res) => {
     const { data, error } = await supabaseAdmin
       .from('devices_unified')
       .select(
-        'id, device_id, device_name, device_type, status, last_seen, storage_mode, created_at'
+        'id, device_id, device_name, device_type, status, last_heartbeat, storage_mode, created_at'
       )
       .eq('account_id', accountId)
-      .order('last_seen', { ascending: false });
+      .order('last_heartbeat', { ascending: false });
     if (error) {
       logger.error('Device listing failed:', error);
       return res
@@ -252,10 +252,10 @@ router.post('/heartbeat', verifyDeviceJWTMiddleware(), async (req, res) => {
       }
     }
 
-    // 2. Update last_seen and status
+    // 2. Update last_heartbeat and status
     const updatePayload: Record<string, unknown> = {
       status: 'online',
-      last_seen: now,
+      last_heartbeat: now,
       updated_at: now,
     };
 

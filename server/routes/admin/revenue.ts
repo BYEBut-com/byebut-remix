@@ -12,6 +12,7 @@ import { extractJWT, authenticateUser, requireAdmin } from '../../middleware/aut
 import { asyncHandler } from '../../middleware/errorHandler.js';
 import logger from '../../services/logger.js';
 import { generateRevenueMetricsReport } from '../../services/revenueService.js';
+import type { AuthenticatedRequest } from '../../middleware/auth.js';
 
 const router = express.Router();
 
@@ -34,7 +35,7 @@ router.use(extractJWT(), authenticateUser());
 router.get(
   '/revenue/metrics',
   requireAdmin,
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const report = await generateRevenueMetricsReport();
 
     logger.info('[AdminRevenueRouter] Revenue metrics status retrieved', {

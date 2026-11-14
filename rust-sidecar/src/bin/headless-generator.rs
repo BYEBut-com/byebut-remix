@@ -215,7 +215,7 @@ async fn main() {
             info!("Generation completed in {}ms", duration);
 
             if json {
-                println!("{}", serde_json::to_string_pretty(&result).unwrap());
+                println!("{}", serde_json::to_string_pretty(&result).expect("result serialization failed"));
             } else {
                 println!("✓ App generated successfully");
                 println!("  App ID: {}", app_id);
@@ -295,7 +295,7 @@ async fn main() {
             info!("Regeneration completed in {}ms", duration);
 
             if json {
-                println!("{}", serde_json::to_string_pretty(&result).unwrap());
+                println!("{}", serde_json::to_string_pretty(&result).expect("result serialization failed"));
             } else {
                 println!("✓ App regenerated successfully");
                 println!("  App ID: {}", app_id);
@@ -335,7 +335,7 @@ async fn main() {
             };
 
             if json {
-                println!("{}", serde_json::to_string_pretty(&result).unwrap());
+                println!("{}", serde_json::to_string_pretty(&result).expect("result serialization failed"));
             } else {
                 println!("App Status:");
                 println!("  App ID: {}", app_id);

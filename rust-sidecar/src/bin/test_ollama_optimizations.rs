@@ -39,10 +39,13 @@ async fn main() {
     println!("📊 TEST 2: GENERACIÓN CON STREAMING");
     println!("─────────────────────────────────────────");
     let prompt = "Explica ByeBut en 2 frases en español.";
-    match client.generate_stream(prompt, |chunk| {
-        print!("{}", chunk);
-        std::io::Write::flush(&mut std::io::stdout()).unwrap();
-    }).await {
+    match client
+        .generate_stream(prompt, |chunk| {
+            print!("{}", chunk);
+            std::io::Write::flush(&mut std::io::stdout()).expect("stdout flush failed");
+        })
+        .await
+    {
         Ok(response) => {
             println!("\n✅ Streaming completado");
         }

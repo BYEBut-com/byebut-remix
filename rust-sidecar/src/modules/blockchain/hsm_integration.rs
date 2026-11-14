@@ -257,7 +257,10 @@ pub struct HsmClient {
     /// Material de clave Ed25519 del backend software (key_id -> signing key)
     signing_keys: HashMap<String, ed25519_dalek::SigningKey>,
     /// Backend PKCS#11 activo + info del token
-    pkcs11: Option<(crate::modules::blockchain::pkcs11_hsm::Pkcs11Backend, crate::modules::blockchain::pkcs11_hsm::Pkcs11TokenInfo)>,
+    pkcs11: Option<(
+        crate::modules::blockchain::pkcs11_hsm::Pkcs11Backend,
+        crate::modules::blockchain::pkcs11_hsm::Pkcs11TokenInfo,
+    )>,
     /// key_ids generados en el token PKCS#11
     pkcs11_key_ids: std::collections::HashSet<String>,
     /// Estado de conexión
@@ -282,9 +285,7 @@ impl HsmClient {
     /// hay configuración PKCS#11, usa el backend de software en proceso.
     pub async fn connect(&mut self) -> Result<(), HsmError> {
         // Backend PKCS#11: real si hay librería configurada
-        if self.config.hsm_type == HsmType::Physical
-            || std::env::var("BYEBUT_PKCS11_LIB").is_ok()
-        {
+        if self.config.hsm_type == HsmType::Physical || std::env::var("BYEBUT_PKCS11_LIB").is_ok() {
             match crate::modules::blockchain::pkcs11_hsm::Pkcs11Backend::connect_from_env() {
                 Ok(Some((backend, info))) => {
                     debug!("Backend PKCS#11 activo: {:?}", info.label);
@@ -302,7 +303,10 @@ impl HsmClient {
             }
         }
 
-        debug!("Conectando al HSM virtual en {}:{}", self.config.endpoint, self.config.port);
+        debug!(
+            "Conectando al HSM virtual en {}:{}",
+            self.config.endpoint, self.config.port
+        );
         self.connected = true;
         info!("Conectado al HSM (backend software) exitosamente");
         Ok(())
@@ -376,11 +380,7 @@ impl HsmClient {
     }
 
     /// Firma un mensaje usando una clave del HSM
-    pub async fn sign(
-        &self,
-        key_id: &str,
-        message: &[u8],
-    ) -> Result<SigningResult, HsmError> {
+    pub async fn sign(&self, key_id: &str, message: &[u8]) -> Result<SigningResult, HsmError> {
         if !self.connected {
             return Err(HsmError::HsmUnavailable);
         }
@@ -393,7 +393,7 @@ impl HsmClient {
 
         let signature = if self.pkcs11_key_ids.contains(key_id) {
             // Firma dentro del token PKCS#11
-            let (pkcs11, _) = self.pkcs11.as_ref().unwrap();
+            let (pkcs11, _) = self.pkcs11.as_ref().ok_or(HsmError::HsmUnavailable)?;
             pkcs11.sign(key_id, message)?
         } else {
             let signing_key = self
@@ -407,7 +407,11 @@ impl HsmClient {
 
         let elapsed = start.elapsed();
 
-        debug!("Mensaje firmado con clave {} en {}ms", key_id, elapsed.as_millis());
+        debug!(
+            "Mensaje firmado con clave {} en {}ms",
+            key_id,
+            elapsed.as_millis()
+        );
 
         Ok(SigningResult {
             signature,
@@ -435,7 +439,7 @@ impl HsmClient {
 
         let valid = if self.pkcs11_key_ids.contains(key_id) {
             // Verificación con la clave pública en el token
-            let (pkcs11, _) = self.pkcs11.as_ref().unwrap();
+            let (pkcs11, _) = self.pkcs11.as_ref().ok_or(HsmError::HsmUnavailable)?;
             pkcs11.verify(key_id, message, signature)?
         } else {
             let signing_key = self
@@ -524,7 +528,11 @@ impl HsmClient {
 
         let elapsed = start.elapsed();
 
-        info!("Backup de clave {} completado en {}ms", key_id, elapsed.as_millis());
+        info!(
+            "Backup de clave {} completado en {}ms",
+            key_id,
+            elapsed.as_millis()
+        );
 
         Ok(BackupResult {
             backup_id,
@@ -546,7 +554,12 @@ impl HsmClient {
 
         let elapsed = start.elapsed();
 
-        info!("Clave {} recuperada desde backup {} en {}ms", key_id, backup_id, elapsed.as_millis());
+        info!(
+            "Clave {} recuperada desde backup {} en {}ms",
+            key_id,
+            backup_id,
+            elapsed.as_millis()
+        );
 
         Ok(RecoveryResult {
             key_id,
@@ -567,7 +580,12 @@ impl HsmClient {
             },
             endpoint: self.config.endpoint.clone(),
             hardware_backed: self.pkcs11.is_some(),
-            backend: if self.pkcs11.is_some() { "pkcs11" } else { "software" }.to_string(),
+            backend: if self.pkcs11.is_some() {
+                "pkcs11"
+            } else {
+                "software"
+            }
+            .to_string(),
             token_label: self.pkcs11.as_ref().map(|(_, i)| i.label.clone()),
         }
     }
@@ -777,10 +795,7 @@ mod tests {
             .await
             .unwrap();
 
-        let sign_result = client
-            .sign(&key_result.key_id, b"original")
-            .await
-            .unwrap();
+        let sign_result = client.sign(&key_result.key_id, b"original").await.unwrap();
 
         let verify_result = client
             .verify(&key_result.key_id, b"tampered", &sign_result.signature)

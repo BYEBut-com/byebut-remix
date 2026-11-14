@@ -50,11 +50,7 @@ const CHECKOUT_URL = `${FACTCHECK_BASE_URL}/api/v1/factcheck/billing/checkout`;
 // ============================================================
 // Tipos de la respuesta de la API (docs/FACTCHECK_API.md)
 // ============================================================
-type Verdict =
-  | 'supported'
-  | 'partially_supported'
-  | 'contradicted'
-  | 'insufficient_evidence';
+type Verdict = 'supported' | 'partially_supported' | 'contradicted' | 'insufficient_evidence';
 
 interface FactCheckEvidence {
   source: string;
@@ -279,7 +275,14 @@ export default function FactCheckLanding() {
       if (FACTCHECK_API_KEY) headers['x-api-key'] = FACTCHECK_API_KEY;
       const body =
         demoText.includes('\n') || demoText.split('\n').length > 3
-          ? { claims: demoText.split('\n').map((l) => l.trim()).filter(Boolean), country: demoCountry, mode: demoMode }
+          ? {
+              claims: demoText
+                .split('\n')
+                .map((l) => l.trim())
+                .filter(Boolean),
+              country: demoCountry,
+              mode: demoMode,
+            }
           : { text: demoText, country: demoCountry, mode: demoMode };
 
       const res = await fetch(`${FACTCHECK_BASE_URL}/api/v1/factcheck`, {
@@ -295,7 +298,7 @@ export default function FactCheckLanding() {
       }
     } catch {
       setDemoError(
-        `No se pudo conectar con ${FACTCHECK_BASE_URL}. Configurá NEXT_PUBLIC_FACTCHECK_URL o probá el endpoint con curl.`,
+        `No se pudo conectar con ${FACTCHECK_BASE_URL}. Configurá NEXT_PUBLIC_FACTCHECK_URL o probá el endpoint con curl.`
       );
     } finally {
       setDemoLoading(false);
@@ -316,7 +319,9 @@ export default function FactCheckLanding() {
         window.location.href = data.checkout_url;
         return;
       }
-      setCheckoutError('El endpoint de billing no devolvió checkout_url. Escribinos y lo activamos manual.');
+      setCheckoutError(
+        'El endpoint de billing no devolvió checkout_url. Escribinos y lo activamos manual.'
+      );
     } catch {
       setCheckoutError('No se pudo iniciar el checkout. Escribinos a support@byebut.com.');
     } finally {
@@ -348,14 +353,13 @@ export default function FactCheckLanding() {
             API soberana de verificación factual
           </Badge>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.05]">
-            Verificá cualquier dato{' '}
-            <span className="text-cyan-300">en 3 segundos</span>
+            Verificá cualquier dato <span className="text-cyan-300">en 3 segundos</span>
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-white/85 max-w-3xl mx-auto font-light">
-            FACtCHEC cruza cada afirmación contra <strong>fuentes oficiales nacionales frescas</strong>{' '}
-            — INE Uruguay, BCRA Argentina, BCB Brasil, FRED EE.UU., Eurostat UE, World Bank — en{' '}
-            <strong>~110 países</strong>. Sin Google. Con evidencia trazable y{' '}
-            <strong>ClaimReview schema.org</strong> listo para SEO.
+            FACtCHEC cruza cada afirmación contra{' '}
+            <strong>fuentes oficiales nacionales frescas</strong> — INE Uruguay, BCRA Argentina, BCB
+            Brasil, FRED EE.UU., Eurostat UE, World Bank — en <strong>~110 países</strong>. Sin
+            Google. Con evidencia trazable y <strong>ClaimReview schema.org</strong> listo para SEO.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             <a
@@ -378,10 +382,12 @@ export default function FactCheckLanding() {
               <Database className="w-4 h-4 text-cyan-300" /> ~110 países cubiertos
             </span>
             <span className="flex items-center gap-2">
-              <Award className="w-4 h-4 text-cyan-300" /> 100% accuracy en benchmark propio (47 claims)
+              <Award className="w-4 h-4 text-cyan-300" /> 100% accuracy en benchmark propio (47
+              claims)
             </span>
             <span className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-cyan-300" /> Política conservadora: sin evidencia, se abstiene
+              <ShieldCheck className="w-4 h-4 text-cyan-300" /> Política conservadora: sin
+              evidencia, se abstiene
             </span>
           </div>
         </div>
@@ -465,7 +471,9 @@ export default function FactCheckLanding() {
             <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 mb-4">
               Precios
             </span>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">Planes claros, por volumen</h2>
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+              Planes claros, por volumen
+            </h2>
             <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
               Pagás por verificaciones por día. Free para probar, Pro para equipos de contenido,
               Business para escala y Enterprise para soberanía total.
@@ -500,7 +508,9 @@ export default function FactCheckLanding() {
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-white text-xl">{plan.name}</CardTitle>
                     {plan.highlight && (
-                      <Badge className="bg-cyan-500/20 text-cyan-200 border-cyan-400/40">Popular</Badge>
+                      <Badge className="bg-cyan-500/20 text-cyan-200 border-cyan-400/40">
+                        Popular
+                      </Badge>
                     )}
                   </div>
                   <CardDescription className="text-slate-400">{plan.description}</CardDescription>
@@ -719,7 +729,9 @@ export default function FactCheckLanding() {
                                   className="bg-slate-950/70 border border-white/5 rounded p-3 text-xs"
                                 >
                                   <p className="text-cyan-300 font-medium">{ev.source}</p>
-                                  {ev.snippet && <p className="text-slate-300 mt-1">{ev.snippet}</p>}
+                                  {ev.snippet && (
+                                    <p className="text-slate-300 mt-1">{ev.snippet}</p>
+                                  )}
                                   {ev.url && (
                                     <a
                                       href={ev.url}
@@ -766,8 +778,9 @@ export default function FactCheckLanding() {
                 Integración por curl
               </CardTitle>
               <CardDescription className="text-slate-400">
-                Endpoint: <code className="text-cyan-300">POST {FACTCHECK_BASE_URL}/api/v1/factcheck</code>{' '}
-                · Auth: <code className="text-cyan-300">x-api-key</code> o{' '}
+                Endpoint:{' '}
+                <code className="text-cyan-300">POST {FACTCHECK_BASE_URL}/api/v1/factcheck</code> ·
+                Auth: <code className="text-cyan-300">x-api-key</code> o{' '}
                 <code className="text-cyan-300">Authorization: Bearer</code>
               </CardDescription>
             </CardHeader>
@@ -777,7 +790,9 @@ export default function FactCheckLanding() {
               </pre>
               <p className="text-slate-500 text-xs mt-3">
                 Body alternativo:{' '}
-                <code className="text-slate-300">{'{"claims":["..."],"country":"uy","mode":"fast"}'}</code>{' '}
+                <code className="text-slate-300">
+                  {'{"claims":["..."],"country":"uy","mode":"fast"}'}
+                </code>{' '}
                 para saltear la extracción. Billing:{' '}
                 <code className="text-slate-300">
                   POST /api/v1/factcheck/billing/checkout {'{'}"plan":"pro"{'}'}
@@ -801,8 +816,9 @@ export default function FactCheckLanding() {
                 Tus verificaciones, visibles en Google
               </h2>
               <p className="mt-4 text-slate-300 font-light leading-relaxed">
-                Cada respuesta incluye un bloque <code className="text-cyan-300">claim_review[]</code>{' '}
-                con JSON-LD <strong>schema.org ClaimReview</strong>. Lo embevés directo en el{' '}
+                Cada respuesta incluye un bloque{' '}
+                <code className="text-cyan-300">claim_review[]</code> con JSON-LD{' '}
+                <strong>schema.org ClaimReview</strong>. Lo embevés directo en el{' '}
                 <code className="text-cyan-300">&lt;head&gt;</code> de tu artículo y los motores de
                 búsqueda pueden mostrar tu veredicto como fact check en los resultados.
               </p>
@@ -829,8 +845,8 @@ export default function FactCheckLanding() {
               </h2>
               <p className="mt-4 text-slate-300 font-light leading-relaxed">
                 Medimos el sistema contra un dataset propio de claims con respuesta conocida,
-                verificados contra las fuentes oficiales (INE UY, BCRA AR, BCB BR, FRED US,
-                Eurostat EU, World Bank). Metodología declarada, limitaciones incluidas.
+                verificados contra las fuentes oficiales (INE UY, BCRA AR, BCB BR, FRED US, Eurostat
+                EU, World Bank). Metodología declarada, limitaciones incluidas.
               </p>
               <div className="mt-6 grid grid-cols-3 gap-4">
                 <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-center">

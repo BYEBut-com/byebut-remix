@@ -50,7 +50,10 @@ impl EnsembleValidator {
 
     /// Valida la consistencia de un conjunto de predicciones del mismo fenómeno.
     /// Requiere al menos 2 predictores; con menos de 2 no hay nada que contrastar.
-    pub fn validate_ensemble(&self, predictions: &[EnsemblePrediction]) -> EnsembleValidationResult {
+    pub fn validate_ensemble(
+        &self,
+        predictions: &[EnsemblePrediction],
+    ) -> EnsembleValidationResult {
         if predictions.len() < 2 {
             return EnsembleValidationResult {
                 status: ValidationStatus::InsufficientData,
@@ -77,8 +80,7 @@ impl EnsembleValidator {
                 .sum::<f64>()
                 / total_weight
         } else {
-            predictions.iter().map(|p| p.predicted_value).sum::<f64>()
-                / predictions.len() as f64
+            predictions.iter().map(|p| p.predicted_value).sum::<f64>() / predictions.len() as f64
         };
 
         // Media simple para coeficiente de variación (desponderada: mide dispersión real)
@@ -192,7 +194,11 @@ mod tests {
     #[test]
     fn test_consistent_ensemble_validated() {
         let v = EnsembleValidator::new();
-        let preds = vec![pred("a", 100.0, 0.9), pred("b", 105.0, 0.85), pred("c", 98.0, 0.8)];
+        let preds = vec![
+            pred("a", 100.0, 0.9),
+            pred("b", 105.0, 0.85),
+            pred("c", 98.0, 0.8),
+        ];
         let r = v.validate_ensemble(&preds);
         assert_eq!(r.status, ValidationStatus::Validated);
         assert!(r.weighted_mean > 0.0);
@@ -218,7 +224,11 @@ mod tests {
     #[test]
     fn test_consensus_interval() {
         let v = EnsembleValidator::new();
-        let preds = vec![pred("a", 100.0, 0.9), pred("b", 101.0, 0.9), pred("c", 500.0, 0.5)];
+        let preds = vec![
+            pred("a", 100.0, 0.9),
+            pred("b", 101.0, 0.9),
+            pred("c", 500.0, 0.5),
+        ];
         let ci = v.consensus_confidence_interval(&preds);
         assert!(ci.is_some());
         let (lo, hi, n) = ci.unwrap();

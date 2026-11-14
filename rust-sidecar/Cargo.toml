@@ -14,6 +14,7 @@ path = "src/lib.rs"
 
 [dependencies]
 once_cell = "1.19"
+tempfile = "3"
 # Async runtime - direct dependency (rust-sidecar is excluded from workspace)
 tokio = { version = "1.42", features = ["full"] }
 tokio-tungstenite = "0.21"
@@ -415,14 +416,22 @@ name = "test_candle_mistral"
 path = "src/bin/test_candle_mistral.rs"
 
 [features]
-default = []
+# all-autonomous por defecto: los init blocks están gateados por env vars en
+# runtime (TRAINING_ENABLED, AUTO_UPDATE_LEXICONS, FEEDBACK_ENABLED,
+# DOC_AUTOMATION_ENABLED, BROADCASTER_ENABLED — todos default off/inertes).
+# Para volver al modo mínimo: --no-default-features
+# (o `cargo build --no-default-features`).
+default = ["all-autonomous"]
 # Autonomous development modules - enable gradually when stable
 llm-client = []
 training-engine = []
-lexicon-updater = []
-feedback-system = []
+# Dependen del TrainingEngine (lo usan para validar patrones)
+lexicon-updater = ["training-engine"]
+feedback-system = ["lexicon-updater"]
 documentation-automation = []
 broadcaster = []
+# LearningEngine (meta_learning_engine) ya se inicializa siempre en main.rs;
+# este flag queda como no-op para compatibilidad.
 learning-engine = []
 # Meta feature: all autonomous modules
 all-autonomous = [

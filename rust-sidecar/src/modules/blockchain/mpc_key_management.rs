@@ -104,8 +104,15 @@ pub enum MpcError {
 impl std::fmt::Display for MpcError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            MpcError::InsufficientShards { required, available } => {
-                write!(f, "Shards insuficientes: requeridos {}, disponibles {}", required, available)
+            MpcError::InsufficientShards {
+                required,
+                available,
+            } => {
+                write!(
+                    f,
+                    "Shards insuficientes: requeridos {}, disponibles {}",
+                    required, available
+                )
             }
             MpcError::InvalidShard(msg) => write!(f, "Shard inválido: {}", msg),
             MpcError::DkgError(msg) => write!(f, "Error en DKG: {}", msg),
@@ -273,7 +280,8 @@ struct FrostKeyState {
     /// Paquete público del grupo ( verifying key + verifying shares )
     public_key_package: frost_ed25519::keys::PublicKeyPackage,
     /// Key package por identificador de participante (contiene signing share — secreto)
-    key_packages: std::collections::BTreeMap<frost_ed25519::Identifier, frost_ed25519::keys::KeyPackage>,
+    key_packages:
+        std::collections::BTreeMap<frost_ed25519::Identifier, frost_ed25519::keys::KeyPackage>,
     /// Mapa node_id → Identifier FROST
     node_map: HashMap<String, frost_ed25519::Identifier>,
     /// Clave verifying del grupo (para verificación externa)
@@ -323,7 +331,10 @@ impl MpcKeyManager {
         }
 
         let total_shards = node_ids.len() as u32;
-        let threshold = self.config.default_threshold.min(total_shards.saturating_sub(1));
+        let threshold = self
+            .config
+            .default_threshold
+            .min(total_shards.saturating_sub(1));
         if total_shards < 2 || threshold == 0 {
             return Err(MpcError::DkgError(
                 "FROST requiere >=2 participantes y umbral >=1".to_string(),
@@ -334,8 +345,9 @@ impl MpcKeyManager {
         let mut identifiers = Vec::with_capacity(node_ids.len());
         let mut node_map = HashMap::new();
         for node_id in &node_ids {
-            let id = frost_ed25519::Identifier::derive(node_id.as_bytes())
-                .map_err(|e| MpcError::DkgError(format!("Identifier inválido para {}: {:?}", node_id, e)))?;
+            let id = frost_ed25519::Identifier::derive(node_id.as_bytes()).map_err(|e| {
+                MpcError::DkgError(format!("Identifier inválido para {}: {:?}", node_id, e))
+            })?;
             node_map.insert(node_id.clone(), id);
             identifiers.push(id);
         }
@@ -364,7 +376,13 @@ impl MpcKeyManager {
                 .iter()
                 .find(|n| node_map.get(*n) == Some(&identifier))
                 .cloned()
-                .unwrap_or_else(|| identifier.serialize().iter().map(|b| format!("{:02x}", b)).collect());
+                .unwrap_or_else(|| {
+                    identifier
+                        .serialize()
+                        .iter()
+                        .map(|b| format!("{:02x}", b))
+                        .collect()
+                });
             shards.push(KeyShard {
                 shard_id: Uuid::new_v4().to_string(),
                 key_id: key_id.clone(),
@@ -436,7 +454,9 @@ impl MpcKeyManager {
             .get(key_id)
             .ok_or_else(|| MpcError::KeyNotFound(key_id.to_string()))?;
         if metadata.status != KeyStatus::Active {
-            return Err(MpcError::KeyRotationError("Clave no está activa".to_string()));
+            return Err(MpcError::KeyRotationError(
+                "Clave no está activa".to_string(),
+            ));
         }
         if participant_node_ids.len() < metadata.threshold as usize {
             return Err(MpcError::InsufficientShards {
@@ -451,18 +471,22 @@ impl MpcKeyManager {
         let mut participants = Vec::new();
         for node_id in participant_node_ids {
             let identifier = state.node_map.get(node_id).ok_or_else(|| {
-                MpcError::InvalidShard(format!("Nodo {} no es participante de la clave {}", node_id, key_id))
+                MpcError::InvalidShard(format!(
+                    "Nodo {} no es participante de la clave {}",
+                    node_id, key_id
+                ))
             })?;
             if nonces_map.contains_key(identifier) {
-                return Err(MpcError::InvalidShard(format!("Participante duplicado: {}", node_id)));
+                return Err(MpcError::InvalidShard(format!(
+                    "Participante duplicado: {}",
+                    node_id
+                )));
             }
             let kp = state.key_packages.get(identifier).ok_or_else(|| {
                 MpcError::InvalidShard(format!("KeyPackage faltante para {}", node_id))
             })?;
-            let (nonces, commitments) = frost_ed25519::round1::commit(
-                kp.signing_share(),
-                &mut rand_core::OsRng,
-            );
+            let (nonces, commitments) =
+                frost_ed25519::round1::commit(kp.signing_share(), &mut rand_core::OsRng);
             nonces_map.insert(*identifier, nonces);
             commitments_map.insert(*identifier, commitments);
             participants.push(*identifier);
@@ -473,10 +497,15 @@ impl MpcKeyManager {
         // Round 2: cada participante computa su signature share
         let mut signature_shares = std::collections::BTreeMap::new();
         for identifier in &participants {
-            let kp = state.key_packages.get(identifier).unwrap();
-            let nonces = nonces_map.get(identifier).unwrap();
-            let share = frost_ed25519::round2::sign(&signing_package, nonces, kp)
-                .map_err(|e| MpcError::ThresholdSigningError(format!("FROST sign falló: {:?}", e)))?;
+            let kp = state.key_packages.get(identifier).ok_or_else(|| {
+                MpcError::InvalidShard(format!("KeyPackage faltante para {:?}", identifier))
+            })?;
+            let nonces = nonces_map.get(identifier).ok_or_else(|| {
+                MpcError::InvalidShard(format!("Nonces faltantes para {:?}", identifier))
+            })?;
+            let share = frost_ed25519::round2::sign(&signing_package, nonces, kp).map_err(|e| {
+                MpcError::ThresholdSigningError(format!("FROST sign falló: {:?}", e))
+            })?;
             signature_shares.insert(*identifier, share);
         }
 
@@ -501,7 +530,12 @@ impl MpcKeyManager {
 
     /// Verifica una firma FROST contra la verifying key del grupo.
     /// La firma es compatible con Schnorr/Ed25519 estándar.
-    pub fn frost_verify(&self, key_id: &str, message: &[u8], signature: &[u8]) -> Result<bool, MpcError> {
+    pub fn frost_verify(
+        &self,
+        key_id: &str,
+        message: &[u8],
+        signature: &[u8],
+    ) -> Result<bool, MpcError> {
         let state = self
             .frost_keys
             .get(key_id)
@@ -813,7 +847,7 @@ impl MpcKeyManager {
     ) -> Result<KeyRotationResult, MpcError> {
         let start = std::time::Instant::now();
 
-        let old_algorithm = {
+        let (old_algorithm, old_rotation_count) = {
             let old_metadata = self
                 .keys
                 .get(key_id)
@@ -825,7 +859,7 @@ impl MpcKeyManager {
                 ));
             }
 
-            old_metadata.algorithm
+            (old_metadata.algorithm, old_metadata.rotation_count)
         };
 
         info!("Iniciando rotación de clave {}", key_id);
@@ -841,10 +875,7 @@ impl MpcKeyManager {
         let new_key_id = dkg_result.key_id.clone();
 
         // Actualizar metadatos de nueva clave
-        let rotation_count = {
-            let old_metadata = self.keys.get(key_id).unwrap();
-            old_metadata.rotation_count + 1
-        };
+        let rotation_count = old_rotation_count + 1;
 
         if let Some(metadata) = self.keys.get_mut(&new_key_id) {
             metadata.rotation_count = rotation_count;
@@ -978,7 +1009,7 @@ mod tests {
         let config = MpcConfig::default();
         let state_db = Arc::new(StateDb::new(":memory:").unwrap());
         let manager = MpcKeyManager::new(config, state_db);
-        
+
         let stats = manager.get_stats();
         assert_eq!(stats.total_keys, 0);
     }
@@ -1031,9 +1062,13 @@ mod tests {
         assert_eq!(sign.signature.len(), 64);
 
         // La firma FROST es Schnorr/Ed25519 estándar: verifica con frost
-        assert!(manager.frost_verify(&dkg.key_id, msg, &sign.signature).unwrap());
+        assert!(manager
+            .frost_verify(&dkg.key_id, msg, &sign.signature)
+            .unwrap());
         // Y rechaza mensaje alterado
-        assert!(!manager.frost_verify(&dkg.key_id, b"otro", &sign.signature).unwrap());
+        assert!(!manager
+            .frost_verify(&dkg.key_id, b"otro", &sign.signature)
+            .unwrap());
 
         // Umbral insuficiente → error
         let few = vec![node_ids[0].clone()];
@@ -1043,7 +1078,11 @@ mod tests {
             .is_err());
 
         // Nodo desconocido → error
-        let bad = vec!["nodo-fantasma".to_string(), node_ids[1].clone(), node_ids[2].clone()];
+        let bad = vec![
+            "nodo-fantasma".to_string(),
+            node_ids[1].clone(),
+            node_ids[2].clone(),
+        ];
         assert!(manager
             .frost_threshold_sign(&dkg.key_id, msg, &bad)
             .await
@@ -1069,7 +1108,9 @@ mod tests {
 
         let node_ids = vec!["node1".to_string(), "node2".to_string()];
 
-        let result = manager.execute_dkg(CryptoAlgorithm::Secp256k1, node_ids).await;
+        let result = manager
+            .execute_dkg(CryptoAlgorithm::Secp256k1, node_ids)
+            .await;
         assert!(matches!(result, Err(MpcError::DkgError(_))));
     }
 
@@ -1163,7 +1204,9 @@ mod tests {
         assert_ne!(rotation_result.new_key_id, rotation_result.old_key_id);
         assert_eq!(rotation_result.new_shards.len(), 5);
 
-        let old_metadata = manager.get_key_metadata(&rotation_result.old_key_id).unwrap();
+        let old_metadata = manager
+            .get_key_metadata(&rotation_result.old_key_id)
+            .unwrap();
         assert_eq!(old_metadata.status, KeyStatus::Revoked);
     }
 

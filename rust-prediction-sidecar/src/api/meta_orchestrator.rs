@@ -60,20 +60,15 @@ async fn execute_action(
         }
     };
 
-    let mut request = MetaOrchestratorRequest::new(
-        plugin_type,
-        req.action.clone(),
-        req.payload.clone(),
-    );
+    let mut request =
+        MetaOrchestratorRequest::new(plugin_type, req.action.clone(), req.payload.clone());
     request.metadata = req.metadata.clone();
 
     let response = orchestrator.execute(request).await;
     HttpResponse::Ok().json(response)
 }
 
-async fn list_plugins(
-    orchestrator: web::Data<Arc<MetaOrchestrator>>,
-) -> impl Responder {
+async fn list_plugins(orchestrator: web::Data<Arc<MetaOrchestrator>>) -> impl Responder {
     match orchestrator.list_plugins().await {
         Ok(plugins) => HttpResponse::Ok().json(serde_json::json!({
             "success": true,
@@ -86,9 +81,7 @@ async fn list_plugins(
     }
 }
 
-async fn health_check(
-    orchestrator: web::Data<Arc<MetaOrchestrator>>,
-) -> impl Responder {
+async fn health_check(orchestrator: web::Data<Arc<MetaOrchestrator>>) -> impl Responder {
     match orchestrator.health_check_all().await {
         Ok(health) => {
             let healthy = health.values().filter(|&&h| h).count();

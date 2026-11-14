@@ -1,5 +1,6 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Debt Watcher File Watcher Stub
+// STUB Phase-1: watcher de filesystem (notify crate) que dispara re-scan incremental de deuda técnica en DianaEngine/LiveDebtIndex al detectar cambios — no listo para producción
 
 use std::path::Path;
 

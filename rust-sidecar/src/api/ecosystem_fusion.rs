@@ -38,20 +38,20 @@ use uuid::Uuid;
 pub struct ProcessActionRequest {
     pub action_type: String, // "screen_time_reduction", "energy_efficiency", "carbon_offset", "wellness_achievement"
     pub user_id: String,
-    
+
     // Screen time reduction specific
     pub device_type: Option<String>, // "Smartphone", "Tablet", "Laptop", "Desktop", "SmartTv", "Server"
     pub minutes_reduced: Option<f64>,
-    
+
     // Energy efficiency specific
     pub kwh_saved: Option<f64>,
-    
+
     // Carbon offset specific
     pub co2_offset_kg: Option<f64>,
-    
+
     // Wellness achievement specific
     pub achievement_type: Option<String>,
-    
+
     pub timestamp: Option<DateTime<Utc>>,
 }
 
@@ -174,7 +174,8 @@ fn validate_action_request(req: &ProcessActionRequest) -> Vec<String> {
                 errors.push("device_type is required for screen_time_reduction".to_string());
             }
             if req.minutes_reduced.is_none() || req.minutes_reduced.unwrap() <= 0.0 {
-                errors.push("minutes_reduced must be positive for screen_time_reduction".to_string());
+                errors
+                    .push("minutes_reduced must be positive for screen_time_reduction".to_string());
             }
         }
         "energy_efficiency" => {
@@ -210,7 +211,9 @@ fn detect_action_anomaly(req: &ProcessActionRequest) -> Option<String> {
             if let Some(minutes) = req.minutes_reduced {
                 if minutes > 1440.0 {
                     // More than 24 hours
-                    return Some("Screen time reduction exceeds 24 hours - possible anomaly".to_string());
+                    return Some(
+                        "Screen time reduction exceeds 24 hours - possible anomaly".to_string(),
+                    );
                 }
             }
         }
@@ -322,19 +325,28 @@ async fn process_action(
     };
 
     // Procesar acción con el engine
-    let fusion_engine = state.fusion_engine.lock().unwrap_or_else(|e| e.into_inner());
+    let fusion_engine = state
+        .fusion_engine
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     match fusion_engine.process_action(action).await {
         Ok(result) => {
             // Cachear resultado
             let action_id = result.action_id;
             {
-                let mut cache = state.results_cache.lock().unwrap_or_else(|e| e.into_inner());
+                let mut cache = state
+                    .results_cache
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner());
                 cache.insert(action_id, result.clone());
             }
 
             // Registrar feedback al predictor (simulado para Fase 3)
             // TODO: Integrar con PredictionLearningEngine real
-            debug!("[Ecosystem Fusion] Action processed successfully: {}", action_id);
+            debug!(
+                "[Ecosystem Fusion] Action processed successfully: {}",
+                action_id
+            );
 
             HttpResponse::Ok().json(FusionResultResponse {
                 success: true,
@@ -441,12 +453,18 @@ async fn process_batch(
             }
         };
 
-        let fusion_engine = state.fusion_engine.lock().unwrap_or_else(|e| e.into_inner());
+        let fusion_engine = state
+            .fusion_engine
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         match fusion_engine.process_action(action).await {
             Ok(result) => {
                 let action_id = result.action_id;
                 {
-                    let mut cache = state.results_cache.lock().unwrap_or_else(|e| e.into_inner());
+                    let mut cache = state
+                        .results_cache
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner());
                     cache.insert(action_id, result.clone());
                 }
                 success_count += 1;
@@ -492,7 +510,10 @@ async fn get_result(
 
     // Buscar en caché primero
     {
-        let cache = state.results_cache.lock().unwrap_or_else(|e| e.into_inner());
+        let cache = state
+            .results_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         if let Some(result) = cache.get(&action_id) {
             return HttpResponse::Ok().json(FusionResultResponse {
                 success: true,
@@ -533,15 +554,16 @@ async fn get_user_impact(
         }
     };
 
-    let fusion_engine = state.fusion_engine.lock().unwrap_or_else(|e| e.into_inner());
+    let fusion_engine = state
+        .fusion_engine
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     match fusion_engine.get_user_impact(user_id).await {
-        Ok(impact) => {
-            HttpResponse::Ok().json(UserImpactResponse {
-                success: true,
-                impact: Some(impact),
-                message: "User impact retrieved successfully".to_string(),
-            })
-        }
+        Ok(impact) => HttpResponse::Ok().json(UserImpactResponse {
+            success: true,
+            impact: Some(impact),
+            message: "User impact retrieved successfully".to_string(),
+        }),
         Err(e) => {
             error!("[Ecosystem Fusion] Failed to get user impact: {}", e);
             HttpResponse::InternalServerError().json(serde_json::json!({
@@ -583,7 +605,10 @@ async fn update_price(
 
     // Actualizar precio en el engine
     {
-        let mut fusion_engine = state.fusion_engine.lock().unwrap_or_else(|e| e.into_inner());
+        let mut fusion_engine = state
+            .fusion_engine
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         fusion_engine.update_price(req.new_price_usd);
     }
 
@@ -601,11 +626,14 @@ async fn update_price(
 
 /// GET /api/v1/ecosystem/fusion/price - Obtener precio actual $BYE
 async fn get_price(state: web::Data<Arc<EcosystemFusionState>>) -> impl Responder {
-    let fusion_engine = state.fusion_engine.lock().unwrap_or_else(|e| e.into_inner());
+    let fusion_engine = state
+        .fusion_engine
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     // Nota: Necesitamos exponer el precio actual del engine
     // Por ahora retornamos un valor placeholder
     // TODO: Agregar método get_price() a EcosystemFusionEngine
-    
+
     HttpResponse::Ok().json(PriceResponse {
         success: true,
         price_usd: 0.000001, // Placeholder - debe obtenerse del engine
@@ -615,7 +643,10 @@ async fn get_price(state: web::Data<Arc<EcosystemFusionState>>) -> impl Responde
 
 /// GET /api/v1/ecosystem/fusion/metrics - Métricas de accuracy del predictor
 async fn get_metrics(state: web::Data<Arc<EcosystemFusionState>>) -> impl Responder {
-    let cache = state.results_cache.lock().unwrap_or_else(|e| e.into_inner());
+    let cache = state
+        .results_cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let total_actions = cache.len() as u64;
 
     let total_co2_saved: f64 = cache.values().map(|r| r.co2_saved_kg).sum();
@@ -665,8 +696,8 @@ async fn auto_tune(state: web::Data<Arc<EcosystemFusionState>>) -> impl Responde
 
     // Derive thresholds from the recorded feedback instead of static defaults.
     let metrics = state.prediction_engine.get_metrics();
-    let success_rate = history.iter().filter(|r| r.was_successful).count() as f64
-        / history.len() as f64;
+    let success_rate =
+        history.iter().filter(|r| r.was_successful).count() as f64 / history.len() as f64;
     let impact_accuracy = (metrics.impact_estimate_accuracy_pct / 100.0).clamp(0.0, 1.0);
 
     let thresholds = LearnedThresholds {
@@ -778,11 +809,9 @@ mod tests {
             body["average_accuracy_pct"],
             body["prediction_domain_metrics"]["Technology"]
         );
-        assert!(
-            body["average_accuracy_pct"]
-                .as_f64()
-                .is_some_and(|accuracy| accuracy > 0.0)
-        );
+        assert!(body["average_accuracy_pct"]
+            .as_f64()
+            .is_some_and(|accuracy| accuracy > 0.0));
     }
 
     #[actix_web::test]

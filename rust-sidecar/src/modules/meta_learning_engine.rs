@@ -50,12 +50,12 @@ use crate::modules::neural_learning_types::{
     UrgencyLevel,
 };
 use crate::modules::performance_metrics::ExecutionMetrics;
-use crate::modules::unified_prediction_engine::OptimizationPrediction;
-use crate::modules::unified_prediction_engine::PredictionOptimizer;
 use crate::modules::timing_predictor::TimingPredictor;
 use crate::modules::unified_knowledge_engine::{
     KnowledgeCategory, KnowledgeNode, UniversalKnowledgeGraph,
 };
+use crate::modules::unified_prediction_engine::OptimizationPrediction;
+use crate::modules::unified_prediction_engine::PredictionOptimizer;
 
 // ============================================================================
 // SECTION 1: LEARNING ENGINE (Feedback Loop)
@@ -318,7 +318,11 @@ impl LearningEngine {
             for (step_name, _) in step_names.iter().zip(step_durations.iter()) {
                 if let Some(step_stats) = stats.iter().find(|s| &s.step_name == step_name) {
                     self.anomaly_detector
-                        .update_baseline(step_name.clone(), step_stats.mean_ms, step_stats.stddev_ms)
+                        .update_baseline(
+                            step_name.clone(),
+                            step_stats.mean_ms,
+                            step_stats.stddev_ms,
+                        )
                         .await;
                 }
             }
@@ -328,7 +332,8 @@ impl LearningEngine {
         if let Some(prediction) = self.timing_predictor.predict_execution_duration().await {
             let error_ms = duration_ms as i64 - prediction.predicted_duration_ms as i64;
             let accuracy = if prediction.predicted_duration_ms > 0 {
-                let percent_error = (error_ms.abs() as f64 / prediction.predicted_duration_ms as f64) * 100.0;
+                let percent_error =
+                    (error_ms.abs() as f64 / prediction.predicted_duration_ms as f64) * 100.0;
                 100.0 - percent_error.min(100.0)
             } else {
                 0.0
@@ -795,7 +800,8 @@ impl RoadmapAutoLearner {
         let mut examples = Vec::new();
 
         if step_lower.contains("consensus") || step_lower.contains("poi") {
-            examples.push(r#"// Example: Proof-of-Impact Consensus Selection
+            examples.push(
+                r#"// Example: Proof-of-Impact Consensus Selection
 pub struct PoIConsensus {
     validators: Vec<Validator>,
     impact_threshold: f64,
@@ -806,16 +812,19 @@ impl PoIConsensus {
         if impact_score >= self.impact_threshold {
             self.validators.iter()
                 .filter(|v| v.impact_score >= impact_score)
-                .max_by(|a, b| a.impact_score.partial_cmp(&b.impact_score).unwrap())
+                .max_by(|a, b| a.impact_score.partial_cmp(&b.impact_score).unwrap_or(std::cmp::Ordering::Equal))
         } else {
             None
         }
     }
-}"#.to_string());
+}"#
+                .to_string(),
+            );
         }
 
         if step_lower.contains("block") || step_lower.contains("merkle") {
-            examples.push(r#"// Example: Block Structure with Merkle Patricia Trie
+            examples.push(
+                r#"// Example: Block Structure with Merkle Patricia Trie
 pub struct Block {
     pub header: BlockHeader,
     pub transactions: Vec<Transaction>,
@@ -824,18 +833,21 @@ pub struct Block {
 
 impl Block {
     pub fn compute_hash(&self) -> [u8; 32] {
-        let data = bincode::serialize(self).unwrap();
+        let data = bincode::serialize(self).expect("self serialization failed");
         sha2::Sha256::digest(&data).into()
     }
 
     pub fn verify_merkle_root(&self) -> bool {
         self.state_root.verify()
     }
-}"#.to_string());
+}"#
+                .to_string(),
+            );
         }
 
         if examples.is_empty() {
-            examples.push(r#"// Example: Generic Implementation Pattern
+            examples.push(
+                r#"// Example: Generic Implementation Pattern
 pub struct RoadmapItem {
     pub name: String,
     pub status: ItemStatus,
@@ -845,7 +857,9 @@ impl RoadmapItem {
     pub fn complete(&mut self) {
         self.status = ItemStatus::Completed;
     }
-}"#.to_string());
+}"#
+                .to_string(),
+            );
         }
 
         examples
@@ -856,18 +870,31 @@ impl RoadmapItem {
         let mut issues = Vec::new();
 
         if step_lower.contains("consensus") || step_lower.contains("poi") {
-            issues.push("Riesgo: Validadores podrían coludirse para manipular impact scores".to_string());
-            issues.push("Dependencia: Necesita métricas de impacto verificables externamente".to_string());
+            issues.push(
+                "Riesgo: Validadores podrían coludirse para manipular impact scores".to_string(),
+            );
+            issues.push(
+                "Dependencia: Necesita métricas de impacto verificables externamente".to_string(),
+            );
         }
 
         if step_lower.contains("block") || step_lower.contains("merkle") {
-            issues.push("Riesgo: Merkle Patricia Trie puede ser computacionalmente costoso".to_string());
-            issues.push("Dependencia: SHA-256 puede no ser suficiente para seguridad cuántica".to_string());
+            issues.push(
+                "Riesgo: Merkle Patricia Trie puede ser computacionalmente costoso".to_string(),
+            );
+            issues.push(
+                "Dependencia: SHA-256 puede no ser suficiente para seguridad cuántica".to_string(),
+            );
         }
 
         if issues.is_empty() {
-            issues.push("Riesgo: Dependencias externas pueden tener vulnerabilidades no detectadas".to_string());
-            issues.push("Dependencia: Librerías de Rust necesitan actualizaciones de seguridad".to_string());
+            issues.push(
+                "Riesgo: Dependencias externas pueden tener vulnerabilidades no detectadas"
+                    .to_string(),
+            );
+            issues.push(
+                "Dependencia: Librerías de Rust necesitan actualizaciones de seguridad".to_string(),
+            );
         }
 
         issues
@@ -892,8 +919,14 @@ impl RoadmapItem {
         let (weeks, description) = match complexity_score {
             0..=2 => (1, "Bajo - Prototipo funcional básico"),
             3..=4 => (2, "Medio - Implementación completa con tests"),
-            5..=6 => (3, "Alto - Complejidad significativa, requiere arquitectura cuidadosa"),
-            _ => (4, "Muy Alto - Requiere investigación y múltiples iteraciones"),
+            5..=6 => (
+                3,
+                "Alto - Complejidad significativa, requiere arquitectura cuidadosa",
+            ),
+            _ => (
+                4,
+                "Muy Alto - Requiere investigación y múltiples iteraciones",
+            ),
         };
 
         Some(format!("{} semanas ({})", weeks, description))
@@ -1131,7 +1164,10 @@ pub enum InsightType {
         old_value: f64,
         new_value: f64,
     },
-    SuccessPattern { domain: String, pattern: String },
+    SuccessPattern {
+        domain: String,
+        pattern: String,
+    },
     ErrorResolution {
         error_type: String,
         resolution: String,

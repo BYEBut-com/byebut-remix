@@ -77,7 +77,7 @@ impl VoiceInterface {
         // - Google Speech-to-Text
         // - Azure Speech Services
         // - Vosk (local)
-        
+
         Ok("Texto transcrito del audio".to_string())
     }
 
@@ -89,7 +89,7 @@ impl VoiceInterface {
         // - Google Text-to-Speech
         // - Azure Speech Services
         // - Coqui TTS (local)
-        
+
         Ok(VoiceResponse {
             response_id: format!("voice-{}", uuid::Uuid::new_v4()),
             audio_data: vec![1, 2, 3, 4], // Placeholder audio data

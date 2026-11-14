@@ -21,8 +21,8 @@ use tokio::sync::RwLock;
 use tracing::{debug, info, warn};
 use uuid::Uuid;
 
-use crate::modules::landing_generator::AppBlueprint;
 use crate::modules::landing_dpg_optimizer::LandingLayoutParameters;
+use crate::modules::landing_generator::AppBlueprint;
 use crate::modules::meta_learning_engine::LearningEngine;
 
 // ============================================================================
@@ -148,7 +148,7 @@ impl DomainSuccessPattern {
             .split_whitespace()
             .map(|w| w.to_lowercase())
             .collect();
-        
+
         for keyword in keywords {
             *self.success_factors.entry(keyword).or_insert(0.0) += metrics.conversion_rate;
         }
@@ -164,8 +164,8 @@ impl DomainSuccessPattern {
     /// Get recommended prompt keywords
     pub fn recommended_keywords(&self, top_n: usize) -> Vec<String> {
         let mut factors: Vec<_> = self.success_factors.iter().collect();
-        factors.sort_by(|a, b| b.1.partial_cmp(a.1).unwrap());
-        
+        factors.sort_by(|a, b| b.1.partial_cmp(a.1).unwrap_or(std::cmp::Ordering::Equal));
+
         factors
             .into_iter()
             .take(top_n)

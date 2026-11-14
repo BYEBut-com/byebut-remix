@@ -4,7 +4,9 @@
 //! Input → NLP Analysis (<50μs) → Hybrid Knowledge / Decision → Media / Prediction → Action → Feedback Loop
 
 use crate::modules::ai_orchestrator::approval_system::ApprovalQueue;
-use crate::modules::ai_orchestrator::decision_engine::{DecisionEngine, DecisionIntent, IntentClassification};
+use crate::modules::ai_orchestrator::decision_engine::{
+    DecisionEngine, DecisionIntent, IntentClassification,
+};
 use crate::modules::ai_orchestrator::subagent_integration::SubagentIntegration;
 use crate::modules::media_generation::video_generator::{generate_video, VideoRequest};
 use serde::{Deserialize, Serialize};
@@ -63,7 +65,11 @@ impl WorkflowManager {
         session_id: &str,
         domain: Option<&str>,
         explicit_approval: Option<bool>,
-    ) -> (IntentClassification, OrchestratorExecutionResult, Option<String>) {
+    ) -> (
+        IntentClassification,
+        OrchestratorExecutionResult,
+        Option<String>,
+    ) {
         let mut steps = Vec::new();
         let mut artifacts = Vec::new();
         let start_time = Instant::now();
@@ -105,7 +111,10 @@ impl WorkflowManager {
             });
 
             let result = OrchestratorExecutionResult {
-                message: format!("Acción retenida en cola de aprobación semi-autónoma con ID {}", action_id),
+                message: format!(
+                    "Acción retenida en cola de aprobación semi-autónoma con ID {}",
+                    action_id
+                ),
                 steps,
                 artifacts,
                 metrics: json!({ "total_duration_ms": start_time.elapsed().as_secs_f64() * 1000.0 }),
@@ -118,13 +127,17 @@ impl WorkflowManager {
         match classification.intent {
             DecisionIntent::DataVisualization => {
                 let step3_start = Instant::now();
-                
+
                 // Delegar a SubagentIntegration si está disponible (FASE 5)
                 if let Some(subagent_integration) = &self.subagent_integration {
-                    match subagent_integration.delegate_to_subagent(&classification, prompt).await {
+                    match subagent_integration
+                        .delegate_to_subagent(&classification, prompt)
+                        .await
+                    {
                         Ok(delegation_result) => {
                             steps.push(WorkflowStep {
-                                step_name: "DataVizAgent - Visualization Analysis & Generation".to_string(),
+                                step_name: "DataVizAgent - Visualization Analysis & Generation"
+                                    .to_string(),
                                 status: "completed".to_string(),
                                 duration_ms: step3_start.elapsed().as_secs_f64() * 1000.0,
                                 detail: json!({
@@ -284,7 +297,10 @@ impl WorkflowManager {
 
         let total_ms = start_time.elapsed().as_secs_f64() * 1000.0;
         let result = OrchestratorExecutionResult {
-            message: format!("Pipeline procesado exitosamente por AI Orchestrator ({:.2} ms)", total_ms),
+            message: format!(
+                "Pipeline procesado exitosamente por AI Orchestrator ({:.2} ms)",
+                total_ms
+            ),
             steps,
             artifacts,
             metrics: json!({

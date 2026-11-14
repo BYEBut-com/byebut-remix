@@ -217,25 +217,25 @@ impl LandingGenerator {
     fn palette_for_domain(&self, domain: &str) -> ColorPalette {
         match domain {
             "fitness" => ColorPalette {
-                primary: "142 71% 45%".to_string(),   // green
-                accent: "262 83% 58%".to_string(),    // violet
+                primary: "142 71% 45%".to_string(), // green
+                accent: "262 83% 58%".to_string(),  // violet
                 background: "222 47% 6%".to_string(),
                 surface: "222 47% 9%".to_string(),
             },
             "ecommerce" => ColorPalette {
-                primary: "262 83% 58%".to_string(),   // violet
-                accent: "330 81% 60%".to_string(),    // pink
+                primary: "262 83% 58%".to_string(), // violet
+                accent: "330 81% 60%".to_string(),  // pink
                 background: "240 10% 4%".to_string(),
                 surface: "240 10% 8%".to_string(),
             },
             "dashboard" | "saas" => ColorPalette {
-                primary: "217 91% 60%".to_string(),   // blue
-                accent: "262 83% 58%".to_string(),    // violet
+                primary: "217 91% 60%".to_string(), // blue
+                accent: "262 83% 58%".to_string(),  // violet
                 background: "222 47% 5%".to_string(),
                 surface: "222 47% 8%".to_string(),
             },
             "messaging" => ColorPalette {
-                primary: "186 100% 42%".to_string(),  // cyan
+                primary: "186 100% 42%".to_string(), // cyan
                 accent: "262 83% 58%".to_string(),
                 background: "240 10% 4%".to_string(),
                 surface: "240 10% 7%".to_string(),
@@ -370,17 +370,20 @@ impl LandingGenerator {
                 "auth" => base.push(FeatureItem {
                     icon: "🔐".to_string(),
                     title: "Autenticación segura".to_string(),
-                    description: "Login, signup y OAuth con Supabase Auth. MFA disponible.".to_string(),
+                    description: "Login, signup y OAuth con Supabase Auth. MFA disponible."
+                        .to_string(),
                 }),
                 "realtime" => base.push(FeatureItem {
                     icon: "⚡".to_string(),
                     title: "Tiempo real".to_string(),
-                    description: "WebSockets con Supabase Realtime. Latencia < 50ms garantizada.".to_string(),
+                    description: "WebSockets con Supabase Realtime. Latencia < 50ms garantizada."
+                        .to_string(),
                 }),
                 "payments" => base.push(FeatureItem {
                     icon: "💳".to_string(),
                     title: "Pagos integrados".to_string(),
-                    description: "Stripe con suscripciones, one-time payments y webhooks.".to_string(),
+                    description: "Stripe con suscripciones, one-time payments y webhooks."
+                        .to_string(),
                 }),
                 _ => {}
             }
@@ -433,10 +436,29 @@ impl LandingGenerator {
     fn seo_for_domain(&self, domain: &str, name: &str) -> SeoMeta {
         let description = self.description_for_domain(domain, name);
         let keywords = match domain {
-            "fitness" => vec!["fitness app", "workout tracker", "gym app", "entrenamiento", "progreso fitness"],
-            "ecommerce" => vec!["tienda online", "e-commerce", "comprar online", "shop", "checkout"],
-            "dashboard" | "saas" => vec!["dashboard", "analytics", "saas", "métricas", "tiempo real"],
-            "messaging" => vec!["mensajería", "chat en tiempo real", "equipo", "slack alternativa"],
+            "fitness" => vec![
+                "fitness app",
+                "workout tracker",
+                "gym app",
+                "entrenamiento",
+                "progreso fitness",
+            ],
+            "ecommerce" => vec![
+                "tienda online",
+                "e-commerce",
+                "comprar online",
+                "shop",
+                "checkout",
+            ],
+            "dashboard" | "saas" => {
+                vec!["dashboard", "analytics", "saas", "métricas", "tiempo real"]
+            }
+            "messaging" => vec![
+                "mensajería",
+                "chat en tiempo real",
+                "equipo",
+                "slack alternativa",
+            ],
             _ => vec!["app", "byebut", "local-first", "privacy"],
         };
 
@@ -507,7 +529,10 @@ mod tests {
             user_message: "test".to_string(),
         };
         let spec = gen.generate_from_blueprint(&bp);
-        let has_auth = spec.features.iter().any(|f| f.title.contains("Autenticación"));
+        let has_auth = spec
+            .features
+            .iter()
+            .any(|f| f.title.contains("Autenticación"));
         assert!(has_auth);
     }
 }

@@ -2224,9 +2224,15 @@ pub fn agent_routes() -> actix_web::Scope {
         )
         // 🧠 AlphaGo-Zero Style Self-Play Training & Prediction Bridge
         .route("/self-play/stats", web::get().to(self_play_stats_handler))
-        .route("/self-play/trigger", web::post().to(self_play_trigger_handler))
+        .route(
+            "/self-play/trigger",
+            web::post().to(self_play_trigger_handler),
+        )
         .route("/self-play/config", web::get().to(self_play_config_handler))
-        .route("/self-play/config", web::post().to(self_play_update_config_handler))
+        .route(
+            "/self-play/config",
+            web::post().to(self_play_update_config_handler),
+        )
         // 🏥 Agent Medical Bay - Sanidad Médica para Agentes Lesionados
         .route("/medical-bay", web::post().to(medical_bay_handler))
 }

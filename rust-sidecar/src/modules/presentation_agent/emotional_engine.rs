@@ -91,7 +91,7 @@ impl EmotionalIntelligenceEngine {
             neuro_marketing_engine: NeuroMarketingEngine::default(),
         }
     }
-    
+
     /// Analizar voz (MVP - placeholder)
     pub async fn analyze_voice(&self, audio_data: &[u8]) -> Result<VoiceFeatures> {
         // MVP: Retornar features placeholder
@@ -104,17 +104,23 @@ impl EmotionalIntelligenceEngine {
             confidence: 0.8,
         })
     }
-    
+
     /// Clasificar sentimiento (MVP - placeholder)
     pub async fn classify_sentiment(&self, text: &str) -> Result<Sentiment> {
         // MVP: Clasificación simple basada en palabras clave
         let positive_words = vec!["excelente", "genial", "fantástico", "increíble"];
         let negative_words = vec!["malo", "terrible", "horrible", "pésimo"];
-        
+
         let text_lower = text.to_lowercase();
-        let positive_count = positive_words.iter().filter(|w| text_lower.contains(*w)).count();
-        let negative_count = negative_words.iter().filter(|w| text_lower.contains(*w)).count();
-        
+        let positive_count = positive_words
+            .iter()
+            .filter(|w| text_lower.contains(*w))
+            .count();
+        let negative_count = negative_words
+            .iter()
+            .filter(|w| text_lower.contains(*w))
+            .count();
+
         let sentiment = if positive_count > negative_count {
             Sentiment::Positive
         } else if negative_count > positive_count {
@@ -122,15 +128,15 @@ impl EmotionalIntelligenceEngine {
         } else {
             Sentiment::Neutral
         };
-        
+
         Ok(sentiment)
     }
-    
+
     /// Detectar emoción (MVP - placeholder)
     pub async fn detect_emotion(&self, text: &str) -> Result<Emotion> {
         // MVP: Detección simple
         let text_lower = text.to_lowercase();
-        
+
         if text_lower.contains("confundido") || text_lower.contains("no entiendo") {
             Ok(Emotion::Confusion)
         } else if text_lower.contains("interesado") || text_lower.contains("quiero saber más") {
@@ -143,15 +149,15 @@ impl EmotionalIntelligenceEngine {
             Ok(Emotion::Confidence)
         }
     }
-    
+
     /// Obtener hook psicológico recomendado
     pub async fn get_recommended_hook(&self, emotion: &Emotion) -> Result<PsychologicalHook> {
         let hooks = self.neuro_marketing_engine.psychological_hooks.clone();
-        
+
         // MVP: Retornar primer hook
-        hooks.first()
-            .cloned()
-            .ok_or_else(|| crate::error::SidecarError::Other("No hay hooks disponibles".to_string()))
+        hooks.first().cloned().ok_or_else(|| {
+            crate::error::SidecarError::Other("No hay hooks disponibles".to_string())
+        })
     }
 }
 
@@ -206,14 +212,12 @@ impl Default for SentimentClassifier {
 impl Default for PersuasionDetector {
     fn default() -> Self {
         Self {
-            patterns: vec![
-                PersuasionPattern {
-                    pattern_id: "reciprocity".to_string(),
-                    pattern_name: "Reciprocidad".to_string(),
-                    description: "Das, recibes".to_string(),
-                    effectiveness_score: 0.8,
-                },
-            ],
+            patterns: vec![PersuasionPattern {
+                pattern_id: "reciprocity".to_string(),
+                pattern_name: "Reciprocidad".to_string(),
+                description: "Das, recibes".to_string(),
+                effectiveness_score: 0.8,
+            }],
         }
     }
 }
@@ -242,27 +246,30 @@ impl Default for NeuroMarketingEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[tokio::test]
     async fn test_emotional_engine_creation() {
         let engine = EmotionalIntelligenceEngine::new();
-        
-        let sentiment = engine.classify_sentiment("Esto es excelente").await.unwrap();
+
+        let sentiment = engine
+            .classify_sentiment("Esto es excelente")
+            .await
+            .unwrap();
         assert_eq!(sentiment, Sentiment::Positive);
     }
-    
+
     #[tokio::test]
     async fn test_emotion_detection() {
         let engine = EmotionalIntelligenceEngine::new();
-        
+
         let emotion = engine.detect_emotion("Estoy confundido").await.unwrap();
         assert_eq!(emotion, Emotion::Confusion);
     }
-    
+
     #[tokio::test]
     async fn test_voice_analysis() {
         let engine = EmotionalIntelligenceEngine::new();
-        
+
         let features = engine.analyze_voice(&[]).await.unwrap();
         assert!(features.pitch > 0.0);
     }

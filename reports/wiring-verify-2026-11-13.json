@@ -49,9 +49,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/apps/metrics/list",
-      "frontend_files": [
-        "landing-next/src/app/dashboard/5apps/metrics/page.tsx"
-      ]
+      "frontend_files": ["landing-next/src/app/dashboard/5apps/metrics/page.tsx"]
     },
     {
       "id": "/api/v1/apps/profiler/metrics",
@@ -86,9 +84,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/apps/profiler/metrics",
-      "frontend_files": [
-        "landing-next/src/app/dashboard/5apps/profiler/page.tsx"
-      ]
+      "frontend_files": ["landing-next/src/app/dashboard/5apps/profiler/page.tsx"]
     },
     {
       "id": "/api/v1/apps/documents/status",
@@ -123,9 +119,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/apps/documents/status",
-      "frontend_files": [
-        "landing-next/src/app/dashboard/5apps/documents/page.tsx"
-      ]
+      "frontend_files": ["landing-next/src/app/dashboard/5apps/documents/page.tsx"]
     },
     {
       "id": "/api/v1/apps/health",
@@ -248,9 +242,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/apps/tasks/list",
-      "frontend_files": [
-        "landing-next/src/app/dashboard/5apps/tasks/page.tsx"
-      ]
+      "frontend_files": ["landing-next/src/app/dashboard/5apps/tasks/page.tsx"]
     },
     {
       "id": "/api/v1/quantum/speculative/simulation",
@@ -285,9 +277,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/quantum/speculative/simulation",
-      "frontend_files": [
-        "landing-next/src/components/ide/QuantumSpeculativePanel.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/ide/QuantumSpeculativePanel.tsx"]
     },
     {
       "id": "/api/v1/quantum/speculative/timeline-branch",
@@ -322,9 +312,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/quantum/speculative/timeline-branch",
-      "frontend_files": [
-        "landing-next/src/components/ide/QuantumSpeculativePanel.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/ide/QuantumSpeculativePanel.tsx"]
     },
     {
       "id": "/api/v1/biological/health/",
@@ -332,9 +320,7 @@
       "attempts": 1,
       "verdict": "confirmed_missing",
       "detail": "sin definición en backend",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/mobile/page.tsx"
-      ],
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/landing-next/src/app/mobile/page.tsx"],
       "result": {
         "files_scanned": 7649,
         "inspection": "repo_grep",
@@ -359,9 +345,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/biological/health/",
-      "frontend_files": [
-        "landing-next/src/app/mobile/page.tsx"
-      ]
+      "frontend_files": ["landing-next/src/app/mobile/page.tsx"]
     },
     {
       "id": "/api/v1/analyze/image",
@@ -401,9 +385,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/analyze/image",
-      "frontend_files": [
-        "landing-next/src/components/agent/ByeButAgentConsole.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/agent/ByeButAgentConsole.tsx"]
     },
     {
       "id": "/api/v1/energy/simulate",
@@ -444,9 +426,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/energy/simulate",
-      "frontend_files": [
-        "landing-next/src/app/energy-discovery/page.tsx"
-      ]
+      "frontend_files": ["landing-next/src/app/energy-discovery/page.tsx"]
     },
     {
       "id": "/api/organizations/:id/billing",
@@ -481,9 +461,7 @@
       },
       "raw_error": null,
       "call": "/api/organizations/:id/billing",
-      "frontend_files": [
-        "landing-next/src/components/dashboard/dashboard/EnterpriseDashboard.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/dashboard/dashboard/EnterpriseDashboard.tsx"]
     },
     {
       "id": "/api/v1/organizations/demo/bulk-import/template",
@@ -518,9 +496,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/organizations/demo/bulk-import/template",
-      "frontend_files": [
-        "landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"]
     },
     {
       "id": "/api/v1/organizations/demo/bulk-import",
@@ -560,9 +536,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/organizations/demo/bulk-import",
-      "frontend_files": [
-        "landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"]
     },
     {
       "id": "/api/v1/quantum/speculative/collapse",
@@ -597,9 +571,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/quantum/speculative/collapse",
-      "frontend_files": [
-        "landing-next/src/components/ide/QuantumSpeculativePanel.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/ide/QuantumSpeculativePanel.tsx"]
     },
     {
       "id": "/api/v1/organizations/demo/sso/config",
@@ -634,9 +606,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/organizations/demo/sso/config",
-      "frontend_files": [
-        "landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/onboarding/EnterpriseOnboardingWizard.tsx"]
     },
     {
       "id": "/api/v1/compliance/wizard/submit",
@@ -671,9 +641,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/compliance/wizard/submit",
-      "frontend_files": [
-        "landing-next/src/components/security/ComplianceConfigWizard.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/security/ComplianceConfigWizard.tsx"]
     },
     {
       "id": "/api/v1/compliance/levels?org=",
@@ -765,9 +733,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/compliance/download-report",
-      "frontend_files": [
-        "landing-next/src/components/security/DownloadSecurityReport.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/security/DownloadSecurityReport.tsx"]
     },
     {
       "id": "/api/v1/compliance/download-report?organization_id=",
@@ -808,9 +774,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/compliance/download-report?organization_id=",
-      "frontend_files": [
-        "landing-next/src/components/security/SecurityCompliancePanel.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/security/SecurityCompliancePanel.tsx"]
     },
     {
       "id": "/api/v1/audit/logs/",
@@ -845,9 +809,7 @@
       },
       "raw_error": null,
       "call": "/api/v1/audit/logs/",
-      "frontend_files": [
-        "landing-next/src/components/security/SecurityCompliancePanel.tsx"
-      ]
+      "frontend_files": ["landing-next/src/components/security/SecurityCompliancePanel.tsx"]
     }
   ],
   "env_var_verdicts": {
@@ -886,9 +848,7 @@
     },
     "POR": {
       "verdict": "defined",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/./config/valuation_config.yaml"
-      ]
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/./config/valuation_config.yaml"]
     },
     "HOS": {
       "verdict": "used_no_default_found",
@@ -1015,15 +975,11 @@
     },
     "ENABLE_MULTI_TENANT": {
       "verdict": "defined",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
-      ]
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/./.env"]
     },
     "DISABLE_RATE_LIMITING": {
       "verdict": "defined",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env"
-      ]
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/./server/.env"]
     },
     "RUST_MEDIA_SIDECAR_UR": {
       "verdict": "used_no_default_found",
@@ -1554,9 +1510,7 @@
     },
     "E2E_ENABLED": {
       "verdict": "defined",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/./.env.example.staging"
-      ]
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/./.env.example.staging"]
     },
     "NEXT_PUBLIC_API_UR": {
       "verdict": "used_no_default_found",
@@ -1659,15 +1613,11 @@
     },
     "AWS_ACCESS_KEY_ID": {
       "verdict": "defined",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env"
-      ]
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/./server/.env"]
     },
     "AWS_SECRET_ACCESS_KEY": {
       "verdict": "defined",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/./server/.env"
-      ]
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/./server/.env"]
     },
     "SES_FROM_EMAI": {
       "verdict": "used_no_default_found",
@@ -1776,9 +1726,7 @@
     },
     "APP_SECRETS_ENCRYPTION_KEY": {
       "verdict": "defined",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
-      ]
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/./.env"]
     },
     "STAKING_APY_DEFAUL": {
       "verdict": "used_no_default_found",
@@ -1918,9 +1866,7 @@
     },
     "ENABLE_INTERNAL_IDE": {
       "verdict": "defined",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
-      ]
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/./.env"]
     },
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KE": {
       "verdict": "used_no_default_found",
@@ -2193,15 +2139,11 @@
     },
     "DRY_RUN": {
       "verdict": "defined",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
-      ]
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/./.env"]
     },
     "ADMIN_EMAIL": {
       "verdict": "defined",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
-      ]
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/./.env"]
     },
     "DEVICE_JW": {
       "verdict": "used_no_default_found",
@@ -2282,9 +2224,7 @@
     },
     "BRAVE_SEARCH_ALLOW_EGRESS": {
       "verdict": "defined",
-      "evidence": [
-        "C:/Users/byebu/Desktop/ByeBut Remix/./.env"
-      ]
+      "evidence": ["C:/Users/byebu/Desktop/ByeBut Remix/./.env"]
     },
     "BYEBUT_PKCS11_LIB": {
       "verdict": "used_no_default_found",

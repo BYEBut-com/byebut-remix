@@ -83,15 +83,13 @@ pub async fn register(
             );
 
             // Log de auditoría para registro de usuario
-            get_logging_engine().log_audit(
-                crate::modules::logging_engine::AuditLog {
-                    timestamp: chrono::Utc::now(),
-                    actor: user.id.to_string(),
-                    action: "register".to_string(),
-                    resource: format!("user:{}", user.id),
-                    outcome: "success".to_string(),
-                }
-            );
+            get_logging_engine().log_audit(crate::modules::logging_engine::AuditLog {
+                timestamp: chrono::Utc::now(),
+                actor: user.id.to_string(),
+                action: "register".to_string(),
+                resource: format!("user:{}", user.id),
+                outcome: "success".to_string(),
+            });
 
             HttpResponse::Created().json(ApiResponse::success(user))
         }
@@ -100,9 +98,9 @@ pub async fn register(
                 email = %email,
                 "Intento de registro con email ya existente"
             );
-            HttpResponse::Conflict().json(
-                ApiResponse::<()>::error("Email already registered".to_string()),
-            )
+            HttpResponse::Conflict().json(ApiResponse::<()>::error(
+                "Email already registered".to_string(),
+            ))
         }
         Err(AuthError::WeakPassword) => {
             warn!(
@@ -121,7 +119,7 @@ pub async fn register(
             );
             get_logging_engine().log_error(
                 &anyhow::anyhow!("Registration error: {}", e),
-                "register_endpoint"
+                "register_endpoint",
             );
             HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
                 "Registration failed: {}",
@@ -151,15 +149,13 @@ pub async fn login(
             );
 
             // Log de auditoría para login
-            get_logging_engine().log_audit(
-                crate::modules::logging_engine::AuditLog {
-                    timestamp: chrono::Utc::now(),
-                    actor: response.user.id.to_string(),
-                    action: "login".to_string(),
-                    resource: format!("user:{}", response.user.id),
-                    outcome: "success".to_string(),
-                }
-            );
+            get_logging_engine().log_audit(crate::modules::logging_engine::AuditLog {
+                timestamp: chrono::Utc::now(),
+                actor: response.user.id.to_string(),
+                action: "login".to_string(),
+                resource: format!("user:{}", response.user.id),
+                outcome: "success".to_string(),
+            });
 
             HttpResponse::Ok().json(ApiResponse::success(response))
         }
@@ -168,9 +164,9 @@ pub async fn login(
                 email = %email,
                 "Intento de login con credenciales inválidas"
             );
-            HttpResponse::Unauthorized().json(
-                ApiResponse::<()>::error("Invalid email or password".to_string()),
-            )
+            HttpResponse::Unauthorized().json(ApiResponse::<()>::error(
+                "Invalid email or password".to_string(),
+            ))
         }
         Err(AuthError::MfaRequired) => {
             info!(
@@ -185,10 +181,8 @@ pub async fn login(
                 error = %e,
                 "Error en login de usuario"
             );
-            get_logging_engine().log_error(
-                &anyhow::anyhow!("Login error: {}", e),
-                "login_endpoint"
-            );
+            get_logging_engine()
+                .log_error(&anyhow::anyhow!("Login error: {}", e), "login_endpoint");
             HttpResponse::InternalServerError()
                 .json(ApiResponse::<()>::error(format!("Login failed: {}", e)))
         }

@@ -1,7 +1,8 @@
 //! Web Research Client - Investigación web real para el Prediction Engine
 //!
 //! Consulta APIs JSON públicas y gratuitas para obtener señales reales sobre
-//! un tema: HackerNews Algolia, Wikipedia, arXiv y DuckDuckGo Instant Answers.
+//! un tema: HackerNews Algolia, Wikipedia, arXiv, DuckDuckGo Instant Answers,
+//! GitHub (metadata + READMEs), Semantic Scholar y OpenAlex.
 //! Cada fuente devuelta es un `DataSource` validado con `retrieval_date` real —
 //! el validation layer puede entonces pasar de `InsufficientData` a un estado
 //! fundamentado en evidencia.
@@ -146,6 +147,50 @@ struct DdgResponse {
     abstract_url: String,
 }
 
+#[derive(Debug, Deserialize)]
+struct SsResponse {
+    #[serde(default)]
+    total: u64,
+    #[serde(default)]
+    data: Vec<SsPaper>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SsPaper {
+    #[serde(default)]
+    title: Option<String>,
+    #[serde(default, rename = "abstract")]
+    abstract_text: Option<String>,
+    #[serde(default)]
+    year: Option<i64>,
+    #[serde(default)]
+    url: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenAlexResponse {
+    #[serde(default)]
+    meta: OpenAlexMeta,
+    #[serde(default)]
+    results: Vec<OpenAlexWork>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct OpenAlexMeta {
+    #[serde(default)]
+    count: u64,
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenAlexWork {
+    #[serde(default)]
+    display_name: Option<String>,
+    #[serde(default)]
+    publication_year: Option<i64>,
+    #[serde(default)]
+    doi: Option<String>,
+}
+
 impl WebResearchClient {
     pub fn new() -> Self {
         let http = reqwest::Client::builder()
@@ -173,7 +218,7 @@ impl WebResearchClient {
         let mut sources = Vec::new();
 
         // Las consultas son independientes — join_all paraleliza
-        let (hn, wiki, arxiv, ddg, gh, reddit, se) = tokio::join!(
+        let (hn, wiki, arxiv, ddg, gh, reddit, se, ss, oa, ghr) = tokio::join!(
             self.hackernews(q),
             self.wikipedia(q),
             self.arxiv(q),
@@ -181,13 +226,16 @@ impl WebResearchClient {
             self.github_repos(q),
             self.reddit(q),
             self.stackexchange(q),
+            self.semanticscholar(q),
+            self.openalex(q),
+            self.github_readmes(q),
         );
 
-        for result in [hn, wiki, arxiv, ddg, gh, reddit, se]
+        for result in [hn, wiki, arxiv, ddg, gh, reddit, se, ss, oa, ghr]
             .into_iter()
             .flatten()
         {
-            if sources.len() >= MAX_SOURCES_PER_PROVIDER * 7 {
+            if sources.len() >= MAX_SOURCES_PER_PROVIDER * 10 {
                 break;
             }
             sources.push(result);
@@ -377,10 +425,7 @@ impl WebResearchClient {
         let first_title = hits[0].title.replace(' ', "_");
         Some(DataSource {
             name: format!("Wikipedia ({})", lang),
-            url: format!(
-                "https://{}.wikipedia.org/wiki/{}",
-                lang, first_title
-            ),
+            url: format!("https://{}.wikipedia.org/wiki/{}", lang, first_title),
             retrieval_date: Utc::now(),
             data_points,
             is_validated: true,
@@ -460,6 +505,164 @@ impl WebResearchClient {
             is_validated: true,
         })
     }
+
+    /// Semantic Scholar — papers con abstract (gratis, sin API key).
+    /// Cobertura ML/AI mucho mejor que arXiv para temas de fine-tuning.
+    async fn semanticscholar(&self, query: &str) -> Option<DataSource> {
+        let url = format!(
+            "https://api.semanticscholar.org/graph/v1/paper/search?query={}&limit=5&fields=title,abstract,year,url",
+            urlencoding(query)
+        );
+        let body: SsResponse = self.fetch_json(&url).await?;
+
+        if body.data.is_empty() {
+            return None;
+        }
+
+        let mut data_points = vec![format!("semantic_scholar_papers: {}", body.total)];
+        for paper in body.data.iter().take(3) {
+            let title = paper.title.clone().unwrap_or_default();
+            if title.is_empty() {
+                continue;
+            }
+            let year = paper.year.map(|y| format!(" ({})", y)).unwrap_or_default();
+            let abstract_snippet: String = paper
+                .abstract_text
+                .as_deref()
+                .unwrap_or("")
+                .chars()
+                .take(200)
+                .collect();
+            data_points.push(format!(
+                "ss_paper: \"{}\"{} — {}",
+                title, year, abstract_snippet
+            ));
+        }
+
+        Some(DataSource {
+            name: "Semantic Scholar".to_string(),
+            url,
+            retrieval_date: Utc::now(),
+            data_points,
+            is_validated: true,
+        })
+    }
+
+    /// OpenAlex — índice abierto de ~250M trabajos académicos (gratis, sin key).
+    /// Complementa arXiv/S2 con cobertura multidisciplinaria y metadatos ricos.
+    async fn openalex(&self, query: &str) -> Option<DataSource> {
+        let url = format!(
+            "https://api.openalex.org/works?search={}&per-page=5&select=display_name,publication_year,doi",
+            urlencoding(query)
+        );
+        let body: OpenAlexResponse = self.fetch_json(&url).await?;
+
+        if body.results.is_empty() {
+            return None;
+        }
+
+        let mut data_points = vec![format!("openalex_works: {}", body.meta.count)];
+        for work in body.results.iter().take(5) {
+            if let Some(name) = &work.display_name {
+                let year = work
+                    .publication_year
+                    .map(|y| format!(" ({})", y))
+                    .unwrap_or_default();
+                data_points.push(format!("openalex_work: \"{}\"{}", name, year));
+            }
+        }
+
+        Some(DataSource {
+            name: "OpenAlex".to_string(),
+            url,
+            retrieval_date: Utc::now(),
+            data_points,
+            is_validated: true,
+        })
+    }
+
+    /// GitHub READMEs — corpus real: para los top repos del query, baja el
+    /// README (la fuente de verdad de cada proyecto) y devuelve extractos.
+    /// Esto convierte a GitHub en fuente de conocimiento, no solo de metadata.
+    /// Rate limit: sin token ~60 req/h core; con `GITHUB_TOKEN` env sube a
+    /// 5000/h. Solo se fetchean los 2 mejores repos para no quemar cuota.
+    async fn github_readmes(&self, query: &str) -> Option<DataSource> {
+        let search_url = format!(
+            "https://api.github.com/search/repositories?q={}&sort=stars&order=desc&per_page=3",
+            urlencoding(query)
+        );
+        let mut req = self
+            .http
+            .get(&search_url)
+            .header("Accept", "application/vnd.github+json");
+        if let Ok(token) = std::env::var("GITHUB_TOKEN") {
+            if !token.is_empty() {
+                req = req.header("Authorization", format!("Bearer {}", token));
+            }
+        }
+        let body: GhSearchResponse = req.send().await.ok()?.json().await.ok()?;
+
+        if body.items.is_empty() {
+            return None;
+        }
+
+        let mut data_points = vec![format!(
+            "github_top_repos: {}",
+            body.items.len()
+        )];
+        let mut fetched = 0;
+        for item in body.items.iter().take(2) {
+            let readme_url = format!(
+                "https://api.github.com/repos/{}/readme",
+                item.full_name
+            );
+            let mut rreq = self
+                .http
+                .get(&readme_url)
+                .header("Accept", "application/vnd.github.raw+json");
+            if let Ok(token) = std::env::var("GITHUB_TOKEN") {
+                if !token.is_empty() {
+                    rreq = rreq.header("Authorization", format!("Bearer {}", token));
+                }
+            }
+            let text = match rreq.send().await {
+                Ok(resp) if resp.status().is_success() => match resp.text().await {
+                    Ok(t) => t,
+                    Err(_) => continue,
+                },
+                _ => continue,
+            };
+            // Extracto: primeras líneas con contenido (salta badges/headers HTML)
+            let excerpt: String = text
+                .lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty() && !l.starts_with('<') && !l.starts_with('!'))
+                .take(12)
+                .collect::<Vec<_>>()
+                .join(" ");
+            let excerpt: String = excerpt.chars().take(600).collect();
+            if excerpt.is_empty() {
+                continue;
+            }
+            fetched += 1;
+            data_points.push(format!(
+                "github_readme: \"{}\" (★{}) — {}",
+                item.full_name, item.stargazers_count, excerpt
+            ));
+        }
+
+        if fetched == 0 {
+            return None;
+        }
+
+        Some(DataSource {
+            name: "GitHub READMEs".to_string(),
+            url: search_url,
+            retrieval_date: Utc::now(),
+            data_points,
+            is_validated: true,
+        })
+    }
 }
 
 impl Default for WebResearchClient {
@@ -474,15 +677,14 @@ impl Default for WebResearchClient {
 fn keyword_query(query: &str) -> String {
     const STOPWORDS: &[&str] = &[
         // Spanish
-        "que", "para", "con", "por", "una", "los", "las", "del", "como", "más",
-        "pero", "sus", "le", "ya", "o", "fue", "son", "al", "lo", "esta", "hay",
-        "sobre", "entre", "cuando", "muy", "sin", "sobre", "esto", "eso", "esa",
-        "ese", "han", "ser", "tiene", "tienen", "puede", "pueden", "hacer",
-        // English
-        "the", "and", "for", "are", "but", "not", "you", "all", "can", "had",
-        "her", "was", "one", "our", "out", "has", "have", "been", "were", "they",
-        "which", "their", "what", "about", "would", "there", "could", "other",
-        "than", "then", "when", "who", "how", "why", "does", "did", "from",
+        "que", "para", "con", "por", "una", "los", "las", "del", "como", "más", "pero", "sus", "le",
+        "ya", "o", "fue", "son", "al", "lo", "esta", "hay", "sobre", "entre", "cuando", "muy",
+        "sin", "sobre", "esto", "eso", "esa", "ese", "han", "ser", "tiene", "tienen", "puede",
+        "pueden", "hacer", // English
+        "the", "and", "for", "are", "but", "not", "you", "all", "can", "had", "her", "was", "one",
+        "our", "out", "has", "have", "been", "were", "they", "which", "their", "what", "about",
+        "would", "there", "could", "other", "than", "then", "when", "who", "how", "why", "does",
+        "did", "from",
     ];
 
     let keywords: Vec<String> = query
@@ -498,6 +700,17 @@ fn keyword_query(query: &str) -> String {
     } else {
         keywords.join(" ")
     }
+}
+
+/// Wrapper pub(crate) para que otros módulos (factcheck) reutilicen la
+/// normalización de queries sin duplicar la heurística.
+pub(crate) fn keyword_query_pub(query: &str) -> String {
+    keyword_query(query)
+}
+
+/// Wrapper pub(crate) del url-encoding mínimo.
+pub(crate) fn urlencoding_pub(s: &str) -> String {
+    urlencoding(s)
 }
 
 /// URL-encoding mínimo para query params (solo espacios y caracteres no seguros).

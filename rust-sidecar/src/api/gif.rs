@@ -6,8 +6,8 @@ use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 
 use crate::modules::media_generation::gif_generator::{
-    generate_gif_from_frames, generate_gif_from_video, GifEffect, GifGenerationRequest,
-    GifGenerationResult, GifQuality, CaptionPosition,
+    generate_gif_from_frames, generate_gif_from_video, CaptionPosition, GifEffect,
+    GifGenerationRequest, GifGenerationResult, GifQuality,
 };
 
 /// Request body for GIF generation from video
@@ -22,7 +22,7 @@ pub struct GifFromVideoRequest {
     pub include_captions: bool,
     pub caption_text: Option<String>,
     pub caption_position: Option<String>, // "top", "bottom", "center"
-    pub effects: Option<Vec<String>>, // ["grayscale", "sepia", "blur", "pixelate", "invert"]
+    pub effects: Option<Vec<String>>,     // ["grayscale", "sepia", "blur", "pixelate", "invert"]
 }
 
 /// Request body for GIF generation from frames
@@ -83,7 +83,9 @@ fn parse_effects(effects: Option<Vec<String>>) -> Vec<GifEffect> {
 }
 
 /// POST /api/v1/gif/generate-from-video - Generate GIF from video
-pub async fn generate_from_video_endpoint(req_body: web::Json<GifFromVideoRequest>) -> impl Responder {
+pub async fn generate_from_video_endpoint(
+    req_body: web::Json<GifFromVideoRequest>,
+) -> impl Responder {
     let request = GifGenerationRequest {
         video_base64: Some(req_body.video_base64.clone()),
         frames: None,
@@ -113,7 +115,9 @@ pub async fn generate_from_video_endpoint(req_body: web::Json<GifFromVideoReques
 }
 
 /// POST /api/v1/gif/generate-from-frames - Generate GIF from frames
-pub async fn generate_from_frames_endpoint(req_body: web::Json<GifFromFramesRequest>) -> impl Responder {
+pub async fn generate_from_frames_endpoint(
+    req_body: web::Json<GifFromFramesRequest>,
+) -> impl Responder {
     let request = GifGenerationRequest {
         video_base64: None,
         frames: Some(req_body.frames.clone()),
@@ -144,8 +148,14 @@ pub async fn generate_from_frames_endpoint(req_body: web::Json<GifFromFramesRequ
 
 /// Configure GIF routes
 pub fn configure_gif_routes(cfg: &mut web::ServiceConfig) {
-    cfg.route("/generate-from-video", web::post().to(generate_from_video_endpoint))
-        .route("/generate-from-frames", web::post().to(generate_from_frames_endpoint));
+    cfg.route(
+        "/generate-from-video",
+        web::post().to(generate_from_video_endpoint),
+    )
+    .route(
+        "/generate-from-frames",
+        web::post().to(generate_from_frames_endpoint),
+    );
 }
 
 #[cfg(test)]
@@ -162,10 +172,22 @@ mod tests {
 
     #[test]
     fn test_parse_caption_position() {
-        assert!(matches!(parse_caption_position(Some("top")), CaptionPosition::Top));
-        assert!(matches!(parse_caption_position(Some("center")), CaptionPosition::Center));
-        assert!(matches!(parse_caption_position(Some("bottom")), CaptionPosition::Bottom));
-        assert!(matches!(parse_caption_position(None), CaptionPosition::Bottom));
+        assert!(matches!(
+            parse_caption_position(Some("top")),
+            CaptionPosition::Top
+        ));
+        assert!(matches!(
+            parse_caption_position(Some("center")),
+            CaptionPosition::Center
+        ));
+        assert!(matches!(
+            parse_caption_position(Some("bottom")),
+            CaptionPosition::Bottom
+        ));
+        assert!(matches!(
+            parse_caption_position(None),
+            CaptionPosition::Bottom
+        ));
     }
 
     #[test]

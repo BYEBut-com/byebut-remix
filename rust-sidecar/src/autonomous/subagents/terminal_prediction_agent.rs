@@ -49,7 +49,8 @@ impl Subagent for TerminalCommandPredictionAgent {
             .unwrap_or("general");
 
         // Generar sugerencias basadas en contexto
-        let suggestions = generate_command_suggestions(project_path, partial_command, category).await;
+        let suggestions =
+            generate_command_suggestions(project_path, partial_command, category).await;
 
         let result = serde_json::json!({
             "suggestions": suggestions,
@@ -151,15 +152,47 @@ fn detect_project_type(project_path: &str) -> &str {
 /// Sugerencias de comandos Git
 fn git_command_suggestions(partial: &str) -> Vec<CommandSuggestion> {
     let commands: Vec<(String, String, f64)> = vec![
-        ("git status".to_string(), "Show working tree status".to_string(), 0.95),
-        ("git add .".to_string(), "Stage all changes".to_string(), 0.90),
-        ("git commit -m".to_string(), "Commit staged changes".to_string(), 0.88),
-        ("git push".to_string(), "Push commits to remote".to_string(), 0.85),
-        ("git pull".to_string(), "Pull changes from remote".to_string(), 0.85),
+        (
+            "git status".to_string(),
+            "Show working tree status".to_string(),
+            0.95,
+        ),
+        (
+            "git add .".to_string(),
+            "Stage all changes".to_string(),
+            0.90,
+        ),
+        (
+            "git commit -m".to_string(),
+            "Commit staged changes".to_string(),
+            0.88,
+        ),
+        (
+            "git push".to_string(),
+            "Push commits to remote".to_string(),
+            0.85,
+        ),
+        (
+            "git pull".to_string(),
+            "Pull changes from remote".to_string(),
+            0.85,
+        ),
         ("git branch".to_string(), "List branches".to_string(), 0.80),
-        ("git checkout".to_string(), "Switch branches".to_string(), 0.82),
-        ("git log --oneline".to_string(), "Show commit history".to_string(), 0.78),
-        ("git diff".to_string(), "Show unstaged changes".to_string(), 0.75),
+        (
+            "git checkout".to_string(),
+            "Switch branches".to_string(),
+            0.82,
+        ),
+        (
+            "git log --oneline".to_string(),
+            "Show commit history".to_string(),
+            0.78,
+        ),
+        (
+            "git diff".to_string(),
+            "Show unstaged changes".to_string(),
+            0.75,
+        ),
         ("git merge".to_string(), "Merge branches".to_string(), 0.70),
     ];
 
@@ -179,13 +212,33 @@ fn git_command_suggestions(partial: &str) -> Vec<CommandSuggestion> {
 /// Sugerencias de comandos npm
 fn npm_command_suggestions(project_path: &str, partial: &str) -> Vec<CommandSuggestion> {
     let mut commands: Vec<(String, String, f64)> = vec![
-        ("npm install".to_string(), "Install dependencies".to_string(), 0.95),
-        ("npm run dev".to_string(), "Start development server".to_string(), 0.92),
-        ("npm run build".to_string(), "Build for production".to_string(), 0.90),
+        (
+            "npm install".to_string(),
+            "Install dependencies".to_string(),
+            0.95,
+        ),
+        (
+            "npm run dev".to_string(),
+            "Start development server".to_string(),
+            0.92,
+        ),
+        (
+            "npm run build".to_string(),
+            "Build for production".to_string(),
+            0.90,
+        ),
         ("npm test".to_string(), "Run tests".to_string(), 0.85),
         ("npm run lint".to_string(), "Run linter".to_string(), 0.80),
-        ("npm start".to_string(), "Start production server".to_string(), 0.85),
-        ("npm update".to_string(), "Update dependencies".to_string(), 0.75),
+        (
+            "npm start".to_string(),
+            "Start production server".to_string(),
+            0.85,
+        ),
+        (
+            "npm update".to_string(),
+            "Update dependencies".to_string(),
+            0.75,
+        ),
     ];
 
     // Leer package.json para scripts personalizados
@@ -218,14 +271,46 @@ fn npm_command_suggestions(project_path: &str, partial: &str) -> Vec<CommandSugg
 /// Sugerencias de comandos Docker
 fn docker_command_suggestions(partial: &str) -> Vec<CommandSuggestion> {
     let commands: Vec<(String, String, f64)> = vec![
-        ("docker build".to_string(), "Build Docker image".to_string(), 0.92),
-        ("docker run".to_string(), "Run Docker container".to_string(), 0.90),
-        ("docker ps".to_string(), "List running containers".to_string(), 0.88),
-        ("docker images".to_string(), "List Docker images".to_string(), 0.85),
-        ("docker-compose up".to_string(), "Start services with docker-compose".to_string(), 0.90),
-        ("docker-compose down".to_string(), "Stop services".to_string(), 0.88),
-        ("docker exec".to_string(), "Execute command in container".to_string(), 0.82),
-        ("docker logs".to_string(), "View container logs".to_string(), 0.80),
+        (
+            "docker build".to_string(),
+            "Build Docker image".to_string(),
+            0.92,
+        ),
+        (
+            "docker run".to_string(),
+            "Run Docker container".to_string(),
+            0.90,
+        ),
+        (
+            "docker ps".to_string(),
+            "List running containers".to_string(),
+            0.88,
+        ),
+        (
+            "docker images".to_string(),
+            "List Docker images".to_string(),
+            0.85,
+        ),
+        (
+            "docker-compose up".to_string(),
+            "Start services with docker-compose".to_string(),
+            0.90,
+        ),
+        (
+            "docker-compose down".to_string(),
+            "Stop services".to_string(),
+            0.88,
+        ),
+        (
+            "docker exec".to_string(),
+            "Execute command in container".to_string(),
+            0.82,
+        ),
+        (
+            "docker logs".to_string(),
+            "View container logs".to_string(),
+            0.80,
+        ),
     ];
 
     commands
@@ -244,15 +329,39 @@ fn docker_command_suggestions(partial: &str) -> Vec<CommandSuggestion> {
 /// Sugerencias de comandos Rust
 fn rust_command_suggestions(partial: &str) -> Vec<CommandSuggestion> {
     let commands: Vec<(String, String, f64)> = vec![
-        ("cargo build".to_string(), "Build the project".to_string(), 0.95),
-        ("cargo run".to_string(), "Build and run the project".to_string(), 0.92),
+        (
+            "cargo build".to_string(),
+            "Build the project".to_string(),
+            0.95,
+        ),
+        (
+            "cargo run".to_string(),
+            "Build and run the project".to_string(),
+            0.92,
+        ),
         ("cargo test".to_string(), "Run tests".to_string(), 0.90),
-        ("cargo check".to_string(), "Check for errors without building".to_string(), 0.88),
+        (
+            "cargo check".to_string(),
+            "Check for errors without building".to_string(),
+            0.88,
+        ),
         ("cargo clippy".to_string(), "Run linter".to_string(), 0.85),
         ("cargo fmt".to_string(), "Format code".to_string(), 0.82),
-        ("cargo doc".to_string(), "Generate documentation".to_string(), 0.78),
-        ("cargo clean".to_string(), "Clean build artifacts".to_string(), 0.75),
-        ("cargo publish".to_string(), "Publish to crates.io".to_string(), 0.70),
+        (
+            "cargo doc".to_string(),
+            "Generate documentation".to_string(),
+            0.78,
+        ),
+        (
+            "cargo clean".to_string(),
+            "Clean build artifacts".to_string(),
+            0.75,
+        ),
+        (
+            "cargo publish".to_string(),
+            "Publish to crates.io".to_string(),
+            0.70,
+        ),
     ];
 
     commands
@@ -271,22 +380,54 @@ fn rust_command_suggestions(partial: &str) -> Vec<CommandSuggestion> {
 /// Sugerencias de comandos generales
 fn general_command_suggestions(project_type: &str, partial: &str) -> Vec<CommandSuggestion> {
     let mut commands: Vec<(String, String, f64)> = vec![
-        ("ls".to_string(), "List directory contents".to_string(), 0.90),
+        (
+            "ls".to_string(),
+            "List directory contents".to_string(),
+            0.90,
+        ),
         ("cd".to_string(), "Change directory".to_string(), 0.88),
-        ("pwd".to_string(), "Print working directory".to_string(), 0.85),
-        ("clear".to_string(), "Clear terminal screen".to_string(), 0.82),
-        ("history".to_string(), "Show command history".to_string(), 0.78),
+        (
+            "pwd".to_string(),
+            "Print working directory".to_string(),
+            0.85,
+        ),
+        (
+            "clear".to_string(),
+            "Clear terminal screen".to_string(),
+            0.82,
+        ),
+        (
+            "history".to_string(),
+            "Show command history".to_string(),
+            0.78,
+        ),
     ];
 
     // Agregar comandos específicos del tipo de proyecto
     match project_type {
         "rust" => {
-            commands.push(("cargo build".to_string(), "Build Rust project".to_string(), 0.92));
-            commands.push(("cargo run".to_string(), "Run Rust project".to_string(), 0.90));
+            commands.push((
+                "cargo build".to_string(),
+                "Build Rust project".to_string(),
+                0.92,
+            ));
+            commands.push((
+                "cargo run".to_string(),
+                "Run Rust project".to_string(),
+                0.90,
+            ));
         }
         "node" => {
-            commands.push(("npm install".to_string(), "Install Node dependencies".to_string(), 0.92));
-            commands.push(("npm run dev".to_string(), "Start dev server".to_string(), 0.90));
+            commands.push((
+                "npm install".to_string(),
+                "Install Node dependencies".to_string(),
+                0.92,
+            ));
+            commands.push((
+                "npm run dev".to_string(),
+                "Start dev server".to_string(),
+                0.90,
+            ));
         }
         _ => {}
     }

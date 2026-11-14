@@ -4,9 +4,9 @@
 //! Propósito: Motor de predicciones separado del monolito
 
 use actix_web::{middleware::Logger, App, HttpResponse, HttpServer};
-use std::sync::OnceLock;
 use rust_prediction_sidecar::services::ServiceBridge;
 use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.4: Meta-Orchestrator integration
+use std::sync::OnceLock;
 use tracing::info;
 use tracing_subscriber::{fmt, EnvFilter};
 
@@ -25,11 +25,12 @@ static DEFAULT_HOST: &str = "127.0.0.1";
 async fn sidecar_api_key_guard(
     req: actix_web::dev::ServiceRequest,
     next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
-) -> Result<
-    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
-    actix_web::Error,
-> {
-    if matches!(req.path(), "/live" | "/ready" | "/health") {
+) -> Result<actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>, actix_web::Error> {
+    // /api/v1/factcheck* tiene su propia auth multi-key (BYEBUT_FACTCHECK_API_KEYS)
+    // — exento del guard global para que la API pública B2B funcione con keys propias.
+    if matches!(req.path(), "/live" | "/ready" | "/health")
+        || req.path().starts_with("/api/v1/factcheck")
+    {
         return next.call(req).await;
     }
 
@@ -71,7 +72,9 @@ async fn main() -> std::io::Result<()> {
         Err(error) => return Err(std::io::Error::other(error)),
     };
 
-    let sidecar_api_key = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.is_empty());
+    let sidecar_api_key = std::env::var("SIDECAR_API_KEY")
+        .ok()
+        .filter(|k| !k.is_empty());
     if host != DEFAULT_HOST && sidecar_api_key.is_none() {
         tracing::warn!(
             host = %host,
@@ -83,11 +86,17 @@ async fn main() -> std::io::Result<()> {
 
     info!("Starting rust-prediction-sidecar on {}:{}", host, port);
 
-    let messaging_state = std::sync::Arc::new(rust_prediction_sidecar::api::messaging::MessagingState::new());
-    let shared_state = std::sync::Arc::new(rust_prediction_sidecar::api::state::SharedStateStore::new());
-    let marketplace_state = std::sync::Arc::new(rust_prediction_sidecar::api::marketplace::MarketplaceState {
-        marketplace: std::sync::Arc::new(rust_shared_modules::marketplace::CarbonMarketplace::new()),
-    });
+    let messaging_state =
+        std::sync::Arc::new(rust_prediction_sidecar::api::messaging::MessagingState::new());
+    let shared_state =
+        std::sync::Arc::new(rust_prediction_sidecar::api::state::SharedStateStore::new());
+    let marketplace_state = std::sync::Arc::new(
+        rust_prediction_sidecar::api::marketplace::MarketplaceState {
+            marketplace: std::sync::Arc::new(
+                rust_shared_modules::marketplace::CarbonMarketplace::new(),
+            ),
+        },
+    );
 
     // Wave 4 Task 6.4: Initialize Meta-Orchestrator (unified orchestration hub)
     let meta_orchestrator = match MetaOrchestrator::with_all_plugins().await {
@@ -116,7 +125,9 @@ async fn main() -> std::io::Result<()> {
     // acá evita que cada worker actix tenga su propio engine/learning/
     // agent_perf fragmentado (bug encontrado en smoke test 2026-11-11).
     let predictions_state = std::sync::Arc::new(
-        rust_prediction_sidecar::api::predictions::PredictionState::with_tracker(shared_tracker.clone()),
+        rust_prediction_sidecar::api::predictions::PredictionState::with_tracker(
+            shared_tracker.clone(),
+        ),
     );
 
     // Fase 3b — scheduler de re-entrenamiento ML: cada
@@ -144,7 +155,9 @@ async fn main() -> std::io::Result<()> {
                     let trained = dp::retrain_ml_models();
                     tracing::info!(
                         "[ML retrain] {} records nuevos ({} total) → {} modelos",
-                        count - last_count, count, trained
+                        count - last_count,
+                        count,
+                        trained
                     );
                     last_count = count;
                 }
@@ -190,16 +203,28 @@ async fn main() -> std::io::Result<()> {
         let pred_state = predictions_state.clone();
 
         App::new()
+            .wrap(actix_cors::Cors::permissive())
             .wrap(Logger::default())
             .wrap(actix_web::middleware::from_fn(sidecar_api_key_guard))
             .route("/live", actix_web::web::get().to(liveness_check))
-            .configure(move |cfg| rust_prediction_sidecar::api::predictions::configure_predictions_with_state(cfg, pred_state.clone()))
-            .configure(|cfg| rust_prediction_sidecar::api::messaging::configure_messaging(cfg, msg_state))
+            .configure(move |cfg| {
+                rust_prediction_sidecar::api::predictions::configure_predictions_with_state(
+                    cfg,
+                    pred_state.clone(),
+                )
+            })
+            .configure(|cfg| {
+                rust_prediction_sidecar::api::messaging::configure_messaging(cfg, msg_state)
+            })
             .configure(|cfg| rust_prediction_sidecar::api::state::configure_state(cfg, st_store))
-            .configure(|cfg| rust_prediction_sidecar::api::validation::configure_validation(cfg, val_state))
+            .configure(|cfg| {
+                rust_prediction_sidecar::api::validation::configure_validation(cfg, val_state)
+            })
             .configure(|cfg| {
                 rust_prediction_sidecar::api::configure_domain_predictors(cfg, tracker.clone())
             })
+            .configure(rust_prediction_sidecar::api::configure_factcheck)
+            .configure(rust_prediction_sidecar::api::factcheck_billing::configure_factcheck_billing)
             .configure(rust_prediction_sidecar::api::configure_ollama_inference)
             .configure(rust_prediction_sidecar::api::configure_meta_orchestrator)
             .app_data(actix_web::web::Data::from(mkt_state))

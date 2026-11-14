@@ -39,6 +39,7 @@ dotenvy = "0.15"
 
 # Image processing
 image = { version = "0.24", features = ["png", "jpeg", "webp"] }
+base64 = "0.22"
 
 # FFI
 libc = "0.2"

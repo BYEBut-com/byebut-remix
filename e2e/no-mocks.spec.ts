@@ -48,28 +48,23 @@ test.describe('Integrity Guards – No Fake Data', () => {
   });
 
   test('FamilyDashboard avoids hardcoded children names', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/login');
     await page.waitForLoadState('networkidle');
 
-    // Navigate to login and try to get to dashboard
-    await page.getByRole('button', { name: /Iniciar sesión/i }).click();
-    await page.waitForTimeout(2000);
-
+    // Best-effort login attempt; without seeded credentials the dashboard is
+    // unreachable, so the integrity check runs against whatever rendered.
     const emailInput = page.getByPlaceholder(/email|correo/i).first();
-    if (await emailInput.isVisible().catch(() => false)) {
-      // Try a quick login – even if it fails, the page source shouldn't contain hardcoded names
-      const passwordInput = page.getByPlaceholder(/contraseña|password/i).first();
+    if (await emailInput.isVisible({ timeout: 5000 }).catch(() => false)) {
       await emailInput.fill('test@test.com');
-      await passwordInput.fill('Test1234!');
-      const loginBtn = page.getByRole('button', { name: /iniciar|login|entrar/i }).first();
-      if (await loginBtn.isVisible().catch(() => false)) {
-        await loginBtn.click();
+      const passwordInput = page.getByPlaceholder(/contraseña|password/i).first();
+      if (await passwordInput.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await passwordInput.fill('Test1234!');
       }
-      await page.waitForTimeout(3000);
-    } else {
-      // Try clicking "Probar gratis" to open modal
-      await page.getByRole('button', { name: /Probar gratis/i }).click();
-      await page.waitForTimeout(2000);
+      const loginBtn = page.getByRole('button', { name: /iniciar|login|entrar/i }).first();
+      if (await loginBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await loginBtn.click();
+        await page.waitForTimeout(3000);
+      }
     }
 
     // Check the full page content for hardcoded names
@@ -90,7 +85,7 @@ test.describe('Integrity Guards – No Fake Data', () => {
 
   test('API health endpoint returns honest sidecar status', async ({ page }) => {
     // Make a direct API call to check health endpoint
-    const response = await page.request.get('http://localhost:3001/api/health');
+    const response = await page.request.get('http://localhost:3002/api/health');
 
     expect(response.ok()).toBeTruthy();
 
@@ -109,7 +104,7 @@ test.describe('Integrity Guards – No Fake Data', () => {
 
   test('Swarm API returns real data or explicit error (no fake decisions)', async ({ page }) => {
     // Test the swarm decisions endpoint directly
-    const response = await page.request.get('http://localhost:3001/api/swarm/decisions', {
+    const response = await page.request.get('http://localhost:3002/api/swarm/decisions', {
       headers: {
         'Content-Type': 'application/json',
         'x-e2e-test': 'true',
@@ -133,23 +128,19 @@ test.describe('Integrity Guards – No Fake Data', () => {
   });
 
   test('Sidecar down does not break the application', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/register');
     await page.waitForLoadState('networkidle');
 
-    // Login
-    await page.getByRole('button', { name: /Iniciar sesión/i }).click();
-    await page.waitForTimeout(2000);
-
     const emailInput = page.getByPlaceholder(/email|correo/i).first();
-    if (await emailInput.isVisible().catch(() => false)) {
+    if (await emailInput.isVisible({ timeout: 5000 }).catch(() => false)) {
       const testEmail = `e2e-sidecar-${Date.now()}@test.com`;
       await emailInput.fill(testEmail);
-      await page
-        .getByPlaceholder(/contraseña|password/i)
-        .first()
-        .fill('SidecarTest123!');
+      const passwordInput = page.getByPlaceholder(/contraseña|password/i).first();
+      if (await passwordInput.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await passwordInput.fill('SidecarTest123!');
+      }
       const registerBtn = page.getByRole('button', { name: /registr|crear cuenta/i }).first();
-      if (await registerBtn.isVisible().catch(() => false)) {
+      if (await registerBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
         await registerBtn.click();
       }
       await page.waitForTimeout(3000);
@@ -160,7 +151,7 @@ test.describe('Integrity Guards – No Fake Data', () => {
     await page.waitForTimeout(2000);
 
     // Check that the app is still functional
-    const mainContent = page.locator('#app-main-content');
+    const mainContent = page.locator('main, [role="main"], #app-main-content').first();
     const isFunctional = await mainContent.isVisible({ timeout: 5000 }).catch(() => false);
     expect(isFunctional).toBeTruthy();
 

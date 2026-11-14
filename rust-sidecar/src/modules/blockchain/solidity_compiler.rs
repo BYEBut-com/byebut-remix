@@ -87,7 +87,11 @@ pub struct SolidityVersion {
 impl SolidityVersion {
     /// Crea una nueva versión
     pub fn new(major: u32, minor: u32, patch: u32) -> Self {
-        Self { major, minor, patch }
+        Self {
+            major,
+            minor,
+            patch,
+        }
     }
 
     /// Parse desde string
@@ -426,7 +430,9 @@ impl SolidityCompiler {
             .as_mut()
             .unwrap()
             .write_all(input.to_string().as_bytes())
-            .map_err(|e| SolidityCompilerError::Internal(format!("failed to write solc stdin: {}", e)))?;
+            .map_err(|e| {
+                SolidityCompilerError::Internal(format!("failed to write solc stdin: {}", e))
+            })?;
 
         let output = child
             .wait_with_output()
@@ -444,7 +450,10 @@ impl SolidityCompiler {
             .map_err(|e| SolidityCompilerError::Internal(format!("invalid solc output: {}", e)))?;
 
         // Anotar versión si podemos
-        if let Ok(ver) = std::process::Command::new(&solc_path).arg("--version").output() {
+        if let Ok(ver) = std::process::Command::new(&solc_path)
+            .arg("--version")
+            .output()
+        {
             if ver.status.success() {
                 let v = String::from_utf8_lossy(&ver.stdout);
                 let vline = v.lines().find(|l| l.contains("Version")).unwrap_or("");
@@ -496,7 +505,10 @@ impl SolidityCompiler {
             Ok(o) => o,
             Err(e) => {
                 let _ = std::fs::remove_dir_all(&tmp);
-                return Err(SolidityCompilerError::Internal(format!("node spawn failed: {}", e)));
+                return Err(SolidityCompilerError::Internal(format!(
+                    "node spawn failed: {}",
+                    e
+                )));
             }
         };
 
@@ -517,13 +529,19 @@ impl SolidityCompiler {
                     .map(|arr| {
                         arr.iter()
                             .filter(|e| e.get("severity").and_then(|s| s.as_str()) == Some("error"))
-                            .filter_map(|e| e.get("formattedMessage").and_then(|m| m.as_str()).map(String::from))
+                            .filter_map(|e| {
+                                e.get("formattedMessage")
+                                    .and_then(|m| m.as_str())
+                                    .map(String::from)
+                            })
                             .collect()
                     })
                     .unwrap_or_default();
-                Err(SolidityCompilerError::SyntaxError(
-                    if msgs.is_empty() { "solc compilation failed".to_string() } else { msgs.join("; ") },
-                ))
+                Err(SolidityCompilerError::SyntaxError(if msgs.is_empty() {
+                    "solc compilation failed".to_string()
+                } else {
+                    msgs.join("; ")
+                }))
             }
             (_, Some(v)) => {
                 let msgs: Vec<String> = v
@@ -531,7 +549,11 @@ impl SolidityCompiler {
                     .and_then(|e| e.as_array())
                     .map(|arr| {
                         arr.iter()
-                            .filter_map(|e| e.get("formattedMessage").and_then(|m| m.as_str()).map(String::from))
+                            .filter_map(|e| {
+                                e.get("formattedMessage")
+                                    .and_then(|m| m.as_str())
+                                    .map(String::from)
+                            })
                             .collect()
                     })
                     .unwrap_or_default();
@@ -549,7 +571,10 @@ impl SolidityCompiler {
     }
 
     /// Intenta solc binario; si no, solc-js. Error honesto si ninguno.
-    fn compile_with_solc(&self, source_code: &str) -> Result<serde_json::Value, SolidityCompilerError> {
+    fn compile_with_solc(
+        &self,
+        source_code: &str,
+    ) -> Result<serde_json::Value, SolidityCompilerError> {
         if self.find_solc_binary().is_some() {
             match self.compile_with_solc_binary(source_code) {
                 Ok(v) => return Ok(v),
@@ -569,9 +594,9 @@ impl SolidityCompiler {
         output: &'a serde_json::Value,
         contract_name: &str,
     ) -> Result<(&'a str, &'a serde_json::Value), SolidityCompilerError> {
-        let contracts = output
-            .get("contracts")
-            .ok_or_else(|| SolidityCompilerError::Internal("solc output missing contracts".to_string()))?;
+        let contracts = output.get("contracts").ok_or_else(|| {
+            SolidityCompilerError::Internal("solc output missing contracts".to_string())
+        })?;
 
         let mut first: Option<(&str, &serde_json::Value)> = None;
         for (_file, file_contracts) in contracts.as_object().into_iter().flatten() {
@@ -601,9 +626,11 @@ impl SolidityCompiler {
         let hex_str = contract
             .pointer("/evm/bytecode/object")
             .and_then(|v| v.as_str())
-            .ok_or_else(|| SolidityCompilerError::BytecodeGenerationError(
-                "solc output missing evm.bytecode.object".to_string(),
-            ))?;
+            .ok_or_else(|| {
+                SolidityCompilerError::BytecodeGenerationError(
+                    "solc output missing evm.bytecode.object".to_string(),
+                )
+            })?;
 
         if hex_str.contains("__") {
             return Err(SolidityCompilerError::BytecodeGenerationError(
@@ -624,11 +651,9 @@ impl SolidityCompiler {
         contract_name: &str,
     ) -> Result<ContractAbi, SolidityCompilerError> {
         let (_name, contract) = self.solc_contract(output, contract_name)?;
-        let abi_json = contract
-            .get("abi")
-            .ok_or_else(|| SolidityCompilerError::AbiGenerationError(
-                "solc output missing abi".to_string(),
-            ))?;
+        let abi_json = contract.get("abi").ok_or_else(|| {
+            SolidityCompilerError::AbiGenerationError("solc output missing abi".to_string())
+        })?;
 
         let entries = abi_json.as_array().ok_or_else(|| {
             SolidityCompilerError::AbiGenerationError("abi is not an array".to_string())
@@ -640,7 +665,11 @@ impl SolidityCompiler {
 
         for entry in entries {
             let ty = entry.get("type").and_then(|t| t.as_str()).unwrap_or("");
-            let name = entry.get("name").and_then(|n| n.as_str()).unwrap_or("").to_string();
+            let name = entry
+                .get("name")
+                .and_then(|n| n.as_str())
+                .unwrap_or("")
+                .to_string();
 
             let parse_params = |key: &str| -> Vec<ParamAbi> {
                 entry
@@ -649,8 +678,16 @@ impl SolidityCompiler {
                     .map(|arr| {
                         arr.iter()
                             .map(|p| ParamAbi {
-                                name: p.get("name").and_then(|n| n.as_str()).unwrap_or("").to_string(),
-                                param_type: p.get("type").and_then(|t| t.as_str()).unwrap_or("").to_string(),
+                                name: p
+                                    .get("name")
+                                    .and_then(|n| n.as_str())
+                                    .unwrap_or("")
+                                    .to_string(),
+                                param_type: p
+                                    .get("type")
+                                    .and_then(|t| t.as_str())
+                                    .unwrap_or("")
+                                    .to_string(),
                                 internal_type: p
                                     .get("internalType")
                                     .and_then(|t| t.as_str())
@@ -663,7 +700,10 @@ impl SolidityCompiler {
 
             match ty {
                 "function" => {
-                    let state_mut = entry.get("stateMutability").and_then(|s| s.as_str()).unwrap_or("");
+                    let state_mut = entry
+                        .get("stateMutability")
+                        .and_then(|s| s.as_str())
+                        .unwrap_or("");
                     functions.push(FunctionAbi {
                         name,
                         inputs: parse_params("inputs"),
@@ -677,7 +717,10 @@ impl SolidityCompiler {
                     events.push(EventAbi {
                         name,
                         inputs: parse_params("inputs"),
-                        anonymous: entry.get("anonymous").and_then(|a| a.as_bool()).unwrap_or(false),
+                        anonymous: entry
+                            .get("anonymous")
+                            .and_then(|a| a.as_bool())
+                            .unwrap_or(false),
                     });
                 }
                 "error" => {
@@ -732,9 +775,10 @@ impl SolidityCompiler {
 
             // Verificar que la versión sea soportada
             if version.major == 0 && version.minor < 8 {
-                return Err(SolidityCompilerError::UnsupportedVersion(
-                    format!("Versión {} no soportada, mínimo 0.8.0", version.to_string()),
-                ));
+                return Err(SolidityCompilerError::UnsupportedVersion(format!(
+                    "Versión {} no soportada, mínimo 0.8.0",
+                    version.to_string()
+                )));
             }
 
             debug!("Versión de Solidity validada: {}", version.to_string());
@@ -770,7 +814,9 @@ impl SolidityCompiler {
 
         // Detectar uso de tx.origin
         if source_code.contains("tx.origin") {
-            warnings.push("Uso de tx.origin detectado - posible vulnerabilidad de autenticación".to_string());
+            warnings.push(
+                "Uso de tx.origin detectado - posible vulnerabilidad de autenticación".to_string(),
+            );
         }
 
         // Detectar falta de checks-effects-interactions
@@ -882,18 +928,40 @@ mod tests {
         let result = compiler.compile(source_code).unwrap();
 
         // Bytecode EVM real de solc (creation bytecode, hex decodificado)
-        assert!(result.bytecode.len() > 100, "bytecode too small: {}", result.bytecode.len());
-        assert!(result.compiler.contains("0.8"), "unexpected compiler: {}", result.compiler);
+        assert!(
+            result.bytecode.len() > 100,
+            "bytecode too small: {}",
+            result.bytecode.len()
+        );
+        assert!(
+            result.compiler.contains("0.8"),
+            "unexpected compiler: {}",
+            result.compiler
+        );
         assert_eq!(result.abi.contract_name, "SimpleStorage");
         // solc incluye el constructor en functions → >= 2 (setValue/getValue)
-        assert!(result.abi.functions.len() >= 2, "functions: {}", result.abi.functions.len());
+        assert!(
+            result.abi.functions.len() >= 2,
+            "functions: {}",
+            result.abi.functions.len()
+        );
         assert!(result.deployment_gas > 0);
 
         // ABI real: inputs/outputs/stateMutability parseados por solc
-        let set_value = result.abi.functions.iter().find(|f| f.name == "setValue").unwrap();
+        let set_value = result
+            .abi
+            .functions
+            .iter()
+            .find(|f| f.name == "setValue")
+            .unwrap();
         assert_eq!(set_value.inputs.len(), 1);
         assert_eq!(set_value.inputs[0].param_type, "uint256");
-        let get_value = result.abi.functions.iter().find(|f| f.name == "getValue").unwrap();
+        let get_value = result
+            .abi
+            .functions
+            .iter()
+            .find(|f| f.name == "getValue")
+            .unwrap();
         assert!(get_value.view);
         assert_eq!(get_value.outputs.len(), 1);
         assert_eq!(get_value.outputs[0].param_type, "uint256");
@@ -959,7 +1027,10 @@ mod tests {
 
         let source_code = "pragma solidity ^0.4.0;";
         let result = compiler.validate_solidity_version(source_code);
-        assert!(matches!(result, Err(SolidityCompilerError::UnsupportedVersion(_))));
+        assert!(matches!(
+            result,
+            Err(SolidityCompilerError::UnsupportedVersion(_))
+        ));
     }
 
     #[test]

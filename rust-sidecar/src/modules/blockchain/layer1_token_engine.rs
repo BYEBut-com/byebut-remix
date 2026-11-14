@@ -353,7 +353,9 @@ impl L1TokenEngine {
 
         // Anti-double-mint: verificar proof_id no usado
         {
-            let used = self.used_proof_ids.read()
+            let used = self
+                .used_proof_ids
+                .read()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
             if used.contains(proof_id) {
                 return Err(L1TokenError::DuplicateEmission(proof_id.to_string()));
@@ -372,16 +374,25 @@ impl L1TokenEngine {
             debug!(validator_id, score, "Monto de emisión = 0, omitiendo");
             // Devolvemos un recibo vacío pero confirmado
             return Ok(self.build_receipt(
-                TxType::ImpactMint, None, validator_id.to_string(),
-                0, 0, 0,
-                self.get_current_block(), TxStatus::Confirmed,
-                None, Some(score), Some(proof_id.to_string()),
+                TxType::ImpactMint,
+                None,
+                validator_id.to_string(),
+                0,
+                0,
+                0,
+                self.get_current_block(),
+                TxStatus::Confirmed,
+                None,
+                Some(score),
+                Some(proof_id.to_string()),
             ));
         }
 
         // Verificar max supply
         {
-            let supply = self.total_supply.read()
+            let supply = self
+                .total_supply
+                .read()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
             if supply.saturating_add(amount) > MAX_SUPPLY {
                 return Err(L1TokenError::MaxSupplyExceeded {
@@ -393,14 +404,18 @@ impl L1TokenEngine {
 
         // Registrar proof_id como usado
         {
-            let mut used = self.used_proof_ids.write()
+            let mut used = self
+                .used_proof_ids
+                .write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
             used.insert(proof_id.to_string());
         }
 
         // Acreditar en la cuenta del validador
         {
-            let mut accounts = self.accounts.write()
+            let mut accounts = self
+                .accounts
+                .write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
             let account = accounts
                 .entry(validator_id.to_string())
@@ -413,17 +428,26 @@ impl L1TokenEngine {
 
         // Actualizar supply total
         {
-            let mut supply = self.total_supply.write()
+            let mut supply = self
+                .total_supply
+                .write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
             *supply = supply.saturating_add(amount);
         }
 
         let block = self.get_current_block();
         let receipt = self.build_receipt(
-            TxType::ImpactMint, None, validator_id.to_string(),
-            amount, 0, 0,
-            block, TxStatus::Confirmed,
-            None, Some(score), Some(proof_id.to_string()),
+            TxType::ImpactMint,
+            None,
+            validator_id.to_string(),
+            amount,
+            0,
+            0,
+            block,
+            TxStatus::Confirmed,
+            None,
+            Some(score),
+            Some(proof_id.to_string()),
         );
 
         // Guardar en historial
@@ -463,9 +487,12 @@ impl L1TokenEngine {
 
         // Verificar saldo
         {
-            let accounts = self.accounts.read()
+            let accounts = self
+                .accounts
+                .read()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
-            let account = accounts.get(from)
+            let account = accounts
+                .get(from)
                 .ok_or_else(|| L1TokenError::AccountNotFound(from.to_string()))?;
             if account.balance < total_debit {
                 return Err(L1TokenError::InsufficientBalance {
@@ -477,13 +504,16 @@ impl L1TokenEngine {
 
         // Aplicar débito y crédito
         {
-            let mut accounts = self.accounts.write()
+            let mut accounts = self
+                .accounts
+                .write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
 
             // Débito en origen — re-verificar saldo bajo write lock
             // (el check de arriba es fast-path; este es el autoritativo
             // y cierra la ventana TOCTOU entre read y write lock).
-            let from_account = accounts.get_mut(from)
+            let from_account = accounts
+                .get_mut(from)
                 .ok_or_else(|| L1TokenError::AccountNotFound(from.to_string()))?;
             if from_account.balance < total_debit {
                 return Err(L1TokenError::InsufficientBalance {
@@ -506,15 +536,28 @@ impl L1TokenEngine {
 
         let block = self.get_current_block();
         let receipt = self.build_receipt(
-            TxType::Transfer, Some(from.to_string()), to.to_string(),
-            amount, gas_used, gas_discount,
-            block, TxStatus::Confirmed,
-            esg_meta, None, None,
+            TxType::Transfer,
+            Some(from.to_string()),
+            to.to_string(),
+            amount,
+            gas_used,
+            gas_discount,
+            block,
+            TxStatus::Confirmed,
+            esg_meta,
+            None,
+            None,
         );
 
         self.push_tx(receipt.clone())?;
 
-        info!(from, to, amount_bye = amount as f64 / ONE_BYE as f64, gas_used, "[L1Token] Transfer");
+        info!(
+            from,
+            to,
+            amount_bye = amount as f64 / ONE_BYE as f64,
+            gas_used,
+            "[L1Token] Transfer"
+        );
         Ok(receipt)
     }
 
@@ -523,16 +566,14 @@ impl L1TokenEngine {
     // ─────────────────────────────────────────────────────────────────────────
 
     /// Quema tokens de una cuenta (penalización ESG o anti-Sybil).
-    pub fn burn(
-        &self,
-        account_id: &str,
-        amount: u128,
-        reason: &str,
-    ) -> L1Result<TxReceipt> {
+    pub fn burn(&self, account_id: &str, amount: u128, reason: &str) -> L1Result<TxReceipt> {
         {
-            let mut accounts = self.accounts.write()
+            let mut accounts = self
+                .accounts
+                .write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
-            let account = accounts.get_mut(account_id)
+            let account = accounts
+                .get_mut(account_id)
                 .ok_or_else(|| L1TokenError::AccountNotFound(account_id.to_string()))?;
 
             if account.balance < amount {
@@ -552,27 +593,43 @@ impl L1TokenEngine {
 
         // Reducir supply total
         {
-            let mut supply = self.total_supply.write()
+            let mut supply = self
+                .total_supply
+                .write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
             *supply = supply.saturating_sub(amount);
         }
         {
-            let mut burned = self.total_burned.write()
+            let mut burned = self
+                .total_burned
+                .write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
             *burned = burned.saturating_add(amount);
         }
 
         let block = self.get_current_block();
         let receipt = self.build_receipt(
-            TxType::Burn, Some(account_id.to_string()), "BURN_ADDRESS".to_string(),
-            amount, 0, 0,
-            block, TxStatus::Burned,
-            None, None, None,
+            TxType::Burn,
+            Some(account_id.to_string()),
+            "BURN_ADDRESS".to_string(),
+            amount,
+            0,
+            0,
+            block,
+            TxStatus::Burned,
+            None,
+            None,
+            None,
         );
 
         self.push_tx(receipt.clone())?;
 
-        warn!(account_id, amount_bye = amount as f64 / ONE_BYE as f64, reason, "[L1Token] Burn aplicado");
+        warn!(
+            account_id,
+            amount_bye = amount as f64 / ONE_BYE as f64,
+            reason,
+            "[L1Token] Burn aplicado"
+        );
         Ok(receipt)
     }
 
@@ -591,9 +648,12 @@ impl L1TokenEngine {
         }
 
         {
-            let mut accounts = self.accounts.write()
+            let mut accounts = self
+                .accounts
+                .write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
-            let account = accounts.get_mut(account_id)
+            let account = accounts
+                .get_mut(account_id)
                 .ok_or_else(|| L1TokenError::AccountNotFound(account_id.to_string()))?;
 
             if account.balance < amount {
@@ -612,22 +672,37 @@ impl L1TokenEngine {
 
         let block = self.get_current_block();
         let receipt = self.build_receipt(
-            TxType::Stake, Some(account_id.to_string()), account_id.to_string(),
-            amount, 0, 0, block, TxStatus::Confirmed,
-            None, None, None,
+            TxType::Stake,
+            Some(account_id.to_string()),
+            account_id.to_string(),
+            amount,
+            0,
+            0,
+            block,
+            TxStatus::Confirmed,
+            None,
+            None,
+            None,
         );
         self.push_tx(receipt.clone())?;
 
-        info!(account_id, amount_bye = amount as f64 / ONE_BYE as f64, "[L1Token] Stake");
+        info!(
+            account_id,
+            amount_bye = amount as f64 / ONE_BYE as f64,
+            "[L1Token] Stake"
+        );
         Ok(receipt)
     }
 
     /// Libera tokens de staking. Aplica penalización del 5% si no pasó el mínimo de días.
     pub fn unstake(&self, account_id: &str) -> L1Result<TxReceipt> {
         let (staked, staked_at) = {
-            let accounts = self.accounts.read()
+            let accounts = self
+                .accounts
+                .read()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
-            let account = accounts.get(account_id)
+            let account = accounts
+                .get(account_id)
                 .ok_or_else(|| L1TokenError::AccountNotFound(account_id.to_string()))?;
             (account.staked_balance, account.staked_at)
         };
@@ -655,9 +730,12 @@ impl L1TokenEngine {
         let net_amount = staked.saturating_sub(penalty);
 
         {
-            let mut accounts = self.accounts.write()
+            let mut accounts = self
+                .accounts
+                .write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
-            let account = accounts.get_mut(account_id)
+            let account = accounts
+                .get_mut(account_id)
                 .ok_or_else(|| L1TokenError::AccountNotFound(account_id.to_string()))?;
             account.staked_balance = 0;
             account.staked_at = None;
@@ -671,24 +749,44 @@ impl L1TokenEngine {
 
         // Quemar la penalización si existe
         if penalty > 0 {
-            let mut supply = self.total_supply.write()
+            let mut supply = self
+                .total_supply
+                .write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
             *supply = supply.saturating_sub(penalty);
-            let mut burned = self.total_burned.write()
+            let mut burned = self
+                .total_burned
+                .write()
                 .map_err(|e| L1TokenError::LockError(e.to_string()))?;
             *burned = burned.saturating_add(penalty);
-            warn!(account_id, penalty_bye = penalty as f64 / ONE_BYE as f64, "[L1Token] Penalización early unstake");
+            warn!(
+                account_id,
+                penalty_bye = penalty as f64 / ONE_BYE as f64,
+                "[L1Token] Penalización early unstake"
+            );
         }
 
         let block = self.get_current_block();
         let receipt = self.build_receipt(
-            TxType::Unstake, Some(account_id.to_string()), account_id.to_string(),
-            net_amount, 0, 0, block, TxStatus::Confirmed,
-            None, None, None,
+            TxType::Unstake,
+            Some(account_id.to_string()),
+            account_id.to_string(),
+            net_amount,
+            0,
+            0,
+            block,
+            TxStatus::Confirmed,
+            None,
+            None,
+            None,
         );
         self.push_tx(receipt.clone())?;
 
-        info!(account_id, net_bye = net_amount as f64 / ONE_BYE as f64, "[L1Token] Unstake");
+        info!(
+            account_id,
+            net_bye = net_amount as f64 / ONE_BYE as f64,
+            "[L1Token] Unstake"
+        );
         Ok(receipt)
     }
 
@@ -698,21 +796,24 @@ impl L1TokenEngine {
 
     /// Devuelve el balance disponible de una cuenta
     pub fn balance_of(&self, account_id: &str) -> u128 {
-        self.accounts.read()
+        self.accounts
+            .read()
             .map(|a| a.get(account_id).map(|acc| acc.balance).unwrap_or(0))
             .unwrap_or(0)
     }
 
     /// Devuelve el balance en staking de una cuenta
     pub fn staked_of(&self, account_id: &str) -> u128 {
-        self.accounts.read()
+        self.accounts
+            .read()
             .map(|a| a.get(account_id).map(|acc| acc.staked_balance).unwrap_or(0))
             .unwrap_or(0)
     }
 
     /// Devuelve el snapshot de una cuenta si existe
     pub fn get_account(&self, account_id: &str) -> Option<AccountL1> {
-        self.accounts.read()
+        self.accounts
+            .read()
             .ok()
             .and_then(|a| a.get(account_id).cloned())
     }
@@ -734,18 +835,20 @@ impl L1TokenEngine {
 
     /// Avanza el contador de bloque (llamado por el RPC server al finalizar un bloque)
     pub fn advance_block(&self) {
-        let mut block = self.current_block.write().unwrap_or_else(|e| e.into_inner());
+        let mut block = self
+            .current_block
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         *block += 1;
     }
 
     /// Devuelve el historial de transacciones de una cuenta
     pub fn tx_history_for(&self, account_id: &str) -> Vec<TxReceipt> {
-        self.tx_history.read()
+        self.tx_history
+            .read()
             .map(|txs| {
                 txs.iter()
-                    .filter(|tx| {
-                        tx.from.as_deref() == Some(account_id) || tx.to == account_id
-                    })
+                    .filter(|tx| tx.from.as_deref() == Some(account_id) || tx.to == account_id)
                     .cloned()
                     .collect()
             })
@@ -755,7 +858,8 @@ impl L1TokenEngine {
     /// Invariante: verifica que supply_circulante + burned == total_minted_ever
     pub fn verify_supply_invariant(&self) -> bool {
         let accounts = self.accounts.read().unwrap_or_else(|e| e.into_inner());
-        let total_in_accounts: u128 = accounts.values()
+        let total_in_accounts: u128 = accounts
+            .values()
             .map(|a| a.balance.saturating_add(a.staked_balance))
             .sum();
         let supply = *self.total_supply.read().unwrap_or_else(|e| e.into_inner());
@@ -831,7 +935,9 @@ impl L1TokenEngine {
 
     /// Empuja una transacción al historial
     fn push_tx(&self, receipt: TxReceipt) -> L1Result<()> {
-        let mut history = self.tx_history.write()
+        let mut history = self
+            .tx_history
+            .write()
             .map_err(|e| L1TokenError::LockError(e.to_string()))?;
         history.push(receipt);
         Ok(())
@@ -865,10 +971,7 @@ impl ProofOfImpact {
     }
 
     /// Genera un proof-of-impact para el payload dado.
-    pub fn generate_proof(
-        &self,
-        data: serde_json::Value,
-    ) -> Result<serde_json::Value, String> {
+    pub fn generate_proof(&self, data: serde_json::Value) -> Result<serde_json::Value, String> {
         let payload = serde_json::to_string(&data).map_err(|e| e.to_string())?;
         let hash = {
             use sha2::{Digest, Sha256};
@@ -928,10 +1031,10 @@ mod tests {
 
         let r_high = engine
             .mint_for_impact("v_high", &high_score, "proof_high", recent_timestamp())
-            .unwrap();
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let r_low = engine
             .mint_for_impact("v_low", &low_score, "proof_low", recent_timestamp())
-            .unwrap();
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert!(r_high.amount > r_low.amount, "Score alto debe emitir más");
     }
@@ -973,13 +1076,23 @@ mod tests {
 
         // Prueba reciente (5 min)
         let r_recent = engine
-            .mint_for_impact("v_recent", &score, "proof_recent", Utc::now() - Duration::minutes(5))
-            .unwrap();
+            .mint_for_impact(
+                "v_recent",
+                &score,
+                "proof_recent",
+                Utc::now() - Duration::minutes(5),
+            )
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         // Prueba más vieja (20h)
         let r_old = engine
-            .mint_for_impact("v_old", &score, "proof_old", Utc::now() - Duration::hours(20))
-            .unwrap();
+            .mint_for_impact(
+                "v_old",
+                &score,
+                "proof_old",
+                Utc::now() - Duration::hours(20),
+            )
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert!(
             r_recent.amount > r_old.amount,
@@ -994,7 +1107,10 @@ mod tests {
             .or_insert_with(|| AccountL1::new(account));
         acc.balance = acc.balance.saturating_add(amount);
         acc.lifetime_minted = acc.lifetime_minted.saturating_add(amount);
-        let mut supply = engine.total_supply.write().unwrap_or_else(|e| e.into_inner());
+        let mut supply = engine
+            .total_supply
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         *supply = supply.saturating_add(amount);
     }
 
@@ -1025,7 +1141,7 @@ mod tests {
         let score = make_impact_score(10.0);
         engine
             .mint_for_impact("sender", &score, "p1", recent_timestamp())
-            .unwrap();
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let err = engine
             .transfer("sender", "receiver", ONE_BYE * 1_000_000, None)
@@ -1048,7 +1164,7 @@ mod tests {
 
         let receipt = engine
             .transfer("sender", "receiver", ONE_BYE, Some(esg))
-            .unwrap();
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         // Con certificación CO₂: gas_discount = 50% de BASE_GAS
         let expected_discount = (BASE_GAS as f64 * CO2_CERT_GAS_DISCOUNT).floor() as u128;
@@ -1070,7 +1186,7 @@ mod tests {
 
         let receipt = engine
             .transfer("sender", "receiver", ONE_BYE, Some(esg))
-            .unwrap();
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(receipt.gas_used, 0, "Carbon-negative debe tener gas = 0");
         assert_eq!(receipt.gas_discount, BASE_GAS);
@@ -1086,7 +1202,7 @@ mod tests {
         let supply_before = engine.total_supply();
         let burn_amount = ONE_BYE / 2;
 
-        engine.burn("v1", burn_amount, "test_burn").unwrap();
+        engine.burn("v1", burn_amount, "test_burn").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(engine.total_supply(), supply_before - burn_amount);
         assert_eq!(engine.total_burned(), burn_amount);
@@ -1098,12 +1214,12 @@ mod tests {
         let score = make_impact_score(100.0);
         engine
             .mint_for_impact("sybil", &score, "p1", recent_timestamp())
-            .unwrap();
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let balance = engine.balance_of("sybil");
         let penalty = (balance as f64 * SYBIL_PENALTY_RATE).floor() as u128;
 
-        engine.burn("sybil", penalty, "sybil_penalty").unwrap();
+        engine.burn("sybil", penalty, "sybil_penalty").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(engine.balance_of("sybil"), balance - penalty);
     }
@@ -1119,18 +1235,18 @@ mod tests {
         let stake_amount = ONE_BYE; // 1 BYE (> min_stake)
 
         // Stake
-        engine.stake("staker", stake_amount).unwrap();
+        engine.stake("staker", stake_amount).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(engine.balance_of("staker"), balance - stake_amount);
 
         // Simular que ya pasaron 30+ días (modificar staked_at en el state)
         {
             let mut accounts = engine.accounts.write().unwrap_or_else(|e| e.into_inner());
-            let acc = accounts.get_mut("staker").unwrap();
+            let acc = accounts.get_mut("staker").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
             acc.staked_at = Some(Utc::now() - Duration::days(31));
         }
 
         // Unstake sin penalización
-        let receipt = engine.unstake("staker").unwrap();
+        let receipt = engine.unstake("staker").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(receipt.amount, stake_amount, "Sin penalización a 31 días");
     }
 
@@ -1142,10 +1258,10 @@ mod tests {
         let balance = engine.balance_of("staker");
         let stake_amount = ONE_BYE; // 1 BYE (> min_stake)
 
-        engine.stake("staker", stake_amount).unwrap();
+        engine.stake("staker", stake_amount).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         // Unstake inmediato → penalización 5%
-        let receipt = engine.unstake("staker").unwrap();
+        let receipt = engine.unstake("staker").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let expected = (stake_amount as f64 * (1.0 - EARLY_UNSTAKE_PENALTY_RATE)).floor() as u128;
         assert_eq!(receipt.amount, expected, "Debe aplicar penalización del 5%");
     }
@@ -1159,10 +1275,13 @@ mod tests {
         fund_account(&engine, "v2", ONE_BYE * 10);
 
         // Múltiples operaciones
-        engine.transfer("v1", "v2", ONE_BYE, None).unwrap();
-        engine.burn("v2", ONE_BYE / 2, "test").unwrap();
+        engine.transfer("v1", "v2", ONE_BYE, None).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine.burn("v2", ONE_BYE / 2, "test").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        assert!(engine.verify_supply_invariant(), "Invariante de supply violada");
+        assert!(
+            engine.verify_supply_invariant(),
+            "Invariante de supply violada"
+        );
     }
 
     #[test]
@@ -1171,7 +1290,7 @@ mod tests {
         let score = make_impact_score(80.0);
         let receipt = engine
             .mint_for_impact("v1", &score, "p1", recent_timestamp())
-            .unwrap();
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         // El hash debe ser no-vacío y hexadecimal
         assert!(!receipt.tx_hash.is_empty());

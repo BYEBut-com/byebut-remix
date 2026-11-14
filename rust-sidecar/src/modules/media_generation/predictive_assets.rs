@@ -105,7 +105,10 @@ impl PredictiveAssetEngine {
         let now = Utc::now();
         let alpha = 0.1; // Factor de suavizado
 
-        if let Some(pattern) = domain_patterns.iter_mut().find(|p| p.asset_type == asset_type) {
+        if let Some(pattern) = domain_patterns
+            .iter_mut()
+            .find(|p| p.asset_type == asset_type)
+        {
             // Actualizar frecuencia con media móvil exponencial
             pattern.frequency = alpha * 1.0 + (1.0 - alpha) * pattern.frequency;
             pattern.last_used = now;
@@ -118,7 +121,10 @@ impl PredictiveAssetEngine {
             });
         }
 
-        info!("[PredictiveAssetEngine] Recorded usage: domain={}, asset_type={:?}", domain, asset_type);
+        info!(
+            "[PredictiveAssetEngine] Recorded usage: domain={}, asset_type={:?}",
+            domain, asset_type
+        );
     }
 
     /// Obtiene patrones de uso por dominio
@@ -159,7 +165,7 @@ impl PredictiveAssetEngine {
         }
 
         // Ordenar por prioridad descendente
-        predicted.sort_by(|a, b| b.priority.partial_cmp(&a.priority).unwrap());
+        predicted.sort_by(|a, b| b.priority.partial_cmp(&a.priority).unwrap_or(std::cmp::Ordering::Equal));
 
         info!(
             "[PredictiveAssetEngine] Predicted {} assets for domain={}",
@@ -183,7 +189,7 @@ impl PredictiveAssetEngine {
             let asset = asset.clone();
 
             join_set.spawn(async move {
-                let _permit = semaphore.acquire().await.unwrap();
+                let _permit = semaphore.acquire().await.expect("semaphore closed");
                 // Aquí se llamaría al generador real de media
                 info!(
                     "[PredictiveAssetEngine] Pre-generating: type={:?}, prompt={}",
@@ -195,7 +201,7 @@ impl PredictiveAssetEngine {
 
         let mut count = 0;
         while let Some(result) = join_set.join_next().await {
-            if result.is_ok() && result.unwrap() {
+            if result.unwrap_or(false) {
                 count += 1;
             }
         }
@@ -237,7 +243,9 @@ impl PredictiveAssetEngine {
             _ => 1.0,
         };
 
-        let estimated_tokens = (base_tokens as f64 * quality_multiplier * size_multiplier * duration_multiplier) as u32;
+        let estimated_tokens =
+            (base_tokens as f64 * quality_multiplier * size_multiplier * duration_multiplier)
+                as u32;
         let estimated_cost_usd = (estimated_tokens as f64 / 1000.0) * 0.0001; // $0.0001 por 1K tokens
         let estimated_time_ms = estimated_tokens as u64 * 2; // ~2ms por token
 
@@ -302,10 +310,7 @@ impl PredictiveAssetEngine {
                 (AssetType::Hero, 0.85),
                 (AssetType::Icon, 0.80),
             ],
-            _ => vec![
-                (AssetType::Logo, 0.90),
-                (AssetType::Hero, 0.85),
-            ],
+            _ => vec![(AssetType::Logo, 0.90), (AssetType::Hero, 0.85)],
         }
     }
 
@@ -536,13 +541,11 @@ mod tests {
     async fn test_pre_generate() {
         let engine = PredictiveAssetEngine::default();
 
-        let predicted = vec![
-            PredictedAsset {
-                asset_type: AssetType::Logo,
-                priority: 0.9,
-                prompt: "test logo".to_string(),
-            },
-        ];
+        let predicted = vec![PredictedAsset {
+            asset_type: AssetType::Logo,
+            priority: 0.9,
+            prompt: "test logo".to_string(),
+        }];
 
         let count = engine.pre_generate(predicted).await;
         assert_eq!(count, 1);

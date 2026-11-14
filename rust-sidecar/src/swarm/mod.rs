@@ -29,7 +29,7 @@ pub use multi_agent_system::{
     AgentRole as MultiAgentRole, AgentTask, CollaborationPattern, MultiAgentSystem,
     SpecializedAgent, SystemStatus, TaskResult,
 };
-pub use orchestrator::SwarmOrchestrator;
+pub use orchestrator::{SwarmOrchestrator, SwarmReflectionTask};
 pub use persistence::SwarmPersistenceStore;
 pub use types::{
     AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, CorrelationId, DecisionExplanation,

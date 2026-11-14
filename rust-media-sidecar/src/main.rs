@@ -202,6 +202,12 @@ pub struct ImageGenerationResponse {
     pub image_base64: Option<String>,
     pub execution_time_ms: u64,
     pub created_at: DateTime<Utc>,
+    /// Estimación de CO₂e por tiempo de CPU (65W × 0.4 kg CO₂e/kWh).
+    /// NO es medición real — ver `carbon_source`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carbon_footprint_g: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carbon_source: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -237,6 +243,12 @@ pub struct VideoGenerationResponse {
     pub video_base64: Option<String>,
     pub execution_time_ms: u64,
     pub created_at: DateTime<Utc>,
+    /// Estimación de CO₂e por tiempo de CPU (65W × 0.4 kg CO₂e/kWh).
+    /// NO es medición real — ver `carbon_source`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carbon_footprint_g: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carbon_source: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -261,6 +273,21 @@ pub struct HealthResponse {
 }
 
 // === Handlers ===
+
+/// Estimación honesta de CO₂e por tiempo de CPU:
+/// 65W promedio × 0.4 kg CO₂e/kWh (grid promedio) → ~0.0072 g/s.
+/// Es una ESTIMACIÓN documentada, no una medición real de energía.
+fn estimate_carbon_g(elapsed_ms: u64) -> f64 {
+    let seconds = elapsed_ms as f64 / 1000.0;
+    seconds * 65.0 * (0.4 / 3_600_000.0) * 1000.0 // J→kWh→kg→g
+}
+
+fn carbon_fields(elapsed_ms: u64) -> (Option<f64>, Option<String>) {
+    (
+        Some(estimate_carbon_g(elapsed_ms)),
+        Some("cpu_time_estimate_65w_gridavg".to_string()),
+    )
+}
 
 async fn health_check() -> HttpResponse {
     HttpResponse::Ok().json(HealthResponse {
@@ -342,6 +369,7 @@ async fn generate_image(req: web::Json<ImageGenerationRequest>) -> HttpResponse 
     let b64 = base64::engine::general_purpose::STANDARD.encode(&result.bytes);
     let id = uuid::Uuid::new_v4().to_string();
 
+    let (carbon_footprint_g, carbon_source) = carbon_fields(result.generation_time_ms);
     HttpResponse::Ok().json(ImageGenerationResponse {
         id,
         prompt: req_data.prompt,
@@ -350,6 +378,8 @@ async fn generate_image(req: web::Json<ImageGenerationRequest>) -> HttpResponse 
         image_base64: Some(format!("data:image/png;base64,{}", b64)),
         execution_time_ms: result.generation_time_ms,
         created_at: Utc::now(),
+        carbon_footprint_g,
+        carbon_source,
     })
 }
 
@@ -380,6 +410,7 @@ async fn generate_video(req: web::Json<VideoGenerationRequest>) -> HttpResponse 
     let b64 = base64::engine::general_purpose::STANDARD.encode(&result.bytes);
     let id = uuid::Uuid::new_v4().to_string();
 
+    let (carbon_footprint_g, carbon_source) = carbon_fields(result.generation_time_ms);
     HttpResponse::Ok().json(VideoGenerationResponse {
         id,
         prompt: req_data.prompt,
@@ -388,6 +419,8 @@ async fn generate_video(req: web::Json<VideoGenerationRequest>) -> HttpResponse 
         video_base64: Some(format!("data:video/mp4;base64,{}", b64)),
         execution_time_ms: result.generation_time_ms,
         created_at: Utc::now(),
+        carbon_footprint_g,
+        carbon_source,
     })
 }
 
@@ -560,6 +593,7 @@ async fn batch_generate(req: web::Json<Vec<ImageGenerationRequest>>) -> HttpResp
         let res = bsre_generate_image(&sov_req);
         use base64::Engine;
         let b64 = base64::engine::general_purpose::STANDARD.encode(&res.bytes);
+        let (carbon_footprint_g, carbon_source) = carbon_fields(res.generation_time_ms);
         responses.push(ImageGenerationResponse {
             id: uuid::Uuid::new_v4().to_string(),
             prompt: r.prompt,
@@ -568,6 +602,8 @@ async fn batch_generate(req: web::Json<Vec<ImageGenerationRequest>>) -> HttpResp
             image_base64: Some(format!("data:image/png;base64,{}", b64)),
             execution_time_ms: res.generation_time_ms,
             created_at: Utc::now(),
+            carbon_footprint_g,
+            carbon_source,
         });
     }
 

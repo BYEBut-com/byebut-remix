@@ -68,12 +68,27 @@ function createRedisStore(prefix: string): RateLimitStore {
     // in flight or has rejected.
     sendCommand: async (...args: string[]) => {
       if (redisReady) {
-        await redisReady;
+        await Promise.race([
+          redisReady,
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error('[RateLimit] Redis connect timeout')), 4000)
+          ),
+        ]);
       }
       if (!redisClient) {
         throw new Error('[RateLimit] Redis client unavailable');
       }
-      return (redisClient as any).sendCommand(args);
+      // Timeout: si el socket quedó en reconnect-loop, node-redis encola el
+      // comando indefinidamente y el request HTTP cuelga para siempre.
+      // passOnStoreError convierte este throw en fail-open.
+      const COMMAND_TIMEOUT_MS = 4000;
+      const result = await Promise.race([
+        (redisClient as any).sendCommand(args),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('[RateLimit] Redis command timeout')), COMMAND_TIMEOUT_MS)
+        ),
+      ]);
+      return result;
     },
     prefix: `rl:${prefix}:`,
   });
@@ -161,6 +176,7 @@ export const authRateLimiter = rateLimit({
   windowMs: 5 * 60 * 1000, // 5 minutes
   max: disableRateLimiting ? 10000 : 10, // Production default: 10. Disable via env var for dev only.
   store: createRedisStore('auth') || undefined,
+  passOnStoreError: true,
   skip: () => disableRateLimiting, // Skip entirely only if explicitly disabled
   message: {
     error: 'TOO_MANY_REQUESTS',
@@ -195,6 +211,7 @@ export const generalRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: disableRateLimiting ? 100000 : 100, // Production default: 100. Disable via env var for dev only.
   store: createRedisStore('general') || undefined,
+  passOnStoreError: true,
   skip: () => disableRateLimiting, // Skip entirely only if explicitly disabled
   message: {
     error: 'TOO_MANY_REQUESTS',
@@ -214,6 +231,7 @@ export const deviceEnforcementRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 60, // 1 request per second average
   store: createRedisStore('device') || undefined,
+  passOnStoreError: true,
   keyGenerator: (req) => {
     // Use device_id from JWT token if available, otherwise fall back to IP
     return (req as any).device?.device_id || ipKeyGenerator(req as any);
@@ -247,6 +265,7 @@ export const webhookRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 60,
   store: createRedisStore('webhook') || undefined,
+  passOnStoreError: true,
   message: {
     error: 'TOO_MANY_REQUESTS',
     message: 'Too many webhook calls.',
@@ -275,6 +294,7 @@ export function createApiKeyRateLimiter(redisClient?: any) {
     windowMs: 3600 * 1000, // 1 hour
     max: 1000, // 1000 requests per hour
     store: apiKeyStore || undefined,
+  passOnStoreError: true,
     keyGenerator: (req) => {
       // Use API key as rate limit key
       const apiKey = req.headers['x-api-key'] as string;
@@ -333,6 +353,7 @@ export const userRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 200,
   store: createRedisStore('user') || undefined,
+  passOnStoreError: true,
   keyGenerator: (req) => {
     // Use user ID from JWT token if available, otherwise fall back to IP
     return (req as any).user?.id || ipKeyGenerator(req as any);
@@ -366,6 +387,7 @@ export const organizationRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 1000,
   store: createRedisStore('organization') || undefined,
+  passOnStoreError: true,
   keyGenerator: (req) => {
     // Use organization ID from JWT token if available, otherwise fall back to user ID or IP
     return (
@@ -403,6 +425,7 @@ export const slidingWindowRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 100,
   store: createRedisStore('sliding') || undefined,
+  passOnStoreError: true,
   message: {
     error: 'TOO_MANY_REQUESTS',
     message: 'Too many requests. Please slow down.',

@@ -17,7 +17,8 @@ export const IdentityPreview: React.FC = () => {
   const cardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
-  const displayedDid = activeDID || (handle ? `did:zk:${handle.slice(0, 8)}...` : 'did:zk:genesis001...');
+  const displayedDid =
+    activeDID || (handle ? `did:zk:${handle.slice(0, 8)}...` : 'did:zk:genesis001...');
 
   const getGradient = (text: string) => {
     if (!text) return 'from-zinc-800 to-zinc-950';
@@ -77,24 +78,36 @@ export const IdentityPreview: React.FC = () => {
           {/* Text Content */}
           <div className="flex-1 space-y-8 text-center lg:text-left">
             <h2 className="text-4xl md:text-5xl font-bold tracking-tighter text-white">
-              Visualiza tu <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-purple-400">Identidad Digital</span>
+              Visualiza tu{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-purple-400">
+                Identidad Digital
+              </span>
             </h2>
             <p className="text-muted-foreground text-lg max-w-xl mx-auto lg:mx-0">
-              Cada identidad en exists.global es única y soberana. Tu hash genético digital se genera a partir de tu entropía personal y algoritmos W3C DID Core.
+              Cada identidad en exists.global es única y soberana. Tu hash genético digital se
+              genera a partir de tu entropía personal y algoritmos W3C DID Core.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto lg:mx-0 bg-zinc-900/50 p-2 rounded-xl border border-zinc-800/50 backdrop-blur-sm">
               <div className="relative flex-1">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 font-mono">@</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 font-mono">
+                  @
+                </span>
                 <Input
                   value={handle}
-                  onChange={(e) => setHandle(e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase())}
+                  onChange={(e) =>
+                    setHandle(e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase())
+                  }
                   placeholder="usuario"
                   className="pl-8 bg-transparent border-transparent focus-visible:ring-0 text-white placeholder:text-zinc-600 h-10 font-mono"
                   maxLength={15}
                 />
               </div>
-              <Button onClick={handleCreateOrUpdate} disabled={!handle || isChecking} className="w-full sm:w-auto">
+              <Button
+                onClick={handleCreateOrUpdate}
+                disabled={!handle || isChecking}
+                className="w-full sm:w-auto"
+              >
                 {isChecking ? (
                   <Scan className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
@@ -119,7 +132,9 @@ export const IdentityPreview: React.FC = () => {
           {/* 3D Card Preview */}
           <div className="flex-1 perspective-1000 relative flex justify-center w-full min-h-[400px] items-center">
             {/* Background Glow */}
-            <div className={`absolute inset-0 bg-gradient-to-tr ${getGradient(handle || 'soberano')} opacity-20 blur-[100px] rounded-full transition-colors duration-700`}></div>
+            <div
+              className={`absolute inset-0 bg-gradient-to-tr ${getGradient(handle || 'soberano')} opacity-20 blur-[100px] rounded-full transition-colors duration-700`}
+            ></div>
 
             <div
               ref={cardRef}
@@ -159,7 +174,9 @@ export const IdentityPreview: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Fingerprint className="h-8 w-8 text-white/80" />
                   <div className="flex flex-col">
-                    <span className="text-[10px] uppercase tracking-widest text-white/50">Exists ID</span>
+                    <span className="text-[10px] uppercase tracking-widest text-white/50">
+                      Exists ID
+                    </span>
                     <span className="text-xs font-bold text-white/90">W3C SOVEREIGN DID</span>
                   </div>
                 </div>
@@ -185,7 +202,9 @@ export const IdentityPreview: React.FC = () => {
               {/* Card Footer (User Details) */}
               <div className="relative z-20 mt-auto">
                 <div className="mb-2">
-                  <div className="text-[9px] text-white/40 font-mono uppercase tracking-wider">Sovereign Handle</div>
+                  <div className="text-[9px] text-white/40 font-mono uppercase tracking-wider">
+                    Sovereign Handle
+                  </div>
                   <div className="text-xl font-mono text-white tracking-wider flex items-center gap-2">
                     {handle ? `@${handle}` : <span className="text-white/80">@soberano</span>}
                     <div className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]"></div>

@@ -5,7 +5,9 @@ export default function BillingPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">Cargando...</div>
+        <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">
+          Cargando...
+        </div>
       }
     >
       <BillingContent />

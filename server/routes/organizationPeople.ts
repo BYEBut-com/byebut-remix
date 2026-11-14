@@ -278,7 +278,11 @@ router.post('/:orgId/departments', async (req: Request, res: Response) => {
 
     const { data, error } = await supabaseAdmin
       .from('organization_departments')
-      .insert({ org_id: orgId, name: parsed.data.name, description: parsed.data.description ?? null })
+      .insert({
+        org_id: orgId,
+        name: parsed.data.name,
+        description: parsed.data.description ?? null,
+      })
       .select()
       .single();
 

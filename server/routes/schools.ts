@@ -40,18 +40,24 @@ router.post('/institutions', requireAuth, async (req: Request, res: Response) =>
       return;
     }
 
-    const { data, error } = await supabaseAdmin
-      .from('school_institutions')
+    // La institución se modela como account account_type='school' —
+    // es lo que consumen /institutions/mine y /:id/dashboard.
+    const { data: account, error } = await supabaseAdmin
+      .from('accounts')
       .insert({
-        name: name.trim(),
-        country,
-        student_count: studentCount || 0,
-        plan: plan || 'pilot',
-        admin_user_id: userId,
-        contact_email: contactEmail,
-        contact_phone: contactPhone || null,
+        account_type: 'school',
+        account_name: name.trim(),
+        owner_id: userId,
+        subscription_tier: 'free',
+        tenant_data: {
+          country,
+          student_count: studentCount || 0,
+          plan: plan || 'pilot',
+          contact_email: contactEmail,
+          contact_phone: contactPhone || null,
+        },
       })
-      .select()
+      .select('id, account_name, account_type, subscription_tier, tenant_data, owner_id, created_at')
       .single();
 
     if (error) {
@@ -60,10 +66,93 @@ router.post('/institutions', requireAuth, async (req: Request, res: Response) =>
       return;
     }
 
-    res.status(201).json({ institution: data });
+    const tenant = (account.tenant_data ?? {}) as Record<string, unknown>;
+    res.status(201).json({
+      institution: {
+        id: account.id,
+        name: account.account_name,
+        country: tenant.country,
+        student_count: tenant.student_count,
+        plan: tenant.plan,
+        contact_email: tenant.contact_email,
+        contact_phone: tenant.contact_phone,
+        admin_user_id: account.owner_id,
+        created_at: account.created_at,
+      },
+    });
   } catch (error) {
     logger.error('[Schools] Create institution error', { error });
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to create institution' });
+  }
+});
+
+/**
+ * GET /api/schools/institutions/mine
+ * Institución/es del usuario autenticado (admin). Debe registrarse ANTES de
+ * /institutions/:id para que 'mine' no matchee como id.
+ */
+router.get('/institutions/mine', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id;
+
+    // Las instituciones escolares se modelan como accounts con account_type='school'
+    // (las tablas school_institutions/classrooms nunca existieron en el schema real).
+    const { data: memberships, error } = await supabaseAdmin
+      .from('account_members')
+      .select(
+        `account_id,
+         member_role,
+         account:accounts!inner(id, account_name, account_type, subscription_tier, tenant_data, owner_id)`
+      )
+      .eq('user_id', userId)
+      .eq('status', 'active');
+
+    if (error) {
+      logger.error('[Schools] List my institutions error', { error });
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to list institutions' });
+      return;
+    }
+
+    // Incluir también cuentas school propias aunque el owner no tenga fila en account_members
+    const { data: ownedAccounts, error: ownedError } = await supabaseAdmin
+      .from('accounts')
+      .select('id, account_name, account_type, subscription_tier, tenant_data, owner_id')
+      .eq('owner_id', userId)
+      .eq('account_type', 'school');
+
+    if (ownedError) {
+      logger.error('[Schools] List owned institutions error', { error: ownedError });
+    }
+
+    const seen = new Set<string>();
+    const institutions: any[] = [];
+
+    const pushAccount = (account: any) => {
+      if (!account || account.account_type !== 'school' || seen.has(account.id)) return;
+      seen.add(account.id);
+      const tenant = (account.tenant_data ?? {}) as Record<string, unknown>;
+      institutions.push({
+        id: account.id,
+        name: account.account_name,
+        country: typeof tenant.country === 'string' ? tenant.country : undefined,
+        student_count: typeof tenant.student_count === 'number' ? tenant.student_count : undefined,
+        plan: account.subscription_tier ?? undefined,
+        contact_email: typeof tenant.contact_email === 'string' ? tenant.contact_email : undefined,
+        created_at: undefined,
+      });
+    };
+
+    for (const m of memberships ?? []) {
+      pushAccount((m as any).account);
+    }
+    for (const a of ownedAccounts ?? []) {
+      pushAccount(a);
+    }
+
+    res.status(200).json({ institutions });
+  } catch (error) {
+    logger.error('[Schools] List my institutions error', { error });
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to list institutions' });
   }
 });
 
@@ -76,40 +165,218 @@ router.get('/institutions/:id', requireAuth, async (req: Request, res: Response)
     const { id } = req.params;
     const userId = req.user!.id;
 
-    // Verificar acceso: admin de la institución o docente
-    const { data: institution, error: instError } = await supabaseAdmin
-      .from('school_institutions')
-      .select('*')
+    // La institución es un account con account_type='school'
+    const { data: account, error: instError } = await supabaseAdmin
+      .from('accounts')
+      .select('id, account_name, account_type, subscription_tier, tenant_data, owner_id, created_at')
       .eq('id', id)
-      .single();
+      .maybeSingle();
 
-    if (instError || !institution) {
+    if (instError) {
+      logger.error('[Schools] Get institution error', { error: instError });
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to get institution' });
+      return;
+    }
+    if (!account || account.account_type !== 'school') {
       res.status(404).json({ error: 'NOT_FOUND', message: 'Institution not found' });
       return;
     }
 
-    // Check si el usuario es admin
-    const isAdmin = institution.admin_user_id === userId;
+    // Acceso: owner/admin de la cuenta, miembro activo o docente registrado
+    const isAdmin = account.owner_id === userId;
+    let isMember = false;
+    if (!isAdmin) {
+      const { data: membership } = await supabaseAdmin
+        .from('account_members')
+        .select('id')
+        .eq('account_id', id)
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .maybeSingle();
+      isMember = !!membership;
+    }
 
-    // Check si es docente
     const { data: teacherData } = await supabaseAdmin
       .from('school_teachers')
       .select('id')
       .eq('institution_id', id)
       .eq('user_id', userId)
-      .single();
+      .maybeSingle();
 
     const isTeacher = !!teacherData;
 
-    if (!isAdmin && !isTeacher) {
+    if (!isAdmin && !isMember && !isTeacher) {
       res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied' });
       return;
     }
 
-    res.status(200).json({ institution, userRole: isAdmin ? 'school_admin' : 'school_teacher' });
+    const tenant = (account.tenant_data ?? {}) as Record<string, unknown>;
+    res.status(200).json({
+      institution: {
+        id: account.id,
+        name: account.account_name,
+        country: tenant.country,
+        student_count: tenant.student_count,
+        plan: tenant.plan ?? account.subscription_tier,
+        contact_email: tenant.contact_email,
+        contact_phone: tenant.contact_phone,
+        admin_user_id: account.owner_id,
+        created_at: account.created_at,
+      },
+      userRole: isAdmin || isMember ? 'school_admin' : 'school_teacher',
+    });
   } catch (error) {
     logger.error('[Schools] Get institution error', { error });
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to get institution' });
+  }
+});
+
+/**
+ * GET /api/schools/institutions/:id/teachers
+ * Listar docentes de la institución
+ */
+router.get('/institutions/:id/teachers', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+
+    const { data: teachers, error } = await supabaseAdmin
+      .from('school_teachers')
+      .select('id, user_id, name, role, status, created_at')
+      .eq('institution_id', id)
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      logger.error('[Schools] List teachers error', { error });
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to list teachers' });
+      return;
+    }
+
+    // Acceso: owner, miembro activo o docente de la institución
+    const { data: account } = await supabaseAdmin
+      .from('accounts')
+      .select('owner_id, account_type')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (!account || account.account_type !== 'school') {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Institution not found' });
+      return;
+    }
+
+    let hasAccess = account.owner_id === userId;
+    if (!hasAccess) {
+      const { data: membership } = await supabaseAdmin
+        .from('account_members')
+        .select('id')
+        .eq('account_id', id)
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .maybeSingle();
+      hasAccess = !!membership;
+    }
+    if (!hasAccess) {
+      const isTeacher = (teachers ?? []).some((t: any) => t.user_id === userId);
+      hasAccess = isTeacher;
+    }
+
+    if (!hasAccess) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied' });
+      return;
+    }
+
+    res.status(200).json({ teachers: teachers ?? [] });
+  } catch (error) {
+    logger.error('[Schools] List teachers error', { error });
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to list teachers' });
+  }
+});
+
+/**
+ * POST /api/schools/institutions/:id/teachers
+ * Agregar docente (solo owner/admin de la cuenta institucional)
+ * Body: { user_id } o { email, name? }
+ */
+router.post('/institutions/:id/teachers', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const { user_id: targetUserId, email, name, role } = req.body || {};
+
+    // Solo owner o miembro activo con rol admin/owner
+    const { data: account } = await supabaseAdmin
+      .from('accounts')
+      .select('owner_id, account_type')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (!account || account.account_type !== 'school') {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Institution not found' });
+      return;
+    }
+
+    let isAdmin = account.owner_id === userId;
+    if (!isAdmin) {
+      const { data: membership } = await supabaseAdmin
+        .from('account_members')
+        .select('member_role')
+        .eq('account_id', id)
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .maybeSingle();
+      isAdmin = !!membership && ['owner', 'admin'].includes(membership.member_role);
+    }
+
+    if (!isAdmin) {
+      res
+        .status(403)
+        .json({ error: 'FORBIDDEN', message: 'Only institution admins can add teachers' });
+      return;
+    }
+
+    // Resolver user_id: directo o por email vía auth admin
+    let resolvedUserId: string | null = targetUserId || null;
+    if (!resolvedUserId && email) {
+      const { data: usersPage } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
+      const match = usersPage?.users?.find(
+        (u) => u.email?.toLowerCase() === String(email).toLowerCase()
+      );
+      resolvedUserId = match?.id ?? null;
+    }
+
+    if (!resolvedUserId) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Provide user_id or a registered email',
+      });
+      return;
+    }
+
+    const { data: teacher, error } = await supabaseAdmin
+      .from('school_teachers')
+      .upsert(
+        {
+          institution_id: id,
+          user_id: resolvedUserId,
+          name: name || null,
+          role: role || 'teacher',
+          status: 'active',
+        },
+        { onConflict: 'institution_id,user_id' }
+      )
+      .select('id, user_id, name, role, status, created_at')
+      .single();
+
+    if (error) {
+      logger.error('[Schools] Add teacher error', { error });
+      res.status(400).json({ error: 'CREATE_FAILED', message: error.message });
+      return;
+    }
+
+    res.status(201).json({ teacher });
+  } catch (error) {
+    logger.error('[Schools] Add teacher error', { error });
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to add teacher' });
   }
 });
 
@@ -122,115 +389,116 @@ router.get('/institutions/:id/dashboard', requireAuth, async (req: Request, res:
     const { id } = req.params;
     const userId = req.user!.id;
 
-    // Verificar acceso: admin de la institución
-    const { data: institution, error: instError } = await supabaseAdmin
-      .from('school_institutions')
-      .select('*')
+    // La institución es un account con account_type='school'
+    const { data: account, error: accountError } = await supabaseAdmin
+      .from('accounts')
+      .select('id, account_name, account_type, subscription_tier, tenant_data, owner_id')
       .eq('id', id)
-      .single();
+      .maybeSingle();
 
-    if (instError || !institution) {
+    if (accountError) {
+      logger.error('[Schools] Get institution account error', { error: accountError });
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to get institution' });
+      return;
+    }
+    if (!account || account.account_type !== 'school') {
       res.status(404).json({ error: 'NOT_FOUND', message: 'Institution not found' });
       return;
     }
 
-    if (institution.admin_user_id !== userId) {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied - admin only' });
+    // Acceso: owner de la cuenta o miembro activo
+    let hasAccess = account.owner_id === userId;
+    if (!hasAccess) {
+      const { data: membership } = await supabaseAdmin
+        .from('account_members')
+        .select('id')
+        .eq('account_id', id)
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .maybeSingle();
+      hasAccess = !!membership;
+    }
+    if (!hasAccess) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied' });
       return;
     }
 
-    // Obtener aulas de la institución
-    const { data: classrooms, error: classroomsError } = await supabaseAdmin
+    const tenant = (account.tenant_data ?? {}) as Record<string, unknown>;
+
+    // Miembros de la cuenta (docentes/admins/students según member_role)
+    const { count: memberCount } = await supabaseAdmin
+      .from('account_members')
+      .select('id', { count: 'exact', head: true })
+      .eq('account_id', id)
+      .eq('status', 'active');
+
+    // Dispositivos vinculados a la cuenta (aulas/dispositivos usan devices_unified.account_id)
+    const { count: deviceCount } = await supabaseAdmin
+      .from('devices_unified')
+      .select('id', { count: 'exact', head: true })
+      .eq('account_id', id);
+
+    const { count: onlineCount } = await supabaseAdmin
+      .from('devices_unified')
+      .select('id', { count: 'exact', head: true })
+      .eq('account_id', id)
+      .eq('status', 'online');
+
+    // Aulas reales (school_classrooms) con nombre del docente
+    const { data: classroomRows } = await supabaseAdmin
       .from('school_classrooms')
-      .select(
-        `
-        *,
-        school_teachers!inner(name),
-        classroom_sessions!left(
-          id,
-          is_active,
-          started_at,
-          ended_at
-        )
-      `
-      )
+      .select('id, name, grade, subject, teacher_id, school_teachers(name)')
       .eq('institution_id', id)
-      .order('name', { ascending: true });
+      .order('created_at', { ascending: true });
 
-    if (classroomsError) {
-      logger.error('[Schools] Get classrooms error', { error: classroomsError });
-    }
+    const classrooms = (classroomRows ?? []).map((c: any) => ({
+      id: c.id,
+      name: c.name,
+      grade: c.grade ?? null,
+      subject: c.subject ?? null,
+      teacherName: c.school_teachers?.name ?? null,
+    }));
 
-    // Procesar datos de aulas
-    const classroomSummaries = (classrooms || []).map((classroom: any) => {
-      const activeSession = classroom.classroom_sessions?.find((s: any) => s.is_active);
-      return {
-        id: classroom.id,
-        name: classroom.name,
-        teacherName: classroom.school_teachers?.name || 'Sin asignar',
-        activeSession: !!activeSession,
-        sessionStartedAt: activeSession?.started_at || null,
-        devicesOnline: 0, // Se calcularía desde classroom_devices
-        devicesTotal: 0, // Se calcularía desde classroom_devices
-      };
-    });
-
-    // Calcular reporte semanal (últimos 7 días)
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
 
-    const { data: sessionsData, error: sessionsError } = await supabaseAdmin
-      .from('classroom_sessions')
-      .select('started_at, ended_at')
-      .gte('started_at', weekAgo.toISOString())
-      .in(
-        'classroom_id',
-        (classrooms || []).map((c: any) => c.id)
-      );
+    // Sesiones de clase de la última semana (vía classrooms de la institución)
+    const { data: sessions } = await supabaseAdmin
+      .from('class_sessions')
+      .select('id, started_at, ended_at, classroom_id, school_classrooms!inner(institution_id)')
+      .eq('school_classrooms.institution_id', id)
+      .gte('started_at', weekAgo.toISOString());
 
-    const totalSessions = sessionsData?.length || 0;
-    const totalMinutes =
-      sessionsData?.reduce((sum: number, s: any) => {
-        if (s.ended_at) {
-          const duration = new Date(s.ended_at).getTime() - new Date(s.started_at).getTime();
-          return sum + Math.floor(duration / 60000);
-        }
-        return sum;
-      }, 0) || 0;
-
-    // Obtener dispositivos totales
-    const { data: devicesData, error: devicesError } = await supabaseAdmin
-      .from('classroom_devices')
-      .select('id')
-      .in(
-        'classroom_id',
-        (classrooms || []).map((c: any) => c.id)
-      );
-
-    const totalDevices = devicesData?.length || 0;
-
-    // Obtener alertas pendientes (simulado para MVP)
-    const pendingAlerts = 0; // Se implementaría con una tabla de alerts
+    const totalSessions = sessions?.length ?? 0;
+    const totalMinutes = (sessions ?? []).reduce((acc: number, s: any) => {
+      if (s.ended_at) {
+        return acc + (new Date(s.ended_at).getTime() - new Date(s.started_at).getTime()) / 60000;
+      }
+      return acc;
+    }, 0);
 
     res.status(200).json({
       institution: {
-        id: institution.id,
-        name: institution.name,
-        studentCount: institution.student_count,
-        country: institution.country,
-        plan: institution.plan,
+        id: account.id,
+        name: account.account_name,
+        studentCount:
+          typeof tenant.student_count === 'number' ? tenant.student_count : (memberCount ?? undefined),
+        country: typeof tenant.country === 'string' ? tenant.country : undefined,
+        plan: account.subscription_tier ?? undefined,
       },
-      classrooms: classroomSummaries,
+      classrooms,
       weeklyReport: {
         totalSessions,
-        totalMinutes,
-        totalDevices,
+        totalMinutes: Math.round(totalMinutes),
+        totalDevices: deviceCount ?? 0,
+        devicesOnline: onlineCount ?? 0,
+        totalMembers: memberCount ?? 0,
         period: {
           from: weekAgo.toISOString(),
           to: new Date().toISOString(),
         },
       },
-      pendingAlerts,
+      pendingAlerts: 0,
     });
   } catch (error) {
     logger.error('[Schools] Get dashboard error', { error });
@@ -254,19 +522,81 @@ router.post('/classrooms', requireAuth, async (req: Request, res: Response) => {
       return;
     }
 
-    // Verificar que el usuario es docente en esa institución
-    const { data: teacherData, error: teacherError } = await supabaseAdmin
-      .from('school_teachers')
-      .select('id')
-      .eq('institution_id', institutionId)
-      .eq('user_id', userId)
-      .single();
+    // Verificar acceso a la institución: owner, miembro activo o docente
+    const { data: account } = await supabaseAdmin
+      .from('accounts')
+      .select('id, owner_id')
+      .eq('id', institutionId)
+      .eq('account_type', 'school')
+      .maybeSingle();
 
-    if (teacherError || !teacherData) {
+    if (!account) {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Institution not found' });
+      return;
+    }
+
+    let hasAccess = account.owner_id === userId;
+    if (!hasAccess) {
+      const { data: membership } = await supabaseAdmin
+        .from('account_members')
+        .select('id')
+        .eq('account_id', institutionId)
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .maybeSingle();
+      hasAccess = !!membership;
+    }
+    if (!hasAccess) {
+      const { data: teacherCheck } = await supabaseAdmin
+        .from('school_teachers')
+        .select('id')
+        .eq('institution_id', institutionId)
+        .eq('user_id', userId)
+        .maybeSingle();
+      hasAccess = !!teacherCheck;
+    }
+
+    if (!hasAccess) {
       res
         .status(403)
-        .json({ error: 'FORBIDDEN', message: 'You must be a teacher in this institution' });
+        .json({ error: 'FORBIDDEN', message: 'You must belong to this institution' });
       return;
+    }
+
+    // Auto-provisionar fila de docente si el usuario aún no la tiene
+    // (el admin que crea su primer aula queda como docente de la misma)
+    let { data: teacherData } = await supabaseAdmin
+      .from('school_teachers')
+      .select('id, name')
+      .eq('institution_id', institutionId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (!teacherData) {
+      const { data: member } = await supabaseAdmin
+        .from('account_members')
+        .select('display_name')
+        .eq('account_id', institutionId)
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      const { data: created, error: teacherErr } = await supabaseAdmin
+        .from('school_teachers')
+        .insert({
+          institution_id: institutionId,
+          user_id: userId,
+          name: member?.display_name || 'Docente',
+          role: 'teacher',
+        })
+        .select('id, name')
+        .single();
+
+      if (teacherErr || !created) {
+        logger.error('[Schools] Auto-provision teacher error', { error: teacherErr });
+        res.status(400).json({ error: 'CREATE_FAILED', message: 'Failed to register teacher' });
+        return;
+      }
+      teacherData = created;
     }
 
     const { data, error } = await supabaseAdmin
@@ -324,14 +654,14 @@ router.get('/classrooms/:id/devices', requireAuth, async (req: Request, res: Res
     const teacherUserId = (classroomData as any).school_teachers.user_id;
     const institutionId = (classroomData as any).school_teachers.institution_id;
 
-    // Check si es el docente o admin
-    const { data: instData } = await supabaseAdmin
-      .from('school_institutions')
-      .select('admin_user_id')
+    // Check si es el docente o admin de la cuenta institucional
+    const { data: account } = await supabaseAdmin
+      .from('accounts')
+      .select('owner_id')
       .eq('id', institutionId)
-      .single();
+      .maybeSingle();
 
-    const isAdmin = instData?.admin_user_id === userId;
+    const isAdmin = account?.owner_id === userId;
     const isTeacher = teacherUserId === userId;
 
     if (!isAdmin && !isTeacher) {
@@ -589,19 +919,36 @@ router.get('/reports/:institutionId/weekly', requireAuth, async (req: Request, r
     const { institutionId } = req.params;
     const userId = req.user!.id;
 
-    // Verificar acceso
-    const { data: institution, error: instError } = await supabaseAdmin
-      .from('school_institutions')
-      .select('admin_user_id')
+    // Verificar acceso: la institución es un account account_type='school'
+    const { data: account, error: instError } = await supabaseAdmin
+      .from('accounts')
+      .select('id, owner_id, account_type')
       .eq('id', institutionId)
-      .single();
+      .maybeSingle();
 
-    if (instError || !institution) {
+    if (instError) {
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to get institution' });
+      return;
+    }
+    if (!account || account.account_type !== 'school') {
       res.status(404).json({ error: 'NOT_FOUND', message: 'Institution not found' });
       return;
     }
 
-    if (institution.admin_user_id !== userId) {
+    // Admin de la cuenta o miembro activo
+    let isAdmin = account.owner_id === userId;
+    if (!isAdmin) {
+      const { data: membership } = await supabaseAdmin
+        .from('account_members')
+        .select('member_role')
+        .eq('account_id', institutionId)
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .maybeSingle();
+      isAdmin = !!membership;
+    }
+
+    if (!isAdmin) {
       res
         .status(403)
         .json({ error: 'FORBIDDEN', message: 'Only the institution admin can view reports' });

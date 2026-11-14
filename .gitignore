@@ -410,3 +410,21 @@ generated_apps/**/*.tgz
 # Exception: @byebut/pricing ships prebuilt dist (needed by Railway Docker image)
 !packages/pricing/dist/
 !packages/pricing/dist/**
+
+# Runtime artifacts / local-only heavy files (no commitear)
+/models/
+/data/
+/rust-sidecar/data/
+/tools/
+/test2/
+/generated_apps/headless/
+/hybrid_frames/
+/ltx_frames/
+/*.mp4
+/*.bin
+/UsersbyebuAppDataLocalTemp*.json
+/goal_task.json
+/tasks.json
+/predictor_*.json
+/sd_*.json
+/kf_*.json

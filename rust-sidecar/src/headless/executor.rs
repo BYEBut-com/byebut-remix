@@ -2,12 +2,12 @@
 //!
 //! Handles the actual generation process for CI/CD automation.
 
-use crate::headless::cli::{HeadlessArgs, HeadlessResult, Diagnostic};
-use std::time::Instant;
+use crate::headless::cli::{Diagnostic, HeadlessArgs, HeadlessResult};
+use serde_json;
 use std::fs;
 use std::path::Path;
-use serde_json;
-use tracing::{info, warn, error};
+use std::time::Instant;
+use tracing::{error, info, warn};
 
 pub struct HeadlessExecutor {
     args: HeadlessArgs,
@@ -31,7 +31,10 @@ impl HeadlessExecutor {
         }
 
         // Determine app_id (use provided or generate new)
-        let app_id = self.args.app_id.clone()
+        let app_id = self
+            .args
+            .app_id
+            .clone()
             .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
 
         diagnostics.push(Diagnostic {
@@ -60,7 +63,10 @@ impl HeadlessExecutor {
         };
 
         // Create output directory
-        let output_path = self.args.output.clone()
+        let output_path = self
+            .args
+            .output
+            .clone()
             .unwrap_or_else(|| format!("./generated_{}", app_id));
 
         if let Err(e) = fs::create_dir_all(&output_path) {
@@ -104,11 +110,18 @@ impl HeadlessExecutor {
         // For now, return a simulated count
         // In production, this would make an HTTP request to the Express API
         // or use the internal GeneratorEngine directly
-        
-        let template = self.args.template.clone().unwrap_or_else(|| "wellness".to_string());
-        
-        info!("[Headless] Calling generation API for template: {}", template);
-        
+
+        let template = self
+            .args
+            .template
+            .clone()
+            .unwrap_or_else(|| "wellness".to_string());
+
+        info!(
+            "[Headless] Calling generation API for template: {}",
+            template
+        );
+
         // Simulate file count based on template
         let files_created = match template.as_str() {
             "wellness" => 45,
@@ -124,12 +137,8 @@ impl HeadlessExecutor {
     /// Output result in specified format
     pub fn output_result(&self, result: &HeadlessResult) -> String {
         match self.args.output_format.as_str() {
-            "pretty" => {
-                serde_json::to_string_pretty(result).unwrap_or_else(|_| "{}".to_string())
-            }
-            _ => {
-                serde_json::to_string(result).unwrap_or_else(|_| "{}".to_string())
-            }
+            "pretty" => serde_json::to_string_pretty(result).unwrap_or_else(|_| "{}".to_string()),
+            _ => serde_json::to_string(result).unwrap_or_else(|_| "{}".to_string()),
         }
     }
 }

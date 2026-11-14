@@ -1,5 +1,5 @@
 //! Image Editor Module - Layers system for image modification
-//! 
+//!
 //! Provides layer-based image editing capabilities similar to Photoshop/Luma:
 //! - Background Layer (image base)
 //! - Adjustment Layers (brightness, contrast, saturation, hue)
@@ -36,18 +36,18 @@ pub enum LayerType {
 /// Adjustment layer types
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum AdjustmentType {
-    Brightness(f32),      // -1.0 to 1.0
-    Contrast(f32),        // -1.0 to 1.0
-    Saturation(f32),      // -1.0 to 1.0
-    Hue(f32),            // 0.0 to 360.0 degrees
+    Brightness(f32), // -1.0 to 1.0
+    Contrast(f32),   // -1.0 to 1.0
+    Saturation(f32), // -1.0 to 1.0
+    Hue(f32),        // 0.0 to 360.0 degrees
 }
 
 /// Effect layer types
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum EffectType {
-    Blur(f32),           // radius in pixels
-    Sharpen(f32),        // intensity 0.0-1.0
-    Vignette(f32),       // intensity 0.0-1.0
+    Blur(f32),                     // radius in pixels
+    Sharpen(f32),                  // intensity 0.0-1.0
+    Vignette(f32),                 // intensity 0.0-1.0
     ColorGrading { lut: Vec<u8> }, // Look-up table
 }
 
@@ -58,10 +58,10 @@ pub struct Layer {
     pub name: String,
     pub layer_type: LayerType,
     pub blend_mode: BlendMode,
-    pub opacity: f32,           // 0.0-1.0
+    pub opacity: f32, // 0.0-1.0
     pub visible: bool,
     pub locked: bool,
-    pub data: Option<Vec<u8>>,  // RGBA image data (PNG/JPG encoded)
+    pub data: Option<Vec<u8>>, // RGBA image data (PNG/JPG encoded)
 }
 
 impl Layer {
@@ -98,7 +98,7 @@ impl Layer {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ModifyImageRequest {
     pub base_image: String, // Base64 encoded PNG/JPG
-    pub layers: Vec<Layer>,  // Stack of layers to apply
+    pub layers: Vec<Layer>, // Stack of layers to apply
 }
 
 /// HTTP Response for image modification
@@ -143,16 +143,14 @@ impl fmt::Display for ImageEditorError {
 impl std::error::Error for ImageEditorError {}
 
 /// Main image modification function
-/// 
+///
 /// Takes a base image and a stack of layers, compositing them according to blend modes and opacity.
 /// Deterministic: same inputs always produce the same output.
-pub fn modify_image(
-    base_image: Vec<u8>,
-    layers: Vec<Layer>,
-) -> Result<Vec<u8>, ImageEditorError> {
+pub fn modify_image(base_image: Vec<u8>, layers: Vec<Layer>) -> Result<Vec<u8>, ImageEditorError> {
     // Decode base image
-    let mut base = decode_image(&base_image)
-        .map_err(|e| ImageEditorError::InvalidImage(format!("Failed to decode base image: {}", e)))?;
+    let mut base = decode_image(&base_image).map_err(|e| {
+        ImageEditorError::InvalidImage(format!("Failed to decode base image: {}", e))
+    })?;
 
     // Apply each visible layer in order
     for layer in layers {
@@ -269,11 +267,13 @@ fn soft_light_blend(bottom: Rgba<u8>, top: Rgba<u8>, alpha: f32) -> Rgba<u8> {
         let result = if t_norm < 0.5 {
             b_norm - (1.0 - 2.0 * t_norm) * b_norm * (1.0 - b_norm)
         } else {
-            b_norm + (2.0 * t_norm - 1.0) * (if b_norm < 0.25 {
-                ((16.0 * b_norm - 12.0) * b_norm + 4.0) * b_norm
-            } else {
-                b_norm.sqrt()
-            } - b_norm)
+            b_norm
+                + (2.0 * t_norm - 1.0)
+                    * (if b_norm < 0.25 {
+                        ((16.0 * b_norm - 12.0) * b_norm + 4.0) * b_norm
+                    } else {
+                        b_norm.sqrt()
+                    } - b_norm)
         };
         (result.max(0.0).min(1.0) * 255.0) as u8
     };
@@ -413,7 +413,11 @@ fn rgb_to_hsl(r: u8, g: u8, b: u8) -> (f32, f32, f32) {
         (0.0, 0.0, l)
     } else {
         let d = max - min;
-        let s = if l > 0.5 { d / (2.0 - max - min) } else { d / (max + min) };
+        let s = if l > 0.5 {
+            d / (2.0 - max - min)
+        } else {
+            d / (max + min)
+        };
 
         let h = match max {
             _ if (max - r).abs() < 0.0001 => ((g - b) / d + if g < b { 6.0 } else { 0.0 }) / 6.0,
@@ -428,11 +432,21 @@ fn rgb_to_hsl(r: u8, g: u8, b: u8) -> (f32, f32, f32) {
 /// Convert HSL to RGB
 fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
     let hue2rgb = |p: f32, q: f32, mut t: f32| -> f32 {
-        if t < 0.0 { t += 1.0; }
-        if t > 1.0 { t -= 1.0; }
-        if t < 1.0 / 6.0 { return p + (q - p) * 6.0 * t; }
-        if t < 1.0 / 2.0 { return q; }
-        if t < 2.0 / 3.0 { return p + (q - p) * (2.0 / 3.0 - t) * 6.0; }
+        if t < 0.0 {
+            t += 1.0;
+        }
+        if t > 1.0 {
+            t -= 1.0;
+        }
+        if t < 1.0 / 6.0 {
+            return p + (q - p) * 6.0 * t;
+        }
+        if t < 1.0 / 2.0 {
+            return q;
+        }
+        if t < 2.0 / 3.0 {
+            return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+        }
         p
     };
 
@@ -441,7 +455,11 @@ fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
         return (v, v, v);
     }
 
-    let q = if l < 0.5 { l * (1.0 + s) } else { l + s - l * s };
+    let q = if l < 0.5 {
+        l * (1.0 + s)
+    } else {
+        l + s - l * s
+    };
     let p = 2.0 * l - q;
 
     let r = (hue2rgb(p, q, h + 1.0 / 3.0) * 255.0) as u8;
@@ -517,9 +535,15 @@ mod tests {
 
     #[test]
     fn test_determinism_layer() {
-        let layer1 = Layer::new("test", LayerType::Adjustment(AdjustmentType::Brightness(0.2)));
-        let layer2 = Layer::new("test", LayerType::Adjustment(AdjustmentType::Brightness(0.2)));
-        
+        let layer1 = Layer::new(
+            "test",
+            LayerType::Adjustment(AdjustmentType::Brightness(0.2)),
+        );
+        let layer2 = Layer::new(
+            "test",
+            LayerType::Adjustment(AdjustmentType::Brightness(0.2)),
+        );
+
         // Both should have same properties
         assert_eq!(layer1.blend_mode, layer2.blend_mode);
         assert_eq!(layer1.opacity, layer2.opacity);

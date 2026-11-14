@@ -103,7 +103,7 @@ impl PatternRepository {
     pub fn get_active_patterns(&self, domain: &str) -> Vec<SuccessPattern> {
         self.patterns
             .read()
-            .unwrap()
+            .unwrap_or_else(|e| e.into_inner())
             .values()
             .filter(|p| p.domain == domain && !p.is_deprecated)
             .cloned()

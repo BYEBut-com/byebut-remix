@@ -1,5 +1,5 @@
 //! Auto-Optimization System - QUANTUM LEVEL CODE EVOLUTION 💫🤩
-//! 
+//!
 //! This module implements AI-powered code optimization that goes beyond
 //! traditional compilation optimizations:
 //! - Deep learning-based pattern recognition
@@ -10,11 +10,11 @@
 //! - Parallel execution pattern detection
 
 use crate::error::{Result, SidecarError};
+use chrono::{DateTime, Utc};
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::Path;
-use chrono::{DateTime, Utc};
-use regex::Regex;
 
 /// Optimization levels
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -104,37 +104,36 @@ impl AutoOptimizer {
             },
         }
     }
-    
+
     /// Analyze code file for optimization opportunities
     pub fn analyze_code(&self, file_path: &str) -> Result<CodeAnalysis> {
-        let code = std::fs::read_to_string(file_path)
-            .map_err(|e| SidecarError::Io(e))?;
-        
+        let code = std::fs::read_to_string(file_path).map_err(|e| SidecarError::Io(e))?;
+
         let lines: Vec<&str> = code.lines().collect();
         let lines_of_code = lines.len();
-        
+
         // Calculate cyclomatic complexity
         let cyclomatic_complexity = self.calculate_cyclomatic_complexity(&code);
-        
+
         // Calculate maintainability index
         let maintainability_index = self.calculate_maintainability_index(&code, lines_of_code);
-        
+
         // Detect code smells
         let code_smells = self.detect_code_smells(&code);
-        
+
         // Detect security issues
         let security_issues = self.detect_security_issues(&code);
-        
+
         // Detect performance anti-patterns
         let performance_anti_patterns = self.detect_performance_anti_patterns(&code);
-        
+
         // Calculate technical debt ratio
         let technical_debt_ratio = self.calculate_technical_debt_ratio(
             lines_of_code,
             code_smells.len(),
             security_issues.len(),
         );
-        
+
         Ok(CodeAnalysis {
             file_path: file_path.to_string(),
             lines_of_code,
@@ -146,66 +145,79 @@ impl AutoOptimizer {
             performance_anti_patterns,
         })
     }
-    
+
     /// Generate optimization suggestions
     pub fn generate_optimizations(&self, analysis: &CodeAnalysis) -> Vec<OptimizationSuggestion> {
         let mut suggestions = Vec::new();
-        
+
         // Performance optimizations
         suggestions.extend(self.generate_performance_optimizations(analysis));
-        
+
         // Memory optimizations
         suggestions.extend(self.generate_memory_optimizations(analysis));
-        
+
         // Concurrency optimizations
         if self.optimization_level >= OptimizationLevel::Advanced {
             suggestions.extend(self.generate_concurrency_optimizations(analysis));
         }
-        
+
         // Security optimizations
         suggestions.extend(self.generate_security_optimizations(analysis));
-        
+
         // Quantum-level optimizations
         if self.optimization_level >= OptimizationLevel::Quantum {
             suggestions.extend(self.generate_quantum_optimizations(analysis));
         }
-        
+
         // GOD MODE optimizations
         if self.optimization_level >= OptimizationLevel::GodMode {
             suggestions.extend(self.generate_god_mode_optimizations(analysis));
         }
-        
+
         // Sort by performance gain
-        suggestions.sort_by(|a, b| b.performance_gain_percent.partial_cmp(&a.performance_gain_percent).unwrap());
-        
+        suggestions.sort_by(|a, b| {
+            b.performance_gain_percent
+                .total_cmp(&a.performance_gain_percent)
+        });
+
         suggestions
     }
-    
+
     /// Apply auto-applicable optimizations
-    pub fn apply_optimizations(&self, file_path: &str, suggestions: &[OptimizationSuggestion]) -> Result<String> {
-        let mut code = std::fs::read_to_string(file_path)
-            .map_err(|e| SidecarError::Io(e))?;
-        
+    pub fn apply_optimizations(
+        &self,
+        file_path: &str,
+        suggestions: &[OptimizationSuggestion],
+    ) -> Result<String> {
+        let mut code = std::fs::read_to_string(file_path).map_err(|e| SidecarError::Io(e))?;
+
         let mut applied_count = 0;
-        
+
         for suggestion in suggestions {
             if suggestion.auto_applicable && suggestion.confidence > 0.8 {
                 if let Some(pos) = code.find(&suggestion.code_snippet) {
-                    code.replace_range(pos..pos + suggestion.code_snippet.len(), &suggestion.optimized_snippet);
+                    code.replace_range(
+                        pos..pos + suggestion.code_snippet.len(),
+                        &suggestion.optimized_snippet,
+                    );
                     applied_count += 1;
                 }
             }
         }
-        
-        tracing::info!("Applied {} auto-optimizations to {}", applied_count, file_path);
-        
+
+        tracing::info!(
+            "Applied {} auto-optimizations to {}",
+            applied_count,
+            file_path
+        );
+
         Ok(code)
     }
-    
+
     /// Calculate cyclomatic complexity
     fn calculate_cyclomatic_complexity(&self, code: &str) -> f64 {
         let mut complexity = 1.0;
-        
+
         // Count decision points
         complexity += code.matches("if").count() as f64;
         complexity += code.matches("else if").count() as f64;
@@ -213,25 +225,25 @@ impl AutoOptimizer {
         complexity += code.matches("while").count() as f64;
         complexity += code.matches("for").count() as f64;
         complexity += code.matches("loop").count() as f64;
-        
+
         complexity
     }
-    
+
     /// Calculate maintainability index
     fn calculate_maintainability_index(&self, code: &str, lines_of_code: usize) -> f64 {
         let volume = (lines_of_code as f64) * (code.len() as f64).log2();
         let complexity = self.calculate_cyclomatic_complexity(code);
-        
+
         // Maintainability index formula (simplified)
         let mi = 171.0 - 5.2 * volume.ln() - 0.23 * complexity - 16.2 * (lines_of_code as f64).ln();
-        
+
         mi.max(0.0).min(100.0)
     }
-    
+
     /// Detect code smells
     fn detect_code_smells(&self, code: &str) -> Vec<String> {
         let mut smells = Vec::new();
-        
+
         // Long functions
         let function_regex = Regex::new(r"fn\s+\w+\([^)]*\)\s*\{([^}]|(\{[^}]*\}))*\}").unwrap();
         for cap in function_regex.captures_iter(code) {
@@ -239,17 +251,18 @@ impl AutoOptimizer {
                 smells.push("Long function detected (>50 lines)".to_string());
             }
         }
-        
+
         // Deep nesting
-        let max_nesting = code.lines()
+        let max_nesting = code
+            .lines()
             .map(|line| line.matches("    ").count())
             .max()
             .unwrap_or(0);
-        
+
         if max_nesting > 4 {
             smells.push(format!("Deep nesting detected ({} levels)", max_nesting));
         }
-        
+
         // Duplicate code (simplified)
         let lines: Vec<&str> = code.lines().collect();
         for i in 0..lines.len().min(100) {
@@ -260,85 +273,88 @@ impl AutoOptimizer {
                 }
             }
         }
-        
+
         smells
     }
-    
+
     /// Detect security issues
     fn detect_security_issues(&self, code: &str) -> Vec<String> {
         let mut issues = Vec::new();
-        
+
         // Unsafe code
         if code.contains("unsafe") {
             issues.push("Unsafe code block detected".to_string());
         }
-        
+
         // unwrap() calls
         if code.contains(".unwrap()") {
             issues.push("unwrap() call detected - potential panic".to_string());
         }
-        
+
         // expect() calls
         if code.contains(".expect(") {
             issues.push("expect() call detected - potential panic".to_string());
         }
-        
+
         // Hardcoded secrets (simplified)
         if code.contains("password") || code.contains("secret") || code.contains("token") {
             issues.push("Potential hardcoded secret detected".to_string());
         }
-        
+
         // SQL injection risk (simplified)
         if code.contains("format!") || code.contains("concat!") {
             if code.contains("SELECT") || code.contains("INSERT") {
                 issues.push("Potential SQL injection risk".to_string());
             }
         }
-        
+
         issues
     }
-    
+
     /// Detect performance anti-patterns
     fn detect_performance_anti_patterns(&self, code: &str) -> Vec<String> {
         let mut anti_patterns = Vec::new();
-        
+
         // Inefficient loops
         if code.contains(".clone()") && code.contains("for") {
             anti_patterns.push("Potential unnecessary cloning in loop".to_string());
         }
-        
+
         // String allocations in loops
         if code.contains("String::new()") && code.contains("for") {
             anti_patterns.push("String allocation in loop detected".to_string());
         }
-        
+
         // Missing buffer sizes
         if code.contains("Vec::new()") && !code.contains("with_capacity") {
             anti_patterns.push("Vec without capacity hint".to_string());
         }
-        
+
         // Unnecessary allocations
         if code.matches("collect()").count() > 3 {
             anti_patterns.push("Multiple collect() calls - consider iterator chaining".to_string());
         }
-        
+
         anti_patterns
     }
-    
+
     /// Calculate technical debt ratio
     fn calculate_technical_debt_ratio(&self, loc: usize, smells: usize, security: usize) -> f64 {
         if loc == 0 {
             return 0.0;
         }
-        
+
         let debt_score = (smells * 10 + security * 20) as f64;
         (debt_score / loc as f64) * 100.0
     }
-    
+
     /// Generate performance optimizations
-    fn generate_performance_optimizations(&self, analysis: &CodeAnalysis) -> Vec<OptimizationSuggestion> {
+    fn generate_performance_optimizations(
+        &self,
+        analysis: &CodeAnalysis,
+    ) -> Vec<OptimizationSuggestion> {
         let mut suggestions = Vec::new();
-        
+
         for anti_pattern in &analysis.performance_anti_patterns {
             match anti_pattern.as_str() {
                 "Potential unnecessary cloning in loop" => {
@@ -372,7 +388,8 @@ impl AutoOptimizer {
                         category: OptimizationCategory::Performance,
                         description: "Add capacity hint to Vec".to_string(),
                         code_snippet: "let mut vec = Vec::new();".to_string(),
-                        optimized_snippet: "let mut vec = Vec::with_capacity(expected_size);".to_string(),
+                        optimized_snippet: "let mut vec = Vec::with_capacity(expected_size);"
+                            .to_string(),
                         performance_gain_percent: 25.0,
                         complexity_reduction: 0,
                         confidence: 0.95,
@@ -383,14 +400,17 @@ impl AutoOptimizer {
                 _ => {}
             }
         }
-        
+
         suggestions
     }
-    
+
     /// Generate memory optimizations
-    fn generate_memory_optimizations(&self, analysis: &CodeAnalysis) -> Vec<OptimizationSuggestion> {
+    fn generate_memory_optimizations(
+        &self,
+        analysis: &CodeAnalysis,
+    ) -> Vec<OptimizationSuggestion> {
         let mut suggestions = Vec::new();
-        
+
         if analysis.cyclomatic_complexity > 10.0 {
             suggestions.push(OptimizationSuggestion {
                 category: OptimizationCategory::Memory,
@@ -404,16 +424,23 @@ impl AutoOptimizer {
                 risk_level: "medium".to_string(),
             });
         }
-        
+
         suggestions
     }
-    
+
     /// Generate concurrency optimizations
-    fn generate_concurrency_optimizations(&self, analysis: &CodeAnalysis) -> Vec<OptimizationSuggestion> {
+    fn generate_concurrency_optimizations(
+        &self,
+        analysis: &CodeAnalysis,
+    ) -> Vec<OptimizationSuggestion> {
         let mut suggestions = Vec::new();
-        
+
         // Detect parallelizable loops
-        if analysis.performance_anti_patterns.iter().any(|p| p.contains("loop")) {
+        if analysis
+            .performance_anti_patterns
+            .iter()
+            .any(|p| p.contains("loop"))
+        {
             suggestions.push(OptimizationSuggestion {
                 category: OptimizationCategory::Concurrency,
                 description: "Parallelize independent loop iterations".to_string(),
@@ -426,14 +453,17 @@ impl AutoOptimizer {
                 risk_level: "medium".to_string(),
             });
         }
-        
+
         suggestions
     }
-    
+
     /// Generate security optimizations
-    fn generate_security_optimizations(&self, analysis: &CodeAnalysis) -> Vec<OptimizationSuggestion> {
+    fn generate_security_optimizations(
+        &self,
+        analysis: &CodeAnalysis,
+    ) -> Vec<OptimizationSuggestion> {
         let mut suggestions = Vec::new();
-        
+
         for issue in &analysis.security_issues {
             match issue.as_str() {
                 "unwrap() call detected - potential panic" => {
@@ -454,7 +484,9 @@ impl AutoOptimizer {
                         category: OptimizationCategory::Security,
                         description: "Review unsafe code for safety guarantees".to_string(),
                         code_snippet: "unsafe { /* unsafe operations */ }".to_string(),
-                        optimized_snippet: "// SAFETY: Documented safety guarantees\nunsafe { /* operations */ }".to_string(),
+                        optimized_snippet:
+                            "// SAFETY: Documented safety guarantees\nunsafe { /* operations */ }"
+                                .to_string(),
                         performance_gain_percent: 0.0,
                         complexity_reduction: 0,
                         confidence: 0.9,
@@ -465,14 +497,17 @@ impl AutoOptimizer {
                 _ => {}
             }
         }
-        
+
         suggestions
     }
-    
+
     /// Generate quantum-level optimizations
-    fn generate_quantum_optimizations(&self, analysis: &CodeAnalysis) -> Vec<OptimizationSuggestion> {
+    fn generate_quantum_optimizations(
+        &self,
+        analysis: &CodeAnalysis,
+    ) -> Vec<OptimizationSuggestion> {
         let mut suggestions = Vec::new();
-        
+
         // Quantum-inspired superposition optimization
         if analysis.lines_of_code > 1000 {
             suggestions.push(OptimizationSuggestion {
@@ -487,7 +522,7 @@ impl AutoOptimizer {
                 risk_level: "experimental".to_string(),
             });
         }
-        
+
         // Quantum entanglement for data sharing
         suggestions.push(OptimizationSuggestion {
             category: OptimizationCategory::Performance,
@@ -500,14 +535,17 @@ impl AutoOptimizer {
             auto_applicable: true,
             risk_level: "low".to_string(),
         });
-        
+
         suggestions
     }
-    
+
     /// Generate GOD MODE optimizations
-    fn generate_god_mode_optimizations(&self, analysis: &CodeAnalysis) -> Vec<OptimizationSuggestion> {
+    fn generate_god_mode_optimizations(
+        &self,
+        analysis: &CodeAnalysis,
+    ) -> Vec<OptimizationSuggestion> {
         let mut suggestions = Vec::new();
-        
+
         // Self-healing code patterns
         suggestions.push(OptimizationSuggestion {
             category: OptimizationCategory::Maintainability,
@@ -515,52 +553,58 @@ impl AutoOptimizer {
             code_snippet: "fn fallible_operation() -> Result<T> { /* may fail */ }".to_string(),
             optimized_snippet: "fn self_healing_operation() -> Result<T> { 
                 retry_with_backoff(|| fallible_operation()).or_else(|_| fallback_strategy())
-            }".to_string(),
+            }"
+            .to_string(),
             performance_gain_percent: -10.0,
             complexity_reduction: -5,
             confidence: 0.6,
             auto_applicable: false,
             risk_level: "experimental".to_string(),
         });
-        
+
         // Predictive pre-computation
         suggestions.push(OptimizationSuggestion {
             category: OptimizationCategory::Performance,
             description: "Implement predictive pre-computation based on usage patterns".to_string(),
-            code_snippet: "fn compute_on_demand(input: Input) -> Output { /* compute */ }".to_string(),
+            code_snippet: "fn compute_on_demand(input: Input) -> Output { /* compute */ }"
+                .to_string(),
             optimized_snippet: "fn predictive_compute(input: Input) -> Output {
                 if likely_needed(&input) { precompute(&input); }
                 compute_on_demand(input)
-            }".to_string(),
+            }"
+            .to_string(),
             performance_gain_percent: 200.0,
             complexity_reduction: 2,
             confidence: 0.5,
             auto_applicable: false,
             risk_level: "experimental".to_string(),
         });
-        
+
         // Temporal optimization
         suggestions.push(OptimizationSuggestion {
             category: OptimizationCategory::Performance,
-            description: "Apply temporal optimization (precompute in past, use in future)".to_string(),
+            description: "Apply temporal optimization (precompute in past, use in future)"
+                .to_string(),
             code_snippet: "let result = expensive_computation();".to_string(),
-            optimized_snippet: "let result = CACHED_RESULT.get_or_init(|| expensive_computation());".to_string(),
+            optimized_snippet:
+                "let result = CACHED_RESULT.get_or_init(|| expensive_computation());".to_string(),
             performance_gain_percent: 95.0,
             complexity_reduction: 0,
             confidence: 0.9,
             auto_applicable: true,
             risk_level: "low".to_string(),
         });
-        
+
         suggestions
     }
-    
+
     /// Learn from optimization results
     pub fn learn_from_results(&mut self, results: &[(OptimizationSuggestion, bool)]) {
         for (suggestion, success) in results {
             let pattern_key = format!("{:?}", suggestion.category);
-            
-            let pattern = self.learning_patterns
+
+            let pattern = self
+                .learning_patterns
                 .entry(pattern_key)
                 .or_insert_with(|| OptimizationPattern {
                     pattern_type: format!("{:?}", suggestion.category),
@@ -568,34 +612,44 @@ impl AutoOptimizer {
                     success_rate: 0.0,
                     average_improvement: suggestion.performance_gain_percent,
                 });
-            
+
             pattern.frequency += 1;
             pattern.success_rate = if *success {
                 pattern.success_rate * 0.9 + 1.0 * 0.1
             } else {
                 pattern.success_rate * 0.9
             };
-            pattern.average_improvement = pattern.average_improvement * 0.8 + suggestion.performance_gain_percent * 0.2;
+            pattern.average_improvement =
+                pattern.average_improvement * 0.8 + suggestion.performance_gain_percent * 0.2;
         }
     }
-    
+
     /// Get optimization statistics
     pub fn get_statistics(&self) -> HashMap<String, f64> {
         let mut stats = HashMap::new();
-        
+
         let total_patterns: usize = self.learning_patterns.values().map(|p| p.frequency).sum();
-        let avg_success_rate: f64 = self.learning_patterns.values()
+        let avg_success_rate: f64 = self
+            .learning_patterns
+            .values()
             .map(|p| p.success_rate)
-            .sum::<f64>() / self.learning_patterns.len().max(1) as f64;
-        let avg_improvement: f64 = self.learning_patterns.values()
+            .sum::<f64>()
+            / self.learning_patterns.len().max(1) as f64;
+        let avg_improvement: f64 = self
+            .learning_patterns
+            .values()
             .map(|p| p.average_improvement)
-            .sum::<f64>() / self.learning_patterns.len().max(1) as f64;
-        
+            .sum::<f64>()
+            / self.learning_patterns.len().max(1) as f64;
+
         stats.insert("total_patterns".to_string(), total_patterns as f64);
         stats.insert("success_rate".to_string(), avg_success_rate);
         stats.insert("average_improvement".to_string(), avg_improvement);
-        stats.insert("quantum_superposition".to_string(), self.quantum_parameters.superposition_factor);
-        
+        stats.insert(
+            "quantum_superposition".to_string(),
+            self.quantum_parameters.superposition_factor,
+        );
+
         stats
     }
 }
@@ -603,11 +657,11 @@ impl AutoOptimizer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_auto_optimizer() {
         let optimizer = AutoOptimizer::new(OptimizationLevel::GodMode);
-        
+
         // Test with sample code
         let test_code = r#"
 fn example_function() {
@@ -618,21 +672,21 @@ fn example_function() {
     }
 }
 "#;
-        
+
         // Create temporary file
         let temp_file = "/tmp/test_optimization.rs";
         std::fs::write(temp_file, test_code).unwrap();
-        
+
         let analysis = optimizer.analyze_code(temp_file).unwrap();
         assert!(analysis.lines_of_code > 0);
-        
+
         let optimizations = optimizer.generate_optimizations(&analysis);
         assert!(!optimizations.is_empty());
-        
+
         // Cleanup
         std::fs::remove_file(temp_file).unwrap();
     }
-    
+
     #[test]
     fn test_quantum_parameters() {
         let optimizer = AutoOptimizer::new(OptimizationLevel::Quantum);

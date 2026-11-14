@@ -36,7 +36,7 @@ router.get(
     const { data: member, error: memberError } = await supabaseAdmin
       .from('organization_members')
       .select('role')
-      .eq('organization_id', organizationId)
+      .eq('org_id', organizationId)
       .eq('user_id', user.id)
       .single();
 
@@ -55,10 +55,9 @@ router.get(
     const { data: metrics, error: metricsError } = await supabaseAdmin
       .from('organization_metrics')
       .select('*')
-      .eq('organization_id', organizationId)
-      .order('recorded_at', { ascending: false })
-      .limit(30)
-      .order('recorded_at', { ascending: true });
+      .eq('org_id', organizationId)
+      .order('date', { ascending: false })
+      .limit(30);
 
     if (metricsError) {
       logger.error('[EnterpriseMetrics] Failed to fetch wellbeing metrics', metricsError);
@@ -112,7 +111,7 @@ router.get(
     const { data: member, error: memberError } = await supabaseAdmin
       .from('organization_members')
       .select('role')
-      .eq('organization_id', organizationId)
+      .eq('org_id', organizationId)
       .eq('user_id', user.id)
       .single();
 
@@ -131,10 +130,9 @@ router.get(
     const { data: metrics, error: metricsError } = await supabaseAdmin
       .from('organization_metrics')
       .select('*')
-      .eq('organization_id', organizationId)
-      .order('recorded_at', { ascending: false })
-      .limit(90) // Last 90 days
-      .order('recorded_at', { ascending: true });
+      .eq('org_id', organizationId)
+      .order('date', { ascending: false })
+      .limit(90); // Last 90 days
 
     if (metricsError) {
       logger.error('[EnterpriseMetrics] Failed to fetch burnout metrics', metricsError);
@@ -204,7 +202,7 @@ router.get(
     const { data: member, error: memberError } = await supabaseAdmin
       .from('organization_members')
       .select('role')
-      .eq('organization_id', organizationId)
+      .eq('org_id', organizationId)
       .eq('user_id', user.id)
       .single();
 
@@ -223,10 +221,9 @@ router.get(
     const { data: reports, error: reportsError } = await supabaseAdmin
       .from('esg_reports')
       .select('*')
-      .eq('organization_id', organizationId)
-      .order('report_date', { ascending: false })
-      .limit(12) // Last 12 months
-      .order('report_date', { ascending: true });
+      .eq('org_id', organizationId)
+      .order('period_end', { ascending: false })
+      .limit(12); // Last 12 months
 
     if (reportsError) {
       logger.error('[EnterpriseMetrics] Failed to fetch ESG reports', reportsError);
@@ -239,11 +236,10 @@ router.get(
     // Calculate carbon credits if available
     const { data: carbonCredits, error: carbonError } = await supabaseAdmin
       .from('carbon_credits')
-      .select('total_credits')
-      .eq('organization_id', organizationId)
-      .single();
+      .select('amount_kg')
+      .eq('organization_id', organizationId);
 
-    const totalCarbonCredits = carbonCredits?.total_credits || 0;
+    const totalCarbonCredits = (carbonCredits ?? []).reduce((s:number,r:any)=>s+(r.amount_kg||0),0);
 
     const responsePayload = {
       organization_id: organizationId,
@@ -277,7 +273,7 @@ router.get(
     const { data: member, error: memberError } = await supabaseAdmin
       .from('organization_members')
       .select('role')
-      .eq('organization_id', organizationId)
+      .eq('org_id', organizationId)
       .eq('user_id', user.id)
       .single();
 
@@ -296,8 +292,8 @@ router.get(
     const { data: metrics, error: metricsError } = await supabaseAdmin
       .from('organization_metrics')
       .select('*')
-      .eq('organization_id', organizationId)
-      .order('recorded_at', { ascending: false })
+      .eq('org_id', organizationId)
+      .order('date', { ascending: false })
       .limit(1);
 
     if (metricsError) {

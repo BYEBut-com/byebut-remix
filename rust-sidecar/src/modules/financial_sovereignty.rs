@@ -67,7 +67,7 @@ pub struct InvestmentAnalysisResult {
     pub founder_dilution_percent: f64,
     pub founder_post_equity_percent: f64,
     pub financial_health_score: f64, // 0.0 - 100.0
-    pub predator_risk_score: f64,     // 0.0 - 100.0 (alto = oferta abusiva)
+    pub predator_risk_score: f64,    // 0.0 - 100.0 (alto = oferta abusiva)
     pub critical_red_flags: Vec<String>,
     pub counter_proposal_terms: HashMap<String, String>,
     pub simulated_at: DateTime<Utc>,
@@ -95,8 +95,10 @@ impl FinancialSovereigntyEngine {
         };
 
         // 2. Evaluar dilución
-        let founder_current_pct = (self.cap_table.founder_shares as f64 / self.cap_table.total_shares as f64) * 100.0;
-        let founder_post_pct = founder_current_pct * (1.0 - (proposal.requested_equity_percent / 100.0));
+        let founder_current_pct =
+            (self.cap_table.founder_shares as f64 / self.cap_table.total_shares as f64) * 100.0;
+        let founder_post_pct =
+            founder_current_pct * (1.0 - (proposal.requested_equity_percent / 100.0));
         let dilution = founder_current_pct - founder_post_pct;
 
         if proposal.requested_equity_percent > 25.0 {
@@ -119,12 +121,18 @@ impl FinancialSovereigntyEngine {
         }
 
         if proposal.participating_preferred {
-            red_flags.push("Participating Preferred activo: Cobro doble ('Double Dip') en la liquidación".to_string());
+            red_flags.push(
+                "Participating Preferred activo: Cobro doble ('Double Dip') en la liquidación"
+                    .to_string(),
+            );
             predator_risk += 20.0;
         }
 
         if proposal.anti_dilution_type == AntiDilutionType::FullRatchet {
-            red_flags.push("Anti-dilución Full-Ratchet: Devastador para el fundador ante cualquier down-round".to_string());
+            red_flags.push(
+                "Anti-dilución Full-Ratchet: Devastador para el fundador ante cualquier down-round"
+                    .to_string(),
+            );
             predator_risk += 35.0;
         }
 
@@ -138,10 +146,22 @@ impl FinancialSovereigntyEngine {
 
         // Generar contra-oferta sugerida
         let mut counter = HashMap::new();
-        counter.insert("recommended_equity".to_string(), format!("{:.1}%", proposal.requested_equity_percent.min(12.0)));
-        counter.insert("liquidation_preference".to_string(), "1.0x Non-Participating".to_string());
-        counter.insert("anti_dilution".to_string(), "Broad-Based Weighted Average".to_string());
-        counter.insert("ip_protection".to_string(), "IP permanece 100% en la entidad soberana ByeBut".to_string());
+        counter.insert(
+            "recommended_equity".to_string(),
+            format!("{:.1}%", proposal.requested_equity_percent.min(12.0)),
+        );
+        counter.insert(
+            "liquidation_preference".to_string(),
+            "1.0x Non-Participating".to_string(),
+        );
+        counter.insert(
+            "anti_dilution".to_string(),
+            "Broad-Based Weighted Average".to_string(),
+        );
+        counter.insert(
+            "ip_protection".to_string(),
+            "IP permanece 100% en la entidad soberana ByeBut".to_string(),
+        );
 
         InvestmentAnalysisResult {
             proposal_id: proposal.proposal_id.clone(),

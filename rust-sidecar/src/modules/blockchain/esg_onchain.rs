@@ -18,10 +18,13 @@
 //! - Merkle root computation: <3ms (batch of 100 reports)
 
 use crate::modules::blockchain::state_db::StateDb;
-use crate::modules::unified_prediction_engine::{PredictionLearningEngine, PredictionExecutionRecord};
-use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
 use crate::modules::esg_reporting_engine::{
-    ReportStandard, ReportPeriod, Gri305Report, SasbReport, TcfdReport, EsrsReport, ConsolidatedEsgReport,
+    ConsolidatedEsgReport, EsrsReport, Gri305Report, ReportPeriod, ReportStandard, SasbReport,
+    TcfdReport,
+};
+use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
+use crate::modules::unified_prediction_engine::{
+    PredictionExecutionRecord, PredictionLearningEngine,
 };
 use anyhow::Result;
 use chrono::Utc;
@@ -263,7 +266,10 @@ impl EsgOnchain {
     /// Vector of ESG reports for the entity
     pub fn get_esg_reports_by_entity(&self, entity_id: &str) -> Result<Vec<EsgReport>> {
         let report_data = self.state_db.get_esg_reports_by_entity(entity_id)?;
-        report_data.into_iter().map(|data| Ok(data.report)).collect()
+        report_data
+            .into_iter()
+            .map(|data| Ok(data.report))
+            .collect()
     }
 
     /// Get ESG reports by standard
@@ -277,7 +283,10 @@ impl EsgOnchain {
     /// Vector of ESG reports of the specified standard
     pub fn get_esg_reports_by_standard(&self, standard: ReportStandard) -> Result<Vec<EsgReport>> {
         let report_data = self.state_db.get_esg_reports_by_standard(standard)?;
-        report_data.into_iter().map(|data| Ok(data.report)).collect()
+        report_data
+            .into_iter()
+            .map(|data| Ok(data.report))
+            .collect()
     }
 
     /// Generate Merkle proof for a report
@@ -320,7 +329,8 @@ impl EsgOnchain {
         }
 
         // Calculate compliance score based on report completeness
-        let matching_reports: Vec<_> = reports.iter()
+        let matching_reports: Vec<_> = reports
+            .iter()
             .filter(|r| r.standard() == standard)
             .collect();
 

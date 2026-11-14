@@ -36,9 +36,24 @@ impl ServiceRegistry {
     pub fn new() -> Self {
         let mut services = HashMap::new();
         
-        // Register known services
-        services.insert("rust-media-sidecar".to_string(), "http://127.0.0.1:8083".to_string());
-        services.insert("rust-sidecar-core".to_string(), "http://127.0.0.1:8080".to_string());
+        // Register known services (env-overridable; defaults = mapa de puertos
+        // unificado 2026-11-12: 8080 monolito rust-sidecar, 8083 media,
+        // 8091 rust-sidecar-core)
+        services.insert(
+            "rust-sidecar".to_string(),
+            std::env::var("RUST_SIDECAR_URL")
+                .unwrap_or_else(|_| "http://127.0.0.1:8080".to_string()),
+        );
+        services.insert(
+            "rust-media-sidecar".to_string(),
+            std::env::var("RUST_MEDIA_SIDECAR_URL")
+                .unwrap_or_else(|_| "http://127.0.0.1:8083".to_string()),
+        );
+        services.insert(
+            "rust-sidecar-core".to_string(),
+            std::env::var("RUST_SIDECAR_CORE_URL")
+                .unwrap_or_else(|_| "http://127.0.0.1:8091".to_string()),
+        );
         
         Self { services }
     }
@@ -79,7 +94,7 @@ impl ServiceBridge {
         endpoint: &str,
         payload: Option<&T>,
     ) -> ServiceBridgeResult<R> {
-        let registry = self.registry.read().unwrap();
+        let registry = self.registry.read().unwrap_or_else(|e| e.into_inner());
         let service_url = registry
             .get_service_url(service_name)
             .ok_or_else(|| ServiceBridgeError::ServiceNotFound(service_name.to_string()))?;

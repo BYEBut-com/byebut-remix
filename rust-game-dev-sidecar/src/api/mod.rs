@@ -4,6 +4,8 @@ pub mod unity;
 pub mod unreal;
 pub mod godot;
 pub mod assets;
+pub mod intelligence;
+pub mod history;
 
 use actix_web::web;
 
@@ -28,5 +30,15 @@ pub fn configure_routes(cfg: &mut web::ServiceConfig) {
         .service(
             web::scope("/api/v1/assets")
                 .configure(assets::configure_assets_routes)
+        )
+        // Game-dev history + palette consistency
+        // (design/translate/consistency base siguen en main.rs)
+        .service(
+            web::scope("/api/v1/game-dev")
+                .configure(history::configure_history_routes)
+                .route(
+                    "/consistency/palette",
+                    web::post().to(intelligence::check_palette_consistency),
+                )
         );
 }

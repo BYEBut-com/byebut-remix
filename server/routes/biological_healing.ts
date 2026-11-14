@@ -247,6 +247,36 @@ router.get('/status', async (req: Request, res: Response) => {
   }
 });
 
+// GET /api/v1/biological/health/:deviceId? — alias para mobile/page.tsx
+// (wiring fix 2026-11-13). El deviceId se acepta pero el health es del
+// sistema biológico completo (no hay health por-device en el sidecar).
+router.get(['/health', '/health/:deviceId'], async (req: Request, res: Response) => {
+  logger.warn('ALIAS_ROUTE_USED', {
+    route: req.path,
+    device_id: req.params.deviceId || null,
+    user_id: (req as any).user?.id || 'anonymous',
+  });
+  try {
+    const response = await fetch('http://localhost:8080/api/biological/mitochondrial/health', {
+      method: 'GET',
+    });
+    const data = await response.json();
+    if (data && typeof data === 'object') {
+      const alerts = evaluateMetricsForAlerts(
+        data as Record<string, number>,
+        'mitochondrial',
+        (req as any).user?.id
+      );
+      alerts.forEach((alert) => emitBiologicalAlert(alert));
+      (data as any).alerts = alerts;
+    }
+    res.json(data);
+  } catch (error) {
+    logger.error('Biological health alias error', error);
+    res.status(503).json({ error: 'Service unavailable' });
+  }
+});
+
 // POST /api/v1/biological/mitochondrial/checkpoint
 router.post('/mitochondrial/checkpoint', async (req: Request, res: Response) => {
   try {

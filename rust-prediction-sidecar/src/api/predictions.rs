@@ -1,11 +1,11 @@
 //! Predictions API - Endpoints para predicciones
 
-use prediction_hub::*;
-use actix_web::{web, HttpResponse, Responder};
 use crate::api::repo::REPO_SYSTEM_PROMPT;
 use crate::prediction_modules::interpretation::{self, OllamaConfig};
 use crate::prediction_modules::repo_context;
+use actix_web::{web, HttpResponse, Responder};
 use chrono::Utc;
+use prediction_hub::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
@@ -261,10 +261,16 @@ impl PredictionState {
             tracker,
             learning: Arc::new(RwLock::new(LearningState::new())),
             diana: Arc::new(rust_shared_modules::DianaEngine::default()),
-            spark: Arc::new(RwLock::new(rust_shared_modules::SparkEngine::new("rust-prediction-sidecar"))),
-            omni_test: Arc::new(RwLock::new(rust_shared_modules::OmniTestEngine::new(405, 4))),
+            spark: Arc::new(RwLock::new(rust_shared_modules::SparkEngine::new(
+                "rust-prediction-sidecar",
+            ))),
+            omni_test: Arc::new(RwLock::new(rust_shared_modules::OmniTestEngine::new(
+                405, 4,
+            ))),
             nexus: Arc::new(RwLock::new(rust_shared_modules::NexusEngine::new())),
-            chronos: Arc::new(rust_shared_modules::ChronosEngine::new("x86_64-pc-windows-msvc")),
+            chronos: Arc::new(rust_shared_modules::ChronosEngine::new(
+                "x86_64-pc-windows-msvc",
+            )),
             guardian: Arc::new(rust_shared_modules::GuardianEngine::new()),
         }
     }
@@ -319,9 +325,7 @@ fn track_prediction(state: &PredictionState, prediction: &mut OptimizationPredic
             (prediction.confidence_pct / 100.0).clamp(0.0, 1.0),
         ));
     }
-    if let Ok(mut map) =
-        crate::prediction_modules::validation::dimension_registry().write()
-    {
+    if let Ok(mut map) = crate::prediction_modules::validation::dimension_registry().write() {
         map.insert(prediction.id, ids);
     }
 }
@@ -336,9 +340,7 @@ fn actualize_tracked(
     actual_time_hours: Option<f64>,
 ) -> usize {
     let ids = {
-        let map = match
-            crate::prediction_modules::validation::dimension_registry().read()
-        {
+        let map = match crate::prediction_modules::validation::dimension_registry().read() {
             Ok(m) => m,
             Err(_) => return 0,
         };
@@ -578,10 +580,7 @@ async fn analyze_prediction(
             ds.total_items, ds.high_count, ds.crash_risk_count
         ));
         for p in diana_report.top_priorities.iter().take(2) {
-            risks.push(format!(
-                "DIANA: {}",
-                p.classified.item.message
-            ));
+            risks.push(format!("DIANA: {}", p.classified.item.message));
         }
     }
 
@@ -765,10 +764,16 @@ fn compute_file_signals(files: &HashMap<String, String>) -> FileSignals {
         if lower_name.ends_with(".rs") {
             s.rs_files += 1;
         }
-        if lower_name.contains("test") || lower_name.contains("spec") || lower_name.contains("__tests__") {
+        if lower_name.contains("test")
+            || lower_name.contains("spec")
+            || lower_name.contains("__tests__")
+        {
             s.test_files += 1;
         }
-        if lower_name.contains("route") || lower_name.contains("router") || lower_name.contains("api") {
+        if lower_name.contains("route")
+            || lower_name.contains("router")
+            || lower_name.contains("api")
+        {
             s.route_files += 1;
         }
         if lower_name.contains("service") {
@@ -1002,7 +1007,10 @@ async fn insights_engine_handler(
     metrics.insert("route_files".to_string(), sig.route_files as f64);
     metrics.insert("service_files".to_string(), sig.service_files as f64);
     metrics.insert("test_files".to_string(), sig.test_files as f64);
-    metrics.insert("import_statements".to_string(), sig.import_statements as f64);
+    metrics.insert(
+        "import_statements".to_string(),
+        sig.import_statements as f64,
+    );
     metrics.insert("ts_files".to_string(), sig.ts_files as f64);
     metrics.insert("rs_files".to_string(), sig.rs_files as f64);
     // Proxy de separación de capas: routes+services presentes = boundaries.
@@ -1019,8 +1027,7 @@ async fn insights_engine_handler(
     )];
     if sig.route_files > 0 && sig.service_files > 0 {
         insights.push(
-            "Route/service separation detected — boundaries allow independent scaling"
-                .to_string(),
+            "Route/service separation detected — boundaries allow independent scaling".to_string(),
         );
     }
     if sig.test_files == 0 && sig.files > 0 {
@@ -1122,7 +1129,10 @@ async fn technology_engine_handler(
     metrics.insert("files_analyzed".to_string(), sig.files as f64);
     metrics.insert("typescript_files".to_string(), sig.ts_files as f64);
     metrics.insert("rust_files".to_string(), sig.rs_files as f64);
-    metrics.insert("import_statements".to_string(), sig.import_statements as f64);
+    metrics.insert(
+        "import_statements".to_string(),
+        sig.import_statements as f64,
+    );
     metrics.insert("test_files".to_string(), sig.test_files as f64);
     metrics.insert("secret_like_files".to_string(), sig.secret_hit_files as f64);
 
@@ -1145,7 +1155,8 @@ async fn technology_engine_handler(
         confidence: if sig.files > 0 { 0.72 } else { 0.5 },
         insights,
         suggestions: vec![
-            "Evaluate Tokio broadcast channels for real-time telemetry streaming to client IDE".to_string(),
+            "Evaluate Tokio broadcast channels for real-time telemetry streaming to client IDE"
+                .to_string(),
             "Keep dependencies audited regularly via cargo-audit and npm audit".to_string(),
         ],
         warnings: vec![],
@@ -1195,23 +1206,62 @@ async fn valuation_analysis_handler(
     let differentiation = &req.differentiation;
 
     // Analizar arquitectura
-    let mut predictors_count = architecture.get("predictors").and_then(|v| v.as_u64()).unwrap_or(0);
-    let mut orchestrators_count = architecture.get("orchestrators").and_then(|v| v.as_u64()).unwrap_or(0);
-    let has_blockchain_l1 = architecture.get("blockchain_l1").and_then(|v| v.as_bool()).unwrap_or(false);
-    let has_microsoft_gcc = architecture.get("microsoft_gcc").and_then(|v| v.as_bool()).unwrap_or(false);
-    let has_agesic_pdi = architecture.get("agesic_pdi").and_then(|v| v.as_bool()).unwrap_or(false);
-    let has_patent_pending = architecture.get("patent_pending").and_then(|v| v.as_bool()).unwrap_or(false);
-    let digital_nations_uruguay = architecture.get("digital_nations_uruguay").and_then(|v| v.as_bool()).unwrap_or(false);
+    let mut predictors_count = architecture
+        .get("predictors")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    let mut orchestrators_count = architecture
+        .get("orchestrators")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    let has_blockchain_l1 = architecture
+        .get("blockchain_l1")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let has_microsoft_gcc = architecture
+        .get("microsoft_gcc")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let has_agesic_pdi = architecture
+        .get("agesic_pdi")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let has_patent_pending = architecture
+        .get("patent_pending")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let digital_nations_uruguay = architecture
+        .get("digital_nations_uruguay")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
 
     // Analizar mercado (VALIDATED DATA)
-    let gov_digital_market = market.get("government_digital_market_size_usd").and_then(|v| v.as_f64()).unwrap_or(394_000_000_000.0); // $394B validated
-    let gov_ai_market = market.get("government_ai_market_size_usd").and_then(|v| v.as_f64()).unwrap_or(39_400_000_000.0); // $39.4B validated
-    let uruguay_case_value = market.get("uruguay_case_study_value_usd").and_then(|v| v.as_f64()).unwrap_or(20_000_000.0); // $20M case study
+    let gov_digital_market = market
+        .get("government_digital_market_size_usd")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(394_000_000_000.0); // $394B validated
+    let gov_ai_market = market
+        .get("government_ai_market_size_usd")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(39_400_000_000.0); // $39.4B validated
+    let uruguay_case_value = market
+        .get("uruguay_case_study_value_usd")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(20_000_000.0); // $20M case study
 
     // Analizar diferenciación
-    let unique_technology = differentiation.get("unique_technology").and_then(|v| v.as_bool()).unwrap_or(false);
-    let defensible = differentiation.get("defensible").and_then(|v| v.as_bool()).unwrap_or(false);
-    let proven_case_study = differentiation.get("proven_case_study").and_then(|v| v.as_bool()).unwrap_or(false);
+    let unique_technology = differentiation
+        .get("unique_technology")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let defensible = differentiation
+        .get("defensible")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let proven_case_study = differentiation
+        .get("proven_case_study")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
 
     // ========== REPO CONTEXT REAL (opt-in vía context.use_repo_context) ==========
     // Antes esto era 0 siempre que el caller no mandaba los campos — de ahí
@@ -1236,12 +1286,17 @@ async fn valuation_analysis_handler(
 
         // Motores de predicción reales: módulos de prediction_modules +
         // los 6 innovation engines (DIANA/SPARK/OMNI-TEST/NEXUS/CHRONOS/GUARDIAN).
-        let pm_dir = std::path::Path::new(&snap.root).join("rust-prediction-sidecar/src/prediction_modules");
+        let pm_dir =
+            std::path::Path::new(&snap.root).join("rust-prediction-sidecar/src/prediction_modules");
         let pm_files = std::fs::read_dir(&pm_dir)
-            .map(|rd| rd.flatten().filter(|e| e.path().extension().map(|x| x == "rs").unwrap_or(false)).count())
+            .map(|rd| {
+                rd.flatten()
+                    .filter(|e| e.path().extension().map(|x| x == "rs").unwrap_or(false))
+                    .count()
+            })
             .unwrap_or(0);
         let real_predictors = (pm_files + 6) as u64; // 6 engines de innovation hubs
-        // Orquestadores reales: plugins del MetaOrchestrator (5, verificados healthy).
+                                                     // Orquestadores reales: plugins del MetaOrchestrator (5, verificados healthy).
         let real_orchestrators = 5u64;
 
         if predictors_count == 0 {
@@ -1255,11 +1310,12 @@ async fn valuation_analysis_handler(
         let code_files = (snap.rust_files + snap.ts_files).max(1) as f64;
         let test_ratio = snap.test_files as f64 / code_files;
         let coverage_factor = (test_ratio * 8.0).min(1.0); // ratio ~12%+ satura
-        // Deuda: unwrap/expect y orphan candidates como proxies medidos.
+                                                           // Deuda: unwrap/expect y orphan candidates como proxies medidos.
         let panic_density = (snap.unwrap_calls as f64 / snap.rust_loc.max(1) as f64) * 10000.0;
         let orphan_ratio = snap.rust_sidecar_modules_orphan_candidates.len() as f64
             / snap.rust_sidecar_modules_declared.len().max(1) as f64;
-        confidence_adjustment = (coverage_factor * 15.0) - (panic_density.min(10.0) * 0.8) - (orphan_ratio * 10.0);
+        confidence_adjustment =
+            (coverage_factor * 15.0) - (panic_density.min(10.0) * 0.8) - (orphan_ratio * 10.0);
 
         repo_inputs = Some(serde_json::json!({
             "rust_files": snap.rust_files,
@@ -1279,6 +1335,7 @@ async fn valuation_analysis_handler(
             "meta_orchestrator_plugins": 5,
             "rust_sidecar_modules_declared": snap.rust_sidecar_modules_declared.len(),
             "rust_sidecar_modules_wired": snap.rust_sidecar_modules_wired.len(),
+            "rust_sidecar_modules_mentioned_only": snap.rust_sidecar_modules_mentioned_only.len(),
             "rust_sidecar_modules_orphan_candidates": snap.rust_sidecar_modules_orphan_candidates.len(),
             "repo_root": snap.root,
         }));
@@ -1304,11 +1361,13 @@ async fn valuation_analysis_handler(
             snap.unwrap_calls, snap.rust_files
         ));
         if snap.test_files == 0 {
-            repo_risk_factors.push("No test files detected in repo snapshot — verification gap".to_string());
+            repo_risk_factors
+                .push("No test files detected in repo snapshot — verification gap".to_string());
         } else {
             repo_risk_factors.push(format!(
                 "Test coverage thin: {} test files vs {} code files ({:.1}%)",
-                snap.test_files, snap.rust_files + snap.ts_files,
+                snap.test_files,
+                snap.rust_files + snap.ts_files,
                 100.0 * snap.test_files as f64 / code_files
             ));
         }
@@ -1321,16 +1380,19 @@ async fn valuation_analysis_handler(
 
         repo_advantages.push(format!(
             "Real inventory: {} Rust workspace crates + {} Express routes + {} Next.js pages",
-            snap.workspace_members.len(), snap.api_route_files, snap.next_pages
+            snap.workspace_members.len(),
+            snap.api_route_files,
+            snap.next_pages
         ));
         repo_advantages.push(format!(
             "{} declared modules in rust-sidecar monolith ({} wired) — deep module surface",
-            snap.rust_sidecar_modules_declared.len(), snap.rust_sidecar_modules_wired.len()
+            snap.rust_sidecar_modules_declared.len(),
+            snap.rust_sidecar_modules_wired.len()
         ));
     }
 
     // ========== WIPO-STANDARD VALUATION METHODOLOGY ==========
-    
+
     // 1. Cost Approach (10% weight) - WIPO standard
     let development_months = (predictors_count as f64 * 6.0) + (orchestrators_count as f64 * 4.0); // 6 months per predictor, 4 per orchestrator
     let engineer_salary_annual = 150_000.0; // $150k/year
@@ -1342,12 +1404,13 @@ async fn valuation_analysis_handler(
     let comparable_palantir = 376_000_000.0; // $376M average contract
     let comparable_deloitte = 53_500_000.0; // $53.5M average contract
     let comparable_accenture = 5_570_000_000.0; // $5.57B annual gov revenue
-    let market_value = (comparable_palantir * 0.5) + (comparable_deloitte * 0.3) + (comparable_accenture * 0.2);
+    let market_value =
+        (comparable_palantir * 0.5) + (comparable_deloitte * 0.3) + (comparable_accenture * 0.2);
 
     // 3. Income Approach (50% weight) - WIPO standard (DCF)
     let discount_rate = 0.105; // 10.5% (4.5% risk-free + 6% equity risk premium)
     let terminal_growth = 0.02; // 2% perpetuity growth
-    
+
     // Revenue projections (validated with market share)
     let year1_revenue = 5_000_000.0; // Uruguay pilot
     let year2_revenue = 10_000_000.0; // 2 countries
@@ -1359,24 +1422,24 @@ async fn valuation_analysis_handler(
     let year8_revenue = 120_000_000.0;
     let year9_revenue = 130_000_000.0;
     let year10_revenue = 140_000_000.0;
-    
+
     // DCF calculation
-    let dcf_value = 
-        year1_revenue / f64::powi(1.0 + discount_rate, 1) +
-        year2_revenue / f64::powi(1.0 + discount_rate, 2) +
-        year3_revenue / f64::powi(1.0 + discount_rate, 3) +
-        year4_revenue / f64::powi(1.0 + discount_rate, 4) +
-        year5_revenue / f64::powi(1.0 + discount_rate, 5) +
-        year6_revenue / f64::powi(1.0 + discount_rate, 6) +
-        year7_revenue / f64::powi(1.0 + discount_rate, 7) +
-        year8_revenue / f64::powi(1.0 + discount_rate, 8) +
-        year9_revenue / f64::powi(1.0 + discount_rate, 9) +
-        year10_revenue / f64::powi(1.0 + discount_rate, 10);
-    
+    let dcf_value = year1_revenue / f64::powi(1.0 + discount_rate, 1)
+        + year2_revenue / f64::powi(1.0 + discount_rate, 2)
+        + year3_revenue / f64::powi(1.0 + discount_rate, 3)
+        + year4_revenue / f64::powi(1.0 + discount_rate, 4)
+        + year5_revenue / f64::powi(1.0 + discount_rate, 5)
+        + year6_revenue / f64::powi(1.0 + discount_rate, 6)
+        + year7_revenue / f64::powi(1.0 + discount_rate, 7)
+        + year8_revenue / f64::powi(1.0 + discount_rate, 8)
+        + year9_revenue / f64::powi(1.0 + discount_rate, 9)
+        + year10_revenue / f64::powi(1.0 + discount_rate, 10);
+
     // Terminal value (perpetuity)
-    let terminal_value = year10_revenue * (1.0 + terminal_growth) / (discount_rate - terminal_growth);
+    let terminal_value =
+        year10_revenue * (1.0 + terminal_growth) / (discount_rate - terminal_growth);
     let pv_terminal_value = terminal_value / f64::powi(1.0 + discount_rate, 10);
-    
+
     let income_value = dcf_value + pv_terminal_value;
 
     // 4. Weighted Average (WIPO standard)
@@ -1415,7 +1478,11 @@ async fn valuation_analysis_handler(
     let licensing_fee = total_valuation * 0.05; // 5% de valoración por licencia
 
     // Calcular royalty
-    let royalty_pct = if unique_technology && defensible { 25.0 } else { 15.0 };
+    let royalty_pct = if unique_technology && defensible {
+        25.0
+    } else {
+        15.0
+    };
 
     // Rationale (WIPO-standard methodology)
     let mut rationale = vec![
@@ -1427,10 +1494,13 @@ async fn valuation_analysis_handler(
     ];
 
     if has_patent_pending {
-        rationale.push("Patent pending - Trade Secret + Patent Pending (IP Registry Index #15)".to_string());
+        rationale.push(
+            "Patent pending - Trade Secret + Patent Pending (IP Registry Index #15)".to_string(),
+        );
     }
     if digital_nations_uruguay {
-        rationale.push("Uruguay Digital Nations member since 2018 - validated case study".to_string());
+        rationale
+            .push("Uruguay Digital Nations member since 2018 - validated case study".to_string());
     }
     if unique_technology {
         rationale.push(format!("Unique technology: {}-predictor fusion + {}-orchestrator fusion - no existing comparable", predictors_count, orchestrators_count));
@@ -1453,16 +1523,23 @@ async fn valuation_analysis_handler(
 
     // Competitive advantage
     let mut competitive_advantage = vec![
-        format!("Fusion of {} predictors + {} orchestrators is unique in market", predictors_count, orchestrators_count),
-        "Blockchain L1 Proof-of-Impact provides immutable audit trail not available in competitors".to_string(),
-        "Microsoft Government Cloud integration (GCC) enables CLASSIFIED security level".to_string(),
+        format!(
+            "Fusion of {} predictors + {} orchestrators is unique in market",
+            predictors_count, orchestrators_count
+        ),
+        "Blockchain L1 Proof-of-Impact provides immutable audit trail not available in competitors"
+            .to_string(),
+        "Microsoft Government Cloud integration (GCC) enables CLASSIFIED security level"
+            .to_string(),
     ];
 
     if has_patent_pending {
         competitive_advantage.push("Patent pending protects core IP from replication".to_string());
     }
     if digital_nations_uruguay {
-        competitive_advantage.push("Uruguay case study provides credibility for Digital Nations expansion".to_string());
+        competitive_advantage.push(
+            "Uruguay case study provides credibility for Digital Nations expansion".to_string(),
+        );
     }
     competitive_advantage.extend(repo_advantages);
 
@@ -1481,7 +1558,11 @@ async fn valuation_analysis_handler(
         pricing_tiers,
         risk_factors,
         competitive_advantage,
-        source: if use_repo { "repo_metrics_v1".to_string() } else { "wipo_template_only".to_string() },
+        source: if use_repo {
+            "repo_metrics_v1".to_string()
+        } else {
+            "wipo_template_only".to_string()
+        },
         repo_inputs,
     })
 }
@@ -1608,11 +1689,11 @@ pub struct ImpactAssessment {
 
 #[derive(Debug, Serialize)]
 pub struct RiskAssessmentStrategic {
-    pub technical_risk: f64, // 0-100
-    pub market_risk: f64, // 0-100
+    pub technical_risk: f64,  // 0-100
+    pub market_risk: f64,     // 0-100
     pub regulatory_risk: f64, // 0-100
-    pub overall_risk: f64, // 0-100
-    pub risk_level: String, // "low", "medium", "high", "critical"
+    pub overall_risk: f64,    // 0-100
+    pub risk_level: String,   // "low", "medium", "high", "critical"
     pub mitigation_strategies: Vec<String>,
 }
 
@@ -1728,12 +1809,21 @@ async fn strategic_query(
 ) -> impl Responder {
     let query = req.query.to_ascii_lowercase();
     let domain = req.domain.clone().unwrap_or_else(|| "general".to_string());
-    let analysis_depth = req.analysis_depth.clone().unwrap_or_else(|| "standard".to_string());
+    let analysis_depth = req
+        .analysis_depth
+        .clone()
+        .unwrap_or_else(|| "standard".to_string());
 
     let query_id = uuid::Uuid::new_v4().to_string();
 
     // Analyze domain based on query
-    let detected_domain = if query.contains("email") || query.contains("correo") || query.contains("wallet") || query.contains("billetera") || query.contains("identity") || query.contains("identidad") {
+    let detected_domain = if query.contains("email")
+        || query.contains("correo")
+        || query.contains("wallet")
+        || query.contains("billetera")
+        || query.contains("identity")
+        || query.contains("identidad")
+    {
         "identity_wallet".to_string()
     } else if query.contains("blockchain") || query.contains("crypto") || query.contains("token") {
         "blockchain".to_string()
@@ -1965,11 +2055,31 @@ async fn strategic_query(
 /// extensión no matchea ningún patrón. Heurística simple por contenido.
 fn diana_snippet_path(code: &str) -> &'static str {
     let lower = code.to_ascii_lowercase();
-    let rust_markers = ["unwrap()", ".expect(", "fn ", "let ", "impl ", "pub fn", "use std::", "::new()"];
-    let ts_markers = ["=>", "const ", "function ", "import ", "export ", "console."];
+    let rust_markers = [
+        "unwrap()",
+        ".expect(",
+        "fn ",
+        "let ",
+        "impl ",
+        "pub fn",
+        "use std::",
+        "::new()",
+    ];
+    let ts_markers = [
+        "=>",
+        "const ",
+        "function ",
+        "import ",
+        "export ",
+        "console.",
+    ];
     let rust_hits = rust_markers.iter().filter(|m| lower.contains(*m)).count();
     let ts_hits = ts_markers.iter().filter(|m| lower.contains(*m)).count();
-    if rust_hits >= ts_hits { "snippet.rs" } else { "snippet.ts" }
+    if rust_hits >= ts_hits {
+        "snippet.rs"
+    } else {
+        "snippet.ts"
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -2472,9 +2582,7 @@ async fn save_dashboard_state(
     }))
 }
 
-async fn load_dashboard_state(
-    _state: web::Data<Arc<PredictionState>>,
-) -> impl Responder {
+async fn load_dashboard_state(_state: web::Data<Arc<PredictionState>>) -> impl Responder {
     // In production, this would load from a database
     HttpResponse::Ok().json(serde_json::json!({
         "preferences": {
@@ -2552,7 +2660,10 @@ async fn landing_recommendations_handler(
     _state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
     let segment = req.segment.as_deref().unwrap_or("general");
-    let _user_id = req.user_id.clone().unwrap_or_else(|| "anonymous".to_string());
+    let _user_id = req
+        .user_id
+        .clone()
+        .unwrap_or_else(|| "anonymous".to_string());
     let _page_context = &req.page_context;
 
     // These are segment rules, not recommendations learned from analytics data.
@@ -2639,9 +2750,15 @@ async fn landing_recommendations_handler(
             _ => "Explora ByeBut para el contexto seleccionado".to_string(),
         },
         subheadline: match segment {
-            "family" | "families" => "Protege el tiempo de calidad con límites inteligentes".to_string(),
-            "enterprise" => "Explora opciones de bienestar y organización para tu equipo".to_string(),
-            "school" | "schools" => "Crea un entorno digital saludable para estudiantes y docentes".to_string(),
+            "family" | "families" => {
+                "Protege el tiempo de calidad con límites inteligentes".to_string()
+            }
+            "enterprise" => {
+                "Explora opciones de bienestar y organización para tu equipo".to_string()
+            }
+            "school" | "schools" => {
+                "Crea un entorno digital saludable para estudiantes y docentes".to_string()
+            }
             _ => "Consulta las opciones disponibles y su alcance para tu sector".to_string(),
         },
         cta_text: match segment {
@@ -2747,9 +2864,7 @@ async fn landing_metrics_handler() -> HttpResponse {
 
 #[cfg(test)]
 mod landing_metrics_tests {
-    use super::{
-        landing_metrics_handler, landing_recommendations_handler, PredictionState,
-    };
+    use super::{landing_metrics_handler, landing_recommendations_handler, PredictionState};
     use actix_web::{body::to_bytes, http::StatusCode, test, web, App};
     use std::sync::Arc;
 
@@ -2778,9 +2893,7 @@ mod landing_metrics_tests {
         )
         .await;
 
-        for (segment, expected_section) in
-            [("families", "SmartQuiz"), ("schools", "SmartQuiz")]
-        {
+        for (segment, expected_section) in [("families", "SmartQuiz"), ("schools", "SmartQuiz")] {
             let request = test::TestRequest::post()
                 .uri("/")
                 .set_json(serde_json::json!({ "segment": segment }))
@@ -2788,11 +2901,11 @@ mod landing_metrics_tests {
             let body: serde_json::Value = test::call_and_read_body_json(&app, request).await;
 
             assert_eq!(body["recommendations"][0]["section"], expected_section);
-            assert_eq!(body["recommendations"][0]["confidence"], serde_json::Value::Null);
             assert_eq!(
-                body["recommendation_basis"],
-                "segment_rules_unvalidated"
+                body["recommendations"][0]["confidence"],
+                serde_json::Value::Null
             );
+            assert_eq!(body["recommendation_basis"], "segment_rules_unvalidated");
         }
     }
 }
@@ -2836,13 +2949,43 @@ async fn blog_recommendations_handler(
 
     // Simulate blog post database
     let blog_posts = vec![
-        ("post_001", "Innovación en Bienestar Digital", "innovacion", 0.92),
-        ("post_002", "Cómo Reducir el Screen Time Familiar", "familia", 0.88),
-        ("post_003", "ROI del Bienestar Digital en Empresas", "empresa", 0.85),
-        ("post_004", "Motores de Predicción Inteligente", "tecnologia", 0.91),
-        ("post_005", "ESG y Carbon Negativo en Software", "sostenibilidad", 0.87),
+        (
+            "post_001",
+            "Innovación en Bienestar Digital",
+            "innovacion",
+            0.92,
+        ),
+        (
+            "post_002",
+            "Cómo Reducir el Screen Time Familiar",
+            "familia",
+            0.88,
+        ),
+        (
+            "post_003",
+            "ROI del Bienestar Digital en Empresas",
+            "empresa",
+            0.85,
+        ),
+        (
+            "post_004",
+            "Motores de Predicción Inteligente",
+            "tecnologia",
+            0.91,
+        ),
+        (
+            "post_005",
+            "ESG y Carbon Negativo en Software",
+            "sostenibilidad",
+            0.87,
+        ),
         ("post_006", "Educación Digital Saludable", "educacion", 0.84),
-        ("post_007", "Autonomía en Sistemas de Software", "tecnologia", 0.89),
+        (
+            "post_007",
+            "Autonomía en Sistemas de Software",
+            "tecnologia",
+            0.89,
+        ),
         ("post_008", "Métricas de Impacto Real", "impacto", 0.86),
     ];
 
@@ -2866,7 +3009,11 @@ async fn blog_recommendations_handler(
                 post_id: id.to_string(),
                 title: title.to_string(),
                 category: category.to_string(),
-                relevance_score: if relevance_boost { base_score * 1.15 } else { base_score },
+                relevance_score: if relevance_boost {
+                    base_score * 1.15
+                } else {
+                    base_score
+                },
                 reason: if relevance_boost {
                     format!("Coincide con tu interés en {}", interests.join(", "))
                 } else {
@@ -2920,7 +3067,11 @@ async fn blog_analyze_handler(
 
     // Analyze readability (simplified Flesch-like score)
     let sentences = content.split(&['.', '!', '?'][..]).count() as f64;
-    let avg_sentence_length = if sentences > 0.0 { word_count / sentences } else { 0.0 };
+    let avg_sentence_length = if sentences > 0.0 {
+        word_count / sentences
+    } else {
+        0.0
+    };
     let readability_score = (100.0 - (avg_sentence_length * 1.5)).clamp(0.0, 100.0);
 
     // Predict engagement based on content characteristics
@@ -2932,17 +3083,24 @@ async fn blog_analyze_handler(
         + if has_numbers { 0.15 } else { 0.0 }
         + if has_questions { 0.12 } else { 0.0 }
         + if has_list { 0.10 } else { 0.0 }
-        + if word_count > 300.0 && word_count < 1500.0 { 0.13 } else { 0.0 };
+        + if word_count > 300.0 && word_count < 1500.0 {
+            0.13
+        } else {
+            0.0
+        };
 
     // Generate SEO suggestions
     let mut seo_suggestions = Vec::new();
     if !title.to_lowercase().contains("cómo") && !title.to_lowercase().contains("que") {
-        seo_suggestions.push("Considera agregar palabras interrogativas al título para mejor SEO".to_string());
+        seo_suggestions
+            .push("Considera agregar palabras interrogativas al título para mejor SEO".to_string());
     }
     if word_count < 500.0 {
-        seo_suggestions.push("El contenido es muy corto para SEO óptimo (mínimo 500 palabras)".to_string());
+        seo_suggestions
+            .push("El contenido es muy corto para SEO óptimo (mínimo 500 palabras)".to_string());
     }
-    if !content.to_lowercase().contains("bienestar") && !content.to_lowercase().contains("digital") {
+    if !content.to_lowercase().contains("bienestar") && !content.to_lowercase().contains("digital")
+    {
         seo_suggestions.push("Agrega keywords principales del dominio".to_string());
     }
 
@@ -2950,9 +3108,20 @@ async fn blog_analyze_handler(
     let topic_tags = vec![
         "bienestar digital".to_string(),
         "productividad".to_string(),
-        if req.category == "tecnologia" { "innovación".to_string() } else { "".to_string() },
-        if req.category == "familia" { "familia".to_string() } else { "".to_string() },
-    ].into_iter().filter(|s| !s.is_empty()).collect();
+        if req.category == "tecnologia" {
+            "innovación".to_string()
+        } else {
+            "".to_string()
+        },
+        if req.category == "familia" {
+            "familia".to_string()
+        } else {
+            "".to_string()
+        },
+    ]
+    .into_iter()
+    .filter(|s| !s.is_empty())
+    .collect();
 
     let content_quality = match readability_score {
         s if s >= 80.0 => "Excelente".to_string(),
@@ -2988,9 +3157,7 @@ pub struct BlogTrendingResponse {
     pub timestamp: String,
 }
 
-async fn blog_trending_handler(
-    _state: web::Data<Arc<PredictionState>>,
-) -> impl Responder {
+async fn blog_trending_handler(_state: web::Data<Arc<PredictionState>>) -> impl Responder {
     let trending_topics = vec![
         TrendingTopic {
             topic: "Bienestar Digital Autónomo".to_string(),
@@ -3086,7 +3253,9 @@ async fn diana_remediate_handler(
     req: web::Json<DianaRemediateRequest>,
     state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
-    let report = state.diana.analyze_content(&req.file_path, &req.line_content);
+    let report = state
+        .diana
+        .analyze_content(&req.file_path, &req.line_content);
     if let Some(first_priority) = report.top_priorities.first() {
         let patch = state.diana.generate_patch(first_priority);
         HttpResponse::Ok().json(patch)
@@ -3098,9 +3267,7 @@ async fn diana_remediate_handler(
     }
 }
 
-async fn diana_metrics_handler(
-    state: web::Data<Arc<PredictionState>>,
-) -> impl Responder {
+async fn diana_metrics_handler(state: web::Data<Arc<PredictionState>>) -> impl Responder {
     let report = state.diana.analyze_directory(".");
     HttpResponse::Ok().json(serde_json::json!({
         "engine": "DIANA",
@@ -3158,9 +3325,7 @@ async fn spark_analyze_handler(
     }))
 }
 
-async fn spark_health_handler(
-    state: web::Data<Arc<PredictionState>>,
-) -> impl Responder {
+async fn spark_health_handler(state: web::Data<Arc<PredictionState>>) -> impl Responder {
     let spark = state
         .spark
         .read()
@@ -3200,9 +3365,7 @@ async fn omni_test_evaluate_handler(
     HttpResponse::Ok().json(analysis)
 }
 
-async fn omni_test_flaky_handler(
-    state: web::Data<Arc<PredictionState>>,
-) -> impl Responder {
+async fn omni_test_flaky_handler(state: web::Data<Arc<PredictionState>>) -> impl Responder {
     let omni = state
         .omni_test
         .read()
@@ -3242,9 +3405,7 @@ async fn nexus_route_handler(
     }
 }
 
-async fn nexus_mesh_handler(
-    state: web::Data<Arc<PredictionState>>,
-) -> impl Responder {
+async fn nexus_mesh_handler(state: web::Data<Arc<PredictionState>>) -> impl Responder {
     let mut nexus = state
         .nexus
         .write()
@@ -3314,7 +3475,10 @@ async fn guardian_audit_handler(
     state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
     let path = req.file_path.as_deref().unwrap_or("server/index.ts");
-    let code = req.code_content.as_deref().unwrap_or("// Clean baseline code\nconst x = 1;");
+    let code = req
+        .code_content
+        .as_deref()
+        .unwrap_or("// Clean baseline code\nconst x = 1;");
 
     let report = state.guardian.audit_system(
         path,
@@ -3343,7 +3507,9 @@ async fn guardian_remediate_handler(
         "HardcodedSecret" => rust_shared_modules::VulnerabilityType::HardcodedSecret,
         "SqlInjection" => rust_shared_modules::VulnerabilityType::SqlInjection,
         "CommandInjection" => rust_shared_modules::VulnerabilityType::CommandInjection,
-        "InsecureDeserialization" => rust_shared_modules::VulnerabilityType::InsecureDeserialization,
+        "InsecureDeserialization" => {
+            rust_shared_modules::VulnerabilityType::InsecureDeserialization
+        }
         _ => rust_shared_modules::VulnerabilityType::WeakCryptography,
     };
 
@@ -3389,7 +3555,11 @@ pub struct AgentPerfRecord {
 }
 
 fn agent_perf_key(agent_name: &str, task_type: &str) -> String {
-    format!("{}|{}", agent_name.to_ascii_lowercase(), task_type.to_ascii_lowercase())
+    format!(
+        "{}|{}",
+        agent_name.to_ascii_lowercase(),
+        task_type.to_ascii_lowercase()
+    )
 }
 
 /// POST /api/v1/predictions/agent-performance
@@ -3797,10 +3967,13 @@ mod health_tests {
         });
 
         let resp = super::diana_scan_handler(scan_req, state.clone()).await;
-        let body = to_bytes(resp.respond_to(&actix_web::test::TestRequest::default().to_http_request()).into_body())
-            .await
-            .ok()
-            .expect("diana scan body");
+        let body = to_bytes(
+            resp.respond_to(&actix_web::test::TestRequest::default().to_http_request())
+                .into_body(),
+        )
+        .await
+        .ok()
+        .expect("diana scan body");
         let report: serde_json::Value = serde_json::from_slice(&body).expect("valid JSON response");
         assert_eq!(report["engine_version"], "1.0.0-diana-alpha");
         assert_eq!(report["total_scanned_items"], 2);
@@ -3814,13 +3987,21 @@ mod health_tests {
         });
 
         let rem_resp = super::diana_remediate_handler(rem_req, state.clone()).await;
-        let rem_body = to_bytes(rem_resp.respond_to(&actix_web::test::TestRequest::default().to_http_request()).into_body())
-            .await
-            .ok()
-            .expect("diana remediate body");
-        let patch: serde_json::Value = serde_json::from_slice(&rem_body).expect("valid JSON response");
+        let rem_body = to_bytes(
+            rem_resp
+                .respond_to(&actix_web::test::TestRequest::default().to_http_request())
+                .into_body(),
+        )
+        .await
+        .ok()
+        .expect("diana remediate body");
+        let patch: serde_json::Value =
+            serde_json::from_slice(&rem_body).expect("valid JSON response");
         assert_eq!(patch["strategy"], "automated_patch");
-        assert!(patch["patched_content"].as_str().expect("patched_content string").contains(".expect("));
+        assert!(patch["patched_content"]
+            .as_str()
+            .expect("patched_content string")
+            .contains(".expect("));
     }
 
     #[actix_web::test]
@@ -3834,20 +4015,32 @@ mod health_tests {
         });
 
         let resp = super::spark_analyze_handler(analyze_req, state.clone()).await;
-        let body = to_bytes(resp.respond_to(&actix_web::test::TestRequest::default().to_http_request()).into_body())
-            .await
-            .ok()
-            .expect("spark analyze body");
-        let spark_res: serde_json::Value = serde_json::from_slice(&body).expect("valid JSON response");
+        let body = to_bytes(
+            resp.respond_to(&actix_web::test::TestRequest::default().to_http_request())
+                .into_body(),
+        )
+        .await
+        .ok()
+        .expect("spark analyze body");
+        let spark_res: serde_json::Value =
+            serde_json::from_slice(&body).expect("valid JSON response");
         assert_eq!(spark_res["engine"], "SPARK");
-        assert!(!spark_res["pattern_findings"].as_array().expect("valid JSON response").is_empty());
+        assert!(!spark_res["pattern_findings"]
+            .as_array()
+            .expect("valid JSON response")
+            .is_empty());
 
         let health_resp = super::spark_health_handler(state).await;
-        let h_body = to_bytes(health_resp.respond_to(&actix_web::test::TestRequest::default().to_http_request()).into_body())
-            .await
-            .ok()
-            .expect("spark health body");
-        let health: serde_json::Value = serde_json::from_slice(&h_body).expect("valid JSON response");
+        let h_body = to_bytes(
+            health_resp
+                .respond_to(&actix_web::test::TestRequest::default().to_http_request())
+                .into_body(),
+        )
+        .await
+        .ok()
+        .expect("spark health body");
+        let health: serde_json::Value =
+            serde_json::from_slice(&h_body).expect("valid JSON response");
         assert_eq!(health["status"], "operational");
     }
 
@@ -3857,15 +4050,21 @@ mod health_tests {
         let req = web::Json(super::OmniTestEvaluateRequest {
             modified_files: vec!["server/routes/billing.ts".to_string()],
             file_path: Some("server/routes/billing.ts".to_string()),
-            code_content: Some("export function processInvoice(id: string) { return true; }".to_string()),
+            code_content: Some(
+                "export function processInvoice(id: string) { return true; }".to_string(),
+            ),
         });
 
         let resp = super::omni_test_evaluate_handler(req, state.clone()).await;
-        let body = to_bytes(resp.respond_to(&actix_web::test::TestRequest::default().to_http_request()).into_body())
-            .await
-            .ok()
-            .expect("omni-test body");
-        let analysis: serde_json::Value = serde_json::from_slice(&body).expect("valid JSON response");
+        let body = to_bytes(
+            resp.respond_to(&actix_web::test::TestRequest::default().to_http_request())
+                .into_body(),
+        )
+        .await
+        .ok()
+        .expect("omni-test body");
+        let analysis: serde_json::Value =
+            serde_json::from_slice(&body).expect("valid JSON response");
         assert_eq!(analysis["engine_version"], "1.0.0-alpha");
         assert_eq!(analysis["impact"]["impacted_tests_count"], 1);
         assert!(!analysis["generation"].is_null());
@@ -3880,21 +4079,35 @@ mod health_tests {
         });
 
         let resp = super::nexus_route_handler(route_req, state.clone()).await;
-        let body = to_bytes(resp.respond_to(&actix_web::test::TestRequest::default().to_http_request()).into_body())
-            .await
-            .ok()
-            .expect("nexus route body");
-        let decision: serde_json::Value = serde_json::from_slice(&body).expect("valid JSON response");
+        let body = to_bytes(
+            resp.respond_to(&actix_web::test::TestRequest::default().to_http_request())
+                .into_body(),
+        )
+        .await
+        .ok()
+        .expect("nexus route body");
+        let decision: serde_json::Value =
+            serde_json::from_slice(&body).expect("valid JSON response");
         assert_eq!(decision["task_id"], "task_1001");
         assert_eq!(decision["assigned_agent_id"], "co2agent");
 
         let mesh_resp = super::nexus_mesh_handler(state).await;
-        let m_body = to_bytes(mesh_resp.respond_to(&actix_web::test::TestRequest::default().to_http_request()).into_body())
-            .await
-            .ok()
-            .expect("nexus mesh body");
-        let mesh_report: serde_json::Value = serde_json::from_slice(&m_body).expect("valid JSON response");
-        assert!(mesh_report["total_agents"].as_u64().expect("valid JSON response") >= 8);
+        let m_body = to_bytes(
+            mesh_resp
+                .respond_to(&actix_web::test::TestRequest::default().to_http_request())
+                .into_body(),
+        )
+        .await
+        .ok()
+        .expect("nexus mesh body");
+        let mesh_report: serde_json::Value =
+            serde_json::from_slice(&m_body).expect("valid JSON response");
+        assert!(
+            mesh_report["total_agents"]
+                .as_u64()
+                .expect("valid JSON response")
+                >= 8
+        );
     }
 
     #[actix_web::test]
@@ -3907,10 +4120,13 @@ mod health_tests {
         });
 
         let resp = super::chronos_orchestrate_handler(req, state.clone()).await;
-        let body = to_bytes(resp.respond_to(&actix_web::test::TestRequest::default().to_http_request()).into_body())
-            .await
-            .ok()
-            .expect("chronos body");
+        let body = to_bytes(
+            resp.respond_to(&actix_web::test::TestRequest::default().to_http_request())
+                .into_body(),
+        )
+        .await
+        .ok()
+        .expect("chronos body");
         let report: serde_json::Value = serde_json::from_slice(&body).expect("valid JSON response");
         assert_eq!(report["engine_version"], "1.0.0-alpha");
         assert_eq!(report["resolution"]["total_dependencies"], 1);
@@ -3921,11 +4137,16 @@ mod health_tests {
             incoming_version: "2.0.0".into(),
         });
         let c_resp = super::chronos_conflict_handler(conf_req, state).await;
-        let c_body = to_bytes(c_resp.respond_to(&actix_web::test::TestRequest::default().to_http_request()).into_body())
-            .await
-            .ok()
-            .expect("chronos conflict body");
-        let conf_res: serde_json::Value = serde_json::from_slice(&c_body).expect("valid JSON response");
+        let c_body = to_bytes(
+            c_resp
+                .respond_to(&actix_web::test::TestRequest::default().to_http_request())
+                .into_body(),
+        )
+        .await
+        .ok()
+        .expect("chronos conflict body");
+        let conf_res: serde_json::Value =
+            serde_json::from_slice(&c_body).expect("valid JSON response");
         assert_eq!(conf_res["engine"], "CHRONOS");
         assert!(conf_res["conflict"].is_object());
     }
@@ -3943,14 +4164,23 @@ mod health_tests {
         });
 
         let resp = super::guardian_audit_handler(audit_req, state.clone()).await;
-        let body = to_bytes(resp.respond_to(&actix_web::test::TestRequest::default().to_http_request()).into_body())
-            .await
-            .ok()
-            .expect("guardian audit body");
+        let body = to_bytes(
+            resp.respond_to(&actix_web::test::TestRequest::default().to_http_request())
+                .into_body(),
+        )
+        .await
+        .ok()
+        .expect("guardian audit body");
         let report: serde_json::Value = serde_json::from_slice(&body).expect("valid JSON response");
         assert_eq!(report["engine_version"], "1.0.0-alpha");
         assert_eq!(report["security_scan"]["total_vulnerabilities"], 1);
-        assert_eq!(report["available_security_patches"].as_array().expect("valid JSON response").len(), 1);
+        assert_eq!(
+            report["available_security_patches"]
+                .as_array()
+                .expect("valid JSON response")
+                .len(),
+            1
+        );
 
         let rem_req = web::Json(super::GuardianRemediateRequest {
             vuln_id: "SEC-0001".into(),
@@ -3960,12 +4190,25 @@ mod health_tests {
         });
 
         let rem_resp = super::guardian_remediate_handler(rem_req, state).await;
-        let rem_body = to_bytes(rem_resp.respond_to(&actix_web::test::TestRequest::default().to_http_request()).into_body())
-            .await
-            .ok()
-            .expect("guardian remediate body");
-        let patch: serde_json::Value = serde_json::from_slice(&rem_body).expect("valid JSON response");
-        assert_eq!(patch["rollback_hash"].as_str().expect("valid JSON response").len(), 64);
-        assert!(patch["auto_applicable"].as_bool().expect("valid JSON response"));
+        let rem_body = to_bytes(
+            rem_resp
+                .respond_to(&actix_web::test::TestRequest::default().to_http_request())
+                .into_body(),
+        )
+        .await
+        .ok()
+        .expect("guardian remediate body");
+        let patch: serde_json::Value =
+            serde_json::from_slice(&rem_body).expect("valid JSON response");
+        assert_eq!(
+            patch["rollback_hash"]
+                .as_str()
+                .expect("valid JSON response")
+                .len(),
+            64
+        );
+        assert!(patch["auto_applicable"]
+            .as_bool()
+            .expect("valid JSON response"));
     }
 }

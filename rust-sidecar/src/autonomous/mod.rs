@@ -127,8 +127,8 @@ pub use audit_log::{
 pub use subagents::autodiscovery::AutoDiscoveryAgent;
 pub use subagents::debt_tracker::DebtTrackerAgent;
 pub use subagents::generator::{
-    BackendGeneratorAgent, DocGeneratorAgent, FrontendGeneratorAgent,
-    MigrationGeneratorAgent, TestGeneratorAgent,
+    BackendGeneratorAgent, DocGeneratorAgent, FrontendGeneratorAgent, MigrationGeneratorAgent,
+    TestGeneratorAgent,
 };
 pub use subagents::investigation::{
     CodeSearchAgent, DocumentationAgent, ErrorPatternAgent, GitHubAgent, StackOverflowAgent,
@@ -146,7 +146,7 @@ pub use subagents::testing::{
 
 // ========== SISTEMA EXTRAORDINARIO DE SUBAGENTES — FASE 1+2 ==========
 pub use subagents::{
-    CodeExecutionBridge, CodeExecutionRequest, GitSandboxManager, SandboxConfig,
-    SubagentCodeExecutionResult, SubagentExecutorEngine, ExecutorEngineMetrics,
-    TaskExecutionRecord, TaskExecutionStatus,
+    CodeExecutionBridge, CodeExecutionRequest, ExecutorEngineMetrics, GitSandboxManager,
+    SandboxConfig, SubagentCodeExecutionResult, SubagentExecutorEngine, TaskExecutionRecord,
+    TaskExecutionStatus,
 };

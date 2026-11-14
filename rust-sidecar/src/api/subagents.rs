@@ -13,7 +13,6 @@ use crate::autonomous::subagents::{SubagentOrchestrator, Task};
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-mod cancel;
 mod logs_ws;
 mod state;
 
@@ -278,9 +277,7 @@ async fn cancel_task_handler(path: web::Path<String>) -> HttpResponse {
 #[cfg(test)]
 mod tests {
     use super::configure_subagents_routes;
-    use crate::autonomous::subagents::{
-        Subagent, SubagentOrchestrator, SubagentResult, Task,
-    };
+    use crate::autonomous::subagents::{Subagent, SubagentOrchestrator, SubagentResult, Task};
     use actix_web::{http::StatusCode, test, web, App};
     use async_trait::async_trait;
     use serde_json::json;
@@ -321,9 +318,7 @@ mod tests {
         let app = test::init_service(
             App::new()
                 .app_data(web::Data::new(orchestrator))
-                .service(
-                    web::scope("/api/v1/subagents").configure(configure_subagents_routes),
-                ),
+                .service(web::scope("/api/v1/subagents").configure(configure_subagents_routes)),
         )
         .await;
         let response = test::call_service(
@@ -353,9 +348,7 @@ mod tests {
         let app = test::init_service(
             App::new()
                 .app_data(web::Data::new(orchestrator))
-                .service(
-                    web::scope("/api/v1/subagents").configure(configure_subagents_routes),
-                ),
+                .service(web::scope("/api/v1/subagents").configure(configure_subagents_routes)),
         )
         .await;
         let response = test::call_service(

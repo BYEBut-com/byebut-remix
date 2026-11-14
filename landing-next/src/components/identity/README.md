@@ -30,9 +30,14 @@ identity/
 
 ```tsx
 import {
-  IdentityProvider, ToastProvider, Toaster,
-  IdentityPreview, ZkVaultPlayground, AdvancedArchitectureSuite,
-  VerificationSection, KeyManagementSection,
+  IdentityProvider,
+  ToastProvider,
+  Toaster,
+  IdentityPreview,
+  ZkVaultPlayground,
+  AdvancedArchitectureSuite,
+  VerificationSection,
+  KeyManagementSection,
 } from '@/components/identity';
 
 <IdentityProvider>
@@ -44,7 +49,7 @@ import {
     <KeyManagementSection />
     <Toaster />
   </ToastProvider>
-</IdentityProvider>
+</IdentityProvider>;
 ```
 
 - `identity-scope` (definida en `src/styles/identity.css`) fija los tokens

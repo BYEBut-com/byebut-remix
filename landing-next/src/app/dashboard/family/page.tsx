@@ -200,7 +200,9 @@ export default function FamilyDashboard() {
           title="Desafíos activos"
           value={activeChallenges ?? '—'}
           icon={Award}
-          status={activeChallenges === null ? 'neutral' : activeChallenges > 0 ? 'healthy' : 'neutral'}
+          status={
+            activeChallenges === null ? 'neutral' : activeChallenges > 0 ? 'healthy' : 'neutral'
+          }
           subtitle="Metas familiares en curso"
           sidecarSource="core"
         />

@@ -39,17 +39,10 @@ pub use rust_shared_modules::fusion::{
 };
 pub mod quantum_simulator;
 
-// ========== FASES 3-4: PLACEHOLDER STUBS (recovered 2026-11-11) ==========
-// On-disk scaffold dirs for planned fusion engines with no real
-// implementation yet. Declared so they compile and are visible in the tree.
-// NOTE: local stub dirs cag_engine/bnf_engine/dqg_engine/qsp_engine were NOT
-// declared — the real engines above take those names.
-pub mod arg_engine;
-pub mod bvg_engine;
-pub mod epq_engine;
-pub mod evm_engine;
-pub mod iaf_engine;
-pub mod ufe_engine;
+// ========== FASES 3-4: PLACEHOLDER STUBS ==========
+// Los 10 scaffold dirs (arg/bvg/epq/evm/iaf/ufe/bnf/cag/dqg/qsp) eran
+// `pub struct Placeholder;` de una línea — eliminados 2026-11-13.
+// Los engines reales se re-exportan de rust_shared_modules::fusion arriba.
 
 // Re-exports
 pub use cag_engine::{CAGEngine, CarbonBudget, CarbonReport};

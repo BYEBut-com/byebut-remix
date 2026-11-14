@@ -67,7 +67,7 @@ impl RateLimiter {
         let limits = self.limits.read().unwrap_or_else(|e| e.into_inner());
         let limit = limits
             .get(category)
-            .unwrap_or_else(|| limits.get("default").unwrap());
+            .unwrap_or_else(|| limits.get("default").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
 
         let mut requests = self.requests.write().unwrap_or_else(|e| e.into_inner());
         let now = Instant::now();

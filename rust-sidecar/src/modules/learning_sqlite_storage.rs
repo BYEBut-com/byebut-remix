@@ -315,10 +315,22 @@ impl LearningSqliteStorage {
             confidence: row.get(4)?,
             sources,
             created_at: DateTime::parse_from_rfc3339(&row.get::<_, String>(6)?)
-                .unwrap()
+                .map_err(|e| {
+                    rusqlite::Error::FromSqlConversionFailure(
+                        6,
+                        rusqlite::types::Type::Text,
+                        Box::new(e),
+                    )
+                })?
                 .with_timezone(&Utc),
             last_accessed: DateTime::parse_from_rfc3339(&row.get::<_, String>(7)?)
-                .unwrap()
+                .map_err(|e| {
+                    rusqlite::Error::FromSqlConversionFailure(
+                        7,
+                        rusqlite::types::Type::Text,
+                        Box::new(e),
+                    )
+                })?
                 .with_timezone(&Utc),
             access_count: row.get::<_, i64>(8)? as u64,
             tags,
@@ -343,10 +355,18 @@ mod tests {
     use super::*;
     use crate::modules::neural_learning_types::RoadmapContext;
 
+    fn test_db_path(name: &str) -> PathBuf {
+        // Archivo único por test en temp_dir y borrado previo: los paths
+        // fijos persisten entre corridas y contaminan los asserts de conteo.
+        let path = std::env::temp_dir().join(format!("byebut_test_{}.db", name));
+        let _ = std::fs::remove_file(&path);
+        path
+    }
+
     #[test]
     fn test_storage_creation() {
         let config = LearningStorageConfig {
-            db_path: PathBuf::from("/tmp/test_learning.db"),
+            db_path: test_db_path("learning_create"),
         };
         let storage = LearningSqliteStorage::new(config);
         assert!(storage.is_ok());
@@ -355,7 +375,7 @@ mod tests {
     #[test]
     fn test_insight_storage() {
         let config = LearningStorageConfig {
-            db_path: PathBuf::from("/tmp/test_learning_storage.db"),
+            db_path: test_db_path("learning_storage"),
         };
         let storage = LearningSqliteStorage::new(config).unwrap();
 
@@ -384,7 +404,7 @@ mod tests {
     #[test]
     fn test_query_by_domain() {
         let config = LearningStorageConfig {
-            db_path: PathBuf::from("/tmp/test_learning_query.db"),
+            db_path: test_db_path("learning_query"),
         };
         let storage = LearningSqliteStorage::new(config).unwrap();
 

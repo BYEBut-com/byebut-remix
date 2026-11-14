@@ -79,7 +79,9 @@ impl AssetLibrary {
     /// Agrega nueva versión de asset con versioning automático
     pub async fn add_asset(&self, request: AddAssetRequest) -> Result<AssetVersion, String> {
         let mut assets = self.assets.write().await;
-        let versions = assets.entry(request.asset_id.clone()).or_insert_with(Vec::new);
+        let versions = assets
+            .entry(request.asset_id.clone())
+            .or_insert_with(Vec::new);
 
         // Calcular hash del prompt
         let mut hasher = Sha256::new();
@@ -380,7 +382,7 @@ mod tests {
         let rolled_back = library.rollback(rollback).await.unwrap();
 
         assert_eq!(rolled_back.version, 3); // Nueva versión creada
-        // data_base64 stores base64; "version1" encodes as "dmVyc2lvbjE=".
+                                            // data_base64 stores base64; "version1" encodes as "dmVyc2lvbjE=".
         assert_eq!(rolled_back.data_base64, "dmVyc2lvbjE=");
     }
 

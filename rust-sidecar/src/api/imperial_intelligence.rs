@@ -11,10 +11,10 @@ use crate::modules::market_research_engine::{
     CompetitorAnalysis, MarketResearchEngine, MarketResearchResult,
 };
 use crate::modules::unified_prediction_engine::{
-    OptimizationPrediction, PredictionBatch, PredictionEngine, PredictionExecutionResult,
+    ComprehensivePredictionBatch, PredictionOrchestrator, PredictionScope,
 };
 use crate::modules::unified_prediction_engine::{
-    ComprehensivePredictionBatch, PredictionOrchestrator, PredictionScope,
+    OptimizationPrediction, PredictionBatch, PredictionEngine, PredictionExecutionResult,
 };
 // use crate::modules::activation_report_generator::{
 //     ActivationReportGenerator,
@@ -698,7 +698,7 @@ pub async fn run_iterative_loop(
                 + a.impact_estimate.cost_savings_usd_per_month.unwrap_or(0.0) / 100.0;
             let score_b = b.impact_estimate.performance_improvement_pct.unwrap_or(0.0)
                 + b.impact_estimate.cost_savings_usd_per_month.unwrap_or(0.0) / 100.0;
-            score_a.partial_cmp(&score_b).unwrap()
+            score_a.partial_cmp(&score_b).unwrap_or(std::cmp::Ordering::Equal)
         }) {
             Some(opp) => opp.clone(),
             None => {

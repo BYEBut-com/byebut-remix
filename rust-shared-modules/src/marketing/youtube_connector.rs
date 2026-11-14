@@ -56,6 +56,12 @@ impl PlatformConnector for YouTubeConnector {
     }
 
     async fn publish(&self, content: PlatformContent) -> Result<PublishResult, String> {
+        if let super::factcheck_gate::GateResult::Blocked(reason) =
+            super::factcheck_gate::pre_publish_check(&content.text).await
+        {
+            return Err(format!("factcheck_blocked: {}", reason));
+        }
+
         if content.media_urls.is_empty() {
             return Err("YouTube requires video URL".to_string());
         }

@@ -13,11 +13,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use uuid::Uuid;
 
+use crate::prediction_modules::validation::PredictionTrackingSystem;
 use crate::prediction_modules::validation::{
     ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionValidator,
     PredictorMetrics, ValidationStatus,
 };
-use crate::prediction_modules::validation::PredictionTrackingSystem;
 
 // ============================================================================
 // TYPES
@@ -144,18 +144,16 @@ impl TimingPredictor {
         let validator = PredictionValidator::new();
 
         // Create data sources
-        let data_sources = vec![
-            DataSource {
-                name: "Historical Execution Timings".to_string(),
-                url: "https://en.wikipedia.org/wiki/Execution_time".to_string(),
-                retrieval_date: Utc::now(),
-                data_points: vec![
-                    format!("sample_count: {}", sample_count),
-                    format!("min_samples: {}", self.min_samples_for_prediction),
-                ],
-                is_validated: true,
-            },
-        ];
+        let data_sources = vec![DataSource {
+            name: "Historical Execution Timings".to_string(),
+            url: "https://en.wikipedia.org/wiki/Execution_time".to_string(),
+            retrieval_date: Utc::now(),
+            data_points: vec![
+                format!("sample_count: {}", sample_count),
+                format!("min_samples: {}", self.min_samples_for_prediction),
+            ],
+            is_validated: true,
+        }];
 
         // Create methodology
         let methodology = Methodology {
@@ -321,8 +319,13 @@ impl TimingPredictor {
     }
 
     /// Actualizar predicción con resultado real
-    pub fn actualize_prediction(&self, prediction_id: Uuid, actual_duration_ms: f64) -> Result<(), String> {
-        self.tracking_system.actualize_prediction(prediction_id, actual_duration_ms)
+    pub fn actualize_prediction(
+        &self,
+        prediction_id: Uuid,
+        actual_duration_ms: f64,
+    ) -> Result<(), String> {
+        self.tracking_system
+            .actualize_prediction(prediction_id, actual_duration_ms)
     }
 
     /// Obtener métricas del predictor

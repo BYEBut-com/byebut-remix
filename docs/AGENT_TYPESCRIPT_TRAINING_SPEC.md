@@ -7,6 +7,7 @@ Extender los agentes autónomos de ByeBut (DIANA, SPARK, AutoRepairAgent, CodeGe
 ## Contexto Actual
 
 Los agentes actuales están diseñados para:
+
 - Analizar código Rust (métricas, complejidad, deuda técnica)
 - Ejecutar tareas específicas programadas en Rust
 - Dar insights y recomendaciones sobre arquitectura
@@ -19,6 +20,7 @@ Los agentes actuales están diseñados para:
 **Capacidad actual:** Genera código Rust basado en especificaciones.
 
 **Capacidad requerida:** Generar código TypeScript/Next.js para:
+
 - API Routes (`src/app/api/**/route.ts`)
 - Componentes React (`src/components/**/*.tsx`)
 - Páginas Next.js (`src/app/**/page.tsx`)
@@ -26,6 +28,7 @@ Los agentes actuales están diseñados para:
 - Utilidades (`src/lib/**/*.ts`)
 
 **Implementación propuesta:**
+
 ```rust
 // En rust-autonomous-sidecar/src/subagents/code_generation_agent.rs
 
@@ -50,7 +53,7 @@ impl TypeScriptGenerator {
     pub fn generate_api_route(&self, endpoint: &str, method: &str) -> String {
         // Generar código TypeScript para Next.js API route
     }
-    
+
     pub fn generate_component(&self, component_name: &str, props: Vec<String>) -> String {
         // Generar código TypeScript/React para componente
     }
@@ -62,12 +65,14 @@ impl TypeScriptGenerator {
 **Capacidad actual:** Escribe archivos en el workspace (probablemente Rust).
 
 **Capacidad requerida:** Escribir archivos TypeScript/Next.js con:
+
 - Detección automática de lenguaje por extensión de archivo
 - Templates específicos para Next.js
 - Soporte para TypeScript strict mode
 - Generación de tipos TypeScript
 
 **Implementación propuesta:**
+
 ```rust
 // En rust-autonomous-sidecar/src/subagents/workspace_writer_agent.rs
 
@@ -99,6 +104,7 @@ impl WorkspaceWriter {
 **Capacidad actual:** Aplica parches a archivos Rust.
 
 **Capacidad requerida:** Aplicar parches a archivos TypeScript/Next.js:
+
 - Búsqueda y reemplazo de código TypeScript
 - Inserción de imports TypeScript
 - Modificación de componentes React
@@ -109,6 +115,7 @@ impl WorkspaceWriter {
 **Capacidad actual:** Repara código Rust automáticamente.
 
 **Capacidad requerida:** Reparar código TypeScript/Next.js:
+
 - Detectar errores de TypeScript
 - Arreglar problemas de tipos
 - Corregir imports faltantes
@@ -117,6 +124,7 @@ impl WorkspaceWriter {
 ## Templates Necesarios
 
 ### Next.js API Route Template
+
 ```typescript
 import { NextResponse } from 'next/server';
 
@@ -141,6 +149,7 @@ export async function POST(request: Request) {
 ```
 
 ### React Component Template
+
 ```typescript
 'use client';
 
@@ -152,11 +161,11 @@ interface ComponentNameProps {
 
 export default function ComponentName({ /* props */ }: ComponentNameProps) {
   const [state, setState] = useState();
-  
+
   useEffect(() => {
     // Lógica de efecto
   }, []);
-  
+
   return (
     <div className="">
       {/* JSX */}
@@ -166,6 +175,7 @@ export default function ComponentName({ /* props */ }: ComponentNameProps) {
 ```
 
 ### Custom Hook Template
+
 ```typescript
 'use client';
 
@@ -175,7 +185,7 @@ export function useCustomHook() {
   const [data, setData] = useState();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
@@ -187,11 +197,11 @@ export function useCustomHook() {
       setLoading(false);
     }
   }, []);
-  
+
   useEffect(() => {
     fetchData();
   }, [fetchData]);
-  
+
   return { data, loading, error, refetch: fetchData };
 }
 ```
@@ -208,7 +218,7 @@ pub enum TaskType {
     CodeAnalysis,
     CodeGeneration,
     AutoRepair,
-    
+
     // Nuevos para TypeScript/Next.js
     TypeScriptGeneration,
     NextJSGeneration,

@@ -171,10 +171,7 @@ fn classify_build_gate(message: &str) -> BuildGate {
 // ─── Generated Files Template ─────────────────────────────────────────────────
 
 fn scaffold_files(app_name: &str, template: &str, app_type: &str) -> Vec<GeneratedFileInfo> {
-    let base = format!(
-        "{}/",
-        app_name.to_lowercase().replace(' ', "-")
-    );
+    let base = format!("{}/", app_name.to_lowercase().replace(' ', "-"));
 
     let mut files = vec![
         GeneratedFileInfo {
@@ -337,10 +334,7 @@ pub async fn chat_build_handler(
         .clone()
         .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
 
-    let template = req
-        .template
-        .clone()
-        .unwrap_or_else(|| "nextjs".to_string());
+    let template = req.template.clone().unwrap_or_else(|| "nextjs".to_string());
 
     // ── 1. Classify intent ────────────────────────────────────────────────────
     let gate = classify_build_gate(&req.message);
@@ -400,19 +394,20 @@ pub async fn chat_build_handler(
     };
 
     // ── 4. Scaffold files (for create / add feature gates) ────────────────────
-    let (build_started, generated_files) = if req.generate
-        && matches!(gate, BuildGate::CreateApp | BuildGate::AddFeature)
-    {
-        let files = scaffold_files(&app_name, &template, &app_type);
-        let paths: Vec<String> = files.iter().map(|f| f.path.clone()).collect();
-        project.add_files(paths);
-        (true, files)
-    } else {
-        (false, Vec::new())
-    };
+    let (build_started, generated_files) =
+        if req.generate && matches!(gate, BuildGate::CreateApp | BuildGate::AddFeature) {
+            let files = scaffold_files(&app_name, &template, &app_type);
+            let paths: Vec<String> = files.iter().map(|f| f.path.clone()).collect();
+            project.add_files(paths);
+            (true, files)
+        } else {
+            (false, Vec::new())
+        };
 
     // ── 5. Persist updated project state ──────────────────────────────────────
-    context_engine.update_project(&session_id, project.clone()).await;
+    context_engine
+        .update_project(&session_id, project.clone())
+        .await;
 
     // ── 6. Predict next steps + chips ─────────────────────────────────────────
     let next_steps = context_engine.predict_next_steps(&project).await;
@@ -434,7 +429,12 @@ pub async fn chat_build_handler(
                 urlenccode(&app_name),
                 session_id
             )),
-            status: if build_started { "pending" } else { "available" }.to_string(),
+            status: if build_started {
+                "pending"
+            } else {
+                "available"
+            }
+            .to_string(),
         },
         GeneratedAsset {
             asset_type: "hero_image".to_string(),
@@ -444,7 +444,12 @@ pub async fn chat_build_handler(
                 urlenccode(&app_type),
                 session_id
             )),
-            status: if build_started { "pending" } else { "available" }.to_string(),
+            status: if build_started {
+                "pending"
+            } else {
+                "available"
+            }
+            .to_string(),
         },
     ];
 
@@ -495,7 +500,9 @@ fn build_fallback_response(
             - ⚡ API routes en Next.js App Router\n\
             - 🔧 Configuración TypeScript + Tailwind\n\n\
             El preview estará disponible en segundos. ¿Qué feature querés agregar primero?",
-            app_name, app_type, template.to_uppercase()
+            app_name,
+            app_type,
+            template.to_uppercase()
         ),
         BuildGate::AddFeature => format!(
             "✅ Agregando la feature solicitada a **{}**. Actualizando archivos y preview...",

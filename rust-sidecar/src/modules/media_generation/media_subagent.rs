@@ -88,16 +88,18 @@ impl MediaSubAgentTask {
         let lower = goal.to_lowercase();
 
         // Detectar tipo de media
-        let task_type = if lower.contains("video") || lower.contains("animacion") || lower.contains("animar") {
-            MediaTaskType::SovereignVideo
-        } else {
-            MediaTaskType::SovereignImage
-        };
+        let task_type =
+            if lower.contains("video") || lower.contains("animacion") || lower.contains("animar") {
+                MediaTaskType::SovereignVideo
+            } else {
+                MediaTaskType::SovereignImage
+            };
 
         // Detectar duración para video
         let duration_secs = if task_type == MediaTaskType::SovereignVideo {
             // Intentar extraer número de segundos del goal
-            let secs = lower.split_whitespace()
+            let secs = lower
+                .split_whitespace()
                 .filter_map(|w| w.parse::<u32>().ok())
                 .filter(|&n| n > 0 && n <= 30)
                 .next()
@@ -108,18 +110,24 @@ impl MediaSubAgentTask {
         };
 
         // Detectar calidad
-        let quality = if lower.contains("cinematic") || lower.contains("4k") || lower.contains("1080") {
-            Some("cinematic".to_string())
-        } else if lower.contains("draft") || lower.contains("rapido") || lower.contains("quick") {
-            Some("draft".to_string())
-        } else {
-            Some("standard".to_string())
-        };
+        let quality =
+            if lower.contains("cinematic") || lower.contains("4k") || lower.contains("1080") {
+                Some("cinematic".to_string())
+            } else if lower.contains("draft") || lower.contains("rapido") || lower.contains("quick")
+            {
+                Some("draft".to_string())
+            } else {
+                Some("standard".to_string())
+            };
 
         // Detectar formato
-        let format = if lower.contains("story") || lower.contains("vertical") || lower.contains("portrait") {
+        let format = if lower.contains("story")
+            || lower.contains("vertical")
+            || lower.contains("portrait")
+        {
             "story".to_string()
-        } else if lower.contains("hd") || lower.contains("panorama") || lower.contains("landscape") {
+        } else if lower.contains("hd") || lower.contains("panorama") || lower.contains("landscape")
+        {
             "hd".to_string()
         } else if lower.contains("cuadrado") || lower.contains("square") {
             "square".to_string()
@@ -136,7 +144,8 @@ impl MediaSubAgentTask {
             "product"
         } else {
             "general"
-        }.to_string();
+        }
+        .to_string();
 
         // El prompt real son las palabras del goal más allá del comando
         let prompt = goal.to_string();
@@ -148,7 +157,9 @@ impl MediaSubAgentTask {
             format,
             duration_secs,
             quality,
-            with_audio: lower.contains("audio") || lower.contains("sound") || lower.contains("music"),
+            with_audio: lower.contains("audio")
+                || lower.contains("sound")
+                || lower.contains("music"),
             custom_width: None,
             custom_height: None,
             domain,
@@ -223,7 +234,11 @@ pub struct MediaSubAgentResult {
 }
 
 impl MediaSubAgentResult {
-    fn from_sovereign(task: &MediaSubAgentTask, sr: SovereignResult, agent_overhead_ms: u64) -> Self {
+    fn from_sovereign(
+        task: &MediaSubAgentTask,
+        sr: SovereignResult,
+        agent_overhead_ms: u64,
+    ) -> Self {
         use base64::Engine;
         let data_base64 = base64::engine::general_purpose::STANDARD.encode(&sr.bytes);
         let size_bytes = sr.bytes.len();
@@ -322,12 +337,12 @@ impl MediaGenerationSubAgent {
             name: "MediaGenerationSubAgent",
             version: "1.0.0",
             capabilities: vec![
-                "sovereign_image_generation",   // PNG, sin API externa
-                "sovereign_video_generation",   // MP4, ffmpeg local
-                "multi_technique_synthesis",    // Voronoi + FBM + Plasma + SDF + Particles
-                "deterministic_output",         // Mismo prompt = mismo output
-                "audio_synthesis",              // WAV ADSR generado en Rust
-                "zero_llm_dependency",          // 0 dependencias de LLM/API
+                "sovereign_image_generation", // PNG, sin API externa
+                "sovereign_video_generation", // MP4, ffmpeg local
+                "multi_technique_synthesis",  // Voronoi + FBM + Plasma + SDF + Particles
+                "deterministic_output",       // Mismo prompt = mismo output
+                "audio_synthesis",            // WAV ADSR generado en Rust
+                "zero_llm_dependency",        // 0 dependencias de LLM/API
             ],
         }
     }
@@ -352,13 +367,13 @@ impl MediaGenerationSubAgent {
             MediaTaskType::SovereignImage | MediaTaskType::ImageWithFallback => {
                 generate_image(&req)
             }
-            MediaTaskType::SovereignVideo => {
-                generate_video(&req).await
-            }
+            MediaTaskType::SovereignVideo => generate_video(&req).await,
         };
 
         let agent_overhead_ms = agent_start.elapsed().as_millis() as u64
-            - sovereign_result.generation_time_ms.min(agent_start.elapsed().as_millis() as u64);
+            - sovereign_result
+                .generation_time_ms
+                .min(agent_start.elapsed().as_millis() as u64);
 
         if let Some(ref err) = sovereign_result.error {
             warn!("[{}] task={} failed: {}", self.name, task.task_id, err);
@@ -498,7 +513,11 @@ mod tests {
             created_at: Utc::now(),
         };
         let result = agent.run(task).await;
-        assert!(result.success, "Expected success, got error: {:?}", result.error);
+        assert!(
+            result.success,
+            "Expected success, got error: {:?}",
+            result.error
+        );
         assert!(!result.data_base64.is_empty());
         assert_eq!(result.engine_used, "bsre_sovereign");
         assert_eq!(result.mime_type, "image/png");
@@ -509,19 +528,21 @@ mod tests {
     #[tokio::test]
     async fn test_run_batch() {
         let agent = MediaGenerationSubAgent::new();
-        let tasks: Vec<MediaSubAgentTask> = (0..3).map(|i| MediaSubAgentTask {
-            task_id: format!("batch-{}", i),
-            task_type: MediaTaskType::SovereignImage,
-            prompt: format!("test batch {} cosmic", i),
-            format: "custom".to_string(),
-            duration_secs: None,
-            quality: None,
-            with_audio: false,
-            custom_width: Some(32),
-            custom_height: Some(32),
-            domain: "test".to_string(),
-            created_at: Utc::now(),
-        }).collect();
+        let tasks: Vec<MediaSubAgentTask> = (0..3)
+            .map(|i| MediaSubAgentTask {
+                task_id: format!("batch-{}", i),
+                task_type: MediaTaskType::SovereignImage,
+                prompt: format!("test batch {} cosmic", i),
+                format: "custom".to_string(),
+                duration_secs: None,
+                quality: None,
+                with_audio: false,
+                custom_width: Some(32),
+                custom_height: Some(32),
+                domain: "test".to_string(),
+                created_at: Utc::now(),
+            })
+            .collect();
 
         let results = agent.run_batch(tasks).await;
         assert_eq!(results.len(), 3);

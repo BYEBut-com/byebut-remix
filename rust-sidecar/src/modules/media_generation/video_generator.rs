@@ -175,13 +175,13 @@ pub struct VideoResult {
 
 #[derive(Debug, Clone, PartialEq)]
 enum VisualStyle {
-    Cinematic,        // Azul profundo / cian
-    Cyberpunk,        // Púrpura / amarillo néon
-    Nature,           // Verde bosque / esmeralda
-    Ocean,            // Azul marino / celeste
-    Cosmic,           // Negro / violeta estelar
-    Fire,             // Rojo / naranja / ámbar
-    Minimal,          // Gris oscuro / blanco
+    Cinematic,              // Azul profundo / cian
+    Cyberpunk,              // Púrpura / amarillo néon
+    Nature,                 // Verde bosque / esmeralda
+    Ocean,                  // Azul marino / celeste
+    Cosmic,                 // Negro / violeta estelar
+    Fire,                   // Rojo / naranja / ámbar
+    Minimal,                // Gris oscuro / blanco
     CreativeHybrid(String), // Estilo híbrido generado por CreativityEngine
 }
 
@@ -224,7 +224,9 @@ impl VisualStyle {
                     Self::Minimal,
                 ];
                 let style1 = base_styles[(hash % base_styles.len() as u64) as usize].clone();
-                let style2 = base_styles[((hash.wrapping_mul(7)) % base_styles.len() as u64) as usize].clone();
+                let style2 = base_styles
+                    [((hash.wrapping_mul(7)) % base_styles.len() as u64) as usize]
+                    .clone();
                 let (br1, bg1, bb1, ar1, ag1, ab1, hr1, hg1, hb1) = style1.palette();
                 let (br2, bg2, bb2, ar2, ag2, ab2, hr2, hg2, hb2) = style2.palette();
                 // Mezcla 50/50 matemáticamente precisa
@@ -381,8 +383,12 @@ pub fn segment_palette(segment: &BusinessSegment) -> (u8, u8, u8, u8, u8, u8, u8
 pub fn segment_compliance_text(segment: &BusinessSegment) -> Option<String> {
     match segment {
         BusinessSegment::Families => Some("PARENTAL GUIDANCE SUGGESTED".to_string()),
-        BusinessSegment::Schools => Some("EDUCATIONAL CONTENT - APPROPRIATE FOR CLASSROOM".to_string()),
-        BusinessSegment::Healthcare => Some("NOT MEDICAL ADVICE - CONSULT PROFESSIONAL".to_string()),
+        BusinessSegment::Schools => {
+            Some("EDUCATIONAL CONTENT - APPROPRIATE FOR CLASSROOM".to_string())
+        }
+        BusinessSegment::Healthcare => {
+            Some("NOT MEDICAL ADVICE - CONSULT PROFESSIONAL".to_string())
+        }
         BusinessSegment::Government => Some("OFFICIAL USE ONLY - AUTHORIZED PERSONNEL".to_string()),
         BusinessSegment::Casino => Some("21+ ONLY - GAMBLE RESPONSIBLY".to_string()),
         _ => None, // Enterprise, Retail, Office no requieren compliance visual
@@ -617,12 +623,22 @@ fn draw_text(img: &mut RgbaImage, text: &str, x0: i32, y0: i32, scale: u32, colo
 /// Genera variaciones de estilos usando brainstorming de CreativityEngine
 fn brainstorm_style_variations(prompt: &str, count: u32) -> Vec<String> {
     const ADJECTIVES: [&str; 12] = [
-        "dynamic", "bold", "subtle", "vibrant", "minimal", "dreamy",
-        "aggressive", "ethereal", "retro", "futuristic", "neon", "organic",
+        "dynamic",
+        "bold",
+        "subtle",
+        "vibrant",
+        "minimal",
+        "dreamy",
+        "aggressive",
+        "ethereal",
+        "retro",
+        "futuristic",
+        "neon",
+        "organic",
     ];
-    let seed = prompt
-        .bytes()
-        .fold(0usize, |acc, b| acc.wrapping_mul(31).wrapping_add(b as usize));
+    let seed = prompt.bytes().fold(0usize, |acc, b| {
+        acc.wrapping_mul(31).wrapping_add(b as usize)
+    });
     (0..count as usize)
         .map(|i| ADJECTIVES[(seed + i) % ADJECTIVES.len()].to_string())
         .collect()
@@ -636,7 +652,15 @@ fn combine_styles(style1: &str, style2: &str) -> String {
 /// Genera un estilo creativo híbrido usando cross-pollination
 fn generate_creative_style(prompt: &str) -> VisualStyle {
     let engine = CreativityEngine::new();
-    let base_styles = ["cinematic", "cyberpunk", "nature", "ocean", "cosmic", "fire", "minimal"];
+    let base_styles = [
+        "cinematic",
+        "cyberpunk",
+        "nature",
+        "ocean",
+        "cosmic",
+        "fire",
+        "minimal",
+    ];
 
     // Usar brainstorming para generar ideas de variación
     let variations = brainstorm_style_variations(prompt, 3);
@@ -666,7 +690,15 @@ fn generate_creative_style(prompt: &str) -> VisualStyle {
 
 /// Genera los 21 estilos visuales dinámicamente (7 base + 14 híbridos)
 pub fn generate_all_creative_styles(prompt: &str) -> Vec<String> {
-    let base_styles = ["cinematic", "cyberpunk", "nature", "ocean", "cosmic", "fire", "minimal"];
+    let base_styles = [
+        "cinematic",
+        "cyberpunk",
+        "nature",
+        "ocean",
+        "cosmic",
+        "fire",
+        "minimal",
+    ];
     let mut all_styles: Vec<String> = base_styles.iter().map(|s| s.to_string()).collect();
 
     // Generar híbridos únicos
@@ -984,9 +1016,23 @@ fn render_frame(
             let chars: Vec<char> = compliance_upper.chars().collect();
             let x_start = (width as i32) - (chars.len() as i32 * 6) - 10;
             // Sombra
-            draw_text(&mut img, &compliance_upper, x_start + 1, 9, 1, [0, 0, 0, 180]);
+            draw_text(
+                &mut img,
+                &compliance_upper,
+                x_start + 1,
+                9,
+                1,
+                [0, 0, 0, 180],
+            );
             // Texto compliance en amarillo/rojo para visibilidad
-            draw_text(&mut img, &compliance_upper, x_start, 8, 1, [255, 200, 0, 220]);
+            draw_text(
+                &mut img,
+                &compliance_upper,
+                x_start,
+                8,
+                1,
+                [255, 200, 0, 220],
+            );
         }
     }
 
@@ -1103,9 +1149,17 @@ pub async fn generate_video(request: VideoRequest) -> Result<VideoResult, String
     let height = if height % 2 != 0 { height + 1 } else { height };
 
     let frame_count = duration * fps;
-    let scene = Scene::from_prompt(&request.prompt, request.creative_mode, request.segment.clone());
+    let scene = Scene::from_prompt(
+        &request.prompt,
+        request.creative_mode,
+        request.segment.clone(),
+    );
 
-    let segment_name = request.segment.as_ref().map(|s| format!("{:?}", s)).unwrap_or_else(|| "None".to_string());
+    let segment_name = request
+        .segment
+        .as_ref()
+        .map(|s| format!("{:?}", s))
+        .unwrap_or_else(|| "None".to_string());
 
     info!(
         "Generating {}s video @ {}fps = {} frames ({}x{}) style={} creative_mode={} segment={}",
@@ -1719,7 +1773,7 @@ mod tests {
     fn test_generate_all_creative_styles() {
         let all_styles = generate_all_creative_styles("test");
         assert_eq!(all_styles.len(), 21); // 7 base + 14 hybrids
-        // Verificar que los estilos base están presentes
+                                          // Verificar que los estilos base están presentes
         assert!(all_styles.contains(&"cinematic".to_string()));
         assert!(all_styles.contains(&"cyberpunk".to_string()));
         assert!(all_styles.contains(&"nature".to_string()));

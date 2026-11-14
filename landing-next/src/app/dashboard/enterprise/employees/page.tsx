@@ -221,9 +221,7 @@ export default function EnterpriseEmployeesPage() {
                   {submitting ? 'Agregando…' : 'Agregar'}
                 </Button>
               </form>
-              {actionError && (
-                <p className="mt-3 text-xs text-amber-300">{actionError}</p>
-              )}
+              {actionError && <p className="mt-3 text-xs text-amber-300">{actionError}</p>}
             </CardContent>
           </Card>
 
@@ -253,7 +251,9 @@ export default function EnterpriseEmployeesPage() {
                         <tr key={emp.id} className="border-b border-border/50 last:border-0">
                           <td className="py-2.5 pr-4 font-medium">{emp.full_name}</td>
                           <td className="py-2.5 pr-4 text-muted-foreground">{emp.email ?? '—'}</td>
-                          <td className="py-2.5 pr-4 text-muted-foreground">{emp.job_title ?? '—'}</td>
+                          <td className="py-2.5 pr-4 text-muted-foreground">
+                            {emp.job_title ?? '—'}
+                          </td>
                           <td className="py-2.5 pr-4 text-muted-foreground">
                             {emp.department_name ?? '—'}
                           </td>

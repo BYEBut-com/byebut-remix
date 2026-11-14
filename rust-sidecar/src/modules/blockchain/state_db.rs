@@ -17,16 +17,17 @@
 //!
 //! - `block.rs`: Persists blocks
 //! - `wasm_vm.rs`: Persists contract storage
-use crate::modules::blockchain::consensus_engine::ImpactType;
+/// - `consensus_engine.rs`: Persists validator state
+use crate::modules::blockchain::block::Block;
+use crate::modules::blockchain::bridge_common::{
+    BridgeTransaction, BridgeTxStatus, BridgeTxType, ChainId,
+};
 use crate::modules::blockchain::carbon_credits::{CarbonCredit, CarbonStandard};
+use crate::modules::blockchain::consensus_engine::ImpactType;
 use crate::modules::blockchain::esg_onchain::EsgReport;
 use crate::modules::blockchain::impact_proof::BlockImpactProof;
-use crate::modules::blockchain::bridge_common::{BridgeTransaction, ChainId, BridgeTxStatus, BridgeTxType};
-use crate::modules::esg_reporting_engine::ReportStandard;
-/// - `consensus_engine.rs`: Persists validator state
-
-use crate::modules::blockchain::block::Block;
 use crate::modules::blockchain::merkle_patricia_trie::MerklePatriciaTrie;
+use crate::modules::esg_reporting_engine::ReportStandard;
 use chrono::{DateTime, Utc};
 use hex;
 use rusqlite::{params, Connection};
@@ -138,7 +139,7 @@ pub struct StateDb {
 impl StateDb {
     /// Create or open a state database
     pub fn new<P: AsRef<Path>>(db_path: P) -> Result<Self, StateDbError> {
-        let db_path_str = db_path.as_ref().to_str().unwrap().to_string();
+        let db_path_str = db_path.as_ref().to_string_lossy().into_owned();
         let conn = Connection::open(&db_path_str)?;
 
         // Enable WAL mode for better concurrency and foreign keys
@@ -162,7 +163,10 @@ impl StateDb {
 
     /// Initialize database schema
     fn init_schema(&self) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         // Blocks table
         conn.execute(
@@ -212,7 +216,7 @@ impl StateDb {
             [],
         )?;
 
-                // Impact proofs table (for blockchain impact proof storage)
+        // Impact proofs table (for blockchain impact proof storage)
         conn.execute(
             "CREATE TABLE IF NOT EXISTS impact_proofs (
                 proof_id TEXT PRIMARY KEY,
@@ -373,7 +377,10 @@ impl StateDb {
 
     /// Store a block
     pub fn store_block(&self, block: BlockRecord) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         conn.execute(
             "INSERT INTO blocks (block_number, block_hash, parent_hash, timestamp, validator, impact_score, data)
@@ -399,7 +406,10 @@ impl StateDb {
         &self,
         block_number: u64,
     ) -> Result<Option<BlockRecord>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare(
             "SELECT block_number, block_hash, parent_hash, timestamp, validator, impact_score, data
@@ -427,7 +437,10 @@ impl StateDb {
 
     /// Get a block by hash
     pub fn get_block_by_hash(&self, block_hash: &str) -> Result<Option<BlockRecord>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare(
             "SELECT block_number, block_hash, parent_hash, timestamp, validator, impact_score, data
@@ -455,7 +468,10 @@ impl StateDb {
 
     /// Get latest block number
     pub fn get_latest_block_number(&self) -> Result<Option<u64>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare("SELECT MAX(block_number) FROM blocks")?;
 
@@ -466,7 +482,10 @@ impl StateDb {
 
     /// Store account state
     pub fn store_account(&self, account: AccountState) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         conn.execute(
             "INSERT OR REPLACE INTO accounts (address, balance, nonce, contract_code)
@@ -484,7 +503,10 @@ impl StateDb {
 
     /// Get account state
     pub fn get_account(&self, address: &str) -> Result<Option<AccountState>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare(
             "SELECT address, balance, nonce, contract_code FROM accounts WHERE address = ?1",
@@ -508,7 +530,10 @@ impl StateDb {
 
     /// Store contract storage
     pub fn store_contract_storage(&self, storage: ContractStorage) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         conn.execute(
             "INSERT OR REPLACE INTO contract_storage (contract_address, key, value)
@@ -525,7 +550,10 @@ impl StateDb {
         contract_address: &str,
         key: &[u8],
     ) -> Result<Option<Vec<u8>>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare(
             "SELECT value FROM contract_storage WHERE contract_address = ?1 AND key = ?2",
@@ -545,7 +573,10 @@ impl StateDb {
     /// Upsert contract bytecode into accounts.contract_code without
     /// touching balance/nonce (INSERT ... ON CONFLICT keeps other columns).
     pub fn upsert_contract_code(&self, address: &str, code: &[u8]) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         conn.execute(
             "INSERT INTO accounts (address, contract_code) VALUES (?1, ?2)
@@ -558,11 +589,12 @@ impl StateDb {
 
     /// Get contract bytecode (accounts.contract_code)
     pub fn get_contract_code(&self, address: &str) -> Result<Option<Vec<u8>>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
-        let mut stmt = conn.prepare(
-            "SELECT contract_code FROM accounts WHERE address = ?1",
-        )?;
+        let mut stmt = conn.prepare("SELECT contract_code FROM accounts WHERE address = ?1")?;
 
         let result = stmt.query_row(params![address], |row| row.get::<_, Option<Vec<u8>>>(0));
 
@@ -579,11 +611,13 @@ impl StateDb {
         &self,
         contract_address: &str,
     ) -> Result<std::collections::HashMap<Vec<u8>, Vec<u8>>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
-        let mut stmt = conn.prepare(
-            "SELECT key, value FROM contract_storage WHERE contract_address = ?1",
-        )?;
+        let mut stmt =
+            conn.prepare("SELECT key, value FROM contract_storage WHERE contract_address = ?1")?;
 
         let rows = stmt.query_map(params![contract_address], |row| {
             Ok((row.get::<_, Vec<u8>>(0)?, row.get::<_, Vec<u8>>(1)?))
@@ -599,21 +633,30 @@ impl StateDb {
 
     /// Begin a transaction
     pub fn begin_transaction(&self) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
         conn.execute("BEGIN TRANSACTION", [])?;
         Ok(())
     }
 
     /// Commit a transaction
     pub fn commit_transaction(&self) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
         conn.execute("COMMIT", [])?;
         Ok(())
     }
 
     /// Rollback a transaction
     pub fn rollback_transaction(&self) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
         conn.execute("ROLLBACK", [])?;
         Ok(())
     }
@@ -625,7 +668,10 @@ impl StateDb {
 
     /// Store MPT node
     pub fn store_mpt_node(&self, node: MptNodeStorage) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         conn.execute(
             "INSERT OR REPLACE INTO mpt_nodes (node_hash, node_data, block_number)
@@ -638,7 +684,10 @@ impl StateDb {
 
     /// Get MPT node by hash
     pub fn get_mpt_node(&self, node_hash: &[u8]) -> Result<Option<MptNodeStorage>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare(
             "SELECT node_hash, node_data, block_number FROM mpt_nodes WHERE node_hash = ?1",
@@ -680,11 +729,7 @@ impl StateDb {
             self.store_mpt_node(mpt_node)?;
         }
 
-        info!(
-            block_number,
-            node_count,
-            "MPT nodes persisted"
-        );
+        info!(block_number, node_count, "MPT nodes persisted");
 
         Ok(())
     }
@@ -752,7 +797,10 @@ impl StateDb {
 
     /// Persist an impact proof to the database
     pub fn persist_impact_proof(&self, proof: &BlockImpactProof) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let metadata_json = serde_json::to_string(&proof.metadata)
             .map_err(|e| StateDbError::SerializationError(e.to_string()))?;
@@ -779,8 +827,14 @@ impl StateDb {
     }
 
     /// Get impact proofs by device_id
-    pub fn get_impact_proofs_by_device(&self, device_id: &str) -> Result<Vec<BlockImpactProof>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+    pub fn get_impact_proofs_by_device(
+        &self,
+        device_id: &str,
+    ) -> Result<Vec<BlockImpactProof>, StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare(
             "SELECT proof_id, device_id, impact_type, value, timestamp, signature, metadata
@@ -799,8 +853,9 @@ impl StateDb {
             };
 
             let metadata_json: String = row.get(6)?;
-            let metadata: std::collections::HashMap<String, String> = serde_json::from_str(&metadata_json)
-                .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+            let metadata: std::collections::HashMap<String, String> =
+                serde_json::from_str(&metadata_json)
+                    .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
 
             Ok(BlockImpactProof {
                 proof_id: row.get(0)?,
@@ -822,8 +877,14 @@ impl StateDb {
     }
 
     /// Get impact proofs by impact type
-    pub fn get_impact_proofs_by_type(&self, impact_type: ImpactType) -> Result<Vec<BlockImpactProof>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+    pub fn get_impact_proofs_by_type(
+        &self,
+        impact_type: ImpactType,
+    ) -> Result<Vec<BlockImpactProof>, StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let impact_type_str = format!("{:?}", impact_type);
 
@@ -844,8 +905,9 @@ impl StateDb {
             };
 
             let metadata_json: String = row.get(6)?;
-            let metadata: std::collections::HashMap<String, String> = serde_json::from_str(&metadata_json)
-                .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+            let metadata: std::collections::HashMap<String, String> =
+                serde_json::from_str(&metadata_json)
+                    .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
 
             Ok(BlockImpactProof {
                 proof_id: row.get(0)?,
@@ -873,21 +935,30 @@ impl StateDb {
         block_number: u64,
         merkle_root: &[u8],
     ) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         conn.execute(
             "UPDATE impact_proofs SET block_number = ?1, merkle_root = ?2 WHERE proof_id = ?3",
             params![block_number as i64, merkle_root, proof_id],
         )?;
 
-        info!(proof_id, block_number, "Impact proof updated with block info");
+        info!(
+            proof_id,
+            block_number, "Impact proof updated with block info"
+        );
 
         Ok(())
     }
 
     /// Rollback block (for forks or failed commits)
     pub fn rollback_block(&self, block_number: u64) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         // Delete block and all state after it
         conn.execute(
@@ -905,8 +976,15 @@ impl StateDb {
     // ============================================================================
 
     /// Persist an ESG report to the database
-    pub fn persist_esg_report(&self, report: &EsgReport, merkle_root: &[u8; 32]) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+    pub fn persist_esg_report(
+        &self,
+        report: &EsgReport,
+        merkle_root: &[u8; 32],
+    ) -> Result<(), StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let report_json = serde_json::to_vec(report)
             .map_err(|e| StateDbError::SerializationError(e.to_string()))?;
@@ -940,8 +1018,14 @@ impl StateDb {
     }
 
     /// Get ESG report by ID
-    pub fn get_esg_report_by_id(&self, report_id: &str) -> Result<Option<EsgReportData>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+    pub fn get_esg_report_by_id(
+        &self,
+        report_id: &str,
+    ) -> Result<Option<EsgReportData>, StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare(
             "SELECT report_id, entity_id, standard, period_start, period_end, period_label, report_data, merkle_root, created_at
@@ -978,8 +1062,14 @@ impl StateDb {
     }
 
     /// Get ESG reports by entity ID
-    pub fn get_esg_reports_by_entity(&self, entity_id: &str) -> Result<Vec<EsgReportData>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+    pub fn get_esg_reports_by_entity(
+        &self,
+        entity_id: &str,
+    ) -> Result<Vec<EsgReportData>, StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare(
             "SELECT report_id, entity_id, standard, period_start, period_end, period_label, report_data, merkle_root, created_at
@@ -1017,8 +1107,14 @@ impl StateDb {
     }
 
     /// Get ESG reports by standard
-    pub fn get_esg_reports_by_standard(&self, standard: ReportStandard) -> Result<Vec<EsgReportData>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+    pub fn get_esg_reports_by_standard(
+        &self,
+        standard: ReportStandard,
+    ) -> Result<Vec<EsgReportData>, StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let standard_str = format!("{:?}", standard);
 
@@ -1125,7 +1221,8 @@ mod tests {
     fn test_persist_impact_proof() {
         let db = StateDb::new(":memory:").unwrap();
 
-        let device_secret = crate::modules::blockchain::impact_proof::derive_device_secret("device-1");
+        let device_secret =
+            crate::modules::blockchain::impact_proof::derive_device_secret("device-1");
         let proof = BlockImpactProof::new(
             "proof-1".to_string(),
             "device-1".to_string(),
@@ -1134,7 +1231,8 @@ mod tests {
             1000,
             &device_secret,
             std::collections::HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         db.persist_impact_proof(&proof).unwrap();
 
@@ -1147,7 +1245,8 @@ mod tests {
     fn test_get_impact_proofs_by_type() {
         let db = StateDb::new(":memory:").unwrap();
 
-        let device_secret = crate::modules::blockchain::impact_proof::derive_device_secret("device-1");
+        let device_secret =
+            crate::modules::blockchain::impact_proof::derive_device_secret("device-1");
         let proof1 = BlockImpactProof::new(
             "proof-1".to_string(),
             "device-1".to_string(),
@@ -1156,7 +1255,8 @@ mod tests {
             1000,
             &device_secret,
             std::collections::HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         let proof2 = BlockImpactProof::new(
             "proof-2".to_string(),
@@ -1166,7 +1266,8 @@ mod tests {
             1001,
             &device_secret,
             std::collections::HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         db.persist_impact_proof(&proof1).unwrap();
         db.persist_impact_proof(&proof2).unwrap();
@@ -1184,7 +1285,8 @@ mod tests {
     fn test_update_impact_proof_block_info() {
         let db = StateDb::new(":memory:").unwrap();
 
-        let device_secret = crate::modules::blockchain::impact_proof::derive_device_secret("device-1");
+        let device_secret =
+            crate::modules::blockchain::impact_proof::derive_device_secret("device-1");
         let proof = BlockImpactProof::new(
             "proof-1".to_string(),
             "device-1".to_string(),
@@ -1193,12 +1295,14 @@ mod tests {
             1000,
             &device_secret,
             std::collections::HashMap::new(),
-        ).unwrap();
+        )
+        .unwrap();
 
         db.persist_impact_proof(&proof).unwrap();
 
         let merkle_root = [1u8; 32];
-        db.update_impact_proof_block_info("proof-1", 1, &merkle_root).unwrap();
+        db.update_impact_proof_block_info("proof-1", 1, &merkle_root)
+            .unwrap();
 
         let retrieved = db.get_impact_proofs_by_device("device-1").unwrap();
         assert_eq!(retrieved.len(), 1);
@@ -1237,7 +1341,10 @@ mod tests {
 impl StateDb {
     /// Persist a carbon credit
     pub fn persist_carbon_credit(&self, credit: &CarbonCredit) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let standard_str = format!("{:?}", credit.standard);
         let metadata_json = serde_json::to_string(&credit.metadata)
@@ -1274,7 +1381,10 @@ impl StateDb {
 
     /// Get carbon credit by ID
     pub fn get_carbon_credit(&self, credit_id: &str) -> Result<Option<CarbonCredit>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare(
             "SELECT credit_id, standard, methodology_id, amount_tonnes, vintage_year,
@@ -1293,8 +1403,9 @@ impl StateDb {
             };
 
             let metadata_json: String = row.get(13)?;
-            let metadata: std::collections::HashMap<String, String> = serde_json::from_str(&metadata_json)
-                .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+            let metadata: std::collections::HashMap<String, String> =
+                serde_json::from_str(&metadata_json)
+                    .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
 
             Ok(CarbonCredit {
                 credit_id: row.get(0)?,
@@ -1322,8 +1433,14 @@ impl StateDb {
     }
 
     /// Get carbon credits by owner
-    pub fn get_carbon_credits_by_owner(&self, owner_address: &str) -> Result<Vec<CarbonCredit>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+    pub fn get_carbon_credits_by_owner(
+        &self,
+        owner_address: &str,
+    ) -> Result<Vec<CarbonCredit>, StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare(
             "SELECT credit_id, standard, methodology_id, amount_tonnes, vintage_year,
@@ -1342,8 +1459,9 @@ impl StateDb {
             };
 
             let metadata_json: String = row.get(13)?;
-            let metadata: std::collections::HashMap<String, String> = serde_json::from_str(&metadata_json)
-                .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+            let metadata: std::collections::HashMap<String, String> =
+                serde_json::from_str(&metadata_json)
+                    .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
 
             Ok(CarbonCredit {
                 credit_id: row.get(0)?,
@@ -1372,8 +1490,14 @@ impl StateDb {
     }
 
     /// Get carbon credits by standard
-    pub fn get_carbon_credits_by_standard(&self, standard: CarbonStandard) -> Result<Vec<CarbonCredit>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+    pub fn get_carbon_credits_by_standard(
+        &self,
+        standard: CarbonStandard,
+    ) -> Result<Vec<CarbonCredit>, StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let standard_str = format!("{:?}", standard);
 
@@ -1394,8 +1518,9 @@ impl StateDb {
             };
 
             let metadata_json: String = row.get(13)?;
-            let metadata: std::collections::HashMap<String, String> = serde_json::from_str(&metadata_json)
-                .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+            let metadata: std::collections::HashMap<String, String> =
+                serde_json::from_str(&metadata_json)
+                    .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
 
             Ok(CarbonCredit {
                 credit_id: row.get(0)?,
@@ -1429,7 +1554,10 @@ impl StateDb {
 
     /// Persistir una transacción de bridge
     pub fn persist_bridge_transaction(&self, tx: &BridgeTransaction) -> Result<(), StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let source_chain_id = tx.source_chain as i64;
         let destination_chain_id = tx.destination_chain as i64;
@@ -1441,7 +1569,8 @@ impl StateDb {
 
         let merkle_root_blob = tx.merkle_root.map(|r| r.to_vec());
         let merkle_proof_blob = tx.merkle_proof.as_ref().map(|proof| {
-            proof.iter()
+            proof
+                .iter()
                 .flat_map(|hash| hash.to_vec())
                 .collect::<Vec<u8>>()
         });
@@ -1480,8 +1609,14 @@ impl StateDb {
     }
 
     /// Obtener una transacción de bridge por ID
-    pub fn get_bridge_transaction(&self, tx_id: &str) -> Result<Option<BridgeTransaction>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+    pub fn get_bridge_transaction(
+        &self,
+        tx_id: &str,
+    ) -> Result<Option<BridgeTransaction>, StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let mut stmt = conn.prepare(
             "SELECT tx_id, source_chain, destination_chain, tx_type, sender, recipient,
@@ -1552,9 +1687,14 @@ impl StateDb {
                 proofs
             });
 
-            let created_at = DateTime::from_timestamp(row.get(13)?, 0).unwrap_or_else(|| Utc::now());
-            let confirmed_at = row.get::<_, Option<i64>>(14)?.map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
-            let completed_at = row.get::<_, Option<i64>>(15)?.map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
+            let created_at =
+                DateTime::from_timestamp(row.get(13)?, 0).unwrap_or_else(|| Utc::now());
+            let confirmed_at = row
+                .get::<_, Option<i64>>(14)?
+                .map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
+            let completed_at = row
+                .get::<_, Option<i64>>(15)?
+                .map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
 
             Ok(BridgeTransaction {
                 tx_id: row.get(0)?,
@@ -1586,8 +1726,14 @@ impl StateDb {
     }
 
     /// Obtener transacciones de bridge por chain ID
-    pub fn get_bridge_transactions_by_chain(&self, chain_id: ChainId) -> Result<Vec<BridgeTransaction>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+    pub fn get_bridge_transactions_by_chain(
+        &self,
+        chain_id: ChainId,
+    ) -> Result<Vec<BridgeTransaction>, StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let chain_id_int = chain_id as i64;
 
@@ -1662,9 +1808,14 @@ impl StateDb {
                 proofs
             });
 
-            let created_at = DateTime::from_timestamp(row.get(13)?, 0).unwrap_or_else(|| Utc::now());
-            let confirmed_at = row.get::<_, Option<i64>>(14)?.map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
-            let completed_at = row.get::<_, Option<i64>>(15)?.map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
+            let created_at =
+                DateTime::from_timestamp(row.get(13)?, 0).unwrap_or_else(|| Utc::now());
+            let confirmed_at = row
+                .get::<_, Option<i64>>(14)?
+                .map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
+            let completed_at = row
+                .get::<_, Option<i64>>(15)?
+                .map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
 
             Ok(BridgeTransaction {
                 tx_id: row.get(0)?,
@@ -1697,8 +1848,14 @@ impl StateDb {
     }
 
     /// Obtener transacciones de bridge por status
-    pub fn get_bridge_transactions_by_status(&self, status: BridgeTxStatus) -> Result<Vec<BridgeTransaction>, StateDbError> {
-        let conn = self.conn.lock().map_err(|e| StateDbError::LockError(e.to_string()))?;
+    pub fn get_bridge_transactions_by_status(
+        &self,
+        status: BridgeTxStatus,
+    ) -> Result<Vec<BridgeTransaction>, StateDbError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateDbError::LockError(e.to_string()))?;
 
         let status_str = format!("{:?}", status);
 
@@ -1773,9 +1930,14 @@ impl StateDb {
                 proofs
             });
 
-            let created_at = DateTime::from_timestamp(row.get(13)?, 0).unwrap_or_else(|| Utc::now());
-            let confirmed_at = row.get::<_, Option<i64>>(14)?.map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
-            let completed_at = row.get::<_, Option<i64>>(15)?.map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
+            let created_at =
+                DateTime::from_timestamp(row.get(13)?, 0).unwrap_or_else(|| Utc::now());
+            let confirmed_at = row
+                .get::<_, Option<i64>>(14)?
+                .map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
+            let completed_at = row
+                .get::<_, Option<i64>>(15)?
+                .map(|ts| DateTime::from_timestamp(ts, 0).unwrap_or_else(|| Utc::now()));
 
             Ok(BridgeTransaction {
                 tx_id: row.get(0)?,

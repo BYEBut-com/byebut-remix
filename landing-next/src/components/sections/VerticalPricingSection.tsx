@@ -47,11 +47,7 @@ function accentFor(segment: Segment): { border: string; badge: string; button: s
   }
 }
 
-export function VerticalPricingSection({
-  segment,
-  title,
-  subtitle,
-}: VerticalPricingSectionProps) {
+export function VerticalPricingSection({ segment, title, subtitle }: VerticalPricingSectionProps) {
   const audience = audienceForSegment(segment);
   const tables = getPricingTables(segment, 'USD');
   const table = tables.find((t) => t.audience === audience) ?? tables[0];
@@ -97,7 +93,9 @@ export function VerticalPricingSection({
                 }`}
               >
                 {plan.popular && (
-                  <div className={`font-semibold mb-2 text-sm ${accent.badge} inline-block px-3 py-1 rounded-full w-fit`}>
+                  <div
+                    className={`font-semibold mb-2 text-sm ${accent.badge} inline-block px-3 py-1 rounded-full w-fit`}
+                  >
                     Más Popular
                   </div>
                 )}
@@ -141,13 +139,17 @@ export function VerticalPricingSection({
                   }`}
                 >
                   {idx === 1 && (
-                    <div className={`font-semibold mb-2 text-xs ${accent.badge} inline-block px-3 py-1 rounded-full`}>
+                    <div
+                      className={`font-semibold mb-2 text-xs ${accent.badge} inline-block px-3 py-1 rounded-full`}
+                    >
                       Recomendado
                     </div>
                   )}
                   <h3 className="text-xl font-bold text-gray-900">{tier.label}</h3>
                   <p className="text-sm text-gray-500 mb-4">{tier.seats} personas</p>
-                  <div className="text-2xl font-bold text-slate-900 mb-1">{tier.monthlyPerSeat}</div>
+                  <div className="text-2xl font-bold text-slate-900 mb-1">
+                    {tier.monthlyPerSeat}
+                  </div>
                   <div className="text-xs text-gray-500 mb-4">{tier.annualPerSeat}</div>
                   {tier.annualSavingsPct > 0 && (
                     <p className="text-xs text-emerald-700 font-medium mb-3">
@@ -181,11 +183,16 @@ export function VerticalPricingSection({
                       </thead>
                       <tbody>
                         {table.segmentModels.map((row) => (
-                          <tr key={row.segmentLabel} className="border-b border-gray-100 last:border-0">
+                          <tr
+                            key={row.segmentLabel}
+                            className="border-b border-gray-100 last:border-0"
+                          >
                             <td className="px-6 py-4 font-semibold text-gray-900 whitespace-nowrap">
                               {row.segmentLabel}
                             </td>
-                            <td className="px-4 py-4 text-gray-700 whitespace-nowrap">{row.base}</td>
+                            <td className="px-4 py-4 text-gray-700 whitespace-nowrap">
+                              {row.base}
+                            </td>
                             <td className="px-4 py-4 text-gray-700 whitespace-nowrap">
                               {row.perUnit}
                             </td>

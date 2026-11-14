@@ -12,7 +12,6 @@
 pub mod code_context_db;
 pub mod code_synthesis;
 pub mod pattern_matcher;
-pub mod scrapping_integration;
 pub mod static_analysis;
 pub mod template_engine;
 

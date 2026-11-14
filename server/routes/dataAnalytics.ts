@@ -22,6 +22,7 @@ import {
 } from '../middleware/errorHandler.js';
 import logger from '../services/logger.js';
 import dataAnalyticsService from '../services/dataAnalyticsService.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -37,7 +38,7 @@ router.use(extractJWT(), authenticateUser());
 
 router.post(
   '/subscriptions',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
       throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
@@ -58,8 +59,11 @@ router.post(
 
 router.get(
   '/subscriptions/:id',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     const subscription = await dataAnalyticsService.getDataAnalyticsSubscription(id);
     res.status(200).json(subscription);
   })
@@ -71,8 +75,11 @@ router.get(
 
 router.post(
   '/subscriptions/:id/activate',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     await dataAnalyticsService.activateDataAnalyticsSubscription(id);
     res.status(200).json({ status: 'activated', subscription_id: id });
   })
@@ -84,7 +91,7 @@ router.post(
 
 router.post(
   '/track-usage',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     await dataAnalyticsService.trackAPIUsage(req.body);
     res.status(201).json({ status: 'tracked' });
   })
@@ -96,7 +103,7 @@ router.post(
 
 router.post(
   '/calculate-bill',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const billResult = await dataAnalyticsService.calculateAnalyticsBill(req.body);
     res.status(200).json(billResult);
   })
@@ -108,8 +115,11 @@ router.post(
 
 router.get(
   '/benchmark/:customerId',
-  asyncHandler(async (req: any, res: Response) => {
-    const { customerId } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const customerId = Array.isArray(req.params.customerId) ? req.params.customerId[0] : req.params.customerId;
+    if (!customerId) {
+      return res.status(400).json({ error: 'Missing route parameter' });
+    }
     const { segment } = req.query;
 
     const report = await dataAnalyticsService.generateBenchmarkReport(

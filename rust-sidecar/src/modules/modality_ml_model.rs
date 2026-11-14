@@ -79,9 +79,15 @@ impl ModalityMLModel {
         // Ajustar pesos simple
         if accuracy < 0.7 {
             // Si accuracy baja, ajustar pesos
-            if let Some(w) = self.weights.get_mut("urgency_weight") { *w *= 1.1; }
-            if let Some(w) = self.weights.get_mut("complexity_weight") { *w *= 1.05; }
-            if let Some(w) = self.weights.get_mut("cost_weight") { *w *= 1.05; }
+            if let Some(w) = self.weights.get_mut("urgency_weight") {
+                *w *= 1.1;
+            }
+            if let Some(w) = self.weights.get_mut("complexity_weight") {
+                *w *= 1.05;
+            }
+            if let Some(w) = self.weights.get_mut("cost_weight") {
+                *w *= 1.05;
+            }
         }
 
         self.is_trained = true;

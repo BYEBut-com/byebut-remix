@@ -68,7 +68,10 @@ struct SessionReq {
 
 /// POST /session — run a full legislative session (predict + docs + PDI event + meta-orchestrator).
 #[actix_web::post("/session")]
-async fn legislative_session(state: web::Data<Arc<UdlpState>>, req: web::Json<SessionReq>) -> impl Responder {
+async fn legislative_session(
+    state: web::Data<Arc<UdlpState>>,
+    req: web::Json<SessionReq>,
+) -> impl Responder {
     match state
         .protocol
         .process_legislative_session(req.bill_id, req.chamber, req.legislators.clone())
@@ -92,7 +95,10 @@ struct MinisterialVoteReq {
 
 /// POST /vote/ministerial — register a ministerial vote (chain proof + PDI event).
 #[actix_web::post("/vote/ministerial")]
-async fn ministerial_vote(state: web::Data<Arc<UdlpState>>, req: web::Json<MinisterialVoteReq>) -> impl Responder {
+async fn ministerial_vote(
+    state: web::Data<Arc<UdlpState>>,
+    req: web::Json<MinisterialVoteReq>,
+) -> impl Responder {
     match state
         .protocol
         .process_ministerial_vote(req.domain, req.bill_id, req.vote.clone())
@@ -125,8 +131,14 @@ async fn predict(state: web::Data<Arc<UdlpState>>, req: web::Json<SessionReq>) -
 
 /// POST /votes — register a historical vote for the learning loop.
 #[actix_web::post("/votes")]
-async fn register_vote(state: web::Data<Arc<UdlpState>>, vote: web::Json<LegislativeVote>) -> impl Responder {
-    state.protocol.prediction_engine().register_vote(vote.into_inner());
+async fn register_vote(
+    state: web::Data<Arc<UdlpState>>,
+    vote: web::Json<LegislativeVote>,
+) -> impl Responder {
+    state
+        .protocol
+        .prediction_engine()
+        .register_vote(vote.into_inner());
     HttpResponse::Ok().json(serde_json::json!({ "registered": true }))
 }
 
@@ -137,7 +149,11 @@ struct ActualizeReq {
 
 /// POST /predictions/{id}/actualize — feed the real outcome back to tracking.
 #[actix_web::post("/predictions/{id}/actualize")]
-async fn actualize(state: web::Data<Arc<UdlpState>>, path: web::Path<Uuid>, req: web::Json<ActualizeReq>) -> impl Responder {
+async fn actualize(
+    state: web::Data<Arc<UdlpState>>,
+    path: web::Path<Uuid>,
+    req: web::Json<ActualizeReq>,
+) -> impl Responder {
     match state
         .protocol
         .prediction_engine()
@@ -182,7 +198,12 @@ async fn drift(state: web::Data<Arc<UdlpState>>) -> impl Responder {
 /// POST /pdi/auth — authenticate with ID Uruguay (mock token).
 #[actix_web::post("/pdi/auth")]
 async fn pdi_auth(state: web::Data<Arc<UdlpState>>) -> impl Responder {
-    match state.protocol.agesic_gateway().authenticate_id_uruguay().await {
+    match state
+        .protocol
+        .agesic_gateway()
+        .authenticate_id_uruguay()
+        .await
+    {
         Ok(token) => HttpResponse::Ok().json(serde_json::json!({
             "token": token,
             "simulated": true,
@@ -200,7 +221,10 @@ struct PdiServiceReq {
 
 /// POST /pdi/services — publish a service in the PDI API Manager (mock).
 #[actix_web::post("/pdi/services")]
-async fn pdi_publish_service(state: web::Data<Arc<UdlpState>>, req: web::Json<PdiServiceReq>) -> impl Responder {
+async fn pdi_publish_service(
+    state: web::Data<Arc<UdlpState>>,
+    req: web::Json<PdiServiceReq>,
+) -> impl Responder {
     match state
         .protocol
         .agesic_gateway()
@@ -222,8 +246,16 @@ struct TopicReq {
 
 /// POST /pdi/subscribe — subscribe to a PDI pub/sub topic (mock).
 #[actix_web::post("/pdi/subscribe")]
-async fn pdi_subscribe(state: web::Data<Arc<UdlpState>>, req: web::Json<TopicReq>) -> impl Responder {
-    match state.protocol.agesic_gateway().subscribe_to_topic(&req.topic).await {
+async fn pdi_subscribe(
+    state: web::Data<Arc<UdlpState>>,
+    req: web::Json<TopicReq>,
+) -> impl Responder {
+    match state
+        .protocol
+        .agesic_gateway()
+        .subscribe_to_topic(&req.topic)
+        .await
+    {
         Ok(id) => HttpResponse::Ok().json(serde_json::json!({
             "subscription_id": id,
             "simulated": true,
@@ -240,8 +272,16 @@ struct PdiEventReq {
 
 /// POST /pdi/events — publish an event to a PDI topic (mock).
 #[actix_web::post("/pdi/events")]
-async fn pdi_publish_event(state: web::Data<Arc<UdlpState>>, req: web::Json<PdiEventReq>) -> impl Responder {
-    match state.protocol.agesic_gateway().publish_event(&req.topic, req.event.clone()).await {
+async fn pdi_publish_event(
+    state: web::Data<Arc<UdlpState>>,
+    req: web::Json<PdiEventReq>,
+) -> impl Responder {
+    match state
+        .protocol
+        .agesic_gateway()
+        .publish_event(&req.topic, req.event.clone())
+        .await
+    {
         Ok(id) => HttpResponse::Ok().json(serde_json::json!({
             "event_id": id,
             "simulated": true,
@@ -258,7 +298,10 @@ struct PdiInvokeReq {
 
 /// POST /pdi/invoke — invoke a remote PDI service (mock result).
 #[actix_web::post("/pdi/invoke")]
-async fn pdi_invoke(state: web::Data<Arc<UdlpState>>, req: web::Json<PdiInvokeReq>) -> impl Responder {
+async fn pdi_invoke(
+    state: web::Data<Arc<UdlpState>>,
+    req: web::Json<PdiInvokeReq>,
+) -> impl Responder {
     match state
         .protocol
         .agesic_gateway()
@@ -283,7 +326,12 @@ struct ScopeReq {
 /// POST /ms/token — get a Microsoft Graph access token (mock).
 #[actix_web::post("/ms/token")]
 async fn ms_token(state: web::Data<Arc<UdlpState>>, req: web::Json<ScopeReq>) -> impl Responder {
-    match state.protocol.microsoft_bridge().get_access_token(&req.scope).await {
+    match state
+        .protocol
+        .microsoft_bridge()
+        .get_access_token(&req.scope)
+        .await
+    {
         Ok(token) => HttpResponse::Ok().json(serde_json::json!({
             "access_token": token,
             "simulated": true,
@@ -296,7 +344,12 @@ async fn ms_token(state: web::Data<Arc<UdlpState>>, req: web::Json<ScopeReq>) ->
 #[actix_web::get("/ms/excel/{file_id}")]
 async fn ms_excel(state: web::Data<Arc<UdlpState>>, path: web::Path<String>) -> impl Responder {
     let file_id = path.into_inner();
-    match state.protocol.microsoft_bridge().get_excel_file(&file_id).await {
+    match state
+        .protocol
+        .microsoft_bridge()
+        .get_excel_file(&file_id)
+        .await
+    {
         Ok(content) => HttpResponse::Ok().json(serde_json::json!({
             "file_id": file_id,
             "content": content,
@@ -311,7 +364,12 @@ async fn ms_excel(state: web::Data<Arc<UdlpState>>, path: web::Path<String>) -> 
 /// POST /g/token — get a Google Workspace access token (mock).
 #[actix_web::post("/g/token")]
 async fn g_token(state: web::Data<Arc<UdlpState>>, req: web::Json<ScopeReq>) -> impl Responder {
-    match state.protocol.google_bridge().get_access_token(&req.scope).await {
+    match state
+        .protocol
+        .google_bridge()
+        .get_access_token(&req.scope)
+        .await
+    {
         Ok(token) => HttpResponse::Ok().json(serde_json::json!({
             "access_token": token,
             "simulated": true,
@@ -354,7 +412,10 @@ struct ChainVoteReq {
 
 /// POST /chain/vote — register a vote on-chain (real SHA-256 PoI proof).
 #[actix_web::post("/chain/vote")]
-async fn chain_register_vote(state: web::Data<Arc<UdlpState>>, req: web::Json<ChainVoteReq>) -> impl Responder {
+async fn chain_register_vote(
+    state: web::Data<Arc<UdlpState>>,
+    req: web::Json<ChainVoteReq>,
+) -> impl Responder {
     match state
         .protocol
         .blockchain_integrity()
@@ -374,7 +435,12 @@ async fn chain_register_vote(state: web::Data<Arc<UdlpState>>, req: web::Json<Ch
 #[actix_web::get("/chain/verify/{vote_id}")]
 async fn chain_verify(state: web::Data<Arc<UdlpState>>, path: web::Path<Uuid>) -> impl Responder {
     let vote_id = path.into_inner();
-    match state.protocol.blockchain_integrity().verify_vote_integrity(vote_id).await {
+    match state
+        .protocol
+        .blockchain_integrity()
+        .verify_vote_integrity(vote_id)
+        .await
+    {
         Ok(valid) => HttpResponse::Ok().json(serde_json::json!({
             "vote_id": vote_id,
             "valid": valid,
@@ -389,7 +455,12 @@ async fn chain_verify(state: web::Data<Arc<UdlpState>>, path: web::Path<Uuid>) -
 #[actix_web::get("/chain/merit/{legislator_id}")]
 async fn chain_merit(state: web::Data<Arc<UdlpState>>, path: web::Path<Uuid>) -> impl Responder {
     let legislator_id = path.into_inner();
-    match state.protocol.blockchain_integrity().get_legislator_impact_merit(legislator_id).await {
+    match state
+        .protocol
+        .blockchain_integrity()
+        .get_legislator_impact_merit(legislator_id)
+        .await
+    {
         Ok(merit) => HttpResponse::Ok().json(serde_json::json!({
             "legislator_id": legislator_id,
             "impact_merit": merit,

@@ -26,18 +26,18 @@ use crate::modules::anticipation::{
 use crate::modules::batch_persistence::BatchPersistence;
 use crate::modules::code_generator::CodeGenerator;
 use crate::modules::code_generator_offline::OfflineCodeGenerator;
-use crate::modules::meta_orchestrator::ExtraordinaryPlugin as ExtraordinaryOrchestrator;
 use crate::modules::goal_validator::GoalValidator;
 use crate::modules::investigation::InvestigationEngine;
 use crate::modules::meta_learning_engine::LearningEngine;
+use crate::modules::meta_orchestrator::ExtraordinaryPlugin as ExtraordinaryOrchestrator;
 use crate::modules::performance_metrics::{
     now_ms, CacheMetric, ExecutionMetrics, PerformanceMetrics, StepMetric,
 };
+use crate::modules::timing_predictor::TimingPredictor;
 use crate::modules::unified_prediction_engine::PredictionEngine;
 use crate::modules::unified_prediction_engine::PredictionLearningEngine;
-use crate::modules::timing_predictor::TimingPredictor;
-use rust_shared_modules::web_search::WebSearchBridge;
 use crate::nervio_bridge::NervioBridge;
+use rust_shared_modules::web_search::WebSearchBridge;
 use std::fs;
 use std::process::Command;
 
@@ -1106,7 +1106,12 @@ impl SevenStepExecutor {
             || goal_lower.contains("poster")
             || goal_lower.contains("banner")
             || goal_lower.contains("media generation")
-            || plan.context.get("task_type").and_then(|v| v.as_str()).map(|s| s.contains("media")).unwrap_or(false);
+            || plan
+                .context
+                .get("task_type")
+                .and_then(|v| v.as_str())
+                .map(|s| s.contains("media"))
+                .unwrap_or(false);
 
         if is_media_goal {
             tracing::info!(
@@ -1998,7 +2003,11 @@ impl Default for SevenStepExecutor {
 mod tests {
     use super::*;
 
+    // Estos tests son de integración: run_workflow ejecuta `cargo test` y
+    // `npm run` reales como subprocesos (verificación de acceptance criteria).
+    // Correrlos manualmente con `cargo test -- --ignored`.
     #[tokio::test]
+    #[ignore = "integration: lanza cargo test/npm reales"]
     async fn test_workflow_execution() {
         let executor = SevenStepExecutor::default();
         let workspace_root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -2024,6 +2033,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "integration: lanza cargo test/npm reales"]
     async fn test_execution_retrieval() {
         let executor = SevenStepExecutor::default();
         let request = ExecutionRequest {

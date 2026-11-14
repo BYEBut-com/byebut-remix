@@ -29,12 +29,13 @@ impl ServiceRegistry {
         let mut services = HashMap::new();
 
         // Inicializar con configuración desde variables de entorno
+        // rust-sidecar-core microservice runs on :8091 (this monolith is :8080).
         services.insert(
             "rust-sidecar-core".to_string(),
             ServiceConfig {
                 name: "rust-sidecar-core".to_string(),
-                url: std::env::var("RUST_SIDECAR_URL")
-                    .unwrap_or_else(|_| "http://localhost:8080".to_string()),
+                url: std::env::var("RUST_SIDECAR_CORE_URL")
+                    .unwrap_or_else(|_| "http://127.0.0.1:8091".to_string()),
                 version: "0.1.0".to_string(),
                 enabled: true,
             },
@@ -125,10 +126,7 @@ impl ServiceRegistry {
     }
 
     pub fn get_enabled_services(&self) -> Vec<&ServiceConfig> {
-        self.services
-            .values()
-            .filter(|s| s.enabled)
-            .collect()
+        self.services.values().filter(|s| s.enabled).collect()
     }
 
     pub fn get_service_url(&self, name: &str) -> Option<String> {
@@ -198,8 +196,25 @@ impl ServiceBridge {
             .map_err(|error| ServiceBridgeError::ParseError(error.to_string()))
     }
 
+    /// List all configured services (enabled and disabled), sorted by name
+    pub async fn list_services(&self) -> Vec<ServiceConfig> {
+        let mut services: Vec<ServiceConfig> = self
+            .registry
+            .read()
+            .await
+            .services
+            .values()
+            .cloned()
+            .collect();
+        services.sort_by(|a, b| a.name.cmp(&b.name));
+        services
+    }
+
     /// Obtener el health check de un servicio
-    pub async fn health_check(&self, service_name: &str) -> Result<ServiceHealth, ServiceBridgeError> {
+    pub async fn health_check(
+        &self,
+        service_name: &str,
+    ) -> Result<ServiceHealth, ServiceBridgeError> {
         #[derive(Deserialize)]
         struct HealthResponse {
             status: String,
@@ -215,9 +230,9 @@ impl ServiceBridge {
             name: service_name.to_string(),
             status: health.status,
             version: health.version.unwrap_or_else(|| "unknown".to_string()),
-            timestamp: health.timestamp.unwrap_or_else(|| {
-                chrono::Utc::now().to_rfc3339()
-            }),
+            timestamp: health
+                .timestamp
+                .unwrap_or_else(|| chrono::Utc::now().to_rfc3339()),
         })
     }
 

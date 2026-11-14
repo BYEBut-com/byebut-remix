@@ -29,7 +29,8 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tracing::{debug, info, warn};
 
-use crate::modules::byebut_rag_enhanced::ByeButRagEnhanced;
+use crate::modules::byebut_rag_enhanced::{ByeButRagConfig, ByeButRagEnhanced};
+use crate::modules::candle_mistral::CandleMistralConfig;
 use crate::modules::meta_learning_engine::CrossAgentLearning;
 use crate::modules::multi_agent_capture::{
     AgentType, CapturedEvent, CapturedEventKind, MultiAgentCapture,
@@ -642,13 +643,25 @@ impl CohesionBridge {
 
     /// Diagnóstico de lesión de agente (lógica similar a SelfHealingOrchestrator)
     async fn diagnose_agent_injury(&self, injury_type: &str, logs: &[String]) -> String {
-        if logs.iter().any(|log| log.contains("timeout") || log.contains("connection refused")) {
+        if logs
+            .iter()
+            .any(|log| log.contains("timeout") || log.contains("connection refused"))
+        {
             "Network/Connection injury".to_string()
-        } else if logs.iter().any(|log| log.contains("memory") || log.contains("OOM")) {
+        } else if logs
+            .iter()
+            .any(|log| log.contains("memory") || log.contains("OOM"))
+        {
             "Memory exhaustion injury".to_string()
-        } else if logs.iter().any(|log| log.contains("panic") || log.contains("crash")) {
+        } else if logs
+            .iter()
+            .any(|log| log.contains("panic") || log.contains("crash"))
+        {
             "Application crash injury".to_string()
-        } else if logs.iter().any(|log| log.contains("permission") || log.contains("unauthorized")) {
+        } else if logs
+            .iter()
+            .any(|log| log.contains("permission") || log.contains("unauthorized"))
+        {
             "Permission injury".to_string()
         } else {
             format!("Unknown injury: {}", injury_type)
@@ -658,10 +671,18 @@ impl CohesionBridge {
     /// Determinar tratamiento según diagnóstico
     async fn determine_treatment(&self, diagnosis: &str) -> String {
         match diagnosis {
-            "Network/Connection injury" => "Network healing: Increase timeout + add retry logic".to_string(),
-            "Memory exhaustion injury" => "Memory optimization: Reduce allocations + increase limits".to_string(),
-            "Application crash injury" => "Stabilization: Add error handling + defensive programming".to_string(),
-            "Permission injury" => "Authorization: Verify credentials + fix permissions".to_string(),
+            "Network/Connection injury" => {
+                "Network healing: Increase timeout + add retry logic".to_string()
+            }
+            "Memory exhaustion injury" => {
+                "Memory optimization: Reduce allocations + increase limits".to_string()
+            }
+            "Application crash injury" => {
+                "Stabilization: Add error handling + defensive programming".to_string()
+            }
+            "Permission injury" => {
+                "Authorization: Verify credentials + fix permissions".to_string()
+            }
             _ => format!("General recovery: {}", diagnosis),
         }
     }
@@ -672,9 +693,9 @@ impl CohesionBridge {
         // 1. Routea a AutoRepairAgent con SPARK si es código
         // 2. Routea a BiologicalRecoveryOrchestrator si es sistema
         // 3. Aplica fix y verifica
-        
+
         tracing::info!("[MedicalBay] Aplicando tratamiento: {}", treatment);
-        
+
         // Por ahora, marcamos como exitoso (implementación real usaría los sistemas existentes)
         true
     }
@@ -696,17 +717,22 @@ impl CohesionBridge {
                 }
                 Err(e) => {
                     warn!("[CohesionBridge] RAG Enhanced query failed: {}", e);
-                    None
+                    self.knowledge_graph_fallback(query).await
                 }
             }
         } else {
             debug!("[CohesionBridge] RAG Enhanced not configured, using knowledge graph");
-            let nodes = self.knowledge_graph.search_by_text(query, 5).await;
-            if nodes.is_empty() {
-                None
-            } else {
-                Some(nodes[0].content.clone())
-            }
+            self.knowledge_graph_fallback(query).await
+        }
+    }
+
+    /// Fallback determinista sobre el Knowledge Graph (cero egress).
+    async fn knowledge_graph_fallback(&self, query: &str) -> Option<String> {
+        let nodes = self.knowledge_graph.search_by_text(query, 5).await;
+        if nodes.is_empty() {
+            None
+        } else {
+            Some(nodes[0].content.clone())
         }
     }
 
@@ -725,11 +751,11 @@ impl CohesionBridge {
                 }
                 Err(e) => {
                     warn!("[CohesionBridge] RAG Enhanced agent query failed: {}", e);
-                    None
+                    self.knowledge_graph_fallback(query).await
                 }
             }
         } else {
-            None
+            self.knowledge_graph_fallback(query).await
         }
     }
 
@@ -1248,9 +1274,60 @@ pub async fn init_global_bridge() -> Arc<CohesionBridge> {
     let kg = Arc::new(UniversalKnowledgeGraph::new());
     let cross = Arc::new(CrossAgentLearning::new(Arc::clone(&kg)));
     let capture = Arc::new(MultiAgentCapture::new());
-    let bridge = Arc::new(CohesionBridge::new(capture, kg, cross));
+
+    // RAG Enhanced local-first: indexa AGENTS.md + módulos clave en el
+    // Knowledge Graph compartido. La generación con Candle Mistral requiere
+    // pesos locales (BYEBUT_MISTRAL_MODEL_PATH); sin ellos las consultas
+    // caen al fallback determinista del Knowledge Graph (cero egress).
+    let mut bridge_builder = CohesionBridge::new(capture, Arc::clone(&kg), cross);
+    if let Some(rag) = build_rag_enhanced(&kg) {
+        if let Err(e) = rag.index_knowledge().await {
+            warn!("[CohesionBridge] RAG Enhanced indexing failed: {}", e);
+        }
+        bridge_builder = bridge_builder.with_rag_enhanced(rag);
+    }
+    let bridge = Arc::new(bridge_builder);
     let _ = GLOBAL_BRIDGE.set(Arc::clone(&bridge));
     bridge
+}
+
+/// Construir el RAG Enhanced si está habilitado vía env.
+///
+/// - `BYEBUT_RAG_ENHANCED`: on por defecto; `off|false|0|no` lo desactiva.
+/// - `BYEBUT_MISTRAL_MODEL_PATH`: ruta a los pesos Mistral (safetensors +
+///   tokenizer.json + config.json). Sin pesos, la generación falla y las
+///   consultas usan el fallback del Knowledge Graph.
+/// - `BYEBUT_MISTRAL_ALLOW_DOWNLOAD`: `true` permite descargar los pesos
+///   desde Hugging Face en el primer uso (egress único, nunca de datos de
+///   usuarios). Default: false (cero egress).
+fn build_rag_enhanced(
+    knowledge_graph: &Arc<UniversalKnowledgeGraph>,
+) -> Option<Arc<ByeButRagEnhanced>> {
+    let enabled = match std::env::var("BYEBUT_RAG_ENHANCED") {
+        Ok(v) => !matches!(
+            v.trim().to_ascii_lowercase().as_str(),
+            "0" | "false" | "off" | "no"
+        ),
+        Err(_) => true,
+    };
+    if !enabled {
+        return None;
+    }
+
+    let mut mistral_config = CandleMistralConfig::default();
+    if let Ok(path) = std::env::var("BYEBUT_MISTRAL_MODEL_PATH") {
+        if !path.trim().is_empty() {
+            mistral_config.model_path = path;
+        }
+    }
+    mistral_config.allow_download = std::env::var("BYEBUT_MISTRAL_ALLOW_DOWNLOAD")
+        .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"));
+
+    Some(Arc::new(ByeButRagEnhanced::new(
+        ByeButRagConfig::default(),
+        Arc::clone(knowledge_graph),
+        mistral_config,
+    )))
 }
 
 /// Inicializar el Cohesion Bridge global con componentes específicos
@@ -1278,7 +1355,11 @@ pub fn global_bridge() -> Arc<CohesionBridge> {
         let kg = Arc::new(UniversalKnowledgeGraph::new());
         let cross = Arc::new(CrossAgentLearning::new(Arc::clone(&kg)));
         let capture = Arc::new(MultiAgentCapture::new());
-        let bridge = Arc::new(CohesionBridge::new(capture, kg, cross));
+        let mut builder = CohesionBridge::new(capture, Arc::clone(&kg), cross);
+        if let Some(rag) = build_rag_enhanced(&kg) {
+            builder = builder.with_rag_enhanced(rag);
+        }
+        let bridge = Arc::new(builder);
         let _ = GLOBAL_BRIDGE.set(Arc::clone(&bridge));
         bridge
     }

@@ -430,7 +430,11 @@ impl Layer2Rollups {
         batch.committed_at = Some(chrono::Utc::now().timestamp());
 
         let batch_id_for_persist = batch_id.to_string();
-        if let Err(e) = self.persist_batch(self.batches.get(&batch_id_for_persist).unwrap()) {
+        let batch_ref = self
+            .batches
+            .get(&batch_id_for_persist)
+            .ok_or_else(|| RollupError::Internal("batch missing during persist".to_string()))?;
+        if let Err(e) = self.persist_batch(batch_ref) {
             error!("Error persistiendo batch: {}", e);
             return Err(RollupError::Internal(e.to_string()));
         }
@@ -462,7 +466,11 @@ impl Layer2Rollups {
         batch.finalized_at = Some(chrono::Utc::now().timestamp());
 
         let batch_id_for_persist = batch_id.to_string();
-        if let Err(e) = self.persist_batch(self.batches.get(&batch_id_for_persist).unwrap()) {
+        let batch_ref = self
+            .batches
+            .get(&batch_id_for_persist)
+            .ok_or_else(|| RollupError::Internal("batch missing during persist".to_string()))?;
+        if let Err(e) = self.persist_batch(batch_ref) {
             error!("Error persistiendo batch: {}", e);
             return Err(RollupError::Internal(e.to_string()));
         }
@@ -480,11 +488,7 @@ impl Layer2Rollups {
         correct_post_state: Vec<u8>,
         claimed_post_state: Vec<u8>,
     ) -> Result<FraudProof, RollupError> {
-        info!(
-            batch_id,
-            fraudulent_tx_index,
-            "Generando fraud proof"
-        );
+        info!(batch_id, fraudulent_tx_index, "Generando fraud proof");
 
         let batch = self
             .batches
@@ -568,8 +572,7 @@ impl Layer2Rollups {
 
         debug!(
             valid,
-            verification_time_ms,
-            "Verificación de fraud proof completada"
+            verification_time_ms, "Verificación de fraud proof completada"
         );
 
         VerifyFraudProofResult {
@@ -667,8 +670,7 @@ impl Layer2Rollups {
 
         debug!(
             valid,
-            verification_time_ms,
-            "Verificación de validity proof completada"
+            verification_time_ms, "Verificación de validity proof completada"
         );
 
         VerifyValidityProofResult {
@@ -682,9 +684,7 @@ impl Layer2Rollups {
     fn verify_halo2_proof(&self, proof: &ValidityProof, batch: &RollupBatch) -> bool {
         // En producción, esto usaría halo2 real
         // Por ahora, verificamos que la proof contenga datos correctos
-        proof.zk_proof.len() > 0
-            && proof.public_inputs.len() > 0
-            && proof.vk_hash != [0u8; 32]
+        proof.zk_proof.len() > 0 && proof.public_inputs.len() > 0 && proof.vk_hash != [0u8; 32]
     }
 
     /// Challengear batch con fraud proof
@@ -704,7 +704,11 @@ impl Layer2Rollups {
         batch.status = BatchStatus::Challenged;
 
         let batch_id_for_persist = proof.batch_id.clone();
-        if let Err(e) = self.persist_batch(self.batches.get(&batch_id_for_persist).unwrap()) {
+        let batch_ref = self
+            .batches
+            .get(&batch_id_for_persist)
+            .ok_or_else(|| RollupError::Internal("batch missing during persist".to_string()))?;
+        if let Err(e) = self.persist_batch(batch_ref) {
             error!("Error persistiendo batch: {}", e);
             return Err(RollupError::Internal(e.to_string()));
         }
@@ -731,7 +735,11 @@ impl Layer2Rollups {
         batch.status = BatchStatus::Invalidated;
 
         let batch_id_for_persist = batch_id.to_string();
-        if let Err(e) = self.persist_batch(self.batches.get(&batch_id_for_persist).unwrap()) {
+        let batch_ref = self
+            .batches
+            .get(&batch_id_for_persist)
+            .ok_or_else(|| RollupError::Internal("batch missing during persist".to_string()))?;
+        if let Err(e) = self.persist_batch(batch_ref) {
             error!("Error persistiendo batch: {}", e);
             return Err(RollupError::Internal(e.to_string()));
         }
@@ -840,13 +848,7 @@ mod tests {
 
     #[test]
     fn test_create_l2_transaction() {
-        let tx = Layer2Rollups::create_l2_transaction(
-            "0x1234",
-            "0x5678",
-            1_000_000,
-            0,
-            vec![],
-        );
+        let tx = Layer2Rollups::create_l2_transaction("0x1234", "0x5678", 1_000_000, 0, vec![]);
         assert_eq!(tx.from, "0x1234");
         assert_eq!(tx.to, "0x5678");
         assert_eq!(tx.amount, 1_000_000);
@@ -982,7 +984,9 @@ mod tests {
 
         let submit_result = rollup.submit_batch(txs, [0u8; 32]).unwrap();
 
-        let proof = rollup.generate_validity_proof(&submit_result.batch_id).unwrap();
+        let proof = rollup
+            .generate_validity_proof(&submit_result.batch_id)
+            .unwrap();
 
         assert_eq!(proof.batch_id, submit_result.batch_id);
         assert!(!proof.zk_proof.is_empty());
@@ -995,7 +999,9 @@ mod tests {
 
         let submit_result = rollup.submit_batch(txs, [0u8; 32]).unwrap();
 
-        let proof = rollup.generate_validity_proof(&submit_result.batch_id).unwrap();
+        let proof = rollup
+            .generate_validity_proof(&submit_result.batch_id)
+            .unwrap();
         let result = rollup.verify_validity_proof(&proof);
 
         assert!(result.valid);

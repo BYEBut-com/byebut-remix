@@ -110,7 +110,7 @@ impl Default for StakingConfig {
             min_stake_amount: 100.0,
             max_stake_amount: 1_000_000.0,
             base_apy_pct: 5.0, // 5% APY base
-            slash_pct: 10.0, // 10% slash
+            slash_pct: 10.0,   // 10% slash
         }
     }
 }
@@ -242,11 +242,7 @@ impl StakingContract {
             s.unbonding_ends_at = Some(unbonding_ends);
         }
 
-        info!(
-            stake_id,
-            unbonding_ends,
-            "Unbonding iniciado"
-        );
+        info!(stake_id, unbonding_ends, "Unbonding iniciado");
 
         Ok(())
     }
@@ -374,9 +370,7 @@ mod tests {
         let config = StakingConfig::default();
         let mut contract = StakingContract::new(state_db, learning_engine, config);
 
-        let stake = contract
-            .stake("0x123".to_string(), 1000.0, 50.0)
-            .unwrap();
+        let stake = contract.stake("0x123".to_string(), 1000.0, 50.0).unwrap();
 
         assert_eq!(stake.state, StakeState::Active);
         assert_eq!(stake.amount_bye, 1000.0);
@@ -402,9 +396,7 @@ mod tests {
         let config = StakingConfig::default();
         let mut contract = StakingContract::new(state_db, learning_engine, config);
 
-        let stake = contract
-            .stake("0x123".to_string(), 1000.0, 50.0)
-            .unwrap();
+        let stake = contract.stake("0x123".to_string(), 1000.0, 50.0).unwrap();
 
         let result = contract.unstake(&stake.stake_id);
         assert!(result.is_ok());
@@ -424,9 +416,7 @@ mod tests {
         };
         let mut contract = StakingContract::new(state_db, learning_engine, config);
 
-        let stake = contract
-            .stake("0x123".to_string(), 1000.0, 50.0)
-            .unwrap();
+        let stake = contract.stake("0x123".to_string(), 1000.0, 50.0).unwrap();
 
         contract.unstake(&stake.stake_id).unwrap();
 
@@ -445,9 +435,7 @@ mod tests {
         };
         let mut contract = StakingContract::new(state_db, learning_engine, config);
 
-        let stake = contract
-            .stake("0x123".to_string(), 1000.0, 50.0)
-            .unwrap();
+        let stake = contract.stake("0x123".to_string(), 1000.0, 50.0).unwrap();
 
         contract.unstake(&stake.stake_id).unwrap();
 
@@ -466,9 +454,7 @@ mod tests {
         let config = StakingConfig::default();
         let mut contract = StakingContract::new(state_db, learning_engine, config);
 
-        let stake = contract
-            .stake("0x123".to_string(), 1000.0, 50.0)
-            .unwrap();
+        let stake = contract.stake("0x123".to_string(), 1000.0, 50.0).unwrap();
 
         contract.slash(&stake.stake_id).unwrap();
 

@@ -32,7 +32,9 @@ use tracing::info;
 use uuid::Uuid;
 use walkdir::WalkDir;
 
-use super::unified_prediction_engine::{OptimizationPrediction, PredictionCategory, PredictionSource};
+use super::unified_prediction_engine::{
+    OptimizationPrediction, PredictionCategory, PredictionSource,
+};
 
 /// Copyright header de trade secret
 const COPYRIGHT_HEADER: &str = r#"

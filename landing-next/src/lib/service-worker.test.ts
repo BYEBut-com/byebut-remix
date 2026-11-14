@@ -250,7 +250,9 @@ describe('active PWA service worker API caching', () => {
   });
 
   it('only removes outdated caches owned by this service worker', async () => {
-    const { handlers, cachesApi, currentCacheName, outdatedCacheName } = createWorkerHarness(vi.fn());
+    const { handlers, cachesApi, currentCacheName, outdatedCacheName } = createWorkerHarness(
+      vi.fn()
+    );
     cachesApi.keys.mockResolvedValue([currentCacheName, outdatedCacheName, 'another-app-cache']);
 
     let activation: Promise<unknown> | undefined;

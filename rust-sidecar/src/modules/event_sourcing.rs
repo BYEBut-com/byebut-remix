@@ -1,27 +1,27 @@
 //! Event Sourcing Module
-//! 
+//!
 //! Every user action is recorded as an immutable event
 //! Events can be replayed to reconstruct state, audit history, and debug issues
 //! This is the single source of truth for all user activity
 
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
-use uuid::Uuid;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use thiserror::Error;
+use uuid::Uuid;
 
 #[derive(Error, Debug)]
 pub enum EventSourcingError {
     #[error("Event replay failed: {0}")]
     ReplayFailed(String),
-    
+
     #[error("Invalid event version: {0}")]
     InvalidVersion(String),
-    
+
     #[error("Event store error: {0}")]
     StoreError(String),
-    
+
     #[error("Serialization error: {0}")]
     SerializationError(String),
 }
@@ -39,21 +39,21 @@ pub enum DomainEvent {
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     UserRegistered {
         user_id: Uuid,
         registration_method: String,
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     UserDeleted {
         user_id: Uuid,
         reason: String,
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     // State transition events
     StateTransition {
         user_id: Uuid,
@@ -63,28 +63,28 @@ pub enum DomainEvent {
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     // Onboarding events
     OnboardingStarted {
         user_id: Uuid,
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     OnboardingStepCompleted {
         user_id: Uuid,
         step: String,
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     OnboardingCompleted {
         user_id: Uuid,
         total_duration_seconds: u64,
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     // Device events
     DeviceRegistered {
         user_id: Uuid,
@@ -93,14 +93,14 @@ pub enum DomainEvent {
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     DeviceConnected {
         user_id: Uuid,
         device_id: Uuid,
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     DeviceDisconnected {
         user_id: Uuid,
         device_id: Uuid,
@@ -108,7 +108,7 @@ pub enum DomainEvent {
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     // Rule events
     RuleCreated {
         user_id: Uuid,
@@ -117,7 +117,7 @@ pub enum DomainEvent {
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     RuleUpdated {
         user_id: Uuid,
         rule_id: Uuid,
@@ -125,7 +125,7 @@ pub enum DomainEvent {
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     RuleDeleted {
         user_id: Uuid,
         rule_id: Uuid,
@@ -133,7 +133,7 @@ pub enum DomainEvent {
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     // Activity events
     ActivityLogged {
         user_id: Uuid,
@@ -143,7 +143,7 @@ pub enum DomainEvent {
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     // Security events
     SecurityAlert {
         user_id: Uuid,
@@ -152,14 +152,14 @@ pub enum DomainEvent {
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     AuthenticationFailed {
         user_id: Option<Uuid>,
         attempt_details: String,
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     // Payment events
     PaymentAttempted {
         user_id: Uuid,
@@ -168,7 +168,7 @@ pub enum DomainEvent {
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     PaymentCompleted {
         user_id: Uuid,
         payment_id: Uuid,
@@ -177,7 +177,7 @@ pub enum DomainEvent {
         timestamp: DateTime<Utc>,
         metadata: serde_json::Value,
     },
-    
+
     PaymentFailed {
         user_id: Uuid,
         payment_id: Uuid,
@@ -265,9 +265,10 @@ impl EventStore {
     pub fn append(&self, event: DomainEvent) -> EventResult<Uuid> {
         let event_id = Uuid::new_v4();
         let sequence_number = {
-            let events = self.events.read().map_err(|e| 
-                EventSourcingError::StoreError(format!("Lock error: {}", e))
-            )?;
+            let events = self
+                .events
+                .read()
+                .map_err(|e| EventSourcingError::StoreError(format!("Lock error: {}", e)))?;
             events.len() as u64
         };
 
@@ -280,18 +281,23 @@ impl EventStore {
 
         // Store event
         {
-            let mut events = self.events.write().map_err(|e| 
-                EventSourcingError::StoreError(format!("Lock error: {}", e))
-            )?;
+            let mut events = self
+                .events
+                .write()
+                .map_err(|e| EventSourcingError::StoreError(format!("Lock error: {}", e)))?;
             events.push(stored_event);
         }
 
         // Index by user
         if let Some(user_id) = event.user_id() {
-            let mut user_events = self.user_events.write().map_err(|e| 
-                EventSourcingError::StoreError(format!("Lock error: {}", e))
-            )?;
-            user_events.entry(user_id).or_insert_with(Vec::new).push(event_id);
+            let mut user_events = self
+                .user_events
+                .write()
+                .map_err(|e| EventSourcingError::StoreError(format!("Lock error: {}", e)))?;
+            user_events
+                .entry(user_id)
+                .or_insert_with(Vec::new)
+                .push(event_id);
         }
 
         Ok(event_id)
@@ -299,18 +305,22 @@ impl EventStore {
 
     /// Get all events for a user
     pub fn get_user_events(&self, user_id: Uuid) -> EventResult<Vec<StoredEvent>> {
-        let user_events = self.user_events.read().map_err(|e| 
-            EventSourcingError::StoreError(format!("Lock error: {}", e))
-        )?;
+        let user_events = self
+            .user_events
+            .read()
+            .map_err(|e| EventSourcingError::StoreError(format!("Lock error: {}", e)))?;
 
-        let event_ids = user_events.get(&user_id)
+        let event_ids = user_events
+            .get(&user_id)
             .ok_or_else(|| EventSourcingError::StoreError("User not found".to_string()))?;
 
-        let events = self.events.read().map_err(|e| 
-            EventSourcingError::StoreError(format!("Lock error: {}", e))
-        )?;
+        let events = self
+            .events
+            .read()
+            .map_err(|e| EventSourcingError::StoreError(format!("Lock error: {}", e)))?;
 
-        let user_events: Vec<StoredEvent> = events.iter()
+        let user_events: Vec<StoredEvent> = events
+            .iter()
             .filter(|e| event_ids.contains(&e.event_id))
             .cloned()
             .collect();
@@ -320,9 +330,10 @@ impl EventStore {
 
     /// Get all events (for admin/debugging)
     pub fn get_all_events(&self) -> EventResult<Vec<StoredEvent>> {
-        let events = self.events.read().map_err(|e| 
-            EventSourcingError::StoreError(format!("Lock error: {}", e))
-        )?;
+        let events = self
+            .events
+            .read()
+            .map_err(|e| EventSourcingError::StoreError(format!("Lock error: {}", e)))?;
         Ok(events.clone())
     }
 
@@ -331,13 +342,12 @@ impl EventStore {
     where
         F: Fn(&[DomainEvent]) -> T,
     {
-        let events = self.events.read().map_err(|e| 
-            EventSourcingError::StoreError(format!("Lock error: {}", e))
-        )?;
+        let events = self
+            .events
+            .read()
+            .map_err(|e| EventSourcingError::StoreError(format!("Lock error: {}", e)))?;
 
-        let domain_events: Vec<DomainEvent> = events.iter()
-            .map(|e| e.event.clone())
-            .collect();
+        let domain_events: Vec<DomainEvent> = events.iter().map(|e| e.event.clone()).collect();
 
         Ok(replay_fn(&domain_events))
     }
@@ -348,9 +358,7 @@ impl EventStore {
         F: Fn(&[DomainEvent]) -> T,
     {
         let user_events = self.get_user_events(user_id)?;
-        let domain_events: Vec<DomainEvent> = user_events.iter()
-            .map(|e| e.event.clone())
-            .collect();
+        let domain_events: Vec<DomainEvent> = user_events.iter().map(|e| e.event.clone()).collect();
 
         Ok(replay_fn(&domain_events))
     }
@@ -369,8 +377,9 @@ impl EventProjector {
     /// Project user timeline from events
     pub fn project_user_timeline(&self, user_id: Uuid) -> EventResult<Vec<TimelineEvent>> {
         let events = self.event_store.get_user_events(user_id)?;
-        
-        let timeline: Vec<TimelineEvent> = events.iter()
+
+        let timeline: Vec<TimelineEvent> = events
+            .iter()
             .map(|e| TimelineEvent {
                 event_id: e.event_id,
                 event_type: format!("{:?}", e.event),
@@ -385,10 +394,17 @@ impl EventProjector {
     fn event_description(&self, event: &DomainEvent) -> String {
         match event {
             DomainEvent::UserCreated { email, .. } => format!("User created with email: {}", email),
-            DomainEvent::UserRegistered { registration_method, .. } => {
+            DomainEvent::UserRegistered {
+                registration_method,
+                ..
+            } => {
                 format!("User registered via {}", registration_method)
             }
-            DomainEvent::StateTransition { from_state, to_state, .. } => {
+            DomainEvent::StateTransition {
+                from_state,
+                to_state,
+                ..
+            } => {
                 format!("State transition: {} → {}", from_state, to_state)
             }
             DomainEvent::OnboardingStepCompleted { step, .. } => {

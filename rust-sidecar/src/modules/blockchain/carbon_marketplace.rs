@@ -543,7 +543,13 @@ mod tests {
         let mut marketplace = CarbonMarketplace::new(state_db, carbon_engine, learning_engine);
 
         let bid = marketplace
-            .create_bid(credit.credit_id.clone(), 10.0, 15.0, "0x456".to_string(), None)
+            .create_bid(
+                credit.credit_id.clone(),
+                10.0,
+                15.0,
+                "0x456".to_string(),
+                None,
+            )
             .unwrap();
 
         assert_eq!(bid.order_type, OrderType::Bid);
@@ -575,7 +581,13 @@ mod tests {
         let mut marketplace = CarbonMarketplace::new(state_db, carbon_engine, learning_engine);
 
         let ask = marketplace
-            .create_ask(credit.credit_id.clone(), 10.0, 15.0, "0x123".to_string(), None)
+            .create_ask(
+                credit.credit_id.clone(),
+                10.0,
+                15.0,
+                "0x123".to_string(),
+                None,
+            )
             .unwrap();
 
         assert_eq!(ask.order_type, OrderType::Ask);
@@ -628,7 +640,13 @@ mod tests {
         let mut marketplace = CarbonMarketplace::new(state_db, carbon_engine, learning_engine);
 
         let bid = marketplace
-            .create_bid(credit.credit_id.clone(), 10.0, 15.0, "0x456".to_string(), None)
+            .create_bid(
+                credit.credit_id.clone(),
+                10.0,
+                15.0,
+                "0x456".to_string(),
+                None,
+            )
             .unwrap();
 
         let result = marketplace.cancel_order(&bid.order_id, "0x456");

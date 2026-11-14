@@ -24,9 +24,8 @@ use std::sync::Arc;
 use tracing::{info, warn};
 
 use crate::prediction_modules::validation::{
-    Backtester, EnsemblePrediction, EnsembleValidator, ErrorMargin, HistoricalSample,
-    Methodology, ConfidenceInterval, DataSource, PredictionDomain, PredictionTrackingSystem,
-    PredictionValidator,
+    Backtester, ConfidenceInterval, DataSource, EnsemblePrediction, EnsembleValidator, ErrorMargin,
+    HistoricalSample, Methodology, PredictionDomain, PredictionTrackingSystem, PredictionValidator,
 };
 
 // ─── State ────────────────────────────────────────────────────────────────────
@@ -53,7 +52,10 @@ impl ValidationApiState {
         let tracker = Arc::new(PredictionTrackingSystem::with_pool(pool));
         tracker.ensure_schema().await?;
         let loaded = tracker.load_persisted().await?;
-        info!("[ValidationAPI] Loaded {} persisted prediction records", loaded);
+        info!(
+            "[ValidationAPI] Loaded {} persisted prediction records",
+            loaded
+        );
         Ok(Self {
             tracker,
             persistence_enabled: true,
@@ -76,7 +78,10 @@ impl ValidationApiState {
         {
             Ok(Ok(pool)) => pool,
             Ok(Err(e)) => {
-                warn!("[ValidationAPI] DATABASE_URL set but connect failed: {} — in-memory mode", e);
+                warn!(
+                    "[ValidationAPI] DATABASE_URL set but connect failed: {} — in-memory mode",
+                    e
+                );
                 return Self::new();
             }
             Err(_) => {
@@ -90,7 +95,10 @@ impl ValidationApiState {
                 state
             }
             Err(e) => {
-                warn!("[ValidationAPI] ensure_schema/load failed: {} — in-memory mode", e);
+                warn!(
+                    "[ValidationAPI] ensure_schema/load failed: {} — in-memory mode",
+                    e
+                );
                 Self::new()
             }
         }
@@ -183,7 +191,10 @@ async fn actualize_prediction(
     req: web::Json<ActualizeRequest>,
     state: web::Data<Arc<ValidationApiState>>,
 ) -> impl Responder {
-    match state.tracker.actualize_prediction(req.prediction_id, req.actual_value) {
+    match state
+        .tracker
+        .actualize_prediction(req.prediction_id, req.actual_value)
+    {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({
             "status": "ok",
             "prediction_id": req.prediction_id,
@@ -338,10 +349,7 @@ async fn run_backtest(req: web::Json<BacktestRequest>) -> impl Responder {
         }));
     }
 
-    let backtester = Backtester::new(
-        req.window_size.unwrap_or(20),
-        req.step_size.unwrap_or(5),
-    );
+    let backtester = Backtester::new(req.window_size.unwrap_or(20), req.step_size.unwrap_or(5));
     let result = backtester.backtest(req.samples.clone());
 
     HttpResponse::Ok().json(serde_json::json!({
@@ -368,20 +376,47 @@ async fn validation_status(state: web::Data<Arc<ValidationApiState>>) -> impl Re
 /// Registra las rutas de validación. `state` debe construirse con
 /// `ValidationApiState::from_env().await` en main para habilitar persistencia.
 pub fn configure_validation(cfg: &mut web::ServiceConfig, state: Arc<ValidationApiState>) {
-    info!("[ValidationAPI] Configuring validation endpoints (persistence={})", state.persistence_enabled);
+    info!(
+        "[ValidationAPI] Configuring validation endpoints (persistence={})",
+        state.persistence_enabled
+    );
 
     cfg.app_data(web::Data::new(state))
         .route("/api/v1/validation/track", web::post().to(track_prediction))
-        .route("/api/v1/validation/actualize", web::post().to(actualize_prediction))
-        .route("/api/v1/validation/pending", web::get().to(pending_actualizations))
+        .route(
+            "/api/v1/validation/actualize",
+            web::post().to(actualize_prediction),
+        )
+        .route(
+            "/api/v1/validation/pending",
+            web::get().to(pending_actualizations),
+        )
         .route("/api/v1/validation/metrics", web::get().to(all_metrics))
-        .route("/api/v1/validation/metrics/{name}", web::get().to(predictor_metrics))
-        .route("/api/v1/validation/drift/{name}", web::get().to(drift_status))
-        .route("/api/v1/validation/calibrate/{name}", web::post().to(auto_calibrate))
-        .route("/api/v1/validation/validate", web::post().to(validate_prediction_endpoint))
-        .route("/api/v1/validation/ensemble", web::post().to(validate_ensemble_endpoint))
+        .route(
+            "/api/v1/validation/metrics/{name}",
+            web::get().to(predictor_metrics),
+        )
+        .route(
+            "/api/v1/validation/drift/{name}",
+            web::get().to(drift_status),
+        )
+        .route(
+            "/api/v1/validation/calibrate/{name}",
+            web::post().to(auto_calibrate),
+        )
+        .route(
+            "/api/v1/validation/validate",
+            web::post().to(validate_prediction_endpoint),
+        )
+        .route(
+            "/api/v1/validation/ensemble",
+            web::post().to(validate_ensemble_endpoint),
+        )
         .route("/api/v1/validation/backtest", web::post().to(run_backtest))
-        .route("/api/v1/validation/status", web::get().to(validation_status));
+        .route(
+            "/api/v1/validation/status",
+            web::get().to(validation_status),
+        );
 }
 
 #[cfg(test)]
@@ -462,7 +497,9 @@ mod tests {
         .await;
         let resp = test::call_service(
             &app,
-            test::TestRequest::get().uri("/api/v1/validation/status").to_request(),
+            test::TestRequest::get()
+                .uri("/api/v1/validation/status")
+                .to_request(),
         )
         .await;
         assert_eq!(resp.status(), StatusCode::OK);

@@ -1,22 +1,26 @@
 import { Client } from 'pg';
 
 // Direct connection to Supabase (session mode for migrations)
-const connectionString = 'postgresql://postgres.bcnlkieshcjseyyqnrwx:NWf8dq9KB:P_znN@aws-0-sa-east-1.pooler.supabase.com:5432/postgres';
+const connectionString =
+  'postgresql://postgres.bcnlkieshcjseyyqnrwx:NWf8dq9KB:P_znN@aws-0-sa-east-1.pooler.supabase.com:5432/postgres';
 
 const client = new Client({
   connectionString,
   ssl: {
-    rejectUnauthorized: false
-  }
+    rejectUnauthorized: false,
+  },
 });
 
 async function createPolicyIfNotExists(tableName, policyName, policySql) {
-  const checkResult = await client.query(`
+  const checkResult = await client.query(
+    `
     SELECT EXISTS (
       SELECT 1 FROM pg_policies
       WHERE tablename = $1 AND policyname = $2
     );
-  `, [tableName, policyName]);
+  `,
+    [tableName, policyName]
+  );
 
   if (!checkResult.rows[0].exists) {
     await client.query(policySql);
@@ -71,10 +75,14 @@ async function executeMigration() {
       console.log('✅ RLS habilitado en user_roles');
 
       // Create policies
-      await createPolicyIfNotExists('user_roles', 'service_role_all', `
+      await createPolicyIfNotExists(
+        'user_roles',
+        'service_role_all',
+        `
         CREATE POLICY "service_role_all" ON user_roles
           FOR ALL TO service_role USING (true) WITH CHECK (true);
-      `);
+      `
+      );
     } else {
       console.log('✅ user_roles ya existe, saltando creación');
     }
@@ -115,20 +123,32 @@ async function executeMigration() {
     console.log('✅ Índices de performance_based_contracts creados');
 
     await client.query('ALTER TABLE performance_based_contracts ENABLE ROW LEVEL SECURITY');
-    await createPolicyIfNotExists('performance_based_contracts', 'service_role_all', `
+    await createPolicyIfNotExists(
+      'performance_based_contracts',
+      'service_role_all',
+      `
       CREATE POLICY "service_role_all" ON performance_based_contracts
         FOR ALL TO service_role USING (true) WITH CHECK (true);
-    `);
-    await createPolicyIfNotExists('performance_based_contracts', 'users_read_own', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'performance_based_contracts',
+      'users_read_own',
+      `
       CREATE POLICY "users_read_own" ON performance_based_contracts
         FOR SELECT TO authenticated USING (auth.uid() = customer_id);
-    `);
-    await createPolicyIfNotExists('performance_based_contracts', 'admins_read_all', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'performance_based_contracts',
+      'admins_read_all',
+      `
       CREATE POLICY "admins_read_all" ON performance_based_contracts
         FOR SELECT TO authenticated USING (
           EXISTS (SELECT 1 FROM user_roles WHERE user_id = auth.uid() AND role = 'admin')
         );
-    `);
+    `
+    );
     console.log('✅ RLS y políticas de performance_based_contracts creadas');
 
     // Migration 2: Performance Measurements
@@ -155,11 +175,18 @@ async function executeMigration() {
     console.log('✅ Índices de performance_measurements creados');
 
     await client.query('ALTER TABLE performance_measurements ENABLE ROW LEVEL SECURITY');
-    await createPolicyIfNotExists('performance_measurements', 'service_role_all', `
+    await createPolicyIfNotExists(
+      'performance_measurements',
+      'service_role_all',
+      `
       CREATE POLICY "service_role_all" ON performance_measurements
         FOR ALL TO service_role USING (true) WITH CHECK (true);
-    `);
-    await createPolicyIfNotExists('performance_measurements', 'users_read_own_contract', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'performance_measurements',
+      'users_read_own_contract',
+      `
       CREATE POLICY "users_read_own_contract" ON performance_measurements
         FOR SELECT TO authenticated USING (
           EXISTS (
@@ -167,13 +194,18 @@ async function executeMigration() {
             WHERE id = performance_measurements.contract_id AND customer_id = auth.uid()
           )
         );
-    `);
-    await createPolicyIfNotExists('performance_measurements', 'admins_read_all', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'performance_measurements',
+      'admins_read_all',
+      `
       CREATE POLICY "admins_read_all" ON performance_measurements
         FOR SELECT TO authenticated USING (
           EXISTS (SELECT 1 FROM user_roles WHERE user_id = auth.uid() AND role = 'admin')
         );
-    `);
+    `
+    );
     console.log('✅ RLS y políticas de performance_measurements creadas');
 
     // Migration 3: ESG Certifications
@@ -208,20 +240,32 @@ async function executeMigration() {
     console.log('✅ Índices de esg_certifications creados');
 
     await client.query('ALTER TABLE esg_certifications ENABLE ROW LEVEL SECURITY');
-    await createPolicyIfNotExists('esg_certifications', 'service_role_all', `
+    await createPolicyIfNotExists(
+      'esg_certifications',
+      'service_role_all',
+      `
       CREATE POLICY "service_role_all" ON esg_certifications
         FOR ALL TO service_role USING (true) WITH CHECK (true);
-    `);
-    await createPolicyIfNotExists('esg_certifications', 'users_read_own', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'esg_certifications',
+      'users_read_own',
+      `
       CREATE POLICY "users_read_own" ON esg_certifications
         FOR SELECT TO authenticated USING (auth.uid() = customer_id);
-    `);
-    await createPolicyIfNotExists('esg_certifications', 'admins_read_all', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'esg_certifications',
+      'admins_read_all',
+      `
       CREATE POLICY "admins_read_all" ON esg_certifications
         FOR SELECT TO authenticated USING (
           EXISTS (SELECT 1 FROM user_roles WHERE user_id = auth.uid() AND role = 'admin')
         );
-    `);
+    `
+    );
     console.log('✅ RLS y políticas de esg_certifications creadas');
 
     // Migration 4: Data Analytics Subscriptions
@@ -255,20 +299,32 @@ async function executeMigration() {
     console.log('✅ Índices de data_analytics_subscriptions creados');
 
     await client.query('ALTER TABLE data_analytics_subscriptions ENABLE ROW LEVEL SECURITY');
-    await createPolicyIfNotExists('data_analytics_subscriptions', 'service_role_all', `
+    await createPolicyIfNotExists(
+      'data_analytics_subscriptions',
+      'service_role_all',
+      `
       CREATE POLICY "service_role_all" ON data_analytics_subscriptions
         FOR ALL TO service_role USING (true) WITH CHECK (true);
-    `);
-    await createPolicyIfNotExists('data_analytics_subscriptions', 'users_read_own', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'data_analytics_subscriptions',
+      'users_read_own',
+      `
       CREATE POLICY "users_read_own" ON data_analytics_subscriptions
         FOR SELECT TO authenticated USING (auth.uid() = customer_id);
-    `);
-    await createPolicyIfNotExists('data_analytics_subscriptions', 'admins_read_all', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'data_analytics_subscriptions',
+      'admins_read_all',
+      `
       CREATE POLICY "admins_read_all" ON data_analytics_subscriptions
         FOR SELECT TO authenticated USING (
           EXISTS (SELECT 1 FROM user_roles WHERE user_id = auth.uid() AND role = 'admin')
         );
-    `);
+    `
+    );
     console.log('✅ RLS y políticas de data_analytics_subscriptions creadas');
 
     // Migration 5: Consulting Projects
@@ -304,20 +360,32 @@ async function executeMigration() {
     console.log('✅ Índices de consulting_projects creados');
 
     await client.query('ALTER TABLE consulting_projects ENABLE ROW LEVEL SECURITY');
-    await createPolicyIfNotExists('consulting_projects', 'service_role_all', `
+    await createPolicyIfNotExists(
+      'consulting_projects',
+      'service_role_all',
+      `
       CREATE POLICY "service_role_all" ON consulting_projects
         FOR ALL TO service_role USING (true) WITH CHECK (true);
-    `);
-    await createPolicyIfNotExists('consulting_projects', 'users_read_own', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'consulting_projects',
+      'users_read_own',
+      `
       CREATE POLICY "users_read_own" ON consulting_projects
         FOR SELECT TO authenticated USING (auth.uid() = customer_id);
-    `);
-    await createPolicyIfNotExists('consulting_projects', 'admins_read_all', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'consulting_projects',
+      'admins_read_all',
+      `
       CREATE POLICY "admins_read_all" ON consulting_projects
         FOR SELECT TO authenticated USING (
           EXISTS (SELECT 1 FROM user_roles WHERE user_id = auth.uid() AND role = 'admin')
         );
-    `);
+    `
+    );
     console.log('✅ RLS y políticas de consulting_projects creadas');
 
     // Migration 6: Invoices
@@ -357,20 +425,32 @@ async function executeMigration() {
     console.log('✅ Índices de invoices creados');
 
     await client.query('ALTER TABLE invoices ENABLE ROW LEVEL SECURITY');
-    await createPolicyIfNotExists('invoices', 'service_role_all', `
+    await createPolicyIfNotExists(
+      'invoices',
+      'service_role_all',
+      `
       CREATE POLICY "service_role_all" ON invoices
         FOR ALL TO service_role USING (true) WITH CHECK (true);
-    `);
-    await createPolicyIfNotExists('invoices', 'users_read_own', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'invoices',
+      'users_read_own',
+      `
       CREATE POLICY "users_read_own" ON invoices
         FOR SELECT TO authenticated USING (auth.uid() = customer_id);
-    `);
-    await createPolicyIfNotExists('invoices', 'admins_read_all', `
+    `
+    );
+    await createPolicyIfNotExists(
+      'invoices',
+      'admins_read_all',
+      `
       CREATE POLICY "admins_read_all" ON invoices
         FOR SELECT TO authenticated USING (
           EXISTS (SELECT 1 FROM user_roles WHERE user_id = auth.uid() AND role = 'admin')
         );
-    `);
+    `
+    );
     console.log('✅ RLS y políticas de invoices creadas');
 
     // Create update triggers
@@ -476,13 +556,12 @@ async function executeMigration() {
     `);
 
     console.log('\n📊 Tablas creadas/verificadas:');
-    tablesResult.rows.forEach(row => {
+    tablesResult.rows.forEach((row) => {
       console.log(`  ✅ ${row.table_name}`);
     });
 
     console.log('\n🎉 ¡Migraciones completadas exitosamente!');
     console.log(`📈 Total de tablas: ${tablesResult.rows.length}`);
-
   } catch (error) {
     console.error('\n❌ Error durante la migración:', error.message);
     console.error('Detalle:', error);

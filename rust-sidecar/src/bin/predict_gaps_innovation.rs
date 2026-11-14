@@ -54,19 +54,31 @@ fn main() {
     }
 
     // Ordenar por priority_score descendente
-    all_predictions.sort_by(|a, b| b.priority_score.partial_cmp(&a.priority_score).unwrap());
+    all_predictions.sort_by(|a, b| b.priority_score.partial_cmp(&a.priority_score).unwrap_or(std::cmp::Ordering::Equal));
 
     println!("=========================================================");
     println!("🎯 RESULTADOS DEL PREDICTOR");
     println!("=========================================================\n");
 
     for (i, pred) in all_predictions.iter().enumerate() {
-        println!("{}. {} (Priority: {:.1}/100)", i + 1, pred.title, pred.priority_score);
-        println!("   Impact: {:.1}/100 | Risk: {:.1}/100 | Effort: {:.1}/100",
-                 pred.impact_score, pred.risk_score, pred.effort_score);
-        println!("   Cost: ${:.2} | Time: {:.1}h | ROI: {:.1} meses",
-                 pred.estimated_cost_usd, pred.estimated_time_hours, pred.roi_months);
-        println!("   Confidence: {:.1}% | Source: {:?}", pred.confidence_pct, pred.source);
+        println!(
+            "{}. {} (Priority: {:.1}/100)",
+            i + 1,
+            pred.title,
+            pred.priority_score
+        );
+        println!(
+            "   Impact: {:.1}/100 | Risk: {:.1}/100 | Effort: {:.1}/100",
+            pred.impact_score, pred.risk_score, pred.effort_score
+        );
+        println!(
+            "   Cost: ${:.2} | Time: {:.1}h | ROI: {:.1} meses",
+            pred.estimated_cost_usd, pred.estimated_time_hours, pred.roi_months
+        );
+        println!(
+            "   Confidence: {:.1}% | Source: {:?}",
+            pred.confidence_pct, pred.source
+        );
         println!("   Description: {}", pred.description);
         println!("   Steps:");
         for (j, step) in pred.implementation_steps.iter().enumerate() {

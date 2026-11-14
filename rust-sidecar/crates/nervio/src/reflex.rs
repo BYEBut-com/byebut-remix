@@ -40,6 +40,21 @@ impl Decision {
 }
 
 impl Reflex {
+    /// Nombre corto y estable del reflejo (para `body.last_reflex` y logs).
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Reflex::Admit { .. } => "admit",
+            Reflex::Serialize { .. } => "serialize",
+            Reflex::Parallelize { .. } => "parallelize",
+            Reflex::Reject { .. } => "reject",
+            Reflex::Revert { .. } => "revert",
+            Reflex::Consensus { .. } => "consensus",
+            Reflex::Escalate { .. } => "escalate",
+            Reflex::Predict { .. } => "predict",
+            Reflex::Hold { .. } => "hold",
+        }
+    }
+
     pub fn to_val(&self) -> Val {
         let mut o = Val::obj();
         match self {

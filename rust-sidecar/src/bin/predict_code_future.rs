@@ -31,7 +31,10 @@ fn main() {
 
     let predictions = generate_code_future_predictions();
 
-    println!("📊 {} Eras de Evolución del Código Generadas\n", predictions.len());
+    println!(
+        "📊 {} Eras de Evolución del Código Generadas\n",
+        predictions.len()
+    );
 
     for (i, prediction) in predictions.iter().enumerate() {
         println!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");

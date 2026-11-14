@@ -1,5 +1,6 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Backend Route Parser
+// STUB Phase-1: extracción de rutas backend (Express server/routes, sidecars Rust, FastAPI) a DiscoveredBackendRoute — hoy devuelve Vec::new() siempre — no listo para producción
 
 use std::path::Path;
 use serde::{Deserialize, Serialize};

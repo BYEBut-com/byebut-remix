@@ -63,7 +63,11 @@ pub fn extract_features(
     // 6-9: features extra canónicas (0 si ausentes)
     for (i, key) in EXTRA_FEATURE_KEYS.iter().enumerate() {
         if let Some(v) = extra.get(*key) {
-            f[6 + i] = if v.is_finite() { v.clamp(-10.0, 10.0) / 10.0 } else { 0.0 };
+            f[6 + i] = if v.is_finite() {
+                v.clamp(-10.0, 10.0) / 10.0
+            } else {
+                0.0
+            };
         }
     }
     f
@@ -155,8 +159,16 @@ pub struct TargetModel {
 impl TargetModel {
     fn predict(&self, features: &[f64; FEATURE_DIM]) -> f64 {
         match self.kind.as_str() {
-            "knn" => self.knn.as_ref().map(|m| m.predict(features)).unwrap_or(0.0),
-            _ => self.ridge.as_ref().map(|m| m.predict(features)).unwrap_or(0.0),
+            "knn" => self
+                .knn
+                .as_ref()
+                .map(|m| m.predict(features))
+                .unwrap_or(0.0),
+            _ => self
+                .ridge
+                .as_ref()
+                .map(|m| m.predict(features))
+                .unwrap_or(0.0),
         }
     }
 }
@@ -343,7 +355,9 @@ pub struct MlPredictor {
 const TARGETS: [(&str, fn(&PredictionExecutionRecord) -> (f64, f64)); 3] = [
     ("impact", |r| (r.predicted_impact, r.actual_impact)),
     ("cost", |r| (r.predicted_cost, r.actual_cost)),
-    ("time_hours", |r| (r.predicted_time_hours, r.actual_time_hours)),
+    ("time_hours", |r| {
+        (r.predicted_time_hours, r.actual_time_hours)
+    }),
 ];
 
 impl MlPredictor {
@@ -405,30 +419,43 @@ impl MlPredictor {
 
                 let mut best: Option<(String, f64, RidgeModel, KnnModel)> = None;
                 if let Some(r) = &ridge {
-                    let preds: Vec<f64> = holdout.iter().map(|s| {
-                        let tm = TargetModel {
-                            kind: "ridge".into(), ridge: Some(r.clone()), knn: None,
-                            holdout_mae: 0.0, train_samples: train.len(),
-                            trained_at: String::new(),
-                        };
-                        tm.predict(&s.features)
-                    }).collect();
+                    let preds: Vec<f64> = holdout
+                        .iter()
+                        .map(|s| {
+                            let tm = TargetModel {
+                                kind: "ridge".into(),
+                                ridge: Some(r.clone()),
+                                knn: None,
+                                holdout_mae: 0.0,
+                                train_samples: train.len(),
+                                trained_at: String::new(),
+                            };
+                            tm.predict(&s.features)
+                        })
+                        .collect();
                     let actuals: Vec<f64> = holdout.iter().map(|s| s.target).collect();
                     let error = mae(&preds, &actuals);
                     best = Some(("ridge".into(), error, r.clone(), knn.clone()));
                 }
                 // knn siempre existe; comparar
                 {
-                    let preds: Vec<f64> = holdout.iter().map(|s| knn.predict(&s.features)).collect();
+                    let preds: Vec<f64> =
+                        holdout.iter().map(|s| knn.predict(&s.features)).collect();
                     let actuals: Vec<f64> = holdout.iter().map(|s| s.target).collect();
                     let error = mae(&preds, &actuals);
                     if best.as_ref().map(|(_, e, _, _)| error < *e).unwrap_or(true) {
-                        best = Some(("knn".into(), error,
+                        best = Some((
+                            "knn".into(),
+                            error,
                             ridge.clone().unwrap_or_else(|| RidgeModel {
-                                weights: vec![], feat_mean: vec![], feat_std: vec![],
-                                target_mean: 0.0, lambda: 0.0,
+                                weights: vec![],
+                                feat_mean: vec![],
+                                feat_std: vec![],
+                                target_mean: 0.0,
+                                lambda: 0.0,
                             }),
-                            knn));
+                            knn,
+                        ));
                     }
                 }
                 if let Some((kind, error, r, k)) = best {
@@ -504,24 +531,32 @@ impl MlPredictor {
     fn load_persisted(&self) {
         let Some(dir) = &self.store_dir else { return };
         let index_path = dir.join("index.json");
-        let Ok(content) = std::fs::read_to_string(&index_path) else { return };
+        let Ok(content) = std::fs::read_to_string(&index_path) else {
+            return;
+        };
         let Ok(index) = serde_json::from_str::<Vec<(String, String, String)>>(&content) else {
             return;
         };
         let mut loaded = self.models.write().expect("invariant");
         for (domain_str, target_str, file) in index {
             // DomainType via serde: el Debug string == nombre de variante.
-            let Ok(domain) = serde_json::from_value::<DomainType>(
-                serde_json::Value::String(domain_str.clone()),
-            ) else { continue };
+            let Ok(domain) =
+                serde_json::from_value::<DomainType>(serde_json::Value::String(domain_str.clone()))
+            else {
+                continue;
+            };
             let target: &'static str = match target_str.as_str() {
                 "impact" => "impact",
                 "cost" => "cost",
                 "time_hours" => "time_hours",
                 _ => continue,
             };
-            let Ok(model_json) = std::fs::read_to_string(dir.join(&file)) else { continue };
-            let Ok(model) = serde_json::from_str::<TargetModel>(&model_json) else { continue };
+            let Ok(model_json) = std::fs::read_to_string(dir.join(&file)) else {
+                continue;
+            };
+            let Ok(model) = serde_json::from_str::<TargetModel>(&model_json) else {
+                continue;
+            };
             loaded.insert((domain, target), model);
         }
     }
@@ -576,7 +611,11 @@ mod tests {
 
     /// Genera records sintéticos donde actual = predicted * factor + ruido
     /// determinista — el modelo debe aprender la relación lineal.
-    fn synthetic_records(n: usize, domain: DomainType, factor: f64) -> Vec<PredictionExecutionRecord> {
+    fn synthetic_records(
+        n: usize,
+        domain: DomainType,
+        factor: f64,
+    ) -> Vec<PredictionExecutionRecord> {
         (0..n)
             .map(|i| {
                 let base = 0.3 + 0.4 * ((i % 17) as f64 / 17.0);
@@ -611,7 +650,10 @@ mod tests {
             features: HashMap::new(),
             timestamp: None,
         };
-        assert!(ml.predict(&ctx).is_none(), "con <50 samples no debe predecir");
+        assert!(
+            ml.predict(&ctx).is_none(),
+            "con <50 samples no debe predecir"
+        );
     }
 
     #[test]
@@ -620,7 +662,11 @@ mod tests {
         // factor=1.0 → actual ≈ predicted: el modelo debe predecir ≈ base
         let records = synthetic_records(200, DomainType::Technology, 1.0);
         let trained = ml.train(&records);
-        assert!(trained >= 3, "debería entrenar los 3 targets, got {}", trained);
+        assert!(
+            trained >= 3,
+            "debería entrenar los 3 targets, got {}",
+            trained
+        );
 
         let ctx = PredictionContext {
             domain: Some(DomainType::Technology),
@@ -650,7 +696,10 @@ mod tests {
             features: HashMap::new(),
             timestamp: None,
         };
-        assert!(ml2.predict(&ctx).is_some(), "modelos debieron persistir y recargar");
+        assert!(
+            ml2.predict(&ctx).is_some(),
+            "modelos debieron persistir y recargar"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

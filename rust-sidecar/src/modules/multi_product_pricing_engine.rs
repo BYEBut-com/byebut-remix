@@ -292,7 +292,10 @@ impl MultiProductPricingEngine {
 
     /// Convert USD to local currency
     fn convert_currency(&self, price_usd: f64, currency: &str) -> f64 {
-        let currency_rates = self.currency_rates.read().unwrap_or_else(|e| e.into_inner());
+        let currency_rates = self
+            .currency_rates
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
         let rate = currency_rates.get(currency).copied().unwrap_or(1.0);
         price_usd * rate
     }

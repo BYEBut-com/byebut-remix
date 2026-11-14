@@ -35,7 +35,7 @@ pub async fn analyze_file_endpoint(payload: Multipart) -> HttpResponse {
         Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
             "success": false,
             "error": e
-        }))
+        })),
     }
 }
 
@@ -46,7 +46,7 @@ pub async fn analyze_image_endpoint(payload: Multipart) -> HttpResponse {
         Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
             "success": false,
             "error": e
-        }))
+        })),
     }
 }
 
@@ -76,7 +76,12 @@ async fn process_file_upload(mut payload: Multipart) -> Result<FileAnalysisResul
         let file_type = determine_file_type(&extension);
         let mime_type = infer_mimetype(&extension);
         let preview = if size_bytes < 10000 {
-            Some(String::from_utf8_lossy(&bytes).chars().take(500).collect::<String>())
+            Some(
+                String::from_utf8_lossy(&bytes)
+                    .chars()
+                    .take(500)
+                    .collect::<String>(),
+            )
         } else {
             None
         };
@@ -211,6 +216,10 @@ pub fn configure_analysis_routes(cfg: &mut web::ServiceConfig) {
 }
 
 /// Analysis routes scope
+/// NOTE: mounted inside the parent `/api` scope in main.rs — keep this
+/// prefix relative (`/analysis`) so the final path is `/api/analysis/*`,
+/// not `/api/api/*`. (The canonical analyze surface is `/api/v1/analyze`,
+/// configured separately via `configure_analysis_routes`.)
 pub fn analysis_routes() -> Scope {
-    web::scope("/api").configure(configure_analysis_routes)
+    web::scope("/analysis").configure(configure_analysis_routes)
 }

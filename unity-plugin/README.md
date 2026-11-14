@@ -55,9 +55,9 @@ Requisito de Unity: **2021.3 LTS o superior** (usa `UnityWebRequest.Result`,
    como `.md` en `Assets/Byebut/Docs/` y abrir la ventana dedicada
    `ByebutDesignDocWindow`.
 4. **Translate** — source code + source/target language (`csharp|cpp|gdscript`)
-   + context + Fast → `POST /api/v1/game-dev/translate` → muestra el código
-   traducido + confidence/source/warnings y permite guardarlo con la
-   extensión correcta (`.cs`/`.cpp`/`.gd`) en `Assets/Byebut/Scripts/`.
+   - context + Fast → `POST /api/v1/game-dev/translate` → muestra el código
+     traducido + confidence/source/warnings y permite guardarlo con la
+     extensión correcta (`.cs`/`.cpp`/`.gd`) en `Assets/Byebut/Scripts/`.
 
 Todo lo generado queda bajo `Assets/Byebut/` (`Docs/`, `Scripts/` para texto).
 
@@ -65,12 +65,12 @@ Todo lo generado queda bajo `Assets/Byebut/` (`Docs/`, `Scripts/` para texto).
 
 ## Endpoints consumidos (schemas reales verificados en el repo)
 
-| Endpoint | Request | Response relevante |
-|---|---|---|
-| `GET /health` | — | `{status:"healthy", service, version, port, timestamp}` |
-| `POST /api/v1/assets/generate` | `{prompt, output_type, format, quality, engine:"unity", custom_width?, custom_height?}` | `{success, asset_id, asset_url, asset_data(b64), metadata{width,height,format,size_bytes,carbon_footprint_g,engine,created_at}, error}` |
-| `POST /api/v1/game-dev/design` | `{prompt, genre, platform, target_audience, fast}` | `{game_design_doc, mechanics[], qa_test_cases[], source, degraded?, cached?}` — **sin** `success`/`error`; errores = HTTP 500 `{"error":"..."}` |
-| `POST /api/v1/game-dev/translate` | `{source_code, source_language, target_language, context, fast}` | `{translated_code, confidence, warnings[], source, degraded?, cached?}` — idem |
+| Endpoint                          | Request                                                                                 | Response relevante                                                                                                                              |
+| --------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                     | —                                                                                       | `{status:"healthy", service, version, port, timestamp}`                                                                                         |
+| `POST /api/v1/assets/generate`    | `{prompt, output_type, format, quality, engine:"unity", custom_width?, custom_height?}` | `{success, asset_id, asset_url, asset_data(b64), metadata{width,height,format,size_bytes,carbon_footprint_g,engine,created_at}, error}`         |
+| `POST /api/v1/game-dev/design`    | `{prompt, genre, platform, target_audience, fast}`                                      | `{game_design_doc, mechanics[], qa_test_cases[], source, degraded?, cached?}` — **sin** `success`/`error`; errores = HTTP 500 `{"error":"..."}` |
+| `POST /api/v1/game-dev/translate` | `{source_code, source_language, target_language, context, fast}`                        | `{translated_code, confidence, warnings[], source, degraded?, cached?}` — idem                                                                  |
 
 Fuente Rust: `rust-game-dev-sidecar/src/api/{assets,intelligence}.rs`,
 `src/modules/{game_designer,code_translator}.rs`, `src/main.rs`.

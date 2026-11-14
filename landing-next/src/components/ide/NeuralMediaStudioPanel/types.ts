@@ -8,13 +8,7 @@
 
 export type MediaProvider = 'sovereign' | 'local' | 'stable-diffusion' | 'openai';
 export type MediaSize =
-  | '256x256'
-  | '512x512'
-  | '1024x1024'
-  | '1792x1024'
-  | '1024x1792'
-  | 'square'
-  | 'hd';
+  '256x256' | '512x512' | '1024x1024' | '1792x1024' | '1024x1792' | 'square' | 'hd';
 export type VideoResolution = '720p' | '1080p' | '4k' | 'draft';
 
 export interface ImageGenerationResponse {

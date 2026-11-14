@@ -6,10 +6,12 @@
 //! - Get cached graphs
 //! - Configure visualization settings
 
+use crate::visualization::knowledge_graph::{
+    ColorScheme, EdgeSizeMode, LayoutAlgorithm, NodeSizeMode, VisualizationConfig,
+};
+use crate::visualization::{GraphExport, KnowledgeGraph, KnowledgeGraphVisualizer};
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};
-use crate::visualization::{KnowledgeGraphVisualizer, KnowledgeGraph, GraphExport};
-use crate::visualization::knowledge_graph::{VisualizationConfig, LayoutAlgorithm, ColorScheme, NodeSizeMode, EdgeSizeMode};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
@@ -67,12 +69,14 @@ pub async fn generate_graph(
 ) -> std::result::Result<HttpResponse, actix_web::Error> {
     let visualizer = match handler.check_visualizer_available().await {
         Some(v) => v,
-        None => return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
-            "success": false,
-            "message": "Visualizer not available. Set ENABLE_ADVANCED_SYSTEMS=true"
-        })))
+        None => {
+            return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "message": "Visualizer not available. Set ENABLE_ADVANCED_SYSTEMS=true"
+            })))
+        }
     };
-    
+
     let config = VisualizationConfig {
         layout_algorithm: LayoutAlgorithm::ForceDirected,
         color_scheme: ColorScheme::ByType,
@@ -82,20 +86,22 @@ pub async fn generate_graph(
         show_clusters: true,
         animation_enabled: false,
     };
-    
+
     let result = visualizer.generate_graph(config).await;
-    
+
     match result {
         Ok(graph) => Ok(HttpResponse::Ok().json(GenerateGraphResponse {
             success: true,
             graph: Some(graph),
             message: "Knowledge graph generated successfully".to_string(),
         })),
-        Err(e) => Ok(HttpResponse::InternalServerError().json(GenerateGraphResponse {
-            success: false,
-            graph: None,
-            message: format!("Graph generation error: {}", e),
-        })),
+        Err(e) => Ok(
+            HttpResponse::InternalServerError().json(GenerateGraphResponse {
+                success: false,
+                graph: None,
+                message: format!("Graph generation error: {}", e),
+            }),
+        ),
     }
 }
 
@@ -106,12 +112,14 @@ pub async fn export_graph(
 ) -> std::result::Result<HttpResponse, actix_web::Error> {
     let visualizer = match handler.check_visualizer_available().await {
         Some(v) => v,
-        None => return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
-            "success": false,
-            "message": "Visualizer not available. Set ENABLE_ADVANCED_SYSTEMS=true"
-        })))
+        None => {
+            return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "message": "Visualizer not available. Set ENABLE_ADVANCED_SYSTEMS=true"
+            })))
+        }
     };
-    
+
     let config = VisualizationConfig {
         layout_algorithm: LayoutAlgorithm::ForceDirected,
         color_scheme: ColorScheme::ByType,
@@ -121,20 +129,22 @@ pub async fn export_graph(
         show_clusters: true,
         animation_enabled: false,
     };
-    
+
     let result = visualizer.export_graph(config).await;
-    
+
     match result {
         Ok(export) => Ok(HttpResponse::Ok().json(ExportGraphResponse {
             success: true,
             export: Some(export),
             message: "Graph exported successfully".to_string(),
         })),
-        Err(e) => Ok(HttpResponse::InternalServerError().json(ExportGraphResponse {
-            success: false,
-            export: None,
-            message: format!("Graph export error: {}", e),
-        })),
+        Err(e) => Ok(
+            HttpResponse::InternalServerError().json(ExportGraphResponse {
+                success: false,
+                export: None,
+                message: format!("Graph export error: {}", e),
+            }),
+        ),
     }
 }
 
@@ -145,15 +155,17 @@ pub async fn get_cached_graph(
 ) -> std::result::Result<HttpResponse, actix_web::Error> {
     let visualizer = match handler.check_visualizer_available().await {
         Some(v) => v,
-        None => return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
-            "success": false,
-            "message": "Visualizer not available. Set ENABLE_ADVANCED_SYSTEMS=true"
-        })))
+        None => {
+            return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "message": "Visualizer not available. Set ENABLE_ADVANCED_SYSTEMS=true"
+            })))
+        }
     };
     let graph_id = path.into_inner();
-    
+
     let graph = visualizer.get_cached_graph(&graph_id).await;
-    
+
     if let Some(graph) = graph {
         Ok(HttpResponse::Ok().json(GetCachedGraphResponse {
             success: true,
@@ -175,14 +187,16 @@ pub async fn clear_cache(
 ) -> std::result::Result<HttpResponse, actix_web::Error> {
     let visualizer = match handler.check_visualizer_available().await {
         Some(v) => v,
-        None => return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
-            "success": false,
-            "message": "Visualizer not available. Set ENABLE_ADVANCED_SYSTEMS=true"
-        })))
+        None => {
+            return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "message": "Visualizer not available. Set ENABLE_ADVANCED_SYSTEMS=true"
+            })))
+        }
     };
-    
+
     visualizer.clear_cache().await;
-    
+
     Ok(HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "message": "Visualization cache cleared",
@@ -195,12 +209,14 @@ pub async fn get_metadata(
 ) -> std::result::Result<HttpResponse, actix_web::Error> {
     let visualizer = match handler.check_visualizer_available().await {
         Some(v) => v,
-        None => return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
-            "success": false,
-            "message": "Visualizer not available. Set ENABLE_ADVANCED_SYSTEMS=true"
-        })))
+        None => {
+            return Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "message": "Visualizer not available. Set ENABLE_ADVANCED_SYSTEMS=true"
+            })))
+        }
     };
-    
+
     // Generate a quick graph to get metadata
     let config = VisualizationConfig {
         layout_algorithm: LayoutAlgorithm::ForceDirected,
@@ -211,9 +227,9 @@ pub async fn get_metadata(
         show_clusters: true,
         animation_enabled: false,
     };
-    
+
     let result = visualizer.generate_graph(config).await;
-    
+
     match result {
         Ok(graph) => Ok(HttpResponse::Ok().json(serde_json::json!({
             "success": true,

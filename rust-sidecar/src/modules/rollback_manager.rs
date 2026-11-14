@@ -128,16 +128,24 @@ impl RollbackManager {
             return Err(format!("Archivo no existe: {}", file_path));
         }
 
-        let content = fs::read_to_string(&full_path)
-            .map_err(|e| format!("Error leyendo archivo: {}", e))?;
+        let content =
+            fs::read_to_string(&full_path).map_err(|e| format!("Error leyendo archivo: {}", e))?;
 
-        let mut snapshot = self.current_snapshot.write().unwrap_or_else(|e| e.into_inner());
+        let mut snapshot = self
+            .current_snapshot
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         snapshot.insert(file_path.to_string(), content.clone());
 
         if self.config.enable_fs_snapshots {
-            let snapshot_path = self.workspace_root
+            let snapshot_path = self
+                .workspace_root
                 .join(&self.config.snapshot_dir)
-                .join(format!("{}_{}", Utc::now().timestamp(), file_path.replace("/", "_")));
+                .join(format!(
+                    "{}_{}",
+                    Utc::now().timestamp(),
+                    file_path.replace("/", "_")
+                ));
 
             fs::write(&snapshot_path, &content)
                 .map_err(|e| format!("Error escribiendo snapshot: {}", e))?;
@@ -157,7 +165,10 @@ impl RollbackManager {
 
         // Verificar límite de rollbacks
         {
-            let count = self.rollback_count.read().unwrap_or_else(|e| e.into_inner());
+            let count = self
+                .rollback_count
+                .read()
+                .unwrap_or_else(|e| e.into_inner());
             if *count >= self.config.max_rollbacks {
                 return Err(format!(
                     "Límite de rollbacks alcanzado: {}/{}",
@@ -199,7 +210,10 @@ impl RollbackManager {
 
         // Registrar en historial
         {
-            let mut history = self.rollback_history.write().unwrap_or_else(|e| e.into_inner());
+            let mut history = self
+                .rollback_history
+                .write()
+                .unwrap_or_else(|e| e.into_inner());
             history.push(record.clone());
 
             // Mantener solo últimos 100 registros
@@ -210,7 +224,10 @@ impl RollbackManager {
 
         // Actualizar contador si fue exitoso
         if success.is_ok() {
-            let mut count = self.rollback_count.write().unwrap_or_else(|e| e.into_inner());
+            let mut count = self
+                .rollback_count
+                .write()
+                .unwrap_or_else(|e| e.into_inner());
             *count += 1;
         }
 
@@ -282,7 +299,10 @@ impl RollbackManager {
 
     /// Rollback usando snapshot del sistema de archivos
     fn rollback_via_snapshot(&self, mutation_result: &MutationResult) -> Result<(), String> {
-        let snapshot = self.current_snapshot.read().unwrap_or_else(|e| e.into_inner());
+        let snapshot = self
+            .current_snapshot
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
 
         if let Some(content) = snapshot.get(&mutation_result.file_path) {
             let file_path = self.workspace_root.join(&mutation_result.file_path);
@@ -316,20 +336,32 @@ impl RollbackManager {
 
     /// Resetear contador de rollbacks (ej. después de éxito)
     pub fn reset_rollback_count(&self) {
-        let mut count = self.rollback_count.write().unwrap_or_else(|e| e.into_inner());
+        let mut count = self
+            .rollback_count
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         *count = 0;
         info!("Contador de rollbacks reseteado");
     }
 
     /// Obtener historial de rollbacks
     pub fn get_history(&self) -> Vec<RollbackRecord> {
-        self.rollback_history.read().unwrap_or_else(|e| e.into_inner()).clone()
+        self.rollback_history
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     /// Obtener estadísticas
     pub fn get_stats(&self) -> serde_json::Value {
-        let history = self.rollback_history.read().unwrap_or_else(|e| e.into_inner());
-        let count = self.rollback_count.read().unwrap_or_else(|e| e.into_inner());
+        let history = self
+            .rollback_history
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
+        let count = self
+            .rollback_count
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
 
         let total = history.len();
         let successful = history.iter().filter(|r| r.success).count();
@@ -355,7 +387,10 @@ impl RollbackManager {
 
     /// Limpiar historial (opcional)
     pub fn clear_history(&self) {
-        let mut history = self.rollback_history.write().unwrap_or_else(|e| e.into_inner());
+        let mut history = self
+            .rollback_history
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         history.clear();
         info!("Historial de rollbacks limpiado");
     }
@@ -397,7 +432,10 @@ mod tests {
         let manager = RollbackManager::new(temp_dir, config);
 
         // Simular 2 rollbacks exitosos
-        *manager.rollback_count.write().unwrap_or_else(|e| e.into_inner()) = 2;
+        *manager
+            .rollback_count
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = 2;
 
         // El tercero debería fallar
         let mutation_result = MutationResult {

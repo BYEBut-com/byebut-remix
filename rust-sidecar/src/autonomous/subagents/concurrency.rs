@@ -26,7 +26,7 @@ impl ConcurrencyLimiter {
 
     /// Acquire a permit; the returned guard releases the permit when dropped.
     pub async fn acquire(&self) -> SemaphorePermit<'_> {
-        self.semaphore.acquire().await.unwrap()
+        self.semaphore.acquire().await.expect("semaphore closed")
     }
 }
 

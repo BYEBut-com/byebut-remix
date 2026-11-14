@@ -1,104 +1,104 @@
 {
- "ran_at": "2026-11-14T07:59:47Z",
- "dry_run": false,
- "token": true,
- "domains": {
-  "vertical:esg": {
-   "query": "esg in:name,description stars:>50",
-   "found": 3,
-   "recorded": 3,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 14
+  "ran_at": "2026-11-14T07:59:47Z",
+  "dry_run": false,
+  "token": true,
+  "domains": {
+    "vertical:esg": {
+      "query": "esg in:name,description stars:>50",
+      "found": 3,
+      "recorded": 3,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 14
+    },
+    "vertical:parental-control": {
+      "query": "parental control in:name,description stars:>20",
+      "found": 3,
+      "recorded": 3,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 34
+    },
+    "vertical:digital-wellness": {
+      "query": "screen time wellbeing in:name,description stars:>20",
+      "found": 3,
+      "recorded": 3,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 3
+    },
+    "vertical:construction-ai": {
+      "query": "construction ai in:name,description stars:>20",
+      "found": 3,
+      "recorded": 3,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 32
+    },
+    "vertical:marketing-autonomy": {
+      "query": "ai marketing agent in:name,description stars:>50",
+      "found": 3,
+      "recorded": 3,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 48
+    },
+    "agents:prediction": {
+      "query": "llm agent in:name,description stars:>500",
+      "found": 3,
+      "recorded": 3,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 356
+    },
+    "agents:fusion-engines": {
+      "query": "procedural generation in:name,description stars:>200",
+      "found": 3,
+      "recorded": 3,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 34
+    },
+    "blockchain:l1": {
+      "query": "blockchain protocol in:name,description stars:>1000",
+      "found": 3,
+      "recorded": 3,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 12
+    },
+    "nuclear:energy": {
+      "query": "nuclear reactor simulation in:name,description stars:>20",
+      "found": 2,
+      "recorded": 2,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 2
+    },
+    "product:code-clone-army": {
+      "query": "code generation llm in:name,description stars:>500",
+      "found": 3,
+      "recorded": 3,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 5
+    },
+    "gamedev": {
+      "query": "game ai in:name,description stars:>300",
+      "found": 3,
+      "recorded": 3,
+      "deduped": 0,
+      "errors": [],
+      "total_count": 95
+    },
+    "factcheck": {
+      "query": "fact-checking in:name,description stars:>20",
+      "found": 3,
+      "recorded": 2,
+      "deduped": 1,
+      "errors": [],
+      "total_count": 83
+    }
   },
-  "vertical:parental-control": {
-   "query": "parental control in:name,description stars:>20",
-   "found": 3,
-   "recorded": 3,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 34
-  },
-  "vertical:digital-wellness": {
-   "query": "screen time wellbeing in:name,description stars:>20",
-   "found": 3,
-   "recorded": 3,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 3
-  },
-  "vertical:construction-ai": {
-   "query": "construction ai in:name,description stars:>20",
-   "found": 3,
-   "recorded": 3,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 32
-  },
-  "vertical:marketing-autonomy": {
-   "query": "ai marketing agent in:name,description stars:>50",
-   "found": 3,
-   "recorded": 3,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 48
-  },
-  "agents:prediction": {
-   "query": "llm agent in:name,description stars:>500",
-   "found": 3,
-   "recorded": 3,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 356
-  },
-  "agents:fusion-engines": {
-   "query": "procedural generation in:name,description stars:>200",
-   "found": 3,
-   "recorded": 3,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 34
-  },
-  "blockchain:l1": {
-   "query": "blockchain protocol in:name,description stars:>1000",
-   "found": 3,
-   "recorded": 3,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 12
-  },
-  "nuclear:energy": {
-   "query": "nuclear reactor simulation in:name,description stars:>20",
-   "found": 2,
-   "recorded": 2,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 2
-  },
-  "product:code-clone-army": {
-   "query": "code generation llm in:name,description stars:>500",
-   "found": 3,
-   "recorded": 3,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 5
-  },
-  "gamedev": {
-   "query": "game ai in:name,description stars:>300",
-   "found": 3,
-   "recorded": 3,
-   "deduped": 0,
-   "errors": [],
-   "total_count": 95
-  },
-  "factcheck": {
-   "query": "fact-checking in:name,description stars:>20",
-   "found": 3,
-   "recorded": 2,
-   "deduped": 1,
-   "errors": [],
-   "total_count": 83
-  }
- },
- "elapsed_s": 168.1
+  "elapsed_s": 168.1
 }

@@ -41,6 +41,10 @@ pub struct ImprovementOption {
     pub priority_score: f64,
     pub estimated_effort: Effort,
     pub status: OptionStatus,
+    /// Precisión medida por LLM-judge para esta regla (categoría+título),
+    /// si existe data en `precision.jsonl`. `None` = regla no medida.
+    #[serde(default)]
+    pub rule_precision: Option<f64>,
 }
 
 fn severity_weight(severity: &FindingSeverity) -> f64 {
@@ -90,7 +94,11 @@ pub fn build_options(snapshot: &MirrorSnapshot, limit: usize) -> Vec<Improvement
         .iter()
         .enumerate()
         .map(|(idx, f)| ImprovementOption {
-            option_id: format!("{}-{:03}", &snapshot.snapshot_id[..8.min(snapshot.snapshot_id.len())], idx),
+            option_id: format!(
+                "{}-{:03}",
+                &snapshot.snapshot_id[..8.min(snapshot.snapshot_id.len())],
+                idx
+            ),
             file_path: f.file_path.clone(),
             line_start: f.line_start,
             line_end: f.line_end,
@@ -105,6 +113,7 @@ pub fn build_options(snapshot: &MirrorSnapshot, limit: usize) -> Vec<Improvement
                 * category_weight(&f.category),
             estimated_effort: estimate_effort(f),
             status: OptionStatus::Proposed,
+            rule_precision: None,
         })
         .collect();
 
@@ -126,11 +135,38 @@ pub fn build_options(snapshot: &MirrorSnapshot, limit: usize) -> Vec<Improvement
             }
         }
     }
-    let mut options: Vec<ImprovementOption> = best
-        .into_values()
-        .map(|i| options[i].clone())
-        .collect();
+    let mut options: Vec<ImprovementOption> =
+        best.into_values().map(|i| options[i].clone()).collect();
 
+    options.sort_by(|a, b| {
+        b.priority_score
+            .partial_cmp(&a.priority_score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    options.truncate(limit);
+    options
+}
+
+/// Auto-calibración: ajusta `priority_score`/`confidence` de cada opción
+/// según la precisión medida de su regla (LLM-judge). Reglas no medidas
+/// quedan neutras. Reordena y trunca a `limit`.
+///
+/// Factor = `0.5 + precision` ∈ [0.5, 1.5]: una regla con precision 0
+/// pierde la mitad de prioridad; una con 1.0 la gana un 50%.
+pub fn calibrate_options(
+    mut options: Vec<ImprovementOption>,
+    rule_precisions: &std::collections::BTreeMap<String, f64>,
+    limit: usize,
+) -> Vec<ImprovementOption> {
+    for o in options.iter_mut() {
+        let key = format!("{:?}::{}", o.category, o.title);
+        if let Some(&p) = rule_precisions.get(&key) {
+            o.rule_precision = Some(p);
+            let factor = 0.5 + p;
+            o.priority_score *= factor;
+            o.confidence = (o.confidence * factor).min(1.0);
+        }
+    }
     options.sort_by(|a, b| {
         b.priority_score
             .partial_cmp(&a.priority_score)
@@ -194,6 +230,41 @@ mod tests {
             .collect();
         let s = MirrorSnapshot::new(findings, 0, 50);
         assert_eq!(build_options(&s, 5).len(), 5);
+    }
+
+    #[test]
+    fn calibrate_options_adjusts_priority_by_rule_precision() {
+        let mut s = MirrorSnapshot::new(
+            vec![
+                finding(FindingSeverity::Critical, FindingCategory::Security, 0.9),
+                finding(FindingSeverity::Critical, FindingCategory::BugRisk, 0.9),
+            ],
+            0,
+            2,
+        );
+        s.snapshot_id = "calib".to_string();
+        // dar títulos distintos para no deduplicar
+        // (build_options deduplica por file+category+title — categorías
+        // distintas ya no colisionan, pero lo hacemos explícito)
+        let mut options = build_options(&s, 10);
+        options[0].title = "SecurityRule".to_string();
+        options[1].title = "BugRule".to_string();
+
+        let mut map = std::collections::BTreeMap::new();
+        map.insert("Security::SecurityRule".to_string(), 0.0); // FP total → factor 0.5
+        map.insert("BugRisk::BugRule".to_string(), 1.0); // TP total → factor 1.5
+
+        let calibrated = calibrate_options(options, &map, 10);
+        let sec = calibrated
+            .iter()
+            .find(|o| o.title == "SecurityRule")
+            .unwrap();
+        let bug = calibrated.iter().find(|o| o.title == "BugRule").unwrap();
+        assert_eq!(sec.rule_precision, Some(0.0));
+        assert_eq!(bug.rule_precision, Some(1.0));
+        // BugRisk (100*0.9*1.2=108 *1.5=162) supera a Security (100*0.9*1.3=117 *0.5=58.5)
+        assert!(bug.priority_score > sec.priority_score);
+        assert!(calibrated[0].priority_score >= calibrated[1].priority_score);
     }
 
     #[test]

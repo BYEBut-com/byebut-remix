@@ -23,7 +23,7 @@ use crate::modules::blockchain::state_db::{ContractStorage, StateDb};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::info;
-use wasmi::{Config, Engine, Error as WasmiError, Linker, Module, Store, Caller};
+use wasmi::{Caller, Config, Engine, Error as WasmiError, Linker, Module, Store};
 
 // ============================================================================
 // CONFIGURATION
@@ -330,7 +330,10 @@ impl WasmVmRuntime {
                         Ok(storage) => {
                             states.insert(
                                 contract_address.clone(),
-                                ContractState { storage, balance: 0 },
+                                ContractState {
+                                    storage,
+                                    balance: 0,
+                                },
                             );
                         }
                         Err(e) => {
@@ -364,16 +367,21 @@ impl WasmVmRuntime {
                             bytes
                         }
                         Ok(None) => {
-                            return Err(WasmVmError::InvalidInput("Contract code not found".to_string()));
+                            return Err(WasmVmError::InvalidInput(
+                                "Contract code not found".to_string(),
+                            ));
                         }
                         Err(e) => {
                             return Err(WasmVmError::InvalidInput(format!(
-                                "Failed to load contract code from StateDb: {}", e
+                                "Failed to load contract code from StateDb: {}",
+                                e
                             )));
                         }
                     }
                 } else {
-                    return Err(WasmVmError::InvalidInput("Contract code not found".to_string()));
+                    return Err(WasmVmError::InvalidInput(
+                        "Contract code not found".to_string(),
+                    ));
                 }
             }
         };
@@ -407,7 +415,8 @@ impl WasmVmRuntime {
 
         // Set initial fuel (gas) for this execution
         if self.config.gas_metering {
-            store.set_fuel(context.gas_remaining)
+            store
+                .set_fuel(context.gas_remaining)
                 .map_err(|e| WasmVmError::ExecutionFailed(format!("Failed to set fuel: {}", e)))?;
         }
 
@@ -427,7 +436,10 @@ impl WasmVmRuntime {
             .get_export(&store, method_name)
             .and_then(|e| e.into_func())
             .ok_or_else(|| {
-                WasmVmError::ExecutionFailed(format!("Method '{}' not exported by contract", method_name))
+                WasmVmError::ExecutionFailed(format!(
+                    "Method '{}' not exported by contract",
+                    method_name
+                ))
             })?;
 
         // Map JSON args to WASM values (numbers -> i64, bools -> i32)
@@ -477,7 +489,11 @@ impl WasmVmRuntime {
                 "Contract execution failed"
             );
             let state_changes = {
-                let storage = store.data().contract_state.read().unwrap_or_else(|e| e.into_inner());
+                let storage = store
+                    .data()
+                    .contract_state
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner());
                 storage.clone()
             };
             return Ok(ExecutionResult {
@@ -495,7 +511,11 @@ impl WasmVmRuntime {
 
         // Get state changes from contract storage (convert from std::sync::RwLock to tokio)
         let state_changes = {
-            let storage = store.data().contract_state.read().unwrap_or_else(|e| e.into_inner());
+            let storage = store
+                .data()
+                .contract_state
+                .read()
+                .unwrap_or_else(|e| e.into_inner());
             storage.clone()
         };
 
@@ -554,107 +574,126 @@ impl WasmVmRuntime {
     /// Register the 5 canonical host functions with wasmi Linker
     fn _register_host_functions(&self, linker: &mut Linker<HostState>) -> Result<(), WasmVmError> {
         // Host function 1: block_number() -> u64
-        linker.func_wrap("env", "block_number", |caller: Caller<HostState>| -> u64 {
-            caller.data().context.block_number
-        }).map_err(|e| WasmVmError::LinkerError(e.to_string()))?;
+        linker
+            .func_wrap("env", "block_number", |caller: Caller<HostState>| -> u64 {
+                caller.data().context.block_number
+            })
+            .map_err(|e| WasmVmError::LinkerError(e.to_string()))?;
 
         // Host function 2: block_timestamp() -> u64
-        linker.func_wrap("env", "block_timestamp", |caller: Caller<HostState>| -> u64 {
-            caller.data().context.block_timestamp
-        }).map_err(|e| WasmVmError::LinkerError(e.to_string()))?;
+        linker
+            .func_wrap(
+                "env",
+                "block_timestamp",
+                |caller: Caller<HostState>| -> u64 { caller.data().context.block_timestamp },
+            )
+            .map_err(|e| WasmVmError::LinkerError(e.to_string()))?;
 
         // Host function 3: caller_address(ptr: u32) -> u32 (returns length)
         // Copies caller address to WASM memory at given pointer
-        linker.func_wrap(
-            "env",
-            "caller_address",
-            |mut caller: Caller<HostState>, ptr: u32| -> u32 {
-                let caller_addr = caller.data().context.caller.clone();
-                let memory = caller.get_export("memory")
-                    .and_then(|e| e.into_memory())
-                    .expect("Failed to get memory export");
+        linker
+            .func_wrap(
+                "env",
+                "caller_address",
+                |mut caller: Caller<HostState>, ptr: u32| -> u32 {
+                    let caller_addr = caller.data().context.caller.clone();
+                    let memory = caller
+                        .get_export("memory")
+                        .and_then(|e| e.into_memory())
+                        .expect("Failed to get memory export");
 
-                let addr_len = caller_addr.len() as u32;
-                if let Err(e) = memory.write(&mut caller, ptr as usize, &caller_addr) {
-                    tracing::error!("Failed to write caller address to memory: {}", e);
-                    return 0;
-                }
-                addr_len
-            },
-        ).map_err(|e| WasmVmError::LinkerError(e.to_string()))?;
+                    let addr_len = caller_addr.len() as u32;
+                    if let Err(e) = memory.write(&mut caller, ptr as usize, &caller_addr) {
+                        tracing::error!("Failed to write caller address to memory: {}", e);
+                        return 0;
+                    }
+                    addr_len
+                },
+            )
+            .map_err(|e| WasmVmError::LinkerError(e.to_string()))?;
 
         // Host function 4: storage_get(key_ptr: u32, key_len: u32, value_ptr: u32) -> u32 (value length)
         // Reads key from WASM memory, looks up in storage, writes value to value_ptr, returns value length
-        linker.func_wrap(
-            "env",
-            "storage_get",
-            |mut caller: Caller<HostState>, key_ptr: u32, key_len: u32, value_ptr: u32| -> u32 {
-                let memory = caller.get_export("memory")
-                    .and_then(|e| e.into_memory())
-                    .expect("Failed to get memory export");
+        linker
+            .func_wrap(
+                "env",
+                "storage_get",
+                |mut caller: Caller<HostState>,
+                 key_ptr: u32,
+                 key_len: u32,
+                 value_ptr: u32|
+                 -> u32 {
+                    let memory = caller
+                        .get_export("memory")
+                        .and_then(|e| e.into_memory())
+                        .expect("Failed to get memory export");
 
-                // Read key from WASM memory
-                let mut key_buf = vec![0u8; key_len as usize];
-                if let Err(e) = memory.read(&caller, key_ptr as usize, &mut key_buf) {
-                    tracing::error!("Failed to read key from memory: {}", e);
-                    return 0;
-                }
-
-                // Look up in contract storage (using std::sync::RwLock for sync access)
-                let storage = caller.data().contract_state.clone();
-                let value = {
-                    let storage_guard = storage.read().unwrap_or_else(|e| e.into_inner());
-                    storage_guard.get(&key_buf).cloned()
-                };
-
-                match value {
-                    Some(val) => {
-                        let val_len = val.len() as u32;
-                        if let Err(e) = memory.write(&mut caller, value_ptr as usize, &val) {
-                            tracing::error!("Failed to write value to memory: {}", e);
-                            return 0;
-                        }
-                        val_len
+                    // Read key from WASM memory
+                    let mut key_buf = vec![0u8; key_len as usize];
+                    if let Err(e) = memory.read(&caller, key_ptr as usize, &mut key_buf) {
+                        tracing::error!("Failed to read key from memory: {}", e);
+                        return 0;
                     }
-                    None => 0, // Not found
-                }
-            },
-        ).map_err(|e| WasmVmError::LinkerError(e.to_string()))?;
+
+                    // Look up in contract storage (using std::sync::RwLock for sync access)
+                    let storage = caller.data().contract_state.clone();
+                    let value = {
+                        let storage_guard = storage.read().unwrap_or_else(|e| e.into_inner());
+                        storage_guard.get(&key_buf).cloned()
+                    };
+
+                    match value {
+                        Some(val) => {
+                            let val_len = val.len() as u32;
+                            if let Err(e) = memory.write(&mut caller, value_ptr as usize, &val) {
+                                tracing::error!("Failed to write value to memory: {}", e);
+                                return 0;
+                            }
+                            val_len
+                        }
+                        None => 0, // Not found
+                    }
+                },
+            )
+            .map_err(|e| WasmVmError::LinkerError(e.to_string()))?;
 
         // Host function 5: storage_set(key_ptr: u32, key_len: u32, value_ptr: u32, value_len: u32) -> ()
         // Reads key and value from WASM memory, stores in contract storage
-        linker.func_wrap(
-            "env",
-            "storage_set",
-            |mut caller: Caller<HostState>,
-             key_ptr: u32,
-             key_len: u32,
-             value_ptr: u32,
-             value_len: u32| {
-                let memory = caller.get_export("memory")
-                    .and_then(|e| e.into_memory())
-                    .expect("Failed to get memory export");
+        linker
+            .func_wrap(
+                "env",
+                "storage_set",
+                |mut caller: Caller<HostState>,
+                 key_ptr: u32,
+                 key_len: u32,
+                 value_ptr: u32,
+                 value_len: u32| {
+                    let memory = caller
+                        .get_export("memory")
+                        .and_then(|e| e.into_memory())
+                        .expect("Failed to get memory export");
 
-                // Read key from WASM memory
-                let mut key_buf = vec![0u8; key_len as usize];
-                if let Err(e) = memory.read(&mut caller, key_ptr as usize, &mut key_buf) {
-                    tracing::error!("Failed to read key from memory: {}", e);
-                    return;
-                }
+                    // Read key from WASM memory
+                    let mut key_buf = vec![0u8; key_len as usize];
+                    if let Err(e) = memory.read(&mut caller, key_ptr as usize, &mut key_buf) {
+                        tracing::error!("Failed to read key from memory: {}", e);
+                        return;
+                    }
 
-                // Read value from WASM memory
-                let mut value_buf = vec![0u8; value_len as usize];
-                if let Err(e) = memory.read(&mut caller, value_ptr as usize, &mut value_buf) {
-                    tracing::error!("Failed to read value from memory: {}", e);
-                    return;
-                }
+                    // Read value from WASM memory
+                    let mut value_buf = vec![0u8; value_len as usize];
+                    if let Err(e) = memory.read(&mut caller, value_ptr as usize, &mut value_buf) {
+                        tracing::error!("Failed to read value from memory: {}", e);
+                        return;
+                    }
 
-                // Store in contract storage (using std::sync::RwLock for sync access)
-                let storage = caller.data().contract_state.clone();
-                let mut storage_guard = storage.write().unwrap_or_else(|e| e.into_inner());
-                storage_guard.insert(key_buf, value_buf);
-            },
-        ).map_err(|e| WasmVmError::LinkerError(e.to_string()))?;
+                    // Store in contract storage (using std::sync::RwLock for sync access)
+                    let storage = caller.data().contract_state.clone();
+                    let mut storage_guard = storage.write().unwrap_or_else(|e| e.into_inner());
+                    storage_guard.insert(key_buf, value_buf);
+                },
+            )
+            .map_err(|e| WasmVmError::LinkerError(e.to_string()))?;
 
         Ok(())
     }
@@ -737,10 +776,10 @@ mod tests {
         // (module (func (export "get") (result i64) i64.const 42))
         let wasm_bytes = vec![
             0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // magic + version
-            0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7e,       // type: () -> i64
-            0x03, 0x02, 0x01, 0x00,                           // func 0 : type 0
+            0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7e, // type: () -> i64
+            0x03, 0x02, 0x01, 0x00, // func 0 : type 0
             0x07, 0x07, 0x01, 0x03, 0x67, 0x65, 0x74, 0x00, 0x00, // export "get"
-            0x0a, 0x06, 0x01, 0x04, 0x00, 0x42, 0x2a, 0x0b,   // i64.const 42; end
+            0x0a, 0x06, 0x01, 0x04, 0x00, 0x42, 0x2a, 0x0b, // i64.const 42; end
         ];
 
         vm.deploy(address.clone(), &wasm_bytes).await.unwrap();
@@ -765,13 +804,9 @@ mod tests {
         let address = vec![0x0d, 0x0e];
 
         let wasm_bytes = vec![
-            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
-            0x01, 0x04, 0x01, 0x60, 0x00, 0x00,
-            0x03, 0x02, 0x01, 0x00,
-            0x07, 0x0f, 0x01, 0x0b,
-            0x74, 0x65, 0x73, 0x74, 0x5f, 0x6d, 0x65, 0x74, 0x68, 0x6f, 0x64,
-            0x00, 0x00,
-            0x0a, 0x04, 0x01, 0x02, 0x00, 0x0b,
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x04, 0x01, 0x60, 0x00, 0x00,
+            0x03, 0x02, 0x01, 0x00, 0x07, 0x0f, 0x01, 0x0b, 0x74, 0x65, 0x73, 0x74, 0x5f, 0x6d,
+            0x65, 0x74, 0x68, 0x6f, 0x64, 0x00, 0x00, 0x0a, 0x04, 0x01, 0x02, 0x00, 0x0b,
         ];
 
         vm.deploy(address.clone(), &wasm_bytes).await.unwrap();
@@ -785,24 +820,26 @@ mod tests {
         };
 
         // "nonexistent" is not exported -> hard error
-        assert!(vm.execute(address.clone(), "nonexistent", vec![], ctx.clone()).await.is_err());
+        assert!(vm
+            .execute(address.clone(), "nonexistent", vec![], ctx.clone())
+            .await
+            .is_err());
     }
 
     #[tokio::test]
     async fn test_persistence_across_instances() {
         // Deploy with one VM instance, execute with a fresh instance backed by
         // the same SQLite DB — proves bytecode + storage survive "restarts".
-        let db_path = std::env::temp_dir().join(format!("wasm_vm_persist_{}.db", std::process::id()));
+        let db_path =
+            std::env::temp_dir().join(format!("wasm_vm_persist_{}.db", std::process::id()));
         let _ = std::fs::remove_file(&db_path);
         let db = Arc::new(StateDb::new(&db_path).unwrap());
 
         let address = vec![0xaa, 0xbb, 0xcc];
         // (module (func (export "get") (result i64) i64.const 42))
         let wasm_bytes = vec![
-            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
-            0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7e,
-            0x03, 0x02, 0x01, 0x00,
-            0x07, 0x07, 0x01, 0x03, 0x67, 0x65, 0x74, 0x00, 0x00,
+            0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x05, 0x01, 0x60, 0x00, 0x01,
+            0x7e, 0x03, 0x02, 0x01, 0x00, 0x07, 0x07, 0x01, 0x03, 0x67, 0x65, 0x74, 0x00, 0x00,
             0x0a, 0x06, 0x01, 0x04, 0x00, 0x42, 0x2a, 0x0b,
         ];
 
@@ -831,8 +868,15 @@ mod tests {
             gas_remaining: 1_000_000,
         };
 
-        let result = vm2.execute(address.clone(), "get", vec![], ctx).await.unwrap();
-        assert!(result.success, "cold-start execution failed: {:?}", result.error);
+        let result = vm2
+            .execute(address.clone(), "get", vec![], ctx)
+            .await
+            .unwrap();
+        assert!(
+            result.success,
+            "cold-start execution failed: {:?}",
+            result.error
+        );
         assert_eq!(result.return_value, 42i64.to_le_bytes().to_vec());
 
         // Storage was persisted to SQLite during execute

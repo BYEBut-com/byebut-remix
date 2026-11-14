@@ -24,16 +24,46 @@ use serde::Serialize;
 /// construction AI, marketing, prediction agents, fusion, blockchain,
 /// nuclear, Code Clone Army.
 const DEFAULT_WATCHLIST: &[(&str, &str)] = &[
-    ("vertical:esg", "ESG reporting standards carbon credits verification 2026"),
-    ("vertical:parental-control", "parental control software market AI features 2026"),
-    ("vertical:digital-wellness", "digital wellness app market screen time 2026"),
-    ("vertical:construction-ai", "construction AI software market adoption 2026"),
-    ("vertical:marketing-autonomy", "autonomous marketing agent platforms 2026"),
-    ("agents:prediction", "LLM prediction agents forecasting benchmarks 2026"),
-    ("agents:fusion-engines", "neural procedural generation reaction diffusion 2026"),
-    ("blockchain:l1", "layer 1 blockchain consensus proof of impact 2026"),
-    ("nuclear:energy", "nuclear energy SMR carbon free baseload 2026"),
-    ("product:code-clone-army", "code clone SaaS productized engineering tools 2026"),
+    (
+        "vertical:esg",
+        "ESG reporting standards carbon credits verification 2026",
+    ),
+    (
+        "vertical:parental-control",
+        "parental control software market AI features 2026",
+    ),
+    (
+        "vertical:digital-wellness",
+        "digital wellness app market screen time 2026",
+    ),
+    (
+        "vertical:construction-ai",
+        "construction AI software market adoption 2026",
+    ),
+    (
+        "vertical:marketing-autonomy",
+        "autonomous marketing agent platforms 2026",
+    ),
+    (
+        "agents:prediction",
+        "LLM prediction agents forecasting benchmarks 2026",
+    ),
+    (
+        "agents:fusion-engines",
+        "neural procedural generation reaction diffusion 2026",
+    ),
+    (
+        "blockchain:l1",
+        "layer 1 blockchain consensus proof of impact 2026",
+    ),
+    (
+        "nuclear:energy",
+        "nuclear energy SMR carbon free baseload 2026",
+    ),
+    (
+        "product:code-clone-army",
+        "code clone SaaS productized engineering tools 2026",
+    ),
 ];
 
 #[derive(Debug, Clone)]
@@ -49,7 +79,12 @@ pub struct RegulatorConfig {
 impl RegulatorConfig {
     pub fn from_env() -> Self {
         let enabled = std::env::var("BYEBUT_BATTERY_REGULATOR")
-            .map(|v| !matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+            .map(|v| {
+                !matches!(
+                    v.trim().to_lowercase().as_str(),
+                    "off" | "0" | "false" | "no"
+                )
+            })
             .unwrap_or(true);
         let interval_secs = std::env::var("BYEBUT_BATTERY_INTERVAL_SECS")
             .ok()
@@ -160,15 +195,15 @@ pub async fn balance_once(
         if count >= cfg.min_domain_records {
             continue;
         }
-        report.domains_deficient.push((domain.clone(), count, cfg.min_domain_records));
+        report
+            .domains_deficient
+            .push((domain.clone(), count, cfg.min_domain_records));
 
         // Research web real (7 APIs públicas, mejor esfuerzo).
         let sources = client.research(&keywords).await;
         report.queries_run += 1;
         if sources.is_empty() {
-            report
-                .errors
-                .push(format!("{}: sin fuentes web", domain));
+            report.errors.push(format!("{}: sin fuentes web", domain));
             continue;
         }
 
@@ -222,10 +257,7 @@ fn build_regulated_digest(
     for source in sources.iter().take(7) {
         synthesis.push_str(&format!("## {}\n", source.name));
         for dp in source.data_points.iter().take(5) {
-            synthesis.push_str(&format!(
-                "- {}\n",
-                dp.chars().take(200).collect::<String>()
-            ));
+            synthesis.push_str(&format!("- {}\n", dp.chars().take(200).collect::<String>()));
         }
         synthesis.push('\n');
     }
@@ -252,14 +284,22 @@ pub async fn run_loop(cfg: RegulatorConfig) {
     loop {
         ticker.tick().await;
         let report = balance_once(&cfg, None).await;
+        // Métrica de masa crítica: records con confidence >= 0.7 (ground truth
+        // y benchmarks verificados). Cuando llegue a ~2000 el dataset está
+        // listo para el primer fine-tune de byebut-mistral.
+        let (eligible, target, pct) =
+            rust_shared_modules::learning::finetune_progress_default(2_000);
         tracing::info!(
-            "[BatteryRegulator] checked={} deficient={} queries={} recorded={} dedup={} errors={}",
+            "[BatteryRegulator] checked={} deficient={} queries={} recorded={} dedup={} errors={} | finetune {} / {} ({:.0}%)",
             report.domains_checked,
             report.domains_deficient.len(),
             report.queries_run,
             report.recorded,
             report.deduplicated,
-            report.errors.len()
+            report.errors.len(),
+            eligible,
+            target,
+            pct * 100.0
         );
     }
 }

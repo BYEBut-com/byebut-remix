@@ -1,5 +1,6 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Frontend Route Parser
+// STUB Phase-1: scanner AST/regex de rutas frontend (landing-next/src, app router) a DiscoveredFrontendRoute — hoy devuelve Vec::new() siempre — no listo para producción
 
 use std::path::Path;
 use serde::{Deserialize, Serialize};

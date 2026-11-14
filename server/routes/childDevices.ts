@@ -944,9 +944,9 @@ router.get(
     await supabaseAdmin.rpc('set_config', { key: 'app.user_id', value: userId });
 
     const { data, error } = await supabaseAdmin
-      .from('child_devices_with_enforcement')
+      .from('child_devices')
       .select('*')
-      .order('registered_at', { ascending: false });
+      .order('created_at', { ascending: false });
 
     if (error) {
       logger.error('[ChildDevices] List failed', error, { userId });
@@ -975,7 +975,7 @@ router.get(
     await supabaseAdmin.rpc('set_config', { key: 'app.user_id', value: userId });
 
     const { data, error } = await supabaseAdmin
-      .from('child_devices_with_enforcement')
+      .from('child_devices')
       .select('*')
       .eq('id', id)
       .single();

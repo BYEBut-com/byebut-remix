@@ -7,16 +7,17 @@ use anyhow::Result;
 use pdf_extract::extract_text;
 use reqwest::Client;
 use scraper::{Html, Selector};
+use serde::Serialize;
 
 /// Parsed content from a source document
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct ParsedContent {
     pub text: String,
     pub metadata: ContentMetadata,
 }
 
 /// Metadata about parsed content
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct ContentMetadata {
     pub title: Option<String>,
     pub author: Option<String>,

@@ -24,7 +24,9 @@ export class ZKEngine {
       const actualAge = currentYear - birthYear;
 
       if (actualAge < minAge) {
-        throw new Error(`ZK Witness constraint unsatisfied: Age ${actualAge} is below required threshold ${minAge}`);
+        throw new Error(
+          `ZK Witness constraint unsatisfied: Age ${actualAge} is below required threshold ${minAge}`
+        );
       }
 
       publicSignals.push(`minAge:${minAge}`);
@@ -48,20 +50,17 @@ export class ZKEngine {
     const seedB = await CryptoEngine.sha256(`pi_b:${commitment}`);
     const seedC = await CryptoEngine.sha256(`pi_c:${commitment}`);
 
-    const pi_a: [string, string] = [
-      '0x' + seedA.slice(0, 32),
-      '0x' + seedA.slice(32, 64),
-    ];
+    const pi_a: [string, string] = ['0x' + seedA.slice(0, 32), '0x' + seedA.slice(32, 64)];
 
     const pi_b: [[string, string], [string, string]] = [
       ['0x' + seedB.slice(0, 32), '0x' + seedB.slice(32, 64)],
-      ['0x' + (await CryptoEngine.sha256(seedB)).slice(0, 32), '0x' + (await CryptoEngine.sha256(seedB)).slice(32, 64)],
+      [
+        '0x' + (await CryptoEngine.sha256(seedB)).slice(0, 32),
+        '0x' + (await CryptoEngine.sha256(seedB)).slice(32, 64),
+      ],
     ];
 
-    const pi_c: [string, string] = [
-      '0x' + seedC.slice(0, 32),
-      '0x' + seedC.slice(32, 64),
-    ];
+    const pi_c: [string, string] = ['0x' + seedC.slice(0, 32), '0x' + seedC.slice(32, 64)];
 
     return {
       circuit,

@@ -243,7 +243,7 @@ impl Handler<RelayMessage> for RelayWebSocket {
     type Result = ();
 
     fn handle(&mut self, msg: RelayMessage, ctx: &mut Self::Context) {
-        let json = serde_json::to_string(&msg.0).unwrap();
+        let json = serde_json::to_string(&msg.0).expect("relay message serialization failed");
         ctx.text(json);
     }
 }

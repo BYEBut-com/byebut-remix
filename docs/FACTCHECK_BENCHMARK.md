@@ -4,43 +4,43 @@
 
 ## Resultados por categoría
 
-| Categoría | Total | Correctos | Accuracy |
-|---|---|---|---|
-| true_stats | 12 | 12 | 100% |
-| true_stats_wb | 4 | 4 | 100% |
-| false_stats | 16 | 16 | 100% |
-| tricky | 5 | 5 | 100% |
-| non_numeric | 7 | 7 | 100% |
-| multi_country | 3 | 3 | 100% |
-| overall | 47 | 47 | 100% |
+| Categoría     | Total | Correctos | Accuracy |
+| ------------- | ----- | --------- | -------- |
+| true_stats    | 12    | 12        | 100%     |
+| true_stats_wb | 4     | 4         | 100%     |
+| false_stats   | 16    | 16        | 100%     |
+| tricky        | 5     | 5         | 100%     |
+| non_numeric   | 7     | 7         | 100%     |
+| multi_country | 3     | 3         | 100%     |
+| overall       | 47    | 47        | 100%     |
 
 ## Distribución de veredictos
 
-| Veredicto | Count |
-|---|---|
-| contradicted | 13 |
-| insufficient_evidence | 8 |
-| partially_supported | 4 |
-| supported | 22 |
+| Veredicto             | Count |
+| --------------------- | ----- |
+| contradicted          | 13    |
+| insufficient_evidence | 8     |
+| partially_supported   | 4     |
+| supported             | 22    |
 
 **Tasa de abstención** (`insufficient_evidence`): 17%
 **Detección de claims falsos**: 16/16 (100%)
 
 ## Por fuente de evidencia
 
-| Fuente | Total | OK | Accuracy |
-|---|---|---|---|
-| national_fresh | 28 | 28 | 100% |
-| world_bank | 8 | 8 | 100% |
-| web | 4 | 4 | 100% |
+| Fuente         | Total | OK  | Accuracy |
+| -------------- | ----- | --- | -------- |
+| national_fresh | 28    | 28  | 100%     |
+| world_bank     | 8     | 8   | 100%     |
+| web            | 4     | 4   | 100%     |
 
 ## Tests de extracción
 
-| Texto | Claims encontrados | Esperado mín | OK |
-|---|---|---|---|
-| Me encanta este producto, es el mejor del mercado.... | 1 | 0 | ✅ |
-| La inflacion fue 5% y el desempleo 8% en 2024. Es ... | 2 | 2 | ✅ |
-| En Uruguay la inflacion fue 4.9% en 2026. En Argen... | 3 | 3 | ✅ |
+| Texto                                                 | Claims encontrados | Esperado mín | OK  |
+| ----------------------------------------------------- | ------------------ | ------------ | --- |
+| Me encanta este producto, es el mejor del mercado.... | 1                  | 0            | ✅  |
+| La inflacion fue 5% y el desempleo 8% en 2024. Es ... | 2                  | 2            | ✅  |
+| En Uruguay la inflacion fue 4.9% en 2026. En Argen... | 3                  | 3            | ✅  |
 
 ## Metodología
 

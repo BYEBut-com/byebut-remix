@@ -16,7 +16,7 @@ pub mod seal;
 pub mod snapshot;
 
 pub use diff::{diff_snapshots, DriftReport, MirrorScoreDelta};
-pub use options::{build_options, Effort, ImprovementOption, OptionStatus};
+pub use options::{build_options, calibrate_options, Effort, ImprovementOption, OptionStatus};
 pub use precision::{
     append_report as append_precision_report, CategoryPrecision, FindingVerdict, PrecisionReport,
     RulePrecision, Verdict,
@@ -27,13 +27,9 @@ pub use snapshot::{
     MirrorSnapshot, SnapshotMeta, DEFAULT_SCAN_PATHS, MAX_FILE_BYTES,
 };
 
-use crate::agent_interface::code_inspector::{
-    CodeInspector, FindingCategory, InspectionRequest,
-};
+use crate::agent_interface::code_inspector::{CodeInspector, FindingCategory, InspectionRequest};
 use crate::error::Result;
-use crate::llm_integration::{
-    AdvancedLLMClient, ChatMessage, GenerationParams, MessageRole,
-};
+use crate::llm_integration::{AdvancedLLMClient, ChatMessage, GenerationParams, MessageRole};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::Mutex;
@@ -80,9 +76,8 @@ impl MirrorService {
         paths: Option<Vec<String>>,
         categories: Option<Vec<String>>,
     ) -> Result<snapshot::MirrorSnapshot> {
-        let requested = paths.unwrap_or_else(|| {
-            DEFAULT_PATHS.iter().map(|s| s.to_string()).collect()
-        });
+        let requested =
+            paths.unwrap_or_else(|| DEFAULT_PATHS.iter().map(|s| s.to_string()).collect());
         let roots: Vec<PathBuf> = requested.iter().map(|p| resolve_scan_root(p)).collect();
 
         let (files, files_skipped) = collect_files(&roots);
@@ -97,7 +92,10 @@ impl MirrorService {
         let files_analyzed = files.len();
         // Espejo recursivo: el scan incluye el propio código del mirror.
         // Se computa ANTES de mover `files` al InspectionRequest.
-        let self_files_count = files.iter().filter(|f| snapshot::is_mirror_path(&f.path)).count();
+        let self_files_count = files
+            .iter()
+            .filter(|f| snapshot::is_mirror_path(&f.path))
+            .count();
         let request = InspectionRequest { files, categories };
         let report = {
             let inspector = self.inspector.lock().await;
@@ -118,8 +116,7 @@ impl MirrorService {
             })
             .collect();
 
-        let mut snap =
-            snapshot::MirrorSnapshot::new(findings, files_skipped, files_analyzed);
+        let mut snap = snapshot::MirrorSnapshot::new(findings, files_skipped, files_analyzed);
         snap.repo_commit = roots.first().and_then(git_head_commit);
         snap.content_hash = content_hash;
         snap.self_files = self_files_count;
@@ -140,7 +137,10 @@ impl MirrorService {
         // Sellar el snapshot en la cadena tamper-evident (Fase 4). Si el
         // sellado falla no invalidamos el snapshot ya persistido.
         if let Err(e) = self.record_seal("snapshot", &snap.snapshot_id, &snap.content_hash) {
-            warn!("MirrorService: failed to seal snapshot {}: {}", snap.snapshot_id, e);
+            warn!(
+                "MirrorService: failed to seal snapshot {}: {}",
+                snap.snapshot_id, e
+            );
         }
         Ok(snap)
     }
@@ -208,13 +208,22 @@ impl MirrorService {
         Ok(diff_snapshots(from_snap, to_snap))
     }
 
-    /// Prioritized improvement options derived from the latest snapshot.
+    /// Prioritized improvement options derived from the latest snapshot,
+    /// calibradas por la precisión medida de cada regla (si hay datos en
+    /// `precision.jsonl`). Construye un pool más grande que `limit`,
+    /// reordena por `priority_score` calibrado y trunca.
     pub fn latest_options(&self, limit: usize) -> Result<Vec<ImprovementOption>> {
         let snapshots = load_snapshots(&self.data_dir)?;
         let latest = snapshots.last().ok_or_else(|| {
             crate::error::SidecarError::internal("no snapshots available".to_string())
         })?;
-        Ok(build_options(latest, limit))
+        let reports = precision::load_reports(&self.data_dir).unwrap_or_default();
+        let rule_prec = precision::rule_precisions(&reports);
+        // Pool amplio para que la calibración pueda promover opciones que
+        // quedaron fuera del top-N crudo.
+        let pool_size = (limit.saturating_mul(4)).max(limit).min(500);
+        let pool = build_options(latest, pool_size);
+        Ok(options::calibrate_options(pool, &rule_prec, limit))
     }
 
     /// Enriquece `suggested_fix` de las primeras `limit` opciones con el LLM
@@ -297,7 +306,8 @@ impl MirrorService {
         let messages = vec![
             ChatMessage {
                 role: MessageRole::System,
-                content: "You write precise, minimal code fixes for static analysis findings.".to_string(),
+                content: "You write precise, minimal code fixes for static analysis findings."
+                    .to_string(),
                 tool_calls: None,
                 tool_call_id: None,
             },
@@ -323,11 +333,7 @@ fn strip_code_fences(text: &str) -> String {
     let t = text.trim();
     if t.starts_with("```") {
         // Quitar la primera línea (```lang) y el fence final.
-        let inner = t
-            .lines()
-            .skip(1)
-            .collect::<Vec<_>>()
-            .join("\n");
+        let inner = t.lines().skip(1).collect::<Vec<_>>().join("\n");
         inner.trim_end_matches("```").trim().to_string()
     } else {
         t.to_string()
@@ -373,6 +379,7 @@ mod tests {
             priority_score: 100.0,
             estimated_effort: Effort::Small,
             status: OptionStatus::Proposed,
+            rule_precision: None,
         }
     }
 

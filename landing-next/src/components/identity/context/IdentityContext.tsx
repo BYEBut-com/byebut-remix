@@ -35,7 +35,10 @@ interface IdentityContextValue {
   verifyZKProof: (proof: ZKProof) => Promise<ZKVerificationResult>;
   createPasskey: (alias: string) => Promise<PasskeyCredential>;
   authenticatePasskey: (credentialId: string) => Promise<PasskeySignatureResult>;
-  generateWebProof: (template: TLSProofTemplate, customInputs?: Record<string, string | number | boolean>) => Promise<WebProof>;
+  generateWebProof: (
+    template: TLSProofTemplate,
+    customInputs?: Record<string, string | number | boolean>
+  ) => Promise<WebProof>;
   setupSocialRecovery: (threshold?: number, totalShares?: number) => Promise<RecoveryPackage>;
   recoverMasterKey: (shares: GuardianShare[], threshold?: number) => Promise<RecoveryResult>;
   addPeerEndorsement: () => number;
@@ -151,12 +154,18 @@ export const IdentityProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return existsClient.authenticatePasskey(credentialId);
   }, []);
 
-  const generateWebProof = useCallback(async (template: TLSProofTemplate, customInputs?: Record<string, string | number | boolean>) => {
-    const wp = await existsClient.generateWebProof(template, customInputs);
-    setWebProofs([...existsClient.getWebProofs()]);
-    setCredentials([...existsClient.getCredentials()]);
-    return wp;
-  }, []);
+  const generateWebProof = useCallback(
+    async (
+      template: TLSProofTemplate,
+      customInputs?: Record<string, string | number | boolean>
+    ) => {
+      const wp = await existsClient.generateWebProof(template, customInputs);
+      setWebProofs([...existsClient.getWebProofs()]);
+      setCredentials([...existsClient.getCredentials()]);
+      return wp;
+    },
+    []
+  );
 
   const setupSocialRecovery = useCallback(async (threshold?: number, totalShares?: number) => {
     const pkg = await existsClient.setupSocialRecovery(threshold, totalShares);

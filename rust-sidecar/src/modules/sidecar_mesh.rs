@@ -110,6 +110,8 @@ pub struct SidecarMesh {
     nodes: Arc<RwLock<HashMap<SidecarType, SidecarNode>>>,
     health_check_interval: Duration,
     learning_sync_interval: Duration,
+    /// Timestamp del último learning sync completado (observabilidad)
+    pub last_learning_sync_at: Arc<RwLock<Option<DateTime<Utc>>>>,
 }
 
 impl SidecarMesh {
@@ -118,6 +120,7 @@ impl SidecarMesh {
             nodes: Arc::new(RwLock::new(HashMap::new())),
             health_check_interval: Duration::from_secs(30),
             learning_sync_interval: Duration::from_secs(300), // 5 minutos
+            last_learning_sync_at: Arc::new(RwLock::new(None)),
         }
     }
 
@@ -140,11 +143,7 @@ impl SidecarMesh {
         let mut nodes = self.nodes.write().await;
         nodes.insert(sidecar_type, node);
 
-        info!(
-            sidecar = sidecar_name,
-            port,
-            "Sidecar registered in mesh"
-        );
+        info!(sidecar = sidecar_name, port, "Sidecar registered in mesh");
     }
 
     /// Iniciar health checks automáticos
@@ -160,9 +159,19 @@ impl SidecarMesh {
 
     /// Realizar health checks a todos los nodos
     async fn perform_health_checks(&self) {
-        let nodes = self.nodes.read().await;
-        for (sidecar_type, node) in nodes.iter() {
-            let url = format!("http://{}:{}/health", node.host, node.port);
+        // Snapshot de targets para no mantener el read lock durante los requests
+        let targets: Vec<(SidecarType, String, u16)> = {
+            let nodes = self.nodes.read().await;
+            nodes
+                .iter()
+                .map(|(sidecar_type, node)| {
+                    (sidecar_type.clone(), node.host.clone(), node.port)
+                })
+                .collect()
+        };
+
+        for (sidecar_type, host, port) in targets {
+            let url = format!("http://{}:{}/health", host, port);
 
             let start = std::time::Instant::now();
             let response = reqwest::get(&url).await;
@@ -171,10 +180,7 @@ impl SidecarMesh {
             let is_healthy = response.is_ok();
 
             if !is_healthy {
-                warn!(
-                    sidecar = sidecar_type.name(),
-                    "Health check failed"
-                );
+                warn!(sidecar = sidecar_type.name(), "Health check failed");
             }
 
             debug!(
@@ -183,6 +189,18 @@ impl SidecarMesh {
                 time_ms = response_time,
                 "Health check completed"
             );
+
+            // Persistir resultado en el nodo para que /api/v1/mesh/status lo exponga
+            if let Some(node) = self.nodes.write().await.get_mut(&sidecar_type) {
+                node.is_healthy = is_healthy;
+                node.last_health_check = Utc::now();
+                node.response_time_ms = response_time;
+                if is_healthy {
+                    node.error_count = 0;
+                } else {
+                    node.error_count += 1;
+                }
+            }
         }
     }
 
@@ -194,7 +212,8 @@ impl SidecarMesh {
         payload: serde_json::Value,
     ) -> Result<CrossSidecarResponse, Box<dyn std::error::Error>> {
         let nodes = self.nodes.read().await;
-        let node = nodes.get(&target)
+        let node = nodes
+            .get(&target)
             .ok_or_else(|| format!("Sidecar {:?} not registered", target))?;
 
         if !node.is_healthy {
@@ -265,12 +284,12 @@ impl SidecarMesh {
                 _ => continue,
             };
 
-            match self.send_request(sidecar, endpoint, serde_json::json!({})).await {
+            match self
+                .send_request(sidecar, endpoint, serde_json::json!({}))
+                .await
+            {
                 Ok(response) if response.success => {
-                    info!(
-                        sidecar = sidecar_name,
-                        "Learning synced successfully"
-                    );
+                    info!(sidecar = sidecar_name, "Learning synced successfully");
                 }
                 Ok(response) => {
                     warn!(
@@ -289,6 +308,7 @@ impl SidecarMesh {
             }
         }
 
+        *self.last_learning_sync_at.write().await = Some(Utc::now());
         Ok(())
     }
 
@@ -301,7 +321,8 @@ impl SidecarMesh {
     /// Obtener nodos saludables
     pub async fn get_healthy_nodes(&self) -> Vec<SidecarNode> {
         let nodes = self.nodes.read().await;
-        nodes.values()
+        nodes
+            .values()
             .filter(|node| node.is_healthy)
             .cloned()
             .collect()
@@ -314,6 +335,7 @@ impl Clone for SidecarMesh {
             nodes: self.nodes.clone(),
             health_check_interval: self.health_check_interval,
             learning_sync_interval: self.learning_sync_interval,
+            last_learning_sync_at: self.last_learning_sync_at.clone(),
         }
     }
 }
@@ -341,11 +363,31 @@ impl MeshCohesionBridge {
     /// Inicializar todos los sidecars en la malla
     pub async fn initialize_all_sidecars(&self) {
         let sidecars = vec![
-            (SidecarType::RustSidecar, "127.0.0.1".to_string(), Some(8080)),
-            (SidecarType::AutonomousSidecar, "127.0.0.1".to_string(), Some(8084)),
-            (SidecarType::GameDevSidecar, "127.0.0.1".to_string(), Some(8090)),
-            (SidecarType::MediaSidecar, "127.0.0.1".to_string(), Some(8083)),
-            (SidecarType::PredictionSidecar, "127.0.0.1".to_string(), Some(8087)),
+            (
+                SidecarType::RustSidecar,
+                "127.0.0.1".to_string(),
+                Some(8080),
+            ),
+            (
+                SidecarType::AutonomousSidecar,
+                "127.0.0.1".to_string(),
+                Some(8084),
+            ),
+            (
+                SidecarType::GameDevSidecar,
+                "127.0.0.1".to_string(),
+                Some(8090),
+            ),
+            (
+                SidecarType::MediaSidecar,
+                "127.0.0.1".to_string(),
+                Some(8083),
+            ),
+            (
+                SidecarType::PredictionSidecar,
+                "127.0.0.1".to_string(),
+                Some(8087),
+            ),
         ];
 
         for (sidecar_type, host, port) in sidecars {
@@ -379,7 +421,12 @@ mod tests {
     #[tokio::test]
     async fn test_register_node() {
         let mesh = SidecarMesh::new();
-        mesh.register_node(SidecarType::GameDevSidecar, "127.0.0.1".to_string(), Some(8090)).await;
+        mesh.register_node(
+            SidecarType::GameDevSidecar,
+            "127.0.0.1".to_string(),
+            Some(8090),
+        )
+        .await;
 
         let status = mesh.get_mesh_status().await;
         assert!(status.contains_key(&SidecarType::GameDevSidecar));

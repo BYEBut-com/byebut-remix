@@ -239,11 +239,8 @@ mod tests {
             callback_triggered.store(true, Ordering::SeqCst);
         });
 
-        let watcher = CompilationWatcher::new(
-            std::env::current_dir().unwrap().join("src"),
-            callback,
-            1000,
-        );
+        let watcher =
+            CompilationWatcher::new(std::env::current_dir().unwrap().join("src"), callback, 1000);
 
         assert!(watcher.is_ok());
     }
@@ -251,12 +248,9 @@ mod tests {
     #[tokio::test]
     async fn test_watcher_stats() {
         let callback = Arc::new(|_event| {});
-        let watcher = CompilationWatcher::new(
-            std::env::current_dir().unwrap().join("src"),
-            callback,
-            1000,
-        )
-        .unwrap();
+        let watcher =
+            CompilationWatcher::new(std::env::current_dir().unwrap().join("src"), callback, 1000)
+                .unwrap();
 
         let stats = watcher.get_stats().await;
         assert_eq!(stats.total_events, 0);

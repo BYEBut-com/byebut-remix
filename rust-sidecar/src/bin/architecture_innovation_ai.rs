@@ -24,7 +24,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     match ollama_client.health_check().await {
         Ok(true) => println!("✅ Ollama está corriendo"),
         Ok(false) => {
-            eprintln!("❌ Ollama no responde. Asegúrate de tener Ollama corriendo en localhost:11434");
+            eprintln!(
+                "❌ Ollama no responde. Asegúrate de tener Ollama corriendo en localhost:11434"
+            );
             return Ok(());
         }
         Err(e) => {
@@ -101,10 +103,13 @@ Genera únicamente el JSON array, sin texto adicional:"#,
                         if let Some(desc) = pred.get("description").and_then(|v| v.as_str()) {
                             println!("   Descripción: {}", desc);
                         }
-                        if let Some(priority) = pred.get("priority_score").and_then(|v| v.as_f64()) {
+                        if let Some(priority) = pred.get("priority_score").and_then(|v| v.as_f64())
+                        {
                             println!("   Prioridad: {}", priority);
                         }
-                        if let Some(confidence) = pred.get("confidence_pct").and_then(|v| v.as_f64()) {
+                        if let Some(confidence) =
+                            pred.get("confidence_pct").and_then(|v| v.as_f64())
+                        {
                             println!("   Confianza: {}%", confidence);
                         }
                     }

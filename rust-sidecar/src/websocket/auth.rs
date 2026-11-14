@@ -20,20 +20,23 @@ pub struct DeviceClaims {
 }
 
 /// Valida un token JWT de dispositivo y devuelve los claims
-/// 
+///
 /// # Argumentos
 /// * `token` - Token JWT firmado por el backend de Express
-/// 
+///
 /// # Returns
 /// * `Ok(DeviceClaims)` - Claims del dispositivo si el token es válido
 /// * `Err(anyhow::Error)` - Error si el token es inválido, expirado o la firma no coincide
 pub fn validate_device_token(token: &str) -> Result<DeviceClaims> {
     // 1. Cargar el secreto compartido del entorno
-    let secret = env::var("DEVICE_JWT_SECRET")
-        .map_err(|_| anyhow!("DEVICE_JWT_SECRET no está configurada en las variables de entorno"))?;
+    let secret = env::var("DEVICE_JWT_SECRET").map_err(|_| {
+        anyhow!("DEVICE_JWT_SECRET no está configurada en las variables de entorno")
+    })?;
 
     if secret.is_empty() {
-        return Err(anyhow!("DEVICE_JWT_SECRET está vacía - configuración de seguridad inválida"));
+        return Err(anyhow!(
+            "DEVICE_JWT_SECRET está vacía - configuración de seguridad inválida"
+        ));
     }
 
     // 2. Decodificar y validar el token usando HMAC SHA-256
@@ -60,33 +63,37 @@ pub fn validate_device_token(token: &str) -> Result<DeviceClaims> {
 }
 
 /// Decodifica un JWT con firma HMAC SHA-256
-/// 
+///
 /// Esta es una implementación simplificada. En producción, considera usar
 /// la crate `jsonwebtoken` para mayor robustez.
 fn decode_jwt_hs256(token: &str, secret: &[u8]) -> Result<DeviceClaims> {
     // Separar el token en sus 3 partes: header.payload.signature
     let parts: Vec<&str> = token.split('.').collect();
     if parts.len() != 3 {
-        return Err(anyhow!("Formato de JWT inválido - debe tener 3 partes separadas por '.'"));
+        return Err(anyhow!(
+            "Formato de JWT inválido - debe tener 3 partes separadas por '.'"
+        ));
     }
 
     let header_payload = format!("{}.{}", parts[0], parts[1]);
     let signature_provided = parts[2];
 
     // 1. Verificar la firma HMAC-SHA256
-    use sha2::{Sha256, Digest};
-    use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+    use sha2::{Digest, Sha256};
 
     let mut mac = hmac::Hmac::<Sha256>::new_from_slice(secret)
         .map_err(|e| anyhow!("Error inicializando HMAC: {}", e))?;
-    
+
     use hmac::Mac;
     mac.update(header_payload.as_bytes());
     let expected_signature = mac.finalize().into_bytes();
     let expected_signature_b64 = URL_SAFE_NO_PAD.encode(expected_signature);
 
     if expected_signature_b64 != signature_provided {
-        return Err(anyhow!("Firma JWT inválida - no coincide con el secreto esperado"));
+        return Err(anyhow!(
+            "Firma JWT inválida - no coincide con el secreto esperado"
+        ));
     }
 
     // 2. Decodificar el payload
@@ -101,7 +108,7 @@ fn decode_jwt_hs256(token: &str, secret: &[u8]) -> Result<DeviceClaims> {
 }
 
 /// Verifica si un token es válido sin devolver los claims
-/// 
+///
 /// Útil para validaciones rápidas
 pub fn is_token_valid(token: &str) -> bool {
     validate_device_token(token).is_ok()
@@ -127,14 +134,17 @@ mod tests {
     fn test_token_without_secret_env() {
         // Guardar valor actual
         let original = env::var("DEVICE_JWT_SECRET").ok();
-        
+
         // Remover temporalmente
         env::remove_var("DEVICE_JWT_SECRET");
-        
+
         let result = validate_device_token("header.payload.signature");
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("DEVICE_JWT_SECRET"));
-        
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("DEVICE_JWT_SECRET"));
+
         // Restaurar
         if let Some(val) = original {
             env::set_var("DEVICE_JWT_SECRET", val);

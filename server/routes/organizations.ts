@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { logger } from '../services/logger.js';
 import { requireMultiTenant } from '../middleware/extractTenantId.js';
+import { supabaseAdmin } from '../services/supabaseClient.js';
 
 // === Zod Schemas ===
 
@@ -11,7 +12,8 @@ const CreateOrganizationSchema = z.object({
     .string()
     .min(1)
     .max(50)
-    .regex(/^[a-z0-9-]+$/),
+    .regex(/^[a-z0-9-]+$/)
+    .optional(),
 });
 
 const UpdateOrganizationSchema = z.object({
@@ -28,6 +30,35 @@ const InviteMemberSchema = z.object({
 
 const router = Router();
 
+/** Rol del usuario en la org: 'owner' si es owner_id/owner_user_id, si no el de organization_members. */
+async function getOrgRole(orgId: string, userId: string): Promise<string | null> {
+  const { data: org } = await supabaseAdmin
+    .from('organizations')
+    .select('owner_id, owner_user_id')
+    .eq('id', orgId)
+    .maybeSingle();
+  if (!org) return null;
+  if (org.owner_id === userId || org.owner_user_id === userId) return 'owner';
+  const { data: member } = await supabaseAdmin
+    .from('organization_members')
+    .select('role')
+    .eq('org_id', orgId)
+    .eq('user_id', userId)
+    .not('accepted_at', 'is', null)
+    .maybeSingle();
+  return member?.role ?? null;
+}
+
+function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '') // combining diacritical marks
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+}
+
 /**
  * GET /api/v1/organizations
  * List organizations the user is member of
@@ -41,21 +72,55 @@ router.get('/', requireMultiTenant, async (req: Request, res: Response) => {
   }
 
   try {
-    // TODO: Query organizations where user is member
-    // SELECT o.* FROM organizations o
-    // JOIN organization_members om ON o.id = om.organization_id
-    // WHERE om.user_id = $1 AND om.joined_at IS NOT NULL
-    // ORDER BY o.created_at DESC
+    // Organizaciones propias + membresías activas
+    const { data: memberships, error: memberError } = await supabaseAdmin
+      .from('organization_members')
+      .select('org_id, role')
+      .eq('user_id', user.id)
+      .not('accepted_at', 'is', null);
 
-    logger.info('GET /organizations: Stub response (database not implemented)', {
-      user_id: user.id,
-    });
+    if (memberError) {
+      logger.error('GET /organizations: membership query failed', {
+        error: memberError.message,
+        user_id: user.id,
+      });
+    }
 
-    res.json({
-      data: [],
-      message: 'Multi-tenant mode enabled but database integration not implemented',
-      hint: 'Implement organization_members table query when ENABLE_MULTI_TENANT is true',
-    });
+    const memberIds = new Set((memberships ?? []).map((m: any) => m.org_id));
+
+    const { data: owned, error: ownedError } = await supabaseAdmin
+      .from('organizations')
+      .select('id, name, slug, owner_id, created_at')
+      .eq('owner_id', user.id);
+
+    if (ownedError) {
+      logger.error('GET /organizations: owned query failed', {
+        error: ownedError.message,
+        user_id: user.id,
+      });
+      return res.status(500).json({ error: 'Failed to fetch organizations' });
+    }
+
+    const { data: memberOrgs, error: orgsError } = memberIds.size
+      ? await supabaseAdmin
+          .from('organizations')
+          .select('id, name, slug, owner_id, created_at')
+          .in('id', [...memberIds])
+      : { data: [], error: null };
+
+    if (orgsError) {
+      logger.error('GET /organizations: member orgs query failed', {
+        error: orgsError.message,
+        user_id: user.id,
+      });
+    }
+
+    const merged = new Map<string, any>();
+    for (const o of [...(owned ?? []), ...(memberOrgs ?? [])]) {
+      if (o?.id) merged.set(o.id, o);
+    }
+
+    res.json({ data: [...merged.values()] });
   } catch (error) {
     logger.error('GET /organizations: Error', error, { user_id: user.id });
     res.status(500).json({ error: 'Failed to fetch organizations' });
@@ -77,30 +142,49 @@ router.post('/', requireMultiTenant, async (req: Request, res: Response) => {
   try {
     const body = CreateOrganizationSchema.parse(req.body);
 
-    // TODO: Create organization and add user as owner
-    // BEGIN TRANSACTION
-    // INSERT INTO organizations (name, slug, owner_id, tier)
-    // VALUES ($1, $2, $3, 'free')
-    // RETURNING *;
-    //
-    // INSERT INTO organization_members (organization_id, user_id, role, joined_at)
-    // VALUES ($1, $3, 'owner', NOW());
+    const baseSlug = body.slug ?? `${slugify(body.name)}-${Date.now().toString(36)}`;
 
-    logger.info('POST /organizations: Stub response (database not implemented)', {
+    const { data: org, error: orgError } = await supabaseAdmin
+      .from('organizations')
+      .insert({
+        name: body.name,
+        slug: baseSlug,
+        owner_id: user.id,
+        owner_user_id: user.id,
+        plan_tier: 'free',
+        plan_type: 'free',
+        total_members: 1,
+      })
+      .select('id, name, slug, owner_id, plan_tier, created_at')
+      .single();
+
+    if (orgError) {
+      logger.error('POST /organizations: insert failed', {
+        error: orgError.message,
+        user_id: user.id,
+      });
+      return res.status(400).json({ error: 'Failed to create organization' });
+    }
+
+    // El owner queda como miembro aceptado (role enum: member|admin|owner)
+    const { error: memberError } = await supabaseAdmin.from('organization_members').insert({
+      org_id: org.id,
       user_id: user.id,
-      org_name: body.name,
+      role: 'owner',
+      invited_at: new Date().toISOString(),
+      accepted_at: new Date().toISOString(),
     });
 
-    const created = {
-      id: 'stub-org-id',
-      name: body.name,
-      slug: body.slug,
-      tier: 'free',
-      owner_id: user.id,
-      created_at: new Date().toISOString(),
-    };
+    if (memberError) {
+      logger.error('POST /organizations: owner membership failed', {
+        error: memberError.message,
+        org_id: org.id,
+      });
+      await supabaseAdmin.from('organizations').delete().eq('id', org.id);
+      return res.status(500).json({ error: 'Failed to create organization membership' });
+    }
 
-    res.status(201).json(created);
+    res.status(201).json(org);
   } catch (error) {
     if (error instanceof z.ZodError) {
       logger.warn('POST /organizations: Validation error', {
@@ -132,22 +216,28 @@ router.get('/:id', requireMultiTenant, async (req: Request, res: Response) => {
   }
 
   try {
-    // TODO: Verify user is member, then return org details
-    // SELECT o.* FROM organizations o
-    // JOIN organization_members om ON o.id = om.organization_id
-    // WHERE o.id = $1 AND om.user_id = $2
+    const role = await getOrgRole(id, user.id);
+    if (!role) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
 
-    logger.info('GET /organizations/:id: Stub response', { user_id: user.id, org_id: id });
+    const { data: org, error } = await supabaseAdmin
+      .from('organizations')
+      .select(
+        'id, name, slug, owner_id, owner_user_id, plan_tier, plan_type, industry, size, country, email, phone, website, billing_email, subscription_status, trial_ends_at, total_members, created_at, updated_at'
+      )
+      .eq('id', id)
+      .maybeSingle();
 
-    res.json({
-      id,
-      name: 'Organization Name',
-      slug: 'org-slug',
-      tier: 'free',
-      owner_id: user.id,
-      created_at: new Date().toISOString(),
-      message: 'Database integration not implemented',
-    });
+    if (error) {
+      logger.error('GET /organizations/:id: query failed', { error: error.message, org_id: id });
+      return res.status(500).json({ error: 'Failed to fetch organization' });
+    }
+    if (!org) {
+      return res.status(404).json({ error: 'Organization not found' });
+    }
+
+    res.json({ ...org, role });
   } catch (error) {
     logger.error('GET /organizations/:id: Error', error, { user_id: user.id, org_id: id });
     res.status(500).json({ error: 'Failed to fetch organization' });
@@ -170,17 +260,31 @@ router.put('/:id', requireMultiTenant, async (req: Request, res: Response) => {
   try {
     const body = UpdateOrganizationSchema.parse(req.body);
 
-    // TODO: Verify user is owner, then update
-    // UPDATE organizations SET name = $1, billing_email = $2, updated_at = NOW()
-    // WHERE id = $3 AND owner_id = $4
+    const role = await getOrgRole(id, user.id);
+    if (role !== 'owner' && role !== 'admin') {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
 
-    logger.info('PUT /organizations/:id: Stub response', { user_id: user.id, org_id: id });
+    const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (body.name !== undefined) update.name = body.name;
+    if (body.billing_email !== undefined) update.billing_email = body.billing_email;
 
-    res.json({
-      id,
-      ...body,
-      message: 'Database integration not implemented',
-    });
+    const { data: org, error } = await supabaseAdmin
+      .from('organizations')
+      .update(update)
+      .eq('id', id)
+      .select('id, name, slug, plan_tier, billing_email, updated_at')
+      .maybeSingle();
+
+    if (error) {
+      logger.error('PUT /organizations/:id: update failed', { error: error.message, org_id: id });
+      return res.status(500).json({ error: 'Failed to update organization' });
+    }
+    if (!org) {
+      return res.status(404).json({ error: 'Organization not found' });
+    }
+
+    res.json(org);
   } catch (error) {
     if (error instanceof z.ZodError) {
       logger.warn('PUT /organizations/:id: Validation error', {
@@ -213,13 +317,19 @@ router.delete('/:id', requireMultiTenant, async (req: Request, res: Response) =>
   }
 
   try {
-    // TODO: Verify user is owner, then delete cascade
-    // DELETE FROM organizations WHERE id = $1 AND owner_id = $2
+    const role = await getOrgRole(id, user.id);
+    if (role !== 'owner') {
+      return res.status(403).json({ error: 'Only the owner can delete an organization' });
+    }
 
-    logger.info('DELETE /organizations/:id: Stub deletion', {
-      user_id: user.id,
-      org_id: id,
-    });
+    // Borrar membresías primero por si no hay cascade
+    await supabaseAdmin.from('organization_members').delete().eq('org_id', id);
+
+    const { error } = await supabaseAdmin.from('organizations').delete().eq('id', id);
+    if (error) {
+      logger.error('DELETE /organizations/:id: delete failed', { error: error.message, org_id: id });
+      return res.status(500).json({ error: 'Failed to delete organization' });
+    }
 
     res.status(204).send();
   } catch (error) {
@@ -242,17 +352,26 @@ router.get('/:id/members', requireMultiTenant, async (req: Request, res: Respons
   }
 
   try {
-    // TODO: Verify user is in org, then list members
-    // SELECT om.id, om.user_id, om.role, om.joined_at
-    // FROM organization_members om
-    // WHERE om.organization_id = $1
+    const role = await getOrgRole(id, user.id);
+    if (!role) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
 
-    logger.info('GET /organizations/:id/members: Stub response', { user_id: user.id, org_id: id });
+    const { data: members, error } = await supabaseAdmin
+      .from('organization_members')
+      .select('org_id, user_id, role, invited_at, accepted_at')
+      .eq('org_id', id)
+      .order('accepted_at', { ascending: true });
 
-    res.json({
-      data: [],
-      message: 'Database integration not implemented',
-    });
+    if (error) {
+      logger.error('GET /organizations/:id/members: query failed', {
+        error: error.message,
+        org_id: id,
+      });
+      return res.status(500).json({ error: 'Failed to fetch organization members' });
+    }
+
+    res.json({ data: members ?? [] });
   } catch (error) {
     logger.error('GET /organizations/:id/members: Error', error, {
       user_id: user.id,
@@ -279,27 +398,48 @@ router.post('/:id/members', requireMultiTenant, async (req: Request, res: Respon
     const body = InviteMemberSchema.parse(req.body);
     const role = body.role || 'member';
 
-    // TODO: Verify user is admin/owner in org
-    // TODO: Create invitation (send email)
-    // INSERT INTO organization_invites (organization_id, email, role, token)
-    // VALUES ($1, $2, $3, generate_random_token());
-    // TODO: Send email with invite link
+    const callerRole = await getOrgRole(id, user.id);
+    if (callerRole !== 'owner' && callerRole !== 'admin') {
+      return res.status(403).json({ error: 'Only admins can add members' });
+    }
 
-    logger.info('POST /organizations/:id/members: Stub invitation', {
-      user_id: user.id,
-      org_id: id,
-      invited_email: body.user_email,
-      role,
-    });
+    // Resolver email → user_id via Supabase Auth admin
+    const { data: usersPage } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
+    const target = usersPage?.users?.find(
+      (u) => u.email?.toLowerCase() === body.user_email.toLowerCase()
+    );
+    if (!target) {
+      return res.status(404).json({
+        error: 'User not found',
+        message: 'No registered user with that email',
+      });
+    }
 
-    res.status(201).json({
-      id: 'stub-member-id',
-      organization_id: id,
-      email: body.user_email,
-      role,
-      invited_at: new Date().toISOString(),
-      message: 'Email invitation not implemented',
-    });
+    const now = new Date().toISOString();
+    const { data: member, error } = await supabaseAdmin
+      .from('organization_members')
+      .upsert(
+        {
+          org_id: id,
+          user_id: target.id,
+          role,
+          invited_at: now,
+          accepted_at: now,
+        },
+        { onConflict: 'org_id,user_id' }
+      )
+      .select('org_id, user_id, role, invited_at, accepted_at')
+      .single();
+
+    if (error) {
+      logger.error('POST /organizations/:id/members: insert failed', {
+        error: error.message,
+        org_id: id,
+      });
+      return res.status(500).json({ error: 'Failed to add member' });
+    }
+
+    res.status(201).json({ member, email: body.user_email });
   } catch (error) {
     if (error instanceof z.ZodError) {
       logger.warn('POST /organizations/:id/members: Validation error', {
@@ -335,15 +475,34 @@ router.delete('/:id/members/:userId', requireMultiTenant, async (req: Request, r
   }
 
   try {
-    // TODO: Verify user is admin/owner, then remove member
-    // DELETE FROM organization_members
-    // WHERE organization_id = $1 AND user_id = $2
+    const callerRole = await getOrgRole(id, user.id);
+    if (callerRole !== 'owner' && callerRole !== 'admin') {
+      return res.status(403).json({ error: 'Only admins can remove members' });
+    }
 
-    logger.info('DELETE /organizations/:id/members/:userId: Stub removal', {
-      user_id: user.id,
-      org_id: id,
-      removed_user_id: userId,
-    });
+    // Nadie puede remover al owner por esta vía
+    const { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('owner_id, owner_user_id')
+      .eq('id', id)
+      .maybeSingle();
+    if (org && (org.owner_id === userId || org.owner_user_id === userId)) {
+      return res.status(400).json({ error: 'Cannot remove the organization owner' });
+    }
+
+    const { error } = await supabaseAdmin
+      .from('organization_members')
+      .delete()
+      .eq('org_id', id)
+      .eq('user_id', userId);
+
+    if (error) {
+      logger.error('DELETE /organizations/:id/members/:userId: delete failed', {
+        error: error.message,
+        org_id: id,
+      });
+      return res.status(500).json({ error: 'Failed to remove member' });
+    }
 
     res.status(204).send();
   } catch (error) {
@@ -354,6 +513,56 @@ router.delete('/:id/members/:userId', requireMultiTenant, async (req: Request, r
     });
     res.status(500).json({ error: 'Failed to remove member' });
   }
+});
+
+// GET /:id/billing — billing a nivel organización NO existe todavía
+// (subscriptions son user-scoped). Respuesta honesta: 200 con billing:null
+// para que el dashboard muestre empty-state en vez de error (wiring fix 2026-11-13).
+router.get('/:id/billing', requireMultiTenant, async (req: Request, res: Response) => {
+  res.json({
+    organization_id: req.params.id,
+    billing: null,
+    implemented: false,
+    note: 'Org-level billing is not implemented; subscriptions are user-scoped (/api/v1/subscriptions)',
+  });
+});
+
+// ─── Demo endpoints (EnterpriseOnboardingWizard modo demo) ──────────────────
+// Datos de demostración explícitos — NO persisten nada. Responden `demo: true`
+// para que el frontend pueda etiquetarlos (wiring fix 2026-11-13).
+
+// GET /demo/bulk-import/template — template CSV para importación demo
+router.get('/demo/bulk-import/template', (_req: Request, res: Response) => {
+  const csv = [
+    'email,role,department',
+    'demo.user1@example.com,member,Engineering',
+    'demo.user2@example.com,admin,Sales',
+  ].join('\n');
+  res.setHeader('Content-Type', 'text/csv');
+  res.setHeader('Content-Disposition', 'attachment; filename="bulk-import-template.csv"');
+  res.send(csv);
+});
+
+// POST /demo/bulk-import — acepta el archivo pero no persiste (modo demo)
+router.post('/demo/bulk-import', (_req: Request, res: Response) => {
+  res.json({
+    success: true,
+    demo: true,
+    imported: 0,
+    note: 'Demo mode: nothing was persisted. Create a real organization to import members.',
+  });
+});
+
+// GET /demo/sso/config — configuración SSO de ejemplo para el wizard demo
+router.get('/demo/sso/config', (_req: Request, res: Response) => {
+  res.json({
+    demo: true,
+    provider: 'saml',
+    entry_point: 'https://idp.example.com/sso/saml',
+    issuer: 'https://byebut.example.com/sp',
+    certificate: null,
+    note: 'Demo configuration — replace with your real IdP metadata.',
+  });
 });
 
 export default router;

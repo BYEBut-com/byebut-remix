@@ -182,11 +182,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Test 8: State DB Initialization
     info!("\n📝 Test 8: State DB Initialization");
     let start = Instant::now();
-    let test_db_path = format!("test_blockchain_{}.db", Utc::now().timestamp_nanos_opt().unwrap_or(0));
+    let test_db_path = format!(
+        "test_blockchain_{}.db",
+        Utc::now().timestamp_nanos_opt().unwrap_or(0)
+    );
     let state_db = StateDb::new(&test_db_path)?;
     let db_init_time = start.elapsed();
 
-    info!("✅ State DB initialized in {:.2}ms", db_init_time.as_millis());
+    info!(
+        "✅ State DB initialized in {:.2}ms",
+        db_init_time.as_millis()
+    );
     assert!(db_init_time.as_millis() < 100, "DB init too slow");
 
     // Test 9: Genesis Block Deployment to State DB
@@ -204,8 +210,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     state_db.store_block(genesis_record)?;
     let genesis_deploy_time = start.elapsed();
 
-    info!("✅ Genesis block stored in DB in {:.2}ms", genesis_deploy_time.as_millis());
-    assert!(genesis_deploy_time.as_millis() < 50, "Genesis deploy too slow");
+    info!(
+        "✅ Genesis block stored in DB in {:.2}ms",
+        genesis_deploy_time.as_millis()
+    );
+    assert!(
+        genesis_deploy_time.as_millis() < 50,
+        "Genesis deploy too slow"
+    );
 
     // Test 10: Atomic Block Commit with MPT Persistence
     info!("\n📝 Test 10: Atomic Block Commit with MPT");
@@ -217,7 +229,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let committed_root = state_db.commit_block_atomic(&block_with_state, &trie)?;
     let block_commit_time = start.elapsed();
 
-    info!("✅ Block #2 committed atomically with MPT in {:.2}ms", block_commit_time.as_millis());
+    info!(
+        "✅ Block #2 committed atomically with MPT in {:.2}ms",
+        block_commit_time.as_millis()
+    );
     info!("   Committed state root: {}", hex::encode(&committed_root));
     assert_eq!(committed_root, root);
     assert!(block_commit_time.as_millis() < 50, "Block commit too slow");
@@ -225,10 +240,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Test 11: Block Retrieval
     info!("\n📝 Test 11: Block Retrieval");
     let start = Instant::now();
-    let retrieved_block = state_db.get_block_by_number(2)?.expect("Block #2 should exist in DB");
+    let retrieved_block = state_db
+        .get_block_by_number(2)?
+        .expect("Block #2 should exist in DB");
     let retrieved_time = start.elapsed();
 
-    info!("✅ Block retrieved from DB in {:.2}ms", retrieved_time.as_millis());
+    info!(
+        "✅ Block retrieved from DB in {:.2}ms",
+        retrieved_time.as_millis()
+    );
     assert_eq!(retrieved_block.block_number, 2);
     assert!(retrieved_time.as_millis() < 10, "Block retrieval too slow");
 
@@ -242,10 +262,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         contract_code: None,
     };
     state_db.store_account(account.clone())?;
-    let retrieved_acc = state_db.get_account(&account.address)?.expect("Account should exist in DB");
+    let retrieved_acc = state_db
+        .get_account(&account.address)?
+        .expect("Account should exist in DB");
     let account_time = start.elapsed();
 
-    info!("✅ Account stored & retrieved in {:.2}ms", account_time.as_millis());
+    info!(
+        "✅ Account stored & retrieved in {:.2}ms",
+        account_time.as_millis()
+    );
     assert_eq!(retrieved_acc.address, account.address);
     assert_eq!(retrieved_acc.balance, account.balance);
     assert!(account_time.as_millis() < 10, "Account storage too slow");
@@ -259,24 +284,28 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let wasm_config = WasmVmConfig::default();
     let wasm_vm = WasmVmRuntime::new(wasm_config);
     let contract_address = vec![0x11, 0x22, 0x33, 0x44];
-    
+
     // Minimal valid WASM module exporting `test_method` (func () -> ())
     // (module (func (export "test_method")))
     let wasm_bytes = vec![
         0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // magic + version
-        0x01, 0x04, 0x01, 0x60, 0x00, 0x00,             // type section: () -> ()
-        0x03, 0x02, 0x01, 0x00,                         // function section: 1 func, type 0
-        0x07, 0x0f, 0x01, 0x0b,                         // export section: 1 export, name len 11
+        0x01, 0x04, 0x01, 0x60, 0x00, 0x00, // type section: () -> ()
+        0x03, 0x02, 0x01, 0x00, // function section: 1 func, type 0
+        0x07, 0x0f, 0x01, 0x0b, // export section: 1 export, name len 11
         0x74, 0x65, 0x73, 0x74, 0x5f, 0x6d, 0x65, 0x74, 0x68, 0x6f, 0x64, // "test_method"
-        0x00, 0x00,                                     // kind=func, index=0
-        0x0a, 0x04, 0x01, 0x02, 0x00, 0x0b,             // code section: empty body
+        0x00, 0x00, // kind=func, index=0
+        0x0a, 0x04, 0x01, 0x02, 0x00, 0x0b, // code section: empty body
     ];
-    wasm_vm.deploy(contract_address.clone(), &wasm_bytes).await?;
-    
+    wasm_vm
+        .deploy(contract_address.clone(), &wasm_bytes)
+        .await?;
+
     // Set mock contract state
     let mut initial_state = ContractState::new();
     initial_state.set(b"balance".to_vec(), b"5000".to_vec());
-    wasm_vm.set_state(contract_address.clone(), initial_state).await;
+    wasm_vm
+        .set_state(contract_address.clone(), initial_state)
+        .await;
 
     let exec_context = ExecutionContext {
         block_number: 2,
@@ -287,11 +316,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let exec_result = wasm_vm
-        .execute(contract_address.clone(), "test_method", vec![], exec_context)
+        .execute(
+            contract_address.clone(),
+            "test_method",
+            vec![],
+            exec_context,
+        )
         .await?;
 
     let wasm_exec_time = start.elapsed();
-    info!("✅ WASM contract deployed and executed in {:.2}ms", wasm_exec_time.as_millis());
+    info!(
+        "✅ WASM contract deployed and executed in {:.2}ms",
+        wasm_exec_time.as_millis()
+    );
     info!("   Gas consumed: {}", exec_result.gas_consumed);
     assert!(exec_result.success, "WASM execution failed");
     assert!(wasm_exec_time.as_millis() < 100, "WASM exec too slow");
@@ -299,11 +336,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Test 14: JSON-RPC Server Endpoints (byebut_getBlockByNumber, byebut_sendRawTransaction)
     info!("\n📝 Test 14: JSON-RPC Server Endpoints");
     let start = Instant::now();
-    let rpc_server = ByeButChainRpcServer::new(
-        std::sync::Arc::clone(&consensus),
-        None,
-        8884,
-    );
+    let rpc_server = ByeButChainRpcServer::new(std::sync::Arc::clone(&consensus), None, 8884);
     rpc_server.add_block(block.clone()).await;
 
     // Test get_block_by_number (eth_getBlockByNumber)
@@ -317,7 +350,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(health_status, "OK");
     let rpc_time = start.elapsed();
 
-    info!("✅ JSON-RPC endpoints validated in {:.2}ms", rpc_time.as_millis());
+    info!(
+        "✅ JSON-RPC endpoints validated in {:.2}ms",
+        rpc_time.as_millis()
+    );
     info!("   Reported block height: {}", block_num_hex);
     assert!(rpc_time.as_millis() < 50, "RPC endpoints too slow");
 
@@ -327,15 +363,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let p2p_config = P2PConfig::default();
     let mut p2p_network = P2PNetwork::new(p2p_config).await?;
     p2p_network.start().await?;
-    
+
     // Broadcast block #1 over gossipsub
     p2p_network.publish_block(&block).await?;
     let p2p_stats = p2p_network.get_stats();
     let p2p_time = start.elapsed();
 
-    info!("✅ P2P Network initialized and block gossiped in {:.2}ms", p2p_time.as_millis());
+    info!(
+        "✅ P2P Network initialized and block gossiped in {:.2}ms",
+        p2p_time.as_millis()
+    );
     info!("   Peer ID: {}", p2p_network.local_peer_id());
-    info!("   Total blocks gossiped: {}", p2p_stats.total_blocks_gossiped);
+    info!(
+        "   Total blocks gossiped: {}",
+        p2p_stats.total_blocks_gossiped
+    );
     assert!(p2p_time.as_millis() < 50, "P2P network too slow");
 
     // Test 15: Parallel Executor (Correction A)
@@ -344,7 +386,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let parallel_executor = ParallelExecutor::new();
 
     // Skip WASM execution in integration test - just test dependency scheduling
-    info!("✅ Parallel executor initialized in {:.2}ms", start.elapsed().as_millis());
+    info!(
+        "✅ Parallel executor initialized in {:.2}ms",
+        start.elapsed().as_millis()
+    );
     info!("   (WASM execution requires loaded contracts - skipped in integration test)");
 
     // Test 16: MemTable (Correction B)

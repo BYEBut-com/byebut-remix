@@ -20,7 +20,7 @@ router.post('/run-migrations', async (req: Request, res: Response) => {
   try {
     // Read the migration script
     const migrationPath = path.join(__dirname, '../../supabase/EXECUTE_MULTI_MODEL_BILLING_MIGRATIONS.sql');
-    const migrationScript = fs.readFileSync(migrationPath, 'utf8');
+    const migrationScript = await fs.promises.readFile(migrationPath, 'utf8');
 
     console.log('[RunMigrations] Executing migration script...');
     

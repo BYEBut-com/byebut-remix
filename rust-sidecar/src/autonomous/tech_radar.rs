@@ -407,11 +407,19 @@ impl TechRadarWorker {
     }
 
     pub fn get_signals(&self) -> Vec<TechSignal> {
-        self.state.read().unwrap_or_else(|e| e.into_inner()).signals.clone()
+        self.state
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .signals
+            .clone()
     }
 
     pub fn get_pulse(&self) -> MarketPulse {
-        self.state.read().unwrap_or_else(|e| e.into_inner()).pulse.clone()
+        self.state
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .pulse
+            .clone()
     }
 
     pub fn add_signal(&self, signal: TechSignal) {

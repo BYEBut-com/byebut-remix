@@ -94,7 +94,7 @@ export class ExistsClient {
    * Authenticate via enrolled Passkey
    */
   public async authenticatePasskey(credentialId: string): Promise<PasskeySignatureResult> {
-    const cred = this.state.passkeys.find(p => p.id === credentialId);
+    const cred = this.state.passkeys.find((p) => p.id === credentialId);
     if (!cred) throw new Error('Passkey credential not found');
     const challenge = 'auth-challenge-' + Date.now();
     return WebAuthnEnclave.authenticatePasskey(cred, challenge);
@@ -109,12 +109,14 @@ export class ExistsClient {
   ): Promise<WebProof> {
     const proof = await ZkTlsEngine.generateWebProof(template, customInputs);
     this.state.webProofs.push(proof);
-    
+
     // Convert to W3C Verifiable Credential and store in vault
-    const subjectDID = this.state.didDocument ? this.state.didDocument.id : 'did:zk:sovereign-vault';
+    const subjectDID = this.state.didDocument
+      ? this.state.didDocument.id
+      : 'did:zk:sovereign-vault';
     const vc = ZkTlsEngine.convertToVerifiableCredential(proof, subjectDID);
     this.state.credentials.push(vc);
-    
+
     VaultStorageAdapter.save(this.state);
     return proof;
   }
@@ -135,7 +137,9 @@ export class ExistsClient {
     guardians?: { alias: string; type: GuardianType }[]
   ): Promise<RecoveryPackage> {
     if (!this.state.keyPair) {
-      throw new Error('Debe existir una identidad activa con clave privada para configurar la recuperación social.');
+      throw new Error(
+        'Debe existir una identidad activa con clave privada para configurar la recuperación social.'
+      );
     }
 
     const guardianList = guardians || ShamirRecoveryEngine.getDefaultGuardians();
@@ -184,14 +188,16 @@ export class ExistsClient {
       passkeys: this.state.passkeys,
       webProofs: this.state.webProofs,
       peerEndorsementsCount: this.state.peerEndorsementsCount,
-      genesisTenureDays: 28
+      genesisTenureDays: 28,
     });
   }
 
   /**
    * Provision or regenerate a new Sovereign Identity with Master KeyPair
    */
-  public async createIdentity(alias?: string): Promise<{ keyPair: KeyPair; didDocument: DIDDocument }> {
+  public async createIdentity(
+    alias?: string
+  ): Promise<{ keyPair: KeyPair; didDocument: DIDDocument }> {
     const keyPair = await CryptoEngine.generateKeyPair();
     const didDocument = DIDDocumentBuilder.buildFromKeyPair(keyPair, alias);
 
@@ -246,10 +252,14 @@ export class ExistsClient {
   /**
    * Import identity from an existing private key hex
    */
-  public async importPrivateKey(privateKeyHex: string): Promise<{ keyPair: KeyPair; didDocument: DIDDocument }> {
+  public async importPrivateKey(
+    privateKeyHex: string
+  ): Promise<{ keyPair: KeyPair; didDocument: DIDDocument }> {
     const clean = privateKeyHex.trim();
     if (!/^0x[0-9a-fA-F]{64}$/.test(clean)) {
-      throw new Error('Invalid private key format. Must be 0x followed by 64 hexadecimal characters.');
+      throw new Error(
+        'Invalid private key format. Must be 0x followed by 64 hexadecimal characters.'
+      );
     }
 
     const entropy = CryptoEngine.hexToBytes(clean);
@@ -311,7 +321,9 @@ export class ExistsClient {
     }
 
     // Derive deterministic sub-DID without leaking master fingerprint
-    const subSeed = await CryptoEngine.sha256(`${this.state.keyPair.privateKeyHex}:${name}:${purpose}`);
+    const subSeed = await CryptoEngine.sha256(
+      `${this.state.keyPair.privateKeyHex}:${name}:${purpose}`
+    );
     const subDid = `did:zk:sub${subSeed.slice(0, 13)}`;
 
     const newPersona: Persona = {

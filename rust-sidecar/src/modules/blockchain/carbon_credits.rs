@@ -21,10 +21,12 @@
 //! - Transfer: <3ms
 
 use crate::modules::blockchain::state_db::StateDb;
-use crate::modules::unified_prediction_engine::{PredictionLearningEngine, PredictionExecutionRecord};
 use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
+use crate::modules::unified_prediction_engine::{
+    PredictionExecutionRecord, PredictionLearningEngine,
+};
 use anyhow::Result;
-use chrono::{Utc, Datelike};
+use chrono::{Datelike, Utc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -126,8 +128,8 @@ pub struct MarketplaceOrder {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum OrderType {
-    Bid,   // Buy order
-    Ask,   // Sell order
+    Bid, // Buy order
+    Ask, // Sell order
 }
 
 /// Carbon credits minting engine
@@ -247,7 +249,9 @@ impl CarbonCreditsEngine {
         let start = std::time::Instant::now();
 
         // Get credit
-        let mut credit = self.state_db.get_carbon_credit(credit_id)?
+        let mut credit = self
+            .state_db
+            .get_carbon_credit(credit_id)?
             .ok_or_else(|| anyhow::anyhow!("Credit not found"))?;
 
         // Validate ownership
@@ -295,7 +299,9 @@ impl CarbonCreditsEngine {
         let start = std::time::Instant::now();
 
         // Get credit
-        let mut credit = self.state_db.get_carbon_credit(credit_id)?
+        let mut credit = self
+            .state_db
+            .get_carbon_credit(credit_id)?
             .ok_or_else(|| anyhow::anyhow!("Credit not found"))?;
 
         // Validate ownership
@@ -342,7 +348,8 @@ impl CarbonCreditsEngine {
     /// Get total carbon credits by standard
     pub fn get_total_credits_by_standard(&self, standard: CarbonStandard) -> Result<f64> {
         let credits = self.state_db.get_carbon_credits_by_standard(standard)?;
-        let total: f64 = credits.iter()
+        let total: f64 = credits
+            .iter()
             .filter(|c| c.is_valid())
             .map(|c| c.amount_tonnes)
             .sum();
@@ -514,7 +521,10 @@ mod tests {
         assert!(result.is_ok());
 
         // Verificar transferencia
-        let updated_credit = engine.get_carbon_credit(&credit.credit_id).unwrap().unwrap();
+        let updated_credit = engine
+            .get_carbon_credit(&credit.credit_id)
+            .unwrap()
+            .unwrap();
         assert_eq!(updated_credit.owner_address, "0x456");
     }
 
@@ -558,14 +568,21 @@ mod tests {
             .unwrap();
 
         // Retirar credit
-        let result = engine.retire_carbon_credit(&credit.credit_id, "0x123", "Compensación voluntaria");
+        let result =
+            engine.retire_carbon_credit(&credit.credit_id, "0x123", "Compensación voluntaria");
         assert!(result.is_ok());
 
         // Verificar retiro
-        let updated_credit = engine.get_carbon_credit(&credit.credit_id).unwrap().unwrap();
+        let updated_credit = engine
+            .get_carbon_credit(&credit.credit_id)
+            .unwrap()
+            .unwrap();
         assert!(updated_credit.retired);
         assert!(updated_credit.retired_at.is_some());
-        assert_eq!(updated_credit.retirement_reason, Some("Compensación voluntaria".to_string()));
+        assert_eq!(
+            updated_credit.retirement_reason,
+            Some("Compensación voluntaria".to_string())
+        );
     }
 
     #[test]
@@ -586,7 +603,9 @@ mod tests {
             .unwrap();
 
         // Retirar credit
-        engine.retire_carbon_credit(&credit.credit_id, "0x123", "Primera retirada").unwrap();
+        engine
+            .retire_carbon_credit(&credit.credit_id, "0x123", "Primera retirada")
+            .unwrap();
 
         // Intentar retirar nuevamente
         let result = engine.retire_carbon_credit(&credit.credit_id, "0x123", "Segunda retirada");

@@ -2,6 +2,7 @@
 //! Defines content briefs, platforms, and referral engine for ByeBut marketing campaigns
 
 pub mod content_brief;
+pub mod factcheck_gate;
 pub mod platform_connector;
 pub mod referral_engine;
 pub mod linkedin_connector;

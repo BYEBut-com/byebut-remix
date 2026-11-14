@@ -17,7 +17,9 @@
       "Exec(git add)",
       "Exec(git commit)",
       "Exec(node)",
-      "Exec(cargo build)"
+      "Exec(cargo build)",
+      "Exec(rg)",
+      "Exec(cargo fmt)"
     ]
   }
 }

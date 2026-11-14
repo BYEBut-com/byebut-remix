@@ -95,7 +95,7 @@ impl TextSummarizer {
             .collect();
 
         // Sort by score and select top sentences
-        sentence_scores.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+        sentence_scores.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
 
         let num_sentences = (config.max_length / 20).min(config.min_length / 10).max(3);
         let top_indices: Vec<usize> = sentence_scores

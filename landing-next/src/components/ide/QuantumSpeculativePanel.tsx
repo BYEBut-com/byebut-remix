@@ -225,7 +225,10 @@ export default function QuantumSpeculativePanel() {
   const handleSyncDimensions = async () => {
     const sim = state.simulationResult;
     if (!sim?.performance_impacts?.length) {
-      setState((s) => ({ ...s, error: 'Run a simulation first — dimensions come from its metrics' }));
+      setState((s) => ({
+        ...s,
+        error: 'Run a simulation first — dimensions come from its metrics',
+      }));
       return;
     }
     setState((s) => ({ ...s, isLoading: true, error: null }));
@@ -525,7 +528,9 @@ export default function QuantumSpeculativePanel() {
           {state.collapseResult && (
             <div className="mt-4 p-4 bg-slate-800 rounded-lg">
               <h3 className="font-semibold mb-2">Collapse Result</h3>
-              <p className="text-sm text-slate-300">Winner: {state.collapseResult.winner.branch_id}</p>
+              <p className="text-sm text-slate-300">
+                Winner: {state.collapseResult.winner.branch_id}
+              </p>
               <p className="text-sm text-slate-300">
                 Stability: {state.collapseResult.winner.stability_index}
               </p>
@@ -540,8 +545,8 @@ export default function QuantumSpeculativePanel() {
       {state.activeTab === 'selection' && (
         <div>
           <p className="text-sm text-slate-400 mb-4">
-            Multi-Dimensional Selection — dimensions se registran desde las métricas de la
-            última simulación y el engine elige la óptima según criterios con peso.
+            Multi-Dimensional Selection — dimensions se registran desde las métricas de la última
+            simulación y el engine elige la óptima según criterios con peso.
           </p>
           <div className="flex gap-2 mb-4">
             <button
@@ -573,7 +578,10 @@ export default function QuantumSpeculativePanel() {
           {state.selectionState?.dimensions?.length ? (
             <div className="space-y-1 mb-4">
               {state.selectionState.dimensions.map((d) => (
-                <div key={d.dimension_id} className="p-2 bg-slate-800 rounded text-sm text-slate-300">
+                <div
+                  key={d.dimension_id}
+                  className="p-2 bg-slate-800 rounded text-sm text-slate-300"
+                >
                   <span className="font-medium">{d.name}</span>
                   <span className="text-slate-500 ml-2">{d.dimension_id}</span>
                 </div>
@@ -598,8 +606,8 @@ export default function QuantumSpeculativePanel() {
       {state.activeTab === 'transitions' && (
         <div>
           <p className="text-sm text-slate-400 mb-4">
-            Zero-Copy Transitions — transición entre dimensiones; con cache habilitado el
-            segundo viaje por el mismo par es instantáneo (duration_ms=1, 0 bytes).
+            Zero-Copy Transitions — transición entre dimensiones; con cache habilitado el segundo
+            viaje por el mismo par es instantáneo (duration_ms=1, 0 bytes).
           </p>
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <input
@@ -673,7 +681,8 @@ export default function QuantumSpeculativePanel() {
                 {state.transitionResult.from_dimension} → {state.transitionResult.to_dimension}
               </p>
               <p className="text-sm text-slate-300">
-                Type: {state.transitionResult.transition_type} · {state.transitionResult.duration_ms}ms ·{' '}
+                Type: {state.transitionResult.transition_type} ·{' '}
+                {state.transitionResult.duration_ms}ms ·{' '}
                 {state.transitionResult.data_transferred_bytes}B · zero_copy:{' '}
                 {String(state.transitionResult.zero_copy)}
               </p>
@@ -685,8 +694,8 @@ export default function QuantumSpeculativePanel() {
       {state.activeTab === 'resonance' && (
         <div>
           <p className="text-sm text-slate-400 mb-4">
-            Phase Resonance — frecuencias por dimensión; al lograr resonancia el engine
-            registra el evento con tiempo de resonado.
+            Phase Resonance — frecuencias por dimensión; al lograr resonancia el engine registra el
+            evento con tiempo de resonado.
           </p>
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <input

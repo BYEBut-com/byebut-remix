@@ -16,19 +16,17 @@ pub mod agent_interface;
 pub mod analysis;
 pub mod api;
 pub mod autonomous;
-pub mod autonomous_legacy; // Legacy autonomous suite recovered from git stash@{0} (2026-09-23)
-pub mod services; // Inter-Service Communication Layer
+// autonomous_legacy eliminado 2026-11-13 (legacy del stash; la versión viva es src/autonomous/)
 pub mod byebut_notebook; // ByeBut Notebook Engine - Local-First Research Assistant
 pub mod code_evolution;
 pub mod collaboration; // Multi-user collaboration layer (recovered 2026-11-11)
 pub mod config;
 pub mod data_aggregation;
 pub mod error;
-pub mod error_handler;
 pub mod evolution;
 pub mod extraordinary;
-pub mod health_check;
 pub mod headless; // Headless CI/CD app generation (recovered 2026-11-11)
+pub mod health_check;
 pub mod integration;
 pub mod interactive;
 pub mod knowledge;
@@ -37,8 +35,8 @@ pub mod mirror; // Code Mirror — passive self-reflection snapshots/diff/option
 pub mod ml; // ML Module - Topic modeling, summarization, relation extraction, TTS
 pub mod modules;
 pub mod nervio_bridge;
-pub mod nervio_conflict_predictor;
 pub mod nervio_swarm_interceptor;
+pub mod services; // Inter-Service Communication Layer
 
 // Re-export nervio crate for workspace visibility
 pub use nervio;
@@ -72,7 +70,6 @@ pub use modules::decision_fabric::{
     DecisionFabric, DecisionFabricAssessment, DecisionFabricInput, InterventionType, RiskLevel,
     SelfNeedSignal,
 };
-pub use modules::unified_prediction_engine::{ESGReportingPredictor, ParentalControlPredictor};
 pub use modules::drp_orchestrator::{
     DrpOrchestrator, DrpTestResult, RecoveryStatus, SystemHealth, TestPhase,
 };
@@ -85,11 +82,12 @@ pub use modules::esg_reporting_engine::{
 };
 pub use modules::policy_validator;
 pub use modules::unified_prediction_engine::{
+    ComprehensivePredictionBatch, PredictionOrchestrator, PredictionScope,
+};
+pub use modules::unified_prediction_engine::{ESGReportingPredictor, ParentalControlPredictor};
+pub use modules::unified_prediction_engine::{
     LearnedThresholds, PredictionAccuracyMetrics, PredictionExecutionRecord,
     PredictionFeedbackLoop, PredictionLearningEngine, PredictionTuner,
-};
-pub use modules::unified_prediction_engine::{
-    ComprehensivePredictionBatch, PredictionOrchestrator, PredictionScope,
 };
 pub use modules::xp_calculator;
 // pub use modules::activation_report_generator::{ActivationReportGenerator, ReportType, ReportConfig, RepoState, WorkflowStatus, EnvVarStatus, FeatureStatus, DocumentationStatus};

@@ -146,10 +146,10 @@ pub struct ExportRequest {
 /// Configuración de iconos
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct IconConfig {
-    pub favicon_sizes: Vec<u32>,       // [16, 32]
-    pub apple_touch_size: u32,         // 180
-    pub android_sizes: Vec<u32>,       // [192, 512]
-    pub generate_ico: bool,            // ICO multi-size
+    pub favicon_sizes: Vec<u32>, // [16, 32]
+    pub apple_touch_size: u32,   // 180
+    pub android_sizes: Vec<u32>, // [192, 512]
+    pub generate_ico: bool,      // ICO multi-size
 }
 
 impl Default for IconConfig {
@@ -262,7 +262,11 @@ impl CrossPlatformExporter {
 
         // Expandir plataformas si es "All"
         let platforms = if request.target_platforms.contains(&TargetPlatform::All) {
-            vec![TargetPlatform::IOS, TargetPlatform::Android, TargetPlatform::Web]
+            vec![
+                TargetPlatform::IOS,
+                TargetPlatform::Android,
+                TargetPlatform::Web,
+            ]
         } else {
             request.target_platforms.clone()
         };
@@ -273,13 +277,10 @@ impl CrossPlatformExporter {
 
             for format in &platform_formats {
                 // Exportar en formato base
-                if let Some(asset) = self.export_format(
-                    &master_image,
-                    format,
-                    platform,
-                    request,
-                    None,
-                ).await? {
+                if let Some(asset) = self
+                    .export_format(&master_image, format, platform, request, None)
+                    .await?
+                {
                     exported_assets.push(asset);
                 }
 
@@ -287,13 +288,10 @@ impl CrossPlatformExporter {
                 if request.media_type == MediaType::Image {
                     if let Some(sizes) = &request.srcset_sizes {
                         for &size in sizes {
-                            if let Some(asset) = self.export_format(
-                                &master_image,
-                                format,
-                                platform,
-                                request,
-                                Some(size),
-                            ).await? {
+                            if let Some(asset) = self
+                                .export_format(&master_image, format, platform, request, Some(size))
+                                .await?
+                            {
                                 exported_assets.push(asset);
                             }
                         }
@@ -308,15 +306,19 @@ impl CrossPlatformExporter {
         }
 
         // Calcular tamaño total
-        let total_size: u64 = exported_assets.iter().map(|a| a.size_bytes as u64).sum::<u64>()
+        let total_size: u64 = exported_assets
+            .iter()
+            .map(|a| a.size_bytes as u64)
+            .sum::<u64>()
             + icons.iter().map(|a| a.size_bytes as u64).sum::<u64>();
 
         // Generar srcset HTML si hay imágenes con múltiples tamaños
-        let srcset_html = if request.media_type == MediaType::Image && request.srcset_sizes.is_some() {
-            Some(self.generate_srcset_html(&exported_assets)?)
-        } else {
-            None
-        };
+        let srcset_html =
+            if request.media_type == MediaType::Image && request.srcset_sizes.is_some() {
+                Some(self.generate_srcset_html(&exported_assets)?)
+            } else {
+                None
+            };
 
         let export_time = start.elapsed().as_millis() as u64;
 
@@ -336,11 +338,15 @@ impl CrossPlatformExporter {
         }
 
         if request.target_platforms.is_empty() {
-            return Err(ExportError::InvalidRequest("No se especificaron plataformas objetivo".to_string()));
+            return Err(ExportError::InvalidRequest(
+                "No se especificaron plataformas objetivo".to_string(),
+            ));
         }
 
         if request.formats.is_empty() {
-            return Err(ExportError::InvalidRequest("No se especificaron formatos de salida".to_string()));
+            return Err(ExportError::InvalidRequest(
+                "No se especificaron formatos de salida".to_string(),
+            ));
         }
 
         Ok(())
@@ -355,14 +361,21 @@ impl CrossPlatformExporter {
         }
 
         let cursor = Cursor::new(&request.master_bytes);
-        let img = image::load(cursor, ImageFormat::from_path("master.png").unwrap_or(ImageFormat::Png))
-            .map_err(|e| ExportError::ImageProcessingError(format!("Error al cargar imagen: {}", e)))?;
+        let img = image::load(
+            cursor,
+            ImageFormat::from_path("master.png").unwrap_or(ImageFormat::Png),
+        )
+        .map_err(|e| ExportError::ImageProcessingError(format!("Error al cargar imagen: {}", e)))?;
 
         Ok(img)
     }
 
     /// Obtiene los formatos óptimos para una plataforma específica
-    fn get_platform_formats(&self, platform: &TargetPlatform, requested_formats: &[OutputFormat]) -> Vec<OutputFormat> {
+    fn get_platform_formats(
+        &self,
+        platform: &TargetPlatform,
+        requested_formats: &[OutputFormat],
+    ) -> Vec<OutputFormat> {
         match platform {
             TargetPlatform::IOS => {
                 // iOS prefiere HEIC (si disponible) y PNG de alta calidad
@@ -449,7 +462,9 @@ impl CrossPlatformExporter {
             }
             OutputFormat::SVG => {
                 // SVG requiere conversión vectorial, no soportado directamente
-                return Err(ExportError::UnsupportedFormat("SVG requiere conversión vectorial".to_string()));
+                return Err(ExportError::UnsupportedFormat(
+                    "SVG requiere conversión vectorial".to_string(),
+                ));
             }
             OutputFormat::HEIC => {
                 // HEIC no está soportado por image crate, fallback a PNG
@@ -458,8 +473,9 @@ impl CrossPlatformExporter {
             _ => return Err(ExportError::UnsupportedFormat(format!("{:?}", format))),
         };
 
-        image.write_to(&mut cursor, image_format)
-            .map_err(|e| ExportError::ConversionError(format!("Error al escribir {}: {}", format, e)))?;
+        image.write_to(&mut cursor, image_format).map_err(|e| {
+            ExportError::ConversionError(format!("Error al escribir {}: {}", format, e))
+        })?;
 
         // Generar filename
         let size_suffix = target_size.map(|s| format!("_{}w", s)).unwrap_or_default();
@@ -499,7 +515,10 @@ impl CrossPlatformExporter {
         height: u32,
     ) -> Result<AssetMetadata, ExportError> {
         let prompt = request.prompt.clone().unwrap_or_default();
-        let copyright = request.copyright.clone().unwrap_or_else(|| "ByeBut Platform".to_string());
+        let copyright = request
+            .copyright
+            .clone()
+            .unwrap_or_else(|| "ByeBut Platform".to_string());
         let timestamp = Utc::now();
 
         // Generar hash del prompt
@@ -511,7 +530,10 @@ impl CrossPlatformExporter {
         let mut exif_data = HashMap::new();
         exif_data.insert("ImageWidth".to_string(), width.to_string());
         exif_data.insert("ImageHeight".to_string(), height.to_string());
-        exif_data.insert("Software".to_string(), "ByeBut CrossPlatformExporter".to_string());
+        exif_data.insert(
+            "Software".to_string(),
+            "ByeBut CrossPlatformExporter".to_string(),
+        );
         exif_data.insert("DateTime".to_string(), timestamp.to_rfc3339());
 
         // Metadata IPTC simulada
@@ -539,16 +561,14 @@ impl CrossPlatformExporter {
 
         // Favicon sizes
         for &size in &self.icon_config.favicon_sizes {
-            let resized = resize(
-                master_image,
-                size,
-                size,
-                FilterType::Lanczos3,
-            );
+            let resized = resize(master_image, size, size, FilterType::Lanczos3);
             let mut bytes = Vec::new();
             let mut cursor = Cursor::new(&mut bytes);
-            resized.write_to(&mut cursor, ImageFormat::Png)
-                .map_err(|e| ExportError::ConversionError(format!("Error al generar favicon: {}", e)))?;
+            resized
+                .write_to(&mut cursor, ImageFormat::Png)
+                .map_err(|e| {
+                    ExportError::ConversionError(format!("Error al generar favicon: {}", e))
+                })?;
 
             icons.push(ExportedAsset {
                 filename: format!("favicon_{}x{}.png", size, size),
@@ -564,16 +584,14 @@ impl CrossPlatformExporter {
 
         // Apple Touch Icon
         let apple_size = self.icon_config.apple_touch_size;
-        let apple_resized = resize(
-            master_image,
-            apple_size,
-            apple_size,
-            FilterType::Lanczos3,
-        );
+        let apple_resized = resize(master_image, apple_size, apple_size, FilterType::Lanczos3);
         let mut apple_bytes = Vec::new();
         let mut apple_cursor = Cursor::new(&mut apple_bytes);
-        apple_resized.write_to(&mut apple_cursor, ImageFormat::Png)
-            .map_err(|e| ExportError::ConversionError(format!("Error al generar Apple Touch Icon: {}", e)))?;
+        apple_resized
+            .write_to(&mut apple_cursor, ImageFormat::Png)
+            .map_err(|e| {
+                ExportError::ConversionError(format!("Error al generar Apple Touch Icon: {}", e))
+            })?;
 
         icons.push(ExportedAsset {
             filename: "apple-touch-icon.png".to_string(),
@@ -588,16 +606,14 @@ impl CrossPlatformExporter {
 
         // Android Adaptive Icons
         for &size in &self.icon_config.android_sizes {
-            let android_resized = resize(
-                master_image,
-                size,
-                size,
-                FilterType::Lanczos3,
-            );
+            let android_resized = resize(master_image, size, size, FilterType::Lanczos3);
             let mut android_bytes = Vec::new();
             let mut android_cursor = Cursor::new(&mut android_bytes);
-            android_resized.write_to(&mut android_cursor, ImageFormat::Png)
-                .map_err(|e| ExportError::ConversionError(format!("Error al generar Android icon: {}", e)))?;
+            android_resized
+                .write_to(&mut android_cursor, ImageFormat::Png)
+                .map_err(|e| {
+                    ExportError::ConversionError(format!("Error al generar Android icon: {}", e))
+                })?;
 
             icons.push(ExportedAsset {
                 filename: format!("android-icon-{}x{}.png", size, size),
@@ -614,16 +630,14 @@ impl CrossPlatformExporter {
         // ICO multi-size (simulado - exportar como PNG con extensión .ico)
         if self.icon_config.generate_ico {
             let ico_size = 32; // Tamaño principal para ICO
-            let ico_resized = resize(
-                master_image,
-                ico_size,
-                ico_size,
-                FilterType::Lanczos3,
-            );
+            let ico_resized = resize(master_image, ico_size, ico_size, FilterType::Lanczos3);
             let mut ico_bytes = Vec::new();
             let mut ico_cursor = Cursor::new(&mut ico_bytes);
-            ico_resized.write_to(&mut ico_cursor, ImageFormat::Png)
-                .map_err(|e| ExportError::ConversionError(format!("Error al generar ICO: {}", e)))?;
+            ico_resized
+                .write_to(&mut ico_cursor, ImageFormat::Png)
+                .map_err(|e| {
+                    ExportError::ConversionError(format!("Error al generar ICO: {}", e))
+                })?;
 
             icons.push(ExportedAsset {
                 filename: "favicon.ico".to_string(),
@@ -647,7 +661,8 @@ impl CrossPlatformExporter {
         // Agrupar por formato y plataforma
         let mut by_format: HashMap<OutputFormat, Vec<&ExportedAsset>> = HashMap::new();
         for asset in assets {
-            by_format.entry(asset.format.clone())
+            by_format
+                .entry(asset.format.clone())
                 .or_insert_with(Vec::new)
                 .push(asset);
         }
@@ -696,7 +711,10 @@ impl CrossPlatformExporter {
   <img src="{}" alt="Responsive image" loading="lazy">
 </picture>"#,
             srcset_entries.join("\n  "),
-            assets.first().map(|a| a.filename.as_str()).unwrap_or("fallback.jpg")
+            assets
+                .first()
+                .map(|a| a.filename.as_str())
+                .unwrap_or("fallback.jpg")
         );
 
         Ok(html)
@@ -708,8 +726,6 @@ impl Default for CrossPlatformExporter {
         Self::new()
     }
 }
-
-
 
 // === Tests ===
 
@@ -755,8 +771,17 @@ mod tests {
         let request = ExportRequest {
             master_bytes: create_test_image(),
             media_type: MediaType::Image,
-            target_platforms: vec![TargetPlatform::IOS, TargetPlatform::Android, TargetPlatform::Web],
-            formats: vec![OutputFormat::PNG, OutputFormat::JPG, OutputFormat::WebP, OutputFormat::AVIF],
+            target_platforms: vec![
+                TargetPlatform::IOS,
+                TargetPlatform::Android,
+                TargetPlatform::Web,
+            ],
+            formats: vec![
+                OutputFormat::PNG,
+                OutputFormat::JPG,
+                OutputFormat::WebP,
+                OutputFormat::AVIF,
+            ],
             include_metadata: false,
             quality: ExportQuality::High,
             srcset_sizes: None,
@@ -770,10 +795,8 @@ mod tests {
         let result = result.unwrap();
 
         // Verificar que hay assets para cada plataforma
-        let platforms: std::collections::HashSet<_> = result.exported_assets
-            .iter()
-            .map(|a| &a.platform)
-            .collect();
+        let platforms: std::collections::HashSet<_> =
+            result.exported_assets.iter().map(|a| &a.platform).collect();
         assert!(platforms.contains(&TargetPlatform::IOS));
         assert!(platforms.contains(&TargetPlatform::Android));
         assert!(platforms.contains(&TargetPlatform::Web));
@@ -910,10 +933,8 @@ mod tests {
         let result = result.unwrap();
 
         // Debe generar assets para iOS, Android y Web
-        let platforms: std::collections::HashSet<_> = result.exported_assets
-            .iter()
-            .map(|a| &a.platform)
-            .collect();
+        let platforms: std::collections::HashSet<_> =
+            result.exported_assets.iter().map(|a| &a.platform).collect();
         assert_eq!(platforms.len(), 3);
         assert!(platforms.contains(&TargetPlatform::IOS));
         assert!(platforms.contains(&TargetPlatform::Android));

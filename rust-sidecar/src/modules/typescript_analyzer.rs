@@ -212,11 +212,15 @@ impl TypeScriptAnalyzer {
         // Compilar regex patterns
         let hook_pattern = Regex::new(r"use(State|Effect|Memo|Callback|Ref|Context|Reducer|ImperativeHandle|LayoutEffect|SyncExternalStore|Transition|Id|Deferred|Form|ActionState|Optimistic|SearchParams|Params|Router|Pathname|SearchParams)\(").unwrap();
         let component_pattern = Regex::new(r"(?:export\s+)?(?:default\s+)?(?:const|function)\s+(\w+)(?::\s+\w+)?\s*=\s*(?:\(\{[^}]*\}\)|\(\w+\))\s*=>|export\s+(?:default\s+)?(?:function|class)\s+(\w+)").unwrap();
-        let import_pattern = Regex::new(r#"import\s+(?:\{([^}]+)\}|(\w+))\s+from\s+['"]([^'"]+)['"]"#).unwrap();
+        // import_pattern: grupo 1 = keyword `type`, 2 = named {..}, 3 = default,
+        // 4 = source. Soporta `import type { X } from '...'` y default+named.
+        let import_pattern = Regex::new(r#"import\s+(type\s+)?(?:\{([^}]+)\}|(\w+)(?:\s*,\s*\{[^}]*\})?)\s+from\s+['"]([^'"]+)['"]"#).unwrap();
         let interface_pattern = Regex::new(r"interface\s+(\w*Props?)\s*\{([^}]+)\}").unwrap();
-        let recharts_pattern = Regex::new(r#"from\s+['"]recharts['"]"#).unwrap();
-        let d3_pattern = Regex::new(r#"from\s+['"]d3['"]"#).unwrap();
-        let chartjs_pattern = Regex::new(r#"from\s+['"]chart\.js['"]"#).unwrap();
+        // Los patrones se aplican sobre import.source (el specifier pelado,
+        // p.ej. "recharts"), no sobre la línea completa del import.
+        let recharts_pattern = Regex::new(r"^recharts($|[-/])").unwrap();
+        let d3_pattern = Regex::new(r"^d3($|[-/])").unwrap();
+        let chartjs_pattern = Regex::new(r"^chart\.js($|[-/])").unwrap();
         let hex_color_pattern = Regex::new(r"#[0-9a-fA-F]{6}").unwrap();
         let rgb_color_pattern = Regex::new(r"rgb\(\d+,\s*\d+,\s*\d+\)").unwrap();
         let font_size_pattern = Regex::new(r"font-size:\s*([\d.]+(?:px|rem|em|%))").unwrap();
@@ -331,9 +335,7 @@ impl TypeScriptAnalyzer {
                 ext == "ts" || ext == "tsx" || ext == "js" || ext == "jsx"
             }) {
                 // Ignorar node_modules y directorios de build
-                if file_path
-                    .to_string_lossy()
-                    .contains("node_modules")
+                if file_path.to_string_lossy().contains("node_modules")
                     || file_path.to_string_lossy().contains(".next")
                     || file_path.to_string_lossy().contains("dist")
                 {
@@ -413,8 +415,9 @@ impl TypeScriptAnalyzer {
 
     /// Analizar si es un componente React
     fn analyze_react_component(&self, content: &str) -> Result<ComponentAnalysis> {
-        let is_component = content.contains("return") && (content.contains("export") || content.contains("const"));
-        
+        let is_component =
+            content.contains("return") && (content.contains("export") || content.contains("const"));
+
         let component_type = if content.contains("'use client'") {
             ReactComponentType::ClientComponent
         } else if content.contains("'use server'") {
@@ -428,11 +431,7 @@ impl TypeScriptAnalyzer {
         let component_name = self
             .component_pattern
             .captures(content)
-            .and_then(|caps| {
-                caps.get(1)
-                    .or(caps.get(2))
-                    .map(|m| m.as_str().to_string())
-            });
+            .and_then(|caps| caps.get(1).or(caps.get(2)).map(|m| m.as_str().to_string()));
 
         Ok(ComponentAnalysis {
             is_component,
@@ -447,11 +446,14 @@ impl TypeScriptAnalyzer {
 
         for (line_num, line) in content.lines().enumerate() {
             if let Some(caps) = self.hook_pattern.captures(line) {
-                let hook_name = caps.get(1).map(|m| format!("use{}", m.as_str())).unwrap_or_default();
-                
+                let hook_name = caps
+                    .get(1)
+                    .map(|m| format!("use{}", m.as_str()))
+                    .unwrap_or_default();
+
                 // Extraer argumentos
                 let args = self.extract_arguments(line);
-                
+
                 // Detectar dependency array
                 let has_deps = line.contains("[") && line.contains("]");
                 let dependencies = if has_deps {
@@ -524,9 +526,10 @@ impl TypeScriptAnalyzer {
         let mut imports = Vec::new();
 
         for caps in self.import_pattern.captures_iter(content) {
-            let source = caps.get(3).map(|m| m.as_str()).unwrap_or("");
+            let is_type_only = caps.get(1).is_some();
+            let source = caps.get(4).map(|m| m.as_str()).unwrap_or("");
             let named_imports: Vec<String> = caps
-                .get(1)
+                .get(2)
                 .map(|m| {
                     m.as_str()
                         .split(',')
@@ -536,7 +539,7 @@ impl TypeScriptAnalyzer {
                         .collect()
                 })
                 .unwrap_or_default();
-            let default_import = caps.get(2).map(|m| m.as_str().to_string());
+            let default_import = caps.get(3).map(|m| m.as_str().to_string());
 
             imports.push(ImportDeclaration {
                 source: source.to_string(),
@@ -549,7 +552,7 @@ impl TypeScriptAnalyzer {
                 },
                 is_default: default_import.is_some(),
                 is_named: !named_imports.is_empty(),
-                is_type_only: source.starts_with("type"),
+                is_type_only,
             });
         }
 
@@ -594,17 +597,25 @@ impl TypeScriptAnalyzer {
                 ];
 
                 for (component_name, chart_type) in recharts_components {
-                    if content.contains(component_name) {
-                        let component_name_clean = self.extract_component_name(content, component_name);
+                    // Solo cuenta uso en JSX (`<LineChart`), no la aparición en
+                    // el import — un componente importado y sin usar no es un chart.
+                    if content.contains(&format!("<{}", component_name)) {
+                        let component_name_clean =
+                            self.extract_component_name(content, component_name);
                         charts.push(ChartComponent {
-                            component_name: component_name_clean.unwrap_or_else(|| component_name.to_string()),
+                            component_name: component_name_clean
+                                .unwrap_or_else(|| component_name.to_string()),
                             chart_type: chart_type.clone(),
                             library: VisualizationLibrary::Recharts,
-                            line_number: self.find_line_number(content, component_name).unwrap_or(0),
+                            line_number: self
+                                .find_line_number(content, component_name)
+                                .unwrap_or(0),
                             data_prop_name: self.find_data_prop(content),
-                            uses_custom_theme: content.contains("theme") || content.contains("color"),
+                            uses_custom_theme: content.contains("theme")
+                                || content.contains("color"),
                             has_responsive: content.contains("ResponsiveContainer"),
-                            has_accessibility: content.contains("role") || content.contains("aria-"),
+                            has_accessibility: content.contains("role")
+                                || content.contains("aria-"),
                         });
                     }
                 }
@@ -620,20 +631,20 @@ impl TypeScriptAnalyzer {
     /// Calcular complejidad del componente
     fn calculate_complexity(&self, content: &str, hooks: &[ReactHook], props: &[ReactProp]) -> f64 {
         let base_score = 1.0;
-        
+
         // Más hooks = más complejidad
         let hook_complexity = hooks.len() as f64 * 0.5;
-        
+
         // Más props = más complejidad
         let prop_complexity = props.len() as f64 * 0.3;
-        
+
         // Más líneas = más complejidad
         let line_complexity = (content.lines().count() as f64 / 100.0).min(2.0);
-        
+
         // Más conditionals = más complejidad
         let conditional_count = content.matches("if").count() + content.matches("&&").count();
         let conditional_complexity = (conditional_count as f64 / 10.0).min(1.5);
-        
+
         base_score + hook_complexity + prop_complexity + line_complexity + conditional_complexity
     }
 
@@ -642,10 +653,7 @@ impl TypeScriptAnalyzer {
         if let Some(start) = line.find('(') {
             if let Some(end) = line.rfind(')') {
                 let args_str = &line[start + 1..end];
-                return args_str
-                    .split(',')
-                    .map(|s| s.trim().to_string())
-                    .collect();
+                return args_str.split(',').map(|s| s.trim().to_string()).collect();
             }
         }
         Vec::new()
@@ -669,8 +677,15 @@ impl TypeScriptAnalyzer {
     /// Extraer nombre de componente
     fn extract_component_name(&self, content: &str, component_type: &str) -> Option<String> {
         // Buscar el nombre de la variable que contiene el componente
-        let pattern = Regex::new(&format!(r#"const\s+(\w+)\s*=\s*\([^)]*\)\s*=>\s*<{}"#, component_type)).ok()?;
-        pattern.captures(content)?.get(1).map(|m| m.as_str().to_string())
+        let pattern = Regex::new(&format!(
+            r#"const\s+(\w+)\s*=\s*\([^)]*\)\s*=>\s*<{}"#,
+            component_type
+        ))
+        .ok()?;
+        pattern
+            .captures(content)?
+            .get(1)
+            .map(|m| m.as_str().to_string())
     }
 
     /// Encontrar número de línea donde aparece un string
@@ -681,34 +696,53 @@ impl TypeScriptAnalyzer {
     /// Encontrar prop de datos
     fn find_data_prop(&self, content: &str) -> Option<String> {
         let data_pattern = Regex::new(r"data\s*=\s*\{([^}]+)\}").ok()?;
-        data_pattern.captures(content)?.get(1).map(|m| m.as_str().to_string())
+        data_pattern
+            .captures(content)?
+            .get(1)
+            .map(|m| m.as_str().to_string())
     }
 
     /// Detectar colores hardcodeados
     fn detect_hardcoded_colors(&self, content: &str, debt_items: &mut Vec<VisualDebt>) {
         let hex_count = self.hex_color_pattern.find_iter(content).count();
         let rgb_count = self.rgb_color_pattern.find_iter(content).count();
-        
-        if hex_count > 5 || rgb_count > 3 {
+        let total = hex_count + rgb_count;
+
+        if total > 0 {
             debt_items.push(VisualDebt {
                 debt_type: VisualDebtType::HardcodedValues,
-                description: format!("Múltiples colores hardcodeados detectados (hex: {}, rgb: {})", hex_count, rgb_count),
+                description: format!(
+                    "Colores hardcodeados detectados (hex: {}, rgb: {})",
+                    hex_count, rgb_count
+                ),
                 severity: DebtSeverity::Medium,
                 line_number: None,
-                suggestion: "Usar variables CSS o tokens del design system para colores".to_string(),
+                suggestion: "Usar variables CSS o tokens del design system para colores"
+                    .to_string(),
             });
         }
     }
 
     /// Detectar falta de accesibilidad
-    fn detect_missing_accessibility(&self, analysis: &TypeScriptAnalysisResult, debt_items: &mut Vec<VisualDebt>) {
-        if analysis.chart_components.iter().any(|c| !c.has_accessibility) {
+    fn detect_missing_accessibility(
+        &self,
+        analysis: &TypeScriptAnalysisResult,
+        debt_items: &mut Vec<VisualDebt>,
+    ) {
+        if analysis
+            .chart_components
+            .iter()
+            .any(|c| !c.has_accessibility)
+        {
             debt_items.push(VisualDebt {
                 debt_type: VisualDebtType::MissingAccessibility,
-                description: "Componentes de chart sin atributos de accesibilidad (role, aria-)".to_string(),
+                description: "Componentes de chart sin atributos de accesibilidad (role, aria-)"
+                    .to_string(),
                 severity: DebtSeverity::High,
                 line_number: None,
-                suggestion: "Añadir role='img' y aria-label a todos los componentes de visualización".to_string(),
+                suggestion:
+                    "Añadir role='img' y aria-label a todos los componentes de visualización"
+                        .to_string(),
             });
         }
     }
@@ -716,13 +750,15 @@ impl TypeScriptAnalyzer {
     /// Detectar problemas de performance
     fn detect_performance_issues(&self, content: &str, debt_items: &mut Vec<VisualDebt>) {
         // Detectar renderizado condicional sin memoization
-        if content.contains("&&") && !content.contains("useMemo") && !content.contains("React.memo") {
+        if content.contains("&&") && !content.contains("useMemo") && !content.contains("React.memo")
+        {
             debt_items.push(VisualDebt {
                 debt_type: VisualDebtType::PoorPerformance,
                 description: "Renderizado condicional sin memoization detectado".to_string(),
                 severity: DebtSeverity::Medium,
                 line_number: None,
-                suggestion: "Considerar usar useMemo o React.memo para optimizar renders".to_string(),
+                suggestion: "Considerar usar useMemo o React.memo para optimizar renders"
+                    .to_string(),
             });
         }
     }
@@ -732,7 +768,8 @@ impl TypeScriptAnalyzer {
         let font_sizes: HashSet<String> = content
             .lines()
             .filter_map(|line| {
-                self.font_size_pattern.captures(line)?
+                self.font_size_pattern
+                    .captures(line)?
                     .get(1)
                     .map(|m| m.as_str().to_string())
             })
@@ -741,23 +778,32 @@ impl TypeScriptAnalyzer {
         if font_sizes.len() > 8 {
             debt_items.push(VisualDebt {
                 debt_type: VisualDebtType::UnclearTypography,
-                description: format!("Muchos tamaños de fuente diferentes detectados: {}", font_sizes.len()),
+                description: format!(
+                    "Muchos tamaños de fuente diferentes detectados: {}",
+                    font_sizes.len()
+                ),
                 severity: DebtSeverity::Low,
                 line_number: None,
-                suggestion: "Consolidar tamaños de fuente en un design system consistente".to_string(),
+                suggestion: "Consolidar tamaños de fuente en un design system consistente"
+                    .to_string(),
             });
         }
     }
 
     /// Detectar falta de responsive
     fn detect_missing_responsive(&self, content: &str, debt_items: &mut Vec<VisualDebt>) {
-        if !content.contains("ResponsiveContainer") && !content.contains("md:") && !content.contains("lg:") {
+        if !content.contains("ResponsiveContainer")
+            && !content.contains("md:")
+            && !content.contains("lg:")
+        {
             debt_items.push(VisualDebt {
                 debt_type: VisualDebtType::MissingResponsive,
                 description: "Componente sin diseño responsive detectado".to_string(),
                 severity: DebtSeverity::Medium,
                 line_number: None,
-                suggestion: "Añadir ResponsiveContainer de Recharts o clases responsive de Tailwind".to_string(),
+                suggestion:
+                    "Añadir ResponsiveContainer de Recharts o clases responsive de Tailwind"
+                        .to_string(),
             });
         }
     }
@@ -815,7 +861,10 @@ export default MyChart;
         assert!(analysis.is_react_component);
         assert_eq!(analysis.component_type, ReactComponentType::ClientComponent);
         assert_eq!(analysis.component_name, Some("MyChart".to_string()));
-        assert_eq!(analysis.visualization_library, VisualizationLibrary::Recharts);
+        assert_eq!(
+            analysis.visualization_library,
+            VisualizationLibrary::Recharts
+        );
         assert!(!analysis.chart_components.is_empty());
 
         // Limpiar

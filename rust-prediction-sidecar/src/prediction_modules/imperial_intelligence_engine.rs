@@ -354,17 +354,26 @@ fn build_detection_patterns() -> DetectionPatterns {
             r#"(?i)(password|secret|api_key|token)\s*=\s*['"][^'"]{8,}['"]"#,
         )
         .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
-        sql_injection: Regex::new(r"(?i)(select|insert|update|delete).*\+.*where").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
-        eval_usage: Regex::new(r"(?i)eval\s*\(").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+        sql_injection: Regex::new(r"(?i)(select|insert|update|delete).*\+.*where")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+        eval_usage: Regex::new(r"(?i)eval\s*\(")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
         // Performance patterns
-        nested_loops: Regex::new(r"for\s*\([^)]*\)\s*\{[^}]*for\s*\(").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
-        large_functions: Regex::new(r"fn\s+\w+\([^)]*\)\s*\{[^}]{500,}").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
-        inefficient_string_ops: Regex::new(r#"\+\s*['"][^'"]*['"]"#).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+        nested_loops: Regex::new(r"for\s*\([^)]*\)\s*\{[^}]*for\s*\(")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+        large_functions: Regex::new(r"fn\s+\w+\([^)]*\)\s*\{[^}]{500,}")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+        inefficient_string_ops: Regex::new(r#"\+\s*['"][^'"]*['"]"#)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
         // Maintainability patterns
-        long_lines: Regex::new(r".{120,}").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
-        magic_numbers: Regex::new(r"\b\d{3,}\b").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
-        unused_imports: Regex::new(r"use\s+\w+").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
-        duplicate_code: Regex::new(r"(function|fn|const)\s+\w+").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+        long_lines: Regex::new(r".{120,}")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+        magic_numbers: Regex::new(r"\b\d{3,}\b")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+        unused_imports: Regex::new(r"use\s+\w+")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+        duplicate_code: Regex::new(r"(function|fn|const)\s+\w+")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
     }
 }
 
@@ -1005,7 +1014,11 @@ impl ImperialIntelligenceEngine {
             .map_err(|e| format!("Lock error: {}", e))?;
 
         let mut vulns: Vec<_> = vulnerabilities.values().cloned().collect();
-        vulns.sort_by(|a, b| b.risk_score.partial_cmp(&a.risk_score).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
+        vulns.sort_by(|a, b| {
+            b.risk_score.partial_cmp(&a.risk_score).expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            )
+        });
         vulns.truncate(limit);
 
         Ok(vulns)
@@ -1759,7 +1772,9 @@ mod tests {
     fn test_scan_codebase() {
         let engine = ImperialIntelligenceEngine::new();
 
-        let result = engine.scan_codebase().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let result = engine
+            .scan_codebase()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert!(result.files_scanned > 0);
         assert!(result.vulnerabilities_found > 0);
@@ -1771,10 +1786,16 @@ mod tests {
     fn test_scan_history() {
         let engine = ImperialIntelligenceEngine::new();
 
-        engine.scan_codebase().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        engine.scan_codebase().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .scan_codebase()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .scan_codebase()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        let history = engine.get_scan_history().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let history = engine
+            .get_scan_history()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(history.len(), 2);
     }
 
@@ -1792,9 +1813,13 @@ mod tests {
             risk_score: 85.0,
         };
 
-        engine.add_vulnerability(vuln.clone()).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .add_vulnerability(vuln.clone())
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        let vulns = engine.get_recent_vulnerabilities(10).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let vulns = engine
+            .get_recent_vulnerabilities(10)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(vulns.len(), 1);
         assert_eq!(vulns[0].description, "Hardcoded secret found");
     }
@@ -1822,9 +1847,13 @@ mod tests {
             frontend_specific: None,
         };
 
-        engine.add_opportunity(opportunity.clone()).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .add_opportunity(opportunity.clone())
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        let opts = engine.get_recent_opportunities(10).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let opts = engine
+            .get_recent_opportunities(10)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(opts.len(), 1);
         assert_eq!(opts[0].description, "Add caching layer");
     }

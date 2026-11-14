@@ -46,8 +46,8 @@
 
 use chrono::{DateTime, Duration, Utc};
 use hex;
-use hmac::{Hmac, Mac};
 use hkdf::Hkdf;
+use hmac::{Hmac, Mac};
 use rand::RngCore;
 use rand::SeedableRng;
 use serde::{Deserialize, Serialize};
@@ -58,12 +58,14 @@ use thiserror::Error;
 use tracing::{debug, info, warn};
 use uuid;
 
+use crate::modules::blockchain::impact_proof::BlockImpactProof;
+use crate::modules::blockchain::impact_tracker_integration::ImpactTrackerIntegration;
 use crate::modules::co2_tracker::{Co2BatchResult, DeviceImpactProof};
 use crate::modules::esg_reporting_engine::EsgScore;
 use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
-use crate::modules::unified_prediction_engine::{PredictionExecutionRecord, PredictionLearningEngine};
-use crate::modules::blockchain::impact_tracker_integration::ImpactTrackerIntegration;
-use crate::modules::blockchain::impact_proof::BlockImpactProof;
+use crate::modules::unified_prediction_engine::{
+    PredictionExecutionRecord, PredictionLearningEngine,
+};
 
 type HmacSha256 = Hmac<Sha256>;
 
@@ -331,15 +333,18 @@ impl ProofOfImpactConsensus {
     /// Register an impact proof in the blockchain state
     pub fn register_impact_proof(&self, proof: &BlockImpactProof) -> Result<()> {
         // Verify signature using device secret
-        let device_secret = crate::modules::blockchain::impact_proof::derive_device_secret(&proof.device_id);
-        proof.verify_signature(&device_secret)
-            .map_err(|e| ConsensusError::InvalidProof(format!("Signature verification failed: {}", e)))?;
+        let device_secret =
+            crate::modules::blockchain::impact_proof::derive_device_secret(&proof.device_id);
+        proof.verify_signature(&device_secret).map_err(|e| {
+            ConsensusError::InvalidProof(format!("Signature verification failed: {}", e))
+        })?;
 
         // Register with impact tracker if available
         let tracker_guard = self.impact_tracker.read().ok();
         if let Some(tracker) = tracker_guard.as_ref().and_then(|g| g.as_ref()) {
-            tracker.register_impact_proof(proof.clone())
-                .map_err(|e| ConsensusError::InvalidProof(format!("Failed to register proof: {}", e)))?;
+            tracker.register_impact_proof(proof.clone()).map_err(|e| {
+                ConsensusError::InvalidProof(format!("Failed to register proof: {}", e))
+            })?;
 
             // Update validator impact score in real-time
             if let Ok(mut validators) = self.validators.write() {
@@ -1058,7 +1063,8 @@ impl ProofOfImpactConsensus {
             };
 
             // Step 2: Check for Sybil cluster and apply penalty
-            let is_sybil = self.check_sybil_rapid_creation(&device_proof.owner_id, &device_creation_times);
+            let is_sybil =
+                self.check_sybil_rapid_creation(&device_proof.owner_id, &device_creation_times);
 
             if is_sybil {
                 warn!(
@@ -1138,7 +1144,10 @@ impl ProofOfImpactConsensus {
     fn derive_device_secret(&self, device_id: &str) -> Result<Vec<u8>> {
         // Check cache first
         {
-            let cache = self.device_secrets.read().unwrap_or_else(|e| e.into_inner());
+            let cache = self
+                .device_secrets
+                .read()
+                .unwrap_or_else(|e| e.into_inner());
             if let Some(secret) = cache.get(device_id) {
                 return Ok(secret.clone());
             }
@@ -1155,7 +1164,10 @@ impl ProofOfImpactConsensus {
 
         // Cache the derived secret
         {
-            let mut cache = self.device_secrets.write().unwrap_or_else(|e| e.into_inner());
+            let mut cache = self
+                .device_secrets
+                .write()
+                .unwrap_or_else(|e| e.into_inner());
             cache.insert(device_id.to_string(), device_secret.to_vec());
         }
 
@@ -1221,8 +1233,8 @@ impl ProofOfImpactConsensus {
         let record = PredictionExecutionRecord {
             prediction_id,
             domain: DomainType::Finance, // Blockchain operations use Finance domain
-            predicted_impact: 100.0, // Baseline impact score
-            actual_impact: 100.0, // Will be updated with actual impact
+            predicted_impact: 100.0,     // Baseline impact score
+            actual_impact: 100.0,        // Will be updated with actual impact
             predicted_cost: predicted_gas,
             actual_cost: predicted_gas, // Will be updated with actual gas
             predicted_time_hours: predicted_time_ms / 3600000.0,
@@ -1256,7 +1268,10 @@ impl ProofOfImpactConsensus {
 
         // Store finalized block
         {
-            let mut blocks = self.finalized_blocks.write().unwrap_or_else(|e| e.into_inner());
+            let mut blocks = self
+                .finalized_blocks
+                .write()
+                .unwrap_or_else(|e| e.into_inner());
             blocks.push_back(proposal.clone());
             // Keep only last 1000 blocks
             while blocks.len() > 1000 {
@@ -1472,7 +1487,11 @@ mod tests {
 
     #[tokio::test]
     async fn test_sybil_detection_multiple_devices() {
-        let engine = ProofOfImpactConsensus::new(ConsensusConfig { max_validators_per_owner: 2, enable_learning: false, ..Default::default() });
+        let engine = ProofOfImpactConsensus::new(ConsensusConfig {
+            max_validators_per_owner: 2,
+            enable_learning: false,
+            ..Default::default()
+        });
 
         // Register 3 validators for same owner (exceeds limit of 2)
         for i in 0..3 {

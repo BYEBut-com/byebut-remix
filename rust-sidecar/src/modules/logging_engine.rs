@@ -92,8 +92,7 @@ impl LoggingEngine {
             .pretty();
 
         // Configurar filtro de entorno (INFO por defecto, DEBUG en desarrollo)
-        let env_filter = EnvFilter::from_default_env()
-            .add_directive(tracing::Level::INFO.into());
+        let env_filter = EnvFilter::from_default_env().add_directive(tracing::Level::INFO.into());
 
         // Inicializar subscriber con ambos layers
         tracing_subscriber::registry()
@@ -102,7 +101,10 @@ impl LoggingEngine {
             .with(stdout_layer)
             .init();
 
-        info!("Sistema de logging inicializado - Directorio: {}", self.log_dir);
+        info!(
+            "Sistema de logging inicializado - Directorio: {}",
+            self.log_dir
+        );
     }
 
     /// Log de transacción

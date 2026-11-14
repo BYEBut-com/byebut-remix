@@ -6,11 +6,11 @@
 //! - Optimization of compression levels
 //! - Tier migration prediction accuracy
 
-use crate::modules::bicc::{BICC, BICCConfig};
-use crate::modules::bicc::merkle_dag::BICCStats;
-use crate::modules::bicc::tiered_storage::TieredStats;
 use crate::modules::bicc::compression::CompressionStats;
+use crate::modules::bicc::merkle_dag::BICCStats;
 use crate::modules::bicc::semantic_dedup::DedupSavings;
+use crate::modules::bicc::tiered_storage::TieredStats;
+use crate::modules::bicc::{BICCConfig, BICC};
 use crate::modules::unified_prediction_engine::PredictionEngine;
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, RwLock};
@@ -88,16 +88,16 @@ impl BICCPredictionIntegration {
             metrics_history: Arc::new(RwLock::new(Vec::new())),
         }
     }
-    
+
     /// Collect current BICC metrics
     pub fn collect_metrics(&self) -> BICCMetrics {
         let bicc = self.bicc.read().unwrap_or_else(|e| e.into_inner());
-        
+
         let merkle_dag_stats = bicc.merkle_dag().stats();
         let compression_stats = bicc.compression().stats();
         let tiered_stats = bicc.tiered_storage().stats();
         let dedup_savings = bicc.semantic_dedup().calculate_savings();
-        
+
         BICCMetrics {
             merkle_dag_stats,
             tiered_stats,
@@ -106,27 +106,34 @@ impl BICCPredictionIntegration {
             timestamp: chrono::Utc::now().to_rfc3339(),
         }
     }
-    
+
     /// Store metrics in history for learning
     pub fn store_metrics(&self, metrics: BICCMetrics) {
-        let mut history = self.metrics_history.write().unwrap_or_else(|e| e.into_inner());
+        let mut history = self
+            .metrics_history
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         history.push(metrics);
-        
+
         // Keep last 1000 metrics
         if history.len() > 1000 {
             history.remove(0);
         }
     }
-    
+
     /// Make prediction using Unified Prediction Engine
-    pub fn predict(&self, prediction_type: BICCPredictionType) -> Result<BICCPredictionResult, Box<dyn std::error::Error>> {
+    pub fn predict(
+        &self,
+        prediction_type: BICCPredictionType,
+    ) -> Result<BICCPredictionResult, Box<dyn std::error::Error>> {
         let current_metrics = self.collect_metrics();
-        
+
         // Use simple heuristic-based prediction for now
         // TODO: Integrate with actual PredictionEngine API when available
         let (predicted_value, confidence) = match prediction_type {
             BICCPredictionType::StorageNeeds => {
-                let current_gb = current_metrics.tiered_stats.hot_size_bytes as f64 / 1_000_000_000.0;
+                let current_gb =
+                    current_metrics.tiered_stats.hot_size_bytes as f64 / 1_000_000_000.0;
                 (current_gb * 1.2, 0.75) // Assume 20% growth
             }
             BICCPredictionType::OptimalCompressionLevel => {
@@ -144,7 +151,7 @@ impl BICCPredictionIntegration {
                 (savings_pct, 0.85)
             }
         };
-        
+
         // Generate reasoning based on prediction type
         let reasoning = match prediction_type {
             BICCPredictionType::StorageNeeds => {
@@ -181,10 +188,10 @@ impl BICCPredictionIntegration {
                 )
             }
         };
-        
+
         // Generate recommendations
         let recommendations = self.generate_recommendations(&prediction_type, &current_metrics);
-        
+
         Ok(BICCPredictionResult {
             prediction_type,
             predicted_value,
@@ -193,13 +200,19 @@ impl BICCPredictionIntegration {
             recommendations,
         })
     }
-    
+
     /// Generate recommendations based on prediction type and metrics
-    fn generate_recommendations(&self, prediction_type: &BICCPredictionType, metrics: &BICCMetrics) -> Vec<String> {
+    fn generate_recommendations(
+        &self,
+        prediction_type: &BICCPredictionType,
+        metrics: &BICCMetrics,
+    ) -> Vec<String> {
         match prediction_type {
             BICCPredictionType::StorageNeeds => {
                 let mut recs = Vec::new();
-                if metrics.tiered_stats.hot_size_bytes > (metrics.tiered_stats.hot_count as u64 * 100_000_000) {
+                if metrics.tiered_stats.hot_size_bytes
+                    > (metrics.tiered_stats.hot_count as u64 * 100_000_000)
+                {
                     recs.push("Consider migrating cold entries to free hot storage".to_string());
                 }
                 if metrics.tiered_stats.cold_count > 1000 {
@@ -247,24 +260,33 @@ impl BICCPredictionIntegration {
             }
         }
     }
-    
+
     /// Train prediction engine with BICC metrics
     pub fn train(&self) -> Result<(), Box<dyn std::error::Error>> {
-        let history = self.metrics_history.read().unwrap_or_else(|e| e.into_inner());
-        
+        let history = self
+            .metrics_history
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
+
         if history.len() < 10 {
             return Ok(()); // Not enough data yet
         }
-        
+
         // TODO: Integrate with actual PredictionEngine training API when available
         // For now, just store metrics in history
-        tracing::info!("BICC prediction training: {} metrics samples", history.len());
-        
+        tracing::info!(
+            "BICC prediction training: {} metrics samples",
+            history.len()
+        );
+
         Ok(())
     }
-    
+
     /// Get metrics history
     pub fn metrics_history(&self) -> Vec<BICCMetrics> {
-        self.metrics_history.read().unwrap_or_else(|e| e.into_inner()).clone()
+        self.metrics_history
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 }

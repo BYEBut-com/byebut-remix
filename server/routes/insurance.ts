@@ -18,6 +18,7 @@ import {
   calculatePremiumDiscount,
 } from '../services/insuranceService.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -90,7 +91,7 @@ router.use(extractJWT(), authenticateUser());
  */
 router.post(
   '/wellness-score',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {

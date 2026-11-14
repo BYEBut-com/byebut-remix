@@ -77,12 +77,9 @@ describe('Cache Operations', () => {
 
     it('should isolate nonces by provider', async () => {
       await storeWebhookNonce('mercadopago', 'shared-nonce');
-      await storeWebhookNonce('mercadopago', 'shared-nonce');
 
       const mercadopagoExists = await hasWebhookNonce('mercadopago', 'shared-nonce');
-      const mercadopagoExists = await hasWebhookNonce('mercadopago', 'shared-nonce');
 
-      expect(mercadopagoExists).toBe(true);
       expect(mercadopagoExists).toBe(true);
     });
 

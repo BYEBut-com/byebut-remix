@@ -196,6 +196,7 @@ impl TickScheduler {
                 TickGroup::Policy { budget_ms: 5 },
                 TickGroup::Swarm { budget_ms: 10 },
                 TickGroup::EsgMerkle { budget_ms: 50 },
+                TickGroup::Automation { budget_ms: 50 },
             ];
 
             let mut frame_deferred = false;

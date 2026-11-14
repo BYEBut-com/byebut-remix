@@ -304,7 +304,10 @@ impl VerifiableCredentialsEngine {
 
         // Check if revoked
         {
-            let revoked = self.revoked_credentials.lock().unwrap_or_else(|e| e.into_inner());
+            let revoked = self
+                .revoked_credentials
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
             if revoked.contains_key(&vc_id) {
                 return Ok(VcVerificationResponse {
                     is_valid: false,
@@ -395,7 +398,10 @@ impl VerifiableCredentialsEngine {
         // Add to revocation registry
         let revoked_at = Utc::now();
         {
-            let mut revoked = self.revoked_credentials.lock().unwrap_or_else(|e| e.into_inner());
+            let mut revoked = self
+                .revoked_credentials
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
             revoked.insert(request.vc_id.clone(), revoked_at);
         }
 

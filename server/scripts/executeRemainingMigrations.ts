@@ -26,7 +26,7 @@ async function executeMigration(fileName: string) {
   console.log('='.repeat(60));
 
   // Leer el archivo SQL
-  const migrationPath = join(__dirname, '../../migrations', fileName);
+  const migrationPath = join(__dirname, '../../supabase/_archive/legacy_root_migrations', fileName);
   const sql = readFileSync(migrationPath, 'utf-8');
 
   console.log('📄 Leyendo archivo:', migrationPath);

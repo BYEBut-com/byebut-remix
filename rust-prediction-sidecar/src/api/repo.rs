@@ -94,7 +94,10 @@ pub(crate) async fn repo_context_handler(
             .ok()
             .flatten();
         if let Some(obj) = body.as_object_mut() {
-            obj.insert("diana".to_string(), diana.unwrap_or(serde_json::Value::Null));
+            obj.insert(
+                "diana".to_string(),
+                diana.unwrap_or(serde_json::Value::Null),
+            );
         }
     }
     HttpResponse::Ok().json(body)
@@ -137,6 +140,7 @@ pub(crate) async fn repo_query_handler(body: web::Json<RepoQueryRequest>) -> imp
             "unwrap_calls": snap.unwrap_calls,
             "modules_declared": snap.rust_sidecar_modules_declared.len(),
             "modules_wired": snap.rust_sidecar_modules_wired.len(),
+            "modules_mentioned_only": snap.rust_sidecar_modules_mentioned_only.len(),
             "orphan_candidates": snap.rust_sidecar_modules_orphan_candidates.len(),
         },
         "timestamp": chrono::Utc::now().to_rfc3339(),

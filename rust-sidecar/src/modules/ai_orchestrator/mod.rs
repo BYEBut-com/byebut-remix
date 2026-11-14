@@ -55,9 +55,7 @@ impl AiOrchestratorState {
     }
 
     /// Crear con integración de subagentes (FASE 5)
-    pub fn new_with_subagent_integration(
-        subagent_orchestrator: Arc<SubagentOrchestrator>,
-    ) -> Self {
+    pub fn new_with_subagent_integration(subagent_orchestrator: Arc<SubagentOrchestrator>) -> Self {
         let approval_queue = Arc::new(ApprovalQueue::new());
         let decision_engine = Arc::new(DecisionEngine::new());
         let subagent_integration = Arc::new(SubagentIntegration::new(subagent_orchestrator));

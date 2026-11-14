@@ -5,7 +5,9 @@
 //!
 //! ACTUALIZADO: Ahora usa meta_orchestrator::NuclearPlugin
 
-use crate::modules::meta_orchestrator::{NuclearPlugin, MetaOrchestratorRequest, OrchestratorPluginType, OrchestratorPlugin};
+use crate::modules::meta_orchestrator::{
+    MetaOrchestratorRequest, NuclearPlugin, OrchestratorPlugin, OrchestratorPluginType,
+};
 use actix_web::{web, HttpResponse, Responder};
 use serde::Deserialize;
 
@@ -32,7 +34,10 @@ pub async fn orchestrate_nuclear(req: web::Json<NuclearOrchestrationRequest>) ->
         metadata: None,
     };
 
-    match plugin.execute("orchestrate_nuclear", meta_request.payload).await {
+    match plugin
+        .execute("orchestrate_nuclear", meta_request.payload)
+        .await
+    {
         Ok(data) => HttpResponse::Ok().json(data),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "status": "error",
@@ -52,7 +57,10 @@ pub async fn detect_patterns(req: web::Json<PatternDetectionRequest>) -> impl Re
         metadata: None,
     };
 
-    match plugin.execute("detect_patterns", meta_request.payload).await {
+    match plugin
+        .execute("detect_patterns", meta_request.payload)
+        .await
+    {
         Ok(data) => HttpResponse::Ok().json(data),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "status": "error",

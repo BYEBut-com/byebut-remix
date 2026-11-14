@@ -6,14 +6,7 @@
 pub mod adaptive_components;
 
 pub use adaptive_components::{
-    AdaptiveComponentGenerator,
-    BatchComponentGenerator,
-    ComponentRequest,
-    ComponentResult,
-    ComponentType,
-    ComponentGenerationError,
-    Framework,
+    AdaptiveComponentGenerator, BatchComponentGenerator, ComponentGenerationError,
+    ComponentRequest, ComponentResult, ComponentType, Framework, MediaAsset, MediaAssetBundle,
     StylingPreference,
-    MediaAssetBundle,
-    MediaAsset,
 };

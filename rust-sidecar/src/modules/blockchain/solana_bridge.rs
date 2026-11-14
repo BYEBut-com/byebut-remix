@@ -73,8 +73,8 @@ impl Default for SolanaBridgeConfig {
             base_config: BridgeConfig {
                 chain_id: ChainId::Solana,
                 max_amount_per_tx: 1_000_000 * 1_000_000_000, // 1M tokens
-                daily_limit: 10_000_000 * 1_000_000_000, // 10M tokens per day
-                fee_basis_points: 25, // 0.25% fee (entre Ethereum y Polygon)
+                daily_limit: 10_000_000 * 1_000_000_000,      // 10M tokens per day
+                fee_basis_points: 25,  // 0.25% fee (entre Ethereum y Polygon)
                 min_confirmations: 32, // ~13 segundos en Solana
                 emergency_pause: false,
                 rate_limit_per_minute: 100,
@@ -226,19 +226,12 @@ impl SolanaBridge {
     /// 2. Lock los tokens en ByeBut Chain
     /// 3. Genera Merkle proof
     /// 4. Persiste la transacción
-    pub fn lock(
-        &mut self,
-        sender: &str,
-        recipient: &str,
-        amount: u64,
-    ) -> BridgeResult<LockResult> {
+    pub fn lock(&mut self, sender: &str, recipient: &str, amount: u64) -> BridgeResult<LockResult> {
         let start = std::time::Instant::now();
 
         info!(
             sender,
-            recipient,
-            amount,
-            "Iniciando operación lock en Solana Bridge"
+            recipient, amount, "Iniciando operación lock en Solana Bridge"
         );
 
         // Verificar emergency pause
@@ -402,9 +395,7 @@ impl SolanaBridge {
 
         info!(
             sender,
-            recipient,
-            amount,
-            "Iniciando operación unlock en Solana Bridge"
+            recipient, amount, "Iniciando operación unlock en Solana Bridge"
         );
 
         // Verificar emergency pause
@@ -581,7 +572,14 @@ impl SolanaBridge {
         let result = hasher.finalize();
 
         // Convertir a base58 (formato de direcciones de Solana)
-        let address = format!("{}{}", &result[..32].iter().map(|b| format!("{:02x}", b)).collect::<String>(), seed);
+        let address = format!(
+            "{}{}",
+            &result[..32]
+                .iter()
+                .map(|b| format!("{:02x}", b))
+                .collect::<String>(),
+            seed
+        );
 
         PdaAddress {
             address,
@@ -629,7 +627,10 @@ impl SolanaBridge {
     }
 
     /// Obtener transacciones por chain
-    pub fn get_transactions_by_chain(&self, chain_id: ChainId) -> BridgeResult<Vec<BridgeTransaction>> {
+    pub fn get_transactions_by_chain(
+        &self,
+        chain_id: ChainId,
+    ) -> BridgeResult<Vec<BridgeTransaction>> {
         self.state_db
             .get_bridge_transactions_by_chain(chain_id)
             .map_err(|e| BridgeError::Internal(e.to_string()))
@@ -676,11 +677,11 @@ mod tests {
 
         // Verificar que el bridge no está pausado inicialmente
         assert!(!bridge.config().base_config.emergency_pause);
-        
+
         // Pausar el bridge
         bridge.pause();
         assert!(bridge.config().base_config.emergency_pause);
-        
+
         // Reanudar el bridge
         bridge.resume();
         assert!(!bridge.config().base_config.emergency_pause);

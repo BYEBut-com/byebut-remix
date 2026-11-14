@@ -300,7 +300,9 @@ export default function EsgCertificatesPage() {
 
               {/* Merkle proof section */}
               <div className="bg-[#0B0F19] rounded p-3 mb-3">
-                <p className="text-xs font-medium text-slate-400 mb-1">Merkle Proof (verificable)</p>
+                <p className="text-xs font-medium text-slate-400 mb-1">
+                  Merkle Proof (verificable)
+                </p>
                 <p className="text-xs font-mono text-slate-300 break-all">{cert.merkle_proof}</p>
               </div>
 

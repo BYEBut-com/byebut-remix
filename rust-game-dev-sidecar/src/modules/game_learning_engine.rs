@@ -34,6 +34,9 @@ pub enum GameLearningDomain {
 pub struct GameLearningEvent {
     pub domain: GameLearningDomain,
     pub task_id: String,
+    /// Resumen del task (prompt truncado) — se usa como query del battery SFT.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
     pub execution_time_ms: u64,
     pub success: bool,
     pub quality_score: Option<f64>, // 0-100
@@ -106,6 +109,15 @@ impl GameLearningEngine {
         // Detectar patrones periódicamente
         if event_count % 50 == 0 {
             self.detect_patterns(domain.clone()).await;
+        }
+
+        // Persistir en el battery canónico (self_generated/game_dev_learning.jsonl)
+        // para que el flywheel de fine-tuning lo vea. Best-effort: un fallo de
+        // filesystem no debe romper el endpoint. Desactivable con
+        // BYEBUT_GAME_DEV_BATTERY=off.
+        #[cfg(not(test))]
+        if std::env::var("BYEBUT_GAME_DEV_BATTERY").as_deref() != Ok("off") {
+            persist_to_battery(&event);
         }
 
         debug!(
@@ -245,6 +257,59 @@ impl Default for GameLearningEngine {
     }
 }
 
+/// Persiste el evento como ejemplo SFT en el battery canónico.
+/// Dominio: `gamedev:<domain>`; dedup por task_id; confidence = quality/100.
+#[cfg(not(test))]
+fn persist_to_battery(event: &GameLearningEvent) {
+    use rust_shared_modules::learning::battery::{BatteryEntry, BatteryRecorder};
+
+    let domain_slug = match event.domain {
+        GameLearningDomain::AssetGeneration => "asset_generation",
+        GameLearningDomain::CharacterConsistency => "character_consistency",
+        GameLearningDomain::CodeTranslation => "code_translation",
+        GameLearningDomain::GameDesign => "game_design",
+        GameLearningDomain::RenderOptimization => "render_optimization",
+    };
+
+    let query = event
+        .summary
+        .clone()
+        .unwrap_or_else(|| format!("game-dev task {}", event.task_id));
+    let query = if query.trim().len() < 10 {
+        format!("{} ({})", query, event.task_id)
+    } else {
+        query
+    };
+
+    let mut entry = BatteryEntry::new(
+        "game_dev_learning",
+        &format!("gamedev:{}", domain_slug),
+        &query,
+        serde_json::json!({
+            "task_id": event.task_id,
+            "domain": domain_slug,
+            "success": event.success,
+            "execution_time_ms": event.execution_time_ms,
+            "quality_score": event.quality_score,
+        }),
+    );
+    entry.confidence = event.quality_score.unwrap_or(40.0) / 100.0;
+    entry.source = "agent:game-dev-sidecar".to_string();
+    entry.dedup_key = Some(event.task_id.clone());
+    entry.metadata = serde_json::json!({
+        "type": "game_dev_learning_event",
+        "learned_at": event.learned_at.to_rfc3339(),
+    });
+
+    match BatteryRecorder::new().record(&entry) {
+        Ok(outcome) if !outcome.deduplicated => {
+            debug!(file = %outcome.file, "Game learning event persisted to battery");
+        }
+        Ok(_) => {}
+        Err(e) => warn!("Battery persist failed (non-fatal): {}", e),
+    }
+}
+
 // ============================================================================
 // BRIDGE INTEGRATION
 // ============================================================================
@@ -315,6 +380,7 @@ mod tests {
         let event = GameLearningEvent {
             domain: GameLearningDomain::AssetGeneration,
             task_id: "test-1".to_string(),
+            summary: None,
             execution_time_ms: 100,
             success: true,
             quality_score: Some(85.0),
@@ -338,6 +404,7 @@ mod tests {
             let event = GameLearningEvent {
                 domain: GameLearningDomain::CodeTranslation,
                 task_id: format!("test-{}", i),
+                summary: None,
                 execution_time_ms: 6000,
                 success: i < 5, // 50% success rate
                 quality_score: Some(60.0),

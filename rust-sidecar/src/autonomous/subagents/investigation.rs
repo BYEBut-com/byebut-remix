@@ -9,8 +9,8 @@
 //! - ErrorPatternAgent: match contra database de errores conocidos
 
 use super::{Subagent, SubagentResult, Task};
-use rust_shared_modules::web_search::WebSearchProvider;
 use async_trait::async_trait;
+use rust_shared_modules::web_search::WebSearchProvider;
 use std::sync::Arc;
 
 /// Subagente para búsqueda de código

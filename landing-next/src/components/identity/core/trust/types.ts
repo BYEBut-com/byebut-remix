@@ -21,7 +21,8 @@ export interface HumanityAuditReport {
   maxPossibleScore: number;
   thresholdMet: boolean;
   sybilResistanceProbability: number; // e.g. 99.8%
-  confidenceTier: 'No Verificado' | 'Soberanía Básica' | 'Alta Certeza Humana' | 'Resistencia Institucional';
+  confidenceTier:
+    'No Verificado' | 'Soberanía Básica' | 'Alta Certeza Humana' | 'Resistencia Institucional';
   factors: TrustFactor[];
   evaluationHash: string;
   timestamp: number;

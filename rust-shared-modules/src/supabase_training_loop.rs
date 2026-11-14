@@ -200,6 +200,6 @@ impl SupabaseTrainingLoop {
             "outcomes_processed": outcomes.len(),
             "average_mae": avg_mae,
             "training_iterations": 1,
-        }).as_object().unwrap().clone())
+        }).as_object().expect("json! literal is always an object").clone())
     }
 }

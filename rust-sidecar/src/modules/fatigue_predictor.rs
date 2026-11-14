@@ -20,8 +20,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use uuid::Uuid;
 
-use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus};
 use super::prediction_tracking::{PredictionTrackingSystem, PredictorMetrics};
+use super::prediction_validation_layer::{
+    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionValidator, ValidationStatus,
+};
 
 // ── Smoothing constants ──────────────────────────────────────────────
 const ALPHA: f64 = 0.3; // level smoothing
@@ -196,24 +198,23 @@ impl FatiguePredictor {
         let validator = PredictionValidator::new();
 
         // Create data sources
-        let data_sources = vec![
-            DataSource {
-                name: "Holt-Winters Smoothing Method".to_string(),
-                url: "https://en.wikipedia.org/wiki/Exponential_smoothing".to_string(),
-                retrieval_date: Utc::now(),
-                data_points: vec![
-                    format!("sample_count: {}", samples.len()),
-                    format!("alpha: {}", ALPHA),
-                    format!("beta: {}", BETA),
-                ],
-                is_validated: true,
-            },
-        ];
+        let data_sources = vec![DataSource {
+            name: "Holt-Winters Smoothing Method".to_string(),
+            url: "https://en.wikipedia.org/wiki/Exponential_smoothing".to_string(),
+            retrieval_date: Utc::now(),
+            data_points: vec![
+                format!("sample_count: {}", samples.len()),
+                format!("alpha: {}", ALPHA),
+                format!("beta: {}", BETA),
+            ],
+            is_validated: true,
+        }];
 
         // Create methodology
         let methodology = Methodology {
             formula: "screen_minutes(t) = current + level*t + 0.5*trend*t²".to_string(),
-            formula_reference: "https://en.wikipedia.org/wiki/Double_exponential_smoothing".to_string(),
+            formula_reference: "https://en.wikipedia.org/wiki/Double_exponential_smoothing"
+                .to_string(),
             input_parameters: {
                 let mut params = HashMap::new();
                 params.insert("sample_count".to_string(), serde_json::json!(samples.len()));
@@ -226,7 +227,13 @@ impl FatiguePredictor {
 
         // Create confidence interval
         let confidence_interval = ConfidenceInterval {
-            value: if samples.len() >= 20 { 0.95 } else if samples.len() >= 10 { 0.80 } else { 0.60 },
+            value: if samples.len() >= 20 {
+                0.95
+            } else if samples.len() >= 10 {
+                0.80
+            } else {
+                0.60
+            },
             interval: (0.50, 0.99),
             sample_size: samples.len() as u64,
             method: "sample_size_based_confidence".to_string(),
@@ -456,8 +463,13 @@ impl FatiguePredictor {
     }
 
     /// Actualizar predicción con resultado real
-    pub fn actualize_prediction(&self, prediction_id: Uuid, actual_minutes_until: f64) -> Result<(), String> {
-        self.tracking_system.actualize_prediction(prediction_id, actual_minutes_until)
+    pub fn actualize_prediction(
+        &self,
+        prediction_id: Uuid,
+        actual_minutes_until: f64,
+    ) -> Result<(), String> {
+        self.tracking_system
+            .actualize_prediction(prediction_id, actual_minutes_until)
     }
 
     /// Obtener métricas del predictor

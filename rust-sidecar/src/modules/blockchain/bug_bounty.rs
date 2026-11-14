@@ -34,7 +34,7 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, RwLock};
-use tracing::{info, error};
+use tracing::{error, info};
 
 // ============================================================================
 // CONFIGURACIÓN DE BUG BOUNTY
@@ -83,7 +83,7 @@ impl Default for BugBountyConfig {
             low_bounty: LOW_BOUNTY,
             max_yearly_bounty: MAX_YEARLY_BOUNTY,
             triage_window_hours: 48, // 48 horas
-            fix_window_days: 7, // 7 días
+            fix_window_days: 7,      // 7 días
         }
     }
 }
@@ -303,7 +303,10 @@ impl BugBountySystem {
         expected_impact: String,
     ) -> Result<String, BugBountyError> {
         // Generar ID de reporte único usando contador
-        let mut counter = self.report_counter.write().unwrap_or_else(|e| e.into_inner());
+        let mut counter = self
+            .report_counter
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         let report_id = format!("report_{}", *counter);
         *counter += 1;
         drop(counter);
@@ -312,7 +315,10 @@ impl BugBountySystem {
         let vulnerability_hash = title.to_lowercase().replace(" ", "");
 
         // Verificar si es duplicado usando el hash
-        let mut hashes = self.vulnerability_hashes.write().unwrap_or_else(|e| e.into_inner());
+        let mut hashes = self
+            .vulnerability_hashes
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         if hashes.contains(&vulnerability_hash) {
             return Err(BugBountyError::DuplicateVulnerability(
                 "duplicate_hash".to_string(),
@@ -481,7 +487,9 @@ impl BugBountySystem {
                 .ok_or_else(|| BugBountyError::ReportNotFound(report_id.to_string()))?;
 
             // Verificar que el reporte está confirmado o fixeado
-            if report.status != VulnerabilityStatus::Confirmed && report.status != VulnerabilityStatus::Fixed {
+            if report.status != VulnerabilityStatus::Confirmed
+                && report.status != VulnerabilityStatus::Fixed
+            {
                 return Err(BugBountyError::InvalidReportStatus(format!(
                     "El reporte debe estar confirmado o fixeado, estado actual: {:?}",
                     report.status
@@ -495,7 +503,10 @@ impl BugBountySystem {
         let bounty = severity.base_reward();
 
         // Verificar límite anual del researcher
-        let mut yearly_bounties = self.researcher_yearly_bounties.write().unwrap_or_else(|e| e.into_inner());
+        let mut yearly_bounties = self
+            .researcher_yearly_bounties
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         let current_yearly = yearly_bounties.get(&researcher_id).copied().unwrap_or(0);
 
         if current_yearly + bounty > self.config.max_yearly_bounty {
@@ -511,7 +522,10 @@ impl BugBountySystem {
         drop(yearly_bounties);
 
         // Crear payment con ID único
-        let mut counter = self.report_counter.write().unwrap_or_else(|e| e.into_inner());
+        let mut counter = self
+            .report_counter
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         let payment_id = format!("payment_{}", *counter);
         *counter += 1;
         drop(counter);
@@ -604,13 +618,11 @@ impl BugBountySystem {
                 .or_insert(0) += 1;
 
             // Por estado
-            *stats
-                .reports_by_status
-                .entry(report.status)
-                .or_insert(0) += 1;
+            *stats.reports_by_status.entry(report.status).or_insert(0) += 1;
 
             // Tiempo de triage
-            if let (Some(triaged_at), Some(validated_at)) = (report.triaged_at, report.validated_at) {
+            if let (Some(triaged_at), Some(validated_at)) = (report.triaged_at, report.validated_at)
+            {
                 let triage_hours = (validated_at - triaged_at) as f64 / 3600.0;
                 total_triage_time += triage_hours;
                 triage_count += 1;
@@ -674,7 +686,9 @@ pub enum BugBountyError {
     #[error("Estado de reporte inválido: {0}")]
     InvalidReportStatus(String),
 
-    #[error("Límite anual de bounty excedido: límite {limit}, actual {current}, solicitado {requested}")]
+    #[error(
+        "Límite anual de bounty excedido: límite {limit}, actual {current}, solicitado {requested}"
+    )]
     YearlyBountyLimitExceeded {
         limit: u64,
         current: u64,
@@ -936,7 +950,11 @@ mod tests {
                     format!("researcher_{}", i),
                     format!("Vulnerability {}", i),
                     format!("Description vulnerability number {}", i),
-                    if i < 2 { Severity::Critical } else { Severity::Medium },
+                    if i < 2 {
+                        Severity::Critical
+                    } else {
+                        Severity::Medium
+                    },
                     VulnerabilityCategory::SmartContract,
                     format!("contract_{}", i),
                     vec!["step 1".to_string()],
@@ -948,8 +966,14 @@ mod tests {
 
         let stats = system.get_vulnerability_stats();
         assert_eq!(stats.total_reports, 5);
-        assert_eq!(*stats.reports_by_severity.get(&Severity::Critical).unwrap(), 2);
-        assert_eq!(*stats.reports_by_severity.get(&Severity::Medium).unwrap(), 3);
+        assert_eq!(
+            *stats.reports_by_severity.get(&Severity::Critical).unwrap(),
+            2
+        );
+        assert_eq!(
+            *stats.reports_by_severity.get(&Severity::Medium).unwrap(),
+            3
+        );
     }
 
     #[test]

@@ -7,10 +7,10 @@
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 
+use crate::modules::content_generation_engine::LandingCopyTone;
 use crate::modules::landing_copy_generator::{
     GenerationMethod, LandingCopyGenerator, LandingCopyRequest, LandingCopyResult,
 };
-use crate::modules::content_generation_engine::LandingCopyTone;
 
 /// Request para generar landing copy
 #[derive(Debug, Deserialize)]
@@ -90,6 +90,5 @@ pub async fn generate_landing_copy(
 
 /// Landing Copy API routes
 pub fn landing_copy_routes() -> actix_web::Scope {
-    web::scope("/api/v1/landing/copy")
-        .route("/generate", web::post().to(generate_landing_copy))
+    web::scope("/api/v1/landing/copy").route("/generate", web::post().to(generate_landing_copy))
 }

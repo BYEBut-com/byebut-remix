@@ -707,8 +707,8 @@ impl ArchitectureGenerator {
     ) -> Result<Vec<DesignPattern>> {
         let mut patterns = Vec::new();
 
-        patterns.push(self.pattern_library.get("mvc").cloned().unwrap());
-        patterns.push(self.pattern_library.get("repository").cloned().unwrap());
+        patterns.push(self.pattern_library.get("mvc").cloned().expect("design pattern registered in knowledge base"));
+        patterns.push(self.pattern_library.get("repository").cloned().expect("design pattern registered in knowledge base"));
 
         if matches!(arch_type, ArchitectureType::Microservices) {
             patterns.push(DesignPattern {

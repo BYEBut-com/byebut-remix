@@ -64,8 +64,8 @@ impl ReferenceImage {
 /// HTTP Request for analyzing a reference image
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AnalyzeReferenceRequest {
-    pub image: String,  // Base64 encoded PNG/JPG
-    pub role: String,   // "Style", "Composition", "Color", etc.
+    pub image: String, // Base64 encoded PNG/JPG
+    pub role: String,  // "Style", "Composition", "Color", etc.
 }
 
 /// Composition analysis
@@ -82,9 +82,9 @@ pub struct CompositionAnalysis {
 pub struct LightingAnalysis {
     pub direction: String, // "top", "left", "right", "front", "back"
     pub intensity: f32,
-    pub hard_soft: f32, // 0.0 = hard, 1.0 = soft
+    pub hard_soft: f32,         // 0.0 = hard, 1.0 = soft
     pub color_temperature: i32, // Kelvin
-    pub shadow_coverage: f32, // 0.0-1.0
+    pub shadow_coverage: f32,   // 0.0-1.0
 }
 
 /// Texture analysis
@@ -119,14 +119,14 @@ pub struct ReferenceFeatures {
     pub id: String,
     pub role: ReferenceRole,
     pub weight: f32,
-    
+
     // General
     pub palette: Vec<(u8, u8, u8, u8)>, // RGBA colors
     pub dominant_hue: f32,
     pub dominant_saturation: f32,
     pub dominant_lightness: f32,
     pub color_diversity: f32,
-    
+
     // Role-specific
     pub style_patterns: Vec<String>,
     pub composition: Option<CompositionAnalysis>,
@@ -136,7 +136,7 @@ pub struct ReferenceFeatures {
     pub character_landmarks: Vec<(f32, f32)>,
     pub pose: Option<PoseAnalysis>,
     pub environment: Option<SpatialLayout>,
-    
+
     // Derived
     pub feature_vector: Vec<f32>, // Compact representation for blending
 }
@@ -246,7 +246,9 @@ fn extract_common_features(
     let total_pixels = (img.width() * img.height()) as f32;
 
     for pixel in img.pixels() {
-        *palette_map.entry((pixel.0[0], pixel.0[1], pixel.0[2], pixel.0[3])).or_insert(0) += 1;
+        *palette_map
+            .entry((pixel.0[0], pixel.0[1], pixel.0[2], pixel.0[3]))
+            .or_insert(0) += 1;
 
         let (h, s, l) = rgb_to_hsl(pixel.0[0], pixel.0[1], pixel.0[2]);
         h_sum += h;
@@ -362,7 +364,11 @@ fn extract_lighting_features(
     let avg_brightness = brightness_sum / total;
     let avg_contrast = contrast_sum / total;
 
-    let direction = if avg_brightness > 0.6 { "front" } else { "side" };
+    let direction = if avg_brightness > 0.6 {
+        "front"
+    } else {
+        "side"
+    };
     let hard_soft = 1.0 - (avg_contrast.min(1.0)); // Low contrast = soft
     let intensity = avg_brightness;
     let color_temp = if avg_brightness > 0.55 { 5500 } else { 3000 };
@@ -420,9 +426,9 @@ fn extract_mood_features(
     let brightness = brightness_sum / total;
 
     features.mood_vector = vec![
-        warm_ratio,   // Warm/cold
+        warm_ratio, // Warm/cold
         cool_ratio,
-        brightness,   // Bright/dark
+        brightness, // Bright/dark
         1.0 - brightness,
     ];
 
@@ -520,7 +526,11 @@ fn rgb_to_hsl(r: u8, g: u8, b: u8) -> (f32, f32, f32) {
         (0.0, 0.0, l)
     } else {
         let d = max - min;
-        let s = if l > 0.5 { d / (2.0 - max - min) } else { d / (max + min) };
+        let s = if l > 0.5 {
+            d / (2.0 - max - min)
+        } else {
+            d / (max + min)
+        };
 
         let h = match max {
             _ if (max - r).abs() < 0.0001 => ((g - b) / d + if g < b { 6.0 } else { 0.0 }) / 6.0,
@@ -538,7 +548,9 @@ pub fn merge_reference_features(
     weights: Vec<f32>,
 ) -> Result<ReferenceFeatures, MultiRefError> {
     if features_list.is_empty() {
-        return Err(MultiRefError::BlendError("No features to merge".to_string()));
+        return Err(MultiRefError::BlendError(
+            "No features to merge".to_string(),
+        ));
     }
 
     if features_list.len() > 9 {
@@ -607,14 +619,11 @@ mod tests {
     fn test_merge_reference_features() {
         let mut features1 = ReferenceFeatures::new("1".to_string(), ReferenceRole::Style, 1.0);
         features1.dominant_hue = 0.2;
-        
+
         let mut features2 = ReferenceFeatures::new("2".to_string(), ReferenceRole::Color, 1.0);
         features2.dominant_hue = 0.8;
 
-        let merged = merge_reference_features(
-            vec![features1, features2],
-            vec![0.5, 0.5],
-        ).unwrap();
+        let merged = merge_reference_features(vec![features1, features2], vec![0.5, 0.5]).unwrap();
 
         assert!((merged.dominant_hue - 0.5).abs() < 0.01);
     }

@@ -145,7 +145,7 @@ impl StagingValidator {
             let start = SystemTime::now();
             match self.test_endpoint(endpoint).await {
                 Ok(status_code) if status_code == 200 => {
-                    let duration_ms = start.elapsed().unwrap().as_millis();
+                    let duration_ms = start.elapsed().unwrap_or_default().as_millis();
                     eprintln!("   ✓ {} — 200 OK ({} ms)", label, duration_ms);
                     self.report.validations.insert(
                         label.to_string(),
@@ -166,7 +166,7 @@ impl StagingValidator {
                         ValidationResult {
                             name: label.to_string(),
                             status: ValidationStatus::Warning,
-                            duration_ms: start.elapsed().unwrap().as_millis(),
+                            duration_ms: start.elapsed().unwrap_or_default().as_millis(),
                             details: Some(serde_json::json!({"http_code": code})),
                             error: Some(format!("Expected 200, got {}", code)),
                         },
@@ -187,7 +187,7 @@ impl StagingValidator {
                         ValidationResult {
                             name: label.to_string(),
                             status: ValidationStatus::Fail,
-                            duration_ms: start.elapsed().unwrap().as_millis(),
+                            duration_ms: start.elapsed().unwrap_or_default().as_millis(),
                             details: None,
                             error: Some(e.to_string()),
                         },
@@ -226,7 +226,7 @@ impl StagingValidator {
             let start = SystemTime::now();
             match self.test_e2e_flow(flow_name).await {
                 Ok(_) => {
-                    let duration_ms = start.elapsed().unwrap().as_millis();
+                    let duration_ms = start.elapsed().unwrap_or_default().as_millis();
                     eprintln!("   ✓ {} — {} ({} ms)", flow_name, description, duration_ms);
                     self.report.validations.insert(
                         format!("E2E: {}", flow_name),
@@ -247,7 +247,7 @@ impl StagingValidator {
                         ValidationResult {
                             name: format!("E2E: {}", flow_name),
                             status: ValidationStatus::Fail,
-                            duration_ms: start.elapsed().unwrap().as_millis(),
+                            duration_ms: start.elapsed().unwrap_or_default().as_millis(),
                             details: None,
                             error: Some(e.to_string()),
                         },

@@ -349,7 +349,9 @@ impl AdaptiveComponentGenerator {
         // Generate custom hook if needed
         if self.enable_responsive {
             hook_code = Some(self.generate_use_responsive_asset_hook());
-            imports.push("import { useResponsiveAsset } from './hooks/useResponsiveAsset';".to_string());
+            imports.push(
+                "import { useResponsiveAsset } from './hooks/useResponsiveAsset';".to_string(),
+            );
         }
 
         Ok(ComponentResult {
@@ -842,11 +844,7 @@ onMounted(() => {{
         )
     }
 
-    fn generate_logo_styles(
-        &self,
-        request: &ComponentRequest,
-        component_name: &str,
-    ) -> String {
+    fn generate_logo_styles(&self, request: &ComponentRequest, component_name: &str) -> String {
         match request.styling {
             StylingPreference::Tailwind => String::new(),
             StylingPreference::CssModules => {
@@ -1301,7 +1299,9 @@ export const VideoPlaceholder = styled.div`
                 imports.push("import { useRef, useState, useEffect } from 'react';".to_string());
             }
             Framework::Vue => {
-                imports.push("import { ref, computed, onMounted, onUnmounted } from 'vue';".to_string());
+                imports.push(
+                    "import { ref, computed, onMounted, onUnmounted } from 'vue';".to_string(),
+                );
             }
         }
 
@@ -2261,7 +2261,8 @@ export function useResponsiveAsset({ originalSrc, widths, format }) {
   }, [originalSrc, widths, format]);
 
   return { src, sizes };
-}"#.to_string()
+}"#
+        .to_string()
     }
 }
 
@@ -2392,7 +2393,10 @@ mod tests {
 
         let component = result.unwrap();
         // Check for onError fallback handling
-        assert!(component.component_code.contains("onError") || component.component_code.contains("Placeholder"));
+        assert!(
+            component.component_code.contains("onError")
+                || component.component_code.contains("Placeholder")
+        );
     }
 
     #[test]
@@ -2479,9 +2483,7 @@ mod tests {
         let request = ComponentRequest {
             component_type: ComponentType::BackgroundVideo,
             media_assets: MediaAssetBundle {
-                video: Some(
-                    create_test_asset("video.mp4", "mp4").with_duration(30.0),
-                ),
+                video: Some(create_test_asset("video.mp4", "mp4").with_duration(30.0)),
                 ..Default::default()
             },
             framework: Framework::NextJs,
@@ -2506,9 +2508,7 @@ mod tests {
         let request = ComponentRequest {
             component_type: ComponentType::AudioPlayer,
             media_assets: MediaAssetBundle {
-                audio: Some(
-                    create_test_asset("audio.mp3", "mp3").with_duration(180.0),
-                ),
+                audio: Some(create_test_asset("audio.mp3", "mp3").with_duration(180.0)),
                 ..Default::default()
             },
             framework: Framework::React,
@@ -2524,7 +2524,10 @@ mod tests {
 
         let component = result.unwrap();
         assert!(component.component_code.contains("audio"));
-        assert!(component.component_code.contains("play") || component.component_code.contains("toggle"));
+        assert!(
+            component.component_code.contains("play")
+                || component.component_code.contains("toggle")
+        );
     }
 
     #[test]
@@ -2582,7 +2585,7 @@ mod tests {
     #[test]
     fn test_batch_generation() {
         let batch_generator = BatchComponentGenerator::new();
-        
+
         let requests = vec![
             ComponentRequest {
                 component_type: ComponentType::HeroCard,
@@ -2633,16 +2636,20 @@ mod tests {
 
     #[test]
     fn test_media_asset_mime_type() {
-        let png_asset = MediaAsset::new("test.png".to_string(), "ABC".to_string(), "png".to_string());
+        let png_asset =
+            MediaAsset::new("test.png".to_string(), "ABC".to_string(), "png".to_string());
         assert_eq!(png_asset.get_mime_type(), "image/png");
 
-        let jpg_asset = MediaAsset::new("test.jpg".to_string(), "ABC".to_string(), "jpg".to_string());
+        let jpg_asset =
+            MediaAsset::new("test.jpg".to_string(), "ABC".to_string(), "jpg".to_string());
         assert_eq!(jpg_asset.get_mime_type(), "image/jpeg");
 
-        let mp4_asset = MediaAsset::new("test.mp4".to_string(), "ABC".to_string(), "mp4".to_string());
+        let mp4_asset =
+            MediaAsset::new("test.mp4".to_string(), "ABC".to_string(), "mp4".to_string());
         assert_eq!(mp4_asset.get_mime_type(), "video/mp4");
 
-        let mp3_asset = MediaAsset::new("test.mp3".to_string(), "ABC".to_string(), "mp3".to_string());
+        let mp3_asset =
+            MediaAsset::new("test.mp3".to_string(), "ABC".to_string(), "mp3".to_string());
         assert_eq!(mp3_asset.get_mime_type(), "audio/mpeg");
     }
 
@@ -2650,9 +2657,15 @@ mod tests {
     fn test_component_type_required_assets() {
         assert_eq!(ComponentType::HeroCard.required_assets(), vec!["hero"]);
         assert_eq!(ComponentType::Logo.required_assets(), vec!["logo"]);
-        assert_eq!(ComponentType::BackgroundVideo.required_assets(), vec!["video"]);
+        assert_eq!(
+            ComponentType::BackgroundVideo.required_assets(),
+            vec!["video"]
+        );
         assert_eq!(ComponentType::AudioPlayer.required_assets(), vec!["audio"]);
-        assert_eq!(ComponentType::BrandBanner.required_assets(), vec!["logo", "hero"]);
+        assert_eq!(
+            ComponentType::BrandBanner.required_assets(),
+            vec!["logo", "hero"]
+        );
     }
 
     #[test]

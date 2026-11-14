@@ -92,8 +92,8 @@ export default function PricingPage() {
             Precios claros. Sin sorpresas.
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-white/85 max-w-3xl mx-auto font-light">
-            Un solo lugar para ver todos los planes: personas y familias, escuelas y
-            organizaciones. Probá gratis, cancelá cuando quieras.
+            Un solo lugar para ver todos los planes: personas y familias, escuelas y organizaciones.
+            Probá gratis, cancelá cuando quieras.
           </p>
         </div>
       </section>
@@ -116,9 +116,9 @@ export default function PricingPage() {
               Cómo nos ubicamos <span className="text-slate-500">en el mercado</span>
             </h2>
             <p className="mt-5 text-base sm:text-lg text-slate-300 font-light leading-relaxed">
-              Comparamos nuestros precios con los rangos habituales de cada categoría. No todas
-              las soluciones son equivalentes: ByeBut suma bienestar digital, medición de impacto
-              y opciones de compensación ecológica.
+              Comparamos nuestros precios con los rangos habituales de cada categoría. No todas las
+              soluciones son equivalentes: ByeBut suma bienestar digital, medición de impacto y
+              opciones de compensación ecológica.
             </p>
           </div>
 
@@ -128,7 +128,9 @@ export default function PricingPage() {
                 <thead>
                   <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
                     <th className="text-left px-5 sm:px-8 py-4 font-semibold">Área</th>
-                    <th className="text-left px-4 py-4 font-semibold">Rango habitual del mercado</th>
+                    <th className="text-left px-4 py-4 font-semibold">
+                      Rango habitual del mercado
+                    </th>
                     <th className="text-left px-4 py-4 font-semibold">ByeBut</th>
                   </tr>
                 </thead>
@@ -177,9 +179,7 @@ export default function PricingPage() {
           </div>
 
           <div className="mt-12 text-center">
-            <p className="text-sm text-slate-400 mb-5">
-              ¿Tenés dudas sobre qué plan te conviene?
-            </p>
+            <p className="text-sm text-slate-400 mb-5">¿Tenés dudas sobre qué plan te conviene?</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
                 href="/signup"

@@ -379,7 +379,6 @@ impl PredictionTuner {
     }
 }
 
-
 /// Umbrales aprendidos por el PredictionTuner (no existía en el legacy —
 /// `auto_tune`/`get_thresholds` lo referenciaban sin definirlo)
 #[derive(Debug, Clone, Serialize, Deserialize)]

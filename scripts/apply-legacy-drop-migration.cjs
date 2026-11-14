@@ -33,7 +33,7 @@ async function main() {
     console.log('APLICANDO MIGRACIÓN P0-4: DROP LEGACY TABLES & VIEWS');
     console.log('====================================================\n');
 
-    const migrationPath = path.join(__dirname, '..', 'supabase', 'migrations', '20260827000002_drop_legacy_tables.sql');
+    const migrationPath = path.join(__dirname, '..', 'supabase', '_archive', 'temp_disabled', '.temp_migration_backup', '20260827000002_drop_legacy_tables.sql');
     const sql = fs.readFileSync(migrationPath, 'utf8');
 
     console.log(`📄 Leyendo archivo: ${migrationPath}`);

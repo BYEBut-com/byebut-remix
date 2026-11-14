@@ -912,18 +912,19 @@ async fn export_html(
 }
 
 async fn create_subscription(
-    State(state): State<AppState>,
-    Json(req): Json<CreateSubscriptionRequest>,
-) -> Result<Json<MercadoPagoPreference>, StatusCode> {
-    // Simulación de creación de preferencia Mercado Pago
-    // En producción, llamar a la API de Mercado Pago
-    let preference_id = format!("pref_{}", uuid::Uuid::new_v4());
-    
-    Ok(Json(MercadoPagoPreference {
-        id: preference_id.clone(),
-        init_point: format!("https://mercadopago.com.uy/checkout?preference_id={}", preference_id),
-        sandbox_init_point: format!("https://sandbox.mercadopago.com.uy/checkout?preference_id={}", preference_id),
-    }))
+    State(_state): State<AppState>,
+    Json(_req): Json<CreateSubscriptionRequest>,
+) -> (StatusCode, Json<serde_json::Value>) {
+    // Billing no implementado en este template: las preferencias de Mercado
+    // Pago reales se crean en el backend Express (server/services/mercadoPago).
+    // Este endpoint NO debe emitir URLs de pago inventadas.
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        Json(serde_json::json!({
+            "error": "billing_not_configured",
+            "message": "Use POST /api/payments/family-subscription on the Express backend"
+        })),
+    )
 }
 
 async fn handle_webhook(
@@ -981,8 +982,14 @@ async fn main() -> anyhow::Result<()> {
         )
         .with_state(app_state);
 
-    let listener = TcpListener::bind("0.0.0.0:8080").await?;
-    info!("Landing Generator Backend listening on http://0.0.0.0:8080");
+    // HOST/PORT env vars — default 127.0.0.1:8095 (evita colisión con el
+    // monolito rust-sidecar en :8080).
+    let host = std::env::var("HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
+    let port = std::env::var("PORT").unwrap_or_else(|_| "8095".to_string());
+    let bind_addr = format!("{}:{}", host, port);
+
+    let listener = TcpListener::bind(&bind_addr).await?;
+    info!("Landing Generator Backend listening on http://{}", bind_addr);
 
     axum::serve(listener, app).await?;
     Ok(())

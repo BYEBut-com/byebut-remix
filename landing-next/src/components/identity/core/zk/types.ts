@@ -1,4 +1,5 @@
-export type ZKCircuitType = 'AgeGating' | 'ProofOfHumanity' | 'ResidencyVerification' | 'SybilResistanceNullifier';
+export type ZKCircuitType =
+  'AgeGating' | 'ProofOfHumanity' | 'ResidencyVerification' | 'SybilResistanceNullifier';
 
 export interface ZKProof {
   circuit: ZKCircuitType;

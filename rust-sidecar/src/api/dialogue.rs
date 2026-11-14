@@ -75,11 +75,13 @@ pub async fn start_session(
     dialogue_manager: web::Data<Option<Arc<DialogueManager>>>,
     req: web::Json<StartSessionRequest>,
 ) -> Result<HttpResponse> {
-    let manager = dialogue_manager.get_ref()
-        .as_ref()
-        .ok_or_else(|| actix_web::error::ErrorInternalServerError("Advanced systems not enabled"))?;
+    let manager = dialogue_manager.get_ref().as_ref().ok_or_else(|| {
+        actix_web::error::ErrorInternalServerError("Advanced systems not enabled")
+    })?;
 
-    let session_id = manager.start_session().await
+    let session_id = manager
+        .start_session()
+        .await
         .map_err(|e| actix_web::error::ErrorInternalServerError(e))?;
 
     Ok(HttpResponse::Ok().json(StartSessionResponse {
@@ -93,14 +95,17 @@ pub async fn send_message(
     dialogue_manager: web::Data<Option<Arc<DialogueManager>>>,
     req: web::Json<SendMessageRequest>,
 ) -> Result<HttpResponse> {
-    let manager = dialogue_manager.get_ref()
-        .as_ref()
-        .ok_or_else(|| actix_web::error::ErrorInternalServerError("Advanced systems not enabled"))?;
+    let manager = dialogue_manager.get_ref().as_ref().ok_or_else(|| {
+        actix_web::error::ErrorInternalServerError("Advanced systems not enabled")
+    })?;
 
-    let response = manager.send_message(req.content.clone()).await
+    let response = manager
+        .send_message(req.content.clone())
+        .await
         .map_err(|e| actix_web::error::ErrorInternalServerError(e))?;
 
-    let suggested_actions: Vec<SuggestedActionResponse> = response.suggested_actions
+    let suggested_actions: Vec<SuggestedActionResponse> = response
+        .suggested_actions
         .into_iter()
         .map(|action| SuggestedActionResponse {
             action_id: action.action_id,
@@ -127,15 +132,13 @@ pub async fn validate_action(
     dialogue_manager: web::Data<Option<Arc<DialogueManager>>>,
     req: web::Json<ValidateActionRequest>,
 ) -> Result<HttpResponse> {
-    let manager = dialogue_manager.get_ref()
-        .as_ref()
-        .ok_or_else(|| actix_web::error::ErrorInternalServerError("Advanced systems not enabled"))?;
+    let manager = dialogue_manager.get_ref().as_ref().ok_or_else(|| {
+        actix_web::error::ErrorInternalServerError("Advanced systems not enabled")
+    })?;
 
-    let result = manager.human_validate(
-        req.action_id.clone(),
-        req.approved,
-        req.comment.clone(),
-    ).await
+    let result = manager
+        .human_validate(req.action_id.clone(), req.approved, req.comment.clone())
+        .await
         .map_err(|e| actix_web::error::ErrorInternalServerError(e))?;
 
     Ok(HttpResponse::Ok().json(ValidateActionResponse {
@@ -149,24 +152,25 @@ pub async fn get_system_status(
     meta_orchestrator: web::Data<Option<Arc<MetaOrchestrator>>>,
     knowledge_base: web::Data<Option<Arc<RwLock<UnifiedKnowledgeBase>>>>,
 ) -> Result<HttpResponse> {
-    let meta = meta_orchestrator.get_ref()
-        .as_ref()
-        .ok_or_else(|| actix_web::error::ErrorInternalServerError("Advanced systems not enabled"))?;
+    let meta = meta_orchestrator.get_ref().as_ref().ok_or_else(|| {
+        actix_web::error::ErrorInternalServerError("Advanced systems not enabled")
+    })?;
 
-    let kb = knowledge_base.get_ref()
-        .as_ref()
-        .ok_or_else(|| actix_web::error::ErrorInternalServerError("Advanced systems not enabled"))?;
+    let kb = knowledge_base.get_ref().as_ref().ok_or_else(|| {
+        actix_web::error::ErrorInternalServerError("Advanced systems not enabled")
+    })?;
 
     let defense_stats = meta.get_defense_statistics().await;
     let defense_status = meta.get_defense_status().await;
-    let kb_status = kb.read().await.get_status().await
-        .unwrap_or_else(|_| crate::knowledge::unified_knowledge_base::UnifiedKnowledgeStatus {
+    let kb_status = kb.read().await.get_status().await.unwrap_or_else(|_| {
+        crate::knowledge::unified_knowledge_base::UnifiedKnowledgeStatus {
             total_documents: 0,
             total_code_modules: 0,
             total_commits: 0,
             total_runtime_experiences: 0,
             last_updated: chrono::Utc::now().to_rfc3339(),
-        });
+        }
+    });
 
     Ok(HttpResponse::Ok().json(serde_json::json!({
         "defense_status": format!("{:?}", defense_status),
@@ -187,9 +191,9 @@ pub async fn get_system_status(
 pub async fn get_alerts(
     meta_orchestrator: web::Data<Option<Arc<MetaOrchestrator>>>,
 ) -> Result<HttpResponse> {
-    let meta = meta_orchestrator.get_ref()
-        .as_ref()
-        .ok_or_else(|| actix_web::error::ErrorInternalServerError("Advanced systems not enabled"))?;
+    let meta = meta_orchestrator.get_ref().as_ref().ok_or_else(|| {
+        actix_web::error::ErrorInternalServerError("Advanced systems not enabled")
+    })?;
 
     let alerts = meta.get_active_alerts().await;
 
@@ -204,9 +208,9 @@ pub async fn get_session_history(
     dialogue_manager: web::Data<Option<Arc<DialogueManager>>>,
     path: web::Path<String>,
 ) -> Result<HttpResponse> {
-    let manager = dialogue_manager.get_ref()
-        .as_ref()
-        .ok_or_else(|| actix_web::error::ErrorInternalServerError("Advanced systems not enabled"))?;
+    let manager = dialogue_manager.get_ref().as_ref().ok_or_else(|| {
+        actix_web::error::ErrorInternalServerError("Advanced systems not enabled")
+    })?;
 
     let session_id = path.into_inner();
     let history = manager.get_session_history(&session_id).await;
@@ -223,11 +227,13 @@ pub async fn get_session_history(
 pub async fn end_session(
     dialogue_manager: web::Data<Option<Arc<DialogueManager>>>,
 ) -> Result<HttpResponse> {
-    let manager = dialogue_manager.get_ref()
-        .as_ref()
-        .ok_or_else(|| actix_web::error::ErrorInternalServerError("Advanced systems not enabled"))?;
+    let manager = dialogue_manager.get_ref().as_ref().ok_or_else(|| {
+        actix_web::error::ErrorInternalServerError("Advanced systems not enabled")
+    })?;
 
-    manager.end_session().await
+    manager
+        .end_session()
+        .await
         .map_err(|e| actix_web::error::ErrorInternalServerError(e))?;
 
     Ok(HttpResponse::Ok().json(serde_json::json!({

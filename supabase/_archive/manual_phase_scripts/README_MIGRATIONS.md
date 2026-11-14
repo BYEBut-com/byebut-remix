@@ -22,11 +22,13 @@ Script automatizado que ejecuta todas las migraciones de multi-model billing:
 - Crea triggers automáticos de `updated_at`
 
 **Uso:**
+
 ```bash
 npm run migrate:supabase-auto
 ```
 
 **Características:**
+
 - ✅ Idempotente: se puede ejecutar múltiples veces sin errores
 - ✅ Verifica si las tablas ya existen antes de crearlas
 - ✅ Verifica si las políticas ya existen antes de crearlas
@@ -45,11 +47,13 @@ Script de verificación que confirma que todas las migraciones se aplicaron corr
 - Lista todas las foreign keys
 
 **Uso:**
+
 ```bash
 npm run verify:supabase-migrations
 ```
 
 **Salida esperada:**
+
 ```
 📊 Tablas: 7/7
 🔒 RLS: 7/7 habilitado
@@ -64,7 +68,8 @@ npm run verify:supabase-migrations
 Los scripts usan las credenciales de conexión directa a Supabase (session mode) configuradas en el archivo:
 
 ```javascript
-const connectionString = 'postgresql://postgres.bcnlkieshcjseyyqnrwx:NWf8dq9KB:P_znN@aws-0-sa-east-1.pooler.supabase.com:5432/postgres';
+const connectionString =
+  'postgresql://postgres.bcnlkieshcjseyyqnrwx:NWf8dq9KB:P_znN@aws-0-sa-east-1.pooler.supabase.com:5432/postgres';
 ```
 
 **IMPORTANTE:** Esta conexión usa el modo sesión (puerto 5432) que es el correcto para migraciones. El modo pooler (puerto 6543) no debe usarse para migraciones.
@@ -123,6 +128,7 @@ Todas las tablas tienen 3 políticas base:
 ### Error: "relation does not exist"
 
 Si recibes este error, ejecuta primero:
+
 ```bash
 npm run migrate:supabase-auto
 ```
@@ -132,6 +138,7 @@ El script creará todas las tablas faltantes automáticamente.
 ### Error: "policy already exists"
 
 El script es idempotente y debería manejar esto automáticamente. Si persiste, ejecuta:
+
 ```bash
 npm run verify:supabase-migrations
 ```
@@ -174,6 +181,7 @@ Para agregar nuevas migraciones:
 ## Contacto
 
 Para problemas o preguntas sobre migraciones de Supabase, revisa:
+
 - [AGENTS.md](../AGENTS.md) - Documentación operativa del agente
 - Skill `supabase` - Documentación de Supabase best practices
 - Skill `supabase-postgres-best-practices` - Guía de optimización Postgres

@@ -2,7 +2,6 @@
 members = [
     "rust-shared-modules",
     "rust-intelligent-cache",
-    "crates/byebut-chain-node",
     "ai_predictor",
     "generated_apps/landing_generator/backend",
     "rust-sidecar-core",
@@ -12,8 +11,8 @@ members = [
     "rust-game-dev-sidecar",
     "rust-dev-core-gateway",
     "rust-sidecar",
-    "rust-sidecar/crates/intelligence-feed-poc",
     "rust-patent-forge",
+    "byebut-lab",
 ]
 # Legacy monoliths and uncompilable crates are excluded
 exclude = [

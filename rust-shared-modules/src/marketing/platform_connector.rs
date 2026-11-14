@@ -174,6 +174,12 @@ impl PlatformConnector for XConnector {
     }
 
     async fn publish(&self, content: PlatformContent) -> Result<PublishResult, String> {
+        if let super::factcheck_gate::GateResult::Blocked(reason) =
+            super::factcheck_gate::pre_publish_check(&content.text).await
+        {
+            return Err(format!("factcheck_blocked: {}", reason));
+        }
+
         self.wait_rate_limit().await?;
 
         // Normalize text (280 char max, add referral link if space)

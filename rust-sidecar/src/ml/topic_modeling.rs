@@ -134,7 +134,7 @@ impl TopicModeler {
         }
 
         // Sort by importance
-        topics.sort_by(|a, b| b.importance.partial_cmp(&a.importance).unwrap());
+        topics.sort_by(|a, b| b.importance.partial_cmp(&a.importance).unwrap_or(std::cmp::Ordering::Equal));
 
         Ok(topics)
     }

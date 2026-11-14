@@ -188,7 +188,9 @@ impl GpuAccelerator {
         cols: usize,
     ) -> Result<Vec<f64>> {
         if !self.available {
-            return Err(SidecarError::internal("GPU not available - wgpu not in dependencies"));
+            return Err(SidecarError::internal(
+                "GPU not available - wgpu not in dependencies",
+            ));
         }
 
         // Placeholder for actual GPU implementation with wgpu
@@ -205,7 +207,9 @@ impl GpuAccelerator {
     /// Para implementar: usar compute shader con Cooley-Tukey algorithm en GPU.
     pub fn gpu_fft(&self, data: &[f64]) -> Result<Vec<f64>> {
         if !self.available {
-            return Err(SidecarError::internal("GPU not available - wgpu not in dependencies"));
+            return Err(SidecarError::internal(
+                "GPU not available - wgpu not in dependencies",
+            ));
         }
 
         // Placeholder for actual GPU implementation

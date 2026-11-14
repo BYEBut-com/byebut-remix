@@ -669,7 +669,7 @@ impl MultiAgentSystem {
             b.metrics
                 .quality_score
                 .partial_cmp(&a.metrics.quality_score)
-                .unwrap()
+                .unwrap_or(std::cmp::Ordering::Equal)
         });
 
         Ok(results)

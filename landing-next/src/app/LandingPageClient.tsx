@@ -16,17 +16,21 @@ import {
   BreadcrumbSchema,
 } from '@/components/seo/StructuredData';
 
-
-
 // Secciones below-the-fold: code-splitting con SSR (default) — el HTML se
 // sigue renderizando en servidor para SEO, pero el JS se baja/evalúa en
 // chunks separados, reduciendo el main-thread del arranque (Lighthouse TBT/TTI).
-const ProblemDark = dynamic(() => import('@/components/sections/ProblemDark').then((m) => m.ProblemDark));
+const ProblemDark = dynamic(() =>
+  import('@/components/sections/ProblemDark').then((m) => m.ProblemDark)
+);
 const BenefitsPremium = dynamic(() =>
   import('@/components/sections/BenefitsPremium').then((m) => m.BenefitsPremium)
 );
-const PricingReal = dynamic(() => import('@/components/sections/PricingReal').then((m) => m.PricingReal));
-const LandingFAQ = dynamic(() => import('@/components/sections/LandingFAQ').then((m) => m.LandingFAQ));
+const PricingReal = dynamic(() =>
+  import('@/components/sections/PricingReal').then((m) => m.PricingReal)
+);
+const LandingFAQ = dynamic(() =>
+  import('@/components/sections/LandingFAQ').then((m) => m.LandingFAQ)
+);
 const FinalCTA = dynamic(() => import('@/components/sections/FinalCTA').then((m) => m.FinalCTA));
 const FooterPremium = dynamic(() =>
   import('@/components/sections/FooterPremium').then((m) => m.FooterPremium)
@@ -207,14 +211,11 @@ export default function LandingPageClient() {
   } = useLandingPredictor();
 
   // Memoized segment selection handler
-  const handleSegmentSelect = useCallback(
-    (segment: LandingSegment) => {
-      setSelectedSegment(segment);
-      // Scroll to top smoothly
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    },
-    []
-  );
+  const handleSegmentSelect = useCallback((segment: LandingSegment) => {
+    setSelectedSegment(segment);
+    // Scroll to top smoothly
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   // Paint the canvas color on <body> while the landing is mounted so overscroll
   // and pre-paint flashes never expose the global white background.

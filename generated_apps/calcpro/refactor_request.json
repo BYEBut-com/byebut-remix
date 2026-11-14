@@ -1,5 +1,0 @@
-{
-  "code": "CONTENIDO_DEL_HTML_AQUI",
-  "language": "html",
-  "instructions": "Corrige la calculadora CalcPro para: 1) Asegurar que el drawer de navegación funcione correctamente con botón hamburguesa en la esquina superior izquierda 2) Alinear los botones del grid correctamente en 4 columnas para modo estándar y 5 columnas para modo científico 3) Corregir todas las funciones matemáticas que no funcionan (sin, cos, tan, log, ln, factorial, etc.) 4) Asegurar que el layout de botones sea un grid CSS correcto sin desalineaciones"
-}

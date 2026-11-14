@@ -3,11 +3,11 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-#[allow(deprecated)]
-use crate::modules::unified_knowledge_engine::{HybridRAG, HybridRAGConfig, RAGProcessingResult};
 use crate::modules::iaea_knowledge_scraper::{IaeaKnowledgeScraper, IksConfig, NuclearDataSource};
 #[allow(deprecated)]
 use crate::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
+#[allow(deprecated)]
+use crate::modules::unified_knowledge_engine::{HybridRAG, HybridRAGConfig, RAGProcessingResult};
 use crate::modules::unified_knowledge_engine::{KnowledgeBaseConfig, LocalKnowledgeBase};
 
 // === Types ===

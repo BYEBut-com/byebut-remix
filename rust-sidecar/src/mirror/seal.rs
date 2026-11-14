@@ -17,8 +17,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 
 /// Genesis del chain: hash de una cadena vacía.
-const GENESIS_HASH: &str =
-    "0000000000000000000000000000000000000000000000000000000000000000";
+const GENESIS_HASH: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
 const SEALS_FILE: &str = "seals.jsonl";
 /// Rotación: conservar los últimos N sellos al compactar.
@@ -112,12 +111,7 @@ pub fn chain_head(data_dir: &Path) -> Result<String> {
 
 /// Append de un sello. `payload` se hashea con sha256 antes de encadenar.
 /// Retorna el sello creado.
-pub fn append_seal(
-    data_dir: &Path,
-    kind: &str,
-    ref_id: &str,
-    payload: &str,
-) -> Result<MirrorSeal> {
+pub fn append_seal(data_dir: &Path, kind: &str, ref_id: &str, payload: &str) -> Result<MirrorSeal> {
     fs::create_dir_all(data_dir)?;
 
     let seals = load_seals(data_dir)?;
@@ -148,7 +142,9 @@ pub fn append_seal(
 
     // Compactación simple: si el archivo crece demasiado, reescribir las
     // últimas KEEP_SEALS líneas.
-    let size = fs::metadata(seals_path(data_dir)).map(|m| m.len()).unwrap_or(0);
+    let size = fs::metadata(seals_path(data_dir))
+        .map(|m| m.len())
+        .unwrap_or(0);
     if size > 8 * 1024 * 1024 {
         compact_seals(data_dir)?;
     }
@@ -188,9 +184,8 @@ pub fn verify_chain(seals: &[MirrorSeal]) -> SealVerification {
             &s.prev_seal_hash,
             s.timestamp_ms,
         );
-        let ok = s.seq == expected_seq
-            && s.prev_seal_hash == expected_prev
-            && s.seal_hash == recomputed;
+        let ok =
+            s.seq == expected_seq && s.prev_seal_hash == expected_prev && s.seal_hash == recomputed;
         if ok {
             valid += 1;
             expected_prev = s.seal_hash.clone();
@@ -207,7 +202,10 @@ pub fn verify_chain(seals: &[MirrorSeal]) -> SealVerification {
         valid_seals: valid,
         broken_at,
         chain_intact: broken_at.is_none(),
-        head: seals.last().map(|s| s.seal_hash.clone()).unwrap_or_else(|| GENESIS_HASH.to_string()),
+        head: seals
+            .last()
+            .map(|s| s.seal_hash.clone())
+            .unwrap_or_else(|| GENESIS_HASH.to_string()),
     }
 }
 
@@ -216,7 +214,8 @@ mod tests {
     use super::*;
 
     fn tmp_dir(tag: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("mirror_seal_test_{}_{}", tag, std::process::id()));
+        let d =
+            std::env::temp_dir().join(format!("mirror_seal_test_{}_{}", tag, std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d

@@ -42,12 +42,14 @@ use crate::modules::co2_tracker::{
 };
 use crate::modules::esg_reporting_engine::{EsgReportingEngine, ReportPeriod};
 use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
-use crate::modules::unified_prediction_engine::{PredictionExecutionRecord, PredictionLearningEngine};
+use crate::modules::unified_prediction_engine::{
+    PredictionExecutionRecord, PredictionLearningEngine,
+};
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
-use ed25519_dalek::{SigningKey, VerifyingKey, Signature, Signer};
 use std::sync::Arc;
 use thiserror::Error;
 use uuid::Uuid;
@@ -147,7 +149,12 @@ impl TokenEngine for SupabaseTokenEngine {
         let transaction_id = Uuid::parse_str(&transaction_id_str)
             .map_err(|e| FusionError::DatabaseError(e.to_string()))?;
 
-        tracing::info!("Minted {} $BYE tokens (tx: {}) for user {}", amount, transaction_id, user_id);
+        tracing::info!(
+            "Minted {} $BYE tokens (tx: {}) for user {}",
+            amount,
+            transaction_id,
+            user_id
+        );
         Ok(transaction_id)
     }
 
@@ -249,10 +256,10 @@ pub struct EcosystemFusionEngine {
     esg_engine: Arc<EsgReportingEngine>,
     prediction_learning: Option<Arc<PredictionLearningEngine>>, // FASE 8: Learning loop integration (optional)
     token_engine: Option<Arc<dyn TokenEngine>>, // Using Strategy pattern for decoupling (optional for backward compatibility)
-    db_pool: Option<PgPool>, // Database pool for real queries
-    bye_price_usd: f64, // Current $BYE price in USD
-    treasury_signing_key: SigningKey, // Treasury signing key for token operations
-    treasury_verifying_key: VerifyingKey, // Treasury public key for verification
+    db_pool: Option<PgPool>,                    // Database pool for real queries
+    bye_price_usd: f64,                         // Current $BYE price in USD
+    treasury_signing_key: SigningKey,           // Treasury signing key for token operations
+    treasury_verifying_key: VerifyingKey,       // Treasury public key for verification
 }
 
 impl EcosystemFusionEngine {
@@ -348,18 +355,16 @@ impl EcosystemFusionEngine {
     }
 
     /// Verify a signature against treasury public key
-    pub fn verify_signature(
-        &self,
-        message: &[u8],
-        signature: &[u8],
-    ) -> bool {
+    pub fn verify_signature(&self, message: &[u8], signature: &[u8]) -> bool {
         if signature.len() != 64 {
             return false;
         }
         let mut sig_bytes = [0u8; 64];
         sig_bytes.copy_from_slice(signature);
         let sig = Signature::from_bytes(&sig_bytes);
-        self.treasury_verifying_key.verify_strict(message, &sig).is_ok()
+        self.treasury_verifying_key
+            .verify_strict(message, &sig)
+            .is_ok()
     }
 
     /// Process a sustainable action and fuse all ecosystem impacts
@@ -432,7 +437,10 @@ impl EcosystemFusionEngine {
                 }];
 
                 let _gri_report = esg_engine.generate_gri_305(&user_id_str, period, events);
-                tracing::info!("ESG report generated in background for user {}", user_id_str);
+                tracing::info!(
+                    "ESG report generated in background for user {}",
+                    user_id_str
+                );
             });
         }
 
@@ -457,7 +465,11 @@ impl EcosystemFusionEngine {
                             );
                         }
                         Err(e) => {
-                            tracing::error!("Failed to mint tokens for user {}: {}", user_id_clone, e);
+                            tracing::error!(
+                                "Failed to mint tokens for user {}: {}",
+                                user_id_clone,
+                                e
+                            );
                         }
                     }
                 });
@@ -478,7 +490,9 @@ impl EcosystemFusionEngine {
         // REGISTRAR FEEDBACK PARA PREDICTOR
         // =========================================================================
         let tiempo_estimado = match &action {
-            SustainableAction::ScreenTimeReduction { minutes_reduced, .. } => *minutes_reduced / 60.0,
+            SustainableAction::ScreenTimeReduction {
+                minutes_reduced, ..
+            } => *minutes_reduced / 60.0,
             _ => 0.0,
         };
         let tiempo_real = (Utc::now() - start_time).num_seconds() as f64 / 3600.0;
@@ -558,10 +572,7 @@ impl EcosystemFusionEngine {
     }
 
     /// Calcular score de wellness de forma asíncrona (para paralelismo)
-    async fn calculate_wellness_score_async(
-        &self,
-        action: &SustainableAction,
-    ) -> Result<f64> {
+    async fn calculate_wellness_score_async(&self, action: &SustainableAction) -> Result<f64> {
         let wellness_score_impact = match action {
             SustainableAction::ScreenTimeReduction {
                 minutes_reduced, ..

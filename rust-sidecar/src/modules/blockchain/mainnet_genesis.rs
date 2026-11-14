@@ -190,7 +190,7 @@ impl MainnetGenesisBlock {
             community_percentage: 0.30,
             ecosystem_percentage: 0.20,
             team_vesting_seconds: 4 * 365 * 24 * 60 * 60, // 4 años
-            airdrop_release_months: 24, // 24 meses
+            airdrop_release_months: 24,                   // 24 meses
         };
 
         let config = MainnetGenesisConfig {
@@ -214,8 +214,16 @@ impl MainnetGenesisBlock {
     /// Crear 20 bootstrap validators con distribución geográfica
     fn create_bootstrap_validators() -> Vec<MainnetGenesisValidator> {
         let regions = vec![
-            "us-east", "us-west", "eu-central", "eu-west", "asia-east",
-            "asia-southeast", "asia-south", "south-america", "africa", "oceania",
+            "us-east",
+            "us-west",
+            "eu-central",
+            "eu-west",
+            "asia-east",
+            "asia-southeast",
+            "asia-south",
+            "south-america",
+            "africa",
+            "oceania",
         ];
 
         let mut validators = Vec::new();
@@ -577,7 +585,10 @@ mod tests {
     #[test]
     fn test_mainnet_regional_distribution() {
         let genesis = MainnetGenesisBlock::with_default_config();
-        let regions: Vec<&str> = genesis.config.validators.iter()
+        let regions: Vec<&str> = genesis
+            .config
+            .validators
+            .iter()
             .map(|v| v.region.as_str())
             .collect();
 

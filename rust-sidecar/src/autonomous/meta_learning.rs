@@ -280,7 +280,7 @@ impl MetaLearningEngine {
             // If no domain-specific strategies, return the best overall strategy
             let best_strategy = strategies
                 .values()
-                .max_by(|a, b| a.success_rate.partial_cmp(&b.success_rate).unwrap())
+                .max_by(|a, b| a.success_rate.partial_cmp(&b.success_rate).unwrap_or(std::cmp::Ordering::Equal))
                 .map(|s| s.name.clone())
                 .unwrap_or_else(|| "default".to_string());
             return Ok(best_strategy);
@@ -289,7 +289,7 @@ impl MetaLearningEngine {
         // Select the best strategy from relevant ones
         let best_strategy = relevant_strategies
             .iter()
-            .max_by(|a, b| a.success_rate.partial_cmp(&b.success_rate).unwrap())
+            .max_by(|a, b| a.success_rate.partial_cmp(&b.success_rate).unwrap_or(std::cmp::Ordering::Equal))
             .map(|s| s.name.clone())
             .unwrap_or_else(|| "default".to_string());
 
@@ -308,7 +308,7 @@ impl MetaLearningEngine {
         }
 
         let mut domains: Vec<(String, f32)> = domain_scores.into_iter().collect();
-        domains.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+        domains.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
 
         domains.into_iter().take(5).map(|(d, _)| d).collect()
     }

@@ -4,6 +4,7 @@ module.exports = {
   solidity: {
     version: "0.8.20",
     settings: {
+      viaIR: true, // requerido por ByeButCarbonNFT (stack too deep en mint)
       optimizer: {
         enabled: true,
         runs: 200

@@ -65,9 +65,11 @@ fn ensemble() -> Arc<crate::prediction_modules::ensemble_forecaster::EnsembleFor
     > = OnceLock::new();
     INSTANCE
         .get_or_init(|| {
-            Arc::new(crate::prediction_modules::ensemble_forecaster::EnsembleForecaster::with_store(
-                ensemble_weights_path(),
-            ))
+            Arc::new(
+                crate::prediction_modules::ensemble_forecaster::EnsembleForecaster::with_store(
+                    ensemble_weights_path(),
+                ),
+            )
         })
         .clone()
 }
@@ -95,10 +97,8 @@ fn ml_predictor() -> Arc<crate::prediction_modules::ml_backend::MlPredictor> {
                 .and_then(|v| v.parse::<usize>().ok())
                 .unwrap_or(100);
             let ml = Arc::new(
-                crate::prediction_modules::ml_backend::MlPredictor::with_store_dir(
-                    ml_models_dir(),
-                )
-                .with_min_samples(min_samples),
+                crate::prediction_modules::ml_backend::MlPredictor::with_store_dir(ml_models_dir())
+                    .with_min_samples(min_samples),
             );
             // Registrar como backend del ensemble (method_id "ml_v1").
             ensemble().register_backend(ml.clone());
@@ -115,10 +115,11 @@ fn learning_engine() -> Arc<crate::prediction_modules::learning_engine::Predicti
         .get_or_init(|| {
             // Persistencia JSONL: las métricas de accuracy sobreviven
             // restarts (antes vivían solo en memoria — bug 2026-11-11).
-            let engine = crate::prediction_modules::learning_engine::PredictionLearningEngine::with_store(
-                crate::prediction_modules::learning_engine::default_store_path(),
-            )
-            .with_ensemble_forecaster(ensemble());
+            let engine =
+                crate::prediction_modules::learning_engine::PredictionLearningEngine::with_store(
+                    crate::prediction_modules::learning_engine::default_store_path(),
+                )
+                .with_ensemble_forecaster(ensemble());
             let loaded = engine.load_persisted();
             if loaded > 0 {
                 tracing::info!("[LearningEngine] {} execution records restaurados", loaded);
@@ -279,9 +280,7 @@ pub struct BiologicalRequest {
 }
 
 /// POST /api/v1/predictions/biological/predict — forecast ARIMA 7 días.
-async fn biological_predict(
-    body: web::Json<BiologicalRequest>,
-) -> impl Responder {
+async fn biological_predict(body: web::Json<BiologicalRequest>) -> impl Responder {
     match crate::prediction_modules::biological_engine::BiologicalPredictionEngine::predict_efficiency_7days(
         &body.data,
     ) {
@@ -297,9 +296,7 @@ async fn biological_predict(
 }
 
 /// POST /api/v1/predictions/biological/degradation — análisis MTBF/degradación.
-async fn biological_degradation(
-    body: web::Json<BiologicalRequest>,
-) -> impl Responder {
+async fn biological_degradation(body: web::Json<BiologicalRequest>) -> impl Responder {
     match crate::prediction_modules::biological_engine::BiologicalPredictionEngine::analyze_degradation(
         &body.data,
     ) {
@@ -315,9 +312,7 @@ async fn biological_degradation(
 }
 
 /// POST /api/v1/predictions/biological/recovery — trayectoria de recuperación.
-async fn biological_recovery(
-    body: web::Json<BiologicalRequest>,
-) -> impl Responder {
+async fn biological_recovery(body: web::Json<BiologicalRequest>) -> impl Responder {
     match crate::prediction_modules::biological_engine::BiologicalPredictionEngine::estimate_recovery_trajectory(
         &body.data,
     ) {
@@ -350,11 +345,8 @@ pub struct CalibrateRequest {
 
 /// POST /api/v1/predictions/learning/calibrate — ajusta confianza según
 /// la accuracy histórica del dominio (feedback loop del learning engine).
-async fn learning_calibrate(
-    body: web::Json<CalibrateRequest>,
-) -> impl Responder {
-    let calibrated = learning_engine()
-        .calibrate_confidence(body.base_confidence, body.domain);
+async fn learning_calibrate(body: web::Json<CalibrateRequest>) -> impl Responder {
+    let calibrated = learning_engine().calibrate_confidence(body.base_confidence, body.domain);
     HttpResponse::Ok().json(serde_json::json!({
         "status": "ok",
         "base_confidence": body.base_confidence,
@@ -408,9 +400,7 @@ fn default_export_limit() -> usize {
 /// records como dataset de entrenamiento ML: una fila por predicción (y por
 /// miembro de ensemble si expand_members=true) con predicted vs actual por
 /// dimensión (impact/cost/time_hours), method_id y features.
-async fn learning_export_dataset(
-    query: web::Query<ExportDatasetQuery>,
-) -> impl Responder {
+async fn learning_export_dataset(query: web::Query<ExportDatasetQuery>) -> impl Responder {
     let q = query.into_inner();
     let mut rows: Vec<serde_json::Value> = Vec::new();
 
@@ -449,16 +439,13 @@ async fn learning_export_dataset(
         };
 
         // Fila del método que emitió la predicción final.
-        let final_method = record
-            .method_id
-            .clone()
-            .unwrap_or_else(|| {
-                if record.ensemble_members.is_empty() {
-                    "unknown".to_string()
-                } else {
-                    "ensemble".to_string()
-                }
-            });
+        let final_method = record.method_id.clone().unwrap_or_else(|| {
+            if record.ensemble_members.is_empty() {
+                "unknown".to_string()
+            } else {
+                "ensemble".to_string()
+            }
+        });
         rows.push(base(
             &final_method,
             record.predicted_impact,
@@ -529,16 +516,23 @@ pub struct ScalarFeedbackRequest {
 fn domain_from_label(label: &str) -> crate::prediction_modules::domain_type::DomainType {
     use crate::prediction_modules::domain_type::DomainType as D;
     let l = label.to_lowercase();
-    if l.contains("code") || l.contains("software") || l.contains("repo")
-        || l.contains("test") || l.contains("rust") || l.contains("bug")
+    if l.contains("code")
+        || l.contains("software")
+        || l.contains("repo")
+        || l.contains("test")
+        || l.contains("rust")
+        || l.contains("bug")
     {
         D::SoftwareEngineering
     } else if l.contains("esg") || l.contains("carbon") || l.contains("climate") {
         D::ESGCompliance
     } else if l.contains("sustain") || l.contains("environment") {
         D::Sustainability
-    } else if l.contains("market") || l.contains("business")
-        || l.contains("financ") || l.contains("pricing") || l.contains("revenue")
+    } else if l.contains("market")
+        || l.contains("business")
+        || l.contains("financ")
+        || l.contains("pricing")
+        || l.contains("revenue")
     {
         D::Finance
     } else if l.contains("health") || l.contains("wellness") || l.contains("biolog") {
@@ -552,9 +546,7 @@ fn domain_from_label(label: &str) -> crate::prediction_modules::domain_type::Dom
 
 /// POST /api/v1/predictions/learning/feedback-scalar — versión simplificada
 /// del feedback para callers que solo tienen un par predicted/actual.
-async fn learning_feedback_scalar(
-    body: web::Json<ScalarFeedbackRequest>,
-) -> impl Responder {
+async fn learning_feedback_scalar(body: web::Json<ScalarFeedbackRequest>) -> impl Responder {
     let b = body.into_inner();
     let prediction_id = b
         .prediction_id
@@ -589,10 +581,7 @@ async fn learning_feedback_scalar(
         confidence_pct: b.confidence_pct,
         was_successful: b.was_successful,
         executed_at: chrono::Utc::now(),
-        method_id: Some(
-            b.method_id
-                .unwrap_or_else(|| "scalar_feedback".to_string()),
-        ),
+        method_id: Some(b.method_id.unwrap_or_else(|| "scalar_feedback".to_string())),
         features,
         ensemble_members: Vec::new(),
     };
@@ -623,14 +612,20 @@ fn orchestrator() -> &'static crate::prediction_modules::unified_engine::Predict
     static INSTANCE: OnceLock<crate::prediction_modules::unified_engine::PredictionOrchestrator> =
         OnceLock::new();
     INSTANCE.get_or_init(|| match (shared_tracker(), Some(learning_engine())) {
-        (Some(t), Some(l)) => crate::prediction_modules::unified_engine::PredictionOrchestrator::with_shared_systems(None, t, l),
+        (Some(t), Some(l)) => {
+            crate::prediction_modules::unified_engine::PredictionOrchestrator::with_shared_systems(
+                None, t, l,
+            )
+        }
         _ => crate::prediction_modules::unified_engine::PredictionOrchestrator::new(None),
     })
 }
 
-fn market_research() -> &'static crate::prediction_modules::market_research_engine::MarketResearchEngine {
-    static INSTANCE: OnceLock<crate::prediction_modules::market_research_engine::MarketResearchEngine> =
-        OnceLock::new();
+fn market_research(
+) -> &'static crate::prediction_modules::market_research_engine::MarketResearchEngine {
+    static INSTANCE: OnceLock<
+        crate::prediction_modules::market_research_engine::MarketResearchEngine,
+    > = OnceLock::new();
     INSTANCE.get_or_init(|| match shared_tracker() {
         Some(t) => crate::prediction_modules::market_research_engine::MarketResearchEngine::with_shared_tracking(t),
         None => crate::prediction_modules::market_research_engine::MarketResearchEngine::new(),
@@ -651,9 +646,10 @@ pub struct UnifiedPredictRequest {
 /// code + knowledge + dominio + métricas de producción, con calibración
 /// del learning engine aplicada a cada confianza.
 async fn unified_predict(body: web::Json<UnifiedPredictRequest>) -> impl Responder {
-    let scope = body.scope.clone().unwrap_or(
-        crate::prediction_modules::unified_engine::PredictionScope::Comprehensive,
-    );
+    let scope = body
+        .scope
+        .clone()
+        .unwrap_or(crate::prediction_modules::unified_engine::PredictionScope::Comprehensive);
     match orchestrator()
         .generate_comprehensive_predictions(scope, body.context.clone())
         .await
@@ -755,9 +751,7 @@ pub struct EnsembleFuseRequest {
 /// predicciones de métodos con los pesos aprendidos para el dominio.
 /// Devuelve la predicción combinada + flag de contradicción + pesos usados.
 /// Con <2 miembros devuelve la predicción del único miembro (passthrough).
-pub async fn ensemble_fuse(
-    body: web::Json<EnsembleFuseRequest>,
-) -> impl Responder {
+pub async fn ensemble_fuse(body: web::Json<EnsembleFuseRequest>) -> impl Responder {
     let b = body.into_inner();
     match ensemble().fuse(Some(b.domain), &b.members) {
         Some(fused) => HttpResponse::Ok().json(serde_json::json!({
@@ -911,14 +905,8 @@ pub fn configure_domain_predictors(
         "/api/v1/predictions/ensemble/fuse",
         web::post().to(ensemble_fuse),
     )
-    .route(
-        "/api/v1/predictions/ml/retrain",
-        web::post().to(ml_retrain),
-    )
-    .route(
-        "/api/v1/predictions/ml/status",
-        web::get().to(ml_status),
-    )
+    .route("/api/v1/predictions/ml/retrain", web::post().to(ml_retrain))
+    .route("/api/v1/predictions/ml/status", web::get().to(ml_status))
     .route(
         "/api/v1/predictions/ensemble/predict",
         web::post().to(ensemble_predict),
@@ -927,18 +915,15 @@ pub fn configure_domain_predictors(
         "/api/v1/predictions/research/query",
         web::post().to(research_query),
     )
+    .route("/api/v1/battery/stats", web::get().to(battery_stats))
+    .route("/api/v1/battery/quality", web::get().to(battery_quality))
+    .route("/api/v1/battery/export", web::get().to(battery_export))
     .route(
-        "/api/v1/battery/stats",
-        web::get().to(battery_stats),
+        "/api/v1/battery/finetune-progress",
+        web::get().to(battery_finetune_progress),
     )
-    .route(
-        "/api/v1/battery/record",
-        web::post().to(battery_record),
-    )
-    .route(
-        "/api/v1/battery/balance",
-        web::post().to(battery_balance),
-    );
+    .route("/api/v1/battery/record", web::post().to(battery_record))
+    .route("/api/v1/battery/balance", web::post().to(battery_balance));
 }
 
 #[derive(Debug, Deserialize)]
@@ -1018,11 +1003,8 @@ async fn research_query(body: web::Json<ResearchQueryRequest>) -> impl Responder
 
     if body.interpret {
         if llm_mode {
-            let interpretation = crate::prediction_modules::interpretation::interpret(
-                &body.query,
-                &sources,
-            )
-            .await;
+            let interpretation =
+                crate::prediction_modules::interpretation::interpret(&body.query, &sources).await;
             response["interpretation"] = serde_json::to_value(&interpretation)
                 .unwrap_or_else(|_| serde_json::json!({"degraded": "serialization failed"}));
 
@@ -1093,10 +1075,7 @@ fn fast_interpretation(
     for source in sources.iter().take(7) {
         synthesis.push_str(&format!("## {}\n", source.name));
         for dp in source.data_points.iter().take(5) {
-            synthesis.push_str(&format!(
-                "- {}\n",
-                dp.chars().take(200).collect::<String>()
-            ));
+            synthesis.push_str(&format!("- {}\n", dp.chars().take(200).collect::<String>()));
         }
         synthesis.push('\n');
     }
@@ -1120,6 +1099,63 @@ fn fast_interpretation(
 /// formato SFT, por dominio/productor/archivo, growth últimas 24h.
 async fn battery_stats() -> impl Responder {
     HttpResponse::Ok().json(rust_shared_modules::learning::BatteryStats::collect_default())
+}
+
+/// GET /api/v1/battery/quality — quality gate: cruza records de la batería
+/// contra ground truth verificado (feedback real). Reporta por dominio cuántos
+/// records tienen respaldo de outcome, confidence promedio, sources y cuántos
+/// son elegibles para fine-tune (confidence >= 0.7). Solo lectura.
+async fn battery_quality() -> impl Responder {
+    HttpResponse::Ok().json(rust_shared_modules::learning::quality_report_default())
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BatteryExportQuery {
+    /// Confidence mínima (default 0.7 = `FINE_TUNE_CONFIDENCE_THRESHOLD`).
+    pub min_confidence: Option<f64>,
+}
+
+/// GET /api/v1/battery/export?min_confidence=0.7 — exporta el subset
+/// fine-tune-ready como NDJSON (una línea JSON por record canónico).
+/// Insumo directo para `scripts/build_training_dataset.sh` / fine-tune.
+async fn battery_export(query: web::Query<BatteryExportQuery>) -> impl Responder {
+    let min_conf = query
+        .min_confidence
+        .unwrap_or(rust_shared_modules::learning::FINE_TUNE_CONFIDENCE_THRESHOLD);
+    let records = rust_shared_modules::learning::export_finetune_set(
+        &rust_shared_modules::learning::canonical_root(),
+        min_conf,
+    );
+    let mut body = String::with_capacity(records.len() * 256);
+    for r in &records {
+        if let Ok(line) = serde_json::to_string(r) {
+            body.push_str(&line);
+            body.push('\n');
+        }
+    }
+    HttpResponse::Ok()
+        .content_type("application/x-ndjson")
+        .insert_header(("x-record-count", records.len().to_string()))
+        .body(body)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BatteryProgressQuery {
+    /// Target de records elegibles para considerar masa crítica (default 2000).
+    pub target: Option<usize>,
+}
+
+/// GET /api/v1/battery/finetune-progress?target=2000 — progreso hacia masa
+/// crítica de fine-tune: {eligible, target, pct}. pct >= 1.0 = listo.
+async fn battery_finetune_progress(query: web::Query<BatteryProgressQuery>) -> impl Responder {
+    let target = query.target.unwrap_or(2000);
+    let (eligible, target, pct) = rust_shared_modules::learning::finetune_progress_default(target);
+    HttpResponse::Ok().json(serde_json::json!({
+        "eligible": eligible,
+        "target": target,
+        "pct": pct,
+        "threshold": rust_shared_modules::learning::FINE_TUNE_CONFIDENCE_THRESHOLD,
+    }))
 }
 
 #[derive(Debug, Deserialize)]
@@ -1192,14 +1228,9 @@ pub struct BatteryBalanceRequest {
 /// POST /api/v1/battery/balance — dispara un ciclo del battery regulator
 /// on-demand (mismo motor que el scheduler periódico de main.rs).
 /// Body opcional: {"domains": ["vertical:esg", ...]} para forzar dominios.
-async fn battery_balance(
-    body: Option<web::Json<BatteryBalanceRequest>>,
-) -> impl Responder {
-    let cfg =
-        crate::prediction_modules::battery_regulator::RegulatorConfig::from_env();
+async fn battery_balance(body: Option<web::Json<BatteryBalanceRequest>>) -> impl Responder {
+    let cfg = crate::prediction_modules::battery_regulator::RegulatorConfig::from_env();
     let domains = body.and_then(|b| b.domains.clone());
-    let report =
-        crate::prediction_modules::battery_regulator::balance_once(&cfg, domains).await;
+    let report = crate::prediction_modules::battery_regulator::balance_once(&cfg, domains).await;
     HttpResponse::Ok().json(report)
 }
-

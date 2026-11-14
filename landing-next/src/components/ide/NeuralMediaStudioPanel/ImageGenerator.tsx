@@ -183,8 +183,8 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
       {/* Honest empty result: generation finished but no media returned */}
       {state.result && !state.result.image_url && !state.result.image_base64 && (
         <div className="rounded-lg border border-amber-700/50 bg-amber-900/10 px-4 py-3 text-sm text-amber-300">
-          La generación finalizó ({state.result.status}) pero el proveedor no devolvió imagen.
-          Probá con el proveedor &quot;Sovereign&quot;.
+          La generación finalizó ({state.result.status}) pero el proveedor no devolvió imagen. Probá
+          con el proveedor &quot;Sovereign&quot;.
         </div>
       )}
     </div>

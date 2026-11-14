@@ -181,7 +181,7 @@ pub struct NextStep {
     pub why: String,
     pub alternatives: Vec<String>,
     pub chip_type: String,
-    pub priority: u8, // 1–10, higher = more urgent
+    pub priority: u8,          // 1–10, higher = more urgent
     pub action_prompt: String, // Pre-filled prompt the user can send
 }
 
@@ -263,7 +263,9 @@ impl ContextAwarenessEngine {
             "dashboard"
         } else if msg.contains("chat") || msg.contains("messaging") || msg.contains("mensajes") {
             "messaging"
-        } else if msg.contains("saas") || msg.contains("subscription") || msg.contains("suscripcion")
+        } else if msg.contains("saas")
+            || msg.contains("subscription")
+            || msg.contains("suscripcion")
         {
             "saas"
         } else if msg.contains("blog") || msg.contains("cms") || msg.contains("content") {
@@ -471,8 +473,8 @@ impl ContextAwarenessEngine {
                 ],
                 chip_type: ChipType::Payments.as_str().to_string(),
                 priority: 7,
-                action_prompt:
-                    "Integra Stripe con checkout, webhooks y gestión de suscripciones".to_string(),
+                action_prompt: "Integra Stripe con checkout, webhooks y gestión de suscripciones"
+                    .to_string(),
             });
         }
 
@@ -489,7 +491,9 @@ impl ContextAwarenessEngine {
                 ],
                 chip_type: ChipType::Multilingual.as_str().to_string(),
                 priority: 5,
-                action_prompt: "Agrega soporte multilingual con español (Uruguay), inglés y portugués".to_string(),
+                action_prompt:
+                    "Agrega soporte multilingual con español (Uruguay), inglés y portugués"
+                        .to_string(),
             });
         }
 
@@ -546,7 +550,14 @@ impl ContextAwarenessEngine {
 
 fn derive_app_name(msg: &str, app_type: &str) -> String {
     // Try to extract a noun phrase after "app de", "crea una", "build a", etc.
-    let patterns = ["app de ", "una app ", "an app ", "build a ", "create a ", "crea una "];
+    let patterns = [
+        "app de ",
+        "una app ",
+        "an app ",
+        "build a ",
+        "create a ",
+        "crea una ",
+    ];
     for pat in patterns {
         if let Some(idx) = msg.find(pat) {
             let rest = &msg[idx + pat.len()..];
@@ -594,7 +605,10 @@ fn is_chip_contextual(chip: &ChipType, msg: &str, project: &ProjectState) -> boo
                 || msg.contains("graph")
                 || msg.contains("stats")
                 || msg.contains("dashboard")
-                || matches!(project.app_type.as_str(), "dashboard" | "fitness" | "analytics")
+                || matches!(
+                    project.app_type.as_str(),
+                    "dashboard" | "fitness" | "analytics"
+                )
         }
         ChipType::Realtime => {
             msg.contains("real")
@@ -640,8 +654,7 @@ mod tests {
 
     #[test]
     fn test_infer_ecommerce_app() {
-        let state =
-            ContextAwarenessEngine::infer_from_message("Build a shop for handmade jewelry");
+        let state = ContextAwarenessEngine::infer_from_message("Build a shop for handmade jewelry");
         assert_eq!(state.app_type, "ecommerce");
     }
 

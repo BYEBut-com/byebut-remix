@@ -189,7 +189,9 @@ export default function CreateOrgPage() {
                   </div>
                 )}
 
-                <h3 className="text-lg font-semibold text-slate-100 dark:text-white">{plan.name}</h3>
+                <h3 className="text-lg font-semibold text-slate-100 dark:text-white">
+                  {plan.name}
+                </h3>
                 <p className="text-sm text-slate-400 dark:text-gray-400 mt-1">{plan.description}</p>
 
                 <div className="mt-6 space-y-3">

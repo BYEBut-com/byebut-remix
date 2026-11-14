@@ -50,12 +50,8 @@ impl SubagentIntegration {
         let start = std::time::Instant::now();
 
         match classification.intent {
-            DecisionIntent::DataVisualization => {
-                self.delegate_dataviz_task(prompt).await
-            }
-            DecisionIntent::NlpAnalysis => {
-                self.delegate_analysis_task(prompt, "nlp").await
-            }
+            DecisionIntent::DataVisualization => self.delegate_dataviz_task(prompt).await,
+            DecisionIntent::NlpAnalysis => self.delegate_analysis_task(prompt, "nlp").await,
             DecisionIntent::KnowledgeRetrieval => {
                 self.delegate_analysis_task(prompt, "knowledge").await
             }
@@ -65,50 +61,52 @@ impl SubagentIntegration {
             DecisionIntent::MediaGenerationImage => {
                 self.delegate_generation_task(prompt, "image").await
             }
-            DecisionIntent::PredictionAnalysis => {
-                self.delegate_prediction_task(prompt).await
-            }
-            DecisionIntent::AutonomousWorkflow => {
-                self.delegate_workflow_task(prompt).await
-            }
-            DecisionIntent::GeneralInquiry => {
-                self.delegate_analysis_task(prompt, "general").await
-            }
-            DecisionIntent::CodeGeneration => {
-                self.delegate_code_task(prompt, "generation").await
-            }
-            DecisionIntent::CodeAnalysis => {
-                self.delegate_code_task(prompt, "analysis").await
-            }
-            DecisionIntent::SecurityAnalysis => {
-                self.delegate_code_task(prompt, "security").await
-            }
-            DecisionIntent::Testing => {
-                self.delegate_code_task(prompt, "testing").await
-            }
-            DecisionIntent::Documentation => {
-                self.delegate_code_task(prompt, "documentation").await
-            }
-            DecisionIntent::AutoRepair => {
-                self.delegate_code_task(prompt, "repair").await
-            }
+            DecisionIntent::PredictionAnalysis => self.delegate_prediction_task(prompt).await,
+            DecisionIntent::AutonomousWorkflow => self.delegate_workflow_task(prompt).await,
+            DecisionIntent::GeneralInquiry => self.delegate_analysis_task(prompt, "general").await,
+            DecisionIntent::CodeGeneration => self.delegate_code_task(prompt, "generation").await,
+            DecisionIntent::CodeAnalysis => self.delegate_code_task(prompt, "analysis").await,
+            DecisionIntent::SecurityAnalysis => self.delegate_code_task(prompt, "security").await,
+            DecisionIntent::Testing => self.delegate_code_task(prompt, "testing").await,
+            DecisionIntent::Documentation => self.delegate_code_task(prompt, "documentation").await,
+            DecisionIntent::AutoRepair => self.delegate_code_task(prompt, "repair").await,
         }
     }
 
     /// Delegar tarea específica de data visualization
-    async fn delegate_dataviz_task(&self, prompt: &str) -> Result<SubagentDelegationResult, String> {
+    async fn delegate_dataviz_task(
+        &self,
+        prompt: &str,
+    ) -> Result<SubagentDelegationResult, String> {
         let lower = prompt.to_lowercase();
         let start = std::time::Instant::now();
 
         // Lista de dashboards verticales
         let vertical_dashboards = vec![
-            "family", "school", "enterprise", "healthcare", "government",
-            "retail", "casino", "video-studio", "esg", "esg-certificates",
-            "wallet", "carbon", "nft", "marketplace", "billing", "devices", "settings", "ide"
+            "family",
+            "school",
+            "enterprise",
+            "healthcare",
+            "government",
+            "retail",
+            "casino",
+            "video-studio",
+            "esg",
+            "esg-certificates",
+            "wallet",
+            "carbon",
+            "nft",
+            "marketplace",
+            "billing",
+            "devices",
+            "settings",
+            "ide",
         ];
 
         // Determinar tipo de tarea basado en prompt
-        let (description, parameters) = if lower.contains("landing") && (lower.contains("optimizar") || lower.contains("optimize")) {
+        let (description, parameters) = if lower.contains("landing")
+            && (lower.contains("optimizar") || lower.contains("optimize"))
+        {
             // Optimizar landing principal
             let focus = if lower.contains("accesibilidad") || lower.contains("accessibility") {
                 "accessibility"
@@ -165,11 +163,13 @@ impl SubagentIntegration {
                 )
             } else {
                 // Detectar cuál dashboard optimizar (otros dashboards)
-                let detected_dashboard = vertical_dashboards.iter()
+                let detected_dashboard = vertical_dashboards
+                    .iter()
                     .find(|&dash| lower.contains(dash))
                     .unwrap_or(&"dashboard");
 
-                let dashboard_path = format!("landing-next/src/app/dashboard/{}", detected_dashboard);
+                let dashboard_path =
+                    format!("landing-next/src/app/dashboard/{}", detected_dashboard);
 
                 let focus = if lower.contains("accesibilidad") || lower.contains("accessibility") {
                     "accessibility"
@@ -210,7 +210,9 @@ impl SubagentIntegration {
                     "dashboard_path": "landing-next/src/app/dashboard/predictions"
                 }),
             )
-        } else if lower.contains("generar") && (lower.contains("chart") || lower.contains("grafico")) {
+        } else if lower.contains("generar")
+            && (lower.contains("chart") || lower.contains("grafico"))
+        {
             (
                 "Generate chart component",
                 serde_json::json!({
@@ -282,10 +284,7 @@ impl SubagentIntegration {
                     "mode": "general"
                 }),
             ),
-            _ => (
-                "Analysis task",
-                serde_json::json!({"prompt": prompt}),
-            ),
+            _ => ("Analysis task", serde_json::json!({"prompt": prompt})),
         };
 
         let task = Task::new(description, parameters, 1); // Normal priority
@@ -295,7 +294,10 @@ impl SubagentIntegration {
             task_id: "queued".to_string(),
             subagent_name: format!("AnalysisAgent_{}", analysis_type),
             success: true,
-            message: format!("Task queued for execution by AnalysisAgent ({})", analysis_type),
+            message: format!(
+                "Task queued for execution by AnalysisAgent ({})",
+                analysis_type
+            ),
             execution_time_ms: start.elapsed().as_millis() as u64,
         })
     }
@@ -336,7 +338,10 @@ impl SubagentIntegration {
             task_id: "queued".to_string(),
             subagent_name: format!("MediaGeneratorAgent_{}", media_type),
             success: true,
-            message: format!("Task queued for execution by MediaGeneratorAgent ({})", media_type),
+            message: format!(
+                "Task queued for execution by MediaGeneratorAgent ({})",
+                media_type
+            ),
             execution_time_ms: start.elapsed().as_millis() as u64,
         })
     }
@@ -390,7 +395,8 @@ impl SubagentIntegration {
             task_id: "queued".to_string(),
             subagent_name: "WorkflowAgent".to_string(),
             success: true,
-            message: "Task queued for execution by WorkflowAgent (requires human approval)".to_string(),
+            message: "Task queued for execution by WorkflowAgent (requires human approval)"
+                .to_string(),
             execution_time_ms: start.elapsed().as_millis() as u64,
         })
     }
@@ -434,11 +440,7 @@ impl SubagentIntegration {
                 "AutoRepairAgent",
                 2, // High priority
             ),
-            _ => (
-                "Code task",
-                "CodeAgent",
-                1,
-            ),
+            _ => ("Code task", "CodeAgent", 1),
         };
 
         let task = Task::new(

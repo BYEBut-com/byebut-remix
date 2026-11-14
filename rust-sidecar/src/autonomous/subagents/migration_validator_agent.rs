@@ -42,11 +42,17 @@ impl MigrationValidatorAgent {
         Self { workspace_path }
     }
 
-    fn validate_migration(&self, request: &MigrationValidationRequest) -> Result<MigrationValidationResult, String> {
+    fn validate_migration(
+        &self,
+        request: &MigrationValidationRequest,
+    ) -> Result<MigrationValidationResult, String> {
         let migration_path = Path::new(&self.workspace_path).join(&request.migration_file);
 
         if !migration_path.exists() {
-            return Err(format!("Archivo de migración no existe: {}", request.migration_file));
+            return Err(format!(
+                "Archivo de migración no existe: {}",
+                request.migration_file
+            ));
         }
 
         let content = std::fs::read_to_string(&migration_path)
@@ -57,10 +63,14 @@ impl MigrationValidatorAgent {
 
         // Validaciones básicas de SQL
         if content.contains("DROP TABLE") && !content.contains("IF EXISTS") {
-            warnings.push("DROP TABLE sin IF EXISTS puede fallar si la tabla no existe".to_string());
+            warnings
+                .push("DROP TABLE sin IF EXISTS puede fallar si la tabla no existe".to_string());
         }
 
-        if content.contains("ALTER TABLE") && !content.contains("ADD COLUMN") && !content.contains("DROP COLUMN") {
+        if content.contains("ALTER TABLE")
+            && !content.contains("ADD COLUMN")
+            && !content.contains("DROP COLUMN")
+        {
             warnings.push("ALTER TABLE sin especificar acción (ADD/DROP COLUMN)".to_string());
         }
 
@@ -72,12 +82,16 @@ impl MigrationValidatorAgent {
         match request.db_type {
             DatabaseType::Postgres => {
                 if content.contains("AUTO_INCREMENT") {
-                    syntax_errors.push("AUTO_INCREMENT no es válido en PostgreSQL, usa SERIAL o BIGSERIAL".to_string());
+                    syntax_errors.push(
+                        "AUTO_INCREMENT no es válido en PostgreSQL, usa SERIAL o BIGSERIAL"
+                            .to_string(),
+                    );
                 }
             }
             DatabaseType::MySQL => {
                 if content.contains("SERIAL") {
-                    syntax_errors.push("SERIAL no es válido en MySQL, usa AUTO_INCREMENT".to_string());
+                    syntax_errors
+                        .push("SERIAL no es válido en MySQL, usa AUTO_INCREMENT".to_string());
                 }
             }
             DatabaseType::Sqlite => {
@@ -92,7 +106,7 @@ impl MigrationValidatorAgent {
             syntax_errors,
             warnings,
             estimated_duration_ms: 1000, // Estimación simple
-            can_rollback: true, // Por defecto asumimos que es rollbackeable
+            can_rollback: true,          // Por defecto asumimos que es rollbackeable
         })
     }
 }
@@ -102,17 +116,18 @@ impl Subagent for MigrationValidatorAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        let request = match serde_json::from_value::<MigrationValidationRequest>(task.parameters.clone()) {
-            Ok(r) => r,
-            Err(e) => {
-                return SubagentResult::failure(
-                    task.task_id.clone(),
-                    self.name(),
-                    format!("Parámetros inválidos: {}", e),
-                    start.elapsed().as_millis() as u64,
-                )
-            }
-        };
+        let request =
+            match serde_json::from_value::<MigrationValidationRequest>(task.parameters.clone()) {
+                Ok(r) => r,
+                Err(e) => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        format!("Parámetros inválidos: {}", e),
+                        start.elapsed().as_millis() as u64,
+                    )
+                }
+            };
 
         info!("Validando migración: {}", request.migration_file);
 

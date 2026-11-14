@@ -259,21 +259,26 @@ impl VisualizationTemplateEngine {
         let component_code_clone = component_code.clone();
         let chart_type_clone = chart_type.clone();
         let quality_score_clone = quality_score;
-        
-        tokio::spawn(async move {
-            if let Some(kg) = kg_ref {
-                // Usar el método register_visualization_pattern directamente
-                let chart_type_str = format!("{:?}", chart_type_clone);
-                kg.register_visualization_pattern(
-                    &component_name_clone,
-                    &component_code_clone,
-                    &chart_type_str,
-                    "recharts",
-                    quality_score_clone,
-                    None,
-                ).await;
-            }
-        });
+
+        // tokio::spawn requiere un runtime activo; sin él (tests síncronos,
+        // callers no-async) se omite el registro en el Knowledge Graph.
+        if let Ok(handle) = tokio::runtime::Handle::try_current() {
+            handle.spawn(async move {
+                if let Some(kg) = kg_ref {
+                    // Usar el método register_visualization_pattern directamente
+                    let chart_type_str = format!("{:?}", chart_type_clone);
+                    kg.register_visualization_pattern(
+                        &component_name_clone,
+                        &component_code_clone,
+                        &chart_type_str,
+                        "recharts",
+                        quality_score_clone,
+                        None,
+                    )
+                    .await;
+                }
+            });
+        }
 
         Ok(GeneratedComponent {
             component_name: component_name.to_string(),
@@ -292,7 +297,10 @@ impl VisualizationTemplateEngine {
         component_name: &str,
         metrics: &[MetricDefinition],
     ) -> Result<GeneratedComponent> {
-        info!("[TemplateEngine] Generating metrics grid: {}", component_name);
+        info!(
+            "[TemplateEngine] Generating metrics grid: {}",
+            component_name
+        );
 
         let template = self
             .templates
@@ -319,14 +327,18 @@ impl VisualizationTemplateEngine {
         domain: &str,
         metrics: &[MetricDefinition],
     ) -> Result<GeneratedComponent> {
-        info!("[TemplateEngine] Generating domain card: {}", component_name);
+        info!(
+            "[TemplateEngine] Generating domain card: {}",
+            component_name
+        );
 
         let template = self
             .templates
             .get(&VisualizationTemplateType::DomainCard)
             .ok_or_else(|| anyhow::anyhow!("DomainCard template not found"))?;
 
-        let component_code = self.generate_domain_card_code(component_name, template, domain, metrics)?;
+        let component_code =
+            self.generate_domain_card_code(component_name, template, domain, metrics)?;
 
         Ok(GeneratedComponent {
             component_name: component_name.to_string(),
@@ -346,7 +358,8 @@ impl VisualizationTemplateEngine {
 
     /// Agregar nuevo template personalizado
     pub fn add_template(&mut self, template: VisualizationTemplate) {
-        self.templates.insert(template.template_type.clone(), template);
+        self.templates
+            .insert(template.template_type.clone(), template);
     }
 
     /// Agregar nueva paleta personalizada
@@ -365,7 +378,8 @@ impl VisualizationTemplateEngine {
                 ("secondary".to_string(), "#3B82F6".to_string()),
                 ("accent".to_string(), "#F59E0B".to_string()),
             ];
-            kg.register_color_scheme("byebut_esg", &colors, "ESG semantic colors", 0.95).await;
+            kg.register_color_scheme("byebut_esg", &colors, "ESG semantic colors", 0.95)
+                .await;
 
             // Registrar template de LineChart
             let line_chart_template = self.generate_line_chart_template();
@@ -376,7 +390,8 @@ impl VisualizationTemplateEngine {
                 "recharts",
                 0.9,
                 None,
-            ).await;
+            )
+            .await;
 
             // Registrar template de BarChart
             let bar_chart_template = self.generate_bar_chart_template();
@@ -387,7 +402,8 @@ impl VisualizationTemplateEngine {
                 "recharts",
                 0.9,
                 None,
-            ).await;
+            )
+            .await;
 
             // Registrar template de RadarChart
             let radar_chart_template = self.generate_radar_chart_template();
@@ -398,7 +414,8 @@ impl VisualizationTemplateEngine {
                 "recharts",
                 0.9,
                 None,
-            ).await;
+            )
+            .await;
         }
     }
 
@@ -411,9 +428,9 @@ impl VisualizationTemplateEngine {
         // Paleta ESG de ByeBut
         let esg_palette = ColorPalette {
             name: "byebut_esg".to_string(),
-            primary: "#10B981".to_string(),      // Green
-            secondary: "#3B82F6".to_string(),   // Blue
-            accent: "#F59E0B".to_string(),       // Amber
+            primary: "#10B981".to_string(),   // Green
+            secondary: "#3B82F6".to_string(), // Blue
+            accent: "#F59E0B".to_string(),    // Amber
             success: "#10B981".to_string(),
             warning: "#F59E0B".to_string(),
             error: "#EF4444".to_string(),
@@ -455,10 +472,7 @@ impl VisualizationTemplateEngine {
                 "useMemo for data".to_string(),
                 "ResponsiveContainer".to_string(),
             ],
-            required_dependencies: vec![
-                "recharts".to_string(),
-                "lucide-react".to_string(),
-            ],
+            required_dependencies: vec!["recharts".to_string(), "lucide-react".to_string()],
             example_usage: r#"
 <LineChartComponent
     data={chartData}
@@ -467,7 +481,9 @@ impl VisualizationTemplateEngine {
     xKey="date"
     yKey="value"
 />
-            "#.trim().to_string(),
+            "#
+            .trim()
+            .to_string(),
         };
 
         self.templates
@@ -479,17 +495,12 @@ impl VisualizationTemplateEngine {
             component_code: self.generate_bar_chart_template(),
             data_interface: self.generate_bar_chart_interface(),
             props_definition: self.generate_bar_chart_props(),
-            accessibility_features: vec![
-                "aria-label".to_string(),
-                "role='img'".to_string(),
-            ],
+            accessibility_features: vec!["aria-label".to_string(), "role='img'".to_string()],
             performance_optimizations: vec![
                 "React.memo".to_string(),
                 "useMemo for data".to_string(),
             ],
-            required_dependencies: vec![
-                "recharts".to_string(),
-            ],
+            required_dependencies: vec!["recharts".to_string()],
             example_usage: r#"
 <BarChartComponent
     data={barData}
@@ -498,7 +509,9 @@ impl VisualizationTemplateEngine {
     xKey="category"
     yKey="value"
 />
-            "#.trim().to_string(),
+            "#
+            .trim()
+            .to_string(),
         };
 
         self.templates
@@ -510,23 +523,18 @@ impl VisualizationTemplateEngine {
             component_code: self.generate_radar_chart_template(),
             data_interface: self.generate_radar_chart_interface(),
             props_definition: self.generate_radar_chart_props(),
-            accessibility_features: vec![
-                "aria-label".to_string(),
-                "role='img'".to_string(),
-            ],
-            performance_optimizations: vec![
-                "React.memo".to_string(),
-            ],
-            required_dependencies: vec![
-                "recharts".to_string(),
-            ],
+            accessibility_features: vec!["aria-label".to_string(), "role='img'".to_string()],
+            performance_optimizations: vec!["React.memo".to_string()],
+            required_dependencies: vec!["recharts".to_string()],
             example_usage: r#"
 <RadarChartComponent
     data={radarData}
     title="ESG Radar"
     categories={["E", "S", "G"]}
 />
-            "#.trim().to_string(),
+            "#
+            .trim()
+            .to_string(),
         };
 
         self.templates
@@ -538,16 +546,9 @@ impl VisualizationTemplateEngine {
             component_code: self.generate_metrics_grid_template(),
             data_interface: self.generate_metrics_grid_interface(),
             props_definition: self.generate_metrics_grid_props(),
-            accessibility_features: vec![
-                "aria-label".to_string(),
-                "semantic HTML".to_string(),
-            ],
-            performance_optimizations: vec![
-                "React.memo".to_string(),
-            ],
-            required_dependencies: vec![
-                "lucide-react".to_string(),
-            ],
+            accessibility_features: vec!["aria-label".to_string(), "semantic HTML".to_string()],
+            performance_optimizations: vec!["React.memo".to_string()],
+            required_dependencies: vec!["lucide-react".to_string()],
             example_usage: r#"
 <MetricsGrid
     metrics={[
@@ -555,11 +556,15 @@ impl VisualizationTemplateEngine {
         { label: "ESG Score", value: "87", trend: "up" },
     ]}
 />
-            "#.trim().to_string(),
+            "#
+            .trim()
+            .to_string(),
         };
 
-        self.templates
-            .insert(VisualizationTemplateType::MetricsGrid, metrics_grid_template);
+        self.templates.insert(
+            VisualizationTemplateType::MetricsGrid,
+            metrics_grid_template,
+        );
 
         // Template para DomainCard
         let domain_card_template = VisualizationTemplate {
@@ -567,16 +572,9 @@ impl VisualizationTemplateEngine {
             component_code: self.generate_domain_card_template(),
             data_interface: self.generate_domain_card_interface(),
             props_definition: self.generate_domain_card_props(),
-            accessibility_features: vec![
-                "aria-label".to_string(),
-                "semantic HTML".to_string(),
-            ],
-            performance_optimizations: vec![
-                "React.memo".to_string(),
-            ],
-            required_dependencies: vec![
-                "lucide-react".to_string(),
-            ],
+            accessibility_features: vec!["aria-label".to_string(), "semantic HTML".to_string()],
+            performance_optimizations: vec!["React.memo".to_string()],
+            required_dependencies: vec!["lucide-react".to_string()],
             example_usage: r#"
 <DomainCard
     domain="Environment"
@@ -585,7 +583,9 @@ impl VisualizationTemplateEngine {
         { label: "Energy Usage", value: "12 MWh" },
     ]}
 />
-            "#.trim().to_string(),
+            "#
+            .trim()
+            .to_string(),
         };
 
         self.templates
@@ -617,7 +617,8 @@ impl VisualizationTemplateEngine {
         data_schema: &DataSchema,
         chart_type: ChartType,
     ) -> Result<String> {
-        let _palette = self.get_palette(&self.config.default_palette)
+        let _palette = self
+            .get_palette(&self.config.default_palette)
             .ok_or_else(|| anyhow::anyhow!("Default palette not found"))?;
 
         let deps = template.required_dependencies.join(", ");
@@ -711,7 +712,7 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     ) -> Result<String> {
         // Versión simplificada sin JSX dinámico
         let mut code = String::new();
-        
+
         code.push_str("'use client';\n\n");
         code.push_str("import { Card } from '@/components/ui/card';\n\n");
         code.push_str(&format!("interface {}Props {{\n", component_name));
@@ -801,7 +802,8 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     <Tooltip />
     <Legend />
     <Line type="monotone" dataKey="value" stroke="var(--color-primary)" strokeWidth={2} />
-</LineChart>"##.to_string()
+</LineChart>"##
+            .to_string()
     }
 
     fn generate_line_chart_interface(&self) -> String {
@@ -809,7 +811,8 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     name: string;
     value: number;
     [key: string]: any;
-}"#.to_string()
+}"#
+        .to_string()
     }
 
     fn generate_line_chart_props(&self) -> String {
@@ -819,7 +822,8 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     colorKey?: string;
     xKey?: string;
     yKey?: string;
-}"#.to_string()
+}"#
+        .to_string()
     }
 
     fn generate_bar_chart_template(&self) -> String {
@@ -830,7 +834,8 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     <Tooltip />
     <Legend />
     <Bar dataKey="value" fill="var(--color-secondary)" />
-</BarChart>"##.to_string()
+</BarChart>"##
+            .to_string()
     }
 
     fn generate_bar_chart_interface(&self) -> String {
@@ -838,7 +843,8 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     name: string;
     value: number;
     [key: string]: any;
-}"#.to_string()
+}"#
+        .to_string()
     }
 
     fn generate_bar_chart_props(&self) -> String {
@@ -848,7 +854,8 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     colorKey?: string;
     xKey?: string;
     yKey?: string;
-}"#.to_string()
+}"#
+        .to_string()
     }
 
     fn generate_radar_chart_template(&self) -> String {
@@ -865,7 +872,8 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     category: string;
     value: number;
     [key: string]: any;
-}"#.to_string()
+}"#
+        .to_string()
     }
 
     fn generate_radar_chart_props(&self) -> String {
@@ -873,7 +881,8 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     data: RadarChartData[];
     title?: string;
     categories?: string[];
-}"#.to_string()
+}"#
+        .to_string()
     }
 
     fn generate_metrics_grid_template(&self) -> String {
@@ -881,7 +890,8 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     {metrics.map((metric, index) => (
         <MetricCard key={index} {...metric} />
     ))}
-</div>"#.to_string()
+</div>"#
+            .to_string()
     }
 
     fn generate_metrics_grid_interface(&self) -> String {
@@ -889,14 +899,16 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     label: string;
     value: string;
     trend: 'up' | 'down';
-}"#.to_string()
+}"#
+        .to_string()
     }
 
     fn generate_metrics_grid_props(&self) -> String {
         r#"interface MetricsGridProps {
     metrics: Metric[];
     className?: string;
-}"#.to_string()
+}"#
+        .to_string()
     }
 
     fn generate_domain_card_template(&self) -> String {
@@ -912,14 +924,16 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
             </div>
         ))}
     </CardContent>
-</Card>"#.to_string()
+</Card>"#
+            .to_string()
     }
 
     fn generate_domain_card_interface(&self) -> String {
         r#"interface DomainMetric {
     label: string;
     value: string;
-}"#.to_string()
+}"#
+        .to_string()
     }
 
     fn generate_domain_card_props(&self) -> String {
@@ -927,7 +941,8 @@ export const {}: React.FC<{}Props> = ({{ metrics, className = "" }}) => {{
     domain: string;
     metrics: DomainMetric[];
     className?: string;
-}"#.to_string()
+}"#
+        .to_string()
     }
 }
 
@@ -1001,11 +1016,7 @@ mod tests {
             ],
         };
 
-        let result = engine.generate_chart_component(
-            ChartType::Line,
-            "MyLineChart",
-            &data_schema,
-        );
+        let result = engine.generate_chart_component(ChartType::Line, "MyLineChart", &data_schema);
 
         assert!(result.is_ok());
         let component = result.unwrap();
@@ -1058,6 +1069,8 @@ mod tests {
         let code = r#"
             const memoized = useMemo(() => data, [data]);
             const Component = React.memo(() => {});
+            const LazyChart = React.lazy(() => import('./Chart'));
+            <Suspense fallback={<div />}>{LazyChart}</Suspense>
         "#;
 
         let score = engine.calculate_performance_score(code);

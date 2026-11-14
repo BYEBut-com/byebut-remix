@@ -22,7 +22,7 @@
 //! - Replay protection
 //! - Fraud detection
 
-use crate::modules::blockchain::bridge_common::{ChainId, BridgeError, BridgeResult};
+use crate::modules::blockchain::bridge_common::{BridgeError, BridgeResult, ChainId};
 use crate::modules::blockchain::state_db::StateDb;
 use chrono::{Duration, Utc};
 use serde::{Deserialize, Serialize};
@@ -165,7 +165,7 @@ impl Default for AtomicSwapConfig {
     fn default() -> Self {
         Self {
             timelock_hours: DEFAULT_TIMELOCK_HOURS,
-            min_amount: 1_000, // 0.000001 tokens (6 decimales)
+            min_amount: 1_000,                  // 0.000001 tokens (6 decimales)
             max_amount: 10_000_000 * 1_000_000, // 10M tokens
             auto_expire: true,
             expire_check_interval_secs: 300, // 5 minutos
@@ -256,9 +256,7 @@ impl AtomicCrossChainSwaps {
 
     /// Verificar hash preimage
     pub fn verify_hash_preimage(preimage: &[u8], hash_lock: &[u8; 32]) -> bool {
-        let derived = Self::derive_hash_lock(
-            &preimage.try_into().unwrap_or([0u8; 32])
-        );
+        let derived = Self::derive_hash_lock(&preimage.try_into().unwrap_or([0u8; 32]));
         derived == *hash_lock
     }
 
@@ -427,7 +425,9 @@ impl AtomicCrossChainSwaps {
         }
 
         // Actualizar swap
-        let swap = self.swaps.get_mut(swap_id)
+        let swap = self
+            .swaps
+            .get_mut(swap_id)
             .ok_or_else(|| AtomicSwapError::SwapNotFound(swap_id.to_string()))?;
         swap.status = SwapStatus::Claimed;
         swap.completed_at = Some(now);
@@ -438,7 +438,9 @@ impl AtomicCrossChainSwaps {
 
         // Persistir actualización
         let swap_id_for_persist = swap_id.to_string();
-        let swap_ref = self.swaps.get(&swap_id_for_persist)
+        let swap_ref = self
+            .swaps
+            .get(&swap_id_for_persist)
             .ok_or_else(|| AtomicSwapError::SwapNotFound(swap_id_for_persist.clone()))?;
         if let Err(e) = self.persist_swap(swap_ref) {
             error!("Error persistiendo swap: {}", e);
@@ -491,7 +493,9 @@ impl AtomicCrossChainSwaps {
         }
 
         // Actualizar swap
-        let swap = self.swaps.get_mut(swap_id)
+        let swap = self
+            .swaps
+            .get_mut(swap_id)
             .ok_or_else(|| AtomicSwapError::SwapNotFound(swap_id.to_string()))?;
         swap.status = SwapStatus::Refunded;
         swap.completed_at = Some(now);
@@ -501,7 +505,9 @@ impl AtomicCrossChainSwaps {
 
         // Persistir actualización
         let swap_id_for_persist = swap_id.to_string();
-        let swap_ref = self.swaps.get(&swap_id_for_persist)
+        let swap_ref = self
+            .swaps
+            .get(&swap_id_for_persist)
             .ok_or_else(|| AtomicSwapError::SwapNotFound(swap_id_for_persist.clone()))?;
         if let Err(e) = self.persist_swap(swap_ref) {
             error!("Error persistiendo swap: {}", e);
@@ -547,9 +553,7 @@ impl AtomicCrossChainSwaps {
         let now = Utc::now().timestamp();
         self.swaps
             .values()
-            .filter(|swap| {
-                swap.status == SwapStatus::Initiated && now > swap.source_htlc.timelock
-            })
+            .filter(|swap| swap.status == SwapStatus::Initiated && now > swap.source_htlc.timelock)
             .collect()
     }
 
@@ -570,7 +574,9 @@ impl AtomicCrossChainSwaps {
         swap.completed_at = Some(Utc::now().timestamp());
 
         let swap_id_for_persist = swap_id.to_string();
-        let swap_ref = self.swaps.get(&swap_id_for_persist)
+        let swap_ref = self
+            .swaps
+            .get(&swap_id_for_persist)
             .ok_or_else(|| AtomicSwapError::SwapNotFound(swap_id_for_persist.clone()))?;
         if let Err(e) = self.persist_swap(swap_ref) {
             error!("Error persistiendo swap: {}", e);
@@ -686,10 +692,15 @@ mod tests {
     fn test_hash_preimage_verification() {
         let preimage = AtomicCrossChainSwaps::generate_hash_preimage();
         let hash_lock = AtomicCrossChainSwaps::derive_hash_lock(&preimage);
-        assert!(AtomicCrossChainSwaps::verify_hash_preimage(&preimage, &hash_lock));
+        assert!(AtomicCrossChainSwaps::verify_hash_preimage(
+            &preimage, &hash_lock
+        ));
 
         let wrong_preimage = AtomicCrossChainSwaps::generate_hash_preimage();
-        assert!(!AtomicCrossChainSwaps::verify_hash_preimage(&wrong_preimage, &hash_lock));
+        assert!(!AtomicCrossChainSwaps::verify_hash_preimage(
+            &wrong_preimage,
+            &hash_lock
+        ));
     }
 
     #[test]
@@ -825,7 +836,10 @@ mod tests {
 
         // Intentar reclamar nuevamente
         let result = engine.claim_swap(&initiate_result.swap_id, hash_preimage);
-        assert!(matches!(result, Err(AtomicSwapError::SwapAlreadyClaimed(_))));
+        assert!(matches!(
+            result,
+            Err(AtomicSwapError::SwapAlreadyClaimed(_))
+        ));
     }
 
     #[test]

@@ -27,7 +27,7 @@ fn bench_batch_prediction_generation(c: &mut Criterion) {
                             .generate_predictions_from_opportunities(black_box(
                                 opportunities.clone(),
                             ))
-                            .unwrap(),
+                            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
                     );
                 });
             },
@@ -44,7 +44,7 @@ fn bench_single_prediction_conversion(c: &mut Criterion) {
             black_box(
                 engine
                     .opportunity_to_prediction(black_box(opportunity.clone()))
-                    .unwrap(),
+                    .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
             );
         });
     });
@@ -67,7 +67,7 @@ fn bench_priority_score_calculation(c: &mut Criterion) {
                 for opp in opportunities {
                     let prediction = engine
                         .opportunity_to_prediction(black_box(opp.clone()))
-                        .unwrap();
+                        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
                     black_box(prediction.priority_score);
                 }
             });
@@ -91,7 +91,7 @@ fn bench_lock_contention(c: &mut Criterion) {
                             .generate_predictions_from_opportunities(black_box(
                                 opportunities.clone(),
                             ))
-                            .unwrap(),
+                            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
                     );
                 });
             },

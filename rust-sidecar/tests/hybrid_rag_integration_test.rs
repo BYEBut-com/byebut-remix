@@ -8,11 +8,11 @@
 //! - Tests de circuit breakers
 //! - Tests de perfiles adaptativos
 
+#[allow(deprecated)]
+use byebut_sidecar::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
 use byebut_sidecar::modules::unified_knowledge_engine::{
     HybridRAG, HybridRAGConfig, ProcessingDecision,
 };
-#[allow(deprecated)]
-use byebut_sidecar::modules::intelligence_engine::{LocalAiClassifier, LocalAiConfig};
 use byebut_sidecar::modules::unified_knowledge_engine::{
     KnowledgeBaseConfig, KnowledgeChunk, LocalKnowledgeBase,
 };

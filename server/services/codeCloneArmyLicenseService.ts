@@ -59,8 +59,8 @@ export interface LicenseValidationResult {
 function generateLicenseKey(): string {
   const bytes = crypto.randomBytes(KEY_LENGTH);
   let key = '';
-  for (let i = 0; i < KEY_LENGTH; i++) {
-    key += KEY_ALPHABET[bytes[i] % KEY_ALPHABET.length];
+  for (const b of bytes) {
+    key += KEY_ALPHABET[b % KEY_ALPHABET.length];
   }
   return key;
 }
@@ -78,7 +78,7 @@ export function normalizeLicenseKey(key: string): string {
 
 // ============================================================================
 // SCHEMA AUTO-MIGRATION (idempotent)
-// Canonical DDL: server/supabase/migrations/20261108_code_clone_army_licenses.sql
+// Canonical DDL: supabase/_archive/server_supabase/migrations/20261108_code_clone_army_licenses.sql
 // ============================================================================
 
 const CCA_SCHEMA_DDL = `

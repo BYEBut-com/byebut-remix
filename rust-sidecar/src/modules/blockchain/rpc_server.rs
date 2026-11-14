@@ -22,10 +22,10 @@ use crate::modules::blockchain::{
     block::Block,
     consensus_engine::{ImpactScore, ProofOfImpactConsensus},
     esg_onchain::{ComplianceCheckResult, EsgOnchain, EsgReport, MerkleProof},
+    launch_config::LaunchConfig,
     layer1_token_engine::{EsgMetadata, L1TokenEngine},
     p2p_network::P2PNetwork,
-    validator_onboarding::{ValidatorOnboarding, ValidatorInfo},
-    launch_config::LaunchConfig,
+    validator_onboarding::{ValidatorInfo, ValidatorOnboarding},
 };
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
@@ -510,10 +510,7 @@ impl ByeButChainRpcServer {
     }
 
     /// Get ESG compliance score for an entity
-    pub async fn get_esg_compliance_score(
-        &self,
-        entity_id: String,
-    ) -> Result<f64, RpcServerError> {
+    pub async fn get_esg_compliance_score(&self, entity_id: String) -> Result<f64, RpcServerError> {
         let esg_onchain = self
             .esg_onchain
             .as_ref()
@@ -536,7 +533,8 @@ impl ByeButChainRpcServer {
         if is_syncing {
             Ok(SyncingStatus::Syncing {
                 current_block: *self.block_height.read().await,
-                highest_block: (*self.block_height.read().await as f64 / sync_progress * 100.0) as u64,
+                highest_block: (*self.block_height.read().await as f64 / sync_progress * 100.0)
+                    as u64,
                 starting_block: 0,
                 sync_progress,
             })
@@ -552,11 +550,13 @@ impl ByeButChainRpcServer {
     }
 
     /// Obtener información detallada de un validador (validator_info)
-    pub async fn get_validator_info(&self, validator_id: String) -> Result<ValidatorInfo, RpcServerError> {
-        let validator_onboarding = self
-            .validator_onboarding
-            .as_ref()
-            .ok_or_else(|| RpcServerError::Internal("Validator onboarding not configured".to_string()))?;
+    pub async fn get_validator_info(
+        &self,
+        validator_id: String,
+    ) -> Result<ValidatorInfo, RpcServerError> {
+        let validator_onboarding = self.validator_onboarding.as_ref().ok_or_else(|| {
+            RpcServerError::Internal("Validator onboarding not configured".to_string())
+        })?;
 
         validator_onboarding
             .get_validator(&validator_id)
@@ -565,20 +565,21 @@ impl ByeButChainRpcServer {
 
     /// Obtener lista de validadores activos (validator_list)
     pub async fn get_validator_list(&self) -> Result<Vec<ValidatorInfo>, RpcServerError> {
-        let validator_onboarding = self
-            .validator_onboarding
-            .as_ref()
-            .ok_or_else(|| RpcServerError::Internal("Validator onboarding not configured".to_string()))?;
+        let validator_onboarding = self.validator_onboarding.as_ref().ok_or_else(|| {
+            RpcServerError::Internal("Validator onboarding not configured".to_string())
+        })?;
 
         Ok(validator_onboarding.get_validators())
     }
 
     /// Obtener métricas de validador
-    pub async fn get_validator_metrics(&self, validator_id: String) -> Result<ValidatorMetrics, RpcServerError> {
-        let validator_onboarding = self
-            .validator_onboarding
-            .as_ref()
-            .ok_or_else(|| RpcServerError::Internal("Validator onboarding not configured".to_string()))?;
+    pub async fn get_validator_metrics(
+        &self,
+        validator_id: String,
+    ) -> Result<ValidatorMetrics, RpcServerError> {
+        let validator_onboarding = self.validator_onboarding.as_ref().ok_or_else(|| {
+            RpcServerError::Internal("Validator onboarding not configured".to_string())
+        })?;
 
         let validator = validator_onboarding
             .get_validator(&validator_id)
@@ -701,7 +702,11 @@ pub async fn get_esg_report(
 ) -> impl Responder {
     match state
         .server
-        .get_esg_report(query.entity_id.clone(), query.standard.clone(), query.period.clone())
+        .get_esg_report(
+            query.entity_id.clone(),
+            query.standard.clone(),
+            query.period.clone(),
+        )
         .await
     {
         Ok(report) => HttpResponse::Ok().json(report),
@@ -955,7 +960,12 @@ pub async fn mint_for_impact(
     req: web::Json<MintForImpactRequest>,
 ) -> impl Responder {
     let token = &state.server.token_engine;
-    match token.mint_for_impact(&req.validator_id, &req.impact_score, &req.proof_id, chrono::Utc::now()) {
+    match token.mint_for_impact(
+        &req.validator_id,
+        &req.impact_score,
+        &req.proof_id,
+        chrono::Utc::now(),
+    ) {
         Ok(receipt) => HttpResponse::Ok().json(receipt),
         Err(err) => HttpResponse::BadRequest().json(serde_json::json!({
             "error": err.to_string()
@@ -982,17 +992,26 @@ pub fn configure_blockchain_rpc_routes(cfg: &mut web::ServiceConfig) {
             .route("/chain-id", web::get().to(get_chain_id))
             .route("/network-stats", web::get().to(get_network_stats))
             .route("/validators", web::get().to(get_validators))
-            .route("/validator/{id}/impact-score", web::get().to(get_impact_score))
+            .route(
+                "/validator/{id}/impact-score",
+                web::get().to(get_impact_score),
+            )
             .route("/block/{number}", web::get().to(get_block_by_number))
             .route("/block/hash/{hash}", web::get().to(get_block_by_hash))
             .route("/esg/report", web::get().to(get_esg_report))
-            .route("/esg/report/{id}/proof", web::get().to(get_esg_report_merkle_proof))
+            .route(
+                "/esg/report/{id}/proof",
+                web::get().to(get_esg_report_merkle_proof),
+            )
             .route("/esg/verify", web::get().to(verify_esg_compliance))
             .route("/esg/score/{id}", web::get().to(get_esg_compliance_score))
             // $BYE L1 Native Token Routes
             .route("/token/balance/{account}", web::get().to(get_token_balance))
             .route("/token/supply", web::get().to(get_token_supply))
-            .route("/token/history/{account}", web::get().to(get_token_tx_history))
+            .route(
+                "/token/history/{account}",
+                web::get().to(get_token_tx_history),
+            )
             .route("/token/transfer", web::post().to(transfer_tokens))
             .route("/token/stake", web::post().to(stake_tokens))
             .route("/token/unstake", web::post().to(unstake_tokens))
@@ -1002,7 +1021,10 @@ pub fn configure_blockchain_rpc_routes(cfg: &mut web::ServiceConfig) {
             .route("/block-number", web::get().to(get_block_number))
             .route("/validator/{id}/info", web::get().to(get_validator_info))
             .route("/validator/list", web::get().to(get_validator_list))
-            .route("/validator/{id}/metrics", web::get().to(get_validator_metrics)),
+            .route(
+                "/validator/{id}/metrics",
+                web::get().to(get_validator_metrics),
+            ),
     );
 }
 
@@ -1166,7 +1188,12 @@ mod tests {
         let syncing = rpc_impl.get_syncing_status().await;
         assert!(syncing.is_ok());
         match syncing.unwrap() {
-            SyncingStatus::Syncing { current_block, highest_block, starting_block, sync_progress } => {
+            SyncingStatus::Syncing {
+                current_block,
+                highest_block,
+                starting_block,
+                sync_progress,
+            } => {
                 assert_eq!(current_block, 100);
                 assert_eq!(starting_block, 0);
                 assert_eq!(sync_progress, 50.0);

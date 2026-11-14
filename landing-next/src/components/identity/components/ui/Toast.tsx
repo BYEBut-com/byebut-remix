@@ -38,37 +38,35 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     const id = Date.now().toString() + Math.random().toString();
     const newToast: ToastProps = { ...props, id };
 
-    setToasts(prev => [newToast, ...prev].slice(0, TOAST_LIMIT));
+    setToasts((prev) => [newToast, ...prev].slice(0, TOAST_LIMIT));
 
     setTimeout(() => {
-      setToasts(prev => prev.filter(t => t.id !== id));
+      setToasts((prev) => prev.filter((t) => t.id !== id));
     }, TOAST_REMOVE_DELAY);
   }, []);
 
   const dismiss = useCallback((id: string) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const value = useMemo(() => ({ toasts, toast, dismiss }), [toasts, toast, dismiss]);
 
-  return (
-    <ToastContext.Provider value={value}>
-      {children}
-    </ToastContext.Provider>
-  );
+  return <ToastContext.Provider value={value}>{children}</ToastContext.Provider>;
 };
 
 const ToastIcon: React.FC<{ variant: ToastVariant }> = ({ variant }) => {
-    const iconClasses = "h-5 w-5";
-    switch(variant) {
-        case 'success': return <CheckCircle className={`${iconClasses} text-emerald-500`} />;
-        case 'error':
-        case 'destructive': return <XCircle className={`${iconClasses} text-red-500`} />;
-        case 'info':
-        default:
-            return <Info className={`${iconClasses} text-blue-500`} />;
-    }
-}
+  const iconClasses = 'h-5 w-5';
+  switch (variant) {
+    case 'success':
+      return <CheckCircle className={`${iconClasses} text-emerald-500`} />;
+    case 'error':
+    case 'destructive':
+      return <XCircle className={`${iconClasses} text-red-500`} />;
+    case 'info':
+    default:
+      return <Info className={`${iconClasses} text-blue-500`} />;
+  }
+};
 
 export const Toaster: React.FC = () => {
   const { toasts, dismiss } = useToast();
@@ -91,7 +89,7 @@ export const Toaster: React.FC = () => {
             "
           >
             <div className="shrink-0 mr-3 mt-0.5">
-                <ToastIcon variant={variant} />
+              <ToastIcon variant={variant} />
             </div>
             <div className="flex-1">
               <p className="text-sm font-semibold text-white">{title}</p>

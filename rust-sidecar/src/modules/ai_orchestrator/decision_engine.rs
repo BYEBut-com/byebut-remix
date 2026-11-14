@@ -54,7 +54,11 @@ impl DecisionEngine {
         let domain = domain_hint.unwrap_or("general").to_string();
 
         // 1. Detección de Generación de Video (100% Soberana en Rust)
-        if lower.contains("video") || lower.contains("render video") || lower.contains("animar") || lower.contains("animacion") {
+        if lower.contains("video")
+            || lower.contains("render video")
+            || lower.contains("animar")
+            || lower.contains("animacion")
+        {
             return IntentClassification {
                 intent: DecisionIntent::MediaGenerationVideo,
                 confidence: 0.95,
@@ -66,7 +70,12 @@ impl DecisionEngine {
         }
 
         // 2. Detección de Generación de Imagen (Procedural / Algorítmica Soberana)
-        if lower.contains("imagen") || lower.contains("image") || lower.contains("dibujo") || lower.contains("grafico") || lower.contains("logo") {
+        if lower.contains("imagen")
+            || lower.contains("image")
+            || lower.contains("dibujo")
+            || lower.contains("grafico")
+            || lower.contains("logo")
+        {
             return IntentClassification {
                 intent: DecisionIntent::MediaGenerationImage,
                 confidence: 0.92,
@@ -79,13 +88,45 @@ impl DecisionEngine {
 
         // 3. Detección de Data Visualization (ESG, Predictions, Charts, Landing, Todos los Dashboards Verticales) - FASE 5
         let dashboard_keywords = vec![
-            "chart", "grafico", "visualiz", "dashboard", "esg", "metric", "deuda visual",
-            "family", "school", "enterprise", "healthcare", "government", "retail",
-            "casino", "video-studio", "video studio", "esg-certificates", "esg certificates",
-            "wallet", "carbon", "nft", "marketplace", "billing", "devices", "settings",
-            "landing", "hero", "benefits", "ecosystem", "pricing", "optimize",
-            "optimizar", "accesibilidad", "accessibility", "performance", "diseño", "design",
-            "ide", "dashboard ide"
+            "chart",
+            "grafico",
+            "visualiz",
+            "dashboard",
+            "esg",
+            "metric",
+            "deuda visual",
+            "family",
+            "school",
+            "enterprise",
+            "healthcare",
+            "government",
+            "retail",
+            "casino",
+            "video-studio",
+            "video studio",
+            "esg-certificates",
+            "esg certificates",
+            "wallet",
+            "carbon",
+            "nft",
+            "marketplace",
+            "billing",
+            "devices",
+            "settings",
+            "landing",
+            "hero",
+            "benefits",
+            "ecosystem",
+            "pricing",
+            "optimize",
+            "optimizar",
+            "accesibilidad",
+            "accessibility",
+            "performance",
+            "diseño",
+            "design",
+            "ide",
+            "dashboard ide",
         ];
 
         if dashboard_keywords.iter().any(|&kw| lower.contains(kw)) {
@@ -141,7 +182,13 @@ impl DecisionEngine {
         }
 
         // 4. Detección de Predicciones y Forecasting
-        if lower.contains("predecir") || lower.contains("predict") || lower.contains("forecast") || lower.contains("impacto") || lower.contains("costo") || lower.contains("riesgo") {
+        if lower.contains("predecir")
+            || lower.contains("predict")
+            || lower.contains("forecast")
+            || lower.contains("impacto")
+            || lower.contains("costo")
+            || lower.contains("riesgo")
+        {
             return IntentClassification {
                 intent: DecisionIntent::PredictionAnalysis,
                 confidence: 0.90,
@@ -153,7 +200,13 @@ impl DecisionEngine {
         }
 
         // 5. Detección de NLP / Child Safety / Moderación / DLP
-        if lower.contains("analizar texto") || lower.contains("sentiment") || lower.contains("seguridad") || lower.contains("bullying") || lower.contains("filtro") || lower.contains("dpi") {
+        if lower.contains("analizar texto")
+            || lower.contains("sentiment")
+            || lower.contains("seguridad")
+            || lower.contains("bullying")
+            || lower.contains("filtro")
+            || lower.contains("dpi")
+        {
             return IntentClassification {
                 intent: DecisionIntent::NlpAnalysis,
                 confidence: 0.94,
@@ -165,7 +218,11 @@ impl DecisionEngine {
         }
 
         // 5. Búsqueda y RAG de conocimiento
-        if lower.contains("buscar en") || lower.contains("knowledge") || lower.contains("documentacion") || lower.contains("como funciona") {
+        if lower.contains("buscar en")
+            || lower.contains("knowledge")
+            || lower.contains("documentacion")
+            || lower.contains("como funciona")
+        {
             return IntentClassification {
                 intent: DecisionIntent::KnowledgeRetrieval,
                 confidence: 0.88,
@@ -177,7 +234,11 @@ impl DecisionEngine {
         }
 
         // 6. Workflow autónomo de acción crítica (requiere aprobación humana)
-        if lower.contains("ejecutar accion") || lower.contains("desplegar") || lower.contains("eliminar") || lower.contains("modificar esquema") {
+        if lower.contains("ejecutar accion")
+            || lower.contains("desplegar")
+            || lower.contains("eliminar")
+            || lower.contains("modificar esquema")
+        {
             return IntentClassification {
                 intent: DecisionIntent::AutonomousWorkflow,
                 confidence: 0.85,
@@ -189,7 +250,11 @@ impl DecisionEngine {
         }
 
         // 7. Code Generation
-        if lower.contains("generar codigo") || lower.contains("generate code") || lower.contains("implementar") || lower.contains("implement") {
+        if lower.contains("generar codigo")
+            || lower.contains("generate code")
+            || lower.contains("implementar")
+            || lower.contains("implement")
+        {
             return IntentClassification {
                 intent: DecisionIntent::CodeGeneration,
                 confidence: 0.90,
@@ -201,7 +266,11 @@ impl DecisionEngine {
         }
 
         // 8. Code Analysis
-        if lower.contains("analizar codigo") || lower.contains("analyze code") || lower.contains("code review") || lower.contains("revisar codigo") {
+        if lower.contains("analizar codigo")
+            || lower.contains("analyze code")
+            || lower.contains("code review")
+            || lower.contains("revisar codigo")
+        {
             return IntentClassification {
                 intent: DecisionIntent::CodeAnalysis,
                 confidence: 0.88,
@@ -213,7 +282,11 @@ impl DecisionEngine {
         }
 
         // 9. Security Analysis
-        if lower.contains("seguridad") || lower.contains("security") || lower.contains("vulnerabilidad") || lower.contains("vulnerability") {
+        if lower.contains("seguridad")
+            || lower.contains("security")
+            || lower.contains("vulnerabilidad")
+            || lower.contains("vulnerability")
+        {
             return IntentClassification {
                 intent: DecisionIntent::SecurityAnalysis,
                 confidence: 0.92,
@@ -225,7 +298,11 @@ impl DecisionEngine {
         }
 
         // 10. Testing
-        if lower.contains("test") || lower.contains("prueba") || lower.contains("testing") || lower.contains("ejecutar test") {
+        if lower.contains("test")
+            || lower.contains("prueba")
+            || lower.contains("testing")
+            || lower.contains("ejecutar test")
+        {
             return IntentClassification {
                 intent: DecisionIntent::Testing,
                 confidence: 0.87,
@@ -237,7 +314,11 @@ impl DecisionEngine {
         }
 
         // 11. Documentation
-        if lower.contains("documentacion") || lower.contains("documentation") || lower.contains("doc") || lower.contains("docs") {
+        if lower.contains("documentacion")
+            || lower.contains("documentation")
+            || lower.contains("doc")
+            || lower.contains("docs")
+        {
             return IntentClassification {
                 intent: DecisionIntent::Documentation,
                 confidence: 0.86,
@@ -249,7 +330,11 @@ impl DecisionEngine {
         }
 
         // 12. Auto-Repair
-        if lower.contains("reparar") || lower.contains("repair") || lower.contains("fix") || lower.contains("corregir") {
+        if lower.contains("reparar")
+            || lower.contains("repair")
+            || lower.contains("fix")
+            || lower.contains("corregir")
+        {
             return IntentClassification {
                 intent: DecisionIntent::AutoRepair,
                 confidence: 0.89,

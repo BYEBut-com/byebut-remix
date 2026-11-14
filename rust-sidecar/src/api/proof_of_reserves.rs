@@ -3,10 +3,8 @@
 //! Endpoints para consultar el Merkle Root, generar proofs para usuarios,
 //! obtener el balance total y la distribución cold/hot.
 
+use crate::modules::proof_of_reserves::{MerkleProof, ProofOfReservesEngine};
 use actix_web::{web, HttpResponse, Responder, Scope};
-use crate::modules::proof_of_reserves::{
-    ProofOfReservesEngine, MerkleProof
-};
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 
@@ -32,11 +30,9 @@ struct ErrorResponse {
 
 /// GET /api/v1/proof-of-reserves/root
 /// Retorna el Merkle Root actual
-pub async fn get_merkle_root(
-    state: web::Data<ProofOfReservesApiState>,
-) -> impl Responder {
+pub async fn get_merkle_root(state: web::Data<ProofOfReservesApiState>) -> impl Responder {
     let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
-    
+
     match engine.get_merkle_root() {
         Some(root) => HttpResponse::Ok().json(serde_json::json!({
             "success": true,
@@ -45,7 +41,8 @@ pub async fn get_merkle_root(
         })),
         None => HttpResponse::NotFound().json(ErrorResponse {
             error: "MERKLE_ROOT_NOT_FOUND".to_string(),
-            message: "El Merkle Root no ha sido calculado. Inicialice el sistema con balances.".to_string(),
+            message: "El Merkle Root no ha sido calculado. Inicialice el sistema con balances."
+                .to_string(),
         }),
     }
 }
@@ -58,7 +55,7 @@ pub async fn get_user_proof(
 ) -> impl Responder {
     let user_id = path.into_inner();
     let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
-    
+
     match engine.generate_proof(&user_id) {
         Ok(proof) => HttpResponse::Ok().json(serde_json::json!({
             "success": true,
@@ -73,12 +70,10 @@ pub async fn get_user_proof(
 
 /// GET /api/v1/proof-of-reserves/total
 /// Retorna el total de $BYE en custodia
-pub async fn get_total_balance(
-    state: web::Data<ProofOfReservesApiState>,
-) -> impl Responder {
+pub async fn get_total_balance(state: web::Data<ProofOfReservesApiState>) -> impl Responder {
     let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     let total = engine.get_total_balance();
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "total_balance": total,
@@ -94,7 +89,7 @@ pub async fn get_cold_hot_distribution(
 ) -> impl Responder {
     let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     let distribution = engine.get_storage_distribution();
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "distribution": distribution,
@@ -104,11 +99,9 @@ pub async fn get_cold_hot_distribution(
 
 /// GET /api/v1/proof-of-reserves/state
 /// Retorna el estado completo del Proof of Reserves
-pub async fn get_state(
-    state: web::Data<ProofOfReservesApiState>,
-) -> impl Responder {
+pub async fn get_state(state: web::Data<ProofOfReservesApiState>) -> impl Responder {
     let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
-    
+
     match engine.get_state() {
         Ok(state_data) => HttpResponse::Ok().json(serde_json::json!({
             "success": true,
@@ -134,7 +127,7 @@ pub async fn verify_proof(
 ) -> impl Responder {
     let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     let is_valid = engine.verify_proof(&req.proof);
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "valid": is_valid,
@@ -146,11 +139,9 @@ pub async fn verify_proof(
 
 /// POST /api/v1/proof-of-reserves/init-demo
 /// Inicializa el sistema con datos de demostración
-pub async fn init_demo_data(
-    state: web::Data<ProofOfReservesApiState>,
-) -> impl Responder {
+pub async fn init_demo_data(state: web::Data<ProofOfReservesApiState>) -> impl Responder {
     let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
-    
+
     match engine.init_demo_data() {
         Ok(root) => HttpResponse::Ok().json(serde_json::json!({
             "success": true,
@@ -179,7 +170,7 @@ pub async fn set_user_balance(
 ) -> impl Responder {
     let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
     engine.set_user_balance(&req.user_id, req.balance);
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "message": format!("Balance del usuario {} actualizado a {} $BYE", req.user_id, req.balance),
@@ -195,7 +186,7 @@ pub async fn get_user_balance(
 ) -> impl Responder {
     let user_id = path.into_inner();
     let engine = state.engine.lock().unwrap_or_else(|e| e.into_inner());
-    
+
     match engine.get_user_balance(&user_id) {
         Some(balance) => HttpResponse::Ok().json(serde_json::json!({
             "success": true,

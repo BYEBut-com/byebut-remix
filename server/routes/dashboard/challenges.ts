@@ -256,6 +256,22 @@ router.post('/:id/join', validate(JoinChallengeSchema), async (req, res) => {
       });
     }
 
+    // 1b. El usuario que joinea debe ser miembro activo de la cuenta del challenge
+    const { data: requesterMember } = await supabaseAdmin
+      .from('account_members')
+      .select('id')
+      .eq('account_id', current.account_id)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle();
+
+    if (!requesterMember) {
+      return res.status(403).json({
+        error: 'Forbidden',
+        message: 'You are not an active member of this account',
+      });
+    }
+
     // 2. Verify member_id belongs to user's account
     const { data: memberRecord, error: memberError } = await supabaseAdmin
       .from('account_members')
@@ -370,6 +386,23 @@ router.get('/:id/progress', async (req, res) => {
       });
     }
 
+    // El caller debe ser miembro activo de la cuenta del challenge
+    const userId = (req as any).user?.id;
+    const { data: requesterMember } = await supabaseAdmin
+      .from('account_members')
+      .select('id')
+      .eq('account_id', challenge.account_id)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle();
+
+    if (!requesterMember) {
+      return res.status(403).json({
+        error: 'Forbidden',
+        message: 'You are not an active member of this account',
+      });
+    }
+
     // 2. Fetch participant member names
     const participantIds: string[] = Array.isArray(challenge.participants)
       ? challenge.participants
@@ -380,14 +413,17 @@ router.get('/:id/progress', async (req, res) => {
     if (participantIds.length > 0) {
       const { data: members } = await supabaseAdmin
         .from('account_members')
-        .select('id, metadata')
+        .select('id, member_metadata, display_name')
         .in('id', participantIds);
 
       if (members) {
         memberNames = Object.fromEntries(
-          members.map((m) => [
+          members.map((m: any) => [
             m.id,
-            (m.metadata as any)?.name || (m.metadata as any)?.email || m.id,
+            m.display_name ||
+              (m.member_metadata as any)?.name ||
+              (m.member_metadata as any)?.email ||
+              m.id,
           ])
         );
       }

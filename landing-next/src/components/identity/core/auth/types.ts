@@ -3,7 +3,8 @@
  * FIDO2 / W3C Web Authentication Level 3
  */
 
-export type BiometricEnclaveType = 'TouchID' | 'FaceID' | 'WindowsHello' | 'TitanChip' | 'HardwareEnclave';
+export type BiometricEnclaveType =
+  'TouchID' | 'FaceID' | 'WindowsHello' | 'TitanChip' | 'HardwareEnclave';
 
 export interface PasskeyCredential {
   id: string;

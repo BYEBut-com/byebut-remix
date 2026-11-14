@@ -915,9 +915,10 @@ impl CodeKnowledgeBase {
 
         for implementations in self.functions.values() {
             for func in implementations {
-                if func.name.contains('_') && !func.name.chars().next().unwrap().is_uppercase() {
+                let first_char_upper = func.name.chars().next().map_or(false, |c| c.is_uppercase());
+                if func.name.contains('_') && !first_char_upper {
                     naming_conventions.insert("functions".to_string(), "snake_case".to_string());
-                } else if func.name.chars().next().unwrap().is_uppercase() {
+                } else if first_char_upper {
                     naming_conventions.insert("functions".to_string(), "PascalCase".to_string());
                 }
             }

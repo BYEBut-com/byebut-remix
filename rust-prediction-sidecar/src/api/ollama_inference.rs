@@ -1,6 +1,6 @@
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};
-use tracing::{info, error};
+use tracing::{error, info};
 
 #[derive(Debug, Deserialize)]
 pub struct OllamaInferenceRequest {
@@ -32,7 +32,8 @@ pub async fn ollama_inference(
         "Ollama inference request received"
     );
 
-    let system_prompt = "Eres un especialista en marketing de contenido para diferentes industrias. \
+    let system_prompt =
+        "Eres un especialista en marketing de contenido para diferentes industrias. \
         Generás copy breve, directo y optimizado para social media. \
         Responde solo con el contenido solicitado, sin explicaciones.";
 
@@ -73,8 +74,8 @@ async fn call_ollama(
     max_tokens: u32,
 ) -> Result<String, String> {
     let client = reqwest::Client::new();
-    let ollama_url = std::env::var("OLLAMA_URL")
-        .unwrap_or_else(|_| "http://localhost:11434".to_string());
+    let ollama_url =
+        std::env::var("OLLAMA_URL").unwrap_or_else(|_| "http://localhost:11434".to_string());
 
     let request_body = serde_json::json!({
         "model": model,
@@ -114,6 +115,6 @@ async fn call_ollama(
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/api/v1/predictions")
-            .route("/ollama-inference", web::post().to(ollama_inference))
+            .route("/ollama-inference", web::post().to(ollama_inference)),
     );
 }

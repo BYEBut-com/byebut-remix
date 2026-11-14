@@ -46,62 +46,62 @@ Los agentes de Rust de ByeBut han sido extendidos con capacidades multi-lenguaje
 
 #### Lenguajes de Programación (20)
 
-| Lenguaje | Extensión | Nivel de Soporte |
-|----------|-----------|------------------|
-| TypeScript | `.ts`, `.tsx` | Completo |
-| JavaScript | `.js`, `.jsx`, `.mjs`, `.cjs` | Completo |
-| Python | `.py`, `.pyi` | Completo |
-| Rust | `.rs` | Completo |
-| Go | `.go` | Completo |
-| Java | `.java` | Básico |
-| C++ | `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hxx` | Básico |
-| C# | `.cs` | Básico |
-| PHP | `.php`, `.phtml` | Básico |
-| Ruby | `.rb` | Básico |
-| Swift | `.swift` | Básico |
-| Kotlin | `.kt`, `.kts` | Básico |
-| Scala | `.scala`, `.sc` | Básico |
-| Haskell | `.hs`, `.lhs` | Básico |
-| Elixir | `.ex`, `.exs` | Básico |
-| Dart | `.dart` | Básico |
-| Lua | `.lua` | Básico |
-| Perl | `.pl`, `.pm` | Básico |
-| R | `.r`, `.R` | Básico |
-| Julia | `.jl` | Básico |
+| Lenguaje   | Extensión                             | Nivel de Soporte |
+| ---------- | ------------------------------------- | ---------------- |
+| TypeScript | `.ts`, `.tsx`                         | Completo         |
+| JavaScript | `.js`, `.jsx`, `.mjs`, `.cjs`         | Completo         |
+| Python     | `.py`, `.pyi`                         | Completo         |
+| Rust       | `.rs`                                 | Completo         |
+| Go         | `.go`                                 | Completo         |
+| Java       | `.java`                               | Básico           |
+| C++        | `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hxx` | Básico           |
+| C#         | `.cs`                                 | Básico           |
+| PHP        | `.php`, `.phtml`                      | Básico           |
+| Ruby       | `.rb`                                 | Básico           |
+| Swift      | `.swift`                              | Básico           |
+| Kotlin     | `.kt`, `.kts`                         | Básico           |
+| Scala      | `.scala`, `.sc`                       | Básico           |
+| Haskell    | `.hs`, `.lhs`                         | Básico           |
+| Elixir     | `.ex`, `.exs`                         | Básico           |
+| Dart       | `.dart`                               | Básico           |
+| Lua        | `.lua`                                | Básico           |
+| Perl       | `.pl`, `.pm`                          | Básico           |
+| R          | `.r`, `.R`                            | Básico           |
+| Julia      | `.jl`                                 | Básico           |
 
 #### Idiomas Naturales (28)
 
-| Idioma | Código ISO | Soporte |
-|--------|------------|---------|
-| Inglés | `en` | Completo |
-| Español | `es` | Completo |
-| Francés | `fr` | Básico |
-| Alemán | `de` | Básico |
-| Italiano | `it` | Básico |
-| Portugués | `pt` | Básico |
-| Ruso | `ru` | Básico |
-| Chino | `zh` | Básico |
-| Japonés | `ja` | Básico |
-| Coreano | `ko` | Básico |
-| Árabe | `ar` | Básico |
-| Hindi | `hi` | Básico |
-| Neerlandés | `nl` | Básico |
-| Polaco | `pl` | Básico |
-| Turco | `tr` | Básico |
-| Sueco | `sv` | Básico |
-| Noruego | `no` | Básico |
-| Danés | `da` | Básico |
-| Finés | `fi` | Básico |
-| Griego | `el` | Básico |
-| Hebreo | `he` | Básico |
-| Tailandés | `th` | Básico |
-| Vietnamita | `vi` | Básico |
-| Indonesio | `id` | Básico |
-| Malayo | `ms` | Básico |
-| Catalán | `ca` | Básico |
-| Vasco | `eu` | Básico |
-| Gallego | `gl` | Básico |
-| Asturiano | `ast` | Básico |
+| Idioma     | Código ISO | Soporte  |
+| ---------- | ---------- | -------- |
+| Inglés     | `en`       | Completo |
+| Español    | `es`       | Completo |
+| Francés    | `fr`       | Básico   |
+| Alemán     | `de`       | Básico   |
+| Italiano   | `it`       | Básico   |
+| Portugués  | `pt`       | Básico   |
+| Ruso       | `ru`       | Básico   |
+| Chino      | `zh`       | Básico   |
+| Japonés    | `ja`       | Básico   |
+| Coreano    | `ko`       | Básico   |
+| Árabe      | `ar`       | Básico   |
+| Hindi      | `hi`       | Básico   |
+| Neerlandés | `nl`       | Básico   |
+| Polaco     | `pl`       | Básico   |
+| Turco      | `tr`       | Básico   |
+| Sueco      | `sv`       | Básico   |
+| Noruego    | `no`       | Básico   |
+| Danés      | `da`       | Básico   |
+| Finés      | `fi`       | Básico   |
+| Griego     | `el`       | Básico   |
+| Hebreo     | `he`       | Básico   |
+| Tailandés  | `th`       | Básico   |
+| Vietnamita | `vi`       | Básico   |
+| Indonesio  | `id`       | Básico   |
+| Malayo     | `ms`       | Básico   |
+| Catalán    | `ca`       | Básico   |
+| Vasco      | `eu`       | Básico   |
+| Gallego    | `gl`       | Básico   |
+| Asturiano  | `ast`      | Básico   |
 
 ---
 
@@ -176,6 +176,7 @@ Para generar múltiples archivos del mismo lenguaje:
 ### 3.1 TypeScript/JavaScript
 
 **Convenciones de nomenclatura:**
+
 - Variables: `camelCase`
 - Constantes: `UPPER_SNAKE_CASE`
 - Funciones: `camelCase`
@@ -184,6 +185,7 @@ Para generar múltiples archivos del mismo lenguaje:
 - Archivos: `kebab-case.ts/tsx`
 
 **Mejores prácticas:**
+
 - Usar TypeScript estricto (`strict: true`)
 - Preferir `const` sobre `let`
 - Usar `async/await` en lugar de Promises
@@ -193,6 +195,7 @@ Para generar múltiples archivos del mismo lenguaje:
 - Manejo de errores con `try/catch`
 
 **Anti-patrones a evitar:**
+
 - ❌ Usar `any`
 - ❌ `console.log` en producción
 - ❌ Mutar props
@@ -200,6 +203,7 @@ Para generar múltiples archivos del mismo lenguaje:
 - ❌ `useEffect` para data fetching (usar SWR/React Query)
 
 **Frameworks principales:**
+
 - React 18+
 - Next.js 14+
 - Tailwind CSS
@@ -209,6 +213,7 @@ Para generar múltiples archivos del mismo lenguaje:
 ### 3.2 Python
 
 **Convenciones de nomenclatura:**
+
 - Variables: `snake_case`
 - Constantes: `UPPER_SNAKE_CASE`
 - Funciones: `snake_case`
@@ -218,6 +223,7 @@ Para generar múltiples archivos del mismo lenguaje:
 - Paquetes: `snake_case`
 
 **Mejores prácticas:**
+
 - Usar type hints
 - Usar dataclasses para estructuras de datos
 - Usar context managers (`with`)
@@ -227,6 +233,7 @@ Para generar múltiples archivos del mismo lenguaje:
 - Seguir PEP 8
 
 **Anti-patrones a evitar:**
+
 - ❌ Argumentos por defecto mutables
 - ❌ `except` sin tipo específico
 - ❌ Variables globales
@@ -234,6 +241,7 @@ Para generar múltiples archivos del mismo lenguaje:
 - ❌ Anidamiento profundo
 
 **Frameworks principales:**
+
 - FastAPI
 - Pydantic
 - SQLAlchemy
@@ -244,6 +252,7 @@ Para generar múltiples archivos del mismo lenguaje:
 ### 3.3 Rust
 
 **Convenciones de nomenclatura:**
+
 - Variables: `snake_case`
 - Constantes: `SCREAMING_SNAKE_CASE`
 - Funciones: `snake_case`
@@ -253,6 +262,7 @@ Para generar múltiples archivos del mismo lenguaje:
 - Paquetes: `snake_case`
 
 **Mejores prácticas:**
+
 - Usar ownership y borrowing correctamente
 - Usar `Result<T, E>` para manejo de errores
 - Usar `Option<T>` para valores nullable
@@ -262,6 +272,7 @@ Para generar múltiples archivos del mismo lenguaje:
 - Usar `cargo fmt` para formateo
 
 **Anti-patrones a evitar:**
+
 - ❌ `unwrap()` en código de producción
 - ❌ `clone()` cuando se puede usar borrowing
 - ❌ `String` cuando `&str` es suficiente
@@ -269,6 +280,7 @@ Para generar múltiples archivos del mismo lenguaje:
 - ❌ `Box<dyn Trait>` cuando generics funcionan
 
 **Frameworks principales:**
+
 - Axum
 - Actix-web
 - Tokio
@@ -282,6 +294,7 @@ Para generar múltiples archivos del mismo lenguaje:
 ### 4.1 TypeScript/JavaScript
 
 #### API Route Handler (Next.js)
+
 ```typescript
 import { NextResponse } from 'next/server';
 
@@ -299,6 +312,7 @@ export async function GET(request: Request) {
 ```
 
 #### Custom Hook (React)
+
 ```typescript
 import { useState, useEffect, useCallback } from 'react';
 
@@ -331,6 +345,7 @@ export function useData<T>(url: string) {
 ### 4.2 Python
 
 #### FastAPI Route
+
 ```python
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -353,6 +368,7 @@ async def create_item(item: ItemCreate):
 ### 4.3 Rust
 
 #### Async Handler (Axum)
+
 ```rust
 use axum::{routing::get, Router, Json};
 use serde::Serialize;
@@ -396,14 +412,14 @@ El sistema soporta generación de comentarios y documentación en 28 idiomas nat
 
 ### 5.2 Estilos de Documentación por Idioma
 
-| Idioma | Estilo de Comentario | Ejemplo |
-|--------|---------------------|---------|
-| Español | `// Comentario` | `// Calcula la suma` |
-| Inglés | `// Comment` | `// Calculate sum` |
-| Japonés | `// コメント` | `// を` |
-| Chino | `// ` | `// ` |
-| Alemán | `// Kommentar` | `// Berechne Summe` |
-| Francés | `// Commentaire` | `// Calculer la somme` |
+| Idioma  | Estilo de Comentario | Ejemplo                |
+| ------- | -------------------- | ---------------------- |
+| Español | `// Comentario`      | `// Calcula la suma`   |
+| Inglés  | `// Comment`         | `// Calculate sum`     |
+| Japonés | `// コメント`        | `// を`                |
+| Chino   | `// `                | `// `                  |
+| Alemán  | `// Kommentar`       | `// Berechne Summe`    |
+| Francés | `// Commentaire`     | `// Calculer la somme` |
 
 ### 5.3 Frases Comunes
 
@@ -423,6 +439,7 @@ El sistema incluye traducciones de frases comunes como `TODO`, `FIXME`, `NOTE`, 
 ### 6.1 Especificar el Lenguaje Correctamente
 
 ✅ **Correcto:**
+
 ```json
 {
   "language": "typescript",
@@ -431,10 +448,11 @@ El sistema incluye traducciones de frases comunes como `TODO`, `FIXME`, `NOTE`, 
 ```
 
 ❌ **Incorrecto:**
+
 ```json
 {
-  "language": "ts",  // Usar nombre completo
-  "allowed_files": [{ "path": "src/component.jsx" }]  // Inconsistente
+  "language": "ts", // Usar nombre completo
+  "allowed_files": [{ "path": "src/component.jsx" }] // Inconsistente
 }
 ```
 
@@ -444,7 +462,7 @@ Para archivos simples, deja que el sistema detecte el lenguaje:
 
 ```json
 {
-  "allowed_files": [{ "path": "src/utils.py" }]  // Detecta Python automáticamente
+  "allowed_files": [{ "path": "src/utils.py" }] // Detecta Python automáticamente
 }
 ```
 
@@ -489,6 +507,7 @@ Especifica el idioma para comentarios y documentación:
 ### 7.2 Contexto del Modelo
 
 El modelo subyacente (qwen2.5-coder) tiene límites de contexto. Para archivos muy grandes o proyectos complejos:
+
 - Divide la generación en múltiples archivos
 - Usa instrucciones específicas y detalladas
 - Proporciona contexto relevante en la instrucción
@@ -496,6 +515,7 @@ El modelo subyacente (qwen2.5-coder) tiene límites de contexto. Para archivos m
 ### 7.3 Validación
 
 El sistema genera código pero no valida automáticamente:
+
 - Sintaxis del lenguaje
 - Tipos correctos
 - Lógica de negocio
@@ -538,9 +558,7 @@ El sistema genera código pero no valida automáticamente:
   "required_capability": "local_code_generation",
   "parameters": {
     "instruction": "Crear una función que procese datos de CSV y retorne un DataFrame de pandas",
-    "allowed_files": [
-      { "path": "src/data_processor.py", "mode": "Create" }
-    ],
+    "allowed_files": [{ "path": "src/data_processor.py", "mode": "Create" }],
     "language": "python",
     "natural_language": "english"
   }
@@ -557,9 +575,7 @@ El sistema genera código pero no valida automáticamente:
   "required_capability": "local_code_generation",
   "parameters": {
     "instruction": "ユーザーのためのJWTトークンを",
-    "allowed_files": [
-      { "path": "src/auth/jwt.rs", "mode": "Create" }
-    ],
+    "allowed_files": [{ "path": "src/auth/jwt.rs", "mode": "Create" }],
     "language": "rust",
     "natural_language": "japanese"
   }
@@ -575,6 +591,7 @@ El sistema genera código pero no valida automáticamente:
 **Causa**: El lenguaje especificado no está en la lista de soportados.
 
 **Solución**: Verificar que el nombre del lenguaje sea correcto:
+
 - ✅ `"typescript"`, `"python"`, `"rust"`
 - ❌ `"ts"`, `"py"`, `"rs"` (usar nombre completo)
 
@@ -582,7 +599,8 @@ El sistema genera código pero no valida automáticamente:
 
 **Causa**: La instrucción es demasiado larga.
 
-**Solución**: 
+**Solución**:
+
 - Simplificar la instrucción
 - Dividir en múltiples tareas
 - Usar archivos más pequeños
@@ -592,6 +610,7 @@ El sistema genera código pero no valida automáticamente:
 **Causa**: Instrucción ambigua o falta de contexto.
 
 **Solución**:
+
 - Ser más específico en la instrucción
 - Proporcionar ejemplos en la instrucción
 - Especificar el framework/librería a usar
@@ -617,6 +636,7 @@ El sistema genera código pero no valida automáticamente:
 ## 11. Changelog
 
 ### v1.0 (2025-01-XX)
+
 - ✅ Soporte para 20 lenguajes de programación
 - ✅ Soporte para 28 idiomas naturales
 - ✅ Templates específicos por lenguaje
@@ -627,4 +647,4 @@ El sistema genera código pero no valida automáticamente:
 
 ---
 
-*Documento generado como parte del sistema de entrenamiento de agentes ByeBut.*
+_Documento generado como parte del sistema de entrenamiento de agentes ByeBut._

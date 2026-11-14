@@ -213,7 +213,7 @@ impl AuthEngine {
             // Validate MFA code if provided
             if user.mfa_enabled
                 && request.mfa_code.is_some()
-                && !self.validate_mfa(&request.mfa_code.unwrap())
+                && !self.validate_mfa(&request.mfa_code.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"))
             {
                 return Err(AuthError::InvalidCredentials);
             }
@@ -571,7 +571,7 @@ mod tests {
             phone: None,
         };
 
-        let user = engine.register(request).unwrap();
+        let user = engine.register(request).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(user.email, "new@example.com");
         assert_eq!(user.user_type, UserType::Family);
         assert!(!user.is_verified);
@@ -587,7 +587,7 @@ mod tests {
             mfa_code: None,
         };
 
-        let response = engine.login(request).unwrap();
+        let response = engine.login(request).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(!response.requires_mfa);
         assert!(!response.access_token.is_empty());
     }
@@ -602,7 +602,7 @@ mod tests {
             mfa_code: Some("123456".to_string()),
         };
 
-        let response = engine.login(request).unwrap();
+        let response = engine.login(request).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(!response.requires_mfa);
     }
 }

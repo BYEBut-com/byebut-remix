@@ -1,7 +1,17 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Search, CheckCircle2, XCircle, Copy, Check, X, Code, Cpu } from 'lucide-react';
+import {
+  ShieldCheck,
+  Search,
+  CheckCircle2,
+  XCircle,
+  Copy,
+  Check,
+  X,
+  Code,
+  Cpu,
+} from 'lucide-react';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { Card, CardContent } from './ui/Card';
@@ -45,7 +55,8 @@ export const VerificationSection: React.FC = () => {
       toast({
         variant: 'error',
         title: 'Verificación Fallida',
-        description: 'Formato de DID inválido. Debe comenzar con did:zk: y tener al menos 8 caracteres de hash.',
+        description:
+          'Formato de DID inválido. Debe comenzar con did:zk: y tener al menos 8 caracteres de hash.',
       });
       return;
     }
@@ -70,7 +81,8 @@ export const VerificationSection: React.FC = () => {
         toast({
           variant: 'error',
           title: 'DID No Encontrado',
-          description: 'El identificador no pudo ser resuelto en el registro ni en el bloque génesis.',
+          description:
+            'El identificador no pudo ser resuelto en el registro ni en el bloque génesis.',
         });
       }
     } catch {
@@ -99,9 +111,12 @@ export const VerificationSection: React.FC = () => {
             <Cpu className="h-3.5 w-3.5" />
             <span>Motor W3C DID Core 1.0 & ZK-SNARKs</span>
           </div>
-          <h2 className="text-3xl font-bold tracking-tight text-white mb-4">Verificador Criptográfico de Identidad</h2>
+          <h2 className="text-3xl font-bold tracking-tight text-white mb-4">
+            Verificador Criptográfico de Identidad
+          </h2>
           <p className="text-muted-foreground text-sm max-w-xl mx-auto">
-            Consulta y resuelve matemáticamente cualquier DID soberano en la red. Inspecciona su documento canónico, claves de verificación y anclaje en el bloque génesis.
+            Consulta y resuelve matemáticamente cualquier DID soberano en la red. Inspecciona su
+            documento canónico, claves de verificación y anclaje en el bloque génesis.
           </p>
         </div>
 
@@ -123,7 +138,11 @@ export const VerificationSection: React.FC = () => {
                   />
                 </div>
               </Tooltip>
-              <Button type="submit" disabled={status === 'loading' || !did} className="min-w-[150px]">
+              <Button
+                type="submit"
+                disabled={status === 'loading' || !did}
+                className="min-w-[150px]"
+              >
                 {status === 'loading' ? (
                   <span className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 animate-pulse text-emerald-400" />
@@ -167,7 +186,8 @@ export const VerificationSection: React.FC = () => {
 
             {did && isValidFormat === false && (
               <p className="text-xs text-red-400 mt-2">
-                Formato de DID inválido. Debe comenzar con &apos;did:zk:&apos; y contener al menos 8 caracteres de hash.
+                Formato de DID inválido. Debe comenzar con &apos;did:zk:&apos; y contener al menos 8
+                caracteres de hash.
               </p>
             )}
 
@@ -187,7 +207,9 @@ export const VerificationSection: React.FC = () => {
                         </span>
                       </h4>
                       <p className="text-xs text-zinc-400 mt-0.5">
-                        Resolución W3C completada en {resolutionResult.didResolutionMetadata.durationMs}ms sin revelar datos privados.
+                        Resolución W3C completada en{' '}
+                        {resolutionResult.didResolutionMetadata.durationMs}ms sin revelar datos
+                        privados.
                       </p>
                     </div>
                   </div>
@@ -207,7 +229,9 @@ export const VerificationSection: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono bg-zinc-950/70 p-3 rounded-lg border border-zinc-900">
                   <div>
                     <span className="text-zinc-500 block">CANONICAL DID:</span>
-                    <span className="text-emerald-400 break-all">{resolutionResult.didDocument.id}</span>
+                    <span className="text-emerald-400 break-all">
+                      {resolutionResult.didDocument.id}
+                    </span>
                   </div>
                   <div>
                     <span className="text-zinc-500 block">GENESIS BLOCK ANCHOR:</span>
@@ -217,12 +241,18 @@ export const VerificationSection: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-zinc-500 block">VERIFICATION METHOD:</span>
-                    <span className="text-zinc-300">{resolutionResult.didDocument.verificationMethod[0]?.type}</span>
+                    <span className="text-zinc-300">
+                      {resolutionResult.didDocument.verificationMethod[0]?.type}
+                    </span>
                   </div>
                   <div>
                     <span className="text-zinc-500 block">PUBLIC KEY FINGERPRINT:</span>
                     <span className="text-zinc-300 break-all">
-                      {resolutionResult.didDocument.verificationMethod[0]?.publicKeyHex?.slice(0, 18)}...
+                      {resolutionResult.didDocument.verificationMethod[0]?.publicKeyHex?.slice(
+                        0,
+                        18
+                      )}
+                      ...
                     </span>
                   </div>
                 </div>
@@ -243,12 +273,23 @@ export const VerificationSection: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className={`text-xs text-emerald-400 transition-opacity duration-300 ${isCopied ? 'opacity-100' : 'opacity-0'}`}>
+                    <span
+                      className={`text-xs text-emerald-400 transition-opacity duration-300 ${isCopied ? 'opacity-100' : 'opacity-0'}`}
+                    >
                       ¡Copiado!
                     </span>
                     <Tooltip content={isCopied ? '¡Copiado!' : 'Copiar DID'}>
-                      <Button variant="ghost" size="sm" onClick={handleCopy} className="h-7 px-2 text-zinc-400 hover:text-white text-xs">
-                        {isCopied ? <Check className="h-3.5 w-3.5 text-emerald-400 mr-1" /> : <Copy className="h-3.5 w-3.5 mr-1" />}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleCopy}
+                        className="h-7 px-2 text-zinc-400 hover:text-white text-xs"
+                      >
+                        {isCopied ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-400 mr-1" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5 mr-1" />
+                        )}
                         Copiar
                       </Button>
                     </Tooltip>
@@ -271,7 +312,12 @@ export const VerificationSection: React.FC = () => {
                 <div className="flex-1">
                   <h4 className="font-semibold text-red-400 text-sm">Verificación Fallida</h4>
                   <p className="text-xs text-red-400/80 mt-1">
-                    El identificador ingresado no pudo ser validado por la red. Asegúrate de ingresar un DID con formato válido (ej. <code className="bg-red-950/60 px-1 py-0.5 rounded text-red-300">did:zk:00000000genesisroot</code>).
+                    El identificador ingresado no pudo ser validado por la red. Asegúrate de
+                    ingresar un DID con formato válido (ej.{' '}
+                    <code className="bg-red-950/60 px-1 py-0.5 rounded text-red-300">
+                      did:zk:00000000genesisroot
+                    </code>
+                    ).
                   </p>
                 </div>
                 <Button

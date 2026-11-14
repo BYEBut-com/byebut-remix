@@ -125,10 +125,7 @@ impl ServiceRegistry {
     }
 
     pub fn get_enabled_services(&self) -> Vec<&ServiceConfig> {
-        self.services
-            .values()
-            .filter(|s| s.enabled)
-            .collect()
+        self.services.values().filter(|s| s.enabled).collect()
     }
 
     pub fn get_service_url(&self, name: &str) -> Option<String> {
@@ -154,17 +151,28 @@ mod tests {
         let registry = ServiceRegistry::new();
 
         assert_eq!(registry.services.len(), 8);
-        assert!(!registry.get_service("rust-media-sidecar").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").enabled);
+        assert!(
+            !registry
+                .get_service("rust-media-sidecar")
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .enabled
+        );
         assert!(
             !registry
                 .get_service("rust-autonomous-sidecar")
-                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
                 .enabled
         );
         assert!(
             registry
                 .get_service("rust-prediction-sidecar")
-                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
                 .enabled
         );
     }
@@ -227,7 +235,10 @@ impl ServiceBridge {
     }
 
     /// Obtener el health check de un servicio
-    pub async fn health_check(&self, service_name: &str) -> Result<ServiceHealth, ServiceBridgeError> {
+    pub async fn health_check(
+        &self,
+        service_name: &str,
+    ) -> Result<ServiceHealth, ServiceBridgeError> {
         #[derive(Deserialize)]
         struct HealthResponse {
             status: String,
@@ -243,9 +254,9 @@ impl ServiceBridge {
             name: service_name.to_string(),
             status: health.status,
             version: health.version.unwrap_or_else(|| "unknown".to_string()),
-            timestamp: health.timestamp.unwrap_or_else(|| {
-                chrono::Utc::now().to_rfc3339()
-            }),
+            timestamp: health
+                .timestamp
+                .unwrap_or_else(|| chrono::Utc::now().to_rfc3339()),
         })
     }
 

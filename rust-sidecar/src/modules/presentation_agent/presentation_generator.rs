@@ -89,35 +89,49 @@ impl PresentationGenerator {
             speech_generator: SpeechGenerator::default(),
         }
     }
-    
+
     /// Generar presentación completa
-    pub async fn generate_presentation(&self, product_name: &str, audience: &str) -> Result<GeneratedPresentation> {
-        tracing::info!("Generando presentación para: {} - Audiencia: {}", product_name, audience);
-        
+    pub async fn generate_presentation(
+        &self,
+        product_name: &str,
+        audience: &str,
+    ) -> Result<GeneratedPresentation> {
+        tracing::info!(
+            "Generando presentación para: {} - Audiencia: {}",
+            product_name,
+            audience
+        );
+
         // 1. Recuperar contexto del producto
         let context = self.rag_engine.retrieve_context(product_name).await?;
-        
+
         // 2. Generar slides
-        let slides = self.slide_generator.generate_slides(product_name, &context).await?;
-        
+        let slides = self
+            .slide_generator
+            .generate_slides(product_name, &context)
+            .await?;
+
         // 3. Generar speech
-        let speech = self.speech_generator.generate_speech(product_name, audience, &context).await?;
-        
+        let speech = self
+            .speech_generator
+            .generate_speech(product_name, audience, &context)
+            .await?;
+
         // 4. Calcular duración total
         let total_duration = speech.iter().map(|s| s.estimated_duration_seconds).sum();
-        
+
         Ok(GeneratedPresentation {
             slides,
             speech,
             total_estimated_duration_seconds: total_duration,
         })
     }
-    
+
     /// Generar slide individual
     pub async fn generate_slide(&self, slide_number: usize, topic: &str) -> Result<GeneratedSlide> {
         let prompt = format!("Generate slide {} about: {}", slide_number, topic);
         let response = self.llm_client.generate(&prompt).await?;
-        
+
         Ok(GeneratedSlide {
             slide_number,
             title: format!("Slide {}", slide_number),
@@ -129,9 +143,13 @@ impl PresentationGenerator {
 
 impl SlideGenerator {
     /// Generar slides
-    pub async fn generate_slides(&self, product_name: &str, context: &[String]) -> Result<Vec<GeneratedSlide>> {
+    pub async fn generate_slides(
+        &self,
+        product_name: &str,
+        context: &[String],
+    ) -> Result<Vec<GeneratedSlide>> {
         let mut slides = Vec::new();
-        
+
         // MVP: Generar 5 slides placeholder
         let topics = vec![
             "Introducción",
@@ -140,7 +158,7 @@ impl SlideGenerator {
             "Evidencia",
             "Visión y CTA",
         ];
-        
+
         for (i, topic) in topics.iter().enumerate() {
             slides.push(GeneratedSlide {
                 slide_number: i + 1,
@@ -149,55 +167,60 @@ impl SlideGenerator {
                 layout: "standard".to_string(),
             });
         }
-        
+
         Ok(slides)
     }
 }
 
 impl SpeechGenerator {
     /// Generar speech
-    pub async fn generate_speech(&self, product_name: &str, audience: &str, context: &[String]) -> Result<Vec<GeneratedSpeech>> {
+    pub async fn generate_speech(
+        &self,
+        product_name: &str,
+        audience: &str,
+        context: &[String],
+    ) -> Result<Vec<GeneratedSpeech>> {
         let mut speech = Vec::new();
-        
+
         // MVP: Generar speech con storytelling structure
         let structure = &self.storytelling_structure;
-        
+
         speech.push(GeneratedSpeech {
             section: "Opening".to_string(),
             content: format!("{} para {} - {}", structure.opening, product_name, audience),
             estimated_duration_seconds: 60,
         });
-        
+
         speech.push(GeneratedSpeech {
             section: "Problem".to_string(),
             content: structure.problem.clone(),
             estimated_duration_seconds: 90,
         });
-        
+
         speech.push(GeneratedSpeech {
             section: "Solution".to_string(),
             content: format!("{} - {}", structure.solution, product_name),
             estimated_duration_seconds: 120,
         });
-        
+
         speech.push(GeneratedSpeech {
             section: "Proof".to_string(),
             content: structure.proof.clone(),
             estimated_duration_seconds: 90,
         });
-        
+
         speech.push(GeneratedSpeech {
             section: "Vision".to_string(),
             content: structure.vision.clone(),
             estimated_duration_seconds: 60,
         });
-        
+
         speech.push(GeneratedSpeech {
             section: "CTA".to_string(),
             content: structure.cta.clone(),
             estimated_duration_seconds: 30,
         });
-        
+
         Ok(speech)
     }
 }
@@ -205,13 +228,11 @@ impl SpeechGenerator {
 impl Default for SlideGenerator {
     fn default() -> Self {
         Self {
-            template_library: vec![
-                SlideTemplate {
-                    template_id: "standard".to_string(),
-                    template_name: "Standard".to_string(),
-                    layout: "title-content".to_string(),
-                },
-            ],
+            template_library: vec![SlideTemplate {
+                template_id: "standard".to_string(),
+                template_name: "Standard".to_string(),
+                layout: "title-content".to_string(),
+            }],
         }
     }
 }
@@ -219,13 +240,11 @@ impl Default for SlideGenerator {
 impl Default for SpeechGenerator {
     fn default() -> Self {
         Self {
-            persuasion_techniques: vec![
-                PersuasionTechnique {
-                    technique_id: "reciprocity".to_string(),
-                    technique_name: "Reciprocidad".to_string(),
-                    description: "Das, recibes".to_string(),
-                },
-            ],
+            persuasion_techniques: vec![PersuasionTechnique {
+                technique_id: "reciprocity".to_string(),
+                technique_name: "Reciprocidad".to_string(),
+                description: "Das, recibes".to_string(),
+            }],
             storytelling_structure: StorytellingStructure {
                 opening: "Hoy voy a mostrarles algo extraordinario".to_string(),
                 problem: "El problema que enfrentamos es...".to_string(),

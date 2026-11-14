@@ -48,11 +48,15 @@ mod tests {
 
         match (record.predicted_impact, record.actual_impact) {
             (Some(p), Some(a)) if a != 0.0 => {
-                if !p.is_finite() || !a.is_finite() { return None; }
+                if !p.is_finite() || !a.is_finite() {
+                    return None;
+                }
                 scores.push(1.0 - ((p - a).abs() / a.abs()).min(1.0));
             }
             (Some(p), Some(_a)) if _a == 0.0 => {
-                if !p.is_finite() { return None; }
+                if !p.is_finite() {
+                    return None;
+                }
                 scores.push(if p == 0.0 { 1.0 } else { 0.0 });
             }
             _ => {}
@@ -60,11 +64,15 @@ mod tests {
 
         match (record.predicted_cost, record.actual_cost) {
             (Some(p), Some(a)) if a != 0.0 => {
-                if !p.is_finite() || !a.is_finite() { return None; }
+                if !p.is_finite() || !a.is_finite() {
+                    return None;
+                }
                 scores.push(1.0 - ((p - a).abs() / a.abs()).min(1.0));
             }
             (Some(p), Some(_a)) if _a == 0.0 => {
-                if !p.is_finite() { return None; }
+                if !p.is_finite() {
+                    return None;
+                }
                 scores.push(if p == 0.0 { 1.0 } else { 0.0 });
             }
             _ => {}
@@ -72,11 +80,15 @@ mod tests {
 
         match (record.predicted_time_hours, record.actual_time_hours) {
             (Some(p), Some(a)) if a != 0.0 => {
-                if !p.is_finite() || !a.is_finite() { return None; }
+                if !p.is_finite() || !a.is_finite() {
+                    return None;
+                }
                 scores.push(1.0 - ((p - a).abs() / a.abs()).min(1.0));
             }
             (Some(p), Some(_a)) if _a == 0.0 => {
-                if !p.is_finite() { return None; }
+                if !p.is_finite() {
+                    return None;
+                }
                 scores.push(if p == 0.0 { 1.0 } else { 0.0 });
             }
             _ => {}
@@ -156,10 +168,16 @@ mod tests {
     #[test]
     fn accuracy_non_finite_returns_none() {
         let record = make_record(Some("p5"), Some(f64::NAN), Some(10.0), None);
-        assert!(compute_accuracy(&record).is_none(), "NaN should return None");
+        assert!(
+            compute_accuracy(&record).is_none(),
+            "NaN should return None"
+        );
 
         let record2 = make_record(Some("p6"), Some(f64::INFINITY), Some(10.0), None);
-        assert!(compute_accuracy(&record2).is_none(), "Infinity should return None");
+        assert!(
+            compute_accuracy(&record2).is_none(),
+            "Infinity should return None"
+        );
     }
 
     #[test]
@@ -218,11 +236,16 @@ mod tests {
         fn new() -> Self {
             let mut thresholds = HashMap::new();
             thresholds.insert("confidence_min".to_string(), 0.55);
-            Self { domain_metrics: HashMap::new(), thresholds }
+            Self {
+                domain_metrics: HashMap::new(),
+                thresholds,
+            }
         }
 
         fn tune(&mut self) -> (bool, String, u64) {
-            let summaries: Vec<(u64, f64)> = self.domain_metrics.values()
+            let summaries: Vec<(u64, f64)> = self
+                .domain_metrics
+                .values()
                 .filter(|m| m.samples > 0)
                 .map(|m| (m.samples, m.avg_accuracy))
                 .collect();
@@ -236,7 +259,8 @@ mod tests {
                 return (false, "insufficient_samples".to_string(), total);
             }
 
-            let weighted: f64 = summaries.iter().map(|(s, a)| a * (*s as f64)).sum::<f64>() / total as f64;
+            let weighted: f64 =
+                summaries.iter().map(|(s, a)| a * (*s as f64)).sum::<f64>() / total as f64;
             let new_t = weighted.clamp(0.35, 0.95);
             let old_t = *self.thresholds.get("confidence_min").unwrap_or(&0.55);
             let changed = (new_t - old_t).abs() > 1e-9;
@@ -258,11 +282,14 @@ mod tests {
     #[test]
     fn tune_insufficient_samples_returns_not_updated() {
         let mut ls = LearningStateMirror::new();
-        ls.domain_metrics.insert("code".to_string(), DomainMetrics {
-            samples: 3,
-            avg_accuracy: 0.8,
-            ..Default::default()
-        });
+        ls.domain_metrics.insert(
+            "code".to_string(),
+            DomainMetrics {
+                samples: 3,
+                avg_accuracy: 0.8,
+                ..Default::default()
+            },
+        );
         let (updated, reason, count) = ls.tune();
         assert!(!updated);
         assert_eq!(reason, "insufficient_samples");
@@ -272,30 +299,42 @@ mod tests {
     #[test]
     fn tune_with_sufficient_data_updates_threshold() {
         let mut ls = LearningStateMirror::new();
-        ls.domain_metrics.insert("code".to_string(), DomainMetrics {
-            samples: 10,
-            avg_accuracy: 0.9,
-            ..Default::default()
-        });
+        ls.domain_metrics.insert(
+            "code".to_string(),
+            DomainMetrics {
+                samples: 10,
+                avg_accuracy: 0.9,
+                ..Default::default()
+            },
+        );
         let (updated, reason, _) = ls.tune();
         assert!(updated, "Should update threshold with 10 samples");
         assert_eq!(reason, "ok");
         let new_t = ls.thresholds["confidence_min"];
         // weighted accuracy = 0.9, clamped to 0.9, changed from 0.55
-        assert!((new_t - 0.9).abs() < 1e-9, "Expected threshold 0.9, got {new_t}");
+        assert!(
+            (new_t - 0.9).abs() < 1e-9,
+            "Expected threshold 0.9, got {new_t}"
+        );
     }
 
     #[test]
     fn tune_no_change_when_threshold_already_matches() {
         let mut ls = LearningStateMirror::new();
         ls.thresholds.insert("confidence_min".to_string(), 0.8);
-        ls.domain_metrics.insert("code".to_string(), DomainMetrics {
-            samples: 10,
-            avg_accuracy: 0.8,
-            ..Default::default()
-        });
+        ls.domain_metrics.insert(
+            "code".to_string(),
+            DomainMetrics {
+                samples: 10,
+                avg_accuracy: 0.8,
+                ..Default::default()
+            },
+        );
         let (updated, _, _) = ls.tune();
-        assert!(!updated, "No change should occur when threshold already matches accuracy");
+        assert!(
+            !updated,
+            "No change should occur when threshold already matches accuracy"
+        );
     }
 
     #[test]
@@ -304,8 +343,22 @@ mod tests {
         // Domain B: 10 samples, 0.6 accuracy
         // Weighted avg = (0.9*10 + 0.6*10) / 20 = 0.75
         let mut ls = LearningStateMirror::new();
-        ls.domain_metrics.insert("A".to_string(), DomainMetrics { samples: 10, avg_accuracy: 0.9, ..Default::default() });
-        ls.domain_metrics.insert("B".to_string(), DomainMetrics { samples: 10, avg_accuracy: 0.6, ..Default::default() });
+        ls.domain_metrics.insert(
+            "A".to_string(),
+            DomainMetrics {
+                samples: 10,
+                avg_accuracy: 0.9,
+                ..Default::default()
+            },
+        );
+        ls.domain_metrics.insert(
+            "B".to_string(),
+            DomainMetrics {
+                samples: 10,
+                avg_accuracy: 0.6,
+                ..Default::default()
+            },
+        );
         let (updated, _, _) = ls.tune();
         assert!(updated);
         let t = ls.thresholds["confidence_min"];
@@ -320,15 +373,24 @@ mod tests {
     fn feedback_without_prediction_id_should_be_rejected() {
         // validation logic: prediction_id.as_deref().map(|s| s.trim().is_empty()).unwrap_or(true)
         let missing = None::<String>;
-        let is_invalid = missing.as_deref().map(|s| s.trim().is_empty()).unwrap_or(true);
+        let is_invalid = missing
+            .as_deref()
+            .map(|s| s.trim().is_empty())
+            .unwrap_or(true);
         assert!(is_invalid, "None prediction_id should be invalid");
 
         let empty = Some("  ".to_string());
-        let is_invalid2 = empty.as_deref().map(|s| s.trim().is_empty()).unwrap_or(true);
+        let is_invalid2 = empty
+            .as_deref()
+            .map(|s| s.trim().is_empty())
+            .unwrap_or(true);
         assert!(is_invalid2, "Blank prediction_id should be invalid");
 
         let valid = Some("pred-123".to_string());
-        let is_invalid3 = valid.as_deref().map(|s| s.trim().is_empty()).unwrap_or(true);
+        let is_invalid3 = valid
+            .as_deref()
+            .map(|s| s.trim().is_empty())
+            .unwrap_or(true);
         assert!(!is_invalid3, "Non-empty prediction_id should pass");
     }
 
@@ -400,7 +462,9 @@ mod tests {
         engine.generate_prediction(req1).unwrap();
         engine.generate_prediction(req2).unwrap();
 
-        let cost_preds = engine.get_predictions_by_category(PredictionCategory::Cost).unwrap();
+        let cost_preds = engine
+            .get_predictions_by_category(PredictionCategory::Cost)
+            .unwrap();
         assert_eq!(cost_preds.len(), 1);
         assert!(matches!(cost_preds[0].category, PredictionCategory::Cost));
     }
@@ -436,20 +500,29 @@ mod tests {
     #[test]
     fn invalid_category_string_is_rejected() {
         // Verify that unknown category strings are not accepted
-        let known = ["performance", "security", "cost", "user_experience",
-                     "scalability", "revenue_growth", "customer_retention", "carbon_footprint"];
+        let known = [
+            "performance",
+            "security",
+            "cost",
+            "user_experience",
+            "scalability",
+            "revenue_growth",
+            "customer_retention",
+            "carbon_footprint",
+        ];
         let invalid = "market_prediction"; // does not exist in the enum
-        assert!(!known.contains(&invalid), "Unknown category should not be in known list");
+        assert!(
+            !known.contains(&invalid),
+            "Unknown category should not be in known list"
+        );
     }
 
     #[actix_web::test]
     async fn test_7_prediction_engines_endpoints_respond_with_valid_metrics() {
-        use actix_web::{test, App};
         use crate::api::predictions::configure_predictions;
+        use actix_web::{test, App};
 
-        let app = test::init_service(
-            App::new().configure(configure_predictions)
-        ).await;
+        let app = test::init_service(App::new().configure(configure_predictions)).await;
 
         let engine_endpoints = [
             "/api/v1/predictions/code_analysis/analyze",
@@ -486,32 +559,55 @@ mod tests {
             );
 
             let body: serde_json::Value = test::read_body_json(resp).await;
-            assert!(body.get("engine").is_some(), "{}: engine name must be present", endpoint);
-            let confidence = body.get("confidence").and_then(|c| c.as_f64())
+            assert!(
+                body.get("engine").is_some(),
+                "{}: engine name must be present",
+                endpoint
+            );
+            let confidence = body
+                .get("confidence")
+                .and_then(|c| c.as_f64())
                 .unwrap_or_else(|| panic!("{}: confidence must be a number", endpoint));
-            assert!((0.0..=1.0).contains(&confidence), "{}: confidence must be in [0,1], got {}", endpoint, confidence);
-            assert!(body.get("insights").and_then(|i| i.as_array()).is_some(), "{}: insights array must be present", endpoint);
-            assert!(body.get("suggestions").and_then(|s| s.as_array()).is_some(), "{}: suggestions array must be present", endpoint);
-            assert!(body.get("metrics").and_then(|m| m.as_object()).is_some(), "{}: metrics object must be present", endpoint);
+            assert!(
+                (0.0..=1.0).contains(&confidence),
+                "{}: confidence must be in [0,1], got {}",
+                endpoint,
+                confidence
+            );
+            assert!(
+                body.get("insights").and_then(|i| i.as_array()).is_some(),
+                "{}: insights array must be present",
+                endpoint
+            );
+            assert!(
+                body.get("suggestions").and_then(|s| s.as_array()).is_some(),
+                "{}: suggestions array must be present",
+                endpoint
+            );
+            assert!(
+                body.get("metrics").and_then(|m| m.as_object()).is_some(),
+                "{}: metrics object must be present",
+                endpoint
+            );
             // Los handlers honestos declaran su origen: computed_files_v2
             // (métricas computadas de generated_files) o heuristic_estimate
             // (sin datos suficientes — no presentar como medición real).
             let source = body.get("source").and_then(|s| s.as_str()).unwrap_or("");
             assert!(
                 matches!(source, "computed_files_v2" | "heuristic_estimate"),
-                "{}: source must declare provenance, got '{}'", endpoint, source
+                "{}: source must declare provenance, got '{}'",
+                endpoint,
+                source
             );
         }
     }
 
     #[actix_web::test]
     async fn test_agent_performance_loop_record_then_predict() {
-        use actix_web::{test, App};
         use crate::api::predictions::configure_predictions;
+        use actix_web::{test, App};
 
-        let app = test::init_service(
-            App::new().configure(configure_predictions)
-        ).await;
+        let app = test::init_service(App::new().configure(configure_predictions)).await;
 
         // Sin datos: prior honesto marcado.
         let req = test::TestRequest::post()
@@ -555,12 +651,10 @@ mod tests {
 
     #[actix_web::test]
     async fn test_tech_radar_signals_endpoints() {
-        use actix_web::{test, App};
         use crate::api::predictions::configure_predictions;
+        use actix_web::{test, App};
 
-        let app = test::init_service(
-            App::new().configure(configure_predictions)
-        ).await;
+        let app = test::init_service(App::new().configure(configure_predictions)).await;
 
         // GET /api/v1/predictions/tech-radar/signals
         let req = test::TestRequest::get()
@@ -595,4 +689,3 @@ mod tests {
         assert_eq!(post_resp.status(), actix_web::http::StatusCode::OK);
     }
 }
-

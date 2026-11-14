@@ -218,7 +218,7 @@ export default function EnergyDiscoveryDashboard() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <label 
+                  <label
                     htmlFor="code-input"
                     className="text-sm font-medium text-gray-300 mb-2 block"
                   >
@@ -269,7 +269,7 @@ export default function EnergyDiscoveryDashboard() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label 
+                    <label
                       htmlFor="temperature-input"
                       className="text-sm font-medium text-gray-300 mb-2 block"
                     >
@@ -290,7 +290,7 @@ export default function EnergyDiscoveryDashboard() {
                     />
                   </div>
                   <div>
-                    <label 
+                    <label
                       htmlFor="pressure-input"
                       className="text-sm font-medium text-gray-300 mb-2 block"
                     >
@@ -311,7 +311,7 @@ export default function EnergyDiscoveryDashboard() {
                     />
                   </div>
                   <div>
-                    <label 
+                    <label
                       htmlFor="iterations-input"
                       className="text-sm font-medium text-gray-300 mb-2 block"
                     >

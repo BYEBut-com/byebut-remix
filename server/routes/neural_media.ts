@@ -45,27 +45,34 @@ const ImageGenerationSchema = z.object({
 
 const VideoGenerationSchema = z.object({
   prompt: z.string().min(1).max(500),
-  duration_seconds: z.number().min(1).max(60),
-  fps: z.number().min(24).max(60),
-  resolution: z.enum(['720p', '1080p', '4k']),
-  frames_per_second: z.number().min(1).max(60),
+  duration_seconds: z.number().min(1).max(60).optional(),
+  fps: z.number().min(1).max(120).optional(),
+  resolution: z.enum(['720p', '1080p', '4k', 'draft']).optional(),
+  creative_mode: z.boolean().optional(),
+  // Compat: clientes viejos podían enviar frames_per_second; el sidecar lo ignora.
+  frames_per_second: z.number().min(1).max(120).optional(),
 });
 
 const BatchGenerationSchema = z.object({
-  requests: z.array(
-    z.object({
-      id: z.string().uuid(),
-      prompt: z.string().min(1).max(500),
-      type: z.enum(['image', 'video']),
-      provider: z.enum(['openai', 'local', 'stable-diffusion']),
-      parameters: z.any(),
-    })
-  ),
+  prompt: z.string().min(1).max(1000),
+  count: z.number().int().min(1).max(20).default(4),
+  provider: z.enum(['openai', 'local', 'stable-diffusion', 'sovereign']).optional(),
+  size: z
+    .enum(['256x256', '512x512', '1024x1024', '1792x1024', '1024x1792', 'square', 'hd'])
+    .optional(),
+  style: z.string().optional(),
 });
 
 const QualityCheckSchema = z.object({
-  image_data: z.string(), // Base64
-  image_id: z.string(),
+  prompt: z.string().min(1).max(1000).optional(),
+  provider: z.enum(['openai', 'local', 'stable-diffusion', 'sovereign']).optional(),
+  size: z
+    .enum(['256x256', '512x512', '1024x1024', '1792x1024', '1024x1792', 'square', 'hd'])
+    .optional(),
+  style: z.string().optional(),
+  image_url: z.string().optional(),
+  image_data: z.string().optional(),
+  image_id: z.string().optional(),
 });
 
 const ClearCacheSchema = z.object({
@@ -328,14 +335,33 @@ router.post('/batch-generate', async (req: Request, res: Response) => {
   try {
     const body = BatchGenerationSchema.parse(req.body);
 
+    // El sidecar espera un array plano de ImageGenerationRequest.
+    // Generamos `count` requests con el mismo prompt base.
+    const requests = Array.from({ length: body.count }, () => ({
+      prompt: body.prompt,
+      provider: body.provider ?? 'sovereign',
+      size: body.size ?? '512x512',
+      style: body.style,
+    }));
+
     const data = await rustBridge.proxyRequest(
       'POST',
       '/api/v1/media/batch-generate',
-      body,
+      requests,
       120000
     );
 
-    res.json(data);
+    // Normalizamos la respuesta: el sidecar devuelve un array de
+    // ImageGenerationResponse; el frontend espera un resumen agregado.
+    const items = Array.isArray(data) ? data : [];
+    const successful = items.filter((r: any) => r?.status === 'completed').length;
+    res.json({
+      success: true,
+      total: items.length,
+      successful,
+      failed: items.length - successful,
+      results: items,
+    });
   } catch (error: any) {
     handleError(res, error, 'batch-generate');
   }
@@ -346,7 +372,20 @@ router.post('/quality-check', async (req: Request, res: Response) => {
   try {
     const body = QualityCheckSchema.parse(req.body);
 
-    const data = await rustBridge.proxyRequest('POST', '/api/v1/media/quality-check', body, 5000);
+    // El sidecar espera ImageGenerationRequest {prompt, provider?, size?, style?}.
+    const upstream = {
+      prompt: body.prompt ?? 'quality-check',
+      provider: body.provider ?? 'sovereign',
+      size: body.size ?? '512x512',
+      style: body.style,
+    };
+
+    const data = await rustBridge.proxyRequest(
+      'POST',
+      '/api/v1/media/quality-check',
+      upstream,
+      5000
+    );
 
     res.json(data);
   } catch (error: any) {

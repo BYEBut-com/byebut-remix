@@ -97,7 +97,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://byebut.com/" />
         <meta property="og:title" content="ByeBut - Control de Uso y Bienestar Digital" />
-        <meta property="og:description" content="Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días." />
+        <meta
+          property="og:description"
+          content="Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días."
+        />
         <meta property="og:image" content="/og-image.jpg" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
@@ -108,7 +111,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="https://byebut.com/" />
         <meta name="twitter:title" content="ByeBut - Control de Uso y Bienestar Digital" />
-        <meta name="twitter:description" content="Gestiona dispositivos y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días." />
+        <meta
+          name="twitter:description"
+          content="Gestiona dispositivos y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días."
+        />
         <meta name="twitter:image" content="/twitter-image.jpg" />
         <meta name="twitter:creator" content="@byebut" />
       </head>

@@ -23,8 +23,8 @@ use crate::prediction_modules::prediction_types::{
 };
 use crate::prediction_modules::validation::PredictionTrackingSystem;
 use crate::prediction_modules::validation::{
-    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionValidator, PredictionDomain,
-    PredictorMetrics, ValidationStatus,
+    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionDomain,
+    PredictionValidator, PredictorMetrics, ValidationStatus,
 };
 
 pub struct ParentalControlPredictor {
@@ -618,8 +618,9 @@ fn generate_segment_predictions_inner(
     match context.segment {
         BusinessSegment::Families => {
             let predictions = match tracker {
-                Some(t) => ParentalControlPredictor::with_shared_tracking(t)
-                    .generate_predictions(context),
+                Some(t) => {
+                    ParentalControlPredictor::with_shared_tracking(t).generate_predictions(context)
+                }
                 None => ParentalControlPredictor::new().generate_predictions(context),
             };
             return predictions;

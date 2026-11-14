@@ -1,28 +1,28 @@
 //! A/B Testing Engine
-//! 
+//!
 //! Centralized A/B testing coordination across all frontends
 //! Rust decides which UX variant to show
 //! Results aggregated and stored in Rust
 //! Single source of truth for all experiments
 
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
-use uuid::Uuid;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use thiserror::Error;
+use uuid::Uuid;
 
 #[derive(Error, Debug)]
 pub enum ABTestingError {
     #[error("Experiment not found: {0}")]
     ExperimentNotFound(String),
-    
+
     #[error("User already assigned to this experiment")]
     AlreadyAssigned,
-    
+
     #[error("Invalid experiment configuration: {0}")]
     InvalidConfiguration(String),
-    
+
     #[error("Experiment is not active")]
     NotActive,
 }
@@ -126,19 +126,23 @@ impl ABTestingEngine {
     /// Create a new experiment
     pub fn create_experiment(&self, experiment: Experiment) -> ABTestingResult<()> {
         // Validate total traffic percentage equals 100
-        let total_traffic: u32 = experiment.variants.iter()
+        let total_traffic: u32 = experiment
+            .variants
+            .iter()
             .map(|v| v.traffic_percentage)
             .sum();
 
         if total_traffic != 100 {
-            return Err(ABTestingError::InvalidConfiguration(
-                format!("Total traffic percentage must be 100, got {}", total_traffic)
-            ));
+            return Err(ABTestingError::InvalidConfiguration(format!(
+                "Total traffic percentage must be 100, got {}",
+                total_traffic
+            )));
         }
 
-        let mut experiments = self.experiments.write().map_err(|e| 
-            ABTestingError::InvalidConfiguration(format!("Lock error: {}", e))
-        )?;
+        let mut experiments = self
+            .experiments
+            .write()
+            .map_err(|e| ABTestingError::InvalidConfiguration(format!("Lock error: {}", e)))?;
 
         experiments.insert(experiment.id.clone(), experiment);
         Ok(())
@@ -146,17 +150,24 @@ impl ABTestingEngine {
 
     /// Get an experiment
     pub fn get_experiment(&self, experiment_id: &str) -> ABTestingResult<Experiment> {
-        let experiments = self.experiments.read().map_err(|e| 
-            ABTestingError::InvalidConfiguration(format!("Lock error: {}", e))
-        )?;
+        let experiments = self
+            .experiments
+            .read()
+            .map_err(|e| ABTestingError::InvalidConfiguration(format!("Lock error: {}", e)))?;
 
-        experiments.get(experiment_id)
+        experiments
+            .get(experiment_id)
             .cloned()
             .ok_or_else(|| ABTestingError::ExperimentNotFound(experiment_id.to_string()))
     }
 
     /// Assign user to an experiment variant
-    pub fn assign_user(&self, user_id: Uuid, experiment_id: &str, user_attributes: Option<serde_json::Value>) -> ABTestingResult<String> {
+    pub fn assign_user(
+        &self,
+        user_id: Uuid,
+        experiment_id: &str,
+        user_attributes: Option<serde_json::Value>,
+    ) -> ABTestingResult<String> {
         let experiment = self.get_experiment(experiment_id)?;
 
         if experiment.status != ExperimentStatus::Running {
@@ -165,9 +176,10 @@ impl ABTestingEngine {
 
         // Check if user already assigned
         {
-            let user_variants = self.user_variants.read().map_err(|e| 
-                ABTestingError::InvalidConfiguration(format!("Lock error: {}", e))
-            )?;
+            let user_variants = self
+                .user_variants
+                .read()
+                .map_err(|e| ABTestingError::InvalidConfiguration(format!("Lock error: {}", e)))?;
 
             if let Some(experiments) = user_variants.get(&user_id) {
                 if experiments.contains_key(experiment_id) {
@@ -179,8 +191,9 @@ impl ABTestingEngine {
         // Check if user matches target audience
         if !self.matches_audience(&experiment.target_audience, user_attributes) {
             // User doesn't match audience, assign to control
-            let control_variant = experiment.variants.first()
-                .ok_or_else(|| ABTestingError::InvalidConfiguration("No variants defined".to_string()))?;
+            let control_variant = experiment.variants.first().ok_or_else(|| {
+                ABTestingError::InvalidConfiguration("No variants defined".to_string())
+            })?;
 
             self.record_assignment(user_id, experiment_id, &control_variant.id)?;
             return Ok(control_variant.id.clone());
@@ -194,7 +207,12 @@ impl ABTestingEngine {
     }
 
     /// Record user assignment
-    fn record_assignment(&self, user_id: Uuid, experiment_id: &str, variant_id: &str) -> ABTestingResult<()> {
+    fn record_assignment(
+        &self,
+        user_id: Uuid,
+        experiment_id: &str,
+        variant_id: &str,
+    ) -> ABTestingResult<()> {
         let assignment = UserAssignment {
             user_id,
             experiment_id: experiment_id.to_string(),
@@ -207,18 +225,25 @@ impl ABTestingEngine {
 
         // Store assignment
         {
-            let mut user_assignments = self.user_assignments.write().map_err(|e| 
-                ABTestingError::InvalidConfiguration(format!("Lock error: {}", e))
-            )?;
-            user_assignments.entry(user_id).or_insert_with(Vec::new).push(assignment);
+            let mut user_assignments = self
+                .user_assignments
+                .write()
+                .map_err(|e| ABTestingError::InvalidConfiguration(format!("Lock error: {}", e)))?;
+            user_assignments
+                .entry(user_id)
+                .or_insert_with(Vec::new)
+                .push(assignment);
         }
 
         // Store variant mapping
         {
-            let mut user_variants = self.user_variants.write().map_err(|e| 
-                ABTestingError::InvalidConfiguration(format!("Lock error: {}", e))
-            )?;
-            user_variants.entry(user_id).or_insert_with(HashMap::new)
+            let mut user_variants = self
+                .user_variants
+                .write()
+                .map_err(|e| ABTestingError::InvalidConfiguration(format!("Lock error: {}", e)))?;
+            user_variants
+                .entry(user_id)
+                .or_insert_with(HashMap::new)
                 .insert(experiment_id.to_string(), variant_id.to_string());
         }
 
@@ -226,21 +251,28 @@ impl ABTestingEngine {
     }
 
     /// Get user's variant for an experiment
-    pub fn get_user_variant(&self, user_id: Uuid, experiment_id: &str) -> ABTestingResult<Option<String>> {
-        let user_variants = self.user_variants.read().map_err(|e| 
-            ABTestingError::InvalidConfiguration(format!("Lock error: {}", e))
-        )?;
+    pub fn get_user_variant(
+        &self,
+        user_id: Uuid,
+        experiment_id: &str,
+    ) -> ABTestingResult<Option<String>> {
+        let user_variants = self
+            .user_variants
+            .read()
+            .map_err(|e| ABTestingError::InvalidConfiguration(format!("Lock error: {}", e)))?;
 
-        Ok(user_variants.get(&user_id)
+        Ok(user_variants
+            .get(&user_id)
             .and_then(|experiments| experiments.get(experiment_id))
             .cloned())
     }
 
     /// Record user exposure to variant
     pub fn record_exposure(&self, user_id: Uuid, experiment_id: &str) -> ABTestingResult<()> {
-        let mut user_assignments = self.user_assignments.write().map_err(|e| 
-            ABTestingError::InvalidConfiguration(format!("Lock error: {}", e))
-        )?;
+        let mut user_assignments = self
+            .user_assignments
+            .write()
+            .map_err(|e| ABTestingError::InvalidConfiguration(format!("Lock error: {}", e)))?;
 
         if let Some(assignments) = user_assignments.get_mut(&user_id) {
             for assignment in assignments {
@@ -255,9 +287,10 @@ impl ABTestingEngine {
 
     /// Record user conversion
     pub fn record_conversion(&self, user_id: Uuid, experiment_id: &str) -> ABTestingResult<()> {
-        let mut user_assignments = self.user_assignments.write().map_err(|e| 
-            ABTestingError::InvalidConfiguration(format!("Lock error: {}", e))
-        )?;
+        let mut user_assignments = self
+            .user_assignments
+            .write()
+            .map_err(|e| ABTestingError::InvalidConfiguration(format!("Lock error: {}", e)))?;
 
         if let Some(assignments) = user_assignments.get_mut(&user_id) {
             for assignment in assignments {
@@ -274,21 +307,25 @@ impl ABTestingEngine {
     /// Calculate experiment metrics
     pub fn calculate_metrics(&self, experiment_id: &str) -> ABTestingResult<ExperimentMetrics> {
         let experiment = self.get_experiment(experiment_id)?;
-        let user_assignments = self.user_assignments.read().map_err(|e| 
-            ABTestingError::InvalidConfiguration(format!("Lock error: {}", e))
-        )?;
+        let user_assignments = self
+            .user_assignments
+            .read()
+            .map_err(|e| ABTestingError::InvalidConfiguration(format!("Lock error: {}", e)))?;
 
-        let total_assignments: u64 = user_assignments.values()
+        let total_assignments: u64 = user_assignments
+            .values()
             .flat_map(|assignments| assignments.iter())
             .filter(|a| a.experiment_id == experiment_id)
             .count() as u64;
 
-        let total_exposures: u64 = user_assignments.values()
+        let total_exposures: u64 = user_assignments
+            .values()
             .flat_map(|assignments| assignments.iter())
             .filter(|a| a.experiment_id == experiment_id && a.exposed_at.is_some())
             .count() as u64;
 
-        let total_conversions: u64 = user_assignments.values()
+        let total_conversions: u64 = user_assignments
+            .values()
             .flat_map(|assignments| assignments.iter())
             .filter(|a| a.experiment_id == experiment_id && a.converted)
             .count() as u64;
@@ -296,19 +333,28 @@ impl ABTestingEngine {
         let mut variant_metrics = HashMap::new();
 
         for variant in &experiment.variants {
-            let variant_assignments: u64 = user_assignments.values()
+            let variant_assignments: u64 = user_assignments
+                .values()
                 .flat_map(|assignments| assignments.iter())
                 .filter(|a| a.experiment_id == experiment_id && a.variant_id == variant.id)
                 .count() as u64;
 
-            let variant_exposures: u64 = user_assignments.values()
+            let variant_exposures: u64 = user_assignments
+                .values()
                 .flat_map(|assignments| assignments.iter())
-                .filter(|a| a.experiment_id == experiment_id && a.variant_id == variant.id && a.exposed_at.is_some())
+                .filter(|a| {
+                    a.experiment_id == experiment_id
+                        && a.variant_id == variant.id
+                        && a.exposed_at.is_some()
+                })
                 .count() as u64;
 
-            let variant_conversions: u64 = user_assignments.values()
+            let variant_conversions: u64 = user_assignments
+                .values()
                 .flat_map(|assignments| assignments.iter())
-                .filter(|a| a.experiment_id == experiment_id && a.variant_id == variant.id && a.converted)
+                .filter(|a| {
+                    a.experiment_id == experiment_id && a.variant_id == variant.id && a.converted
+                })
                 .count() as u64;
 
             let conversion_rate = if variant_exposures > 0 {
@@ -317,14 +363,17 @@ impl ABTestingEngine {
                 0.0
             };
 
-            variant_metrics.insert(variant.id.clone(), VariantMetrics {
-                variant_id: variant.id.clone(),
-                assignments: variant_assignments,
-                exposures: variant_exposures,
-                conversions: variant_conversions,
-                conversion_rate,
-                statistical_significance: None, // Would calculate Z-test here
-            });
+            variant_metrics.insert(
+                variant.id.clone(),
+                VariantMetrics {
+                    variant_id: variant.id.clone(),
+                    assignments: variant_assignments,
+                    exposures: variant_exposures,
+                    conversions: variant_conversions,
+                    conversion_rate,
+                    statistical_significance: None, // Would calculate Z-test here
+                },
+            );
         }
 
         Ok(ExperimentMetrics {
@@ -350,13 +399,19 @@ impl ABTestingEngine {
         }
 
         // Fallback to first variant
-        Ok(variants.first()
+        Ok(variants
+            .first()
             .ok_or_else(|| ABTestingError::InvalidConfiguration("No variants defined".to_string()))?
-            .id.clone())
+            .id
+            .clone())
     }
 
     /// Check if user matches target audience
-    fn matches_audience(&self, audience: &TargetAudience, user_attributes: Option<serde_json::Value>) -> bool {
+    fn matches_audience(
+        &self,
+        audience: &TargetAudience,
+        user_attributes: Option<serde_json::Value>,
+    ) -> bool {
         // If no attributes provided, assume match
         let attrs = match user_attributes {
             Some(a) => a,
@@ -400,17 +455,24 @@ impl ABTestingEngine {
     }
 
     /// Update experiment status
-    pub fn update_experiment_status(&self, experiment_id: &str, status: ExperimentStatus) -> ABTestingResult<()> {
-        let mut experiments = self.experiments.write().map_err(|e| 
-            ABTestingError::InvalidConfiguration(format!("Lock error: {}", e))
-        )?;
+    pub fn update_experiment_status(
+        &self,
+        experiment_id: &str,
+        status: ExperimentStatus,
+    ) -> ABTestingResult<()> {
+        let mut experiments = self
+            .experiments
+            .write()
+            .map_err(|e| ABTestingError::InvalidConfiguration(format!("Lock error: {}", e)))?;
 
         if let Some(experiment) = experiments.get_mut(experiment_id) {
             experiment.status = status;
             experiment.updated_at = Utc::now();
             Ok(())
         } else {
-            Err(ABTestingError::ExperimentNotFound(experiment_id.to_string()))
+            Err(ABTestingError::ExperimentNotFound(
+                experiment_id.to_string(),
+            ))
         }
     }
 }
@@ -469,15 +531,13 @@ mod tests {
             name: "Test Experiment".to_string(),
             description: "Test".to_string(),
             status: ExperimentStatus::Draft,
-            variants: vec![
-                ExperimentVariant {
-                    id: "control".to_string(),
-                    name: "Control".to_string(),
-                    description: "Control group".to_string(),
-                    traffic_percentage: 30, // Total won't be 100
-                    config: serde_json::json!({}),
-                },
-            ],
+            variants: vec![ExperimentVariant {
+                id: "control".to_string(),
+                name: "Control".to_string(),
+                description: "Control group".to_string(),
+                traffic_percentage: 30, // Total won't be 100
+                config: serde_json::json!({}),
+            }],
             target_audience: TargetAudience {
                 user_type: None,
                 country: None,

@@ -186,10 +186,7 @@ impl EnsembleForecaster {
     /// Público para endpoints que quieren exponer los votos crudos.
     pub fn collect_members(&self, ctx: &PredictionContext) -> Vec<EnsembleMember> {
         let backends = self.backends.read().expect("invariant");
-        backends
-            .values()
-            .filter_map(|b| b.predict(ctx))
-            .collect()
+        backends.values().filter_map(|b| b.predict(ctx)).collect()
     }
 
     /// Fusión pura: dado un dominio y una lista de miembros, produce la
@@ -207,8 +204,7 @@ impl EnsembleForecaster {
         }
         if members.len() == 1 {
             let m = &members[0];
-            let (intervals, drifted) =
-                self.calibration_for(domain, &m.method_id);
+            let (intervals, drifted) = self.calibration_for(domain, &m.method_id);
             return Some(FusedPrediction {
                 predicted_impact: m.predicted_impact,
                 predicted_cost: m.predicted_cost,
@@ -366,7 +362,11 @@ impl EnsembleForecaster {
         let state = self.state.read().expect("invariant");
         let max_log = members
             .iter()
-            .filter_map(|m| domain.map(|d| self.key(d, &m.method_id)).and_then(|k| state.log_weights.get(&k).copied()))
+            .filter_map(|m| {
+                domain
+                    .map(|d| self.key(d, &m.method_id))
+                    .and_then(|k| state.log_weights.get(&k).copied())
+            })
             .fold(0.0f64, f64::max);
 
         let mut raw: HashMap<String, f64> = HashMap::new();
@@ -405,14 +405,32 @@ impl EnsembleForecaster {
         let record_method = if !record.ensemble_members.is_empty() {
             "ensemble".to_string()
         } else {
-            record.method_id.clone().unwrap_or_else(|| "unknown".to_string())
+            record
+                .method_id
+                .clone()
+                .unwrap_or_else(|| "unknown".to_string())
         };
-        self.push_residual(record.domain, &record_method, "impact",
-            record.predicted_impact, record.actual_impact);
-        self.push_residual(record.domain, &record_method, "cost",
-            record.predicted_cost, record.actual_cost);
-        self.push_residual(record.domain, &record_method, "time_hours",
-            record.predicted_time_hours, record.actual_time_hours);
+        self.push_residual(
+            record.domain,
+            &record_method,
+            "impact",
+            record.predicted_impact,
+            record.actual_impact,
+        );
+        self.push_residual(
+            record.domain,
+            &record_method,
+            "cost",
+            record.predicted_cost,
+            record.actual_cost,
+        );
+        self.push_residual(
+            record.domain,
+            &record_method,
+            "time_hours",
+            record.predicted_time_hours,
+            record.actual_time_hours,
+        );
 
         if record.ensemble_members.is_empty() {
             return;
@@ -443,12 +461,27 @@ impl EnsembleForecaster {
 
         // Residuos por miembro votante (solo dims que votó, predicted > 0).
         for m in &record.ensemble_members {
-            self.push_residual(record.domain, &m.method_id, "impact",
-                m.predicted_impact, record.actual_impact);
-            self.push_residual(record.domain, &m.method_id, "cost",
-                m.predicted_cost, record.actual_cost);
-            self.push_residual(record.domain, &m.method_id, "time_hours",
-                m.predicted_time_hours, record.actual_time_hours);
+            self.push_residual(
+                record.domain,
+                &m.method_id,
+                "impact",
+                m.predicted_impact,
+                record.actual_impact,
+            );
+            self.push_residual(
+                record.domain,
+                &m.method_id,
+                "cost",
+                m.predicted_cost,
+                record.actual_cost,
+            );
+            self.push_residual(
+                record.domain,
+                &m.method_id,
+                "time_hours",
+                m.predicted_time_hours,
+                record.actual_time_hours,
+            );
         }
 
         self.persist();
@@ -538,7 +571,10 @@ impl EnsembleForecaster {
         }
         let mut out = HashMap::new();
         for (domain, entries) in by_domain {
-            let max_log = entries.iter().map(|(_, v)| *v).fold(f64::NEG_INFINITY, f64::max);
+            let max_log = entries
+                .iter()
+                .map(|(_, v)| *v)
+                .fold(f64::NEG_INFINITY, f64::max);
             let mut sum = 0.0;
             let mut methods = HashMap::new();
             for (m, lw) in &entries {
@@ -569,7 +605,10 @@ impl EnsembleForecaster {
         if entries.is_empty() {
             return HashMap::new();
         }
-        let max_log = entries.iter().map(|(_, v)| *v).fold(f64::NEG_INFINITY, f64::max);
+        let max_log = entries
+            .iter()
+            .map(|(_, v)| *v)
+            .fold(f64::NEG_INFINITY, f64::max);
         let mut out = HashMap::new();
         let mut sum = 0.0;
         for (m, lw) in &entries {
@@ -613,8 +652,7 @@ impl EnsembleForecaster {
                 .iter()
                 .map(|v| (v - mean).abs() / mean.abs())
                 .fold(0.0, f64::max);
-            let var = values.iter().map(|v| (v - mean).powi(2)).sum::<f64>()
-                / values.len() as f64;
+            let var = values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / values.len() as f64;
             let cv = var.sqrt() / mean.abs();
             max_div > self.max_divergence || cv > self.max_cv
         })
@@ -686,8 +724,16 @@ fn mean(xs: &[f64]) -> Option<f64> {
 /// Parte el historial en (recientes = últimos DRIFT_WINDOW, baseline = resto).
 fn split_recent_baseline(dq: &VecDeque<f64>) -> (Vec<f64>, Vec<f64>) {
     let n = dq.len();
-    let recent: Vec<f64> = dq.iter().skip(n.saturating_sub(DRIFT_WINDOW)).copied().collect();
-    let baseline: Vec<f64> = dq.iter().take(n.saturating_sub(DRIFT_WINDOW)).copied().collect();
+    let recent: Vec<f64> = dq
+        .iter()
+        .skip(n.saturating_sub(DRIFT_WINDOW))
+        .copied()
+        .collect();
+    let baseline: Vec<f64> = dq
+        .iter()
+        .take(n.saturating_sub(DRIFT_WINDOW))
+        .copied()
+        .collect();
     (recent, baseline)
 }
 
@@ -764,7 +810,9 @@ mod tests {
         for _ in 0..30 {
             let record = record_with_members(
                 DomainType::Technology,
-                0.75, 100.0, 5.0,
+                0.75,
+                100.0,
+                5.0,
                 vec![
                     member("good", 0.75, 100.0, 5.0, 0.9),
                     member("bad", 0.1, 400.0, 20.0, 0.3),
@@ -782,12 +830,24 @@ mod tests {
         let f = EnsembleForecaster::new();
         for _ in 0..20 {
             f.update_from_record(&record_with_members(
-                DomainType::Technology, 0.5, 10.0, 1.0,
-                vec![member("a", 0.5, 10.0, 1.0, 0.9), member("b", 0.9, 90.0, 9.0, 0.4)],
+                DomainType::Technology,
+                0.5,
+                10.0,
+                1.0,
+                vec![
+                    member("a", 0.5, 10.0, 1.0, 0.9),
+                    member("b", 0.9, 90.0, 9.0, 0.4),
+                ],
             ));
             f.update_from_record(&record_with_members(
-                DomainType::Health, 0.5, 10.0, 1.0,
-                vec![member("a", 0.9, 90.0, 9.0, 0.4), member("b", 0.5, 10.0, 1.0, 0.9)],
+                DomainType::Health,
+                0.5,
+                10.0,
+                1.0,
+                vec![
+                    member("a", 0.9, 90.0, 9.0, 0.4),
+                    member("b", 0.5, 10.0, 1.0, 0.9),
+                ],
             ));
         }
         let tech = f.domain_weights(DomainType::Technology);
@@ -827,14 +887,24 @@ mod tests {
             let f = EnsembleForecaster::with_store(path.clone());
             for _ in 0..10 {
                 f.update_from_record(&record_with_members(
-                    DomainType::Technology, 0.5, 10.0, 1.0,
-                    vec![member("a", 0.5, 10.0, 1.0, 0.9), member("b", 0.9, 90.0, 9.0, 0.4)],
+                    DomainType::Technology,
+                    0.5,
+                    10.0,
+                    1.0,
+                    vec![
+                        member("a", 0.5, 10.0, 1.0, 0.9),
+                        member("b", 0.9, 90.0, 9.0, 0.4),
+                    ],
                 ));
             }
         }
         let f2 = EnsembleForecaster::with_store(path.clone());
         let weights = f2.domain_weights(DomainType::Technology);
-        assert!(weights["a"] > weights["b"], "pesos debieron persistir: {:?}", weights);
+        assert!(
+            weights["a"] > weights["b"],
+            "pesos debieron persistir: {:?}",
+            weights
+        );
 
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_dir(&dir);
@@ -850,7 +920,10 @@ mod tests {
             member("timing_only", 0.0, 0.0, 8.0, 0.6),
         ];
         let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
-        assert!((out.predicted_impact - 0.8).abs() < 1e-9, "impact no debe diluirse");
+        assert!(
+            (out.predicted_impact - 0.8).abs() < 1e-9,
+            "impact no debe diluirse"
+        );
         assert!((out.predicted_cost - 100.0).abs() < 1e-9);
         // time_hours: media de 4 y 8 = 6.0
         assert!((out.predicted_time_hours - 6.0).abs() < 1e-9);
@@ -860,7 +933,10 @@ mod tests {
     fn record_without_members_does_not_update() {
         let f = EnsembleForecaster::new();
         let mut record = record_with_members(
-            DomainType::Technology, 0.5, 10.0, 1.0,
+            DomainType::Technology,
+            0.5,
+            10.0,
+            1.0,
             vec![member("a", 0.5, 10.0, 1.0, 0.9)],
         );
         record.ensemble_members.clear();
@@ -872,8 +948,12 @@ mod tests {
 
     fn record_predicted(
         domain: DomainType,
-        pred_impact: f64, pred_cost: f64, pred_time: f64,
-        act_impact: f64, act_cost: f64, act_time: f64,
+        pred_impact: f64,
+        pred_cost: f64,
+        pred_time: f64,
+        act_impact: f64,
+        act_cost: f64,
+        act_time: f64,
     ) -> PredictionExecutionRecord {
         PredictionExecutionRecord {
             prediction_id: uuid::Uuid::new_v4(),
@@ -900,8 +980,12 @@ mod tests {
         for _ in 0..25 {
             f.update_from_record(&record_predicted(
                 DomainType::Technology,
-                0.50, 10.0, 5.0,
-                0.60, 10.0, 5.0, // impact err = 0.10 siempre
+                0.50,
+                10.0,
+                5.0,
+                0.60,
+                10.0,
+                5.0, // impact err = 0.10 siempre
             ));
         }
         let members = vec![
@@ -924,7 +1008,13 @@ mod tests {
         let f = EnsembleForecaster::new();
         for _ in 0..10 {
             f.update_from_record(&record_predicted(
-                DomainType::Technology, 0.5, 10.0, 5.0, 0.6, 10.0, 5.0,
+                DomainType::Technology,
+                0.5,
+                10.0,
+                5.0,
+                0.6,
+                10.0,
+                5.0,
             ));
         }
         let members = vec![
@@ -942,14 +1032,24 @@ mod tests {
         // grande (0.5) → la ventana reciente explota el baseline.
         for _ in 0..30 {
             f.update_from_record(&record_predicted(
-                DomainType::Technology, 0.50, 10.0, 5.0,
-                0.55, 10.0, 5.0, // err impact = 0.05
+                DomainType::Technology,
+                0.50,
+                10.0,
+                5.0,
+                0.55,
+                10.0,
+                5.0, // err impact = 0.05
             ));
         }
         for _ in 0..20 {
             f.update_from_record(&record_predicted(
-                DomainType::Technology, 0.50, 10.0, 5.0,
-                1.00, 10.0, 5.0, // err impact = 0.50
+                DomainType::Technology,
+                0.50,
+                10.0,
+                5.0,
+                1.00,
+                10.0,
+                5.0, // err impact = 0.50
             ));
         }
         let members = vec![
@@ -957,8 +1057,11 @@ mod tests {
             member("b", 0.6, 12.0, 6.0, 0.8),
         ];
         let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
-        assert!(out.drifted_dims.contains(&"impact".to_string()),
-            "impact debería estar en drift: {:?}", out.drifted_dims);
+        assert!(
+            out.drifted_dims.contains(&"impact".to_string()),
+            "impact debería estar en drift: {:?}",
+            out.drifted_dims
+        );
         // cost/time no driftaron (error constante 0)
         assert!(!out.drifted_dims.contains(&"cost".to_string()));
     }

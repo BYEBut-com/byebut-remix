@@ -1,203 +1,131 @@
-//! Sistema Nervioso Central - Cerebro de Nervio
+//! System — fachada del sistema nervioso sobre `.nervio/` en disco.
 //!
-//! Coordina eventos, tareas y configuración del sistema biológico
+//! Une config + body + graph + commitments + kill switch + events.
+//! `append_event` es el hot path: persiste el evento en `events.jsonl`,
+//! corre la médula determinista (`medulla::tick`, cero LLM), registra las
+//! decisiones en `decisions.jsonl`, actualiza vitals y re-renderiza el
+//! `handoff.md`. Todo replayable desde disco.
 
-use crate::{Event, Graph, NervioDir, NervioDirError};
-use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use std::fs::{File, OpenOptions};
+use crate::body::Body;
+use crate::commitment::CommitmentLedger;
+use crate::config::NervioConfig;
+use crate::event::Event;
+use crate::graph::Graph;
+use crate::kill::KillSwitch;
+use crate::medulla::{self, TickInput};
+use crate::paths::NervioDir;
+use crate::reflex::Decision;
+use crate::Result;
+use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, Write};
+use std::path::Path;
 
-/// Configuración del sistema nervioso
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct NervioConfig {
-    pub cells: HashMap<String, CellConfig>,
-    pub enabled: bool,
-    pub log_rotation_threshold: usize,
-}
+/// Tope de eventos cargados en memoria (el JSONL en disco es la verdad).
+const MAX_EVENTS_IN_MEMORY: usize = 10_000;
 
-/// Configuración de una célula/agente individual
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CellConfig {
-    pub name: String,
-    pub role: String,
-    pub enabled: bool,
-    pub sensitivity: f64, // 0.0 - 1.0, nivel de sensibilidad a estímulos
-}
-
-impl Default for NervioConfig {
-    fn default() -> Self {
-        Self {
-            cells: HashMap::new(),
-            enabled: true,
-            log_rotation_threshold: 1000,
-        }
-    }
-}
-
-/// Sistema Nervioso Central - Cerebro
 #[derive(Debug, Clone)]
 pub struct System {
     pub dir: NervioDir,
-    pub events: Vec<Event>,
-    pub graph: Graph,
     pub config: NervioConfig,
+    pub body: Body,
+    pub graph: Graph,
+    pub commitments: CommitmentLedger,
+    pub events: Vec<Event>,
+    pub kill_switch: KillSwitch,
 }
 
 impl System {
-    /// Abrir sistema existente o crear uno nuevo
-    pub fn open(dir: NervioDir) -> Result<Self, NervioDirError> {
-        // Cargar configuración
-        let config = Self::load_config(&dir)?;
-
-        // Cargar grafo
-        let graph = Self::load_graph(&dir)?;
-
-        // Cargar eventos
-        let events = Self::load_events(&dir)?;
-
+    /// Abre el sistema sobre un `NervioDir` ya descubierto/inicializado.
+    /// Pulsa el body (git state, device) una vez al abrir.
+    pub fn open(dir: NervioDir) -> Result<Self> {
+        let config = NervioConfig::load(&dir.config_path())?;
+        let graph = Graph::load(&dir.graph_path())?;
+        let commitments = CommitmentLedger::load(&dir.commitments_path())?;
+        let kill_switch = KillSwitch::load(&dir.kill_path())?;
+        let events = load_events(&dir.events_path())?;
+        let mut body = Body::load(&dir.body_path())?;
+        body.pulse(&config, &dir)?;
         Ok(Self {
             dir,
-            events,
-            graph,
             config,
+            body,
+            graph,
+            commitments,
+            events,
+            kill_switch,
         })
     }
 
-    /// Agregar un evento al sistema
-    pub fn append_event(&mut self, event: Event) -> Result<(), NervioDirError> {
-        self.events.push(event.clone());
-        self.save_event(&event)?;
-        Ok(())
-    }
-
-    /// Enviar pulso al sistema (procesar eventos pendientes)
-    pub fn pulse(&mut self) -> Result<(), NervioDirError> {
-        // Procesar eventos y actualizar grafo
-        let events_to_process = self.events.clone();
-        for event in &events_to_process {
-            self.process_event(event)?;
-        }
-        self.save_graph()?;
-        Ok(())
-    }
-
-    /// Procesar un evento individual
-    fn process_event(&mut self, event: &Event) -> Result<(), NervioDirError> {
-        match event.kind.as_str() {
-            "boot" => {
-                // Evento de boot: inicializar sistema
-                let node = crate::graph::Node {
-                    id: event.id.clone(),
-                    title: format!("Boot: {}", event.from),
-                    status: "closed".to_string(),
-                    owner: event.from.clone(),
-                    created_at: event.ts.clone(),
-                    updated_at: event.ts.clone(),
-                    connections: event.paths.clone(),
-                };
-                self.graph.add_node(node);
-            }
-            "implement" => {
-                // Evento de implementación: crear tarea
-                let node = crate::graph::Node {
-                    id: event.id.clone(),
-                    title: format!("Implement: {}", event.from),
-                    status: "open".to_string(),
-                    owner: event.from.clone(),
-                    created_at: event.ts.clone(),
-                    updated_at: event.ts.clone(),
-                    connections: event.paths.clone(),
-                };
-                self.graph.add_node(node);
-            }
-            _ => {
-                // Otros eventos: registro general
-            }
-        }
-        Ok(())
-    }
-
-    /// Cargar configuración desde archivo
-    fn load_config(dir: &NervioDir) -> Result<NervioConfig, NervioDirError> {
-        let config_path = dir.config_path();
-        if config_path.exists() {
-            let file = File::open(config_path)?;
-            let config: NervioConfig = serde_json::from_reader(file)?;
-            Ok(config)
-        } else {
-            Ok(NervioConfig::default())
-        }
-    }
-
-    /// Guardar configuración a archivo
-    #[allow(dead_code)]
-    fn save_config(&self) -> Result<(), NervioDirError> {
-        let config_path = self.dir.config_path();
-        let file = File::create(config_path)?;
-        serde_json::to_writer_pretty(file, &self.config)?;
-        Ok(())
-    }
-
-    /// Cargar grafo desde archivo
-    fn load_graph(dir: &NervioDir) -> Result<Graph, NervioDirError> {
-        let graph_path = dir.graph_path();
-        if graph_path.exists() {
-            let file = File::open(graph_path)?;
-            match serde_json::from_reader(file) {
-                Ok(graph) => Ok(graph),
-                Err(e) => {
-                    tracing::warn!(
-                        "[Nervio] Error al cargar grafo existente: {}, creando nuevo grafo",
-                        e
-                    );
-                    Ok(Graph::new())
-                }
-            }
-        } else {
-            Ok(Graph::new())
-        }
-    }
-
-    /// Guardar grafo a archivo
-    fn save_graph(&self) -> Result<(), NervioDirError> {
-        let graph_path = self.dir.graph_path();
-        let file = File::create(graph_path)?;
-        serde_json::to_writer_pretty(file, &self.graph)?;
-        Ok(())
-    }
-
-    /// Cargar eventos desde archivo JSONL
-    fn load_events(dir: &NervioDir) -> Result<Vec<Event>, NervioDirError> {
-        let events_path = dir.events_path();
-        if !events_path.exists() {
-            return Ok(vec![]);
+    /// Persiste un evento y corre el reflejo determinista.
+    /// Devuelve las `Decision` que la médula tomó (admit/reject/serialize/...).
+    pub fn append_event(&mut self, ev: &Event) -> Result<Vec<Decision>> {
+        append_event_line(&self.dir.events_path(), ev)?;
+        self.events.push(ev.clone());
+        if self.events.len() > MAX_EVENTS_IN_MEMORY {
+            let drain = self.events.len() - MAX_EVENTS_IN_MEMORY;
+            self.events.drain(..drain);
         }
 
-        let file = File::open(events_path)?;
-        let reader = BufReader::new(file);
-        let mut events = Vec::new();
+        let out = medulla::tick(TickInput {
+            cfg: &self.config,
+            graph: &self.graph,
+            commitments: &self.commitments,
+            event: ev,
+            kill_switch: Some(&self.kill_switch),
+        });
+        medulla::append_decisions(&self.dir.decision_log_path(), &out.decisions)?;
 
-        for line in reader.lines() {
-            let line = line?;
-            if let Ok(event) = serde_json::from_str::<Event>(&line) {
-                events.push(event);
-            }
+        // Vitals: último evento + último reflejo + célula activa si aplica.
+        self.body.last_event_id = Some(ev.id.clone());
+        self.body.last_reflex = out.decisions.first().map(|d| d.reflex.kind().to_string());
+        if self.config.cell(&ev.from).is_some() {
+            self.body.touch_cell(&ev.from, "active", ev.task.clone());
         }
+        self.body.save(&self.dir.body_path())?;
 
-        Ok(events)
+        crate::handoff::write(self)?;
+        Ok(out.decisions)
     }
 
-    /// Guardar un evento individual al archivo JSONL
-    fn save_event(&self, event: &Event) -> Result<(), NervioDirError> {
-        let events_path = self.dir.events_path();
-        let mut file = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(events_path)?;
-
-        let line = serde_json::to_string(event)?;
-        writeln!(file, "{}", line)?;
-        Ok(())
+    /// Re-pulsa vitals y re-renderiza handoff sin evento nuevo.
+    pub fn pulse(&mut self) -> Result<()> {
+        self.body.pulse(&self.config, &self.dir)?;
+        self.body.save(&self.dir.body_path())?;
+        crate::handoff::write(self)
     }
+}
+
+fn append_event_line(path: &Path, ev: &Event) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut f = OpenOptions::new().create(true).append(true).open(path)?;
+    let line = serde_json::to_string(ev).map_err(|e| crate::Error(e.to_string()))?;
+    writeln!(f, "{line}")?;
+    Ok(())
+}
+
+fn load_events(path: &Path) -> Result<Vec<Event>> {
+    if !path.exists() {
+        return Ok(vec![]);
+    }
+    let f = std::fs::File::open(path)?;
+    let reader = BufReader::new(f);
+    let mut events = Vec::new();
+    for line in reader.lines() {
+        let line = line?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        // Líneas corruptas se saltean: el log es append-only y no se
+        // reescribe hacia atrás; el resto sigue siendo replayable.
+        if let Ok(ev) = serde_json::from_str::<Event>(&line) {
+            events.push(ev);
+        }
+    }
+    if events.len() > MAX_EVENTS_IN_MEMORY {
+        let drain = events.len() - MAX_EVENTS_IN_MEMORY;
+        events.drain(..drain);
+    }
+    Ok(events)
 }

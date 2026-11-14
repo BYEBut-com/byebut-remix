@@ -59,8 +59,15 @@ struct StartReq {
 
 /// POST /start — begin a presentation session.
 #[actix_web::post("/start")]
-async fn start(state: web::Data<Arc<PresentationState>>, req: web::Json<StartReq>) -> impl Responder {
-    match state.orchestrator.start_presentation(&req.product_name, &req.audience).await {
+async fn start(
+    state: web::Data<Arc<PresentationState>>,
+    req: web::Json<StartReq>,
+) -> impl Responder {
+    match state
+        .orchestrator
+        .start_presentation(&req.product_name, &req.audience)
+        .await
+    {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({
             "started": true,
             "product_name": req.product_name,
@@ -95,12 +102,20 @@ struct SyncModeReq {
 
 /// POST /sync-mode — set vocal sync mode (andres_leads | agent_leads | hybrid).
 #[actix_web::post("/sync-mode")]
-async fn set_sync_mode(state: web::Data<Arc<PresentationState>>, req: web::Json<SyncModeReq>) -> impl Responder {
+async fn set_sync_mode(
+    state: web::Data<Arc<PresentationState>>,
+    req: web::Json<SyncModeReq>,
+) -> impl Responder {
     let mode = match req.mode.to_lowercase().as_str() {
         "andres_leads" | "andresleads" => SyncMode::AndresLeads,
         "agent_leads" | "agentleads" => SyncMode::AgentLeads,
         "hybrid" => SyncMode::Hybrid,
-        other => return bad(format!("unknown mode '{}'; valid: andres_leads, agent_leads, hybrid", other)),
+        other => {
+            return bad(format!(
+                "unknown mode '{}'; valid: andres_leads, agent_leads, hybrid",
+                other
+            ))
+        }
     };
     state.orchestrator.set_sync_mode(mode).await;
     HttpResponse::Ok().json(serde_json::json!({ "mode": req.mode }))
@@ -123,7 +138,10 @@ struct AudioReq {
 }
 
 #[actix_web::post("/audio")]
-async fn process_audio(state: web::Data<Arc<PresentationState>>, req: web::Json<AudioReq>) -> impl Responder {
+async fn process_audio(
+    state: web::Data<Arc<PresentationState>>,
+    req: web::Json<AudioReq>,
+) -> impl Responder {
     let audio = match base64_decode(&req.audio_base64) {
         Ok(a) => a,
         Err(e) => return bad(e),
@@ -140,7 +158,10 @@ async fn process_audio(state: web::Data<Arc<PresentationState>>, req: web::Json<
 
 /// POST /generate — generate slides + speech for a product/audience.
 #[actix_web::post("/generate")]
-async fn generate(state: web::Data<Arc<PresentationState>>, req: web::Json<StartReq>) -> impl Responder {
+async fn generate(
+    state: web::Data<Arc<PresentationState>>,
+    req: web::Json<StartReq>,
+) -> impl Responder {
     match state
         .orchestrator
         .presentation_generator()
@@ -161,8 +182,16 @@ struct TextReq {
 
 /// POST /emotion — detect emotion from text.
 #[actix_web::post("/emotion")]
-async fn detect_emotion(state: web::Data<Arc<PresentationState>>, req: web::Json<TextReq>) -> impl Responder {
-    match state.orchestrator.emotional_engine().detect_emotion(&req.text).await {
+async fn detect_emotion(
+    state: web::Data<Arc<PresentationState>>,
+    req: web::Json<TextReq>,
+) -> impl Responder {
+    match state
+        .orchestrator
+        .emotional_engine()
+        .detect_emotion(&req.text)
+        .await
+    {
         Ok(emotion) => HttpResponse::Ok().json(serde_json::json!({
             "emotion": format!("{:?}", emotion),
         })),
@@ -172,8 +201,16 @@ async fn detect_emotion(state: web::Data<Arc<PresentationState>>, req: web::Json
 
 /// POST /sentiment — classify sentiment of a text.
 #[actix_web::post("/sentiment")]
-async fn classify_sentiment(state: web::Data<Arc<PresentationState>>, req: web::Json<TextReq>) -> impl Responder {
-    match state.orchestrator.emotional_engine().classify_sentiment(&req.text).await {
+async fn classify_sentiment(
+    state: web::Data<Arc<PresentationState>>,
+    req: web::Json<TextReq>,
+) -> impl Responder {
+    match state
+        .orchestrator
+        .emotional_engine()
+        .classify_sentiment(&req.text)
+        .await
+    {
         Ok(sentiment) => HttpResponse::Ok().json(serde_json::json!({
             "sentiment": format!("{:?}", sentiment),
         })),
@@ -183,12 +220,20 @@ async fn classify_sentiment(state: web::Data<Arc<PresentationState>>, req: web::
 
 /// POST /voice — analyze voice features from raw PCM audio (base64).
 #[actix_web::post("/voice")]
-async fn analyze_voice(state: web::Data<Arc<PresentationState>>, req: web::Json<AudioReq>) -> impl Responder {
+async fn analyze_voice(
+    state: web::Data<Arc<PresentationState>>,
+    req: web::Json<AudioReq>,
+) -> impl Responder {
     let audio = match base64_decode(&req.audio_base64) {
         Ok(a) => a,
         Err(e) => return bad(e),
     };
-    match state.orchestrator.emotional_engine().analyze_voice(&audio).await {
+    match state
+        .orchestrator
+        .emotional_engine()
+        .analyze_voice(&audio)
+        .await
+    {
         Ok(v) => HttpResponse::Ok().json(serde_json::json!({
             "pitch": v.pitch,
             "pace": v.pace,
@@ -207,7 +252,10 @@ struct HookReq {
 }
 
 #[actix_web::post("/hook")]
-async fn recommended_hook(state: web::Data<Arc<PresentationState>>, req: web::Json<HookReq>) -> impl Responder {
+async fn recommended_hook(
+    state: web::Data<Arc<PresentationState>>,
+    req: web::Json<HookReq>,
+) -> impl Responder {
     use crate::modules::presentation_agent::emotional_engine::Emotion;
     let emotion = match req.emotion.to_lowercase().as_str() {
         "confidence" => Emotion::Confidence,
@@ -215,9 +263,17 @@ async fn recommended_hook(state: web::Data<Arc<PresentationState>>, req: web::Js
         "skepticism" => Emotion::Skepticism,
         "confusion" => Emotion::Confusion,
         "interest" => Emotion::Interest,
-        other => return bad(format!("unknown emotion '{}'; valid: confidence, excitement, skepticism, confusion, interest", other)),
+        other => return bad(format!(
+            "unknown emotion '{}'; valid: confidence, excitement, skepticism, confusion, interest",
+            other
+        )),
     };
-    match state.orchestrator.emotional_engine().get_recommended_hook(&emotion).await {
+    match state
+        .orchestrator
+        .emotional_engine()
+        .get_recommended_hook(&emotion)
+        .await
+    {
         Ok(hook) => HttpResponse::Ok().json(hook),
         Err(e) => err(e),
     }
@@ -228,7 +284,11 @@ async fn recommended_hook(state: web::Data<Arc<PresentationState>>, req: web::Js
 /// GET /context/history — conversation history.
 #[actix_web::get("/context/history")]
 async fn context_history(state: web::Data<Arc<PresentationState>>) -> impl Responder {
-    let history = state.orchestrator.context_engine().get_conversation_history().await;
+    let history = state
+        .orchestrator
+        .context_engine()
+        .get_conversation_history()
+        .await;
     HttpResponse::Ok().json(serde_json::json!({
         "count": history.len(),
         "history": history,
@@ -237,8 +297,16 @@ async fn context_history(state: web::Data<Arc<PresentationState>>) -> impl Respo
 
 /// POST /context/turn — append a conversation turn.
 #[actix_web::post("/context/turn")]
-async fn context_add_turn(state: web::Data<Arc<PresentationState>>, turn: web::Json<ConversationTurn>) -> impl Responder {
-    match state.orchestrator.context_engine().add_conversation_turn(turn.into_inner()).await {
+async fn context_add_turn(
+    state: web::Data<Arc<PresentationState>>,
+    turn: web::Json<ConversationTurn>,
+) -> impl Responder {
+    match state
+        .orchestrator
+        .context_engine()
+        .add_conversation_turn(turn.into_inner())
+        .await
+    {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "added": true })),
         Err(e) => err(e),
     }
@@ -247,13 +315,27 @@ async fn context_add_turn(state: web::Data<Arc<PresentationState>>, turn: web::J
 /// GET /context/product — current product context.
 #[actix_web::get("/context/product")]
 async fn context_product(state: web::Data<Arc<PresentationState>>) -> impl Responder {
-    HttpResponse::Ok().json(state.orchestrator.context_engine().get_product_context().await)
+    HttpResponse::Ok().json(
+        state
+            .orchestrator
+            .context_engine()
+            .get_product_context()
+            .await,
+    )
 }
 
 /// POST /context/product — set product context.
 #[actix_web::post("/context/product")]
-async fn context_set_product(state: web::Data<Arc<PresentationState>>, ctx: web::Json<ProductContext>) -> impl Responder {
-    match state.orchestrator.context_engine().set_product_context(ctx.into_inner()).await {
+async fn context_set_product(
+    state: web::Data<Arc<PresentationState>>,
+    ctx: web::Json<ProductContext>,
+) -> impl Responder {
+    match state
+        .orchestrator
+        .context_engine()
+        .set_product_context(ctx.into_inner())
+        .await
+    {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "set": true })),
         Err(e) => err(e),
     }
@@ -262,7 +344,11 @@ async fn context_set_product(state: web::Data<Arc<PresentationState>>, ctx: web:
 /// GET /context/knowledge — shared code/business knowledge.
 #[actix_web::get("/context/knowledge")]
 async fn context_knowledge(state: web::Data<Arc<PresentationState>>) -> impl Responder {
-    let code = state.orchestrator.context_engine().get_code_knowledge().await;
+    let code = state
+        .orchestrator
+        .context_engine()
+        .get_code_knowledge()
+        .await;
     HttpResponse::Ok().json(serde_json::json!({
         "code_knowledge_count": code.len(),
         "code_knowledge": code,
@@ -271,8 +357,16 @@ async fn context_knowledge(state: web::Data<Arc<PresentationState>>) -> impl Res
 
 /// POST /context/knowledge — add a code knowledge entry.
 #[actix_web::post("/context/knowledge")]
-async fn context_add_knowledge(state: web::Data<Arc<PresentationState>>, k: web::Json<CodeKnowledge>) -> impl Responder {
-    match state.orchestrator.context_engine().add_code_knowledge(k.into_inner()).await {
+async fn context_add_knowledge(
+    state: web::Data<Arc<PresentationState>>,
+    k: web::Json<CodeKnowledge>,
+) -> impl Responder {
+    match state
+        .orchestrator
+        .context_engine()
+        .add_code_knowledge(k.into_inner())
+        .await
+    {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "added": true })),
         Err(e) => err(e),
     }
@@ -281,13 +375,27 @@ async fn context_add_knowledge(state: web::Data<Arc<PresentationState>>, k: web:
 /// GET /context/relationship — relationship state (trust/rapport/style).
 #[actix_web::get("/context/relationship")]
 async fn context_relationship(state: web::Data<Arc<PresentationState>>) -> impl Responder {
-    HttpResponse::Ok().json(state.orchestrator.context_engine().get_relationship_state().await)
+    HttpResponse::Ok().json(
+        state
+            .orchestrator
+            .context_engine()
+            .get_relationship_state()
+            .await,
+    )
 }
 
 /// POST /context/relationship — update relationship state.
 #[actix_web::post("/context/relationship")]
-async fn context_set_relationship(state: web::Data<Arc<PresentationState>>, rel: web::Json<RelationshipState>) -> impl Responder {
-    match state.orchestrator.context_engine().update_relationship_state(rel.into_inner()).await {
+async fn context_set_relationship(
+    state: web::Data<Arc<PresentationState>>,
+    rel: web::Json<RelationshipState>,
+) -> impl Responder {
+    match state
+        .orchestrator
+        .context_engine()
+        .update_relationship_state(rel.into_inner())
+        .await
+    {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "updated": true })),
         Err(e) => err(e),
     }

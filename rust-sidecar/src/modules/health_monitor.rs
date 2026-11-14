@@ -188,7 +188,10 @@ impl HealthMonitor {
 
     /// Check for anomalies in metrics
     pub fn detect_anomaly(&self, deployment_id: &str, metric_value: f64) -> bool {
-        let mut historical = self.historical_metrics.write().unwrap_or_else(|e| e.into_inner());
+        let mut historical = self
+            .historical_metrics
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         let metrics = historical.entry(deployment_id.to_string()).or_default();
 
         // Add new metric

@@ -252,7 +252,9 @@ function organizationSeatTiers(currency: CurrencyCode): SeatTierRow[] {
     label: t.label,
     seats: getTiersSeatsRange(t),
     monthlyPerSeat:
-      t.monthlyPerSeatUSD > 0 ? `${usd(t.monthlyPerSeatUSD, currency)} / persona / mes` : 'A convenir',
+      t.monthlyPerSeatUSD > 0
+        ? `${usd(t.monthlyPerSeatUSD, currency)} / persona / mes`
+        : 'A convenir',
     annualPerSeat:
       t.annualPerSeatUSD > 0
         ? `${usd(t.annualPerSeatUSD, currency)} / persona / mes (facturación anual)`
@@ -340,7 +342,11 @@ function esgPlans(): PricingPlanCard[] {
       ctaHref: '/contact?type=esg',
     };
   };
-  return [mk('basic', 'Certificación Esencial'), mk('premium', 'Certificación Pro', true), mk('enterprise', 'Certificación Enterprise')];
+  return [
+    mk('basic', 'Certificación Esencial'),
+    mk('premium', 'Certificación Pro', true),
+    mk('enterprise', 'Certificación Enterprise'),
+  ];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -376,7 +382,8 @@ export function getPricingTables(
     plans: [],
     seatTiers: organizationSeatTiers(currency),
     segmentModels: [...organizationSegmentModels(currency), ...performanceModels(currency)],
-    footnote: 'Precios en USD. Descuentos por volumen y condiciones a medida para más de 1.000 personas.',
+    footnote:
+      'Precios en USD. Descuentos por volumen y condiciones a medida para más de 1.000 personas.',
   });
 
   tables.push({

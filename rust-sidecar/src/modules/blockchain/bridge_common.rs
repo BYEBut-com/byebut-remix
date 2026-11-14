@@ -17,10 +17,12 @@
 //! - Merkle proof generation: <5ms
 //! - Cross-chain TPS target: 1,000
 
-use crate::modules::blockchain::state_db::StateDb;
 use crate::modules::blockchain::layer1_token_engine::L1TokenEngine;
-use crate::modules::unified_prediction_engine::{PredictionLearningEngine, PredictionExecutionRecord};
+use crate::modules::blockchain::state_db::StateDb;
 use crate::modules::interactive_training_bot::self_questioning_engine::DomainType;
+use crate::modules::unified_prediction_engine::{
+    PredictionExecutionRecord, PredictionLearningEngine,
+};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -184,9 +186,9 @@ impl Default for BridgeConfig {
         Self {
             chain_id: ChainId::Ethereum,
             max_amount_per_tx: 1_000_000 * 1_000_000_000, // 1M tokens
-            daily_limit: 10_000_000 * 1_000_000_000, // 10M tokens per day
-            fee_basis_points: 30, // 0.3% fee
-            min_confirmations: 12, // ~3 minutes on Ethereum
+            daily_limit: 10_000_000 * 1_000_000_000,      // 10M tokens per day
+            fee_basis_points: 30,                         // 0.3% fee
+            min_confirmations: 12,                        // ~3 minutes on Ethereum
             emergency_pause: false,
             rate_limit_per_minute: 100,
         }
@@ -399,8 +401,10 @@ impl BridgeBase {
         }
 
         // Update average processing time
-        let total_time = self.stats.avg_processing_time_ms * (self.stats.total_transactions - 1) as f64;
-        self.stats.avg_processing_time_ms = (total_time + processing_time_ms) / self.stats.total_transactions as f64;
+        let total_time =
+            self.stats.avg_processing_time_ms * (self.stats.total_transactions - 1) as f64;
+        self.stats.avg_processing_time_ms =
+            (total_time + processing_time_ms) / self.stats.total_transactions as f64;
     }
 
     /// Calculate bridge fee
@@ -409,7 +413,13 @@ impl BridgeBase {
     }
 
     /// Record prediction for bridge operation
-    pub fn record_prediction(&self, prediction_id: Uuid, predicted_time_ms: f64, actual_time_ms: f64, success: bool) {
+    pub fn record_prediction(
+        &self,
+        prediction_id: Uuid,
+        predicted_time_ms: f64,
+        actual_time_ms: f64,
+        success: bool,
+    ) {
         let record = PredictionExecutionRecord {
             prediction_id,
             domain: DomainType::Technology,
@@ -455,7 +465,7 @@ mod tests {
     #[test]
     fn test_rate_limiter() {
         let mut limiter = BridgeRateLimiter::new(10);
-        
+
         // First 10 should succeed
         for _ in 0..10 {
             assert!(limiter.check().is_ok());

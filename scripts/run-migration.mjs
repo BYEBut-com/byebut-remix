@@ -48,7 +48,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 });
 
 // Read migration SQL
-const migrationPath = join(__dirname, '..', 'supabase', 'migrations', '20260827000001_devices_unified_master.sql');
+const migrationPath = join(__dirname, '..', 'supabase', '_archive', 'temp_disabled', '.temp_migration_backup', '20260827000001_devices_unified_master.sql');
 const migrationSQL = readFileSync(migrationPath, 'utf-8');
 
 console.log('📄 Executing migration: 20260827000001_devices_unified_master.sql');

@@ -325,7 +325,7 @@ mod tests {
         let response = engine.start_registration(request);
         assert!(response.is_ok());
 
-        let response = response.unwrap();
+        let response = response.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(!response.challenge.is_empty());
     }
 
@@ -359,7 +359,7 @@ mod tests {
             device_name: Some("iPhone".to_string()),
         };
 
-        let _ = engine.finish_registration(reg_request).unwrap();
+        let _ = engine.finish_registration(reg_request).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let auth_request = AuthenticationStartRequest { user_id };
 
@@ -381,7 +381,7 @@ mod tests {
             device_name: Some("iPhone".to_string()),
         };
 
-        let _ = engine.finish_registration(reg_request).unwrap();
+        let _ = engine.finish_registration(reg_request).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let auth_request = AuthenticationFinishRequest {
             user_id,

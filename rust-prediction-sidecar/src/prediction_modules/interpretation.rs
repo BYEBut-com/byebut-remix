@@ -151,7 +151,10 @@ pub async fn english_search_keywords(query: &str) -> Option<String> {
         .ok()?;
     let keywords: String = out
         .split_whitespace()
-        .filter(|w| w.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_'))
+        .filter(|w| {
+            w.chars()
+                .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+        })
         .take(4)
         .collect::<Vec<_>>()
         .join(" ");
@@ -184,7 +187,11 @@ fn count_examples(internal: &str) -> usize {
 }
 
 /// Llama a Ollama /api/generate (blocking JSON, non-streaming).
-pub(crate) async fn ollama_generate(config: &OllamaConfig, system: &str, prompt: &str) -> Result<String, String> {
+pub(crate) async fn ollama_generate(
+    config: &OllamaConfig,
+    system: &str,
+    prompt: &str,
+) -> Result<String, String> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(config.timeout_secs))
         .build()
@@ -358,14 +365,30 @@ fn collect_jsonl(path: &Path, examples: &mut Vec<InternalExample>) {
         let text = serde_json::from_str::<serde_json::Value>(line)
             .ok()
             .and_then(|v| {
-                ["query", "input", "content", "text", "expected_output", "output", "response", "answer", "solution"]
-                    .iter()
-                    .find_map(|k| {
-                        v.get(*k)
-                            .and_then(|x| x.as_str().map(String::from).or_else(|| {
-                                x.as_object().map(|o| o.values().filter_map(|y| y.as_str()).collect::<Vec<_>>().join(" "))
-                            }))
+                [
+                    "query",
+                    "input",
+                    "content",
+                    "text",
+                    "expected_output",
+                    "output",
+                    "response",
+                    "answer",
+                    "solution",
+                ]
+                .iter()
+                .find_map(|k| {
+                    v.get(*k).and_then(|x| {
+                        x.as_str().map(String::from).or_else(|| {
+                            x.as_object().map(|o| {
+                                o.values()
+                                    .filter_map(|y| y.as_str())
+                                    .collect::<Vec<_>>()
+                                    .join(" ")
+                            })
+                        })
                     })
+                })
             })
             .unwrap_or_else(|| line.to_string());
         if text.len() > 40 {
@@ -383,4 +406,3 @@ fn words(text: &str) -> HashSet<String> {
         .map(String::from)
         .collect()
 }
-

@@ -54,7 +54,8 @@ export class VaultStorageAdapter {
         webProofs: parsed.webProofs || [],
         personas: parsed.personas || [],
         credentials: parsed.credentials || [],
-        peerEndorsementsCount: typeof parsed.peerEndorsementsCount === 'number' ? parsed.peerEndorsementsCount : 3
+        peerEndorsementsCount:
+          typeof parsed.peerEndorsementsCount === 'number' ? parsed.peerEndorsementsCount : 3,
       };
     } catch {
       return empty;

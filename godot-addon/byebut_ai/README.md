@@ -7,12 +7,12 @@ generación de assets con Sovereign Render (DPG), todo local y carbon-aware.
 
 Panel inferior **"ByeBut AI"** con 4 tabs sobre rust-game-dev-sidecar (:8090):
 
-| Tab | Endpoint | Resultado |
-|---|---|---|
-| **Assets** | `POST /api/v1/assets/generate` | Asset base64 → `res://byebut_assets/` + `carbon_footprint_g` |
-| **Design Doc** | `POST /api/v1/game-dev/design` | GDD en Markdown → guardar como `.md` en `res://byebut_docs/` |
-| **Translate** | `POST /api/v1/game-dev/translate` | C#/C++/GDScript vía qwen2.5-coder → guardar como `.gd` |
-| **History** | `GET /api/v1/game-dev/history[...]` | Últimas 20 generaciones con restore de design/translate |
+| Tab            | Endpoint                            | Resultado                                                    |
+| -------------- | ----------------------------------- | ------------------------------------------------------------ |
+| **Assets**     | `POST /api/v1/assets/generate`      | Asset base64 → `res://byebut_assets/` + `carbon_footprint_g` |
+| **Design Doc** | `POST /api/v1/game-dev/design`      | GDD en Markdown → guardar como `.md` en `res://byebut_docs/` |
+| **Translate**  | `POST /api/v1/game-dev/translate`   | C#/C++/GDScript vía qwen2.5-coder → guardar como `.gd`       |
+| **History**    | `GET /api/v1/game-dev/history[...]` | Últimas 20 generaciones con restore de design/translate      |
 
 - Checkbox **Fast** en Design/Translate → modelo chico (~segundos) vs
   modelo grande (~minutos en CPU, más calidad).
@@ -86,15 +86,15 @@ igual.
 
 ## Endpoints que usa
 
-| Endpoint | Uso |
-|---|---|
-| `POST /api/v1/assets/generate` | Generación de assets (Sovereign Render vía media-sidecar:8083) |
-| `POST /api/v1/game-dev/design` | GDD vía LLM (Ollama local) + `asset_context` opcional |
-| `POST /api/v1/game-dev/translate` | C#/C++/GDScript vía LLM (Ollama local) + `asset_context` opcional |
-| `GET /api/v1/assets/manifest` | Galería histórica de assets |
-| `GET /api/v1/game-dev/history?type=&limit=` | Lista de generaciones pasadas |
-| `GET /api/v1/game-dev/history/{id}` | Detalle con `response_text` (design/translate) |
-| `POST /api/v1/game-dev/consistency/palette` | Score de consistencia de paleta |
+| Endpoint                                    | Uso                                                               |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| `POST /api/v1/assets/generate`              | Generación de assets (Sovereign Render vía media-sidecar:8083)    |
+| `POST /api/v1/game-dev/design`              | GDD vía LLM (Ollama local) + `asset_context` opcional             |
+| `POST /api/v1/game-dev/translate`           | C#/C++/GDScript vía LLM (Ollama local) + `asset_context` opcional |
+| `GET /api/v1/assets/manifest`               | Galería histórica de assets                                       |
+| `GET /api/v1/game-dev/history?type=&limit=` | Lista de generaciones pasadas                                     |
+| `GET /api/v1/game-dev/history/{id}`         | Detalle con `response_text` (design/translate)                    |
+| `POST /api/v1/game-dev/consistency/palette` | Score de consistencia de paleta                                   |
 
 ## Roadmap del plugin
 

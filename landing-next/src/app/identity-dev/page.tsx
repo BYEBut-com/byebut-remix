@@ -40,8 +40,8 @@ export default function IdentityDevPage() {
               Identity Module — Demo (exists.global → ByeBut)
             </h1>
             <p className="mt-2 text-sm text-zinc-400">
-              Componentes UI extraídos de exists.global. Los engines criptográficos son
-              simulaciones de demostración, no producción.
+              Componentes UI extraídos de exists.global. Los engines criptográficos son simulaciones
+              de demostración, no producción.
             </p>
           </div>
 

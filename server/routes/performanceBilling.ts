@@ -22,6 +22,7 @@ import {
 } from '../middleware/errorHandler.js';
 import logger from '../services/logger.js';
 import performanceBillingService from '../services/performanceBillingService.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -37,7 +38,7 @@ router.use(extractJWT(), authenticateUser());
 
 router.post(
   '/contracts',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
       throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
@@ -58,8 +59,12 @@ router.post(
 
 router.get(
   '/contracts/:id',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const rawId = req.params.id;
+    const id = Array.isArray(rawId) ? rawId[0] : rawId;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing contract id' });
+    }
     const contract = await performanceBillingService.getPerformanceContract(id);
     res.status(200).json(contract);
   })
@@ -71,8 +76,12 @@ router.get(
 
 router.post(
   '/contracts/:id/activate',
-  asyncHandler(async (req: any, res: Response) => {
-    const { id } = req.params;
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const rawId = req.params.id;
+    const id = Array.isArray(rawId) ? rawId[0] : rawId;
+    if (!id) {
+      return res.status(400).json({ error: 'Missing contract id' });
+    }
     await performanceBillingService.activatePerformanceContract(id);
     res.status(200).json({ status: 'activated', contract_id: id });
   })
@@ -84,7 +93,7 @@ router.post(
 
 router.post(
   '/measurements',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const measurement = await performanceBillingService.trackPerformanceMeasurement(req.body);
     res.status(201).json(measurement);
   })
@@ -96,7 +105,7 @@ router.post(
 
 router.post(
   '/calculate-bill',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const billResult = await performanceBillingService.calculatePerformanceBill(req.body);
     res.status(200).json(billResult);
   })

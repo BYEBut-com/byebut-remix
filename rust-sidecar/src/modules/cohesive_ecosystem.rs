@@ -97,7 +97,7 @@ impl CohesiveEcosystem {
 
         // 1. Conectar AI Orchestrator con SubagentOrchestrator
         let subagent_integration = Arc::new(SubagentIntegration::new(
-            state.subagent_orchestrator.clone()
+            state.subagent_orchestrator.clone(),
         ));
 
         // Actualizar AI Orchestrator con SubagentIntegration
@@ -142,23 +142,37 @@ impl CohesiveEcosystem {
         let state = self.state.read().await;
 
         // 1. AI Orchestrator clasifica la intención
-        let classification = state.ai_orchestrator.decision_engine.classify(prompt, domain_hint);
+        let classification = state
+            .ai_orchestrator
+            .decision_engine
+            .classify(prompt, domain_hint);
 
         // 2. Prediction Engine: Generar predicción simple por ahora
         // TODO: Conectar con el método correcto de PredictionEngine cuando esté disponible
         let prediction_str = format!("Prediction for domain: {}", classification.detected_domain);
 
         // 3. Delegar a subagentes si es necesario
-        let subagent_result = if let Some(ref integration) = state.ai_orchestrator.subagent_integration {
-            Some(integration.delegate_to_subagent(&classification, prompt).await?)
-        } else {
-            None
-        };
+        let subagent_result =
+            if let Some(ref integration) = state.ai_orchestrator.subagent_integration {
+                Some(
+                    integration
+                        .delegate_to_subagent(&classification, prompt)
+                        .await?,
+                )
+            } else {
+                None
+            };
 
         // 4. Capturar evento en CohesionBridge y route prediction results
         // Route prediction results through CohesionBridge for cross-agent learning
-        if let Err(e) = self.route_prediction_to_cohesion(&classification, &prediction_str).await {
-            tracing::warn!("[CohesiveEcosystem] Failed to route prediction to CohesionBridge: {}", e);
+        if let Err(e) = self
+            .route_prediction_to_cohesion(&classification, &prediction_str)
+            .await
+        {
+            tracing::warn!(
+                "[CohesiveEcosystem] Failed to route prediction to CohesionBridge: {}",
+                e
+            );
         }
 
         // 5. Actualizar métricas
@@ -192,7 +206,10 @@ impl CohesiveEcosystem {
         // Route prediction insight through CohesionBridge to Swarm
         let insight = format!(
             "AI Orchestrator prediction: intent={:?}, domain={}, confidence={:.2}, prediction={}",
-            classification.intent, classification.detected_domain, classification.confidence, prediction
+            classification.intent,
+            classification.detected_domain,
+            classification.confidence,
+            prediction
         );
 
         info!(
@@ -202,20 +219,28 @@ impl CohesiveEcosystem {
 
         // 1. Route through CohesionBridge using route_autonomous_to_swarm
         // This makes predictions available to all agents via the bridge
-        state.cohesion_bridge.route_autonomous_to_swarm(
-            &insight,
-            classification.confidence,
-            AgentType::ExtraordinaryOrchestrator,
-        ).await;
+        state
+            .cohesion_bridge
+            .route_autonomous_to_swarm(
+                &insight,
+                classification.confidence,
+                AgentType::ExtraordinaryOrchestrator,
+            )
+            .await;
 
         // 2. Feed into CrossAgentLearning for continuous feedback loop
         // Create a learning event from the prediction outcome
-        use crate::modules::neural_learning_types::{AgentLearningEvent, AgentLearningDomain, LearningDomain};
+        use crate::modules::neural_learning_types::{
+            AgentLearningDomain, AgentLearningEvent, LearningDomain,
+        };
         let learning_event = AgentLearningEvent::new(
             "ai_orchestrator",
             AgentLearningDomain::MetaSystem,
             LearningDomain::SystemOptimization,
-            format!("AI Orchestrator prediction: intent={:?}, domain={}", classification.intent, classification.detected_domain),
+            format!(
+                "AI Orchestrator prediction: intent={:?}, domain={}",
+                classification.intent, classification.detected_domain
+            ),
         )
         .with_insight(prediction)
         .with_confidence(classification.confidence)
@@ -224,7 +249,10 @@ impl CohesiveEcosystem {
             classification.detected_domain.to_string(),
         ]);
 
-        state.cohesion_bridge.submit_learning_event(learning_event).await;
+        state
+            .cohesion_bridge
+            .submit_learning_event(learning_event)
+            .await;
 
         // 3. Capture insights and patterns from prediction outcomes
         // The CohesionBridge automatically captures this via MultiAgentCapture
@@ -244,7 +272,8 @@ impl CohesiveEcosystem {
 pub struct CohesiveResponse {
     pub classification: crate::modules::ai_orchestrator::decision_engine::IntentClassification,
     pub prediction: String, // Simplificado a String por ahora, se puede cambiar al tipo correcto de PredictionEngine
-    pub subagent_result: Option<crate::modules::ai_orchestrator::subagent_integration::SubagentDelegationResult>,
+    pub subagent_result:
+        Option<crate::modules::ai_orchestrator::subagent_integration::SubagentDelegationResult>,
     pub execution_time_ms: u64,
     pub coherence_score: f64,
 }

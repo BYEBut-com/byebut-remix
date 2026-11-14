@@ -96,9 +96,10 @@ describe('device onboarding authorization', () => {
     consumeQuery.select = vi.fn(() => consumeQuery);
     consumeQuery.maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
 
+    const queryQueue = [sessionQuery, consumeQuery];
     vi.mocked(supabaseAdmin.from).mockImplementation((table: string) => {
       if (table === 'account_members') return membershipQuery as never;
-      return [sessionQuery, consumeQuery].shift() as never;
+      return queryQueue.shift() as never;
     });
 
     const response = await request(createApp(userId)).post('/register').send({

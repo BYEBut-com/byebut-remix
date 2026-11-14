@@ -183,7 +183,8 @@ impl MultiUserCollaborationManager {
 
         // Register user to session
         let mut user_sessions = self.user_sessions.write().await;
-        user_sessions.entry(owner_user_id.clone())
+        user_sessions
+            .entry(owner_user_id.clone())
             .or_insert_with(Vec::new)
             .push(session_id.clone());
 
@@ -198,7 +199,7 @@ impl MultiUserCollaborationManager {
         username: String,
     ) -> Result<()> {
         let mut sessions = self.active_sessions.write().await;
-        
+
         if let Some(session) = sessions.get_mut(&session_id) {
             // Check if user already exists
             if session.participants.iter().any(|p| p.user_id == user_id) {
@@ -223,7 +224,8 @@ impl MultiUserCollaborationManager {
 
             // Register user to session
             let mut user_sessions = self.user_sessions.write().await;
-            user_sessions.entry(user_id.clone())
+            user_sessions
+                .entry(user_id.clone())
                 .or_insert_with(Vec::new)
                 .push(session_id.clone());
 
@@ -240,7 +242,9 @@ impl MultiUserCollaborationManager {
 
             Ok(())
         } else {
-            Err(crate::error::SidecarError::validation("Session not found".to_string()))
+            Err(crate::error::SidecarError::validation(
+                "Session not found".to_string(),
+            ))
         }
     }
 
@@ -253,11 +257,13 @@ impl MultiUserCollaborationManager {
         message_type: MessageType,
     ) -> Result<CollaborationMessage> {
         let mut sessions = self.active_sessions.write().await;
-        
+
         if let Some(session) = sessions.get_mut(&session_id) {
             // Verify user is in session
             if !session.participants.iter().any(|p| p.user_id == user_id) {
-                return Err(crate::error::SidecarError::validation("User not in session".to_string()));
+                return Err(crate::error::SidecarError::validation(
+                    "User not in session".to_string(),
+                ));
             }
 
             // Extract mentions
@@ -282,10 +288,10 @@ impl MultiUserCollaborationManager {
             // If it's a text message, get brain response
             if is_text_message {
                 drop(sessions); // Release lock before async call
-                
+
                 // Get brain response through dialogue manager
                 let brain_response = self.dialogue_manager.send_message(content).await?;
-                
+
                 // Add brain response to session
                 let mut sessions = self.active_sessions.write().await;
                 if let Some(session) = sessions.get_mut(&session_id) {
@@ -303,7 +309,9 @@ impl MultiUserCollaborationManager {
 
             Ok(message)
         } else {
-            Err(crate::error::SidecarError::validation("Session not found".to_string()))
+            Err(crate::error::SidecarError::validation(
+                "Session not found".to_string(),
+            ))
         }
     }
 
@@ -316,11 +324,19 @@ impl MultiUserCollaborationManager {
         emoji: String,
     ) -> Result<()> {
         let mut sessions = self.active_sessions.write().await;
-        
+
         if let Some(session) = sessions.get_mut(&session_id) {
-            if let Some(message) = session.messages.iter_mut().find(|m| m.message_id == message_id) {
+            if let Some(message) = session
+                .messages
+                .iter_mut()
+                .find(|m| m.message_id == message_id)
+            {
                 // Check if user already reacted with this emoji
-                if message.reactions.iter().any(|r| r.user_id == user_id && r.emoji == emoji) {
+                if message
+                    .reactions
+                    .iter()
+                    .any(|r| r.user_id == user_id && r.emoji == emoji)
+                {
                     return Ok(()); // Already reacted
                 }
 
@@ -335,7 +351,9 @@ impl MultiUserCollaborationManager {
 
             Ok(())
         } else {
-            Err(crate::error::SidecarError::validation("Session not found".to_string()))
+            Err(crate::error::SidecarError::validation(
+                "Session not found".to_string(),
+            ))
         }
     }
 
@@ -350,7 +368,7 @@ impl MultiUserCollaborationManager {
         due_date: Option<String>,
     ) -> Result<String> {
         let mut sessions = self.active_sessions.write().await;
-        
+
         if let Some(session) = sessions.get_mut(&session_id) {
             let task = SharedTask {
                 task_id: format!("task-{}", uuid::Uuid::new_v4()),
@@ -366,7 +384,7 @@ impl MultiUserCollaborationManager {
             let task_id = task.task_id.clone();
             let assigned_to = task.assigned_to.clone();
             let task_title = task.title.clone();
-            
+
             session.shared_tasks.push(task);
             session.last_activity = chrono::Utc::now().to_rfc3339();
 
@@ -383,7 +401,9 @@ impl MultiUserCollaborationManager {
 
             Ok(task_id)
         } else {
-            Err(crate::error::SidecarError::validation("Session not found".to_string()))
+            Err(crate::error::SidecarError::validation(
+                "Session not found".to_string(),
+            ))
         }
     }
 
@@ -396,9 +416,13 @@ impl MultiUserCollaborationManager {
         status: TaskStatus,
     ) -> Result<()> {
         let mut sessions = self.active_sessions.write().await;
-        
+
         if let Some(session) = sessions.get_mut(&session_id) {
-            if let Some(task) = session.shared_tasks.iter_mut().find(|t| t.task_id == task_id) {
+            if let Some(task) = session
+                .shared_tasks
+                .iter_mut()
+                .find(|t| t.task_id == task_id)
+            {
                 task.status = status.clone();
                 session.last_activity = chrono::Utc::now().to_rfc3339();
 
@@ -416,7 +440,9 @@ impl MultiUserCollaborationManager {
 
             Ok(())
         } else {
-            Err(crate::error::SidecarError::validation("Session not found".to_string()))
+            Err(crate::error::SidecarError::validation(
+                "Session not found".to_string(),
+            ))
         }
     }
 
@@ -432,7 +458,8 @@ impl MultiUserCollaborationManager {
         let sessions = self.active_sessions.read().await;
 
         if let Some(session_ids) = user_sessions.get(&user_id) {
-            session_ids.iter()
+            session_ids
+                .iter()
                 .filter_map(|id| sessions.get(id).cloned())
                 .collect()
         } else {
@@ -443,7 +470,7 @@ impl MultiUserCollaborationManager {
     /// Leave session
     pub async fn leave_session(&self, session_id: String, user_id: String) -> Result<()> {
         let mut sessions = self.active_sessions.write().await;
-        
+
         if let Some(session) = sessions.get_mut(&session_id) {
             // Remove participant
             session.participants.retain(|p| p.user_id != user_id);
@@ -468,14 +495,17 @@ impl MultiUserCollaborationManager {
 
             Ok(())
         } else {
-            Err(crate::error::SidecarError::validation("Session not found".to_string()))
+            Err(crate::error::SidecarError::validation(
+                "Session not found".to_string(),
+            ))
         }
     }
 
     /// Extract mentions from message
     fn extract_mentions(&self, content: &str) -> Vec<String> {
         // Simple @username extraction
-        content.split('@')
+        content
+            .split('@')
             .skip(1)
             .filter_map(|s| {
                 s.split_whitespace()
@@ -491,19 +521,20 @@ impl MultiUserCollaborationManager {
         let user_sessions = self.user_sessions.read().await;
 
         let total_sessions = sessions.len();
-        let total_participants = sessions.values()
+        let total_participants = sessions
+            .values()
             .map(|s| s.participants.len())
             .sum::<usize>();
 
-        let total_messages = sessions.values()
-            .map(|s| s.messages.len())
-            .sum::<usize>();
+        let total_messages = sessions.values().map(|s| s.messages.len()).sum::<usize>();
 
-        let total_tasks = sessions.values()
+        let total_tasks = sessions
+            .values()
             .map(|s| s.shared_tasks.len())
             .sum::<usize>();
 
-        let active_sessions = sessions.values()
+        let active_sessions = sessions
+            .values()
             .filter(|s| {
                 let last_activity = chrono::DateTime::parse_from_rfc3339(&s.last_activity)
                     .unwrap_or_else(|_| chrono::Utc::now().into());

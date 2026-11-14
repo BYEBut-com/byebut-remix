@@ -51,15 +51,13 @@ pub async fn create_curfew(
     let status = engine.validate_curfew(&config, Utc::now());
 
     // Log de auditoría para acción de creación
-    get_logging_engine().log_audit(
-        crate::modules::logging_engine::AuditLog {
-            timestamp: Utc::now(),
-            actor: req.user_id.clone(),
-            action: "create_curfew".to_string(),
-            resource: config.id.clone(),
-            outcome: "success".to_string(),
-        }
-    );
+    get_logging_engine().log_audit(crate::modules::logging_engine::AuditLog {
+        timestamp: Utc::now(),
+        actor: req.user_id.clone(),
+        action: "create_curfew".to_string(),
+        resource: config.id.clone(),
+        outcome: "success".to_string(),
+    });
 
     info!(
         curfew_id = %config.id,

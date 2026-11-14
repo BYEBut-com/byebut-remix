@@ -436,7 +436,12 @@ impl LaunchConfigBuilder {
     }
 
     /// Configurar TLS
-    pub fn tls_enabled(mut self, enabled: bool, cert_path: Option<String>, key_path: Option<String>) -> Self {
+    pub fn tls_enabled(
+        mut self,
+        enabled: bool,
+        cert_path: Option<String>,
+        key_path: Option<String>,
+    ) -> Self {
         self.config.security.tls_enabled = enabled;
         self.config.security.tls_cert_path = cert_path;
         self.config.security.tls_key_path = key_path;
@@ -701,7 +706,11 @@ mod tests {
     fn test_rpc_public_endpoints() {
         let config = RpcConfig::default();
         assert!(config.public_endpoints.contains(&"eth_chainId".to_string()));
-        assert!(config.public_endpoints.contains(&"validator_info".to_string()));
-        assert!(config.public_endpoints.contains(&"network_stats".to_string()));
+        assert!(config
+            .public_endpoints
+            .contains(&"validator_info".to_string()));
+        assert!(config
+            .public_endpoints
+            .contains(&"network_stats".to_string()));
     }
 }

@@ -190,7 +190,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn print_extraction_stats(stats: &byebut_sidecar::modules::unified_knowledge_engine::ExtractionStats) {
+fn print_extraction_stats(
+    stats: &byebut_sidecar::modules::unified_knowledge_engine::ExtractionStats,
+) {
     info!("📊 Extraction Statistics:");
     info!(
         "   • Reasoning patterns: {}",

@@ -408,6 +408,224 @@ impl BatteryStats {
     }
 }
 
+// ─── Quality gate ────────────────────────────────────────────────────────────
+// Cruza records de la batería contra ground truth verificado (feedback real) para
+// responder: ¿el aprendizaje declarado realmente se apoya en outcomes, o es solo
+// confianza auto-declarada? Reporte de solo lectura — no muta el dataset.
+
+/// Una fila del reporte de calidad por dominio.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct DomainQuality {
+    pub domain: String,
+    /// Records totales en la batería para este dominio.
+    pub records: usize,
+    /// Records con `confidence >= 0.7` — elegibles para fine-tune.
+    pub high_confidence: usize,
+    /// Confidence promedio declarado por los productores.
+    pub avg_confidence: f64,
+    /// Sources distintos que produjeron records en este dominio.
+    pub sources: Vec<String>,
+    /// Records de este dominio que provienen de feedback verificado
+    /// (`source` contiene "feedback" o el archivo es prediction_feedback.jsonl).
+    pub verified_records: usize,
+}
+
+/// Reporte global del quality gate.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct QualityReport {
+    pub generated_at: String,
+    /// Records totales escaneados (todas las fuentes self_generated).
+    pub total_records: usize,
+    /// Domains con al menos un record verificado por outcome real.
+    pub verified_domains: usize,
+    /// Domains totales con records.
+    pub total_domains: usize,
+    /// Ratio verified_domains / total_domains — "¿cuánto del dataset tiene
+    /// respaldo de ground truth?". 0.0 = todo auto-declarado, 1.0 = todo verificado.
+    pub verified_ratio: f64,
+    /// Records elegibles para fine-tune (confidence >= 0.7).
+    pub fine_tune_eligible: usize,
+    pub by_domain: Vec<DomainQuality>,
+}
+
+/// Confianza mínima para considerar un record "elegible para fine-tune".
+pub const FINE_TUNE_CONFIDENCE_THRESHOLD: f64 = 0.7;
+
+/// Extrae `domain`, `confidence` y `source`/`file` de una línea JSONL.
+/// Tolera los dos shapes canónicos: `{domain, confidence, source}` plano y
+/// metadata anidada.
+fn quality_fields(line: &serde_json::Value) -> (Option<String>, Option<f64>, Option<String>, bool) {
+    let domain = line
+        .get("domain")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    let confidence = line
+        .get("confidence")
+        .and_then(|v| v.as_f64());
+    let meta_source = line
+        .get("metadata")
+        .and_then(|m| m.get("source"))
+        .and_then(|v| v.as_str());
+    let source = line
+        .get("source")
+        .and_then(|v| v.as_str())
+        .or(meta_source)
+        .map(|s| s.to_string());
+    let verified = source
+        .as_deref()
+        .map(|s| s.contains("feedback") || s.contains("verified"))
+        .unwrap_or(false);
+    (domain, confidence, source, verified)
+}
+
+/// Construye el reporte de calidad sobre `root` (directorio canónico).
+pub fn quality_report(root: &Path) -> QualityReport {
+    let self_gen = root.join("self_generated");
+    let mut by_domain: std::collections::BTreeMap<String, DomainQuality> =
+        std::collections::BTreeMap::new();
+    let mut total_records = 0usize;
+
+    if let Ok(entries) = std::fs::read_dir(&self_gen) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+                continue;
+            }
+            let is_feedback_file = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.contains("feedback"))
+                .unwrap_or(false);
+            let Ok(content) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            for line in content.lines() {
+                let line = line.trim();
+                if line.is_empty() {
+                    continue;
+                }
+                let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                    continue;
+                };
+                total_records += 1;
+                let (domain, confidence, source, verified_flag) = quality_fields(&v);
+                let verified = verified_flag || is_feedback_file;
+                let domain = domain.unwrap_or_else(|| "unknown".to_string());
+                let conf = confidence.unwrap_or(0.0);
+                let entry = by_domain.entry(domain.clone()).or_insert_with(|| DomainQuality {
+                    domain,
+                    records: 0,
+                    high_confidence: 0,
+                    avg_confidence: 0.0,
+                    sources: Vec::new(),
+                    verified_records: 0,
+                });
+                entry.records += 1;
+                if conf >= FINE_TUNE_CONFIDENCE_THRESHOLD {
+                    entry.high_confidence += 1;
+                }
+                entry.avg_confidence += conf;
+                if verified {
+                    entry.verified_records += 1;
+                }
+                if let Some(src) = source {
+                    if !entry.sources.contains(&src) {
+                        entry.sources.push(src);
+                    }
+                }
+            }
+        }
+    }
+
+    let mut fine_tune_eligible = 0usize;
+    let mut verified_domains = 0usize;
+    let mut domains: Vec<DomainQuality> = by_domain.into_values().collect();
+    for d in &mut domains {
+        if d.records > 0 {
+            d.avg_confidence /= d.records as f64;
+        }
+        d.sources.sort();
+        if d.verified_records > 0 {
+            verified_domains += 1;
+        }
+        fine_tune_eligible += d.high_confidence;
+    }
+    // Orden: más records primero (los dominios con más masa crítica arriba).
+    domains.sort_by(|a, b| b.records.cmp(&a.records));
+
+    let total_domains = domains.len();
+    QualityReport {
+        generated_at: chrono::Utc::now().to_rfc3339(),
+        total_records,
+        verified_domains,
+        total_domains,
+        verified_ratio: if total_domains > 0 {
+            verified_domains as f64 / total_domains as f64
+        } else {
+            0.0
+        },
+        fine_tune_eligible,
+        by_domain: domains,
+    }
+}
+
+/// Reporte sobre el directorio canónico por defecto.
+pub fn quality_report_default() -> QualityReport {
+    quality_report(&canonical_root())
+}
+
+/// Exporta el subset "fine-tune ready": todos los records de `self_generated/`
+/// con `confidence >= min_confidence`, en el formato JSONL canónico original.
+/// Es el filtro que separa datos con respaldo (ground truth / benchmarks) del
+/// destilado LLM de baja confianza — el insumo del training set SFT.
+pub fn export_finetune_set(root: &Path, min_confidence: f64) -> Vec<serde_json::Value> {
+    let self_gen = root.join("self_generated");
+    let mut out = Vec::new();
+    let Ok(entries) = std::fs::read_dir(&self_gen) else {
+        return out;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+            continue;
+        }
+        let Ok(content) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        for line in content.lines() {
+            let line = line.trim();
+            if line.is_empty() {
+                continue;
+            }
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                continue;
+            };
+            let (_, confidence, _, _) = quality_fields(&v);
+            if confidence.unwrap_or(0.0) >= min_confidence {
+                out.push(v);
+            }
+        }
+    }
+    out
+}
+
+/// Progreso hacia masa crítica de fine-tune: records elegibles vs. target.
+/// Devuelve `(elegibles, target, pct)` donde pct = elegibles/target (>=1.0 = listo).
+pub fn finetune_progress(root: &Path, target: usize) -> (usize, usize, f64) {
+    let eligible = export_finetune_set(root, FINE_TUNE_CONFIDENCE_THRESHOLD).len();
+    let pct = if target > 0 {
+        eligible as f64 / target as f64
+    } else {
+        0.0
+    };
+    (eligible, target, pct)
+}
+
+/// Progreso sobre el directorio canónico por defecto.
+pub fn finetune_progress_default(target: usize) -> (usize, usize, f64) {
+    finetune_progress(&canonical_root(), target)
+}
+
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
@@ -521,5 +739,79 @@ mod tests {
         assert_eq!(stats.files.len(), 2);
         assert!(stats.newest_recorded_at.is_some());
         assert_eq!(stats.last_24h_records, 2);
+    }
+
+    #[test]
+    fn quality_report_counts_verified_and_fine_tune() {
+        let root = tmp_root();
+        let sg = root.join("self_generated");
+        fs::create_dir_all(&sg).unwrap();
+        // Un record auto-declarado (agent) + uno de feedback verificado.
+        fs::write(
+            sg.join("agent_results.jsonl"),
+            concat!(
+                r#"{"domain":"agent:X","confidence":0.6,"source":"agent:x","input":{"query":"q1"},"expected_output":"o"}"#,
+                "\n",
+                r#"{"domain":"agent:X","confidence":0.9,"source":"agent:x","input":{"query":"q2"},"expected_output":"o"}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+        fs::write(
+            sg.join("prediction_feedback.jsonl"),
+            r#"{"domain":"prediction:feedback","confidence":0.8,"source":"feedback","input":{"query":"q3"},"expected_output":"o"}"#,
+        )
+        .unwrap();
+
+        let report = quality_report(&root);
+        assert_eq!(report.total_records, 3);
+        assert_eq!(report.total_domains, 2);
+        assert_eq!(report.verified_domains, 1);
+        assert!((report.verified_ratio - 0.5).abs() < 1e-9);
+        // agent:X tiene 1 high-confidence (0.9) + prediction:feedback tiene 1 (0.8).
+        assert_eq!(report.fine_tune_eligible, 2);
+        let ax = report
+            .by_domain
+            .iter()
+            .find(|d| d.domain == "agent:X")
+            .unwrap();
+        assert_eq!(ax.records, 2);
+        assert_eq!(ax.verified_records, 0);
+        assert!((ax.avg_confidence - 0.75).abs() < 1e-9);
+        let fb = report
+            .by_domain
+            .iter()
+            .find(|d| d.domain == "prediction:feedback")
+            .unwrap();
+        assert_eq!(fb.verified_records, 1);
+    }
+
+    #[test]
+    fn export_finetune_set_filters_by_confidence() {
+        let root = tmp_root();
+        let sg = root.join("self_generated");
+        fs::create_dir_all(&sg).unwrap();
+        fs::write(
+            sg.join("mixed.jsonl"),
+            concat!(
+                r#"{"domain":"d","confidence":0.9,"source":"verified","input":{"query":"high"},"expected_output":"o"}"#,
+                "\n",
+                r#"{"domain":"d","confidence":0.4,"source":"automated","input":{"query":"low"},"expected_output":"o"}"#,
+                "\n",
+                "linea invalida {no json}\n"
+            ),
+        )
+        .unwrap();
+
+        let all = export_finetune_set(&root, 0.0);
+        assert_eq!(all.len(), 2);
+        let ready = export_finetune_set(&root, FINE_TUNE_CONFIDENCE_THRESHOLD);
+        assert_eq!(ready.len(), 1);
+        assert_eq!(ready[0]["confidence"], 0.9);
+
+        let (eligible, target, pct) = finetune_progress(&root, 2);
+        assert_eq!(eligible, 1);
+        assert_eq!(target, 2);
+        assert!((pct - 0.5).abs() < 1e-9);
     }
 }

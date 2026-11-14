@@ -297,4 +297,100 @@ function getComplianceRecommendations(row: any): string[] {
   return recommendations;
 }
 
+// ============================================
+// GET /api/compliance/levels?org=
+// Niveles de compliance para SecurityCompliancePanel /
+// DownloadSecurityReport / SecurityDashboard (wiring fix 2026-11-13).
+// Deriva el nivel de la actividad de audit_log disponible — honesto:
+// no hay scoring de compliance por-organización implementado.
+// ============================================
+
+router.get('/levels', async (req: Request, res: Response) => {
+  const org = (req.query.org as string) || (req.query.organization_id as string) || null;
+  try {
+    const client = await pool.connect();
+    let auditEvents = 0;
+    try {
+      const r = await client.query(
+        `SELECT COUNT(*)::int AS c FROM audit_log`
+      );
+      auditEvents = r.rows[0]?.c ?? 0;
+    } catch {
+      // audit_log puede no existir en algunos entornos — nivel base igual
+    } finally {
+      client.release();
+    }
+
+    // Nivel derivado de evidencia real: con audit trail activo → 'standard',
+    // sin datos → 'basic'. No inventamos scores.
+    const level = auditEvents > 0 ? 'standard' : 'basic';
+    res.json({
+      organization_id: org,
+      current_level: level,
+      levels: [
+        { id: 'basic', label: 'Básico', audit_trail_active: auditEvents > 0 },
+        { id: 'standard', label: 'Estándar', audit_trail_active: auditEvents > 0 },
+        { id: 'advanced', label: 'Avanzado', audit_trail_active: false, note: 'requires DPA + retention automation' },
+      ],
+      evidence: { audit_events_total: auditEvents },
+      generated_at: new Date().toISOString(),
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ============================================
+// POST /api/compliance/download-report
+// Reporte de compliance en JSON (wiring fix 2026-11-13).
+// format=pdf NO está soportado todavía — responde JSON honesto con
+// `format_supported: false` para que el caller pueda degradar.
+// ============================================
+
+router.post('/download-report', async (req: Request, res: Response) => {
+  try {
+    const { organization_id, format } = req.body || {};
+    const client = await pool.connect();
+    try {
+      const auditResult = await client.query(
+        `SELECT event_type, event_timestamp, actor_type, actor_id,
+                resource_type, resource_id, action, additional_metadata
+         FROM audit_log
+         ORDER BY event_timestamp DESC
+         LIMIT 500`
+      );
+      res.json({
+        success: true,
+        organization_id: organization_id || null,
+        requested_format: format || 'json',
+        format_supported: format !== 'pdf',
+        note: format === 'pdf' ? 'PDF export not implemented; returning JSON report' : undefined,
+        report: {
+          generated_at: new Date().toISOString(),
+          total_events: auditResult.rowCount,
+          events: auditResult.rows,
+        },
+      });
+    } finally {
+      client.release();
+    }
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ============================================
+// POST /api/compliance/wizard/submit
+// El wizard de configuración de compliance aún no tiene backend de
+// persistencia — 501 honesto en vez de 404 (wiring fix 2026-11-13).
+// ============================================
+
+router.post('/wizard/submit', (_req: Request, res: Response) => {
+  res.status(501).json({
+    success: false,
+    error: 'compliance_wizard_not_implemented',
+    note: 'Compliance configuration persistence is not implemented yet',
+  });
+});
+
 export default router;

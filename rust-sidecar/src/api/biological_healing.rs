@@ -1169,9 +1169,8 @@ pub async fn create_policy(req: web::Json<CreatePolicyRequest>) -> impl Responde
         tenant_id: None,
         name: req.name.clone(),
         description: req.description.clone(),
-        trigger_condition: serde_json::from_value(req.trigger_condition.clone()).unwrap_or_else(
-            |_| crate::modules::meta_orchestrator::TriggerCondition::default(),
-        ),
+        trigger_condition: serde_json::from_value(req.trigger_condition.clone())
+            .unwrap_or_else(|_| crate::modules::meta_orchestrator::TriggerCondition::default()),
         action_sequence: vec![],
         enabled: req.enabled.unwrap_or(false),
         priority: req.priority.unwrap_or(50),
@@ -1367,8 +1366,11 @@ pub async fn get_policy_executions(path: web::Path<String>) -> impl Responder {
 // === Route Configuration ===
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
+    // NOTE: mounted inside the parent `/api` scope in main.rs — prefix must
+    // stay relative so the final path is `/api/biological/*` (consumed by
+    // server/routes/biological_healing.ts and the landing WS hook).
     cfg.service(
-        web::scope("/api/biological")
+        web::scope("/biological")
             // Mitochondrial endpoints
             .route(
                 "/mitochondrial/health",

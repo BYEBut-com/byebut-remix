@@ -16,58 +16,76 @@ export class ZkTlsEngine {
     {
       provider: 'GitHub',
       name: 'Desarrollador Verificado (GitHub)',
-      description: 'Demuestra reputación técnica activa y > 50 contribuciones sin revelar repositorios privados ni nombre.',
+      description:
+        'Demuestra reputación técnica activa y > 50 contribuciones sin revelar repositorios privados ni nombre.',
       endpoint: 'https://api.github.com/user',
       targetClaim: 'active_contributor_tier >= Level 2',
       samplePublicAssertion: {
         isRegisteredDeveloper: true,
         accountAgeYearsAbove: 3,
         totalContributionsTier: 'Top 10%',
-        languageProficiency: 'TypeScript/Rust'
+        languageProficiency: 'TypeScript/Rust',
       },
-      sampleRedactedKeys: ['login', 'email', 'id', 'name', 'avatar_url', 'private_gists', 'total_private_repos']
+      sampleRedactedKeys: [
+        'login',
+        'email',
+        'id',
+        'name',
+        'avatar_url',
+        'private_gists',
+        'total_private_repos',
+      ],
     },
     {
       provider: 'Banking',
       name: 'Solvencia Financiera ZK (Home Banking)',
-      description: 'Demuestra saldo líquido > $2,500 USD ante plataformas DeFi sin revelar saldo exacto ni número de cuenta.',
+      description:
+        'Demuestra saldo líquido > $2,500 USD ante plataformas DeFi sin revelar saldo exacto ni número de cuenta.',
       endpoint: 'https://api.openbanking.org/v1/accounts/balances',
       targetClaim: 'liquid_balance_usd >= 2500',
       samplePublicAssertion: {
         solvencyVerified: true,
         currencyTier: 'USD/EUR',
         balanceThresholdPassed: '>= 2500 USD',
-        accountStatus: 'Active & In Good Standing'
+        accountStatus: 'Active & In Good Standing',
       },
-      sampleRedactedKeys: ['account_number', 'holder_name', 'exact_balance', 'tax_id', 'transaction_history']
+      sampleRedactedKeys: [
+        'account_number',
+        'holder_name',
+        'exact_balance',
+        'tax_id',
+        'transaction_history',
+      ],
     },
     {
       provider: 'Academic',
       name: 'Acreditación Universitaria Oficial',
-      description: 'Demuestra posesión de título universitario sin exponer calificaciones detalladas ni número de legajo.',
+      description:
+        'Demuestra posesión de título universitario sin exponer calificaciones detalladas ni número de legajo.',
       endpoint: 'https://portal.university.edu/api/credentials/degree',
       targetClaim: 'degree_awarded == "B.S. Computer Science"',
       samplePublicAssertion: {
         accreditedInstitution: true,
         degreeStatus: 'Conferred',
         fieldCategory: 'Engineering & Computing',
-        issuingCountry: 'ISO-3166-Compliant'
+        issuingCountry: 'ISO-3166-Compliant',
       },
-      sampleRedactedKeys: ['student_id', 'student_name', 'birth_date', 'gpa', 'course_transcript']
+      sampleRedactedKeys: ['student_id', 'student_name', 'birth_date', 'gpa', 'course_transcript'],
     },
     {
       provider: 'DomainEmail',
       name: 'Propiedad de Dominio Corporativo / Institucional',
-      description: 'Demuestra pertenencia a una empresa u organización (.edu, .org, .io) sin divulgar el alias de correo.',
+      description:
+        'Demuestra pertenencia a una empresa u organización (.edu, .org, .io) sin divulgar el alias de correo.',
       endpoint: 'https://oauth2.googleapis.com/tokeninfo',
       targetClaim: 'email_domain in ["mit.edu", "stanford.edu", "exists.global"]',
       samplePublicAssertion: {
         domainVerified: true,
         domainTld: 'edu / tech-verified',
-        emailStatus: 'DKIM-Signed & SPF-Valid'
+        emailStatus: 'DKIM-Signed & SPF-Valid',
       },
-      sampleRedactedKeys: ['email_prefix', 'full_email', 'sub', 'user_id']
-    }
+      sampleRedactedKeys: ['email_prefix', 'full_email', 'sub', 'user_id'],
+    },
   ];
 
   /**
@@ -78,11 +96,15 @@ export class ZkTlsEngine {
     customInputs?: Record<string, string | number | boolean>
   ): Promise<WebProof> {
     const timestamp = Date.now();
-    const sessionId = 'zktls-' + (await CryptoEngine.sha256(`session:${template.provider}:${timestamp}`)).slice(0, 16);
-    
+    const sessionId =
+      'zktls-' +
+      (await CryptoEngine.sha256(`session:${template.provider}:${timestamp}`)).slice(0, 16);
+
     // Simulating Notary Public Key & Transcript Hash
-    const notaryPub = '0x04' + (await CryptoEngine.sha256(`notary:pubkey:${template.endpoint}`)).slice(0, 64);
-    const transcriptHash = '0x' + (await CryptoEngine.sha256(`transcript:${template.endpoint}:${timestamp}`));
+    const notaryPub =
+      '0x04' + (await CryptoEngine.sha256(`notary:pubkey:${template.endpoint}`)).slice(0, 64);
+    const transcriptHash =
+      '0x' + (await CryptoEngine.sha256(`transcript:${template.endpoint}:${timestamp}`));
 
     const notarySession: TLSNotarySession = {
       sessionId,
@@ -91,13 +113,13 @@ export class ZkTlsEngine {
       cipherSuite: 'TLS_AES_256_GCM_SHA384',
       notaryPublicKey: notaryPub,
       transcriptHash,
-      timestamp
+      timestamp,
     };
 
-    const redactedFields: RedactedField[] = template.sampleRedactedKeys.map(key => ({
+    const redactedFields: RedactedField[] = template.sampleRedactedKeys.map((key) => ({
       keyPath: key,
       maskedLength: 24,
-      label: `[REDACTED_ZK_${key.toUpperCase()}]`
+      label: `[REDACTED_ZK_${key.toUpperCase()}]`,
     }));
 
     const publicAssertions = customInputs || template.samplePublicAssertion;
@@ -106,12 +128,15 @@ export class ZkTlsEngine {
     const commitmentPayload = JSON.stringify({
       publicAssertions,
       transcriptHash,
-      redactedCount: redactedFields.length
+      redactedCount: redactedFields.length,
     });
-    const proofCommitment = '0x' + (await CryptoEngine.sha256(`exists:zktls:commit:${commitmentPayload}`));
+    const proofCommitment =
+      '0x' + (await CryptoEngine.sha256(`exists:zktls:commit:${commitmentPayload}`));
 
     // Blind notary signature over commitment
-    const notarySignature = '0x' + (await CryptoEngine.sha256(`exists:zktls:notary:sign:${notaryPub}:${proofCommitment}`));
+    const notarySignature =
+      '0x' +
+      (await CryptoEngine.sha256(`exists:zktls:notary:sign:${notaryPub}:${proofCommitment}`));
 
     return {
       proofId: 'wp-' + proofCommitment.slice(2, 18),
@@ -123,7 +148,7 @@ export class ZkTlsEngine {
       proofCommitment,
       notarySignature,
       verified: true,
-      generatedAt: timestamp
+      generatedAt: timestamp,
     };
   }
 
@@ -138,12 +163,18 @@ export class ZkTlsEngine {
     details: string;
   }> {
     // 1. Check Notary signature over commitment
-    const expectedSig = '0x' + (await CryptoEngine.sha256(`exists:zktls:notary:sign:${proof.notarySession.notaryPublicKey}:${proof.proofCommitment}`));
+    const expectedSig =
+      '0x' +
+      (await CryptoEngine.sha256(
+        `exists:zktls:notary:sign:${proof.notarySession.notaryPublicKey}:${proof.proofCommitment}`
+      ));
     const notaryVerified = proof.notarySignature === expectedSig;
 
     // 2. Check cipher suite is TLS 1.3 compliant
-    const cipherVerified = proof.notarySession.tlsVersion === 'TLS 1.3' && 
-      (proof.notarySession.cipherSuite === 'TLS_AES_256_GCM_SHA384' || proof.notarySession.cipherSuite === 'TLS_CHACHA20_POLY1305_SHA256');
+    const cipherVerified =
+      proof.notarySession.tlsVersion === 'TLS 1.3' &&
+      (proof.notarySession.cipherSuite === 'TLS_AES_256_GCM_SHA384' ||
+        proof.notarySession.cipherSuite === 'TLS_CHACHA20_POLY1305_SHA256');
 
     // 3. Transcript Hash
     const transcriptHashVerified = proof.notarySession.transcriptHash.startsWith('0x');
@@ -155,9 +186,9 @@ export class ZkTlsEngine {
       notaryVerified,
       cipherVerified,
       transcriptHashVerified,
-      details: isValid 
+      details: isValid
         ? 'Prueba zkTLS válida: Sesión TLS 1.3 autenticada por notario MPC sin filtración de datos privados.'
-        : 'Fallo de verificación en atestado zkTLS.'
+        : 'Fallo de verificación en atestado zkTLS.',
     };
   }
 
@@ -172,7 +203,7 @@ export class ZkTlsEngine {
     return {
       '@context': [
         'https://www.w3.org/ns/credentials/v2',
-        'https://exists.global/contexts/zktls-v1.jsonld'
+        'https://exists.global/contexts/zktls-v1.jsonld',
       ],
       id: `urn:uuid:${proof.proofId}`,
       type: ['VerifiableCredential', `${proof.provider}ZkTLSCredential`],
@@ -182,15 +213,15 @@ export class ZkTlsEngine {
         id: subjectDID,
         provider: proof.provider,
         ...proof.publicAssertions,
-        zkProofReference: proof.proofCommitment
+        zkProofReference: proof.proofCommitment,
       },
       proof: {
         type: 'JsonWebSignature2020',
         created: new Date(proof.generatedAt).toISOString(),
         verificationMethod: `${issuerDID}#key-1`,
         proofPurpose: 'assertionMethod',
-        proofValue: proof.notarySignature
-      }
+        proofValue: proof.notarySignature,
+      },
     };
   }
 }

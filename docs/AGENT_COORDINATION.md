@@ -10,11 +10,11 @@
 
 No es limitación del código, es del OS. Opciones en orden de preferencia:
 
-| Estrategia | Cómo | Cuándo usarla |
-|---|---|---|
-| **Puerto por instancia** | `PORT`/`RUST_SIDECAR_PORT`/etc. = default + offset (8087→8088→8089). Cada sidecar ya lee su env de puerto. | Default para dev local y tests. |
+| Estrategia                     | Cómo                                                                                                                                                                           | Cuándo usarla                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| **Puerto por instancia**       | `PORT`/`RUST_SIDECAR_PORT`/etc. = default + offset (8087→8088→8089). Cada sidecar ya lee su env de puerto.                                                                     | Default para dev local y tests.                                      |
 | **Puerto efímero + discovery** | Bind a `:0` (el OS asigna puerto libre) y registrar el puerto real en un archivo (`.run/<service>.port`) o endpoint `GET /discovery`. Quien necesita hablarle lee el registro. | Servicios que se levantan/bajan dinámicamente (subagentes, workers). |
-| **Gateway único** | Un solo proceso dueño del puerto público proxea a workers en puertos efímeros. | Producción — es el patrón Express→sidecars que ya existe. |
+| **Gateway único**              | Un solo proceso dueño del puerto público proxea a workers en puertos efímeros.                                                                                                 | Producción — es el patrón Express→sidecars que ya existe.            |
 
 `SO_REUSEPORT` existe pero **solo Linux** — en Windows no aplica.
 

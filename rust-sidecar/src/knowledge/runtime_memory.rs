@@ -490,7 +490,7 @@ impl RuntimeMemory {
         if let Some(best_approach) = past_tasks
             .iter()
             .filter(|t| matches!(t.outcome, ExperienceOutcome::Success))
-            .max_by(|a, b| a.effectiveness.partial_cmp(&b.effectiveness).unwrap())
+            .max_by(|a, b| a.effectiveness.partial_cmp(&b.effectiveness).unwrap_or(std::cmp::Ordering::Equal))
         {
             recommendations.push(Recommendation {
                 recommendation_type: "use_successful_approach".to_string(),

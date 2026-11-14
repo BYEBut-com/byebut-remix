@@ -16,7 +16,7 @@ async function runGeoRoutingMigration() {
 
   try {
     // Read the migration SQL file
-    const migrationPath = join(__dirname, '../../migrations/create_geo_routing_tables.sql');
+    const migrationPath = join(__dirname, '../../supabase/_archive/legacy_root_migrations/create_geo_routing_tables.sql');
     const migrationSQL = readFileSync(migrationPath, 'utf-8');
 
     // Split by semicolon and execute each statement

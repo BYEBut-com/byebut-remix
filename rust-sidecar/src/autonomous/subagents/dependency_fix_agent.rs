@@ -57,27 +57,38 @@ impl DependencyFixAgent {
         let start = std::time::Instant::now();
 
         let (cmd, args): (&str, Vec<String>) = match (&request.manager, &request.action) {
-            (DependencyManager::Cargo, DependencyAction::Install) => {
-                ("cargo", vec!["add".to_string(), request.dependency_name.clone()])
-            }
-            (DependencyManager::Cargo, DependencyAction::Update) => {
-                ("cargo", vec!["update".to_string(), "-p".to_string(), request.dependency_name.clone()])
-            }
-            (DependencyManager::Cargo, DependencyAction::Remove) => {
-                ("cargo", vec!["remove".to_string(), request.dependency_name.clone()])
-            }
-            (DependencyManager::Npm, DependencyAction::Install) => {
-                ("npm", vec!["install".to_string(), request.dependency_name.clone()])
-            }
-            (DependencyManager::Npm, DependencyAction::Update) => {
-                ("npm", vec!["update".to_string(), request.dependency_name.clone()])
-            }
-            (DependencyManager::Pip, DependencyAction::Install) => {
-                ("pip", vec!["install".to_string(), request.dependency_name.clone()])
-            }
-            (DependencyManager::Go, DependencyAction::Install) => {
-                ("go", vec!["get".to_string(), request.dependency_name.clone()])
-            }
+            (DependencyManager::Cargo, DependencyAction::Install) => (
+                "cargo",
+                vec!["add".to_string(), request.dependency_name.clone()],
+            ),
+            (DependencyManager::Cargo, DependencyAction::Update) => (
+                "cargo",
+                vec![
+                    "update".to_string(),
+                    "-p".to_string(),
+                    request.dependency_name.clone(),
+                ],
+            ),
+            (DependencyManager::Cargo, DependencyAction::Remove) => (
+                "cargo",
+                vec!["remove".to_string(), request.dependency_name.clone()],
+            ),
+            (DependencyManager::Npm, DependencyAction::Install) => (
+                "npm",
+                vec!["install".to_string(), request.dependency_name.clone()],
+            ),
+            (DependencyManager::Npm, DependencyAction::Update) => (
+                "npm",
+                vec!["update".to_string(), request.dependency_name.clone()],
+            ),
+            (DependencyManager::Pip, DependencyAction::Install) => (
+                "pip",
+                vec!["install".to_string(), request.dependency_name.clone()],
+            ),
+            (DependencyManager::Go, DependencyAction::Install) => (
+                "go",
+                vec!["get".to_string(), request.dependency_name.clone()],
+            ),
             (DependencyManager::Maven, DependencyAction::Install) => {
                 let artifact = format!("-Dartifact={}", request.dependency_name);
                 ("mvn", vec!["dependency:get".to_string(), artifact])
@@ -111,7 +122,8 @@ impl Subagent for DependencyFixAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        let request = match serde_json::from_value::<DependencyFixRequest>(task.parameters.clone()) {
+        let request = match serde_json::from_value::<DependencyFixRequest>(task.parameters.clone())
+        {
             Ok(r) => r,
             Err(e) => {
                 return SubagentResult::failure(

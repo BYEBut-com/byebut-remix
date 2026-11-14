@@ -213,9 +213,7 @@ export default function SchoolDashboard() {
               </div>
               <div>
                 <h2 className="text-base font-semibold text-white">Aulas</h2>
-                <p className="text-xs text-slate-400">
-                  Sesiones activas y dispositivos por aula
-                </p>
+                <p className="text-xs text-slate-400">Sesiones activas y dispositivos por aula</p>
               </div>
             </div>
 

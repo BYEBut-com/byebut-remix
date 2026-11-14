@@ -37,8 +37,8 @@ pub struct PackageFile {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkspaceManifest {
     pub version: u8,
-    pub packages: BTreeMap<String, String>,  // name -> version
-    pub dependencies: BTreeMap<String, Vec<String>>,  // package -> dependents
+    pub packages: BTreeMap<String, String>, // name -> version
+    pub dependencies: BTreeMap<String, Vec<String>>, // package -> dependents
 }
 
 /// Semantic deduplication engine
@@ -61,13 +61,16 @@ impl SemanticDedupEngine {
             })),
         })
     }
-    
+
     /// Add package to dedup store
-    pub fn add_package(&self, metadata: PackageMetadata) -> Result<bool, Box<dyn std::error::Error>> {
+    pub fn add_package(
+        &self,
+        metadata: PackageMetadata,
+    ) -> Result<bool, Box<dyn std::error::Error>> {
         let key = format!("{}@{}", metadata.name, metadata.version);
-        
+
         let mut packages = self.packages.write().unwrap_or_else(|e| e.into_inner());
-        
+
         if packages.contains_key(&key) {
             // Already exists
             Ok(false)
@@ -76,44 +79,44 @@ impl SemanticDedupEngine {
             Ok(true)
         }
     }
-    
+
     /// Check if package exists
     pub fn package_exists(&self, name: &str, version: &str) -> bool {
         let key = format!("{}@{}", name, version);
         let packages = self.packages.read().unwrap_or_else(|e| e.into_inner());
         packages.contains_key(&key)
     }
-    
+
     /// Get package metadata
     pub fn get_package(&self, name: &str, version: &str) -> Option<PackageMetadata> {
         let key = format!("{}@{}", name, version);
         let packages = self.packages.read().unwrap_or_else(|e| e.into_inner());
         packages.get(&key).cloned()
     }
-    
+
     /// Update dependency graph
     pub fn update_dependency(&self, package: &str, dependents: Vec<String>) {
         let mut deps = self.dependencies.write().unwrap_or_else(|e| e.into_inner());
         deps.dependencies.insert(package.to_string(), dependents);
     }
-    
+
     /// Get dependents of a package
     pub fn get_dependents(&self, package: &str) -> Vec<String> {
         let deps = self.dependencies.read().unwrap_or_else(|e| e.into_inner());
         deps.dependencies.get(package).cloned().unwrap_or_default()
     }
-    
+
     /// Calculate deduplication savings
     pub fn calculate_savings(&self) -> DedupSavings {
         let packages = self.packages.read().unwrap_or_else(|e| e.into_inner());
-        
+
         let total_packages = packages.len();
         let total_size: u64 = packages.values().map(|p| p.total_size_bytes).sum();
         let total_files: usize = packages.values().map(|p| p.file_count).sum();
-        
+
         // Estimate savings (60-80% based on patent)
         let estimated_savings_bytes = (total_size as f64 * 0.7) as u64;
-        
+
         DedupSavings {
             total_packages,
             total_size_bytes: total_size,

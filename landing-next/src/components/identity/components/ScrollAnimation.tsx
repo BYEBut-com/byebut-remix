@@ -10,19 +10,27 @@ interface ScrollAnimationProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 // FIX: Accept and spread rest props to the underlying div element.
-export const ScrollAnimation: React.FC<ScrollAnimationProps> = ({ children, className = "", delay = 0, ...props }) => {
+export const ScrollAnimation: React.FC<ScrollAnimationProps> = ({
+  children,
+  className = '',
+  delay = 0,
+  ...props
+}) => {
   const [isVisible, setIsVisible] = useState(false);
   const domRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          if (domRef.current) observer.unobserve(domRef.current);
-        }
-      });
-    }, { threshold: 0.1 });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setIsVisible(true);
+            if (domRef.current) observer.unobserve(domRef.current);
+          }
+        });
+      },
+      { threshold: 0.1 }
+    );
 
     const currentRef = domRef.current;
     if (currentRef) observer.observe(currentRef);

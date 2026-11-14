@@ -6,10 +6,10 @@
 //! Data Sovereignty: All operations remain within national territory.
 //! Zero egress guarantee enforced by architecture.
 
-use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
 use crate::error::{Result, SidecarError};
 use crate::modules::unified_knowledge_engine::LocalKnowledgeBase;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 
 /// Configuration for Autonomous Mode
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -100,15 +100,15 @@ impl AutonomousModeManager {
     /// Verify that the system can operate autonomously
     pub async fn verify_autonomy(&self) -> Result<AutonomyReport> {
         let stats = self.knowledge_base.get_stats().await?;
-        
+
         let knowledge_available = stats.total_chunks > 0 || stats.total_patterns > 0;
-        
+
         let required_modules = vec![
             "local_ai".to_string(),
             "rule_engine".to_string(),
             "sentiment_analyzer".to_string(),
         ];
-        
+
         let missing_modules = if !knowledge_available {
             vec!["knowledge_base".to_string()]
         } else {
@@ -132,7 +132,7 @@ impl AutonomousModeManager {
     /// Execute a task in autonomous mode
     pub async fn execute_autonomous(&self, task: Task) -> Result<TaskResult> {
         let start = std::time::Instant::now();
-        
+
         // Verify autonomy before execution
         if self.config.require_sovereignty_check {
             let report = self.verify_autonomy().await?;
@@ -167,15 +167,20 @@ impl AutonomousModeManager {
     pub async fn fallback_to_extractive(&self, task: Task) -> Result<TaskResult> {
         if !self.config.allow_fallback {
             return Err(SidecarError::configuration(
-                "Fallback to extractive mode is not allowed in strict autonomous mode"
+                "Fallback to extractive mode is not allowed in strict autonomous mode",
             ));
         }
 
-        tracing::warn!("⚠️ FALLBACK: Switching to extractive mode for task {}", task.id);
-        
+        tracing::warn!(
+            "⚠️ FALLBACK: Switching to extractive mode for task {}",
+            task.id
+        );
+
         // In a real implementation, this would call external APIs
         // For now, return error to indicate fallback not implemented
-        Err(SidecarError::dependency("Extractive mode fallback not implemented"))
+        Err(SidecarError::dependency(
+            "Extractive mode fallback not implemented",
+        ))
     }
 
     /// Get sovereignty status
@@ -196,14 +201,14 @@ impl AutonomousModeManager {
     async fn verify_sovereignty(&self) -> Result<bool> {
         // Check that all data is local
         let stats = self.knowledge_base.get_stats().await?;
-        
+
         // Verify no external connections are active
         let no_external_connections = self.egress_monitor.is_egress_blocked();
-        
+
         // Verify knowledge is within national territory (file system check)
         let db_path = stats.db_path;
         let is_local = db_path.is_absolute() && !db_path.to_string_lossy().contains("http");
-        
+
         Ok(stats.total_chunks > 0 && no_external_connections && is_local)
     }
 
@@ -211,7 +216,10 @@ impl AutonomousModeManager {
     async fn execute_sentiment_analysis(&self, input: &str) -> Result<String> {
         // In a real implementation, this would use local_ai.rs
         // For now, return a placeholder result
-        Ok(format!("Sentiment analysis for: {} (processed locally)", input))
+        Ok(format!(
+            "Sentiment analysis for: {} (processed locally)",
+            input
+        ))
     }
 
     /// Execute risk detection using local knowledge
@@ -225,14 +233,20 @@ impl AutonomousModeManager {
     async fn execute_rule_evaluation(&self, input: &str) -> Result<String> {
         // In a real implementation, this would use rule_engine.rs
         // For now, return a placeholder result
-        Ok(format!("Rule evaluation for: {} (processed locally)", input))
+        Ok(format!(
+            "Rule evaluation for: {} (processed locally)",
+            input
+        ))
     }
 
     /// Execute knowledge retrieval using local knowledge
     async fn execute_knowledge_retrieval(&self, input: &str) -> Result<String> {
         // Search local knowledge base
         // For now, return a placeholder result
-        Ok(format!("Knowledge retrieval for: {} (from local database)", input))
+        Ok(format!(
+            "Knowledge retrieval for: {} (from local database)",
+            input
+        ))
     }
 }
 

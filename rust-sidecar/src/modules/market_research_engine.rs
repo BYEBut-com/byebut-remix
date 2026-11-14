@@ -8,8 +8,11 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use uuid::Uuid;
 
-use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus, ValidationResult};
 use super::prediction_tracking::{PredictionTrackingSystem, PredictorMetrics};
+use super::prediction_validation_layer::{
+    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionValidator,
+    ValidationResult, ValidationStatus,
+};
 
 /// Resultado de investigación de mercado
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -147,11 +150,26 @@ impl MarketResearchEngine {
     )];
 
     const GAME_DEV_OPPS: &'static [(&'static str, &'static str)] = &[
-        ("AI-powered asset generation", "Generate textures/models with Sovereign Render"),
-        ("Cross-platform code generation", "Unity C# → Unreal C++ → Godot GDScript auto-translation"),
-        ("Character consistency engine", "ML-based tracking for NPCs across frames/scenes"),
-        ("Real-time performance prediction", "Predict bottlenecks before they occur"),
-        ("ESG-aware game development", "Carbon-negative asset generation for AAA studios"),
+        (
+            "AI-powered asset generation",
+            "Generate textures/models with Sovereign Render",
+        ),
+        (
+            "Cross-platform code generation",
+            "Unity C# → Unreal C++ → Godot GDScript auto-translation",
+        ),
+        (
+            "Character consistency engine",
+            "ML-based tracking for NPCs across frames/scenes",
+        ),
+        (
+            "Real-time performance prediction",
+            "Predict bottlenecks before they occur",
+        ),
+        (
+            "ESG-aware game development",
+            "Carbon-negative asset generation for AAA studios",
+        ),
     ];
 
     const PARENTAL_CONTROL_TRENDS: &'static [(&'static str, &'static str)] = &[(
@@ -170,11 +188,26 @@ impl MarketResearchEngine {
     )];
 
     const GAME_DEV_TRENDS: &'static [(&'static str, &'static str)] = &[
-        ("AI-assisted game development", "Rapid adoption of AI in game dev workflows"),
-        ("Real-time asset generation", "Generative AI integrated directly in game engines"),
-        ("No-code game platforms", "Democratization of game dev with visual tools"),
-        ("ESG compliance in gaming", "AAA studios requiring carbon footprint tracking"),
-        ("Cross-platform multiplayer", "Unity/Unreal dominance in cross-platform dev"),
+        (
+            "AI-assisted game development",
+            "Rapid adoption of AI in game dev workflows",
+        ),
+        (
+            "Real-time asset generation",
+            "Generative AI integrated directly in game engines",
+        ),
+        (
+            "No-code game platforms",
+            "Democratization of game dev with visual tools",
+        ),
+        (
+            "ESG compliance in gaming",
+            "AAA studios requiring carbon footprint tracking",
+        ),
+        (
+            "Cross-platform multiplayer",
+            "Unity/Unreal dominance in cross-platform dev",
+        ),
     ];
 
     pub fn new() -> Self {
@@ -297,7 +330,7 @@ impl MarketResearchEngine {
                     ),
                     sources,
                 )
-            },
+            }
             "digital_wellness" => {
                 let sources = vec![
                     DataSource {
@@ -350,7 +383,7 @@ impl MarketResearchEngine {
                     ),
                     sources,
                 )
-            },
+            }
             "carbon_esg" => {
                 let sources = vec![
                     DataSource {
@@ -403,7 +436,7 @@ impl MarketResearchEngine {
                     ),
                     sources,
                 )
-            },
+            }
             "game_dev" => {
                 let sources = vec![
                     DataSource {
@@ -456,17 +489,15 @@ impl MarketResearchEngine {
                     ),
                     sources,
                 )
-            },
+            }
             _ => {
-                let sources = vec![
-                    DataSource {
-                        name: "Default Estimate (no validated source)".to_string(),
-                        url: "".to_string(),
-                        retrieval_date: Utc::now(),
-                        data_points: vec!["market_size: $500M (default)".to_string()],
-                        is_validated: false,
-                    },
-                ];
+                let sources = vec![DataSource {
+                    name: "Default Estimate (no validated source)".to_string(),
+                    url: "".to_string(),
+                    retrieval_date: Utc::now(),
+                    data_points: vec!["market_size: $500M (default)".to_string()],
+                    is_validated: false,
+                }];
                 (
                     500_000_000.0, // Default $500M
                     10.0,          // Default 10% CAGR
@@ -474,13 +505,14 @@ impl MarketResearchEngine {
                     vec![],
                     sources,
                 )
-            },
+            }
         };
 
         // Create methodology
         let methodology = Methodology {
             formula: "future_value = present_value × (1 + CAGR)^n".to_string(),
-            formula_reference: "https://en.wikipedia.org/wiki/Compound_annual_growth_rate".to_string(),
+            formula_reference: "https://en.wikipedia.org/wiki/Compound_annual_growth_rate"
+                .to_string(),
             input_parameters: {
                 let mut params = HashMap::new();
                 params.insert("present_value".to_string(), serde_json::json!(market_size));
@@ -645,8 +677,13 @@ impl MarketResearchEngine {
     }
 
     /// Actualizar predicción con resultado real (cuando se conozca el market size real)
-    pub fn actualize_prediction(&self, prediction_id: Uuid, actual_market_size: f64) -> Result<(), String> {
-        self.tracking_system.actualize_prediction(prediction_id, actual_market_size)
+    pub fn actualize_prediction(
+        &self,
+        prediction_id: Uuid,
+        actual_market_size: f64,
+    ) -> Result<(), String> {
+        self.tracking_system
+            .actualize_prediction(prediction_id, actual_market_size)
     }
 
     /// Obtener métricas del predictor Market Research Engine

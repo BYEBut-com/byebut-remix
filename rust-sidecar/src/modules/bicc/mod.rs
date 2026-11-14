@@ -10,19 +10,22 @@
 //! IP Registry Index: #15
 //! Status: Trade Secret - Patent Pending
 
-pub mod merkle_dag;
 pub mod compression;
 pub mod cross_language;
-pub mod tiered_storage;
-pub mod semantic_dedup;
+pub mod merkle_dag;
 pub mod prediction_integration;
+pub mod semantic_dedup;
+pub mod tiered_storage;
 
-pub use merkle_dag::MerkleDAGStorage;
 pub use compression::CompressionEngine;
 pub use cross_language::CrossLanguageAdapter;
-pub use tiered_storage::TieredStorage;
+pub use merkle_dag::MerkleDAGStorage;
+pub use prediction_integration::{
+    BICCMetrics, BICCPredictionIntegration, BICCPredictionRequest, BICCPredictionResult,
+    BICCPredictionType,
+};
 pub use semantic_dedup::SemanticDedupEngine;
-pub use prediction_integration::{BICCPredictionIntegration, BICCMetrics, BICCPredictionRequest, BICCPredictionResult, BICCPredictionType};
+pub use tiered_storage::TieredStorage;
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;

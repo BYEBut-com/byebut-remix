@@ -290,7 +290,10 @@ export async function middleware(request: NextRequest) {
         return fallback;
       }
     };
-    const backendOrigin = configuredOrigin(process.env.NEXT_PUBLIC_API_URL, 'http://localhost:3002');
+    const backendOrigin = configuredOrigin(
+      process.env.NEXT_PUBLIC_API_URL,
+      'http://localhost:3002'
+    );
     const rustOrigin = configuredOrigin(
       process.env.NEXT_PUBLIC_RUST_SIDECAR_URL,
       'http://127.0.0.1:8080'

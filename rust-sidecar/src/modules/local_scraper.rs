@@ -83,7 +83,7 @@ impl LocalScraper {
         }
 
         // Ordenar por relevancia
-        chunks.sort_by(|a, b| b.relevance.partial_cmp(&a.relevance).unwrap());
+        chunks.sort_by(|a, b| b.relevance.partial_cmp(&a.relevance).unwrap_or(std::cmp::Ordering::Equal));
 
         debug!(
             "[LocalScraper] Found {} relevant chunks for query: {}",

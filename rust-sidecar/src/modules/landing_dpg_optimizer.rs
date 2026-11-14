@@ -243,30 +243,45 @@ impl LayoutStyle {
     /// Extract style from natural language
     pub fn from_text(text: &str) -> Self {
         let text_lower = text.to_lowercase();
-        
-        if text_lower.contains("minimal") || text_lower.contains("clean") || text_lower.contains("simple") {
+
+        if text_lower.contains("minimal")
+            || text_lower.contains("clean")
+            || text_lower.contains("simple")
+        {
             return Self::Minimal;
         }
-        if text_lower.contains("bold") || text_lower.contains("strong") || text_lower.contains("impactful") {
+        if text_lower.contains("bold")
+            || text_lower.contains("strong")
+            || text_lower.contains("impactful")
+        {
             return Self::Bold;
         }
-        if text_lower.contains("professional") || text_lower.contains("corporate") || text_lower.contains("business") {
+        if text_lower.contains("professional")
+            || text_lower.contains("corporate")
+            || text_lower.contains("business")
+        {
             return Self::Professional;
         }
-        if text_lower.contains("playful") || text_lower.contains("fun") || text_lower.contains("vibrant") {
+        if text_lower.contains("playful")
+            || text_lower.contains("fun")
+            || text_lower.contains("vibrant")
+        {
             return Self::Playful;
         }
-        if text_lower.contains("elegant") || text_lower.contains("luxury") || text_lower.contains("premium") {
+        if text_lower.contains("elegant")
+            || text_lower.contains("luxury")
+            || text_lower.contains("premium")
+        {
             return Self::Elegant;
         }
-        
+
         Self::Modern
     }
 
     /// Get layout parameters for this style
     pub fn to_layout_params(&self, base: &LandingLayoutParameters) -> LandingLayoutParameters {
         let mut params = base.clone();
-        
+
         match self {
             LayoutStyle::Minimal => {
                 params.whitespace_ratio = 0.5;
@@ -307,7 +322,7 @@ impl LayoutStyle {
                 params.font_scale = 1.0;
             }
         }
-        
+
         params
     }
 }
@@ -359,10 +374,7 @@ impl LandingDpgOptimizer {
         let dpg_params_vec = params.to_dpg_params();
         let initial_loss = VisualLossMetrics::calculate(&params).total_loss;
 
-        debug!(
-            "[LandingDpgOptimizer] Initial loss: {:.4}",
-            initial_loss
-        );
+        debug!("[LandingDpgOptimizer] Initial loss: {:.4}", initial_loss);
 
         // Optimize using gradient descent
         let optimized_params = self.gradient_descent_optimization(&params)?;
@@ -436,7 +448,11 @@ impl LandingDpgOptimizer {
     }
 
     /// Compute gradients for layout parameters
-    fn compute_gradients(&self, params: &LandingLayoutParameters, metrics: &VisualLossMetrics) -> Vec<f32> {
+    fn compute_gradients(
+        &self,
+        params: &LandingLayoutParameters,
+        metrics: &VisualLossMetrics,
+    ) -> Vec<f32> {
         // Numerical gradient approximation
         let epsilon = 1e-4;
         let mut gradients = vec![0.0; 10];
@@ -500,11 +516,7 @@ impl LandingDpgOptimizer {
 
         format!(
             "{} {} landing hero, {} style, {}, for {} app",
-            blueprint.app_name,
-            blueprint.app_type,
-            style_desc,
-            contrast_desc,
-            blueprint.app_type
+            blueprint.app_name, blueprint.app_type, style_desc, contrast_desc, blueprint.app_type
         )
     }
 }
@@ -576,7 +588,7 @@ mod tests {
     #[test]
     fn test_dpg_optimizer() {
         let mut optimizer = LandingDpgOptimizer::new(0.01, 10);
-        
+
         let blueprint = AppBlueprint {
             app_name: "TestApp".to_string(),
             app_type: "saas".to_string(),
@@ -586,7 +598,7 @@ mod tests {
         };
 
         let result = optimizer.optimize_layout(&blueprint, Some("professional design"));
-        
+
         assert!(result.is_ok());
         let params = result.unwrap();
         assert!(params.hero_height > 0.0);
@@ -597,9 +609,9 @@ mod tests {
     fn test_bsre_params_generation() {
         let optimizer = LandingDpgOptimizer::default();
         let params = LandingLayoutParameters::default_for_domain("fitness");
-        
+
         let bsre_params = optimizer.to_bsre_params(&params);
-        
+
         assert!(bsre_params.contains_key("plasma_intensity"));
         assert!(bsre_params.contains_key("voronoi_intensity"));
     }

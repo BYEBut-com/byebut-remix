@@ -1,5 +1,5 @@
 //! Quantum Architecture Generator - THE FUTURE OF SYSTEM DESIGN 💫🤩
-//! 
+//!
 //! This module implements quantum-inspired architecture generation:
 //! - Superposition-based component design
 //! - Entanglement for service communication
@@ -9,19 +9,19 @@
 //! - Quantum superposition for scaling strategies
 
 use crate::error::{Result, SidecarError};
-use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use rand::Rng;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 /// Quantum states for architecture components
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum QuantumState {
-    Superposition,    // Component exists in multiple states simultaneously
-    Entangled,        // Component is quantum-entangled with others
-    Collapsed,        // Component wave function has collapsed
-    Tunneling,        // Component uses quantum tunneling for optimization
-    Coherent,         // Component maintains quantum coherence
+    Superposition, // Component exists in multiple states simultaneously
+    Entangled,     // Component is quantum-entangled with others
+    Collapsed,     // Component wave function has collapsed
+    Tunneling,     // Component uses quantum tunneling for optimization
+    Coherent,      // Component maintains quantum coherence
 }
 
 /// Architecture complexity levels
@@ -168,7 +168,7 @@ impl QuantumArchitectureGenerator {
             learning_database: HashMap::new(),
         }
     }
-    
+
     /// Initialize with known architecture patterns
     fn initialize_patterns() -> Vec<ArchitecturePattern> {
         vec![
@@ -201,7 +201,7 @@ impl QuantumArchitectureGenerator {
             },
         ]
     }
-    
+
     /// Generate quantum architecture based on requirements
     pub fn generate_architecture(
         &self,
@@ -214,7 +214,7 @@ impl QuantumArchitectureGenerator {
         let coherence_network = self.generate_coherence_network(&components);
         let tunneling_paths = self.generate_tunneling_paths(&components, requirements);
         let performance_prediction = self.predict_performance(&components, requirements);
-        
+
         let architecture = QuantumArchitecture {
             id: format!("arch_{}", uuid::Uuid::new_v4()),
             name: format!("Quantum Architecture for {}", requirements.system_name),
@@ -227,18 +227,17 @@ impl QuantumArchitectureGenerator {
             generated_at: Utc::now(),
             performance_prediction,
         };
-        
+
         Ok(architecture)
     }
-    
+
     /// Determine complexity level based on requirements
     fn determine_complexity(&self, requirements: &SystemRequirements) -> ComplexityLevel {
-        let complexity_score = 
-            (requirements.expected_users / 10000) as f64 +
-            (requirements.availability_requirement * 10.0) +
-            (requirements.latency_requirement_ms / 100.0) +
-            (requirements.data_throughput_gb_per_hour / 100.0);
-        
+        let complexity_score = (requirements.expected_users / 10000) as f64
+            + (requirements.availability_requirement * 10.0)
+            + (requirements.latency_requirement_ms / 100.0)
+            + (requirements.data_throughput_gb_per_hour / 100.0);
+
         match complexity_score {
             s if s < 10.0 => ComplexityLevel::Simple,
             s if s < 30.0 => ComplexityLevel::Moderate,
@@ -247,7 +246,7 @@ impl QuantumArchitectureGenerator {
             _ => ComplexityLevel::Transcendental,
         }
     }
-    
+
     /// Generate architecture components
     fn generate_components(
         &self,
@@ -262,12 +261,12 @@ impl QuantumArchitectureGenerator {
             ComplexityLevel::Quantum => 24,
             ComplexityLevel::Transcendental => 48,
         };
-        
+
         // Generate core components
         for i in 0..base_component_count {
             let component_type = self.select_component_type(i, base_component_count, requirements);
             let quantum_state = self.select_quantum_state(i, complexity);
-            
+
             let component = ArchitectureComponent {
                 id: format!("component_{}", i),
                 name: format!("Service_{}", i),
@@ -277,25 +276,26 @@ impl QuantumArchitectureGenerator {
                 superposition_states: self.generate_superposition_states(quantum_state),
                 coherence_time: self.generate_coherence_time(complexity),
                 tunneling_probability: self.generate_tunneling_probability(complexity),
-                resource_requirements: self.generate_resource_requirements(component_type, requirements),
+                resource_requirements: self
+                    .generate_resource_requirements(component_type, requirements),
                 scaling_behavior: self.select_scaling_behavior(complexity),
             };
-            
+
             components.push(component);
         }
-        
+
         // Add quantum-specific components for higher complexity
         if complexity >= ComplexityLevel::Quantum {
             components.push(self.create_quantum_component(requirements)?);
         }
-        
+
         if complexity == ComplexityLevel::Transcendental {
             components.push(self.create_quantum_computer_component(requirements)?);
         }
-        
+
         Ok(components)
     }
-    
+
     /// Select component type based on position and requirements
     fn select_component_type(
         &self,
@@ -304,7 +304,7 @@ impl QuantumArchitectureGenerator {
         requirements: &SystemRequirements,
     ) -> ComponentType {
         let ratio = index as f64 / total as f64;
-        
+
         match ratio {
             r if r < 0.3 => ComponentType::Microservice,
             r if r < 0.5 => ComponentType::ServerlessFunction,
@@ -320,23 +320,25 @@ impl QuantumArchitectureGenerator {
             }
         }
     }
-    
+
     /// Select quantum state for component
     fn select_quantum_state(&self, index: usize, complexity: ComplexityLevel) -> QuantumState {
         let mut rng = rand::thread_rng();
-        
+
         match complexity {
             ComplexityLevel::Simple => QuantumState::Collapsed,
             ComplexityLevel::Moderate => {
-                if index % 2 == 0 { QuantumState::Coherent } else { QuantumState::Collapsed }
-            }
-            ComplexityLevel::Complex => {
-                match index % 3 {
-                    0 => QuantumState::Superposition,
-                    1 => QuantumState::Entangled,
-                    _ => QuantumState::Coherent,
+                if index % 2 == 0 {
+                    QuantumState::Coherent
+                } else {
+                    QuantumState::Collapsed
                 }
             }
+            ComplexityLevel::Complex => match index % 3 {
+                0 => QuantumState::Superposition,
+                1 => QuantumState::Entangled,
+                _ => QuantumState::Coherent,
+            },
             ComplexityLevel::Quantum => {
                 let states = [
                     QuantumState::Superposition,
@@ -358,7 +360,7 @@ impl QuantumArchitectureGenerator {
             }
         }
     }
-    
+
     /// Generate superposition states for component
     fn generate_superposition_states(&self, quantum_state: QuantumState) -> Vec<String> {
         match quantum_state {
@@ -373,7 +375,7 @@ impl QuantumArchitectureGenerator {
             _ => vec!["active".to_string()],
         }
     }
-    
+
     /// Generate coherence time
     fn generate_coherence_time(&self, complexity: ComplexityLevel) -> f64 {
         match complexity {
@@ -384,7 +386,7 @@ impl QuantumArchitectureGenerator {
             ComplexityLevel::Transcendental => 1000.0,
         }
     }
-    
+
     /// Generate tunneling probability
     fn generate_tunneling_probability(&self, complexity: ComplexityLevel) -> f64 {
         let base = match complexity {
@@ -394,11 +396,11 @@ impl QuantumArchitectureGenerator {
             ComplexityLevel::Quantum => 0.7,
             ComplexityLevel::Transcendental => 0.9,
         };
-        
+
         let mut rng = rand::thread_rng();
         base + rng.gen_range(0.0..1.0) * 0.1
     }
-    
+
     /// Generate resource requirements
     fn generate_resource_requirements(
         &self,
@@ -415,22 +417,25 @@ impl QuantumArchitectureGenerator {
             ComponentType::ARInterface => 12.0,
             ComponentType::QuantumComputer => 128.0,
         };
-        
+
         let scaling_factor = (requirements.expected_users as f64 / 10000.0).sqrt();
-        
+
         ResourceRequirements {
             cpu_cores: base_cpu * scaling_factor,
             memory_gb: base_cpu * 2.0 * scaling_factor,
             storage_gb: base_cpu * 10.0,
             network_bandwidth_gbps: base_cpu * 0.5 * scaling_factor,
-            quantum_qubits: if matches!(component_type, ComponentType::QuantumService | ComponentType::QuantumComputer) {
+            quantum_qubits: if matches!(
+                component_type,
+                ComponentType::QuantumService | ComponentType::QuantumComputer
+            ) {
                 Some((base_cpu * 4.0) as usize)
             } else {
                 None
             },
         }
     }
-    
+
     /// Select scaling behavior
     fn select_scaling_behavior(&self, complexity: ComplexityLevel) -> ScalingBehavior {
         match complexity {
@@ -441,9 +446,12 @@ impl QuantumArchitectureGenerator {
             ComplexityLevel::Transcendental => ScalingBehavior::SelfOptimizing,
         }
     }
-    
+
     /// Create quantum component
-    fn create_quantum_component(&self, requirements: &SystemRequirements) -> Result<ArchitectureComponent> {
+    fn create_quantum_component(
+        &self,
+        requirements: &SystemRequirements,
+    ) -> Result<ArchitectureComponent> {
         Ok(ArchitectureComponent {
             id: "quantum_core".to_string(),
             name: "Quantum Processing Core".to_string(),
@@ -468,9 +476,12 @@ impl QuantumArchitectureGenerator {
             scaling_behavior: ScalingBehavior::Infinite,
         })
     }
-    
+
     /// Create quantum computer component
-    fn create_quantum_computer_component(&self, requirements: &SystemRequirements) -> Result<ArchitectureComponent> {
+    fn create_quantum_computer_component(
+        &self,
+        requirements: &SystemRequirements,
+    ) -> Result<ArchitectureComponent> {
         Ok(ArchitectureComponent {
             id: "quantum_computer".to_string(),
             name: "Universal Quantum Computer".to_string(),
@@ -495,11 +506,14 @@ impl QuantumArchitectureGenerator {
             scaling_behavior: ScalingBehavior::SelfOptimizing,
         })
     }
-    
+
     /// Generate entanglement graph
-    fn generate_entanglement_graph(&self, components: &[ArchitectureComponent]) -> HashMap<String, Vec<String>> {
+    fn generate_entanglement_graph(
+        &self,
+        components: &[ArchitectureComponent],
+    ) -> HashMap<String, Vec<String>> {
         let mut graph = HashMap::new();
-        
+
         for component in components {
             let entangled_count = match component.quantum_state {
                 QuantumState::Entangled => 3,
@@ -507,7 +521,7 @@ impl QuantumArchitectureGenerator {
                 QuantumState::Coherent => 1,
                 _ => 0,
             };
-            
+
             let mut rng = rand::thread_rng();
             let entangled_with: Vec<String> = components
                 .iter()
@@ -516,46 +530,52 @@ impl QuantumArchitectureGenerator {
                 .take(entangled_count)
                 .map(|c| c.id.clone())
                 .collect();
-            
+
             graph.insert(component.id.clone(), entangled_with);
         }
-        
+
         graph
     }
-    
+
     /// Generate superposition matrix
-    fn generate_superposition_matrix(&self, components: &[ArchitectureComponent]) -> HashMap<String, Vec<f64>> {
+    fn generate_superposition_matrix(
+        &self,
+        components: &[ArchitectureComponent],
+    ) -> HashMap<String, Vec<f64>> {
         let mut matrix = HashMap::new();
-        
+
         for component in components {
             if component.quantum_state == QuantumState::Superposition {
                 let mut rng = rand::thread_rng();
                 let amplitudes: Vec<f64> = (0..component.superposition_states.len())
                     .map(|_| rng.gen_range(0.0..1.0))
                     .collect();
-                
+
                 // Normalize amplitudes
                 let sum: f64 = amplitudes.iter().sum();
                 let normalized: Vec<f64> = amplitudes.iter().map(|a| a / sum).collect();
-                
+
                 matrix.insert(component.id.clone(), normalized);
             }
         }
-        
+
         matrix
     }
-    
+
     /// Generate coherence network
-    fn generate_coherence_network(&self, components: &[ArchitectureComponent]) -> HashMap<String, f64> {
+    fn generate_coherence_network(
+        &self,
+        components: &[ArchitectureComponent],
+    ) -> HashMap<String, f64> {
         let mut network = HashMap::new();
-        
+
         for component in components {
             network.insert(component.id.clone(), component.coherence_time);
         }
-        
+
         network
     }
-    
+
     /// Generate tunneling paths
     fn generate_tunneling_paths(
         &self,
@@ -563,12 +583,13 @@ impl QuantumArchitectureGenerator {
         requirements: &SystemRequirements,
     ) -> Vec<TunnelingPath> {
         let mut paths = Vec::new();
-        
+
         if requirements.low_latency_requirement {
             for (i, from) in components.iter().enumerate() {
                 for to in components.iter().skip(i + 1) {
-                    if from.quantum_state == QuantumState::Tunneling || 
-                       to.quantum_state == QuantumState::Tunneling {
+                    if from.quantum_state == QuantumState::Tunneling
+                        || to.quantum_state == QuantumState::Tunneling
+                    {
                         let mut rng = rand::thread_rng();
                         paths.push(TunnelingPath {
                             from_component: from.id.clone(),
@@ -581,28 +602,36 @@ impl QuantumArchitectureGenerator {
                 }
             }
         }
-        
+
         paths
     }
-    
+
     /// Predict architecture performance
     fn predict_performance(
         &self,
         components: &[ArchitectureComponent],
         requirements: &SystemRequirements,
     ) -> PerformancePrediction {
-        let total_cpu: f64 = components.iter()
+        let total_cpu: f64 = components
+            .iter()
             .map(|c| c.resource_requirements.cpu_cores)
             .sum();
-        
-        let total_memory: f64 = components.iter()
+
+        let total_memory: f64 = components
+            .iter()
             .map(|c| c.resource_requirements.memory_gb)
             .sum();
-        
-        let quantum_advantage = components.iter()
-            .filter(|c| matches!(c.component_type, ComponentType::QuantumService | ComponentType::QuantumComputer))
+
+        let quantum_advantage = components
+            .iter()
+            .filter(|c| {
+                matches!(
+                    c.component_type,
+                    ComponentType::QuantumService | ComponentType::QuantumComputer
+                )
+            })
             .count() as f64;
-        
+
         let base_latency = match requirements.complexity_preference {
             ComplexityLevel::Simple => 100.0,
             ComplexityLevel::Moderate => 50.0,
@@ -610,15 +639,15 @@ impl QuantumArchitectureGenerator {
             ComplexityLevel::Quantum => 10.0,
             ComplexityLevel::Transcendental => 1.0,
         };
-        
+
         let latency_reduction = quantum_advantage * 5.0;
         let expected_latency = (base_latency - latency_reduction).max(1.0);
-        
+
         let throughput = total_cpu * 1000.0 * (1.0 + quantum_advantage * 0.5);
         let availability = 99.9 + (quantum_advantage * 0.09);
         let scalability = total_cpu * quantum_advantage * 10.0;
         let energy_efficiency = 1.0 + quantum_advantage * 0.3;
-        
+
         PerformancePrediction {
             expected_latency_ms: expected_latency,
             throughput_rps: throughput,
@@ -628,15 +657,21 @@ impl QuantumArchitectureGenerator {
             quantum_advantage: quantum_advantage,
         }
     }
-    
+
     /// Export architecture as infrastructure code
-    pub fn export_as_infrastructure_code(&self, architecture: &QuantumArchitecture) -> Result<String> {
+    pub fn export_as_infrastructure_code(
+        &self,
+        architecture: &QuantumArchitecture,
+    ) -> Result<String> {
         let mut code = String::new();
-        
+
         code.push_str("# Quantum Architecture Infrastructure Code\n");
         code.push_str(&format!("# Generated: {}\n", architecture.generated_at));
-        code.push_str(&format!("# Complexity: {:?}\n\n", architecture.complexity_level));
-        
+        code.push_str(&format!(
+            "# Complexity: {:?}\n\n",
+            architecture.complexity_level
+        ));
+
         code.push_str("terraform {\n");
         code.push_str("  required_version = \">= 1.0\"\n");
         code.push_str("  required_providers {\n");
@@ -645,28 +680,41 @@ impl QuantumArchitectureGenerator {
         code.push_str("    }\n");
         code.push_str("  }\n");
         code.push_str("}\n\n");
-        
+
         for component in &architecture.components {
-            code.push_str(&format!("resource \"quantum_component\" \"{}\" {{\n", component.id));
+            code.push_str(&format!(
+                "resource \"quantum_component\" \"{}\" {{\n",
+                component.id
+            ));
             code.push_str(&format!("  name = \"{}\"\n", component.name));
             code.push_str(&format!("  type = \"{:?}\"\n", component.component_type));
-            code.push_str(&format!("  quantum_state = \"{:?}\"\n", component.quantum_state));
-            code.push_str(&format!("  cpu_cores = {}\n", component.resource_requirements.cpu_cores));
-            code.push_str(&format!("  memory_gb = {}\n", component.resource_requirements.memory_gb));
-            
+            code.push_str(&format!(
+                "  quantum_state = \"{:?}\"\n",
+                component.quantum_state
+            ));
+            code.push_str(&format!(
+                "  cpu_cores = {}\n",
+                component.resource_requirements.cpu_cores
+            ));
+            code.push_str(&format!(
+                "  memory_gb = {}\n",
+                component.resource_requirements.memory_gb
+            ));
+
             if let Some(qubits) = component.resource_requirements.quantum_qubits {
                 code.push_str(&format!("  quantum_qubits = {}\n", qubits));
             }
-            
+
             code.push_str("}\n\n");
         }
-        
+
         Ok(code)
     }
-    
+
     /// Learn from deployed architecture performance
     pub fn learn_from_performance(&mut self, architecture_id: &str, metrics: ArchitectureMetrics) {
-        self.learning_database.insert(architecture_id.to_string(), metrics);
+        self.learning_database
+            .insert(architecture_id.to_string(), metrics);
     }
 }
 
@@ -700,26 +748,28 @@ impl SystemRequirements {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_quantum_architecture_generator() {
         let generator = QuantumArchitectureGenerator::new();
         let requirements = SystemRequirements::default("Test System".to_string());
-        
+
         let architecture = generator.generate_architecture(&requirements).unwrap();
-        
+
         assert!(!architecture.components.is_empty());
         assert!(architecture.performance_prediction.quantum_advantage >= 0.0);
     }
-    
+
     #[test]
     fn test_infrastructure_code_export() {
         let generator = QuantumArchitectureGenerator::new();
         let requirements = SystemRequirements::default("Test System".to_string());
-        
+
         let architecture = generator.generate_architecture(&requirements).unwrap();
-        let infra_code = generator.export_as_infrastructure_code(&architecture).unwrap();
-        
+        let infra_code = generator
+            .export_as_infrastructure_code(&architecture)
+            .unwrap();
+
         assert!(infra_code.contains("terraform"));
         assert!(infra_code.contains("quantum_component"));
     }

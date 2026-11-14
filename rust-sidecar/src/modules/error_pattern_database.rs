@@ -166,7 +166,10 @@ impl ErrorPatternDatabase {
 
         info!(
             "Loaded {} predefined error patterns",
-            self.patterns.read().unwrap_or_else(|e| e.into_inner()).len()
+            self.patterns
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .len()
         );
     }
 
@@ -450,7 +453,10 @@ impl ErrorPatternDatabase {
 
         // Actualizar índice por lenguaje
         {
-            let mut by_lang = self.patterns_by_language.write().unwrap_or_else(|e| e.into_inner());
+            let mut by_lang = self
+                .patterns_by_language
+                .write()
+                .unwrap_or_else(|e| e.into_inner());
             by_lang
                 .entry(language)
                 .or_insert_with(Vec::new)
@@ -466,7 +472,10 @@ impl ErrorPatternDatabase {
 
         // Obtener patrones del lenguaje
         let pattern_ids = {
-            let by_lang = self.patterns_by_language.read().unwrap_or_else(|e| e.into_inner());
+            let by_lang = self
+                .patterns_by_language
+                .read()
+                .unwrap_or_else(|e| e.into_inner());
             by_lang.get(&language).cloned().unwrap_or_default()
         };
 
@@ -505,12 +514,7 @@ impl ErrorPatternDatabase {
             b.confidence
                 .partial_cmp(&a.confidence)
                 .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| {
-                    b.pattern
-                        .severity
-                        .cmp(&a.pattern.severity)
-                        .reverse()
-                })
+                .then_with(|| b.pattern.severity.cmp(&a.pattern.severity).reverse())
         });
 
         matches
@@ -549,9 +553,7 @@ impl ErrorPatternDatabase {
                 pattern.last_updated = chrono::Utc::now().to_rfc3339();
                 info!(
                     "Recorded success for pattern {}: {}/{} success rate",
-                    pattern_id,
-                    pattern.success_count,
-                    pattern.attempt_count
+                    pattern_id, pattern.success_count, pattern.attempt_count
                 );
             }
         }
@@ -572,7 +574,10 @@ impl ErrorPatternDatabase {
     /// Obtener estadísticas de la base de datos
     pub fn get_stats(&self) -> serde_json::Value {
         let patterns = self.patterns.read().unwrap_or_else(|e| e.into_inner());
-        let by_lang = self.patterns_by_language.read().unwrap_or_else(|e| e.into_inner());
+        let by_lang = self
+            .patterns_by_language
+            .read()
+            .unwrap_or_else(|e| e.into_inner());
 
         let total_patterns = patterns.len();
         let mut lang_counts = HashMap::new();
@@ -613,7 +618,11 @@ impl ErrorPatternDatabase {
         std::fs::write(&self.config.persistence_path, json)
             .map_err(|e| format!("Failed to write patterns to disk: {}", e))?;
 
-        info!("Persisted {} error patterns to {}", patterns_vec.len(), self.config.persistence_path);
+        info!(
+            "Persisted {} error patterns to {}",
+            patterns_vec.len(),
+            self.config.persistence_path
+        );
         Ok(())
     }
 

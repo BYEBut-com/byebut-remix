@@ -46,24 +46,24 @@ impl std::error::Error for StyleTransferError {}
 /// 2.2: Request DTO for style transfer
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StyleTransferRequest {
-    pub base_image: String,                // Base64 encoded PNG/JPG
-    pub style_references: Vec<String>,     // 1-3 Base64 encoded style images
-    pub style_strength: f32,               // 0.0-1.0 (blend factor)
-    pub focus_area: Option<StyleFocus>,    // Color, texture, or lighting focus
+    pub base_image: String,             // Base64 encoded PNG/JPG
+    pub style_references: Vec<String>,  // 1-3 Base64 encoded style images
+    pub style_strength: f32,            // 0.0-1.0 (blend factor)
+    pub focus_area: Option<StyleFocus>, // Color, texture, or lighting focus
 }
 
 /// 2.3: Response DTO and related types
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StyleTransferResponse {
-    pub stylized_image: String,            // Base64 encoded result PNG
-    pub fidelity_score: f32,               // 0-100% match with style
+    pub stylized_image: String, // Base64 encoded result PNG
+    pub fidelity_score: f32,    // 0-100% match with style
     pub metadata: StyleMetadata,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StyleMetadata {
-    pub request_id: String,                // UUID
-    pub timestamp: String,                 // RFC3339
+    pub request_id: String, // UUID
+    pub timestamp: String,  // RFC3339
     pub execution_time_ms: u64,
     pub references_blended: usize,
     pub texture_profile: TextureProfile,
@@ -81,9 +81,9 @@ pub enum StyleFocus {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TextureProfile {
-    pub low_freq_energy: f32,              // 0.0-1.0
-    pub mid_freq_energy: f32,              // 0.0-1.0
-    pub high_freq_energy: f32,             // 0.0-1.0
+    pub low_freq_energy: f32,  // 0.0-1.0
+    pub mid_freq_energy: f32,  // 0.0-1.0
+    pub high_freq_energy: f32, // 0.0-1.0
 }
 
 /// 2.4: Color palette extraction using k-means (deterministic)
@@ -93,13 +93,13 @@ pub struct TextureProfile {
 /// Final sort by frequency then RGB value.
 #[derive(Debug, Clone)]
 struct ColorPalette {
-    colors: Vec<(u8, u8, u8)>,             // RGB palette (k colors)
-    frequencies: Vec<usize>,               // Frequency of each color
+    colors: Vec<(u8, u8, u8)>, // RGB palette (k colors)
+    frequencies: Vec<usize>,   // Frequency of each color
 }
 
 fn extract_color_palette(img: &RgbaImage, k: usize) -> Result<ColorPalette, StyleTransferError> {
-    let k = k.min(32).max(2);  // Clamp to 2-32 colors
-    
+    let k = k.min(32).max(2); // Clamp to 2-32 colors
+
     // Collect all pixels
     let pixels: Vec<(f32, f32, f32)> = img
         .pixels()
@@ -221,10 +221,17 @@ fn extract_color_palette(img: &RgbaImage, k: usize) -> Result<ColorPalette, Styl
             .then_with(|| (a.0).2.cmp(&(b.0).2))
     });
 
-    let colors = palette_vec.iter().take(k).map(|((r, g, b), _)| (*r, *g, *b)).collect();
+    let colors = palette_vec
+        .iter()
+        .take(k)
+        .map(|((r, g, b), _)| (*r, *g, *b))
+        .collect();
     let frequencies = palette_vec.iter().take(k).map(|(_, f)| *f).collect();
 
-    Ok(ColorPalette { colors, frequencies })
+    Ok(ColorPalette {
+        colors,
+        frequencies,
+    })
 }
 
 /// Helper: Euclidean distance between RGB points
@@ -256,9 +263,7 @@ fn extract_texture_features(img: &RgbaImage) -> Result<TextureFeatures, StyleTra
     // Step 1: Convert to grayscale
     let gray_data: Vec<f32> = img
         .pixels()
-        .map(|p| {
-            (p.0[0] as f32 * 0.299 + p.0[1] as f32 * 0.587 + p.0[2] as f32 * 0.114) / 255.0
-        })
+        .map(|p| (p.0[0] as f32 * 0.299 + p.0[1] as f32 * 0.587 + p.0[2] as f32 * 0.114) / 255.0)
         .collect();
 
     let width = img.width() as usize;
@@ -372,10 +377,9 @@ fn extract_lighting_features(img: &RgbaImage) -> Result<LightingAnalysis, StyleT
     let pixel_count = img.pixels().count() as f32;
 
     for pixel in img.pixels() {
-        let brightness = ((pixel.0[0] as u32 * 299
-            + pixel.0[1] as u32 * 587
-            + pixel.0[2] as u32 * 114)
-            / 1000) as u8;
+        let brightness =
+            ((pixel.0[0] as u32 * 299 + pixel.0[1] as u32 * 587 + pixel.0[2] as u32 * 114) / 1000)
+                as u8;
         histogram[brightness as usize] += 1;
 
         r_sum += pixel.0[0] as f32;
@@ -449,7 +453,12 @@ fn blend_style_vectors(references: &[StyleVector]) -> Result<StyleVector, StyleT
         std::collections::HashMap::new();
 
     for style in references {
-        for (color, freq) in style.palette.colors.iter().zip(style.palette.frequencies.iter()) {
+        for (color, freq) in style
+            .palette
+            .colors
+            .iter()
+            .zip(style.palette.frequencies.iter())
+        {
             let normalized_freq = *freq as f32 / k_refs;
             *combined_colors.entry(*color).or_insert(0.0) += normalized_freq;
         }
@@ -462,14 +471,30 @@ fn blend_style_vectors(references: &[StyleVector]) -> Result<StyleVector, StyleT
     palette_vec.sort_by(|a, b| b.1.cmp(&a.1));
 
     let blended_palette = ColorPalette {
-        colors: palette_vec.iter().take(16).map(|((r, g, b), _)| (*r, *g, *b)).collect(),
+        colors: palette_vec
+            .iter()
+            .take(16)
+            .map(|((r, g, b), _)| (*r, *g, *b))
+            .collect(),
         frequencies: palette_vec.iter().take(16).map(|(_, f)| *f).collect(),
     };
 
     // Blend texture features
-    let avg_low = references.iter().map(|s| s.texture.low_freq_energy).sum::<f32>() / k_refs;
-    let avg_mid = references.iter().map(|s| s.texture.mid_freq_energy).sum::<f32>() / k_refs;
-    let avg_high = references.iter().map(|s| s.texture.high_freq_energy).sum::<f32>() / k_refs;
+    let avg_low = references
+        .iter()
+        .map(|s| s.texture.low_freq_energy)
+        .sum::<f32>()
+        / k_refs;
+    let avg_mid = references
+        .iter()
+        .map(|s| s.texture.mid_freq_energy)
+        .sum::<f32>()
+        / k_refs;
+    let avg_high = references
+        .iter()
+        .map(|s| s.texture.high_freq_energy)
+        .sum::<f32>()
+        / k_refs;
 
     let total_energy = (avg_low + avg_mid + avg_high).max(1.0);
 
@@ -480,12 +505,22 @@ fn blend_style_vectors(references: &[StyleVector]) -> Result<StyleVector, StyleT
     };
 
     // Blend lighting features
-    let avg_shadow = references.iter().map(|s| s.lighting.shadow_ratio).sum::<f32>() / k_refs;
-    let avg_highlight = references.iter().map(|s| s.lighting.highlight_ratio).sum::<f32>()
+    let avg_shadow = references
+        .iter()
+        .map(|s| s.lighting.shadow_ratio)
+        .sum::<f32>()
         / k_refs;
-    let avg_temp =
-        (references.iter().map(|s| s.lighting.color_temperature as f32).sum::<f32>() / k_refs)
-            .round() as i32;
+    let avg_highlight = references
+        .iter()
+        .map(|s| s.lighting.highlight_ratio)
+        .sum::<f32>()
+        / k_refs;
+    let avg_temp = (references
+        .iter()
+        .map(|s| s.lighting.color_temperature as f32)
+        .sum::<f32>()
+        / k_refs)
+        .round() as i32;
 
     let blended_lighting = LightingAnalysis {
         brightness_histogram: vec![0u32; 256],
@@ -552,11 +587,7 @@ fn rgb_to_lab(r: u8, g: u8, b: u8) -> Lab {
     let a = 500.0 * (fx - fy);
     let b_comp = 200.0 * (fy - fz);
 
-    Lab {
-        l,
-        a,
-        b: b_comp,
-    }
+    Lab { l, a, b: b_comp }
 }
 
 fn lab_to_rgb(lab: Lab) -> (u8, u8, u8) {
@@ -647,7 +678,11 @@ fn transfer_color_style(
     let mut style_a = 0.0f32;
     let mut style_b = 0.0f32;
 
-    for (color, freq) in style_palette.colors.iter().zip(style_palette.frequencies.iter()) {
+    for (color, freq) in style_palette
+        .colors
+        .iter()
+        .zip(style_palette.frequencies.iter())
+    {
         let lab = rgb_to_lab(color.0, color.1, color.2);
         let weight = *freq as f32 / total_freq as f32;
         style_l += lab.l * weight;
@@ -684,15 +719,14 @@ fn blend_texture(
 
     // Simple approach: adjust brightness distribution
     for pixel in result.pixels_mut() {
-        let brightness = ((pixel.0[0] as f32 * 0.299
-            + pixel.0[1] as f32 * 0.587
-            + pixel.0[2] as f32 * 0.114)
-            / 255.0)
-            .max(0.001);
+        let brightness =
+            ((pixel.0[0] as f32 * 0.299 + pixel.0[1] as f32 * 0.587 + pixel.0[2] as f32 * 0.114)
+                / 255.0)
+                .max(0.001);
 
         // Compute style brightness adjustment factor
-        let target_avg_brightness = (style_lighting.highlight_ratio - style_lighting.shadow_ratio)
-            .max(0.1);
+        let target_avg_brightness =
+            (style_lighting.highlight_ratio - style_lighting.shadow_ratio).max(0.1);
         let adjustment = (target_avg_brightness / brightness).clamp(0.7, 1.3);
 
         let factor = 1.0 + (adjustment - 1.0) * strength;
@@ -727,8 +761,8 @@ pub async fn transfer_style(
     }
 
     // Decode base image
-    let base_bytes = base64::decode(&req.base_image)
-        .map_err(|_| StyleTransferError::DecodingFailed)?;
+    let base_bytes =
+        base64::decode(&req.base_image).map_err(|_| StyleTransferError::DecodingFailed)?;
     let base_img = image::load_from_memory(&base_bytes)
         .map_err(|_| StyleTransferError::InvalidBaseImage)?
         .to_rgba8();
@@ -737,8 +771,8 @@ pub async fn transfer_style(
     let mut style_vectors = Vec::new();
 
     for style_ref_b64 in &req.style_references {
-        let style_bytes = base64::decode(style_ref_b64)
-            .map_err(|_| StyleTransferError::DecodingFailed)?;
+        let style_bytes =
+            base64::decode(style_ref_b64).map_err(|_| StyleTransferError::DecodingFailed)?;
         let style_img = image::load_from_memory(&style_bytes)
             .map_err(|_| StyleTransferError::InvalidStyleReference)?
             .to_rgba8();
@@ -813,8 +847,7 @@ pub async fn transfer_style(
 /// web::post("/api/v1/media/transfer-style").to(style_transfer_handler)
 pub async fn style_transfer_handler(
     req: actix_web::web::Json<StyleTransferRequest>,
-) -> Result<actix_web::web::Json<StyleTransferResponse>, actix_web::Error>
-{
+) -> Result<actix_web::web::Json<StyleTransferResponse>, actix_web::Error> {
     transfer_style(req.into_inner())
         .await
         .map(actix_web::web::Json)
@@ -834,7 +867,12 @@ mod tests {
         let mut png_bytes = Vec::new();
         let encoder = image::codecs::png::PngEncoder::new(&mut png_bytes);
         encoder
-            .encode(img.as_raw(), img.width(), img.height(), image::ColorType::Rgba8)
+            .encode(
+                img.as_raw(),
+                img.width(),
+                img.height(),
+                image::ColorType::Rgba8,
+            )
             .unwrap();
         base64::encode(&png_bytes)
     }
@@ -1049,4 +1087,3 @@ mod tests {
         assert!(result.stylized_image.len() > 0);
     }
 }
-

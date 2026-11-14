@@ -130,7 +130,8 @@ pub async fn purchase_data_product(
         Ok(license) => {
             let expires_at = license
                 .expires_at
-                .map(|t| chrono::DateTime::from_timestamp(t, 0).unwrap().to_rfc3339());
+                .and_then(|t| chrono::DateTime::from_timestamp(t, 0))
+                .map(|dt| dt.to_rfc3339());
 
             HttpResponse::Ok().json(DataProductPurchaseResponse {
                 success: true,

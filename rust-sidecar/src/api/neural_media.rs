@@ -22,25 +22,6 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 // Importar tipos del módulo media_generation
-use crate::modules::media_generation::{
-    sovereign_generate_image, sovereign_generate_video,
-    generate_audio, AudioFormat, AudioRequest, AudioResult, AudioType,
-    generate_brand_identity,
-    GenerationError, ImageGenerator,
-    LocalImageGenerator, MediaCache, MediaGenerationRequest, MediaGenerationResult,
-    MediaGenerationSubAgent, MediaSubAgentTask,
-    QualityChecker, QualityMetrics,
-    SovereignRequest, VideoRequest, VideoResult,
-    CrossPlatformExporter, ExportRequest, AssetMetadata,
-    TargetPlatform, ExportQuality,
-    BrandRequest,
-    // Image Editor & Multi-Reference imports (FASE 1)
-    image_editor, ModifyImageRequest,
-    multi_reference, ReferenceRole, AnalyzeReferenceRequest,
-    // Character Consistency & Style Transfer handlers (FASE 2)
-    character_consistency::check_consistency_handler,
-    style_transfer::style_transfer_handler,
-};
 use crate::api::agent::AgentAuth;
 use crate::modules::media_generation::chat_editor::{
     edit_chat_handler, ChatEditorRequest, ChatEditorResponse,
@@ -50,6 +31,44 @@ use crate::modules::media_generation::cross_platform_export::{
 };
 use crate::modules::media_generation::provider_adapter::{
     GenerationMode, MediaType, OutputFormat, Quality,
+};
+use crate::modules::media_generation::{
+    // Character Consistency & Style Transfer handlers (FASE 2)
+    character_consistency::check_consistency_handler,
+    generate_audio,
+    generate_brand_identity,
+    // Image Editor & Multi-Reference imports (FASE 1)
+    image_editor,
+    multi_reference,
+    sovereign_generate_image,
+    sovereign_generate_video,
+    style_transfer::style_transfer_handler,
+    AnalyzeReferenceRequest,
+    AssetMetadata,
+    AudioFormat,
+    AudioRequest,
+    AudioResult,
+    AudioType,
+    BrandRequest,
+    CrossPlatformExporter,
+    ExportQuality,
+    ExportRequest,
+    GenerationError,
+    ImageGenerator,
+    LocalImageGenerator,
+    MediaCache,
+    MediaGenerationRequest,
+    MediaGenerationResult,
+    MediaGenerationSubAgent,
+    MediaSubAgentTask,
+    ModifyImageRequest,
+    QualityChecker,
+    QualityMetrics,
+    ReferenceRole,
+    SovereignRequest,
+    TargetPlatform,
+    VideoRequest,
+    VideoResult,
 };
 
 // === Types ===
@@ -78,6 +97,20 @@ pub struct VideoGenerationRequest {
     pub fps: u32,
     pub resolution: String, // "720p", "1080p", "4k"
     pub frames_per_second: u32,
+    /// "inferenceport" → video IA real via InferencePort (Wan/Kling/Seedance).
+    /// Ausente/vacío → motor procedural local (frames Rust + ffmpeg).
+    #[serde(default)]
+    pub provider: Option<String>,
+    /// Modelo InferencePort: "wan-fast" (default), "kling-2.1-pro", "seedance-2.5-720p", etc.
+    #[serde(default)]
+    pub model: Option<String>,
+    /// API key InferencePort (ipa_live_...). Si falta, usa env INFERENCEPORT_API_KEY.
+    #[serde(default)]
+    pub api_key: Option<String>,
+    /// Imagen base64 semilla para providers image-to-video ("ltx-i2v").
+    /// Si falta, se genera un keyframe FLUX automáticamente desde el prompt.
+    #[serde(default)]
+    pub image_base64: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -120,7 +153,7 @@ pub struct AudioGenerationRequest {
     pub prompt: String,
     pub audio_type: String, // "sfx", "background", "voiceover"
     pub duration_secs: u32,
-    pub format: String, // "wav", "mp3", "ogg"
+    pub format: String,        // "wav", "mp3", "ogg"
     pub style: Option<String>, // "minimal", "energetic", "calm", "corporate"
 }
 
@@ -200,12 +233,12 @@ pub struct TemplatesResponse {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct MultiPlatformExportRequest {
-    pub master_data: String, // Base64 encoded
-    pub media_type: String, // "image", "audio", "video"
+    pub master_data: String,           // Base64 encoded
+    pub media_type: String,            // "image", "audio", "video"
     pub target_platforms: Vec<String>, // ["ios", "android", "web", "all"]
-    pub formats: Vec<String>, // ["png", "jpg", "webp", "avif", "svg", "wav", "mp3", "ogg"]
+    pub formats: Vec<String>,          // ["png", "jpg", "webp", "avif", "svg", "wav", "mp3", "ogg"]
     pub include_metadata: bool,
-    pub quality: String, // "low", "medium", "high", "ultra"
+    pub quality: String,                // "low", "medium", "high", "ultra"
     pub srcset_sizes: Option<Vec<u32>>, // [320, 640, 1024, 2048]
     pub generate_icons: bool,
     pub prompt: Option<String>,
@@ -303,9 +336,7 @@ fn validate_openai_key() -> Result<(), String> {
 /// POST /api/v1/media/sovereign/generate
 /// Generación multimodal 100% soberana (0 LLMs, 0 APIs externas)
 /// Renderizado determinístico algorítmico en puro Rust (Voronoi + FBM + Plasma + SDF + Audio ADSR)
-pub async fn sovereign_generate(
-    req: web::Json<SovereignRequest>,
-) -> impl Responder {
+pub async fn sovereign_generate(req: web::Json<SovereignRequest>) -> impl Responder {
     let start = std::time::Instant::now();
     let result = if req.output_type.to_lowercase() == "video" {
         sovereign_generate_video(&req).await
@@ -336,9 +367,7 @@ pub async fn sovereign_generate(
 
 /// POST /api/v1/media/subagent/task
 /// Delega la tarea al sub-agente autónomo de medios (`MediaGenerationSubAgent`)
-pub async fn delegate_media_subagent(
-    req: web::Json<serde_json::Value>,
-) -> impl Responder {
+pub async fn delegate_media_subagent(req: web::Json<serde_json::Value>) -> impl Responder {
     let task_id = req
         .get("task_id")
         .and_then(|v| v.as_str())
@@ -357,12 +386,129 @@ pub async fn generate_image(
 ) -> impl Responder {
     let start = std::time::Instant::now();
 
+    // Provider Pollinations (FLUX gratuito, sin API key) — imagen IA real.
+    // Se evalúa antes del fallback soberano porque `state` suele ser None
+    // (app_data de NeuralMediaState está deshabilitado en main.rs).
+    if matches!(
+        req.provider.as_str(),
+        "pollinations" | "flux" | "flux-pro" | "turbo"
+    ) {
+        use crate::modules::media_generation::pollinations_adapter::PollinationsAdapter;
+        use crate::modules::media_generation::provider_adapter::ProviderAdapter;
+        use base64::Engine;
+
+        // Parsear "WxH" del campo size; default 1024x1024
+        let (w, h) = req
+            .size
+            .split_once('x')
+            .and_then(|(a, b)| a.parse::<u32>().ok().zip(b.parse::<u32>().ok()))
+            .unwrap_or((1024, 1024));
+        let output_format = OutputFormat::Custom {
+            width: w,
+            height: h,
+        };
+
+        let media_req = MediaGenerationRequest {
+            id: Uuid::new_v4(),
+            media_type: MediaType::Image,
+            mode: GenerationMode::TextToImage,
+            prompt: req.prompt.clone(),
+            reference_image: None,
+            output_format,
+            quality: Quality::HD,
+            brand_constraints: None,
+            style_preset: req.style.clone(),
+            negative_prompt: None,
+            num_variations: 1,
+        };
+
+        let model = match req.provider.as_str() {
+            "flux-pro" => "flux-pro",
+            "turbo" => "turbo",
+            _ => "flux",
+        };
+        let adapter = PollinationsAdapter::new(model);
+
+        return match adapter.generate(&media_req).await {
+            Ok(result) => {
+                let data_b64 =
+                    base64::engine::general_purpose::STANDARD.encode(&result.media_data);
+                HttpResponse::Ok().json(serde_json::json!({
+                    "success": true,
+                    "provider": result.provider,
+                    "model": result.model,
+                    "format": result.format,
+                    "width": result.width,
+                    "height": result.height,
+                    "size_bytes": result.media_data.len(),
+                    "generation_time_ms": result.generation_time_ms,
+                    "engine": "Pollinations FLUX (remote, sin API key)",
+                    "data_base64": data_b64,
+                    "metadata": result.metadata,
+                }))
+            }
+            Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+                "success": false,
+                "error": "pollinations_failed",
+                "message": e.to_string(),
+            })),
+        };
+    }
+
+    // Provider "sd-turbo" / "local-sd": Stable Diffusion 100% local en Vulkan/iGPU.
+    // Sin servicios externos ni cuotas — ilimitado, lento pero soberano.
+    if matches!(req.provider.as_str(), "sd-turbo" | "local-sd" | "sd") {
+        use crate::modules::media_generation::local_sd::LocalSdAdapter;
+        use base64::Engine;
+
+        let (w, h) = req
+            .size
+            .split_once('x')
+            .and_then(|(a, b)| a.parse::<u32>().ok().zip(b.parse::<u32>().ok()))
+            .unwrap_or((512, 512));
+        // SD-Turbo nativo 512x512 — clamp para no salirse del trained res
+        let (w, h) = (w.clamp(256, 768), h.clamp(256, 768));
+
+        return match LocalSdAdapter::new() {
+            Err(e) => HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "error": "local_sd_unavailable",
+                "message": e.to_string(),
+            })),
+            Ok(adapter) => match adapter.generate_image(&req.prompt, w, h).await {
+                Ok(png) => {
+                    let b64 = base64::engine::general_purpose::STANDARD.encode(&png);
+                    HttpResponse::Ok().json(serde_json::json!({
+                        "success": true,
+                        "provider": "local-sd-turbo",
+                        "model": "SD-Turbo fp16 (stable-diffusion.cpp, CPU)",
+                        "format": "png",
+                        "width": w,
+                        "height": h,
+                        "size_bytes": png.len(),
+                        "engine": "100% local — sin cuota externa",
+                        "data_base64": b64,
+                    }))
+                }
+                Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+                    "success": false,
+                    "error": "local_sd_failed",
+                    "message": e.to_string(),
+                })),
+            },
+        };
+    }
+
     // Si es modo soberano o por defecto sin state: usar Sovereign Render Engine (0 LLM)
     if req.provider == "sovereign" || req.provider.is_empty() || state.is_none() {
         let sov_req = SovereignRequest {
             output_type: "image".to_string(),
             prompt: req.prompt.clone(),
-            format: if req.size.contains("1024") { "square".to_string() } else { "hd".to_string() },
+            format: if req.size.contains("1024") {
+                "square".to_string()
+            } else {
+                "hd".to_string()
+            },
             duration_secs: None,
             quality: Some("cinematic".to_string()),
             with_audio: false,
@@ -464,10 +610,344 @@ pub async fn generate_image(
     }
 }
 
-pub async fn generate_video_handler(
-    req: web::Json<VideoGenerationRequest>,
-) -> impl Responder {
+pub async fn generate_video_handler(req: web::Json<VideoGenerationRequest>) -> impl Responder {
     let start = std::time::Instant::now();
+
+    // Provider "ltx" / "hf-ltx" / "free" → LTX-Video en Hugging Face Spaces.
+    // GRATIS, sin API key (cuota ZeroGPU anónima de HF). Verificado en vivo.
+    // Sufijo "-smooth" (ej "ltx-smooth") → post-proceso RIFE: duplica fps
+    // en iGPU/CPU (el "Frame Generation" de NVIDIA sin NVIDIA).
+    // Provider "ltx-i2v" → image-to-video: keyframe FLUX (o image_base64)
+    // → LTX lo anima manteniendo sujeto/escena (consistencia visual).
+    if matches!(
+        req.provider.as_deref(),
+        Some("ltx-i2v") | Some("hf-ltx-i2v") | Some("i2v")
+    ) {
+        use crate::modules::media_generation::hf_space_adapter::HfSpaceVideoAdapter;
+        use base64::Engine;
+
+        let adapter = HfSpaceVideoAdapter::new();
+        let (w, h) = if req.resolution.contains("1080") {
+            (1920u32, 1080u32)
+        } else {
+            (1280u32, 720u32)
+        };
+
+        // Conseguir keyframe: image_base64 del request o FLUX via Pollinations
+        let keyframe: Option<Vec<u8>> = if let Some(b64) = &req.image_base64 {
+            base64::engine::general_purpose::STANDARD
+                .decode(b64)
+                .ok()
+        } else {
+            // Keyframe automático: FLUX generate una imagen del prompt
+            use crate::modules::media_generation::pollinations_adapter::PollinationsAdapter;
+            use crate::modules::media_generation::provider_adapter::ProviderAdapter;
+            let img_req = MediaGenerationRequest {
+                id: Uuid::new_v4(),
+                media_type: MediaType::Image,
+                mode: GenerationMode::TextToImage,
+                prompt: req.prompt.clone(),
+                reference_image: None,
+                output_format: crate::modules::media_generation::provider_adapter::OutputFormat::Custom { width: w, height: h },
+                quality: Quality::Standard,
+                brand_constraints: None,
+                style_preset: None,
+                negative_prompt: None,
+                num_variations: 1,
+            };
+            match PollinationsAdapter::new("flux").generate(&img_req).await {
+                Ok(r) => Some(r.media_data),
+                Err(e) => {
+                    tracing::warn!("Keyframe FLUX falló ({}), i2v sin imagen", e);
+                    None
+                }
+            }
+        };
+
+        let Some(img_bytes) = keyframe else {
+            return HttpResponse::BadGateway().json(serde_json::json!({
+                "success": false,
+                "error": "no_keyframe",
+                "message": "No se pudo obtener keyframe (image_base64 ni FLUX)",
+            }));
+        };
+
+        return match adapter
+            .generate_ltx_i2v(
+                &req.prompt,
+                &img_bytes,
+                req.duration_seconds.clamp(1, 10),
+                w,
+                h,
+            )
+            .await
+        {
+            Ok(result) => {
+                let b64v = base64::engine::general_purpose::STANDARD.encode(&result.mp4_bytes);
+                HttpResponse::Ok().json(serde_json::json!({
+                    "success": true,
+                    "provider": "hf-space-i2v",
+                    "model": result.model,
+                    "space": result.space,
+                    "engine": "LTX-Video image-to-video (Hugging Face Space, gratis)",
+                    "consistency": "keyframe-driven",
+                    "size_bytes": result.mp4_bytes.len(),
+                    "generation_time_ms": result.generation_time_ms,
+                    "total_time_ms": start.elapsed().as_millis() as u64,
+                    "mp4_base64": b64v,
+                }))
+            }
+            Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+                "success": false,
+                "error": "hf_space_i2v_failed",
+                "message": e.to_string(),
+            })),
+        };
+    }
+
+    let ltx_provider = req
+        .provider
+        .as_deref()
+        .map(|p| p.trim_end_matches("-smooth").trim_end_matches("-interp").trim_end_matches("-upscale"));
+    let want_smooth = req
+        .provider
+        .as_deref()
+        .map(|p| p.ends_with("-smooth") || p.ends_with("-interp"))
+        .unwrap_or(false);
+    let want_upscale = req
+        .provider
+        .as_deref()
+        .map(|p| p.ends_with("-upscale"))
+        .unwrap_or(false);
+    // Provider "local-kf": keyframes SD-Turbo locales → Ken Burns → MP4.
+    // "Super animación" 100% soberana: IA real en cada keyframe, movimiento
+    // cinematográfico procedural, CERO servicios externos.
+    if req.provider.as_deref() == Some("local-kf") {
+        use crate::modules::media_generation::local_sd::LocalSdAdapter;
+        use base64::Engine;
+
+        return match LocalSdAdapter::new() {
+            Err(e) => HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "error": "local_sd_unavailable",
+                "message": e.to_string(),
+            })),
+            Ok(adapter) => {
+                let n_kf = req.duration_seconds.clamp(2, 6);
+                match adapter.generate_keyframe_video(&req.prompt, n_kf, 2.5).await {
+                    Ok(mp4) => {
+                        let b64 = base64::engine::general_purpose::STANDARD.encode(&mp4);
+                        HttpResponse::Ok().json(serde_json::json!({
+                            "success": true,
+                            "provider": "local-keyframes",
+                            "model": "SD-Turbo × N keyframes + Ken Burns (zoompan)",
+                            "engine": "100% local — keyframes IA reales, movimiento procedural",
+                            "keyframes": n_kf,
+                            "seconds_per_keyframe": 2.5,
+                            "size_bytes": mp4.len(),
+                            "total_time_ms": start.elapsed().as_millis() as u64,
+                            "mp4_base64": b64,
+                        }))
+                    }
+                    Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+                        "success": false,
+                        "error": "local_kf_failed",
+                        "message": e.to_string(),
+                    })),
+                }
+            }
+        };
+    }
+
+    // Provider "local-video" / "animatediff": Stable Diffusion + AnimateDiff
+    // 100% local en Vulkan/iGPU — sin servicios externos ni cuotas.
+    if matches!(
+        req.provider.as_deref(),
+        Some("local-video") | Some("animatediff") | Some("sd-local")
+    ) {
+        use crate::modules::media_generation::local_sd::LocalSdAdapter;
+
+        return match LocalSdAdapter::new() {
+            Err(e) => HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "success": false,
+                "error": "local_sd_unavailable",
+                "message": e.to_string(),
+            })),
+            Ok(adapter) => {
+                let caps = adapter.capabilities();
+                if !caps["video_animatediff"].as_bool().unwrap_or(false) {
+                    return HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                        "success": false,
+                        "error": "animatediff_models_missing",
+                        "message": "Faltan modelos en models/ (rv_v60b1_fp16 + mm_sd15_v3 + sd15-vae). Ver campo capabilities.",
+                        "capabilities": caps,
+                    }));
+                }
+                // AnimateDiff: frames totales del clip (no fps). En iGPU,
+                // 8-24 frames por clip es lo realista.
+                let frames = (req.duration_seconds.saturating_mul(req.fps) / 3).clamp(8, 24);
+                let fps = req.fps.clamp(1, 30);
+                match adapter.generate_video(&req.prompt, frames, fps).await {
+                    Ok(mp4) => {
+                        use base64::Engine;
+                        let b64 = base64::engine::general_purpose::STANDARD.encode(&mp4);
+                        HttpResponse::Ok().json(serde_json::json!({
+                            "success": true,
+                            "provider": "local-animatediff",
+                            "model": "Realistic-Vision-V6 + AnimateDiff-v3 (SD1.5)",
+                            "engine": "stable-diffusion.cpp Vulkan — 100% local, sin cuota externa",
+                            "frames": frames,
+                            "fps": fps,
+                            "size_bytes": mp4.len(),
+                            "total_time_ms": start.elapsed().as_millis() as u64,
+                            "mp4_base64": b64,
+                        }))
+                    }
+                    Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+                        "success": false,
+                        "error": "local_sd_failed",
+                        "message": e.to_string(),
+                    })),
+                }
+            }
+        };
+    }
+
+    if matches!(ltx_provider, Some("ltx") | Some("hf-ltx") | Some("free")) {
+        use crate::modules::media_generation::hf_space_adapter::HfSpaceVideoAdapter;
+
+        let adapter = HfSpaceVideoAdapter::new();
+        let (w, h) = if req.resolution.contains("1080") {
+            (1920u32, 1080u32)
+        } else {
+            (1280u32, 720u32)
+        };
+
+        return match adapter
+            .generate_ltx(&req.prompt, req.duration_seconds.clamp(1, 10), w, h)
+            .await
+        {
+            Ok(result) => {
+                // Post-proceso "smooth": interpolación RIFE ×2 en iGPU
+                let (mp4_bytes, interp_note) = if want_smooth {
+                    match crate::modules::media_generation::frame_interpolator::FrameInterpolator::new(2)
+                    {
+                        Ok(interp) => match interp.interpolate(&result.mp4_bytes) {
+                            Ok(smooth) => (smooth, "rife_x2"),
+                            Err(e) => {
+                                tracing::warn!("FrameInterpolator falló, devolviendo video base: {}", e);
+                                (result.mp4_bytes.clone(), "rife_failed_base")
+                            }
+                        },
+                        Err(e) => {
+                            tracing::warn!("FrameInterpolator no disponible ({}), video base", e);
+                            (result.mp4_bytes.clone(), "rife_unavailable_base")
+                        }
+                    }
+                } else {
+                    (result.mp4_bytes.clone(), "none")
+                };
+
+                // Post-proceso "upscale": Real-ESRGAN ×2 en iGPU/CPU (DLSS trick)
+                let (mp4_bytes, upscale_note) = if want_upscale {
+                    match crate::modules::media_generation::upscaler::FrameUpscaler::new(2) {
+                        Ok(up) => match up.upscale(&mp4_bytes) {
+                            Ok(upscaled) => (upscaled, "realesrgan_x2"),
+                            Err(e) => {
+                                tracing::warn!("FrameUpscaler falló, devolviendo video: {}", e);
+                                (mp4_bytes.clone(), "esrgan_failed")
+                            }
+                        },
+                        Err(e) => {
+                            tracing::warn!("FrameUpscaler no disponible ({}), video base", e);
+                            (mp4_bytes.clone(), "esrgan_unavailable")
+                        }
+                    }
+                } else {
+                    (mp4_bytes, "none")
+                };
+
+                use base64::Engine;
+                let b64 = base64::engine::general_purpose::STANDARD.encode(&mp4_bytes);
+                HttpResponse::Ok().json(serde_json::json!({
+                    "success": true,
+                    "provider": "hf-space",
+                    "model": result.model,
+                    "space": result.space,
+                    "engine": "LTX-Video (Hugging Face Space, gratis sin key)",
+                    "frame_interpolation": interp_note,
+                    "upscaling": upscale_note,
+                    "size_bytes": mp4_bytes.len(),
+                    "generation_time_ms": result.generation_time_ms,
+                    "total_time_ms": start.elapsed().as_millis() as u64,
+                    "mp4_base64": b64,
+                }))
+            }
+            Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+                "success": false,
+                "error": "hf_space_failed",
+                "message": e.to_string(),
+            })),
+        };
+    }
+
+    // Provider "inferenceport" → video IA real (Wan/Kling/Seedance/Vidu/Hailuo).
+    // Plan Free: 3 videos/día. Requiere API key (campo api_key o env INFERENCEPORT_API_KEY).
+    if req.provider.as_deref() == Some("inferenceport") {
+        use crate::modules::media_generation::inferenceport_adapter::{
+            InferencePortVideoAdapter, DEFAULT_MODEL,
+        };
+
+        let adapter = match InferencePortVideoAdapter::new(req.api_key.clone()) {
+            Ok(a) => a,
+            Err(e) => {
+                return HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                    "success": false,
+                    "error": "inferenceport_not_configured",
+                    "message": format!("{} — generá una key gratis en https://console.inferenceport.ai y pasala como api_key o env INFERENCEPORT_API_KEY", e),
+                }));
+            }
+        };
+
+        let model = req.model.clone().unwrap_or_else(|| DEFAULT_MODEL.to_string());
+        let seconds = req.duration_seconds.clamp(1, 10);
+        let (w, h) = if req.resolution.contains("1080") {
+            (1920u32, 1080u32)
+        } else {
+            (1280u32, 720u32)
+        };
+
+        return match adapter.generate(&req.prompt, &model, seconds, w, h).await {
+            Ok(result) => {
+                use base64::Engine;
+                let b64 = base64::engine::general_purpose::STANDARD.encode(&result.mp4_bytes);
+                HttpResponse::Ok().json(serde_json::json!({
+                    "success": true,
+                    "provider": "inferenceport",
+                    "model": result.model,
+                    "job_id": result.job_id,
+                    "engine": "InferencePort AI (video IA real)",
+                    "size_bytes": result.mp4_bytes.len(),
+                    "generation_time_ms": result.generation_time_ms,
+                    "total_time_ms": start.elapsed().as_millis() as u64,
+                    "mp4_base64": b64,
+                }))
+            }
+            Err(e) => {
+                let code = match &e {
+                    crate::modules::media_generation::inferenceport_adapter::AdapterError::MissingApiKey => {
+                        actix_web::http::StatusCode::SERVICE_UNAVAILABLE
+                    }
+                    _ => actix_web::http::StatusCode::BAD_GATEWAY,
+                };
+                HttpResponse::build(code).json(serde_json::json!({
+                    "success": false,
+                    "error": "inferenceport_failed",
+                    "message": e.to_string(),
+                }))
+            }
+        };
+    }
 
     if let Err(e) = check_ffmpeg_availability() {
         return HttpResponse::ServiceUnavailable().json(serde_json::json!({
@@ -500,7 +980,8 @@ pub async fn generate_video_handler(
         segment: None,
     };
 
-    let result = crate::modules::media_generation::video_generator::generate_video(video_request).await;
+    let result =
+        crate::modules::media_generation::video_generator::generate_video(video_request).await;
     let execution_time = start.elapsed().as_millis() as u64;
 
     match result {
@@ -529,7 +1010,9 @@ pub async fn image_to_video_handler(req: web::Json<ImageToVideoRequest>) -> impl
 
     let image_bytes = match decode_transform_base64(&req.image_base64, "image_base64") {
         Ok(bytes) => bytes,
-        Err(error) => return HttpResponse::BadRequest().json(serde_json::json!({ "error": error })),
+        Err(error) => {
+            return HttpResponse::BadRequest().json(serde_json::json!({ "error": error }))
+        }
     };
     match web::block(move || {
         crate::modules::media_generation::video_generator::image_to_video(image_bytes, options)
@@ -539,8 +1022,7 @@ pub async fn image_to_video_handler(req: web::Json<ImageToVideoRequest>) -> impl
         Ok(Ok(result)) => {
             use base64::Engine;
             HttpResponse::Ok().json(VideoTransformResponse {
-                video_base64: base64::engine::general_purpose::STANDARD
-                    .encode(result.mp4_bytes),
+                video_base64: base64::engine::general_purpose::STANDARD.encode(result.mp4_bytes),
                 operation: "image-to-video",
                 method: "deterministic-ffmpeg-zoompan",
                 requested_seconds: result.requested_seconds,
@@ -566,7 +1048,9 @@ pub async fn extend_video_handler(req: web::Json<ExtendVideoRequest>) -> impl Re
 
     let video_bytes = match decode_transform_base64(&req.video_base64, "video_base64") {
         Ok(bytes) => bytes,
-        Err(error) => return HttpResponse::BadRequest().json(serde_json::json!({ "error": error })),
+        Err(error) => {
+            return HttpResponse::BadRequest().json(serde_json::json!({ "error": error }))
+        }
     };
     let extension_seconds = req.extension_seconds;
     match web::block(move || {
@@ -580,8 +1064,7 @@ pub async fn extend_video_handler(req: web::Json<ExtendVideoRequest>) -> impl Re
         Ok(Ok(result)) => {
             use base64::Engine;
             HttpResponse::Ok().json(VideoTransformResponse {
-                video_base64: base64::engine::general_purpose::STANDARD
-                    .encode(result.mp4_bytes),
+                video_base64: base64::engine::general_purpose::STANDARD.encode(result.mp4_bytes),
                 operation: "extend-video",
                 method: "ffmpeg-tpad-clone-last-frame",
                 requested_seconds: result.requested_seconds,
@@ -602,7 +1085,9 @@ fn decode_transform_base64(encoded: &str, field_name: &str) -> Result<Vec<u8>, S
         return Err(format!("{field_name} no puede estar vacío"));
     }
     if encoded.len() > MAX_MEDIA_BASE64_CHARS {
-        return Err(format!("{field_name} supera el límite de 8 MiB de contenido"));
+        return Err(format!(
+            "{field_name} supera el límite de 8 MiB de contenido"
+        ));
     }
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(encoded)
@@ -615,8 +1100,8 @@ fn decode_transform_base64(encoded: &str, field_name: &str) -> Result<Vec<u8>, S
 }
 
 fn video_transform_error_response(error: String) -> HttpResponse {
-    let unavailable = error.contains("no está disponible en PATH")
-        || error.contains("No se pudo iniciar FFmpeg");
+    let unavailable =
+        error.contains("no está disponible en PATH") || error.contains("No se pudo iniciar FFmpeg");
     let timed_out = error.contains("excedió el límite de ejecución");
     let body = serde_json::json!({ "error": error });
     if unavailable {
@@ -655,7 +1140,12 @@ pub async fn batch_generate(
                 };
 
                 let res = if item.provider == "openai" && state.is_some() {
-                    state.as_ref().unwrap().image_generator.generate(&gen_req).await
+                    state
+                        .as_ref()
+                        .unwrap()
+                        .image_generator
+                        .generate(&gen_req)
+                        .await
                 } else {
                     LocalImageGenerator::generate(&gen_req).await
                 };
@@ -688,7 +1178,9 @@ pub async fn batch_generate(
                     segment: None,
                 };
 
-                match crate::modules::media_generation::video_generator::generate_video(vid_req).await {
+                match crate::modules::media_generation::video_generator::generate_video(vid_req)
+                    .await
+                {
                     Ok(_) => Some(BatchGenerationItemResult {
                         id: item.id.clone(),
                         result: None,
@@ -749,9 +1241,7 @@ pub async fn quality_check(
     })
 }
 
-pub async fn get_cache_status(
-    state: Option<web::Data<Arc<NeuralMediaState>>>,
-) -> impl Responder {
+pub async fn get_cache_status(state: Option<web::Data<Arc<NeuralMediaState>>>) -> impl Responder {
     if let Some(s) = state {
         let status = s.cache.get_status().await;
         HttpResponse::Ok().json(CacheStatusResponse {
@@ -769,6 +1259,45 @@ pub async fn get_cache_status(
             newest_entry: None,
             hit_rate: 0.0,
         })
+    }
+}
+
+/// POST /api/v1/media/evaluate-video
+/// Body: {"mp4_base64": "..."}  o  {"video_path": "C:/.../video.mp4"} (local)
+/// Devuelve métricas reales: consistencia temporal, scene cuts, frames
+/// congelados, brillo/contraste, scores 0..1. 100% local (ffmpeg).
+pub async fn evaluate_video_handler(
+    req: web::Json<serde_json::Value>,
+) -> impl Responder {
+    use crate::modules::media_generation::video_evaluator::VideoEvaluator;
+    use base64::Engine;
+
+    let evaluator = VideoEvaluator;
+    let result = if let Some(b64) = req.get("mp4_base64").and_then(|v| v.as_str()) {
+        match base64::engine::general_purpose::STANDARD.decode(b64) {
+            Ok(bytes) => evaluator.evaluate(&bytes),
+            Err(e) => Err(format!("base64 inválido: {}", e)),
+        }
+    } else if let Some(path) = req.get("video_path").and_then(|v| v.as_str()) {
+        evaluator.evaluate_path(std::path::Path::new(path))
+    } else {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": "missing_input",
+            "message": "enviar mp4_base64 o video_path",
+        }));
+    };
+
+    match result {
+        Ok(m) => HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "metrics": m,
+        })),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": "evaluation_failed",
+            "message": e,
+        })),
     }
 }
 
@@ -823,9 +1352,7 @@ pub async fn get_templates() -> impl Responder {
 
 /// POST /api/v1/media/generate-audio
 /// Genera audio standalone (SFX, Background Music, Voiceover placeholder)
-pub async fn generate_audio_handler(
-    req: web::Json<AudioGenerationRequest>,
-) -> impl Responder {
+pub async fn generate_audio_handler(req: web::Json<AudioGenerationRequest>) -> impl Responder {
     let start = std::time::Instant::now();
 
     // Parsear audio_type
@@ -851,7 +1378,8 @@ pub async fn generate_audio_handler(
         None => {
             // Codificar audio en base64
             use base64::Engine;
-            let audio_base64 = base64::engine::general_purpose::STANDARD.encode(&result.audio_bytes);
+            let audio_base64 =
+                base64::engine::general_purpose::STANDARD.encode(&result.audio_bytes);
 
             HttpResponse::Ok().json(serde_json::json!({
                 "success": true,
@@ -868,21 +1396,17 @@ pub async fn generate_audio_handler(
                 "engine": "ByeBut AudioGenerator - 100% Rust Local Synthesis (0 APIs)"
             }))
         }
-        Some(error) => {
-            HttpResponse::BadRequest().json(serde_json::json!({
-                "success": false,
-                "error": error,
-                "execution_time_ms": execution_time
-            }))
-        }
+        Some(error) => HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": error,
+            "execution_time_ms": execution_time
+        })),
     }
 }
 
 /// POST /api/v1/media/brand-identity
 /// Genera identidad de marca completa (logo, paleta, tipografía, UI theme)
-pub async fn generate_brand_identity_handler(
-    req: web::Json<BrandRequest>,
-) -> impl Responder {
+pub async fn generate_brand_identity_handler(req: web::Json<BrandRequest>) -> impl Responder {
     let start = std::time::Instant::now();
 
     let identity = generate_brand_identity(&req);
@@ -907,9 +1431,7 @@ pub async fn generate_brand_identity_handler(
 
 /// POST /api/v1/media/export-multi-platform
 /// Exporta un asset master a múltiples formatos y plataformas
-pub async fn export_multi_platform(
-    req: web::Json<MultiPlatformExportRequest>,
-) -> impl Responder {
+pub async fn export_multi_platform(req: web::Json<MultiPlatformExportRequest>) -> impl Responder {
     let start = std::time::Instant::now();
 
     // Decodificar master data desde base64
@@ -952,7 +1474,8 @@ pub async fn export_multi_platform(
     };
 
     // Parsear plataformas
-    let target_platforms: Result<Vec<TargetPlatform>, String> = req.target_platforms
+    let target_platforms: Result<Vec<TargetPlatform>, String> = req
+        .target_platforms
         .iter()
         .map(|p| match p.to_lowercase().as_str() {
             "ios" => Ok(TargetPlatform::IOS),
@@ -981,7 +1504,8 @@ pub async fn export_multi_platform(
     };
 
     // Parsear formatos
-    let formats: Result<Vec<ExportOutputFormat>, String> = req.formats
+    let formats: Result<Vec<ExportOutputFormat>, String> = req
+        .formats
         .iter()
         .map(|f| match f.to_lowercase().as_str() {
             "png" => Ok(ExportOutputFormat::PNG),
@@ -1045,10 +1569,12 @@ pub async fn export_multi_platform(
     match result {
         Ok(export_result) => {
             // Convertir ExportedAsset a ExportedAssetWrapper (con base64)
-            let exported_assets: Vec<ExportedAssetWrapper> = export_result.exported_assets
+            let exported_assets: Vec<ExportedAssetWrapper> = export_result
+                .exported_assets
                 .into_iter()
                 .map(|asset| {
-                    let data_base64 = base64::engine::general_purpose::STANDARD.encode(&asset.bytes);
+                    let data_base64 =
+                        base64::engine::general_purpose::STANDARD.encode(&asset.bytes);
                     ExportedAssetWrapper {
                         filename: asset.filename,
                         format: format!("{:?}", asset.format).to_lowercase(),
@@ -1062,24 +1588,25 @@ pub async fn export_multi_platform(
                 })
                 .collect();
 
-            let icons: Option<Vec<ExportedAssetWrapper>> = export_result.icons
-                .map(|icons| {
-                    icons.into_iter()
-                        .map(|asset| {
-                            let data_base64 = base64::engine::general_purpose::STANDARD.encode(&asset.bytes);
-                            ExportedAssetWrapper {
-                                filename: asset.filename,
-                                format: format!("{:?}", asset.format).to_lowercase(),
-                                platform: format!("{:?}", asset.platform).to_lowercase(),
-                                data_base64,
-                                size_bytes: asset.size_bytes,
-                                width: asset.width,
-                                height: asset.height,
-                                metadata: asset.metadata,
-                            }
-                        })
-                        .collect()
-                });
+            let icons: Option<Vec<ExportedAssetWrapper>> = export_result.icons.map(|icons| {
+                icons
+                    .into_iter()
+                    .map(|asset| {
+                        let data_base64 =
+                            base64::engine::general_purpose::STANDARD.encode(&asset.bytes);
+                        ExportedAssetWrapper {
+                            filename: asset.filename,
+                            format: format!("{:?}", asset.format).to_lowercase(),
+                            platform: format!("{:?}", asset.platform).to_lowercase(),
+                            data_base64,
+                            size_bytes: asset.size_bytes,
+                            width: asset.width,
+                            height: asset.height,
+                            metadata: asset.metadata,
+                        }
+                    })
+                    .collect()
+            });
 
             HttpResponse::Ok().json(MultiPlatformExportResponse {
                 success: true,
@@ -1093,19 +1620,17 @@ pub async fn export_multi_platform(
                 error: None,
             })
         }
-        Err(e) => {
-            HttpResponse::BadRequest().json(MultiPlatformExportResponse {
-                success: false,
-                result: ExportResultWrapper {
-                    exported_assets: Vec::new(),
-                    total_size_bytes: 0,
-                    export_time_ms: start.elapsed().as_millis() as u64,
-                    srcset_html: None,
-                    icons: None,
-                },
-                error: Some(format!("{}", e)),
-            })
-        }
+        Err(e) => HttpResponse::BadRequest().json(MultiPlatformExportResponse {
+            success: false,
+            result: ExportResultWrapper {
+                exported_assets: Vec::new(),
+                total_size_bytes: 0,
+                export_time_ms: start.elapsed().as_millis() as u64,
+                srcset_html: None,
+                icons: None,
+            },
+            error: Some(format!("{}", e)),
+        }),
     }
 }
 
@@ -1113,9 +1638,7 @@ pub async fn export_multi_platform(
 
 /// POST /api/v1/media/modify-image
 /// Modifies an image using layer-based composition with blend modes
-pub async fn modify_image_handler(
-    req: web::Json<ModifyImageRequest>,
-) -> impl Responder {
+pub async fn modify_image_handler(req: web::Json<ModifyImageRequest>) -> impl Responder {
     let start = std::time::Instant::now();
 
     // Decode base image from base64
@@ -1136,7 +1659,7 @@ pub async fn modify_image_handler(
     match image_editor::modify_image(base_image, req.layers.clone()) {
         Ok(result_png) => {
             let result_base64 = base64::engine::general_purpose::STANDARD.encode(&result_png);
-            
+
             HttpResponse::Ok().json(serde_json::json!({
                 "success": true,
                 "image": result_base64,
@@ -1149,22 +1672,18 @@ pub async fn modify_image_handler(
                 "timestamp": Utc::now().to_rfc3339(),
             }))
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "success": false,
-                "error": e.to_string(),
-                "request_id": Uuid::new_v4().to_string(),
-                "timestamp": Utc::now().to_rfc3339(),
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "success": false,
+            "error": e.to_string(),
+            "request_id": Uuid::new_v4().to_string(),
+            "timestamp": Utc::now().to_rfc3339(),
+        })),
     }
 }
 
 /// POST /api/v1/media/analyze-reference
 /// Analyzes a reference image for a specific role (Style, Composition, Color, etc.)
-pub async fn analyze_reference_handler(
-    req: web::Json<AnalyzeReferenceRequest>,
-) -> impl Responder {
+pub async fn analyze_reference_handler(req: web::Json<AnalyzeReferenceRequest>) -> impl Responder {
     let start = std::time::Instant::now();
 
     // Decode image from base64
@@ -1204,32 +1723,28 @@ pub async fn analyze_reference_handler(
 
     // Analyze reference (synchronous wrapper for now)
     match futures::executor::block_on(multi_reference::analyze_reference(image_data, role)) {
-        Ok(features) => {
-            HttpResponse::Ok().json(serde_json::json!({
-                "success": true,
-                "role": req.role.clone(),
-                "features": {
-                    "id": features.id,
-                    "dominant_hue": features.dominant_hue,
-                    "dominant_saturation": features.dominant_saturation,
-                    "dominant_lightness": features.dominant_lightness,
-                    "color_diversity": features.color_diversity,
-                    "feature_vector_length": features.feature_vector.len(),
-                },
-                "cached": false,
-                "duration_ms": start.elapsed().as_millis() as u64,
-                "request_id": Uuid::new_v4().to_string(),
-                "timestamp": Utc::now().to_rfc3339(),
-            }))
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "success": false,
-                "error": e.to_string(),
-                "request_id": Uuid::new_v4().to_string(),
-                "timestamp": Utc::now().to_rfc3339(),
-            }))
-        }
+        Ok(features) => HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "role": req.role.clone(),
+            "features": {
+                "id": features.id,
+                "dominant_hue": features.dominant_hue,
+                "dominant_saturation": features.dominant_saturation,
+                "dominant_lightness": features.dominant_lightness,
+                "color_diversity": features.color_diversity,
+                "feature_vector_length": features.feature_vector.len(),
+            },
+            "cached": false,
+            "duration_ms": start.elapsed().as_millis() as u64,
+            "request_id": Uuid::new_v4().to_string(),
+            "timestamp": Utc::now().to_rfc3339(),
+        })),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "success": false,
+            "error": e.to_string(),
+            "request_id": Uuid::new_v4().to_string(),
+            "timestamp": Utc::now().to_rfc3339(),
+        })),
     }
 }
 
@@ -1262,21 +1777,41 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/generate-audio", web::post().to(generate_audio_handler))
             .route("/batch-generate", web::post().to(batch_generate))
             .route("/quality-check", web::post().to(quality_check))
+            .route("/evaluate-video", web::post().to(evaluate_video_handler))
             .route("/cache-status", web::get().to(get_cache_status))
             .route("/clear-cache", web::post().to(clear_cache))
             .route("/templates", web::get().to(get_templates))
-            .route("/export-multi-platform", web::post().to(export_multi_platform))
-            .route("/brand-identity", web::post().to(generate_brand_identity_handler))
+            .route(
+                "/export-multi-platform",
+                web::post().to(export_multi_platform),
+            )
+            .route(
+                "/brand-identity",
+                web::post().to(generate_brand_identity_handler),
+            )
             // Image Editor & Multi-Reference routes (FASE 1)
             .route("/modify-image", web::post().to(modify_image_handler))
-            .route("/analyze-reference", web::post().to(analyze_reference_handler))
+            .route(
+                "/analyze-reference",
+                web::post().to(analyze_reference_handler),
+            )
             // Character Consistency & Style Transfer routes (FASE 2)
-            .route("/check-consistency", web::post().to(check_consistency_handler))
+            .route(
+                "/check-consistency",
+                web::post().to(check_consistency_handler),
+            )
             .route("/transfer-style", web::post().to(style_transfer_handler))
             .route(
                 "/edit/chat",
                 web::post().to(edit_chat_authenticated_handler),
-            ),
+            )
+            // Rutas de api::media (image/generate, video/generate, capabilities).
+            // Este scope "/api/v1/media" sombrea al scope "/v1/media" anidado
+            // en main.rs (Actix: primer scope que matchea el prefijo gana),
+            // así que se montan acá para que /api/v1/media/image/generate
+            // y /api/v1/media/video/generate (bytes crudos + X-Provider)
+            // sean alcanzables.
+            .configure(crate::api::media::configure),
     )
     .service(
         web::scope("/api/media")
@@ -1297,16 +1832,29 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/generate-audio", web::post().to(generate_audio_handler))
             .route("/batch-generate", web::post().to(batch_generate))
             .route("/quality-check", web::post().to(quality_check))
+            .route("/evaluate-video", web::post().to(evaluate_video_handler))
             .route("/cache-status", web::get().to(get_cache_status))
             .route("/clear-cache", web::post().to(clear_cache))
             .route("/templates", web::get().to(get_templates))
-            .route("/export-multi-platform", web::post().to(export_multi_platform))
-            .route("/brand-identity", web::post().to(generate_brand_identity_handler))
+            .route(
+                "/export-multi-platform",
+                web::post().to(export_multi_platform),
+            )
+            .route(
+                "/brand-identity",
+                web::post().to(generate_brand_identity_handler),
+            )
             // Image Editor & Multi-Reference routes (FASE 1)
             .route("/modify-image", web::post().to(modify_image_handler))
-            .route("/analyze-reference", web::post().to(analyze_reference_handler))
+            .route(
+                "/analyze-reference",
+                web::post().to(analyze_reference_handler),
+            )
             // Character Consistency & Style Transfer routes (FASE 2)
-            .route("/check-consistency", web::post().to(check_consistency_handler))
+            .route(
+                "/check-consistency",
+                web::post().to(check_consistency_handler),
+            )
             .route("/transfer-style", web::post().to(style_transfer_handler))
             .route(
                 "/edit/chat",

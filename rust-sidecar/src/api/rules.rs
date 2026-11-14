@@ -377,7 +377,7 @@ pub async fn register_rule(
     state
         .actions
         .lock()
-        .unwrap()
+        .unwrap_or_else(|e| e.into_inner())
         .insert(rule_id.clone(), action_response);
 
     HttpResponse::Ok().json(serde_json::json!({

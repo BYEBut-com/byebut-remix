@@ -12,6 +12,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let engine = Arc::new(SubagentExecutorEngine::new(workspace_root));
     let results = engine.execute_all_roadmaps().await;
 
-    println!("Ejecución de roadmaps finalizada con éxito. Tareas ejecutadas: {}", results.len());
+    println!(
+        "Ejecución de roadmaps finalizada con éxito. Tareas ejecutadas: {}",
+        results.len()
+    );
     Ok(())
 }

@@ -153,12 +153,13 @@ describe('Agent command authorization', () => {
     );
   });
 
-  it('returns 502 when the Rust sidecar is unavailable for status', async () => {
+  it('returns degraded status when the Rust sidecar is unavailable for status', async () => {
     mocks.getAgentStatus.mockRejectedValue(new Error('connection refused'));
     const status = await request(app).get('/api/agent/status');
 
-    expect(status.status).toBe(502);
-    expect(status.body.error).toBe('Agent sidecar unavailable');
+    expect(status.status).toBe(200);
+    expect(status.body.status).toBe('degraded');
+    expect(status.body.sidecarAvailable).toBe(false);
   });
 
   it('requires an admin role before proxying codebase scans outside development', async () => {

@@ -46,11 +46,18 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use uuid::Uuid;
 
-use super::unified_prediction_engine::{OptimizationPrediction, PredictionCategory, UnifiedPrediction};
-use super::meta_orchestrator::{MetaOrchestrator, MetaOrchestratorRequest, MetaOrchestratorResponse};
-use super::prediction_validation_layer::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus, PredictionDomain};
-use super::prediction_tracking::PredictionTrackingSystem;
 use super::blockchain::layer1_token_engine::ProofOfImpact;
+use super::meta_orchestrator::{
+    MetaOrchestrator, MetaOrchestratorRequest, MetaOrchestratorResponse,
+};
+use super::prediction_tracking::PredictionTrackingSystem;
+use super::prediction_validation_layer::{
+    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionDomain,
+    PredictionValidator, ValidationStatus,
+};
+use super::unified_prediction_engine::{
+    OptimizationPrediction, PredictionCategory, UnifiedPrediction,
+};
 
 // ============================================================================
 // TIPOS DE DOMINIO DE GOBIERNO URUGUAY
@@ -62,23 +69,23 @@ pub enum GovernmentDomain {
     // Organismos principales
     Agesic,
     PalacioLegislativo,
-    Mec,           // Ministerio de Educación y Cultura
-    Mef,           // Ministerio de Economía y Finanzas
-    Miem,          // Ministerio de Industria, Energía y Minería
-    Mtss,          // Ministerio de Trabajo y Seguridad Social
-    Ine,           // Instituto Nacional de Estadísticas
-    Indhdp,        // Institución Nacional de Derechos Humanos
-    Anii,          // Agencia Nacional de Investigación e Innovación
-    Urcdp,         // Unidad Reguladora y de Control de Datos Personales
+    Mec,    // Ministerio de Educación y Cultura
+    Mef,    // Ministerio de Economía y Finanzas
+    Miem,   // Ministerio de Industria, Energía y Minería
+    Mtss,   // Ministerio de Trabajo y Seguridad Social
+    Ine,    // Instituto Nacional de Estadísticas
+    Indhdp, // Institución Nacional de Derechos Humanos
+    Anii,   // Agencia Nacional de Investigación e Innovación
+    Urcdp,  // Unidad Reguladora y de Control de Datos Personales
 
     // Comités estratégicos
-    IaCommittee,   // Comité IA y Datos del sector público
+    IaCommittee,    // Comité IA y Datos del sector público
     DigitalNations, // Grupo Digital Nations
 
     // Sistemas
-    IdUruguay,     // Sistema de autenticación ID Uruguay
-    Pdi,           // Plataforma de Interoperabilidad
-    Vep,           // Votación Electrónica Parlamentaria
+    IdUruguay, // Sistema de autenticación ID Uruguay
+    Pdi,       // Plataforma de Interoperabilidad
+    Vep,       // Votación Electrónica Parlamentaria
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -126,10 +133,10 @@ pub struct MicrosoftGraphConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MicrosoftGraphEnvironment {
-    Commercial,    // https://graph.microsoft.com
-    UsGovernment,  // GCC (Government Community Cloud)
+    Commercial,       // https://graph.microsoft.com
+    UsGovernment,     // GCC (Government Community Cloud)
     UsGovernmentHigh, // GCC High
-    UsGovernmentDOD, // DoD
+    UsGovernmentDOD,  // DoD
 }
 
 /// Bridge para Microsoft Office (Word, Excel, PowerPoint, Outlook)
@@ -158,7 +165,9 @@ impl MicrosoftOfficeBridge {
         prediction: &OptimizationPrediction,
         chamber: LegislativeChamber,
     ) -> Result<String, String> {
-        let access_token = self.get_access_token("https://graph.microsoft.com/.default").await?;
+        let access_token = self
+            .get_access_token("https://graph.microsoft.com/.default")
+            .await?;
 
         // En producción: llamar Microsoft Graph API para crear documento
         // POST /me/drive/items/{id}/children
@@ -178,7 +187,9 @@ impl MicrosoftOfficeBridge {
         recipients: Vec<String>,
         prediction: &OptimizationPrediction,
     ) -> Result<String, String> {
-        let access_token = self.get_access_token("https://graph.microsoft.com/.default").await?;
+        let access_token = self
+            .get_access_token("https://graph.microsoft.com/.default")
+            .await?;
 
         // En producción: llamar Microsoft Graph API para enviar email
         // POST /me/sendMail
@@ -190,7 +201,9 @@ impl MicrosoftOfficeBridge {
 
     /// Obtener archivo de Excel desde OneDrive
     pub async fn get_excel_file(&self, file_id: &str) -> Result<String, String> {
-        let access_token = self.get_access_token("https://graph.microsoft.com/.default").await?;
+        let access_token = self
+            .get_access_token("https://graph.microsoft.com/.default")
+            .await?;
 
         // En producción: GET /me/drive/items/{file_id}
         Ok(format!("excel_content_{}", file_id))
@@ -346,7 +359,11 @@ impl AgesicPdiGateway {
     }
 
     /// Publicar evento en tópico de Publish & Subscribe
-    pub async fn publish_event(&self, topic: &str, event: serde_json::Value) -> Result<String, String> {
+    pub async fn publish_event(
+        &self,
+        topic: &str,
+        event: serde_json::Value,
+    ) -> Result<String, String> {
         let token = self.authenticate_id_uruguay().await?;
 
         // En producción: llamar Publish & Subscribe de PDI
@@ -402,18 +419,22 @@ impl LegislativePredictionEngine {
         let validator = PredictionValidator::for_domain(PredictionDomain::Legislative);
 
         // Crear fuentes de datos
-        let data_sources = vec![
-            DataSource {
-                name: "Historical Voting Records".to_string(),
-                url: "https://www.parlamento.gub.uy/".to_string(),
-                retrieval_date: Utc::now(),
-                data_points: vec![
-                    format!("historical_votes: {}", self.historical_votes.read().unwrap_or_else(|e| e.into_inner()).len()),
-                    format!("legislators_count: {}", legislators.len()),
-                ],
-                is_validated: true,
-            },
-        ];
+        let data_sources = vec![DataSource {
+            name: "Historical Voting Records".to_string(),
+            url: "https://www.parlamento.gub.uy/".to_string(),
+            retrieval_date: Utc::now(),
+            data_points: vec![
+                format!(
+                    "historical_votes: {}",
+                    self.historical_votes
+                        .read()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .len()
+                ),
+                format!("legislators_count: {}", legislators.len()),
+            ],
+            is_validated: true,
+        }];
 
         // Crear metodología
         let methodology = Methodology {
@@ -421,15 +442,26 @@ impl LegislativePredictionEngine {
             formula_reference: "https://en.wikipedia.org/wiki/Probability".to_string(),
             input_parameters: {
                 let mut params = HashMap::new();
-                params.insert("legislators_count".to_string(), serde_json::json!(legislators.len()));
+                params.insert(
+                    "legislators_count".to_string(),
+                    serde_json::json!(legislators.len()),
+                );
                 params
             },
             is_proven: true,
         };
 
         // Crear intervalo de confianza usando Wilson score interval real
-        let sample_size = self.historical_votes.read().unwrap_or_else(|e| e.into_inner()).len() as u64;
-        let positive_votes = self.historical_votes.read().unwrap_or_else(|e| e.into_inner()).values()
+        let sample_size = self
+            .historical_votes
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .len() as u64;
+        let positive_votes = self
+            .historical_votes
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
             .filter(|v| matches!(v.vote_type, VoteType::Positivo))
             .count() as u64;
         let (confidence_lower, confidence_upper) = if sample_size > 0 {
@@ -455,7 +487,10 @@ impl LegislativePredictionEngine {
 
         // Detectar evidencia contradictoria entre fuentes
         if let Some(contradiction) = validator.detect_contradictory_evidence(&data_sources) {
-            return Err(format!("UDLP contradictory evidence detected: {}", contradiction));
+            return Err(format!(
+                "UDLP contradictory evidence detected: {}",
+                contradiction
+            ));
         }
 
         if validation_result.status != ValidationStatus::Validated {
@@ -467,9 +502,9 @@ impl LegislativePredictionEngine {
         }
 
         // Usar Unified Prediction Engine para generar predicción
-        let prediction = self.unified_engine.generate_predictions_from_knowledge(
-            &PredictionCategory::RegulatoryCompliance,
-        )?;
+        let prediction = self
+            .unified_engine
+            .generate_predictions_from_knowledge(&PredictionCategory::RegulatoryCompliance)?;
 
         // Calcular probabilidades basado en patrones históricos
         let positive_prob = self.calculate_positive_probability(&legislators);
@@ -514,36 +549,52 @@ impl LegislativePredictionEngine {
 
     /// Registrar voto histórico para aprendizaje
     pub fn register_vote(&self, vote: LegislativeVote) {
-        let mut votes = self.historical_votes.write().unwrap_or_else(|e| e.into_inner());
+        let mut votes = self
+            .historical_votes
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         votes.insert(vote.vote_id, vote);
     }
 
     /// Actualizar predicción con resultado real (cuando se conozca)
-    pub fn actualize_prediction(&self, prediction_id: Uuid, actual_positive_prob: f64) -> Result<(), String> {
-        self.tracking_system.actualize_prediction(prediction_id, actual_positive_prob)
+    pub fn actualize_prediction(
+        &self,
+        prediction_id: Uuid,
+        actual_positive_prob: f64,
+    ) -> Result<(), String> {
+        self.tracking_system
+            .actualize_prediction(prediction_id, actual_positive_prob)
     }
 
     /// Obtener métricas del predictor UDLP
     pub fn get_metrics(&self) -> Option<super::prediction_tracking::PredictorMetrics> {
-        self.tracking_system.get_metrics("UDLP_LegislativePredictionEngine")
+        self.tracking_system
+            .get_metrics("UDLP_LegislativePredictionEngine")
     }
 
     /// Auto-calibración dinámica basada en calibration error
     pub fn auto_calibrate(&self) -> Result<CalibrationAdjustment, String> {
-        let metrics = self.get_metrics()
+        let metrics = self
+            .get_metrics()
             .ok_or("No metrics found for UDLP predictor")?;
 
         if metrics.calibration_error > 0.15 {
             // Sobreconfidente → reducir confidence
             Ok(CalibrationAdjustment {
                 confidence_factor: 0.9,
-                reason: format!("Overconfident detected: calibration_error={:.2}", metrics.calibration_error),
+                reason: format!(
+                    "Overconfident detected: calibration_error={:.2}",
+                    metrics.calibration_error
+                ),
             })
         } else if metrics.calibration_error < -0.15 {
             // Subconfidente → aumentar confidence
             Ok(CalibrationAdjustment {
                 confidence_factor: 1.1,
-                reason: format!("Underconfident detected: calibration_error={:.2}", metrics.calibration_error),
+                reason: format!(
+                    "Underconfident detected: calibration_error={:.2}",
+                    metrics.calibration_error
+                ),
             })
         } else {
             Ok(CalibrationAdjustment {

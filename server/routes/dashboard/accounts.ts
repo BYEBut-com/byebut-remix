@@ -47,7 +47,7 @@ router.post('/', validate(CreateAccountSchema), async (req, res) => {
         account_name,
         owner_id: userId,
         subscription_tier: 'free',
-        metadata: metadata || {},
+        tenant_data: metadata || {},
       })
       .select()
       .single();
@@ -60,27 +60,42 @@ router.post('/', validate(CreateAccountSchema), async (req, res) => {
       });
     }
 
-    // 2. Create account_member record for owner
-    const { data: memberData, error: memberError } = await supabaseAdmin
+    // 2. Create account_member record for owner.
+    // La DB tiene un trigger que auto-crea la membresía del owner al insertar
+    // la cuenta — si ya existe (23505), la reutilizamos en vez de fallar.
+    let memberData: any = null;
+    const { data: insertedMember, error: memberError } = await supabaseAdmin
       .from('account_members')
       .insert({
         account_id: accountData.id,
         user_id: userId,
         member_role: 'owner',
         status: 'active',
-        metadata: { display_name: 'Account Owner' },
+        display_name: 'Account Owner',
+        member_metadata: { display_name: 'Account Owner' },
       })
       .select()
       .single();
 
     if (memberError) {
-      logger.error('Member record creation failed:', memberError);
-      // Clean up account if member creation fails
-      await supabaseAdmin.from('accounts').delete().eq('id', accountData.id);
-      return res.status(500).json({
-        error: 'Internal Server Error',
-        message: 'Failed to create account member record',
-      });
+      if ((memberError as any).code === '23505') {
+        const { data: existing } = await supabaseAdmin
+          .from('account_members')
+          .select('*')
+          .eq('account_id', accountData.id)
+          .eq('user_id', userId)
+          .single();
+        memberData = existing;
+      } else {
+        logger.error('Member record creation failed:', memberError);
+        await supabaseAdmin.from('accounts').delete().eq('id', accountData.id);
+        return res.status(500).json({
+          error: 'Internal Server Error',
+          message: 'Failed to create account member record',
+        });
+      }
+    } else {
+      memberData = insertedMember;
     }
 
     // 3. Initialize default widget layout
@@ -236,7 +251,7 @@ router.get('/:id', requireAccountAccess(), async (req, res) => {
           member_role,
           status,
           joined_at,
-          metadata
+          member_metadata
         )
       `
       )
@@ -295,7 +310,7 @@ router.put(
       const updateData: any = {};
       if (account_name !== undefined) updateData.account_name = account_name;
       if (subscription_tier !== undefined) updateData.subscription_tier = subscription_tier;
-      if (metadata !== undefined) updateData.metadata = metadata;
+      if (metadata !== undefined) updateData.tenant_data = metadata;
       updateData.updated_at = new Date().toISOString();
 
       const { data: updated, error } = await supabaseAdmin

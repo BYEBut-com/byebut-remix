@@ -33,8 +33,7 @@ use crate::modules::blockchain::{
     dht_storage::DhtStorage,
     formal_verification::FormalVerifier,
     hsm_integration::{
-        CryptoAlgorithm as HsmAlgorithm, HsmClient, HsmKeyMetadata,
-        KeyPurpose, SecurityLevel,
+        CryptoAlgorithm as HsmAlgorithm, HsmClient, HsmKeyMetadata, KeyPurpose, SecurityLevel,
     },
     impact_dao::{ImpactDao, ProposalType},
     layer1_token_engine::L1TokenEngine,
@@ -42,15 +41,14 @@ use crate::modules::blockchain::{
     mainnet_genesis::MainnetGenesisBlock,
     mpc_key_management::{CryptoAlgorithm as MpcAlgorithm, MpcKeyManager, MpcKeyMetadata},
     permissionless_validators::{
-        PermissionlessValidators, PermissionlessValidator,
-        SlashingType as PvSlashingType,
+        PermissionlessValidator, PermissionlessValidators, SlashingType as PvSlashingType,
     },
-    solana_bridge::{SolanaBridge},
+    solana_bridge::SolanaBridge,
     solidity_compiler::SolidityCompiler,
     spv_verification::{BlockHeader as SpvBlockHeader, MerkleProof as SpvMerkleProof, SpvVerifier},
     staking_contract::StakingContract,
-    svm_compatibility::{SvmAccount, SvmCompatibilityLayer, SvmTransaction},
     state_db::StateDb,
+    svm_compatibility::{SvmAccount, SvmCompatibilityLayer, SvmTransaction},
     wasm_vm::{ExecutionContext, WasmVmRuntime},
 };
 use actix_web::{web, HttpResponse, Responder};
@@ -127,7 +125,10 @@ struct AbiEncodeReq {
 }
 
 #[actix_web::post("/abi/encode")]
-async fn abi_encode(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<AbiEncodeReq>) -> impl Responder {
+async fn abi_encode(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<AbiEncodeReq>,
+) -> impl Responder {
     let codec = state.abi_codec.lock().await;
     match codec.encode(&req.values) {
         Ok(bytes) => HttpResponse::Ok().json(serde_json::json!({ "data_hex": hex_encode(&bytes) })),
@@ -142,7 +143,10 @@ struct AbiDecodeReq {
 }
 
 #[actix_web::post("/abi/decode")]
-async fn abi_decode(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<AbiDecodeReq>) -> impl Responder {
+async fn abi_decode(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<AbiDecodeReq>,
+) -> impl Responder {
     let codec = state.abi_codec.lock().await;
     match unhex(&req.data_hex) {
         Ok(data) => match codec.decode(&data, &req.types) {
@@ -160,7 +164,10 @@ struct AbiSelectorReq {
 }
 
 #[actix_web::post("/abi/selector")]
-async fn abi_selector(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<AbiSelectorReq>) -> impl Responder {
+async fn abi_selector(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<AbiSelectorReq>,
+) -> impl Responder {
     let codec = state.abi_codec.lock().await;
     HttpResponse::Ok().json(serde_json::json!({
         "selector": codec.compute_selector(&req.name, &req.inputs),
@@ -174,7 +181,10 @@ struct AbiEventReq {
 }
 
 #[actix_web::post("/abi/event")]
-async fn abi_parse_event(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<AbiEventReq>) -> impl Responder {
+async fn abi_parse_event(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<AbiEventReq>,
+) -> impl Responder {
     let codec = state.abi_codec.lock().await;
     let topics: Result<Vec<Vec<u8>>, _> = req.topics_hex.iter().map(|t| unhex(t)).collect();
     let data = match unhex(&req.data_hex) {
@@ -205,7 +215,10 @@ struct InitiateSwapReq {
 }
 
 #[actix_web::post("/swaps")]
-async fn swap_initiate(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<InitiateSwapReq>) -> impl Responder {
+async fn swap_initiate(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<InitiateSwapReq>,
+) -> impl Responder {
     let mut swaps = state.swaps.lock().await;
     match swaps.initiate_swap(
         &req.initiator,
@@ -240,7 +253,10 @@ async fn swap_stats(state: web::Data<Arc<BlockchainL1State>>) -> impl Responder 
 }
 
 #[actix_web::get("/swaps/{id}")]
-async fn swap_get(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn swap_get(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let swaps = state.swaps.lock().await;
     match swaps.get_swap(&path.into_inner()) {
         Some(s) => HttpResponse::Ok().json(s),
@@ -254,7 +270,11 @@ struct ClaimSwapReq {
 }
 
 #[actix_web::post("/swaps/{id}/claim")]
-async fn swap_claim(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>, req: web::Json<ClaimSwapReq>) -> impl Responder {
+async fn swap_claim(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+    req: web::Json<ClaimSwapReq>,
+) -> impl Responder {
     let mut swaps = state.swaps.lock().await;
     match hash32_hex(&req.hash_preimage_hex) {
         Ok(preimage) => match swaps.claim_swap(&path.into_inner(), preimage) {
@@ -266,7 +286,10 @@ async fn swap_claim(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<St
 }
 
 #[actix_web::post("/swaps/{id}/refund")]
-async fn swap_refund(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn swap_refund(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let mut swaps = state.swaps.lock().await;
     match swaps.refund_swap(&path.into_inner()) {
         Ok(res) => HttpResponse::Ok().json(res),
@@ -288,18 +311,36 @@ struct OrderReq {
 }
 
 #[actix_web::post("/marketplace/bids")]
-async fn marketplace_bid(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<OrderReq>) -> impl Responder {
+async fn marketplace_bid(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<OrderReq>,
+) -> impl Responder {
     let mut m = state.marketplace.lock().await;
-    match m.create_bid(req.credit_id.clone(), req.amount_tonnes, req.price_per_tonne, req.maker_address.clone(), req.expires_at) {
+    match m.create_bid(
+        req.credit_id.clone(),
+        req.amount_tonnes,
+        req.price_per_tonne,
+        req.maker_address.clone(),
+        req.expires_at,
+    ) {
         Ok(order) => HttpResponse::Ok().json(order),
         Err(e) => bad_req(e),
     }
 }
 
 #[actix_web::post("/marketplace/asks")]
-async fn marketplace_ask(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<OrderReq>) -> impl Responder {
+async fn marketplace_ask(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<OrderReq>,
+) -> impl Responder {
     let mut m = state.marketplace.lock().await;
-    match m.create_ask(req.credit_id.clone(), req.amount_tonnes, req.price_per_tonne, req.maker_address.clone(), req.expires_at) {
+    match m.create_ask(
+        req.credit_id.clone(),
+        req.amount_tonnes,
+        req.price_per_tonne,
+        req.maker_address.clone(),
+        req.expires_at,
+    ) {
         Ok(order) => HttpResponse::Ok().json(order),
         Err(e) => bad_req(e),
     }
@@ -311,7 +352,11 @@ struct CancelOrderReq {
 }
 
 #[actix_web::post("/marketplace/orders/{id}/cancel")]
-async fn marketplace_cancel(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>, req: web::Json<CancelOrderReq>) -> impl Responder {
+async fn marketplace_cancel(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+    req: web::Json<CancelOrderReq>,
+) -> impl Responder {
     let mut m = state.marketplace.lock().await;
     match m.cancel_order(&path.into_inner(), &req.maker_address) {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "cancelled": true })),
@@ -320,7 +365,10 @@ async fn marketplace_cancel(state: web::Data<Arc<BlockchainL1State>>, path: web:
 }
 
 #[actix_web::get("/marketplace/orders")]
-async fn marketplace_orders(state: web::Data<Arc<BlockchainL1State>>, query: web::Query<std::collections::HashMap<String, String>>) -> impl Responder {
+async fn marketplace_orders(
+    state: web::Data<Arc<BlockchainL1State>>,
+    query: web::Query<std::collections::HashMap<String, String>>,
+) -> impl Responder {
     let m = state.marketplace.lock().await;
     if let Some(addr) = query.get("maker") {
         let orders = m.get_orders_by_address(addr);
@@ -331,7 +379,10 @@ async fn marketplace_orders(state: web::Data<Arc<BlockchainL1State>>, query: web
 }
 
 #[actix_web::get("/marketplace/trades")]
-async fn marketplace_trades(state: web::Data<Arc<BlockchainL1State>>, query: web::Query<std::collections::HashMap<String, String>>) -> impl Responder {
+async fn marketplace_trades(
+    state: web::Data<Arc<BlockchainL1State>>,
+    query: web::Query<std::collections::HashMap<String, String>>,
+) -> impl Responder {
     let m = state.marketplace.lock().await;
     if let Some(addr) = query.get("address") {
         HttpResponse::Ok().json(serde_json::json!({ "trades": m.get_trades_by_address(addr) }))
@@ -350,7 +401,10 @@ struct DhtPutReq {
 }
 
 #[actix_web::post("/dht/put")]
-async fn dht_put(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<DhtPutReq>) -> impl Responder {
+async fn dht_put(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<DhtPutReq>,
+) -> impl Responder {
     let mut dht = state.dht.lock().await;
     match unhex(&req.data_hex) {
         Ok(data) => match dht.put(data) {
@@ -362,7 +416,10 @@ async fn dht_put(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<DhtPut
 }
 
 #[actix_web::get("/dht/get/{cid}")]
-async fn dht_get(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn dht_get(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let mut dht = state.dht.lock().await;
     match dht.get(&path.into_inner()) {
         Ok(res) => HttpResponse::Ok().json(res),
@@ -390,7 +447,10 @@ struct DaoMemberReq {
 }
 
 #[actix_web::post("/dao/members")]
-async fn dao_register_member(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<DaoMemberReq>) -> impl Responder {
+async fn dao_register_member(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<DaoMemberReq>,
+) -> impl Responder {
     let mut dao = state.dao.lock().await;
     dao.register_member(req.address.clone(), req.impact_score);
     HttpResponse::Ok().json(serde_json::json!({ "registered": true, "address": req.address }))
@@ -407,7 +467,10 @@ struct DaoProposalReq {
 }
 
 #[actix_web::post("/dao/proposals")]
-async fn dao_create_proposal(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<DaoProposalReq>) -> impl Responder {
+async fn dao_create_proposal(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<DaoProposalReq>,
+) -> impl Responder {
     let mut dao = state.dao.lock().await;
     match dao.create_proposal(
         req.proposal_type.clone(),
@@ -429,7 +492,11 @@ struct DaoVoteReq {
 }
 
 #[actix_web::post("/dao/proposals/{id}/vote")]
-async fn dao_vote(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>, req: web::Json<DaoVoteReq>) -> impl Responder {
+async fn dao_vote(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+    req: web::Json<DaoVoteReq>,
+) -> impl Responder {
     let mut dao = state.dao.lock().await;
     match dao.cast_vote(&path.into_inner(), &req.voter_address, req.vote) {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "voted": true })),
@@ -438,7 +505,10 @@ async fn dao_vote(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<Stri
 }
 
 #[actix_web::post("/dao/proposals/{id}/execute")]
-async fn dao_execute(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn dao_execute(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let mut dao = state.dao.lock().await;
     match dao.execute_proposal(&path.into_inner()) {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "executed": true })),
@@ -447,7 +517,10 @@ async fn dao_execute(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<S
 }
 
 #[actix_web::post("/dao/proposals/{id}/finalize")]
-async fn dao_finalize(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn dao_finalize(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let mut dao = state.dao.lock().await;
     match dao.finalize_proposal(&path.into_inner()) {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "finalized": true })),
@@ -466,7 +539,10 @@ async fn dao_active_proposals(state: web::Data<Arc<BlockchainL1State>>) -> impl 
 }
 
 #[actix_web::get("/dao/proposals/{id}/votes")]
-async fn dao_proposal_votes(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn dao_proposal_votes(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let dao = state.dao.lock().await;
     match dao.get_votes(&path.into_inner()) {
         Some(votes) => HttpResponse::Ok().json(serde_json::json!({
@@ -491,10 +567,15 @@ struct RollupTxReq {
 }
 
 #[actix_web::post("/rollups/tx")]
-async fn rollup_create_tx(_state: web::Data<Arc<BlockchainL1State>>, req: web::Json<RollupTxReq>) -> impl Responder {
+async fn rollup_create_tx(
+    _state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<RollupTxReq>,
+) -> impl Responder {
     match unhex(&req.data_hex) {
         Ok(data) => {
-            let tx = Layer2Rollups::create_l2_transaction(&req.from, &req.to, req.amount, req.nonce, data);
+            let tx = Layer2Rollups::create_l2_transaction(
+                &req.from, &req.to, req.amount, req.nonce, data,
+            );
             HttpResponse::Ok().json(tx)
         }
         Err(e) => bad_req(e),
@@ -508,7 +589,10 @@ struct RollupBatchReq {
 }
 
 #[actix_web::post("/rollups/batches")]
-async fn rollup_submit_batch(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<RollupBatchReq>) -> impl Responder {
+async fn rollup_submit_batch(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<RollupBatchReq>,
+) -> impl Responder {
     let mut r = state.rollups.lock().await;
     match hash32_hex(&req.prev_state_root_hex) {
         Ok(root) => match r.submit_batch(req.transactions.clone(), root) {
@@ -520,7 +604,10 @@ async fn rollup_submit_batch(state: web::Data<Arc<BlockchainL1State>>, req: web:
 }
 
 #[actix_web::post("/rollups/batches/{id}/commit")]
-async fn rollup_commit(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn rollup_commit(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let mut r = state.rollups.lock().await;
     match r.commit_batch(&path.into_inner()) {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "committed": true })),
@@ -529,7 +616,10 @@ async fn rollup_commit(state: web::Data<Arc<BlockchainL1State>>, path: web::Path
 }
 
 #[actix_web::post("/rollups/batches/{id}/finalize")]
-async fn rollup_finalize(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn rollup_finalize(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let mut r = state.rollups.lock().await;
     match r.finalize_batch(&path.into_inner()) {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "finalized": true })),
@@ -565,7 +655,10 @@ struct RegisterValidatorReq {
 }
 
 #[actix_web::post("/validators/register")]
-async fn validator_register(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<RegisterValidatorReq>) -> impl Responder {
+async fn validator_register(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<RegisterValidatorReq>,
+) -> impl Responder {
     let mut v = state.validators.lock().await;
     match unhex(&req.public_key_hex) {
         Ok(pk) => match v.register_validator(&req.address, req.stake_amount, pk) {
@@ -577,7 +670,10 @@ async fn validator_register(state: web::Data<Arc<BlockchainL1State>>, req: web::
 }
 
 #[actix_web::post("/validators/{id}/unbond")]
-async fn validator_unbond(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn validator_unbond(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let mut v = state.validators.lock().await;
     match v.unbond_validator(&path.into_inner()) {
         Ok(res) => HttpResponse::Ok().json(res),
@@ -593,10 +689,19 @@ struct SlashValidatorReq {
 }
 
 #[actix_web::post("/validators/{id}/slash")]
-async fn validator_slash(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>, req: web::Json<SlashValidatorReq>) -> impl Responder {
+async fn validator_slash(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+    req: web::Json<SlashValidatorReq>,
+) -> impl Responder {
     let mut v = state.validators.lock().await;
     match unhex(&req.evidence_hex) {
-        Ok(evidence) => match v.slash_validator(&path.into_inner(), req.slashing_type, &req.reporter, evidence) {
+        Ok(evidence) => match v.slash_validator(
+            &path.into_inner(),
+            req.slashing_type,
+            &req.reporter,
+            evidence,
+        ) {
             Ok(res) => HttpResponse::Ok().json(res),
             Err(e) => bad_req(e),
         },
@@ -632,7 +737,10 @@ struct BridgeTransferReq {
 }
 
 #[actix_web::post("/bridge/solana/lock")]
-async fn solana_lock(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<BridgeTransferReq>) -> impl Responder {
+async fn solana_lock(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<BridgeTransferReq>,
+) -> impl Responder {
     let mut b = state.solana_bridge.lock().await;
     match b.lock(&req.sender, &req.recipient, req.amount) {
         Ok(res) => HttpResponse::Ok().json(res),
@@ -641,7 +749,10 @@ async fn solana_lock(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<Br
 }
 
 #[actix_web::post("/bridge/solana/unlock")]
-async fn solana_unlock(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<BridgeTransferReq>) -> impl Responder {
+async fn solana_unlock(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<BridgeTransferReq>,
+) -> impl Responder {
     let mut b = state.solana_bridge.lock().await;
     match b.unlock(&req.sender, &req.recipient, req.amount) {
         Ok(res) => HttpResponse::Ok().json(res),
@@ -650,7 +761,10 @@ async fn solana_unlock(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<
 }
 
 #[actix_web::post("/bridge/solana/mint/{tx_id}")]
-async fn solana_mint(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn solana_mint(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let mut b = state.solana_bridge.lock().await;
     match b.mint(&path.into_inner()) {
         Ok(res) => HttpResponse::Ok().json(res),
@@ -659,7 +773,10 @@ async fn solana_mint(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<S
 }
 
 #[actix_web::post("/bridge/solana/burn/{tx_id}")]
-async fn solana_burn(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn solana_burn(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let mut b = state.solana_bridge.lock().await;
     match b.burn(&path.into_inner()) {
         Ok(res) => HttpResponse::Ok().json(res),
@@ -671,7 +788,9 @@ async fn solana_burn(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<S
 async fn solana_pending(state: web::Data<Arc<BlockchainL1State>>) -> impl Responder {
     let b = state.solana_bridge.lock().await;
     match b.get_pending_transactions() {
-        Ok(txs) => HttpResponse::Ok().json(serde_json::json!({ "count": txs.len(), "transactions": txs })),
+        Ok(txs) => {
+            HttpResponse::Ok().json(serde_json::json!({ "count": txs.len(), "transactions": txs }))
+        }
         Err(e) => err_json(e),
     }
 }
@@ -708,7 +827,10 @@ struct StakeReq {
 }
 
 #[actix_web::post("/staking/stake")]
-async fn staking_stake(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<StakeReq>) -> impl Responder {
+async fn staking_stake(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<StakeReq>,
+) -> impl Responder {
     let mut s = state.staking.lock().await;
     match s.stake(req.staker_address.clone(), req.amount_bye, req.impact_score) {
         Ok(position) => HttpResponse::Ok().json(position),
@@ -717,7 +839,10 @@ async fn staking_stake(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<
 }
 
 #[actix_web::post("/staking/unstake/{stake_id}")]
-async fn staking_unstake(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn staking_unstake(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let mut s = state.staking.lock().await;
     match s.unstake(&path.into_inner()) {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "unstaking": true })),
@@ -726,7 +851,10 @@ async fn staking_unstake(state: web::Data<Arc<BlockchainL1State>>, path: web::Pa
 }
 
 #[actix_web::post("/staking/withdraw/{stake_id}")]
-async fn staking_withdraw(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn staking_withdraw(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let mut s = state.staking.lock().await;
     match s.withdraw(&path.into_inner()) {
         Ok(amount) => HttpResponse::Ok().json(serde_json::json!({ "withdrawn_bye": amount })),
@@ -741,7 +869,10 @@ async fn staking_total(state: web::Data<Arc<BlockchainL1State>>) -> impl Respond
 }
 
 #[actix_web::get("/staking/apy/{impact_score}")]
-async fn staking_apy(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<f64>) -> impl Responder {
+async fn staking_apy(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<f64>,
+) -> impl Responder {
     let s = state.staking.lock().await;
     let impact_score = path.into_inner();
     HttpResponse::Ok().json(serde_json::json!({
@@ -751,7 +882,10 @@ async fn staking_apy(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<f
 }
 
 #[actix_web::get("/staking/{address}")]
-async fn staking_by_address(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn staking_by_address(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let s = state.staking.lock().await;
     let stakes = s.get_stakes_by_address(&path.into_inner());
     HttpResponse::Ok().json(serde_json::json!({
@@ -778,7 +912,10 @@ struct BountyReportReq {
 }
 
 #[actix_web::post("/bounty/report")]
-async fn bounty_report(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<BountyReportReq>) -> impl Responder {
+async fn bounty_report(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<BountyReportReq>,
+) -> impl Responder {
     match state.bounty.report_vulnerability(
         req.researcher_id.clone(),
         req.title.clone(),
@@ -801,15 +938,25 @@ struct BountyValidateReq {
 }
 
 #[actix_web::post("/bounty/{id}/validate")]
-async fn bounty_validate(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>, req: web::Json<BountyValidateReq>) -> impl Responder {
-    match state.bounty.validate_vulnerability(&path.into_inner(), req.security_notes.clone()) {
+async fn bounty_validate(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+    req: web::Json<BountyValidateReq>,
+) -> impl Responder {
+    match state
+        .bounty
+        .validate_vulnerability(&path.into_inner(), req.security_notes.clone())
+    {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "validated": true })),
         Err(e) => bad_req(e),
     }
 }
 
 #[actix_web::get("/bounty/{id}")]
-async fn bounty_get(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn bounty_get(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     match state.bounty.get_report(&path.into_inner()) {
         Some(report) => HttpResponse::Ok().json(report),
         None => HttpResponse::NotFound().json(serde_json::json!({ "error": "report_not_found" })),
@@ -861,7 +1008,10 @@ struct HsmKeyReq {
 }
 
 #[actix_web::post("/hsm/keys")]
-async fn hsm_generate_key(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<HsmKeyReq>) -> impl Responder {
+async fn hsm_generate_key(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<HsmKeyReq>,
+) -> impl Responder {
     let mut hsm = state.hsm.lock().await;
     let stats = hsm.get_stats();
     match hsm.generate_key(req.algorithm, req.label.clone(), req.purpose, req.security_level).await {
@@ -886,7 +1036,11 @@ struct HsmSignReq {
 }
 
 #[actix_web::post("/hsm/sign/{key_id}")]
-async fn hsm_sign(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>, req: web::Json<HsmSignReq>) -> impl Responder {
+async fn hsm_sign(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+    req: web::Json<HsmSignReq>,
+) -> impl Responder {
     let hsm = state.hsm.lock().await;
     let stats = hsm.get_stats();
     match unhex(&req.message_hex) {
@@ -909,10 +1063,20 @@ struct HsmVerifyReq {
 }
 
 #[actix_web::post("/hsm/verify/{key_id}")]
-async fn hsm_verify(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>, req: web::Json<HsmVerifyReq>) -> impl Responder {
+async fn hsm_verify(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+    req: web::Json<HsmVerifyReq>,
+) -> impl Responder {
     let hsm = state.hsm.lock().await;
-    let msg = match unhex(&req.message_hex) { Ok(m) => m, Err(e) => return bad_req(e) };
-    let sig = match unhex(&req.signature_hex) { Ok(s) => s, Err(e) => return bad_req(e) };
+    let msg = match unhex(&req.message_hex) {
+        Ok(m) => m,
+        Err(e) => return bad_req(e),
+    };
+    let sig = match unhex(&req.signature_hex) {
+        Ok(s) => s,
+        Err(e) => return bad_req(e),
+    };
     match hsm.verify(&path.into_inner(), &msg, &sig).await {
         Ok(res) => {
             let stats = hsm.get_stats();
@@ -950,7 +1114,10 @@ struct MpcDkgReq {
 }
 
 #[actix_web::post("/mpc/dkg")]
-async fn mpc_dkg(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<MpcDkgReq>) -> impl Responder {
+async fn mpc_dkg(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<MpcDkgReq>,
+) -> impl Responder {
     let mut mpc = state.mpc.lock().await;
     match mpc.execute_dkg(req.algorithm, req.node_ids.clone()).await {
         Ok(res) => HttpResponse::Ok().json(serde_json::json!({
@@ -969,10 +1136,17 @@ struct MpcSignReq {
 }
 
 #[actix_web::post("/mpc/sign/{key_id}")]
-async fn mpc_sign(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>, req: web::Json<MpcSignReq>) -> impl Responder {
+async fn mpc_sign(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+    req: web::Json<MpcSignReq>,
+) -> impl Responder {
     let mpc = state.mpc.lock().await;
     match unhex(&req.message_hex) {
-        Ok(msg) => match mpc.threshold_sign(&path.into_inner(), &msg, req.participating_shards.clone()).await {
+        Ok(msg) => match mpc
+            .threshold_sign(&path.into_inner(), &msg, req.participating_shards.clone())
+            .await
+        {
             Ok(res) => HttpResponse::Ok().json(serde_json::json!({
                 "result": res,
                 "distributed": false,
@@ -1009,7 +1183,10 @@ struct MpcFrostSignReq {
 }
 
 #[actix_web::post("/mpc/dkg-frost")]
-async fn mpc_dkg_frost(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<MpcDkgReq>) -> impl Responder {
+async fn mpc_dkg_frost(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<MpcDkgReq>,
+) -> impl Responder {
     let mut mpc = state.mpc.lock().await;
     match mpc.execute_dkg_frost(req.algorithm, req.node_ids.clone()).await {
         Ok(res) => HttpResponse::Ok().json(serde_json::json!({
@@ -1023,7 +1200,11 @@ async fn mpc_dkg_frost(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<
 }
 
 #[actix_web::post("/mpc/sign-frost/{key_id}")]
-async fn mpc_sign_frost(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>, req: web::Json<MpcFrostSignReq>) -> impl Responder {
+async fn mpc_sign_frost(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+    req: web::Json<MpcFrostSignReq>,
+) -> impl Responder {
     let mpc = state.mpc.lock().await;
     match unhex(&req.message_hex) {
         Ok(msg) => match mpc.frost_threshold_sign(&path.into_inner(), &msg, &req.participants).await {
@@ -1046,10 +1227,20 @@ struct MpcFrostVerifyReq {
 }
 
 #[actix_web::post("/mpc/verify-frost/{key_id}")]
-async fn mpc_verify_frost(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>, req: web::Json<MpcFrostVerifyReq>) -> impl Responder {
+async fn mpc_verify_frost(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+    req: web::Json<MpcFrostVerifyReq>,
+) -> impl Responder {
     let mpc = state.mpc.lock().await;
-    let msg = match unhex(&req.message_hex) { Ok(m) => m, Err(e) => return bad_req(e) };
-    let sig = match unhex(&req.signature_hex) { Ok(s) => s, Err(e) => return bad_req(e) };
+    let msg = match unhex(&req.message_hex) {
+        Ok(m) => m,
+        Err(e) => return bad_req(e),
+    };
+    let sig = match unhex(&req.signature_hex) {
+        Ok(s) => s,
+        Err(e) => return bad_req(e),
+    };
     match mpc.frost_verify(&path.into_inner(), &msg, &sig) {
         Ok(valid) => HttpResponse::Ok().json(serde_json::json!({
             "valid": valid,
@@ -1069,7 +1260,10 @@ struct FormalVerifyReq {
 }
 
 #[actix_web::post("/formal/verify")]
-async fn formal_verify(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<FormalVerifyReq>) -> impl Responder {
+async fn formal_verify(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<FormalVerifyReq>,
+) -> impl Responder {
     match unhex(&req.wasm_hex) {
         Ok(wasm) => match state.formal.verify_contract(&wasm) {
             Ok(results) => {
@@ -1088,7 +1282,10 @@ async fn formal_verify(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<
 }
 
 #[actix_web::post("/formal/verify-types")]
-async fn formal_verify_types(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<FormalVerifyReq>) -> impl Responder {
+async fn formal_verify_types(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<FormalVerifyReq>,
+) -> impl Responder {
     match unhex(&req.wasm_hex) {
         Ok(wasm) => match state.formal.verify_types(&wasm) {
             Ok(res) => HttpResponse::Ok().json(res),
@@ -1108,7 +1305,10 @@ struct SolidityCompileReq {
 }
 
 #[actix_web::post("/solidity/compile")]
-async fn solidity_compile(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<SolidityCompileReq>) -> impl Responder {
+async fn solidity_compile(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<SolidityCompileReq>,
+) -> impl Responder {
     match state.compiler.compile(&req.source_code) {
         Ok(res) => HttpResponse::Ok().json(serde_json::json!({
             "result": res,
@@ -1126,9 +1326,15 @@ struct GasEstimateReq {
 }
 
 #[actix_web::post("/solidity/gas")]
-async fn solidity_gas(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<GasEstimateReq>) -> impl Responder {
+async fn solidity_gas(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<GasEstimateReq>,
+) -> impl Responder {
     match unhex(&req.input_data_hex) {
-        Ok(data) => match state.compiler.estimate_function_gas(&req.function_name, &data) {
+        Ok(data) => match state
+            .compiler
+            .estimate_function_gas(&req.function_name, &data)
+        {
             Ok(res) => HttpResponse::Ok().json(res),
             Err(e) => bad_req(e),
         },
@@ -1141,7 +1347,10 @@ async fn solidity_gas(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<G
 // ============================================================================
 
 #[actix_web::post("/spv/verify-proof")]
-async fn spv_verify_proof(state: web::Data<Arc<BlockchainL1State>>, proof: web::Json<SpvMerkleProof>) -> impl Responder {
+async fn spv_verify_proof(
+    state: web::Data<Arc<BlockchainL1State>>,
+    proof: web::Json<SpvMerkleProof>,
+) -> impl Responder {
     let spv = state.spv.lock().await;
     HttpResponse::Ok().json(serde_json::json!({
         "valid": spv.verify_merkle_proof(&proof.into_inner()),
@@ -1155,7 +1364,10 @@ struct SpvHeaderReq {
 }
 
 #[actix_web::post("/spv/verify-header")]
-async fn spv_verify_header(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<SpvHeaderReq>) -> impl Responder {
+async fn spv_verify_header(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<SpvHeaderReq>,
+) -> impl Responder {
     let spv = state.spv.lock().await;
     match spv.verify_block_header(&req.header, req.parent_header.as_ref()) {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({ "valid": true })),
@@ -1176,10 +1388,19 @@ struct SpvTxReq {
 }
 
 #[actix_web::post("/spv/verify-tx")]
-async fn spv_verify_tx(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<SpvTxReq>) -> impl Responder {
+async fn spv_verify_tx(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<SpvTxReq>,
+) -> impl Responder {
     let spv = state.spv.lock().await;
     match hash32_hex(&req.tx_hash_hex) {
-        Ok(tx_hash) => match spv.verify_transaction_spv(req.chain_id, tx_hash, &req.proof, &req.header, req.current_block_height) {
+        Ok(tx_hash) => match spv.verify_transaction_spv(
+            req.chain_id,
+            tx_hash,
+            &req.proof,
+            &req.header,
+            req.current_block_height,
+        ) {
             Ok(res) => HttpResponse::Ok().json(res),
             Err(e) => bad_req(e),
         },
@@ -1188,7 +1409,10 @@ async fn spv_verify_tx(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<
 }
 
 #[actix_web::get("/spv/proof/{tx_hash}/{merkle_root}")]
-async fn spv_generate_proof(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<(String, String)>) -> impl Responder {
+async fn spv_generate_proof(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<(String, String)>,
+) -> impl Responder {
     let (tx_hash, merkle_root) = path.into_inner();
     let spv = state.spv.lock().await;
     match (hash32_hex(&tx_hash), hash32_hex(&merkle_root)) {
@@ -1208,7 +1432,10 @@ async fn spv_cache_stats(state: web::Data<Arc<BlockchainL1State>>) -> impl Respo
 // ============================================================================
 
 #[actix_web::post("/svm/execute")]
-async fn svm_execute(state: web::Data<Arc<BlockchainL1State>>, tx: web::Json<SvmTransaction>) -> impl Responder {
+async fn svm_execute(
+    state: web::Data<Arc<BlockchainL1State>>,
+    tx: web::Json<SvmTransaction>,
+) -> impl Responder {
     let svm = state.svm.lock().await;
     match svm.execute_transaction(tx.into_inner()) {
         Ok(res) => HttpResponse::Ok().json(serde_json::json!({
@@ -1221,7 +1448,10 @@ async fn svm_execute(state: web::Data<Arc<BlockchainL1State>>, tx: web::Json<Svm
 }
 
 #[actix_web::post("/svm/simulate")]
-async fn svm_simulate(state: web::Data<Arc<BlockchainL1State>>, tx: web::Json<SvmTransaction>) -> impl Responder {
+async fn svm_simulate(
+    state: web::Data<Arc<BlockchainL1State>>,
+    tx: web::Json<SvmTransaction>,
+) -> impl Responder {
     let svm = state.svm.lock().await;
     match svm.simulate_transaction(tx.into_inner()) {
         Ok(res) => HttpResponse::Ok().json(serde_json::json!({
@@ -1238,11 +1468,16 @@ struct SvmDeployReq {
 }
 
 #[actix_web::post("/svm/programs")]
-async fn svm_deploy(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<SvmDeployReq>) -> impl Responder {
+async fn svm_deploy(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<SvmDeployReq>,
+) -> impl Responder {
     let mut svm = state.svm.lock().await;
     match unhex(&req.bytecode_hex) {
         Ok(bytecode) => match svm.deploy_program(bytecode) {
-            Ok(program_id) => HttpResponse::Ok().json(serde_json::json!({ "program_id": program_id })),
+            Ok(program_id) => {
+                HttpResponse::Ok().json(serde_json::json!({ "program_id": program_id }))
+            }
             Err(e) => bad_req(e),
         },
         Err(e) => bad_req(e),
@@ -1294,7 +1529,10 @@ struct GenesisVerifyReq {
 }
 
 #[actix_web::post("/genesis/verify")]
-async fn genesis_verify(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<GenesisVerifyReq>) -> impl Responder {
+async fn genesis_verify(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<GenesisVerifyReq>,
+) -> impl Responder {
     match state.genesis.verify_genesis(&req.block) {
         Ok(valid) => HttpResponse::Ok().json(serde_json::json!({ "valid": valid })),
         Err(e) => bad_req(e),
@@ -1319,7 +1557,10 @@ struct WasmDeployReq {
 }
 
 #[actix_web::post("/wasm/deploy")]
-async fn wasm_deploy(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<WasmDeployReq>) -> impl Responder {
+async fn wasm_deploy(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<WasmDeployReq>,
+) -> impl Responder {
     let address = match unhex(&req.address_hex) {
         Ok(a) => a,
         Err(e) => return bad_req(e),
@@ -1352,7 +1593,10 @@ struct WasmExecuteReq {
 }
 
 #[actix_web::post("/wasm/execute")]
-async fn wasm_execute(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<WasmExecuteReq>) -> impl Responder {
+async fn wasm_execute(
+    state: web::Data<Arc<BlockchainL1State>>,
+    req: web::Json<WasmExecuteReq>,
+) -> impl Responder {
     let address = match unhex(&req.address_hex) {
         Ok(a) => a,
         Err(e) => return bad_req(e),
@@ -1385,7 +1629,10 @@ async fn wasm_execute(state: web::Data<Arc<BlockchainL1State>>, req: web::Json<W
 }
 
 #[actix_web::get("/wasm/state/{address_hex}")]
-async fn wasm_state(state: web::Data<Arc<BlockchainL1State>>, path: web::Path<String>) -> impl Responder {
+async fn wasm_state(
+    state: web::Data<Arc<BlockchainL1State>>,
+    path: web::Path<String>,
+) -> impl Responder {
     let address = match unhex(&path) {
         Ok(a) => a,
         Err(e) => return bad_req(e),

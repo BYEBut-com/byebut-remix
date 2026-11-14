@@ -230,7 +230,10 @@ impl SwarmMeshManager {
             created_at: Utc::now(),
         };
 
-        self.tasks.lock().unwrap_or_else(|e| e.into_inner()).insert(task_id.clone(), task);
+        self.tasks
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(task_id.clone(), task);
         task_id
     }
 
@@ -245,7 +248,12 @@ impl SwarmMeshManager {
 
     /// Retrieve all registered peers
     pub fn get_peers(&self) -> Vec<SwarmPeer> {
-        self.peers.lock().unwrap_or_else(|e| e.into_inner()).values().cloned().collect()
+        self.peers
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .cloned()
+            .collect()
     }
 }
 

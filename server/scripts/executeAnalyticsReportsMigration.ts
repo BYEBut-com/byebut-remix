@@ -23,7 +23,7 @@ async function executeMigration() {
     await initializePool();
 
     // Leer el archivo SQL
-    const migrationPath = join(__dirname, '../../migrations/create_analytics_reports_tables.sql');
+    const migrationPath = join(__dirname, '../../supabase/_archive/legacy_root_migrations/create_analytics_reports_tables.sql');
     const sql = readFileSync(migrationPath, 'utf-8');
 
     console.log('📄 Leyendo archivo:', migrationPath);

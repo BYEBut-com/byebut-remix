@@ -4,8 +4,8 @@
 //! Enables collaborative decision making between human and AI.
 
 use crate::error::Result;
-use crate::interactive::dialogue_manager::{SuggestedAction, RiskLevel};
 use crate::integration::knowledge_bridge::AgentType;
+use crate::interactive::dialogue_manager::{RiskLevel, SuggestedAction};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -71,7 +71,12 @@ impl HumanValidator {
     }
 
     /// Submit validation request to human
-    pub async fn request_validation(&self, action: SuggestedAction, reasoning: String, knowledge_context: String) -> Result<String> {
+    pub async fn request_validation(
+        &self,
+        action: SuggestedAction,
+        reasoning: String,
+        knowledge_context: String,
+    ) -> Result<String> {
         let request = ValidationRequest {
             request_id: format!("val-req-{}", uuid::Uuid::new_v4()),
             action,
@@ -82,7 +87,7 @@ impl HumanValidator {
         };
 
         let request_id = request.request_id.clone();
-        
+
         let mut pending = self.pending_requests.write().await;
         pending.insert(request_id.clone(), request);
 
@@ -98,7 +103,7 @@ impl HumanValidator {
         modifications: Vec<String>,
     ) -> Result<()> {
         let mut pending = self.pending_requests.write().await;
-        
+
         if let Some(request) = pending.remove(&request_id) {
             let response = ValidationResponse {
                 response_id: format!("val-resp-{}", uuid::Uuid::new_v4()),
@@ -126,11 +131,14 @@ impl HumanValidator {
     /// Get validation statistics
     pub async fn get_statistics(&self) -> ValidationStatistics {
         let history = self.validation_history.read().await;
-        
+
         let total = history.len();
         let approved = history.iter().filter(|r| r.approved).count();
         let rejected = history.iter().filter(|r| !r.approved).count();
-        let modified = history.iter().filter(|r| !r.modifications.is_empty()).count();
+        let modified = history
+            .iter()
+            .filter(|r| !r.modifications.is_empty())
+            .count();
 
         ValidationStatistics {
             total_requests: total,
@@ -138,7 +146,11 @@ impl HumanValidator {
             rejected,
             modified,
             average_response_time_ms: 0, // Would track actual time
-            approval_rate: if total == 0 { 0.0 } else { approved as f64 / total as f64 },
+            approval_rate: if total == 0 {
+                0.0
+            } else {
+                approved as f64 / total as f64
+            },
         }
     }
 

@@ -11,7 +11,7 @@ async fn main() -> anyhow::Result<()> {
     println!("===================================\n");
 
     let args: Vec<String> = env::args().collect();
-    
+
     let target_path = if args.len() > 1 {
         &args[1]
     } else {
@@ -54,7 +54,9 @@ async fn main() -> anyhow::Result<()> {
         chart_components += result.chart_components.len();
         total_hooks += result.hooks.len();
         total_props += result.props.len();
-        if result.visualization_library != byebut_sidecar::modules::typescript_analyzer::VisualizationLibrary::None {
+        if result.visualization_library
+            != byebut_sidecar::modules::typescript_analyzer::VisualizationLibrary::None
+        {
             with_recharts += 1;
         }
     }
@@ -90,7 +92,10 @@ async fn main() -> anyhow::Result<()> {
         for (file_path, debt_items) in &debt_map {
             println!("  📄 {}", file_path);
             for debt in debt_items {
-                println!("    - [{:?}] {} (Severity: {:?})", debt.debt_type, debt.description, debt.severity);
+                println!(
+                    "    - [{:?}] {} (Severity: {:?})",
+                    debt.debt_type, debt.description, debt.severity
+                );
                 println!("      💡 Suggestion: {}", debt.suggestion);
             }
         }

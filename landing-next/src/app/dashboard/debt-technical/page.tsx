@@ -103,9 +103,7 @@ export default function TechnicalDebtDashboard() {
 
         <div className="bg-[#151B2E] p-6 rounded-lg shadow border-l-4 border-green-500">
           <div className="text-sm text-slate-400">Tareas recomendadas</div>
-          <div className="text-3xl font-bold text-green-600">
-            {report.recommended_tasks.length}
-          </div>
+          <div className="text-3xl font-bold text-green-600">{report.recommended_tasks.length}</div>
         </div>
       </div>
 

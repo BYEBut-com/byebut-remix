@@ -1,15 +1,7 @@
 {
   "typescript": {
-    "extensions": [
-      ".ts",
-      ".tsx"
-    ],
-    "frameworks": [
-      "React",
-      "Next.js",
-      "Vue",
-      "Angular"
-    ],
+    "extensions": [".ts", ".tsx"],
+    "frameworks": ["React", "Next.js", "Vue", "Angular"],
     "patterns": [
       "component",
       "hook",
@@ -33,16 +25,8 @@
     ]
   },
   "python": {
-    "extensions": [
-      ".py",
-      ".pyi"
-    ],
-    "frameworks": [
-      "Django",
-      "Flask",
-      "FastAPI",
-      "Tornado"
-    ],
+    "extensions": [".py", ".pyi"],
+    "frameworks": ["Django", "Flask", "FastAPI", "Tornado"],
     "patterns": [
       "class",
       "function",
@@ -63,15 +47,8 @@
     ]
   },
   "rust": {
-    "extensions": [
-      ".rs"
-    ],
-    "frameworks": [
-      "Axum",
-      "Actix",
-      "Rocket",
-      "Warp"
-    ],
+    "extensions": [".rs"],
+    "frameworks": ["Axum", "Actix", "Rocket", "Warp"],
     "patterns": [
       "struct",
       "enum",
@@ -92,15 +69,8 @@
     ]
   },
   "go": {
-    "extensions": [
-      ".go"
-    ],
-    "frameworks": [
-      "Gin",
-      "Echo",
-      "Fiber",
-      "Chi"
-    ],
+    "extensions": [".go"],
+    "frameworks": ["Gin", "Echo", "Fiber", "Chi"],
     "patterns": [
       "function",
       "method",
@@ -120,14 +90,8 @@
     ]
   },
   "java": {
-    "extensions": [
-      ".java"
-    ],
-    "frameworks": [
-      "Spring Boot",
-      "Quarkus",
-      "Micronaut"
-    ],
+    "extensions": [".java"],
+    "frameworks": ["Spring Boot", "Quarkus", "Micronaut"],
     "patterns": [
       "class",
       "interface",
@@ -147,17 +111,8 @@
     ]
   },
   "cpp": {
-    "extensions": [
-      ".cpp",
-      ".cc",
-      ".cxx",
-      ".hpp"
-    ],
-    "frameworks": [
-      "Qt",
-      "Boost",
-      "STL"
-    ],
+    "extensions": [".cpp", ".cc", ".cxx", ".hpp"],
+    "frameworks": ["Qt", "Boost", "STL"],
     "patterns": [
       "class",
       "template",
@@ -176,14 +131,8 @@
     ]
   },
   "csharp": {
-    "extensions": [
-      ".cs"
-    ],
-    "frameworks": [
-      "ASP.NET Core",
-      "Entity Framework",
-      "Xamarin"
-    ],
+    "extensions": [".cs"],
+    "frameworks": ["ASP.NET Core", "Entity Framework", "Xamarin"],
     "patterns": [
       "class",
       "interface",
@@ -203,23 +152,9 @@
     ]
   },
   "php": {
-    "extensions": [
-      ".php"
-    ],
-    "frameworks": [
-      "Laravel",
-      "Symfony",
-      "WordPress"
-    ],
-    "patterns": [
-      "class",
-      "function",
-      "trait",
-      "interface",
-      "namespace",
-      "autoload",
-      "mvc"
-    ],
+    "extensions": [".php"],
+    "frameworks": ["Laravel", "Symfony", "WordPress"],
+    "patterns": ["class", "function", "trait", "interface", "namespace", "autoload", "mvc"],
     "best_practices": [
       "Use PHP 8.2+",
       "Use type declarations",
@@ -229,22 +164,9 @@
     ]
   },
   "ruby": {
-    "extensions": [
-      ".rb"
-    ],
-    "frameworks": [
-      "Rails",
-      "Sinatra"
-    ],
-    "patterns": [
-      "class",
-      "module",
-      "method",
-      "block",
-      "proc",
-      "lambda",
-      "metaprogramming"
-    ],
+    "extensions": [".rb"],
+    "frameworks": ["Rails", "Sinatra"],
+    "patterns": ["class", "module", "method", "block", "proc", "lambda", "metaprogramming"],
     "best_practices": [
       "Use Ruby 3.2+",
       "Use blocks",
@@ -254,23 +176,9 @@
     ]
   },
   "swift": {
-    "extensions": [
-      ".swift"
-    ],
-    "frameworks": [
-      "SwiftUI",
-      "UIKit",
-      "Combine"
-    ],
-    "patterns": [
-      "struct",
-      "class",
-      "enum",
-      "protocol",
-      "extension",
-      "async_await",
-      "actor"
-    ],
+    "extensions": [".swift"],
+    "frameworks": ["SwiftUI", "UIKit", "Combine"],
+    "patterns": ["struct", "class", "enum", "protocol", "extension", "async_await", "actor"],
     "best_practices": [
       "Use Swift 5.9+",
       "Use async/await",
@@ -280,15 +188,8 @@
     ]
   },
   "kotlin": {
-    "extensions": [
-      ".kt",
-      ".kts"
-    ],
-    "frameworks": [
-      "Spring",
-      "Ktor",
-      "Android"
-    ],
+    "extensions": [".kt", ".kts"],
+    "frameworks": ["Spring", "Ktor", "Android"],
     "patterns": [
       "class",
       "object",
@@ -307,24 +208,9 @@
     ]
   },
   "scala": {
-    "extensions": [
-      ".scala",
-      ".sc"
-    ],
-    "frameworks": [
-      "Play",
-      "Akka",
-      "Lagom"
-    ],
-    "patterns": [
-      "class",
-      "object",
-      "trait",
-      "case_class",
-      "implicit",
-      "type_class",
-      "functional"
-    ],
+    "extensions": [".scala", ".sc"],
+    "frameworks": ["Play", "Akka", "Lagom"],
+    "patterns": ["class", "object", "trait", "case_class", "implicit", "type_class", "functional"],
     "best_practices": [
       "Use Scala 3",
       "Use implicits",
@@ -334,15 +220,8 @@
     ]
   },
   "haskell": {
-    "extensions": [
-      ".hs",
-      ".lhs"
-    ],
-    "frameworks": [
-      "Yesod",
-      "Servant",
-      "Scotty"
-    ],
+    "extensions": [".hs", ".lhs"],
+    "frameworks": ["Yesod", "Servant", "Scotty"],
     "patterns": [
       "function",
       "type",
@@ -362,23 +241,9 @@
     ]
   },
   "elixir": {
-    "extensions": [
-      ".ex",
-      ".exs"
-    ],
-    "frameworks": [
-      "Phoenix",
-      "Nerves"
-    ],
-    "patterns": [
-      "module",
-      "function",
-      "macro",
-      "protocol",
-      "supervisor",
-      "agent",
-      "gen_server"
-    ],
+    "extensions": [".ex", ".exs"],
+    "frameworks": ["Phoenix", "Nerves"],
+    "patterns": ["module", "function", "macro", "protocol", "supervisor", "agent", "gen_server"],
     "best_practices": [
       "Use Elixir 1.15+",
       "Use pattern matching",
@@ -388,22 +253,9 @@
     ]
   },
   "dart": {
-    "extensions": [
-      ".dart"
-    ],
-    "frameworks": [
-      "Flutter",
-      "AngularDart"
-    ],
-    "patterns": [
-      "class",
-      "mixin",
-      "extension",
-      "enum",
-      "async_await",
-      "stream",
-      "future"
-    ],
+    "extensions": [".dart"],
+    "frameworks": ["Flutter", "AngularDart"],
+    "patterns": ["class", "mixin", "extension", "enum", "async_await", "stream", "future"],
     "best_practices": [
       "Use Dart 3.0+",
       "Use null safety",
@@ -413,23 +265,9 @@
     ]
   },
   "lua": {
-    "extensions": [
-      ".lua"
-    ],
-    "frameworks": [
-      "Love2D",
-      "Redis",
-      "Nginx"
-    ],
-    "patterns": [
-      "function",
-      "table",
-      "metatable",
-      "coroutine",
-      "module",
-      "require",
-      "closure"
-    ],
+    "extensions": [".lua"],
+    "frameworks": ["Love2D", "Redis", "Nginx"],
+    "patterns": ["function", "table", "metatable", "coroutine", "module", "require", "closure"],
     "best_practices": [
       "Use Lua 5.4",
       "Use tables",
@@ -439,24 +277,9 @@
     ]
   },
   "perl": {
-    "extensions": [
-      ".pl",
-      ".pm"
-    ],
-    "frameworks": [
-      "CGI",
-      "Mojolicious"
-    ],
-    "patterns": [
-      "sub",
-      "package",
-      "use",
-      "require",
-      "regex",
-      "hash",
-      "array",
-      "reference"
-    ],
+    "extensions": [".pl", ".pm"],
+    "frameworks": ["CGI", "Mojolicious"],
+    "patterns": ["sub", "package", "use", "require", "regex", "hash", "array", "reference"],
     "best_practices": [
       "Use Perl 5.36+",
       "Use strict",
@@ -466,25 +289,9 @@
     ]
   },
   "r": {
-    "extensions": [
-      ".r",
-      ".R"
-    ],
-    "frameworks": [
-      "Shiny",
-      "plumber",
-      "tidyverse"
-    ],
-    "patterns": [
-      "function",
-      "vector",
-      "dataframe",
-      "list",
-      "factor",
-      "apply",
-      "lapply",
-      "sapply"
-    ],
+    "extensions": [".r", ".R"],
+    "frameworks": ["Shiny", "plumber", "tidyverse"],
+    "patterns": ["function", "vector", "dataframe", "list", "factor", "apply", "lapply", "sapply"],
     "best_practices": [
       "Use R 4.3+",
       "Use tidyverse",
@@ -494,14 +301,8 @@
     ]
   },
   "julia": {
-    "extensions": [
-      ".jl"
-    ],
-    "frameworks": [
-      "DataFrames",
-      "Plots",
-      "Flux"
-    ],
+    "extensions": [".jl"],
+    "frameworks": ["DataFrames", "Plots", "Flux"],
     "patterns": [
       "function",
       "type",

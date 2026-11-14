@@ -16,9 +16,7 @@
 
 use super::{Subagent, SubagentResult, Task};
 use crate::llm_integration::AdvancedLLMClient;
-use crate::modules::typescript_analyzer::{
-    ChartType, TypeScriptAnalyzer,
-};
+use crate::modules::typescript_analyzer::{ChartType, TypeScriptAnalyzer};
 use crate::modules::visualization_templates::{
     DataField, DataSchema, MetricDefinition, VisualizationTemplateEngine,
 };

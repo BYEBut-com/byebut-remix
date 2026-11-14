@@ -3,9 +3,9 @@
 //! API endpoints for the Public Autonomous Agent
 //! This provides internal dashboard access to the agent
 
+use crate::public_agent::{PublicAutonomousAgent, PublicSearchConfig};
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};
-use crate::public_agent::{PublicAutonomousAgent, PublicSearchConfig};
 use std::sync::Arc;
 
 /// Request to solve a problem
@@ -71,7 +71,7 @@ pub async fn solve_problem(
     };
 
     let temp_agent = Arc::new(PublicAutonomousAgent::new(config));
-    
+
     match temp_agent.solve_problem(body.problem.clone()).await {
         Ok(decision) => HttpResponse::Ok().json(SolveProblemResponse {
             success: true,
@@ -100,7 +100,7 @@ pub async fn search(
     };
 
     let temp_agent = Arc::new(PublicAutonomousAgent::new(config));
-    
+
     match temp_agent.search_public(body.query.clone()).await {
         Ok(results) => HttpResponse::Ok().json(SearchResponse {
             success: true,
@@ -116,9 +116,7 @@ pub async fn search(
 }
 
 /// Handler for code analysis endpoint
-pub async fn analyze_code_endpoint(
-    _handler: web::Data<PublicAgentApiHandler>,
-) -> HttpResponse {
+pub async fn analyze_code_endpoint(_handler: web::Data<PublicAgentApiHandler>) -> HttpResponse {
     let config = PublicSearchConfig {
         max_results: 15,
         use_stackoverflow: true,
@@ -126,12 +124,12 @@ pub async fn analyze_code_endpoint(
         use_wikipedia: true,
         use_hackernews: true,
     };
-    
+
     let agent = PublicAutonomousAgent::new(config);
     let general_knowledge = agent.get_general_knowledge_sync();
-    
+
     let analysis = agent.perform_code_analysis_sync(&general_knowledge);
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "analysis": analysis
@@ -139,11 +137,9 @@ pub async fn analyze_code_endpoint(
 }
 
 /// Get history endpoint
-pub async fn get_history(
-    handler: web::Data<PublicAgentApiHandler>,
-) -> HttpResponse {
+pub async fn get_history(handler: web::Data<PublicAgentApiHandler>) -> HttpResponse {
     let history = handler.agent.get_decision_history().await;
-    
+
     HttpResponse::Ok().json(HistoryResponse {
         success: true,
         history,
@@ -152,11 +148,9 @@ pub async fn get_history(
 }
 
 /// Clear history endpoint
-pub async fn clear_history(
-    handler: web::Data<PublicAgentApiHandler>,
-) -> HttpResponse {
+pub async fn clear_history(handler: web::Data<PublicAgentApiHandler>) -> HttpResponse {
     handler.agent.clear_decision_history().await;
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "message": "History cleared"

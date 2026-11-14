@@ -75,45 +75,54 @@ impl RealTimeOrchestrator {
             sync_coordinator: Arc::new(RwLock::new(SyncCoordinator::default())),
         }
     }
-    
+
     /// Iniciar presentación
     pub async fn start_presentation(&self, product_name: &str, audience: &str) -> Result<()> {
-        tracing::info!("Iniciando presentación para: {} - Audiencia: {}", product_name, audience);
-        
+        tracing::info!(
+            "Iniciando presentación para: {} - Audiencia: {}",
+            product_name,
+            audience
+        );
+
         // 1. Establecer contexto del producto
         let product_context = crate::modules::presentation_agent::context_engine::ProductContext {
             product_name: product_name.to_string(),
             product_type: "SaaS".to_string(),
             characteristics: vec![],
         };
-        self.context_engine.set_product_context(product_context).await?;
-        
+        self.context_engine
+            .set_product_context(product_context)
+            .await?;
+
         // 2. Generar presentación
-        let _presentation = self.presentation_generator.generate_presentation(product_name, audience).await?;
-        
+        let _presentation = self
+            .presentation_generator
+            .generate_presentation(product_name, audience)
+            .await?;
+
         Ok(())
     }
-    
+
     /// Procesar audio (durante presentación)
     pub async fn process_audio(&self, audio_data: &[u8]) -> Result<OrchestratorAction> {
         // 1. Analizar voz
         let voice_features = self.emotional_engine.analyze_voice(audio_data).await?;
-        
+
         // 2. Detectar emoción
         let emotion = self.emotional_engine.detect_emotion("test").await?;
-        
+
         // 3. Decidir acción
         let coordinator = self.sync_coordinator.read().await;
         let action = coordinator.decide_action(voice_features.confidence, emotion)?;
-        
+
         Ok(action)
     }
-    
+
     /// Cambiar modo de sincronización
     pub async fn set_sync_mode(&self, mode: SyncMode) {
         self.sync_coordinator.write().await.mode = mode;
     }
-    
+
     /// Obtener estado actual
     pub async fn get_state(&self) -> PresentationState {
         PresentationState {
@@ -146,7 +155,11 @@ impl RealTimeOrchestrator {
 
 impl SyncCoordinator {
     /// Decidir acción basada en confianza y emoción
-    pub fn decide_action(&self, confidence: f64, emotion: crate::modules::presentation_agent::emotional_engine::Emotion) -> Result<OrchestratorAction> {
+    pub fn decide_action(
+        &self,
+        confidence: f64,
+        emotion: crate::modules::presentation_agent::emotional_engine::Emotion,
+    ) -> Result<OrchestratorAction> {
         match (self.mode, confidence, emotion) {
             (SyncMode::AndresLeads, conf, _) if conf < self.confidence_threshold => {
                 Ok(OrchestratorAction::HandoffToAgent)
@@ -154,9 +167,11 @@ impl SyncCoordinator {
             (SyncMode::AgentLeads, conf, _) if conf > self.confidence_threshold => {
                 Ok(OrchestratorAction::HandoffToAndres)
             }
-            (SyncMode::Hybrid, conf, crate::modules::presentation_agent::emotional_engine::Emotion::Confusion) => {
-                Ok(OrchestratorAction::HandoffToAndres)
-            }
+            (
+                SyncMode::Hybrid,
+                conf,
+                crate::modules::presentation_agent::emotional_engine::Emotion::Confusion,
+            ) => Ok(OrchestratorAction::HandoffToAndres),
             _ => Ok(OrchestratorAction::Continue),
         }
     }
@@ -165,11 +180,11 @@ impl SyncCoordinator {
 /// Acción del orchestrator
 #[derive(Debug, Clone, PartialEq)]
 pub enum OrchestratorAction {
-    Continue,           // Continuar con el hablante actual
-    HandoffToAndres,    // Handoff a Andrés
-    HandoffToAgent,     // Handoff al Agente
-    AdjustTone,         // Ajustar tono
-    NextSlide,          // Pasar al siguiente slide
+    Continue,        // Continuar con el hablante actual
+    HandoffToAndres, // Handoff a Andrés
+    HandoffToAgent,  // Handoff al Agente
+    AdjustTone,      // Ajustar tono
+    NextSlide,       // Pasar al siguiente slide
 }
 
 impl Default for SyncCoordinator {
@@ -185,15 +200,17 @@ impl Default for SyncCoordinator {
 impl PresentationGenerator {
     /// Constructor placeholder para testing
     fn placeholder() -> Self {
-        use crate::modules::presentation_agent::llm_client::{PresentationLLMConfig, PresentationLLMClient};
+        use crate::modules::presentation_agent::llm_client::{
+            PresentationLLMClient, PresentationLLMConfig,
+        };
         use crate::modules::presentation_agent::rag_engine::{RAGConfig, RAGEngine};
-        
+
         let llm_config = PresentationLLMConfig::default();
-        let llm_client = Arc::new(PresentationLLMClient::new(llm_config).unwrap());
-        
+        let llm_client = Arc::new(PresentationLLMClient::new(llm_config).expect("default LLM config must initialize"));
+
         let rag_config = RAGConfig::default();
-        let rag_engine = Arc::new(RAGEngine::new(rag_config).unwrap());
-        
+        let rag_engine = Arc::new(RAGEngine::new(rag_config).expect("default RAG config must initialize"));
+
         PresentationGenerator::new(llm_client, rag_engine)
     }
 }
@@ -201,37 +218,37 @@ impl PresentationGenerator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[tokio::test]
     async fn test_orchestrator_creation() {
         let orchestrator = RealTimeOrchestrator::new();
-        
+
         let state = orchestrator.get_state().await;
         assert_eq!(state.current_speaker, Speaker::Andres);
     }
-    
+
     #[tokio::test]
     async fn test_start_presentation() {
         let orchestrator = RealTimeOrchestrator::new();
-        
+
         let result = orchestrator.start_presentation("ByeBut", "Investors").await;
         assert!(result.is_ok());
     }
-    
+
     #[tokio::test]
     async fn test_process_audio() {
         let orchestrator = RealTimeOrchestrator::new();
-        
+
         let action = orchestrator.process_audio(&[]).await.unwrap();
         assert_eq!(action, OrchestratorAction::Continue);
     }
-    
+
     #[tokio::test]
     async fn test_set_sync_mode() {
         let orchestrator = RealTimeOrchestrator::new();
-        
+
         orchestrator.set_sync_mode(SyncMode::AgentLeads).await;
-        
+
         let coordinator = orchestrator.sync_coordinator.read().await;
         assert_eq!(coordinator.mode, SyncMode::AgentLeads);
     }

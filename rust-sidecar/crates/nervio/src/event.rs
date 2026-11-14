@@ -1,21 +1,39 @@
 //! Eventos del sistema nervioso Nervio
 //!
 //! Representa señales neuronales que viajan a través del sistema.
+//! Se persisten en `.nervio/events.jsonl` (un JSON por línea, replayable).
 
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
-/// Tipo de evento neuronal
+/// Tipo de evento neuronal. La médula (`medulla::tick`) es determinista:
+/// mismo `EventKind` + mismo estado → mismo `Reflex`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum EventKind {
-    /// Evento de arranque del sistema
+    /// Arranque del sistema / sidecar.
     Boot,
-    /// Ajuste de configuración
-    Adjust,
-    /// Implementación de cambios
+    /// Intención de escritura: la célula declara paths antes de tocar.
+    WriteIntent,
+    /// Implementación completada sobre paths concretos.
     Implement,
-    /// Evento personalizado
+    /// Ajuste de configuración o estado.
+    Adjust,
+    /// Una célula terminó un slice de tarea.
+    CellDone,
+    /// Commit / release de un commitment.
+    Commit,
+    /// Resultado de verify/test.
+    Test,
+    /// Una célula pide consenso a la médula.
+    CellAsk,
+    /// Override humano registrado (no interpretado).
+    Override,
+    /// Señal de crecimiento / predicción.
+    Growth,
+    /// Pulso periódico del sistema.
+    Pulse,
+    /// Evento custom con string libre (ej. "swarm:decision").
     Custom(String),
 }
 
@@ -23,8 +41,16 @@ impl EventKind {
     pub fn as_str(&self) -> &str {
         match self {
             EventKind::Boot => "boot",
-            EventKind::Adjust => "adjust",
+            EventKind::WriteIntent => "write_intent",
             EventKind::Implement => "implement",
+            EventKind::Adjust => "adjust",
+            EventKind::CellDone => "cell_done",
+            EventKind::Commit => "commit",
+            EventKind::Test => "test",
+            EventKind::CellAsk => "cell_ask",
+            EventKind::Override => "override",
+            EventKind::Growth => "growth",
+            EventKind::Pulse => "pulse",
             EventKind::Custom(s) => s,
         }
     }
@@ -34,7 +60,7 @@ impl EventKind {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Event {
     pub id: String,
-    pub ts: String, // Timestamp como string para compatibilidad
+    pub ts: String, // Timestamp RFC3339
     pub from: String,
     pub kind: EventKind,
     pub task: Option<String>,

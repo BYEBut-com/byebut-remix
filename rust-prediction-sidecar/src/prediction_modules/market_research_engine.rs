@@ -8,9 +8,12 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use uuid::Uuid;
 
-use crate::prediction_modules::validation::{PredictionValidator, DataSource, Methodology, ConfidenceInterval, ErrorMargin, ValidationStatus, ValidationResult};
 use crate::prediction_modules::validation::PredictionTrackingSystem;
 use crate::prediction_modules::validation::PredictorMetrics;
+use crate::prediction_modules::validation::{
+    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionValidator,
+    ValidationResult, ValidationStatus,
+};
 
 /// Resultado de investigación de mercado
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -148,11 +151,26 @@ impl MarketResearchEngine {
     )];
 
     const GAME_DEV_OPPS: &'static [(&'static str, &'static str)] = &[
-        ("AI-powered asset generation", "Generate textures/models with Sovereign Render"),
-        ("Cross-platform code generation", "Unity C# → Unreal C++ → Godot GDScript auto-translation"),
-        ("Character consistency engine", "ML-based tracking for NPCs across frames/scenes"),
-        ("Real-time performance prediction", "Predict bottlenecks before they occur"),
-        ("ESG-aware game development", "Carbon-negative asset generation for AAA studios"),
+        (
+            "AI-powered asset generation",
+            "Generate textures/models with Sovereign Render",
+        ),
+        (
+            "Cross-platform code generation",
+            "Unity C# → Unreal C++ → Godot GDScript auto-translation",
+        ),
+        (
+            "Character consistency engine",
+            "ML-based tracking for NPCs across frames/scenes",
+        ),
+        (
+            "Real-time performance prediction",
+            "Predict bottlenecks before they occur",
+        ),
+        (
+            "ESG-aware game development",
+            "Carbon-negative asset generation for AAA studios",
+        ),
     ];
 
     const PARENTAL_CONTROL_TRENDS: &'static [(&'static str, &'static str)] = &[(
@@ -171,11 +189,26 @@ impl MarketResearchEngine {
     )];
 
     const GAME_DEV_TRENDS: &'static [(&'static str, &'static str)] = &[
-        ("AI-assisted game development", "Rapid adoption of AI in game dev workflows"),
-        ("Real-time asset generation", "Generative AI integrated directly in game engines"),
-        ("No-code game platforms", "Democratization of game dev with visual tools"),
-        ("ESG compliance in gaming", "AAA studios requiring carbon footprint tracking"),
-        ("Cross-platform multiplayer", "Unity/Unreal dominance in cross-platform dev"),
+        (
+            "AI-assisted game development",
+            "Rapid adoption of AI in game dev workflows",
+        ),
+        (
+            "Real-time asset generation",
+            "Generative AI integrated directly in game engines",
+        ),
+        (
+            "No-code game platforms",
+            "Democratization of game dev with visual tools",
+        ),
+        (
+            "ESG compliance in gaming",
+            "AAA studios requiring carbon footprint tracking",
+        ),
+        (
+            "Cross-platform multiplayer",
+            "Unity/Unreal dominance in cross-platform dev",
+        ),
     ];
 
     pub fn new() -> Self {
@@ -255,7 +288,9 @@ impl MarketResearchEngine {
         let timestamp = Utc::now();
         // Cada nicho provee una única fuente validada — dominio Operational
         // (minimum_sources=1). Market exigiría 2 y dejaría el engine en no-op.
-        let validator = PredictionValidator::for_domain(crate::prediction_modules::validation::PredictionDomain::Operational);
+        let validator = PredictionValidator::for_domain(
+            crate::prediction_modules::validation::PredictionDomain::Operational,
+        );
 
         // ✅ OPTIMIZATION Phase 3: Use constants instead of inline allocations
         let (market_size, growth_rate, opportunities, trends, data_sources) = match niche.as_str() {
@@ -290,7 +325,7 @@ impl MarketResearchEngine {
                     ),
                     sources,
                 )
-            },
+            }
             "digital_wellness" => {
                 let sources = vec![
                     DataSource {
@@ -322,17 +357,19 @@ impl MarketResearchEngine {
                     ),
                     sources,
                 )
-            },
+            }
             "carbon_esg" => {
-                let sources = vec![
-                    DataSource {
-                        name: "Grand View Research".to_string(),
-                        url: "https://www.grandviewresearch.com/industry-analysis/carbon-credit-market".to_string(),
-                        retrieval_date: Utc::now(),
-                        data_points: vec!["market_size_2024: $3.2B".to_string(), "CAGR: 18.7%".to_string()],
-                        is_validated: true,
-                    },
-                ];
+                let sources = vec![DataSource {
+                    name: "Grand View Research".to_string(),
+                    url: "https://www.grandviewresearch.com/industry-analysis/carbon-credit-market"
+                        .to_string(),
+                    retrieval_date: Utc::now(),
+                    data_points: vec![
+                        "market_size_2024: $3.2B".to_string(),
+                        "CAGR: 18.7%".to_string(),
+                    ],
+                    is_validated: true,
+                }];
                 (
                     3.2e9, // $3.2B market
                     18.7,  // 18.7% CAGR
@@ -354,17 +391,19 @@ impl MarketResearchEngine {
                     ),
                     sources,
                 )
-            },
+            }
             "game_dev" => {
-                let sources = vec![
-                    DataSource {
-                        name: "Grand View Research".to_string(),
-                        url: "https://www.grandviewresearch.com/industry-analysis/game-engine-market".to_string(),
-                        retrieval_date: Utc::now(),
-                        data_points: vec!["market_size_2024: $6.5B".to_string(), "CAGR: 15.6%".to_string()],
-                        is_validated: true,
-                    },
-                ];
+                let sources = vec![DataSource {
+                    name: "Grand View Research".to_string(),
+                    url: "https://www.grandviewresearch.com/industry-analysis/game-engine-market"
+                        .to_string(),
+                    retrieval_date: Utc::now(),
+                    data_points: vec![
+                        "market_size_2024: $6.5B".to_string(),
+                        "CAGR: 15.6%".to_string(),
+                    ],
+                    is_validated: true,
+                }];
                 (
                     6.5e9, // $6.5B addressable market (Game Engines $4.2B + Game Dev Tools $560M + No-code $4.2B intersection)
                     15.6,  // 15.6% CAGR (Game Engines market average)
@@ -386,7 +425,7 @@ impl MarketResearchEngine {
                     ),
                     sources,
                 )
-            },
+            }
             _ => {
                 // Nicho desconocido: investigación web real antes de rendirse.
                 // Las fuentes recuperadas se marcan is_validated=true y pasan
@@ -427,13 +466,14 @@ impl MarketResearchEngine {
                     vec![],
                     sources,
                 )
-            },
+            }
         };
 
         // Create methodology
         let methodology = Methodology {
             formula: "future_value = present_value × (1 + CAGR)^n".to_string(),
-            formula_reference: "https://en.wikipedia.org/wiki/Compound_annual_growth_rate".to_string(),
+            formula_reference: "https://en.wikipedia.org/wiki/Compound_annual_growth_rate"
+                .to_string(),
             input_parameters: {
                 let mut params = HashMap::new();
                 params.insert("present_value".to_string(), serde_json::json!(market_size));
@@ -607,8 +647,13 @@ impl MarketResearchEngine {
     }
 
     /// Actualizar predicción con resultado real (cuando se conozca el market size real)
-    pub fn actualize_prediction(&self, prediction_id: Uuid, actual_market_size: f64) -> Result<(), String> {
-        self.tracking_system.actualize_prediction(prediction_id, actual_market_size)
+    pub fn actualize_prediction(
+        &self,
+        prediction_id: Uuid,
+        actual_market_size: f64,
+    ) -> Result<(), String> {
+        self.tracking_system
+            .actualize_prediction(prediction_id, actual_market_size)
     }
 
     /// Obtener métricas del predictor Market Research Engine
@@ -647,7 +692,9 @@ mod tests {
     fn test_analyze_competitor() {
         let engine = MarketResearchEngine::new();
 
-        let analysis = engine.analyze_competitor("Qustodio".to_string()).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let analysis = engine
+            .analyze_competitor("Qustodio".to_string())
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(analysis.competitor_name, "Qustodio");
         assert!(!analysis.strengths.is_empty());

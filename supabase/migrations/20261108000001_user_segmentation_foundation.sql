@@ -167,7 +167,7 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS \$\$
+AS $$
 DECLARE
   _primary_segment TEXT;
   _email_domain TEXT;
@@ -211,7 +211,7 @@ EXCEPTION WHEN OTHERS THEN
     NEW.id, SQLSTATE, SQLERRM;
   RETURN NEW;
 END;
-\$\$;
+$$;
 
 -- Create trigger
 DROP TRIGGER IF EXISTS on_auth_user_created_segment_profile ON auth.users;

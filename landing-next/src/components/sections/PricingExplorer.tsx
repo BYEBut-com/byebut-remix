@@ -94,7 +94,9 @@ export function PricingExplorer({
                   key={c}
                   onClick={() => setCurrency(c)}
                   className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all duration-300 ${
-                    currency === c ? 'bg-white text-black shadow-lg' : 'text-slate-400 hover:text-white'
+                    currency === c
+                      ? 'bg-white text-black shadow-lg'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   {c}
@@ -300,9 +302,7 @@ function OrganizationTables({ table }: { table: PricingTableData }) {
                         {row.segmentLabel}
                       </td>
                       <td className="px-4 py-4 text-slate-200 whitespace-nowrap">{row.base}</td>
-                      <td className="px-4 py-4 text-slate-200 whitespace-nowrap">
-                        {row.perUnit}
-                      </td>
+                      <td className="px-4 py-4 text-slate-200 whitespace-nowrap">{row.perUnit}</td>
                       <td className="px-4 py-4 text-slate-400 text-xs leading-relaxed">
                         {row.unit}
                         <br />

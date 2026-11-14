@@ -140,7 +140,7 @@ impl DialogueManager {
     /// Start a new dialogue session
     pub async fn start_session(&self) -> Result<String> {
         let session_id = format!("session-{}", uuid::Uuid::new_v4());
-        
+
         let session = DialogueSession {
             session_id: session_id.clone(),
             started_at: chrono::Utc::now().to_rfc3339(),
@@ -161,7 +161,7 @@ impl DialogueManager {
     /// Send message to brain and get response
     pub async fn send_message(&self, content: String) -> Result<BrainResponse> {
         let session_id = self.get_current_session().await?;
-        
+
         // Get current system state
         let system_state = self.get_system_state().await;
 
@@ -178,10 +178,13 @@ impl DialogueManager {
             confidence: 1.0,
         };
 
-        self.add_message_to_session(&session_id, human_message).await;
+        self.add_message_to_session(&session_id, human_message)
+            .await;
 
         // Process with brain (Meta-Orchestrator)
-        let brain_response = self.process_with_brain(&content, &context, &system_state).await?;
+        let brain_response = self
+            .process_with_brain(&content, &context, &system_state)
+            .await?;
 
         // Record brain response
         let brain_message = DialogueMessage {
@@ -193,7 +196,8 @@ impl DialogueManager {
             confidence: brain_response.confidence,
         };
 
-        self.add_message_to_session(&session_id, brain_message).await;
+        self.add_message_to_session(&session_id, brain_message)
+            .await;
 
         Ok(brain_response)
     }
@@ -243,7 +247,9 @@ impl DialogueManager {
         let requires_validation = suggested_actions.iter().any(|a| a.requires_approval);
 
         // Generate reasoning
-        let reasoning = self.generate_reasoning(&intent, content, system_state).await;
+        let reasoning = self
+            .generate_reasoning(&intent, content, system_state)
+            .await;
 
         // Get knowledge references
         let knowledge_used = self.get_knowledge_references(content).await;
@@ -263,17 +269,27 @@ impl DialogueManager {
     async fn analyze_intent(&self, content: &str) -> String {
         let content_lower = content.to_lowercase();
 
-        if content_lower.contains("ejecutar") || content_lower.contains("implementar") || 
-           content_lower.contains("hacer") || content_lower.contains("crear") {
+        if content_lower.contains("ejecutar")
+            || content_lower.contains("implementar")
+            || content_lower.contains("hacer")
+            || content_lower.contains("crear")
+        {
             "execute_task".to_string()
-        } else if content_lower.contains("qué") || content_lower.contains("cómo") || 
-                  content_lower.contains("explica") || content_lower.contains("info") {
+        } else if content_lower.contains("qué")
+            || content_lower.contains("cómo")
+            || content_lower.contains("explica")
+            || content_lower.contains("info")
+        {
             "ask_question".to_string()
-        } else if content_lower.contains("estado") || content_lower.contains("status") || 
-                  content_lower.contains("cómo va") {
+        } else if content_lower.contains("estado")
+            || content_lower.contains("status")
+            || content_lower.contains("cómo va")
+        {
             "request_status".to_string()
-        } else if content_lower.contains("trabajar") || content_lower.contains("juntos") || 
-                  content_lower.contains("colaborar") {
+        } else if content_lower.contains("trabajar")
+            || content_lower.contains("juntos")
+            || content_lower.contains("colaborar")
+        {
             "collaborate".to_string()
         } else {
             "general".to_string()
@@ -284,9 +300,16 @@ impl DialogueManager {
     fn extract_task_description(&self, content: &str) -> String {
         // Simple extraction - could be enhanced with NLP
         let content_lower = content.to_lowercase();
-        
-        let keywords = vec!["ejecutar", "implementar", "hacer", "crear", "optimizar", "arreglar"];
-        
+
+        let keywords = vec![
+            "ejecutar",
+            "implementar",
+            "hacer",
+            "crear",
+            "optimizar",
+            "arreglar",
+        ];
+
         for keyword in keywords {
             if content_lower.contains(keyword) {
                 if let Some(idx) = content_lower.find(keyword) {
@@ -307,7 +330,7 @@ impl DialogueManager {
     /// Query knowledge base
     async fn query_knowledge_base(&self, query: &str) -> String {
         let kb = self.knowledge_base.read().await;
-        
+
         // Simple query - would be enhanced with semantic search
         format!("Based on project knowledge:\n- Documentation: Found {} relevant documents\n- Code: {} modules analyzed\n- History: {} commits indexed\n- Runtime: {} experiences learned",
             5, // Would query actual knowledge
@@ -318,19 +341,21 @@ impl DialogueManager {
     }
 
     /// Generate suggested actions
-    async fn generate_suggested_actions(&self, intent: &str, content: &str) -> Vec<SuggestedAction> {
+    async fn generate_suggested_actions(
+        &self,
+        intent: &str,
+        content: &str,
+    ) -> Vec<SuggestedAction> {
         match intent {
             "execute_task" => {
-                vec![
-                    SuggestedAction {
-                        action_id: format!("action-{}", uuid::Uuid::new_v4()),
-                        description: format!("Ejecutar: {}", self.extract_task_description(content)),
-                        agent_type: AgentType::Developer,
-                        estimated_impact: "Modificación de código, impacto medio".to_string(),
-                        risk_level: RiskLevel::Medium,
-                        requires_approval: true,
-                    }
-                ]
+                vec![SuggestedAction {
+                    action_id: format!("action-{}", uuid::Uuid::new_v4()),
+                    description: format!("Ejecutar: {}", self.extract_task_description(content)),
+                    agent_type: AgentType::Developer,
+                    estimated_impact: "Modificación de código, impacto medio".to_string(),
+                    risk_level: RiskLevel::Medium,
+                    requires_approval: true,
+                }]
             }
             "ask_question" => {
                 vec![]
@@ -339,23 +364,26 @@ impl DialogueManager {
                 vec![]
             }
             "collaborate" => {
-                vec![
-                    SuggestedAction {
-                        action_id: format!("action-{}", uuid::Uuid::new_v4()),
-                        description: "Iniciar sesión de colaboración detallada".to_string(),
-                        agent_type: AgentType::Coordinator,
-                        estimated_impact: "Ninguno, solo interacción".to_string(),
-                        risk_level: RiskLevel::Low,
-                        requires_approval: false,
-                    }
-                ]
+                vec![SuggestedAction {
+                    action_id: format!("action-{}", uuid::Uuid::new_v4()),
+                    description: "Iniciar sesión de colaboración detallada".to_string(),
+                    agent_type: AgentType::Coordinator,
+                    estimated_impact: "Ninguno, solo interacción".to_string(),
+                    risk_level: RiskLevel::Low,
+                    requires_approval: false,
+                }]
             }
-            _ => vec![]
+            _ => vec![],
         }
     }
 
     /// Generate reasoning
-    async fn generate_reasoning(&self, intent: &str, content: &str, system_state: &SystemState) -> String {
+    async fn generate_reasoning(
+        &self,
+        intent: &str,
+        content: &str,
+        system_state: &SystemState,
+    ) -> String {
         match intent {
             "execute_task" => {
                 format!("Detecté que quieres ejecutar una tarea. La salud del sistema es {:.1}%, por lo que procederé con precaución. Analizaré el código, historial y experiencias antes de sugerir una acción.",
@@ -401,13 +429,17 @@ impl DialogueManager {
             approved,
             human_comment: comment.clone(),
             timestamp: chrono::Utc::now().to_rfc3339(),
-            outcome: if approved { "approved".to_string() } else { "rejected".to_string() },
+            outcome: if approved {
+                "approved".to_string()
+            } else {
+                "rejected".to_string()
+            },
         };
 
         let mut sessions = self.sessions.write().await;
         if let Some(session) = sessions.get_mut(&session_id) {
             session.human_decisions.push(decision.clone());
-            
+
             // Update collaboration score
             if approved {
                 session.collaboration_score = (session.collaboration_score + 0.1).min(1.0);
@@ -430,7 +462,7 @@ impl DialogueManager {
         // Find the action in recent brain responses
         let session_id = self.get_current_session().await?;
         let sessions = self.sessions.read().await;
-        
+
         if let Some(session) = sessions.get(&session_id) {
             // Find the action (simplified - would need proper tracking)
             Ok(format!("Acción {} ejecutada exitosamente", action_id))
@@ -442,16 +474,19 @@ impl DialogueManager {
     /// Get current session
     async fn get_current_session(&self) -> Result<String> {
         let current = self.current_session.read().await;
-        current.clone()
+        current
+            .clone()
             .ok_or_else(|| crate::error::SidecarError::internal("No active session".to_string()))
     }
 
     /// Get dialogue context
     async fn get_dialogue_context(&self, session_id: &str) -> DialogueContext {
         let sessions = self.sessions.read().await;
-        
+
         if let Some(session) = sessions.get(session_id) {
-            let previous_messages: Vec<String> = session.messages.iter()
+            let previous_messages: Vec<String> = session
+                .messages
+                .iter()
                 .take(5)
                 .map(|m| m.content.clone())
                 .collect();

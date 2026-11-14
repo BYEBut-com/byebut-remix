@@ -97,7 +97,7 @@ pub fn tick(input: TickInput<'_>) -> TickResult {
         EventKind::Growth => {
             decisions.push(decide_predict(input.cfg, input.graph, ev));
         }
-        EventKind::Pulse | EventKind::Custom(_) => {
+        EventKind::Boot | EventKind::Pulse | EventKind::Custom(_) => {
             decisions.push(decide_routing(input.cfg, input.graph, ev));
         }
     }

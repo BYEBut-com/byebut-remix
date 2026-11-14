@@ -89,7 +89,7 @@ pub struct ProductContext {
 /// Estado de relación
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RelationshipState {
-    pub trust_level: f64, // [0.0, 1.0]
+    pub trust_level: f64,   // [0.0, 1.0]
     pub rapport_score: f64, // [0.0, 1.0]
     pub communication_style: CommunicationStyle,
 }
@@ -119,53 +119,53 @@ impl ContextEngine {
             relationship_state: Arc::new(RwLock::new(RelationshipState::default())),
         }
     }
-    
+
     /// Agregar turno de conversación
     pub async fn add_conversation_turn(&self, turn: ConversationTurn) -> Result<()> {
         let mut history = self.conversation_history.write().await;
         history.push(turn);
         Ok(())
     }
-    
+
     /// Obtener historial de conversaciones
     pub async fn get_conversation_history(&self) -> Vec<ConversationTurn> {
         let history = self.conversation_history.read().await;
         history.clone()
     }
-    
+
     /// Agregar conocimiento del código
     pub async fn add_code_knowledge(&self, knowledge: CodeKnowledge) -> Result<()> {
         let mut shared = self.shared_knowledge.write().await;
         shared.codebase_knowledge.push(knowledge);
         Ok(())
     }
-    
+
     /// Obtener conocimiento del código
     pub async fn get_code_knowledge(&self) -> Vec<CodeKnowledge> {
         let shared = self.shared_knowledge.read().await;
         shared.codebase_knowledge.clone()
     }
-    
+
     /// Establecer contexto del producto
     pub async fn set_product_context(&self, context: ProductContext) -> Result<()> {
         let mut product = self.product_context.write().await;
         *product = context;
         Ok(())
     }
-    
+
     /// Obtener contexto del producto
     pub async fn get_product_context(&self) -> ProductContext {
         let product = self.product_context.read().await;
         product.clone()
     }
-    
+
     /// Actualizar estado de relación
     pub async fn update_relationship_state(&self, state: RelationshipState) -> Result<()> {
         let mut relationship = self.relationship_state.write().await;
         *relationship = state;
         Ok(())
     }
-    
+
     /// Obtener estado de relación
     pub async fn get_relationship_state(&self) -> RelationshipState {
         let relationship = self.relationship_state.read().await;
@@ -218,11 +218,11 @@ impl Default for EmotionalState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[tokio::test]
     async fn test_context_engine_creation() {
         let engine = ContextEngine::new();
-        
+
         let turn = ConversationTurn {
             speaker: Speaker::Andres,
             timestamp: Utc::now(),
@@ -230,41 +230,41 @@ mod tests {
             emotional_state: EmotionalState::default(),
             engagement_level: 0.8,
         };
-        
+
         engine.add_conversation_turn(turn).await.unwrap();
-        
+
         let history = engine.get_conversation_history().await;
         assert_eq!(history.len(), 1);
     }
-    
+
     #[tokio::test]
     async fn test_code_knowledge() {
         let engine = ContextEngine::new();
-        
+
         let knowledge = CodeKnowledge {
             module: "rust-sidecar".to_string(),
             description: "Sidecar en Rust".to_string(),
             last_updated: Utc::now(),
         };
-        
+
         engine.add_code_knowledge(knowledge).await.unwrap();
-        
+
         let code_knowledge = engine.get_code_knowledge().await;
         assert_eq!(code_knowledge.len(), 1);
     }
-    
+
     #[tokio::test]
     async fn test_product_context() {
         let engine = ContextEngine::new();
-        
+
         let context = ProductContext {
             product_name: "ByeBut".to_string(),
             product_type: "Wellness Platform".to_string(),
             characteristics: vec!["Screen time".to_string(), "CO2 tracking".to_string()],
         };
-        
+
         engine.set_product_context(context).await.unwrap();
-        
+
         let product = engine.get_product_context().await;
         assert_eq!(product.product_name, "ByeBut");
     }

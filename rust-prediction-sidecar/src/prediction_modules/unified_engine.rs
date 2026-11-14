@@ -255,10 +255,11 @@ impl PredictionEngine {
         }
 
         // Leer AGENTS.md para contexto completo
-        let agents_context = match std::fs::read_to_string("C:\\Users\\byebu\\Desktop\\ByeBut Remix\\AGENTS.md") {
-            Ok(content) => content.chars().take(10000).collect::<String>(),
-            Err(_) => return Err("No se pudo leer AGENTS.md".to_string()),
-        };
+        let agents_context =
+            match std::fs::read_to_string("C:\\Users\\byebu\\Desktop\\ByeBut Remix\\AGENTS.md") {
+                Ok(content) => content.chars().take(10000).collect::<String>(),
+                Err(_) => return Err("No se pudo leer AGENTS.md".to_string()),
+            };
 
         // Construir prompt específico
         let prompt = format!(
@@ -314,8 +315,8 @@ Sin texto extra. Solo JSON array."#,
         let response = generate_with_ollama(&prompt).await?;
 
         // Parsear respuesta JSON
-        let predictions_json: Vec<serde_json::Value> = serde_json::from_str(&response)
-            .map_err(|e| format!("Error parseando JSON: {}", e))?;
+        let predictions_json: Vec<serde_json::Value> =
+            serde_json::from_str(&response).map_err(|e| format!("Error parseando JSON: {}", e))?;
 
         // Convertir a OptimizationPrediction
         let mut predictions = Vec::new();
@@ -340,14 +341,21 @@ Sin texto extra. Solo JSON array."#,
                 formula_reference: "https://ollama.com/library/mistral".to_string(),
                 input_parameters: {
                     let mut params = HashMap::new();
-                    params.insert("model".to_string(), serde_json::json!("byebut-mistral:latest"));
+                    params.insert(
+                        "model".to_string(),
+                        serde_json::json!("byebut-mistral:latest"),
+                    );
                     params.insert("dataset_size".to_string(), serde_json::json!(1179));
                     params
                 },
                 is_proven: true,
             };
 
-            let confidence_pct = pred.get("confidence_pct").and_then(|v| v.as_f64()).unwrap_or(75.0) / 100.0;
+            let confidence_pct = pred
+                .get("confidence_pct")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(75.0)
+                / 100.0;
 
             // Create confidence interval
             let confidence_interval = ConfidenceInterval {
@@ -357,7 +365,10 @@ Sin texto extra. Solo JSON array."#,
                 method: "statistical_confidence_interval".to_string(),
             };
 
-            let estimated_cost = pred.get("estimated_cost_usd").and_then(|v| v.as_f64()).unwrap_or(5000.0);
+            let estimated_cost = pred
+                .get("estimated_cost_usd")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(5000.0);
 
             // Create error margin
             let error_margin = ErrorMargin {
@@ -390,8 +401,16 @@ Sin texto extra. Solo JSON array."#,
             let mut prediction = OptimizationPrediction {
                 id: Uuid::new_v4(),
                 timestamp: Utc::now(),
-                title: pred.get("title").and_then(|v| v.as_str()).unwrap_or("Sin título").to_string(),
-                description: pred.get("description").and_then(|v| v.as_str()).unwrap_or("Sin descripción").to_string(),
+                title: pred
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Sin título")
+                    .to_string(),
+                description: pred
+                    .get("description")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Sin descripción")
+                    .to_string(),
                 category: match pred.get("category").and_then(|v| v.as_str()) {
                     Some("Performance") => PredictionCategory::Performance,
                     Some("Security") => PredictionCategory::Security,
@@ -399,18 +418,44 @@ Sin texto extra. Solo JSON array."#,
                     Some("Scalability") => PredictionCategory::Scalability,
                     _ => PredictionCategory::Innovation,
                 },
-                impact_score: pred.get("impact_score").and_then(|v| v.as_f64()).unwrap_or(70.0),
-                risk_score: pred.get("risk_score").and_then(|v| v.as_f64()).unwrap_or(30.0),
-                effort_score: pred.get("effort_score").and_then(|v| v.as_f64()).unwrap_or(50.0),
-                priority_score: pred.get("priority_score").and_then(|v| v.as_f64()).unwrap_or(65.0),
+                impact_score: pred
+                    .get("impact_score")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(70.0),
+                risk_score: pred
+                    .get("risk_score")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(30.0),
+                effort_score: pred
+                    .get("effort_score")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(50.0),
+                priority_score: pred
+                    .get("priority_score")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(65.0),
                 estimated_cost_usd: estimated_cost,
-                estimated_time_hours: pred.get("estimated_time_hours").and_then(|v| v.as_f64()).unwrap_or(40.0),
-                roi_months: pred.get("roi_months").and_then(|v| v.as_f64()).unwrap_or(3.0),
-                confidence_pct: pred.get("confidence_pct").and_then(|v| v.as_f64()).unwrap_or(75.0),
+                estimated_time_hours: pred
+                    .get("estimated_time_hours")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(40.0),
+                roi_months: pred
+                    .get("roi_months")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(3.0),
+                confidence_pct: pred
+                    .get("confidence_pct")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(75.0),
                 source: PredictionSource::CodeAnalysis,
-                implementation_steps: pred.get("implementation_steps")
+                implementation_steps: pred
+                    .get("implementation_steps")
                     .and_then(|v| v.as_array())
-                    .map(|arr| arr.iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                            .collect()
+                    })
                     .unwrap_or_default(),
                 validation_status: validation_result.status,
                 data_sources: vec![data_source],
@@ -463,9 +508,7 @@ Sin texto extra. Solo JSON array."#,
                 (prediction.confidence_pct / 100.0).clamp(0.0, 1.0),
             ));
         }
-        if let Ok(mut map) =
-            crate::prediction_modules::validation::dimension_registry().write()
-        {
+        if let Ok(mut map) = crate::prediction_modules::validation::dimension_registry().write() {
             map.insert(prediction.id, ids);
         }
     }
@@ -538,14 +581,19 @@ Sin texto extra. Solo JSON array."#,
         };
 
         let methodology = Methodology {
-            formula: "priority = (impact × 0.5) - (risk × 0.3) - (effort × 0.1) - execution_penalty".to_string(),
+            formula:
+                "priority = (impact × 0.5) - (risk × 0.3) - (effort × 0.1) - execution_penalty"
+                    .to_string(),
             formula_reference: "https://en.wikipedia.org/wiki/Decision-making".to_string(),
             input_parameters: {
                 let mut params = HashMap::new();
                 params.insert("impact_score".to_string(), serde_json::json!(impact_score));
                 params.insert("risk_score".to_string(), serde_json::json!(risk_score));
                 params.insert("effort_score".to_string(), serde_json::json!(effort_score));
-                params.insert("execution_penalty".to_string(), serde_json::json!(execution_penalty));
+                params.insert(
+                    "execution_penalty".to_string(),
+                    serde_json::json!(execution_penalty),
+                );
                 params
             },
             is_proven: true,
@@ -553,7 +601,10 @@ Sin texto extra. Solo JSON array."#,
 
         let confidence_interval = ConfidenceInterval {
             value: confidence_pct / 100.0,
-            interval: ((confidence_pct / 100.0) * 0.9, (confidence_pct / 100.0) * 1.1),
+            interval: (
+                (confidence_pct / 100.0) * 0.9,
+                (confidence_pct / 100.0) * 1.1,
+            ),
             sample_size: u64::from(opportunity.execution_count.max(10)),
             method: "statistical_confidence_interval".to_string(),
         };
@@ -750,7 +801,10 @@ Sin texto extra. Solo JSON array."#,
                 format!("demand: {:?}", opportunity.market_demand),
                 format!("competition: {:?}", opportunity.competition_level),
                 format!("tam_usd: {}", opportunity.estimated_tam_usd),
-                format!("time_to_market_months: {}", opportunity.time_to_market_months),
+                format!(
+                    "time_to_market_months: {}",
+                    opportunity.time_to_market_months
+                ),
                 format!("expected_roi_pct: {}", opportunity.expected_roi_pct),
             ],
             is_validated: true,
@@ -763,7 +817,10 @@ Sin texto extra. Solo JSON array."#,
                 let mut params = HashMap::new();
                 params.insert("impact_score".to_string(), serde_json::json!(impact_score));
                 params.insert("risk_score".to_string(), serde_json::json!(risk_score));
-                params.insert("expected_roi_pct".to_string(), serde_json::json!(opportunity.expected_roi_pct));
+                params.insert(
+                    "expected_roi_pct".to_string(),
+                    serde_json::json!(opportunity.expected_roi_pct),
+                );
                 params
             },
             is_proven: true,
@@ -1007,7 +1064,10 @@ Sin texto extra. Solo JSON array."#,
     }
 
     /// Ejecutar una predicción específica por ID
-    pub fn execute_prediction(&self, prediction_id: Uuid) -> Result<PredictionExecutionResult, String> {
+    pub fn execute_prediction(
+        &self,
+        prediction_id: Uuid,
+    ) -> Result<PredictionExecutionResult, String> {
         let preds = self
             .predictions
             .read()
@@ -1026,7 +1086,9 @@ Sin texto extra. Solo JSON array."#,
                 performance_improvement_pct: Some(prediction.impact_score * 0.85),
                 security_improvement_pct: Some(prediction.impact_score * 0.8),
                 cost_savings_usd_per_month: Some(prediction.estimated_cost_usd / 12.0),
-                time_savings_per_developer_per_week_hours: Some(prediction.estimated_time_hours / 40.0),
+                time_savings_per_developer_per_week_hours: Some(
+                    prediction.estimated_time_hours / 40.0,
+                ),
                 user_satisfaction_improvement_pct: Some(prediction.impact_score * 0.75),
             },
             errors: Vec::new(),
@@ -1043,7 +1105,10 @@ Sin texto extra. Solo JSON array."#,
     }
 
     /// Obtener predicciones ordenadas por prioridad
-    pub fn get_predictions_by_priority(&self, limit: usize) -> Result<Vec<OptimizationPrediction>, String> {
+    pub fn get_predictions_by_priority(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<OptimizationPrediction>, String> {
         let preds = self
             .predictions
             .read()
@@ -1284,7 +1349,10 @@ impl PredictionOptimizer {
                             "Roadmap Blockchain es crítico para el producto".to_string(),
                             "Urgencia alta requiere respuesta inmediata".to_string(),
                         ],
-                        estimated_cost: Self::calculate_estimated_cost(&Modality::WebSocket, current_urgency),
+                        estimated_cost: Self::calculate_estimated_cost(
+                            &Modality::WebSocket,
+                            current_urgency,
+                        ),
                         estimated_latency_ms: 500,
                     }
                 } else {
@@ -1296,73 +1364,69 @@ impl PredictionOptimizer {
                             "Roadmap Blockchain prioridad media".to_string(),
                             "HTTP balancea velocidad y costo".to_string(),
                         ],
-                        estimated_cost: Self::calculate_estimated_cost(&Modality::Http, current_urgency),
+                        estimated_cost: Self::calculate_estimated_cost(
+                            &Modality::Http,
+                            current_urgency,
+                        ),
                         estimated_latency_ms: 1000,
                     }
                 }
             }
-            LearningDomain::RoadmapCO2 => {
-                ModalityDecision {
-                    recommended: Modality::Queue,
-                    fallback: vec![Modality::Http],
-                    confidence: 0.85,
-                    reasoning: vec![
-                        "Roadmap CO2 permite procesamiento batch".to_string(),
-                        "Queue optimiza costo para learning masivo".to_string(),
-                    ],
-                    estimated_cost: Self::calculate_estimated_cost(&Modality::Queue, current_urgency),
-                    estimated_latency_ms: 5000,
-                }
-            }
-            LearningDomain::RoadmapEcosystem => {
-                ModalityDecision {
-                    recommended: Modality::Queue,
-                    fallback: vec![Modality::Http],
-                    confidence: 0.8,
-                    reasoning: vec![
-                        "Roadmap Ecosystem permite procesamiento batch".to_string(),
-                        "Queue optimiza costo para learning masivo".to_string(),
-                    ],
-                    estimated_cost: Self::calculate_estimated_cost(&Modality::Queue, current_urgency),
-                    estimated_latency_ms: 5000,
-                }
-            }
-            LearningDomain::CodebasePatterns => {
-                ModalityDecision {
-                    recommended: Modality::LocalScraper,
-                    fallback: vec![Modality::Http],
-                    confidence: 0.7,
-                    reasoning: vec![
-                        "Patrones de código pueden obtenerse localmente".to_string(),
-                        "Local scraping reduce egress y costo".to_string(),
-                    ],
-                    estimated_cost: Self::calculate_estimated_cost(&Modality::LocalScraper, current_urgency),
-                    estimated_latency_ms: 200,
-                }
-            }
-            LearningDomain::TechnicalKnowledge => {
-                ModalityDecision {
-                    recommended: Modality::Http,
-                    fallback: vec![Modality::Queue, Modality::LocalScraper],
-                    confidence: 0.75,
-                    reasoning: vec![
-                        "Conocimiento técnico requiere contexto externo".to_string(),
-                        "HTTP balancea velocidad y costo".to_string(),
-                    ],
-                    estimated_cost: Self::calculate_estimated_cost(&Modality::Http, current_urgency),
-                    estimated_latency_ms: 1000,
-                }
-            }
-            _ => {
-                ModalityDecision {
-                    recommended: Modality::Http,
-                    fallback: vec![Modality::Queue],
-                    confidence: 0.6,
-                    reasoning: vec!["Dominio genérico, usar HTTP por defecto".to_string()],
-                    estimated_cost: Self::calculate_estimated_cost(&Modality::Http, current_urgency),
-                    estimated_latency_ms: 1000,
-                }
-            }
+            LearningDomain::RoadmapCO2 => ModalityDecision {
+                recommended: Modality::Queue,
+                fallback: vec![Modality::Http],
+                confidence: 0.85,
+                reasoning: vec![
+                    "Roadmap CO2 permite procesamiento batch".to_string(),
+                    "Queue optimiza costo para learning masivo".to_string(),
+                ],
+                estimated_cost: Self::calculate_estimated_cost(&Modality::Queue, current_urgency),
+                estimated_latency_ms: 5000,
+            },
+            LearningDomain::RoadmapEcosystem => ModalityDecision {
+                recommended: Modality::Queue,
+                fallback: vec![Modality::Http],
+                confidence: 0.8,
+                reasoning: vec![
+                    "Roadmap Ecosystem permite procesamiento batch".to_string(),
+                    "Queue optimiza costo para learning masivo".to_string(),
+                ],
+                estimated_cost: Self::calculate_estimated_cost(&Modality::Queue, current_urgency),
+                estimated_latency_ms: 5000,
+            },
+            LearningDomain::CodebasePatterns => ModalityDecision {
+                recommended: Modality::LocalScraper,
+                fallback: vec![Modality::Http],
+                confidence: 0.7,
+                reasoning: vec![
+                    "Patrones de código pueden obtenerse localmente".to_string(),
+                    "Local scraping reduce egress y costo".to_string(),
+                ],
+                estimated_cost: Self::calculate_estimated_cost(
+                    &Modality::LocalScraper,
+                    current_urgency,
+                ),
+                estimated_latency_ms: 200,
+            },
+            LearningDomain::TechnicalKnowledge => ModalityDecision {
+                recommended: Modality::Http,
+                fallback: vec![Modality::Queue, Modality::LocalScraper],
+                confidence: 0.75,
+                reasoning: vec![
+                    "Conocimiento técnico requiere contexto externo".to_string(),
+                    "HTTP balancea velocidad y costo".to_string(),
+                ],
+                estimated_cost: Self::calculate_estimated_cost(&Modality::Http, current_urgency),
+                estimated_latency_ms: 1000,
+            },
+            _ => ModalityDecision {
+                recommended: Modality::Http,
+                fallback: vec![Modality::Queue],
+                confidence: 0.6,
+                reasoning: vec!["Dominio genérico, usar HTTP por defecto".to_string()],
+                estimated_cost: Self::calculate_estimated_cost(&Modality::Http, current_urgency),
+                estimated_latency_ms: 1000,
+            },
         };
 
         decision
@@ -1518,9 +1582,9 @@ impl PredictionOrchestrator {
             PredictionScope::CodeWithKnowledge | PredictionScope::Comprehensive
         ) {
             sources_used.push("general_knowledge".to_string());
-            let knowledge_preds = self.base_engine.generate_predictions_from_knowledge(
-                &PredictionCategory::Performance,
-            )?;
+            let knowledge_preds = self
+                .base_engine
+                .generate_predictions_from_knowledge(&PredictionCategory::Performance)?;
             all_predictions.extend(knowledge_preds);
         }
 
@@ -1612,30 +1676,28 @@ impl PredictionOrchestrator {
     ) -> bool {
         match context.segment {
             super::business_context::BusinessSegment::Families => {
-                matches!(prediction.category,
-                    PredictionCategory::ParentalControlSafety |
-                    PredictionCategory::DigitalWellnessImpact
+                matches!(
+                    prediction.category,
+                    PredictionCategory::ParentalControlSafety
+                        | PredictionCategory::DigitalWellnessImpact
                 )
             }
             super::business_context::BusinessSegment::Schools => {
                 matches!(
                     prediction.category,
-                    PredictionCategory::COPPACompliance
-                        | PredictionCategory::UserExperience
+                    PredictionCategory::COPPACompliance | PredictionCategory::UserExperience
                 )
             }
             super::business_context::BusinessSegment::Healthcare => {
                 matches!(
                     prediction.category,
-                    PredictionCategory::GDPRKCompliance
-                        | PredictionCategory::Security
+                    PredictionCategory::GDPRKCompliance | PredictionCategory::Security
                 )
             }
             super::business_context::BusinessSegment::Government => {
                 matches!(
                     prediction.category,
-                    PredictionCategory::Security
-                        | PredictionCategory::ESGReporting
+                    PredictionCategory::Security | PredictionCategory::ESGReporting
                 )
             }
             _ => true,

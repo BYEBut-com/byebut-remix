@@ -139,9 +139,7 @@ export default function EnterpriseDepartmentsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Departamentos</h1>
-          <p className="text-muted-foreground">
-            Estructura organizacional y headcount por equipo
-          </p>
+          <p className="text-muted-foreground">Estructura organizacional y headcount por equipo</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()}>
           <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
@@ -183,8 +181,7 @@ export default function EnterpriseDepartmentsPage() {
                 {org.name ?? 'Organización'} — estructura
               </CardTitle>
               <CardDescription>
-                {departments.length}{' '}
-                {departments.length === 1 ? 'departamento' : 'departamentos'}
+                {departments.length} {departments.length === 1 ? 'departamento' : 'departamentos'}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -228,9 +225,7 @@ export default function EnterpriseDepartmentsPage() {
                         <div>
                           <h3 className="font-semibold text-sm">{dept.name}</h3>
                           {dept.description && (
-                            <p className="text-xs text-muted-foreground mt-1">
-                              {dept.description}
-                            </p>
+                            <p className="text-xs text-muted-foreground mt-1">{dept.description}</p>
                           )}
                         </div>
                         <Button
@@ -243,8 +238,7 @@ export default function EnterpriseDepartmentsPage() {
                         </Button>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {dept.employee_count}{' '}
-                        {dept.employee_count === 1 ? 'empleado' : 'empleados'}
+                        {dept.employee_count} {dept.employee_count === 1 ? 'empleado' : 'empleados'}
                       </p>
                     </div>
                   ))}

@@ -47,6 +47,7 @@ import {
   createConsultingProject,
   startConsultingProject,
 } from '../services/consultingService.js';
+import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -193,7 +194,7 @@ router.use(extractJWT(), authenticateUser());
  */
 router.get(
   '/status',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -277,7 +278,7 @@ router.get(
  */
 router.post(
   '/change-cycle',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -329,7 +330,7 @@ router.post(
  */
 router.post(
   '/cancel',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -443,7 +444,7 @@ router.post(
  */
 router.post(
   '/performance-contract',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -520,7 +521,7 @@ router.post(
  */
 router.post(
   '/esg-certification',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -595,7 +596,7 @@ router.post(
  */
 router.post(
   '/data-subscription',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -673,7 +674,7 @@ router.post(
  */
 router.post(
   '/consulting-project',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -757,7 +758,7 @@ router.post(
  */
 router.post(
   '/calculate-bill',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {
@@ -827,7 +828,7 @@ router.post(
  */
 router.get(
   '/unified-status',
-  asyncHandler(async (req: any, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
 
     if (!userId) {

@@ -133,7 +133,10 @@ impl GitHook {
         }
 
         // Validate commit message
-        if let Ok(output) = Command::new("git").args(["log", "-1", "--pretty=%B"]).output() {
+        if let Ok(output) = Command::new("git")
+            .args(["log", "-1", "--pretty=%B"])
+            .output()
+        {
             let commit_message = String::from_utf8_lossy(&output.stdout);
             let (passed, _message) = self.validate_commit_message(&commit_message);
             commit_message_passed = passed;
@@ -154,7 +157,11 @@ impl GitHook {
             warnings.push(message);
         }
 
-        let overall_passed = cicd_passed && quality_passed && security_passed && commit_message_passed && binary_check_passed;
+        let overall_passed = cicd_passed
+            && quality_passed
+            && security_passed
+            && commit_message_passed
+            && binary_check_passed;
 
         if overall_passed {
             info!("[GitHook] ✅ All checks passed, push allowed");
@@ -241,7 +248,10 @@ impl GitHook {
         // Commit size risk
         if changed_files.len() > 20 {
             risk_score += 0.3;
-            warnings.push(format!("Large commit: {} files changed", changed_files.len()));
+            warnings.push(format!(
+                "Large commit: {} files changed",
+                changed_files.len()
+            ));
         }
 
         // Risk threshold (0.7 = 70%)
@@ -262,7 +272,11 @@ impl GitHook {
             )
         };
 
-        info!("[GitHook] CI/CD prediction: {} - {}", if passed { "PASS" } else { "FAIL" }, message);
+        info!(
+            "[GitHook] CI/CD prediction: {} - {}",
+            if passed { "PASS" } else { "FAIL" },
+            message
+        );
 
         (passed, message)
     }
@@ -450,7 +464,8 @@ impl GitHook {
                 if content.contains("console.log") || content.contains("print(") {
                     // Only warn in production code
                     if !file_path.contains("test") && !file_path.contains("spec") {
-                        security_issues.push(format!("{}: Contains debug print statements", file_path));
+                        security_issues
+                            .push(format!("{}: Contains debug print statements", file_path));
                     }
                 }
 
@@ -461,7 +476,10 @@ impl GitHook {
 
                 // Check for .env files in source
                 if file_path.ends_with(".env") && !file_path.contains(".example") {
-                    secrets_found.push(format!("{}: .env file in source (should use .env.example)", file_path));
+                    secrets_found.push(format!(
+                        "{}: .env file in source (should use .env.example)",
+                        file_path
+                    ));
                 }
             }
         }
@@ -505,7 +523,10 @@ impl GitHook {
     fn validate_commit_message(&self, commit_message: &str) -> (bool, String) {
         info!("[GitHook] Validating commit message format...");
 
-        let valid_types = vec!["feat", "fix", "docs", "style", "refactor", "test", "chore", "perf", "ci", "build", "revert"];
+        let valid_types = vec![
+            "feat", "fix", "docs", "style", "refactor", "test", "chore", "perf", "ci", "build",
+            "revert",
+        ];
 
         // Check if commit message matches conventional commit format
         let first_line = commit_message.lines().next().unwrap_or("");
@@ -524,7 +545,11 @@ impl GitHook {
             )
         };
 
-        info!("[GitHook] Commit message validation: {} - {}", if passed { "PASS" } else { "FAIL" }, message);
+        info!(
+            "[GitHook] Commit message validation: {} - {}",
+            if passed { "PASS" } else { "FAIL" },
+            message
+        );
 
         (passed, message)
     }
@@ -536,7 +561,9 @@ impl GitHook {
         info!("[GitHook] Checking for binary files...");
 
         let mut binary_files: Vec<String> = Vec::new();
-        let allowed_extensions = vec![".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".woff", ".woff2", ".ttf", ".eot"];
+        let allowed_extensions = vec![
+            ".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".woff", ".woff2", ".ttf", ".eot",
+        ];
 
         for file_path in changed_files {
             // Check if file has binary extension
@@ -551,7 +578,9 @@ impl GitHook {
 
             if is_binary {
                 // Check if it's an allowed asset file
-                let is_allowed = allowed_extensions.iter().any(|ext| file_path.ends_with(ext));
+                let is_allowed = allowed_extensions
+                    .iter()
+                    .any(|ext| file_path.ends_with(ext));
                 if !is_allowed {
                     binary_files.push(file_path.clone());
                 }
@@ -565,7 +594,11 @@ impl GitHook {
             format!("Binary files detected: {}", binary_files.join(", "))
         };
 
-        info!("[GitHook] Binary file check: {} - {}", if passed { "PASS" } else { "FAIL" }, message);
+        info!(
+            "[GitHook] Binary file check: {} - {}",
+            if passed { "PASS" } else { "FAIL" },
+            message
+        );
 
         (passed, message)
     }
@@ -596,7 +629,11 @@ impl GitHook {
             format!("Large files detected: {}", large_files.join(", "))
         };
 
-        info!("[GitHook] Large file check: {} - {}", if passed { "PASS" } else { "WARN" }, message);
+        info!(
+            "[GitHook] Large file check: {} - {}",
+            if passed { "PASS" } else { "WARN" },
+            message
+        );
 
         // Large files are warnings, not hard failures
         (true, message)

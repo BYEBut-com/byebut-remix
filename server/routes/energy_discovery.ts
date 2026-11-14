@@ -149,7 +149,9 @@ router.post(
  * Simulate quantum physics for materials
  */
 router.post(
-  '/simulate-physics',
+  // '/simulate' alias: el frontend (energy-discovery/page.tsx) llama
+  // /api/v1/energy/simulate — mismo handler que simulate-physics (wiring fix 2026-11-13)
+  ['/simulate-physics', '/simulate'],
   authMiddleware,
   userMiddleware,
   asyncHandler(async (req: Request, res: Response) => {
