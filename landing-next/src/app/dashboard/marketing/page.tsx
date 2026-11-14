@@ -68,12 +68,12 @@ export default function MarketingDashboard() {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">Marketing Metrics</h1>
-          <p className="text-slate-600">Real-time campaign performance tracking</p>
+          <h1 className="text-4xl font-bold text-slate-100 mb-2">Marketing Metrics</h1>
+          <p className="text-slate-400">Real-time campaign performance tracking</p>
         </div>
 
         {/* Campaign Selector */}
-        <div className="mb-8 bg-white rounded-lg shadow-sm p-6">
+        <div className="mb-8 bg-[#151B2E] rounded-lg shadow-sm p-6">
           <label className="block text-sm font-medium text-slate-700 mb-3">Select Campaign</label>
           <select
             value={campaignId}
@@ -92,30 +92,30 @@ export default function MarketingDashboard() {
         {/* KPI Cards */}
         {campaignId && !loading && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <p className="text-sm font-medium text-slate-600 mb-2">Average Engagement</p>
-              <p className="text-3xl font-bold text-slate-900">{getAverageEngagement()}%</p>
+            <div className="bg-[#151B2E] rounded-lg shadow-sm p-6">
+              <p className="text-sm font-medium text-slate-400 mb-2">Average Engagement</p>
+              <p className="text-3xl font-bold text-slate-100">{getAverageEngagement()}%</p>
             </div>
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <p className="text-sm font-medium text-slate-600 mb-2">Total Impressions</p>
-              <p className="text-3xl font-bold text-slate-900">{getTotalImpressions()}</p>
+            <div className="bg-[#151B2E] rounded-lg shadow-sm p-6">
+              <p className="text-sm font-medium text-slate-400 mb-2">Total Impressions</p>
+              <p className="text-3xl font-bold text-slate-100">{getTotalImpressions()}</p>
             </div>
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <p className="text-sm font-medium text-slate-600 mb-2">Total Clicks</p>
-              <p className="text-3xl font-bold text-slate-900">{getTotalClicks()}</p>
+            <div className="bg-[#151B2E] rounded-lg shadow-sm p-6">
+              <p className="text-sm font-medium text-slate-400 mb-2">Total Clicks</p>
+              <p className="text-3xl font-bold text-slate-100">{getTotalClicks()}</p>
             </div>
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <p className="text-sm font-medium text-slate-600 mb-2">Posts Tracked</p>
-              <p className="text-3xl font-bold text-slate-900">{metrics.length}</p>
+            <div className="bg-[#151B2E] rounded-lg shadow-sm p-6">
+              <p className="text-sm font-medium text-slate-400 mb-2">Posts Tracked</p>
+              <p className="text-3xl font-bold text-slate-100">{metrics.length}</p>
             </div>
           </div>
         )}
 
         {/* Loading State */}
         {loading && (
-          <div className="bg-white rounded-lg shadow-sm p-8 text-center">
+          <div className="bg-[#151B2E] rounded-lg shadow-sm p-8 text-center">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-            <p className="text-slate-600 mt-4">Loading metrics...</p>
+            <p className="text-slate-400 mt-4">Loading metrics...</p>
           </div>
         )}
 
@@ -135,41 +135,41 @@ export default function MarketingDashboard() {
 
         {/* Metrics Table */}
         {campaignId && !loading && metrics.length > 0 && (
-          <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200">
-              <h2 className="text-lg font-semibold text-slate-900">Live Metrics Feed</h2>
+          <div className="bg-[#151B2E] rounded-lg shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-white/[0.08]">
+              <h2 className="text-lg font-semibold text-slate-100">Live Metrics Feed</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-slate-50 border-b border-slate-200">
+                <thead className="bg-[#0B0F19] border-b border-white/[0.08]">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">
                       Platform
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">
                       Post ID
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">
                       Impressions
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">
                       Clicks
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">
                       Shares
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">
                       Engagement
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">
                       Updated
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {metrics.map((metric) => (
-                    <tr key={metric.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-4 text-sm font-medium text-slate-900">
+                    <tr key={metric.id} className="hover:bg-white/[0.04] transition-colors">
+                      <td className="px-6 py-4 text-sm font-medium text-slate-100">
                         <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs">
                           {metric.platform.toUpperCase()}
                         </span>
@@ -210,8 +210,8 @@ export default function MarketingDashboard() {
 
         {/* No Data */}
         {campaignId && !loading && metrics.length === 0 && !error && (
-          <div className="bg-white rounded-lg shadow-sm p-8 text-center">
-            <p className="text-slate-600">No metrics available for this campaign yet.</p>
+          <div className="bg-[#151B2E] rounded-lg shadow-sm p-8 text-center">
+            <p className="text-slate-400">No metrics available for this campaign yet.</p>
             <p className="text-slate-500 text-sm mt-2">
               Metrics will appear here as posts are published and data is received from platforms.
             </p>
@@ -221,31 +221,31 @@ export default function MarketingDashboard() {
         {/* Platform Summary */}
         {campaignId && !loading && getMetricsByPlatform().length > 0 && (
           <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <h3 className="text-lg font-semibold text-slate-900 mb-4">Performance by Platform</h3>
+            <div className="bg-[#151B2E] rounded-lg shadow-sm p-6">
+              <h3 className="text-lg font-semibold text-slate-100 mb-4">Performance by Platform</h3>
               <div className="space-y-3">
                 {getMetricsByPlatform().map(([platform, stats]) => (
-                  <div key={platform} className="border-b border-slate-200 pb-3 last:border-0">
+                  <div key={platform} className="border-b border-white/[0.08] pb-3 last:border-0">
                     <div className="flex justify-between items-center mb-2">
                       <span className="font-medium text-slate-700 capitalize">{platform}</span>
-                      <span className="text-sm text-slate-600">{stats.count} posts</span>
+                      <span className="text-sm text-slate-400">{stats.count} posts</span>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-sm">
-                      <div className="bg-slate-50 p-2 rounded">
-                        <p className="text-slate-600">Impressions</p>
-                        <p className="font-semibold text-slate-900">
+                      <div className="bg-[#0B0F19] p-2 rounded">
+                        <p className="text-slate-400">Impressions</p>
+                        <p className="font-semibold text-slate-100">
                           {stats.impressions.toLocaleString()}
                         </p>
                       </div>
-                      <div className="bg-slate-50 p-2 rounded">
-                        <p className="text-slate-600">Clicks</p>
-                        <p className="font-semibold text-slate-900">
+                      <div className="bg-[#0B0F19] p-2 rounded">
+                        <p className="text-slate-400">Clicks</p>
+                        <p className="font-semibold text-slate-100">
                           {stats.clicks.toLocaleString()}
                         </p>
                       </div>
-                      <div className="bg-slate-50 p-2 rounded">
-                        <p className="text-slate-600">Shares</p>
-                        <p className="font-semibold text-slate-900">
+                      <div className="bg-[#0B0F19] p-2 rounded">
+                        <p className="text-slate-400">Shares</p>
+                        <p className="font-semibold text-slate-100">
                           {stats.shares.toLocaleString()}
                         </p>
                       </div>

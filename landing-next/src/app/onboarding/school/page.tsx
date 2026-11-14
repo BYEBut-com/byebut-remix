@@ -104,7 +104,32 @@ export default function SchoolOnboardingWizard() {
     }
   };
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
+    // Persistir la institución como account account_type='school' —
+    // es lo que consume GET /api/v1/schools/institutions/mine
+    try {
+      const res = await fetch('/api/v1/dashboard/accounts', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          account_type: 'school',
+          account_name: onboardingData.institution.name || 'Mi institución',
+          metadata: {
+            student_count: onboardingData.institution.students,
+            grades: onboardingData.institution.grades,
+            teacher_count: onboardingData.teachers.teacherCount,
+            admin_email: onboardingData.teachers.adminEmail,
+            features: onboardingData.features,
+          },
+        }),
+      });
+      if (!res.ok) {
+        console.warn('[SchoolOnboarding] account creation failed:', res.status);
+      }
+    } catch (err) {
+      console.warn('[SchoolOnboarding] account creation error:', err);
+    }
     router.push('/dashboard/school');
   };
 

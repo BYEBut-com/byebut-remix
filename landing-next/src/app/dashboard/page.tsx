@@ -4,11 +4,12 @@ import { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
-import { Smartphone, Clock, Leaf, Award, Activity, Monitor, Tv, Sparkles } from 'lucide-react';
+import { Smartphone, Clock, Leaf, Award, Activity, Sparkles } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RiskDisclaimer } from '@/components/sections/RiskDisclaimer';
 import { COLORS } from '@/lib/design-system-v2';
+import Image from 'next/image';
 
 export const metadata: Metadata = {
   title: 'Dashboard | ByeBut',
@@ -54,13 +55,6 @@ interface DashboardStats {
     balance: number;
     rank: number | null;
   };
-}
-
-interface ActivityRow {
-  id: string;
-  icon: React.ReactNode;
-  text: string;
-  timestamp: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -139,22 +133,22 @@ interface StatCardProps {
 
 function StatCard({ icon, title, value, description, trend, unavailable = false }: StatCardProps) {
   return (
-    <Card className="border-gray-200 hover:border-emerald-500/30 transition-colors">
+    <Card className="border-white/[0.08] bg-[#151B2E] hover:border-emerald-500/30 transition-colors">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-slate-900">{title}</CardTitle>
-        <span className="text-slate-600">{icon}</span>
+        <CardTitle className="text-sm font-medium text-slate-300">{title}</CardTitle>
+        <span className="text-slate-400">{icon}</span>
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-2">
-          <p className="text-2xl font-bold text-slate-900">{value}</p>
+          <p className="text-2xl font-bold text-white">{value}</p>
           {unavailable && (
-            <span className="inline-flex items-center rounded-full border border-gray-200 px-2 py-0.5 text-xs text-slate-500">
+            <span className="inline-flex items-center rounded-full border border-white/[0.08] px-2 py-0.5 text-xs text-slate-500">
               Datos no disponibles
             </span>
           )}
         </div>
-        <p className="text-xs text-slate-500 mt-1">{description}</p>
-        <p className="text-xs font-medium text-emerald-600 mt-1">{trend}</p>
+        <p className="text-xs text-slate-400 mt-1">{description}</p>
+        <p className="text-xs font-medium text-emerald-400 mt-1">{trend}</p>
       </CardContent>
     </Card>
   );
@@ -235,41 +229,6 @@ async function StatsGrid() {
 // Recent Activity section
 // ---------------------------------------------------------------------------
 
-// Placeholder rows shown when no real data is available yet.
-// Real-time updates coming in task 2.18-2.20.
-const PLACEHOLDER_ACTIVITY: ActivityRow[] = [
-  {
-    id: 'act-1',
-    icon: <Monitor className="h-4 w-4 text-blue-500" />,
-    text: 'Device "Laptop" came online',
-    timestamp: 'Just now',
-  },
-  {
-    id: 'act-2',
-    icon: <Leaf className="h-4 w-4 text-green-500" />,
-    text: '0.12 kg CO₂ saved — screen off activity',
-    timestamp: '5 min ago',
-  },
-  {
-    id: 'act-3',
-    icon: <Tv className="h-4 w-4 text-purple-500" />,
-    text: 'Device "Smart TV" heartbeat received',
-    timestamp: '12 min ago',
-  },
-];
-
-function ActivityRowItem({ row }: { row: ActivityRow }) {
-  return (
-    <div className="flex items-start gap-3 rounded-md border px-4 py-3">
-      <span className="mt-0.5 shrink-0">{row.icon}</span>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm leading-snug truncate">{row.text}</p>
-        <p className="text-xs text-muted-foreground mt-0.5">{row.timestamp}</p>
-      </div>
-    </div>
-  );
-}
-
 function ActivityRowSkeleton() {
   return (
     <div className="flex items-start gap-3 rounded-md border px-4 py-3">
@@ -284,20 +243,20 @@ function ActivityRowSkeleton() {
 
 function RecentActivitySection() {
   return (
-    <Card className="border-gray-200">
+    <Card className="border-white/[0.08] bg-[#151B2E]">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-slate-900">
-          <Activity className="h-5 w-5 text-emerald-600" />
-          Actividad Reciente
+        <CardTitle className="flex items-center gap-2 text-slate-200">
+          <Activity className="h-5 w-5 text-emerald-400" />
+          Actividad reciente
         </CardTitle>
-        <CardDescription className="text-slate-500">
-          Últimos eventos de dispositivos y acciones ecológicas
+        <CardDescription className="text-slate-400">
+          Eventos de dispositivos y acciones recientes
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-2">
-        {PLACEHOLDER_ACTIVITY.map((row) => (
-          <ActivityRowItem key={row.id} row={row} />
-        ))}
+      <CardContent>
+        <p className="rounded-md border border-dashed border-white/[0.08] px-4 py-6 text-center text-xs text-slate-500">
+          Todavía no hay actividad para mostrar. Los eventos de tus dispositivos van a aparecer acá.
+        </p>
       </CardContent>
     </Card>
   );
@@ -381,21 +340,21 @@ export default async function DashboardPage() {
     // Auth read failed — render generic dashboard, do not redirect
   }
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 bg-[#070A12] min-h-screen p-6">
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Dashboard</h1>
-          <p className="text-slate-600">Bienvenido a tu dashboard de bienestar digital</p>
+          <h1 className="text-3xl font-bold tracking-tight text-white">Dashboard</h1>
+          <p className="text-slate-400">Bienvenido a tu dashboard de bienestar digital</p>
         </div>
         <div className="flex gap-2">
           <button
-            className="px-4 py-2 text-white rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
+            className="px-4 py-2 text-white rounded-lg text-sm font-medium hover:opacity-90 transition-all duration-200 hover:scale-105 active:scale-95"
             style={{ backgroundColor: COLORS.primary }}
           >
             Add Widget
           </button>
-          <button className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-slate-900 hover:bg-gray-50 transition-colors">
+          <button className="px-4 py-2 border border-white/[0.08] bg-[#151B2E] rounded-lg text-sm font-medium text-slate-300 hover:bg-white/[0.05] transition-all duration-200 hover:scale-105 active:scale-95">
             Settings
           </button>
         </div>
@@ -409,8 +368,8 @@ export default async function DashboardPage() {
         <div className="flex items-center gap-3 mb-4">
           <Sparkles className="h-6 w-6 text-purple-500" />
           <div>
-            <h2 className="text-xl font-bold">Innovation Hub</h2>
-            <p className="text-sm text-muted-foreground">
+            <h2 className="text-xl font-bold text-white">Innovation Hub</h2>
+            <p className="text-sm text-slate-400">
               6 motores de innovación orquestados con recomendaciones predictivas
             </p>
           </div>
@@ -420,7 +379,7 @@ export default async function DashboardPage() {
             <div className="p-8 flex items-center justify-center">
               <div className="text-center">
                 <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground">Cargando Innovation Hub...</p>
+                <p className="text-sm text-slate-400">Cargando Innovation Hub...</p>
               </div>
             </div>
           }
@@ -454,29 +413,29 @@ export default async function DashboardPage() {
 
         {/* Quick Actions - Takes 1 column */}
         <div className="space-y-6">
-          <Card className="border-gray-200">
+          <Card className="border-white/[0.08] bg-[#151B2E]">
             <CardHeader>
-              <CardTitle className="text-slate-900">Acciones Rápidas</CardTitle>
+              <CardTitle className="text-white">Acciones Rápidas</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 hover:border-emerald-500/30 transition-colors text-left">
-                <Smartphone className="h-5 w-5 text-emerald-600" />
-                <span className="font-medium text-slate-900">Agregar Dispositivo</span>
+              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-emerald-500/30 transition-all duration-200 hover:scale-105 active:scale-95 text-left">
+                <Smartphone className="h-5 w-5 text-emerald-400" />
+                <span className="font-medium text-white">Agregar Dispositivo</span>
               </button>
-              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 hover:border-emerald-500/30 transition-colors text-left">
-                <Leaf className="h-5 w-5 text-emerald-500" />
-                <span className="font-medium text-slate-900">Ver Reporte de Carbono</span>
+              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-emerald-500/30 transition-all duration-200 hover:scale-105 active:scale-95 text-left">
+                <Leaf className="h-5 w-5 text-emerald-400" />
+                <span className="font-medium text-white">Ver Reporte de Carbono</span>
               </button>
-              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 hover:border-amber-500/30 transition-colors text-left">
-                <Award className="h-5 w-5 text-amber-500" />
-                <span className="font-medium text-slate-900">Tienda de Puntos Ecológicos</span>
+              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-white/[0.08] bg-[#0F1422] hover:bg-white/[0.05] hover:border-amber-500/30 transition-all duration-200 hover:scale-105 active:scale-95 text-left">
+                <Award className="h-5 w-5 text-amber-400" />
+                <span className="font-medium text-white">Tienda de Puntos Ecológicos</span>
               </button>
             </CardContent>
           </Card>
 
           {/* Widget Grid - Compact */}
           <section aria-label="Dashboard widgets">
-            <h2 className="text-lg font-semibold mb-3 text-slate-900">Widgets</h2>
+            <h2 className="text-lg font-semibold mb-3 text-white">Widgets</h2>
             <WidgetGrid
               initialWidgets={[
                 {

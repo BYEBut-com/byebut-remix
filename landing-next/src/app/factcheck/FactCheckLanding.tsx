@@ -1,0 +1,890 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import {
+  ShieldCheck,
+  Globe2,
+  Zap,
+  Newspaper,
+  Scale,
+  Landmark,
+  Briefcase,
+  CheckCircle2,
+  XCircle,
+  HelpCircle,
+  MinusCircle,
+  ArrowRight,
+  Code2,
+  Database,
+  Award,
+  Send,
+  Loader2,
+  AlertTriangle,
+  Search,
+  FileSearch,
+} from 'lucide-react';
+import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
+import { FooterPremium } from '@/components/sections/FooterPremium';
+import { TrustBuilders } from '@/components/sections/TrustBuilders';
+import { SocialProofReal } from '@/components/sections/SocialProofReal';
+import { GRADIENTS, SPACING } from '@/lib/design-constants';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+
+// ============================================================
+// Config de la API FACtCHEC — configurable por env
+// NEXT_PUBLIC_FACTCHECK_URL (default http://localhost:8087)
+// NEXT_PUBLIC_FACTCHECK_API_KEY (opcional, se envía como x-api-key)
+// ============================================================
+const FACTCHECK_BASE_URL = (
+  process.env.NEXT_PUBLIC_FACTCHECK_URL ?? 'http://localhost:8087'
+).replace(/\/+$/, '');
+const FACTCHECK_API_KEY = process.env.NEXT_PUBLIC_FACTCHECK_API_KEY ?? '';
+const CHECKOUT_URL = `${FACTCHECK_BASE_URL}/api/v1/factcheck/billing/checkout`;
+
+// ============================================================
+// Tipos de la respuesta de la API (docs/FACTCHECK_API.md)
+// ============================================================
+type Verdict =
+  | 'supported'
+  | 'partially_supported'
+  | 'contradicted'
+  | 'insufficient_evidence';
+
+interface FactCheckEvidence {
+  source: string;
+  url?: string;
+  snippet?: string;
+}
+
+interface FactCheckClaim {
+  claim: string;
+  verdict: Verdict;
+  confidence?: number;
+  evidence?: FactCheckEvidence[];
+  notes?: string[];
+}
+
+interface FactCheckResponse {
+  status: string;
+  claims_found?: number;
+  claims_checked?: number;
+  country?: string;
+  mode?: string;
+  sources_retrieved?: number;
+  claims?: FactCheckClaim[];
+  claim_review?: unknown[];
+  checked_at?: string;
+  error?: string;
+}
+
+const VERDICT_META: Record<
+  Verdict,
+  { label: string; className: string; Icon: typeof CheckCircle2 }
+> = {
+  supported: {
+    label: 'Verdadero',
+    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    Icon: CheckCircle2,
+  },
+  partially_supported: {
+    label: 'Parcialmente verdadero',
+    className: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    Icon: MinusCircle,
+  },
+  contradicted: {
+    label: 'Falso / Contradicho',
+    className: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    Icon: XCircle,
+  },
+  insufficient_evidence: {
+    label: 'Sin evidencia suficiente',
+    className: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+    Icon: HelpCircle,
+  },
+};
+
+const COUNTRIES = [
+  { code: 'auto', label: 'Automático (~110 países)' },
+  { code: 'uy', label: 'Uruguay (INE)' },
+  { code: 'ar', label: 'Argentina (BCRA/INDEC)' },
+  { code: 'br', label: 'Brasil (BCB/IBGE)' },
+  { code: 'us', label: 'EE.UU. (FRED/BLS)' },
+  { code: 'eu', label: 'Unión Europea (Eurostat)' },
+];
+
+const STEPS = [
+  {
+    icon: FileSearch,
+    title: '1. Extracción de claims',
+    text: 'Pegás un texto o un listado de afirmaciones. La API detecta cada claim verificable (números, fechas, estadísticas) automáticamente.',
+  },
+  {
+    icon: Database,
+    title: '2. Fuentes oficiales frescas',
+    text: 'Cada claim se cruza contra estadísticas oficiales nacionales del país detectado: INE Uruguay, BCRA Argentina, BCB Brasil, FRED EE.UU., Eurostat UE, World Bank global. Sin Google.',
+  },
+  {
+    icon: Search,
+    title: '3. Evidencia trazable',
+    text: 'Cada veredicto viene con la fuente, la URL y el fragmento exacto del dato oficial que lo respalda (o lo contradice).',
+  },
+  {
+    icon: ShieldCheck,
+    title: '4. Veredicto + ClaimReview',
+    text: 'Recibís supported, partially_supported, contradicted o insufficient_evidence, más un bloque JSON-LD schema.org listo para embeber en tu sitio.',
+  },
+];
+
+const SEGMENTS = [
+  {
+    icon: Newspaper,
+    title: 'Medios y agencias',
+    text: 'Gate pre-publicación: ningún dato numérico sale a la calle sin verificación. Protege la credibilidad del medio y evita rectificaciones costosas.',
+    pain: 'Un dato errado publicado puede costar una demanda y la confianza de la audiencia.',
+  },
+  {
+    icon: Scale,
+    title: 'Legaltech y compliance',
+    text: 'Verificación de afirmaciones en documentos, demandas y comunicaciones reguladas. Evidencia con fuente oficial citable ante terceros.',
+    pain: 'Presentar datos sin respaldo oficial expone a la organización en auditorías y litigios.',
+  },
+  {
+    icon: Briefcase,
+    title: 'Fintech, pharma y consultoras',
+    text: 'Informes, whitepapers y contenido de marketing con cifras verificadas contra bancos centrales y organismos estadísticos.',
+    pain: 'Publicar proyecciones o estadísticas erradas genera riesgo regulatorio y reputacional directo.',
+  },
+  {
+    icon: Landmark,
+    title: 'GovTech y sector público',
+    text: 'Comunicaciones gubernamentales y datos abiertos verificados contra las propias fuentes oficiales nacionales.',
+    pain: 'La información pública errada erosiona la confianza ciudadana y la legitimidad institucional.',
+  },
+];
+
+const PLANS = [
+  {
+    name: 'Free',
+    price: 'USD 0',
+    period: 'para siempre',
+    description: 'Para probar la API y verificar uso ocasional.',
+    requests: '10 verificaciones / día',
+    features: [
+      'Veredictos supported / contradicted / insufficient_evidence',
+      'Fuentes oficiales nacionales en ~110 países',
+      'Salida ClaimReview schema.org',
+      'Detección automática de país por claim',
+      'Docs JSON en GET /api/v1/factcheck',
+    ],
+    cta: 'Empezar gratis',
+    planId: 'free' as const,
+    highlight: false,
+  },
+  {
+    name: 'Pro',
+    price: 'USD 49',
+    period: 'por mes',
+    description: 'Para equipos de contenido y agencias que publican a diario.',
+    requests: '1.000 verificaciones / día',
+    features: [
+      'Todo lo del plan Free',
+      'Modo llm para veredicto semántico',
+      'webhook_url: reporte completo por POST al finalizar',
+      'country y mode explícitos por request',
+      'Soporte por email',
+    ],
+    cta: 'Suscribirme a Pro',
+    planId: 'pro' as const,
+    highlight: true,
+  },
+  {
+    name: 'Business',
+    price: 'USD 299',
+    period: 'por mes',
+    description: 'Para operaciones de verificación a escala.',
+    requests: '10.000 verificaciones / día',
+    features: [
+      'Todo lo del plan Pro',
+      '10× el volumen diario del plan Pro',
+      'Onboarding asistido',
+      'Facturación por Mercado Pago',
+      'Soporte prioritario',
+    ],
+    cta: 'Suscribirme a Business',
+    planId: 'business' as const,
+    highlight: false,
+  },
+  {
+    name: 'Enterprise',
+    price: 'Custom',
+    period: 'a medida',
+    description: 'Para integraciones soberanas y volúmenes ilimitados.',
+    requests: 'Volumen ilimitado',
+    features: [
+      'Todo lo del plan Business',
+      'Despliegue soberano: Ollama local, sin dependencia de Google',
+      'Instancias dedicadas y SSO',
+      'SLA contractual',
+      'Acompañamiento técnico dedicado',
+    ],
+    cta: 'Hablemos',
+    planId: 'enterprise' as const,
+    highlight: false,
+  },
+];
+
+const CURL_EXAMPLE = `curl -X POST ${FACTCHECK_BASE_URL}/api/v1/factcheck \\
+  -H "Content-Type: application/json" \\
+  -H "x-api-key: TU_API_KEY" \\
+  -d '{
+    "claims": ["La inflacion de Uruguay fue 4.9% en 2026"],
+    "country": "uy",
+    "mode": "fast"
+  }'`;
+
+const DEMO_EXAMPLE =
+  'La inflación de Uruguay fue 4.9% en 2026 y el desempleo bajó a 5%. Argentina tuvo una inflación de 33% anual.';
+
+function formatVerdictLabel(verdict: string): string {
+  return VERDICT_META[verdict as Verdict]?.label ?? verdict;
+}
+
+export default function FactCheckLanding() {
+  // ---- Demo state ----
+  const [demoText, setDemoText] = useState(DEMO_EXAMPLE);
+  const [demoCountry, setDemoCountry] = useState('auto');
+  const [demoMode, setDemoMode] = useState<'fast' | 'llm'>('fast');
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoResult, setDemoResult] = useState<FactCheckResponse | null>(null);
+  const [demoError, setDemoError] = useState<string | null>(null);
+  const [showRawJson, setShowRawJson] = useState(false);
+
+  // ---- Checkout state ----
+  const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  async function runDemo() {
+    if (!demoText.trim()) return;
+    setDemoLoading(true);
+    setDemoError(null);
+    setDemoResult(null);
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (FACTCHECK_API_KEY) headers['x-api-key'] = FACTCHECK_API_KEY;
+      const body =
+        demoText.includes('\n') || demoText.split('\n').length > 3
+          ? { claims: demoText.split('\n').map((l) => l.trim()).filter(Boolean), country: demoCountry, mode: demoMode }
+          : { text: demoText, country: demoCountry, mode: demoMode };
+
+      const res = await fetch(`${FACTCHECK_BASE_URL}/api/v1/factcheck`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+      });
+      const data = (await res.json()) as FactCheckResponse;
+      if (!res.ok) {
+        setDemoError(data.error ?? `Error ${res.status} al consultar la API`);
+      } else {
+        setDemoResult(data);
+      }
+    } catch {
+      setDemoError(
+        `No se pudo conectar con ${FACTCHECK_BASE_URL}. Configurá NEXT_PUBLIC_FACTCHECK_URL o probá el endpoint con curl.`,
+      );
+    } finally {
+      setDemoLoading(false);
+    }
+  }
+
+  async function startCheckout(plan: 'pro' | 'business') {
+    setCheckoutLoading(plan);
+    setCheckoutError(null);
+    try {
+      const res = await fetch(CHECKOUT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan }),
+      });
+      const data = await res.json();
+      if (data.checkout_url) {
+        window.location.href = data.checkout_url;
+        return;
+      }
+      setCheckoutError('El endpoint de billing no devolvió checkout_url. Escribinos y lo activamos manual.');
+    } catch {
+      setCheckoutError('No se pudo iniciar el checkout. Escribinos a support@byebut.com.');
+    } finally {
+      setCheckoutLoading(null);
+    }
+  }
+
+  function handlePlanCta(planId: string) {
+    if (planId === 'pro' || planId === 'business') {
+      void startCheckout(planId);
+    } else if (planId === 'free') {
+      window.location.href = '/signup';
+    } else {
+      window.location.href = 'mailto:enterprise@byebut.com?subject=FACtCHEC%20Enterprise';
+    }
+  }
+
+  const heroGradient = GRADIENTS.enterprise?.hero ?? 'from-blue-900 via-slate-900 to-gray-900';
+
+  return (
+    <main className="public-page antialiased bg-[#070A12] min-h-screen text-white">
+      <HeaderSegmentedTheme segment="enterprise" />
+
+      {/* ================= HERO ================= */}
+      <section className={`bg-gradient-to-br ${heroGradient} ${SPACING.hero}`}>
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 text-center">
+          <Badge className="mb-6 bg-white/10 text-white border-white/20 hover:bg-white/10">
+            <Globe2 className="w-3.5 h-3.5 mr-1.5" />
+            API soberana de verificación factual
+          </Badge>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.05]">
+            Verificá cualquier dato{' '}
+            <span className="text-cyan-300">en 3 segundos</span>
+          </h1>
+          <p className="mt-6 text-lg sm:text-xl text-white/85 max-w-3xl mx-auto font-light">
+            FACtCHEC cruza cada afirmación contra <strong>fuentes oficiales nacionales frescas</strong>{' '}
+            — INE Uruguay, BCRA Argentina, BCB Brasil, FRED EE.UU., Eurostat UE, World Bank — en{' '}
+            <strong>~110 países</strong>. Sin Google. Con evidencia trazable y{' '}
+            <strong>ClaimReview schema.org</strong> listo para SEO.
+          </p>
+          <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
+            <a
+              href="#demo"
+              className="inline-flex items-center justify-center gap-2 bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+            >
+              <Zap className="w-5 h-5" />
+              Probar la demo
+            </a>
+            <a
+              href="#precios"
+              className="inline-flex items-center justify-center gap-2 bg-white/10 border border-white/25 text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/20 transition-colors"
+            >
+              Ver planes y precios
+              <ArrowRight className="w-5 h-5" />
+            </a>
+          </div>
+          <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-white/70">
+            <span className="flex items-center gap-2">
+              <Database className="w-4 h-4 text-cyan-300" /> ~110 países cubiertos
+            </span>
+            <span className="flex items-center gap-2">
+              <Award className="w-4 h-4 text-cyan-300" /> 100% accuracy en benchmark propio (47 claims)
+            </span>
+            <span className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-cyan-300" /> Política conservadora: sin evidencia, se abstiene
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= CÓMO FUNCIONA ================= */}
+      <section id="como-funciona" className={`${SPACING.section} bg-[#0A0F1E]`}>
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="text-center mb-14">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 mb-4">
+              Cómo funciona
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+              De texto crudo a veredicto con evidencia
+            </h2>
+            <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
+              Un pipeline determinista de 4 pasos. Cada veredicto queda respaldado por la fuente
+              oficial exacta que lo sostiene.
+            </p>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {STEPS.map((step) => (
+              <Card key={step.title} className="bg-white/5 border-white/10">
+                <CardHeader>
+                  <div className="w-12 h-12 rounded-lg bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center mb-2">
+                    <step.icon className="w-6 h-6 text-cyan-300" />
+                  </div>
+                  <CardTitle className="text-white text-lg">{step.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-slate-300 text-sm leading-relaxed">{step.text}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= PARA QUIÉN ================= */}
+      <section className={`${SPACING.section} bg-[#070A12]`}>
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="text-center mb-14">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 mb-4">
+              Para quién
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+              El contenido generado por IA publica datos sin verificar
+            </h2>
+            <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
+              Ese es el riesgo: un número inventado o desactualizado publicado bajo tu marca es
+              riesgo legal y reputacional. FACtCHEC es el gate antes de publicar.
+            </p>
+          </div>
+          <div className="grid md:grid-cols-2 gap-6">
+            {SEGMENTS.map((seg) => (
+              <Card key={seg.title} className="bg-white/5 border-white/10">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-lg bg-blue-500/15 border border-blue-500/25 flex items-center justify-center">
+                      <seg.icon className="w-5 h-5 text-blue-300" />
+                    </div>
+                    <CardTitle className="text-white text-xl">{seg.title}</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-slate-200 text-sm leading-relaxed">{seg.text}</p>
+                  <p className="text-slate-400 text-xs leading-relaxed border-l-2 border-rose-500/40 pl-3">
+                    {seg.pain}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= PRECIOS ================= */}
+      <section id="precios" className={`${SPACING.section} bg-[#0A0F1E]`}>
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="text-center mb-14">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 mb-4">
+              Precios
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">Planes claros, por volumen</h2>
+            <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
+              Pagás por verificaciones por día. Free para probar, Pro para equipos de contenido,
+              Business para escala y Enterprise para soberanía total.
+            </p>
+          </div>
+
+          {checkoutError && (
+            <Alert variant="destructive" className="max-w-3xl mx-auto mb-8">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>Checkout no disponible</AlertTitle>
+              <AlertDescription>
+                {checkoutError}{' '}
+                <a href="mailto:support@byebut.com" className="underline">
+                  Escribinos a support@byebut.com
+                </a>{' '}
+                y activamos tu plan manualmente.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-6">
+            {PLANS.map((plan) => (
+              <Card
+                key={plan.name}
+                className={`flex flex-col bg-white/5 ${
+                  plan.highlight
+                    ? 'border-cyan-400/60 shadow-[0_0_40px_-10px_rgba(34,211,238,0.35)]'
+                    : 'border-white/10'
+                }`}
+              >
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-white text-xl">{plan.name}</CardTitle>
+                    {plan.highlight && (
+                      <Badge className="bg-cyan-500/20 text-cyan-200 border-cyan-400/40">Popular</Badge>
+                    )}
+                  </div>
+                  <CardDescription className="text-slate-400">{plan.description}</CardDescription>
+                  <div className="pt-2">
+                    <span className="text-3xl font-black text-white">{plan.price}</span>
+                    <span className="text-slate-400 text-sm"> / {plan.period}</span>
+                  </div>
+                  <p className="text-cyan-300 text-sm font-medium">{plan.requests}</p>
+                </CardHeader>
+                <CardContent className="flex-1 flex flex-col">
+                  <ul className="space-y-2.5 mb-6 flex-1">
+                    {plan.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-sm text-slate-300">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                  <Button
+                    onClick={() => handlePlanCta(plan.planId)}
+                    disabled={checkoutLoading !== null}
+                    className={
+                      plan.highlight
+                        ? 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold'
+                        : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
+                    }
+                  >
+                    {checkoutLoading === plan.planId ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Redirigiendo…
+                      </>
+                    ) : (
+                      plan.cta
+                    )}
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <p className="text-center text-slate-400 text-sm mt-8">
+            Pro y Business se contratan vía Mercado Pago. Enterprise se cotiza a medida —{' '}
+            <a href="mailto:enterprise@byebut.com" className="text-cyan-300 hover:underline">
+              escribinos
+            </a>
+            .
+          </p>
+        </div>
+      </section>
+
+      {/* ================= DEMO ================= */}
+      <section id="demo" className={`${SPACING.section} bg-[#070A12]`}>
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="text-center mb-14">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 mb-4">
+              Demo en vivo
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+              Probá la API ahora mismo
+            </h2>
+            <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
+              Pegá un texto con datos y mirá los veredictos con su evidencia. La demo llama al
+              endpoint real <code className="text-cyan-300">POST /api/v1/factcheck</code>.
+            </p>
+          </div>
+
+          <div className="grid lg:grid-cols-5 gap-8 items-start">
+            {/* Formulario */}
+            <Card className="lg:col-span-2 bg-white/5 border-white/10">
+              <CardHeader>
+                <CardTitle className="text-white">Tu texto o claims</CardTitle>
+                <CardDescription className="text-slate-400">
+                  Pegá un párrafo con datos, o un claim por línea para verificar varios.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="demo-text" className="text-slate-300">
+                    Texto a verificar
+                  </Label>
+                  <Textarea
+                    id="demo-text"
+                    value={demoText}
+                    onChange={(e) => setDemoText(e.target.value)}
+                    rows={6}
+                    placeholder="Ej: La inflación de Uruguay fue 4.9% en 2026…"
+                    className="bg-slate-900/60 border-white/15 text-white placeholder:text-slate-500"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="demo-country" className="text-slate-300">
+                      País
+                    </Label>
+                    <select
+                      id="demo-country"
+                      value={demoCountry}
+                      onChange={(e) => setDemoCountry(e.target.value)}
+                      className="w-full h-10 rounded-md bg-slate-900/60 border border-white/15 text-white px-3 text-sm"
+                    >
+                      {COUNTRIES.map((c) => (
+                        <option key={c.code} value={c.code} className="bg-slate-900">
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="demo-mode" className="text-slate-300">
+                      Modo
+                    </Label>
+                    <select
+                      id="demo-mode"
+                      value={demoMode}
+                      onChange={(e) => setDemoMode(e.target.value as 'fast' | 'llm')}
+                      className="w-full h-10 rounded-md bg-slate-900/60 border border-white/15 text-white px-3 text-sm"
+                    >
+                      <option value="fast" className="bg-slate-900">
+                        fast (determinista)
+                      </option>
+                      <option value="llm" className="bg-slate-900">
+                        llm (semántico, más lento)
+                      </option>
+                    </select>
+                  </div>
+                </div>
+                <Button
+                  onClick={runDemo}
+                  disabled={demoLoading || !demoText.trim()}
+                  className="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold"
+                >
+                  {demoLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Verificando…
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4 mr-2" />
+                      Verificar claims
+                    </>
+                  )}
+                </Button>
+                {demoError && (
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>No se pudo verificar</AlertTitle>
+                    <AlertDescription>{demoError}</AlertDescription>
+                  </Alert>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Resultados */}
+            <Card className="lg:col-span-3 bg-white/5 border-white/10 min-h-[420px]">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="text-white">Veredictos</CardTitle>
+                    <CardDescription className="text-slate-400">
+                      {demoResult
+                        ? `${demoResult.claims_checked ?? 0}/${demoResult.claims_found ?? 0} claims verificados · ${demoResult.sources_retrieved ?? 0} fuentes · modo ${demoResult.mode ?? demoMode}`
+                        : 'Los resultados aparecen acá después de verificar.'}
+                    </CardDescription>
+                  </div>
+                  {demoResult?.claim_review && demoResult.claim_review.length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowRawJson((v) => !v)}
+                      className="border-white/20 text-slate-200 hover:bg-white/10"
+                    >
+                      <Code2 className="w-4 h-4 mr-1.5" />
+                      {showRawJson ? 'Ver resumen' : 'Ver ClaimReview JSON'}
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                {showRawJson && demoResult?.claim_review ? (
+                  <pre className="bg-slate-950 border border-white/10 rounded-lg p-4 text-xs text-cyan-200 overflow-x-auto max-h-[480px] overflow-y-auto">
+                    {JSON.stringify(demoResult.claim_review, null, 2)}
+                  </pre>
+                ) : demoResult?.claims && demoResult.claims.length > 0 ? (
+                  <div className="space-y-4">
+                    {demoResult.claims.map((c, i) => {
+                      const meta = VERDICT_META[c.verdict] ?? VERDICT_META.insufficient_evidence;
+                      return (
+                        <div
+                          key={i}
+                          className="bg-slate-900/60 border border-white/10 rounded-lg p-4 space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="text-white text-sm font-medium leading-snug">{c.claim}</p>
+                            <Badge
+                              variant="outline"
+                              className={`${meta.className} shrink-0 flex items-center gap-1.5`}
+                            >
+                              <meta.Icon className="w-3.5 h-3.5" />
+                              {meta.label}
+                            </Badge>
+                          </div>
+                          {typeof c.confidence === 'number' && (
+                            <p className="text-slate-400 text-xs">
+                              Confianza: {(c.confidence * 100).toFixed(0)}%
+                            </p>
+                          )}
+                          {c.evidence && c.evidence.length > 0 && (
+                            <div className="space-y-2">
+                              <p className="text-slate-400 text-xs font-semibold uppercase tracking-wide">
+                                Evidencia
+                              </p>
+                              {c.evidence.map((ev, j) => (
+                                <div
+                                  key={j}
+                                  className="bg-slate-950/70 border border-white/5 rounded p-3 text-xs"
+                                >
+                                  <p className="text-cyan-300 font-medium">{ev.source}</p>
+                                  {ev.snippet && <p className="text-slate-300 mt-1">{ev.snippet}</p>}
+                                  {ev.url && (
+                                    <a
+                                      href={ev.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-slate-500 hover:text-cyan-300 break-all"
+                                    >
+                                      {ev.url}
+                                    </a>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {c.notes && c.notes.length > 0 && (
+                            <ul className="text-slate-400 text-xs space-y-1">
+                              {c.notes.map((n, j) => (
+                                <li key={j}>• {n}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="h-[380px] flex flex-col items-center justify-center text-center text-slate-500 gap-3">
+                    <ShieldCheck className="w-10 h-10 text-slate-600" />
+                    <p className="text-sm max-w-sm">
+                      Sin resultados todavía. Escribí un dato verificable (una estadística, una
+                      fecha, una cifra) y tocá &quot;Verificar claims&quot;.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* curl */}
+          <Card className="mt-8 bg-slate-950 border-white/10">
+            <CardHeader>
+              <CardTitle className="text-white text-lg flex items-center gap-2">
+                <Code2 className="w-5 h-5 text-cyan-300" />
+                Integración por curl
+              </CardTitle>
+              <CardDescription className="text-slate-400">
+                Endpoint: <code className="text-cyan-300">POST {FACTCHECK_BASE_URL}/api/v1/factcheck</code>{' '}
+                · Auth: <code className="text-cyan-300">x-api-key</code> o{' '}
+                <code className="text-cyan-300">Authorization: Bearer</code>
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <pre className="bg-black/60 border border-white/10 rounded-lg p-4 text-xs text-slate-200 overflow-x-auto">
+                {CURL_EXAMPLE}
+              </pre>
+              <p className="text-slate-500 text-xs mt-3">
+                Body alternativo:{' '}
+                <code className="text-slate-300">{'{"claims":["..."],"country":"uy","mode":"fast"}'}</code>{' '}
+                para saltear la extracción. Billing:{' '}
+                <code className="text-slate-300">
+                  POST /api/v1/factcheck/billing/checkout {'{'}"plan":"pro"{'}'}
+                </code>{' '}
+                → <code className="text-slate-300">checkout_url</code> de Mercado Pago.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      {/* ================= CLAIMREVIEW + BENCHMARK ================= */}
+      <section className={`${SPACING.section} bg-[#0A0F1E]`}>
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+          <div className="grid lg:grid-cols-2 gap-10 items-start">
+            <div>
+              <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 mb-4">
+                ClaimReview / SEO
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+                Tus verificaciones, visibles en Google
+              </h2>
+              <p className="mt-4 text-slate-300 font-light leading-relaxed">
+                Cada respuesta incluye un bloque <code className="text-cyan-300">claim_review[]</code>{' '}
+                con JSON-LD <strong>schema.org ClaimReview</strong>. Lo embevés directo en el{' '}
+                <code className="text-cyan-300">&lt;head&gt;</code> de tu artículo y los motores de
+                búsqueda pueden mostrar tu veredicto como fact check en los resultados.
+              </p>
+              <ul className="mt-6 space-y-3">
+                {[
+                  'Esquema estándar: mismo formato que usan los fact checkers grandes',
+                  'ratingValue 1-4 mapeado desde el veredicto de la API',
+                  'author y datePublished automáticos para cada revisión',
+                  'Ideal para portales de noticias, blogs y reportes verificados',
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-slate-200 text-sm">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 mb-4">
+                Benchmark honesto
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+                100% accuracy en 47 claims con ground truth oficial
+              </h2>
+              <p className="mt-4 text-slate-300 font-light leading-relaxed">
+                Medimos el sistema contra un dataset propio de claims con respuesta conocida,
+                verificados contra las fuentes oficiales (INE UY, BCRA AR, BCB BR, FRED US,
+                Eurostat EU, World Bank). Metodología declarada, limitaciones incluidas.
+              </p>
+              <div className="mt-6 grid grid-cols-3 gap-4">
+                <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-center">
+                  <p className="text-2xl font-black text-emerald-400">47/47</p>
+                  <p className="text-slate-400 text-xs mt-1">claims correctos</p>
+                </div>
+                <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-center">
+                  <p className="text-2xl font-black text-cyan-300">16/16</p>
+                  <p className="text-slate-400 text-xs mt-1">claims falsos detectados</p>
+                </div>
+                <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-center">
+                  <p className="text-2xl font-black text-slate-200">17%</p>
+                  <p className="text-slate-400 text-xs mt-1">abstención honesta</p>
+                </div>
+              </div>
+              <p className="text-slate-500 text-xs mt-4 leading-relaxed">
+                *Benchmark interno sobre claims numéricos contra estadísticas oficiales
+                (deterministas). Los claims no numéricos dependen de evidencia web y el sistema se
+                abstiene por diseño cuando no hay respaldo — eso es una feature, no un bug.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Trust + Social proof (convención de landings verticales) */}
+      <TrustBuilders segment="enterprise" />
+      <SocialProofReal segment="enterprise" />
+
+      {/* ================= CTA FINAL ================= */}
+      <section className={`bg-gradient-to-r ${heroGradient} text-white ${SPACING.sectionCompact}`}>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="text-3xl font-black mb-4">Dejá de publicar datos sin verificar</h2>
+          <p className="text-xl text-white/85 mb-8 font-light">
+            Probá la demo gratis, integrá la API en minutos y sumá ClaimReview a tu SEO.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <a
+              href="#demo"
+              className="inline-flex items-center justify-center gap-2 bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+            >
+              Probar gratis
+            </a>
+            <Link
+              href="/contact"
+              className="inline-flex items-center justify-center gap-2 bg-transparent border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 transition-colors"
+            >
+              Hablar con el equipo
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <FooterPremium segment="enterprise" />
+    </main>
+  );
+}

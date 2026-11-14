@@ -5,6 +5,27 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { Session, User } from '@supabase/supabase-js';
+
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: vi.fn(() => ({
+    auth: {
+      getSession: vi.fn(() => Promise.resolve({ data: { session: null }, error: null })),
+      setSession: vi.fn(() =>
+        Promise.resolve({ data: { session: null, user: null }, error: null })
+      ),
+      signOut: vi.fn(() => Promise.resolve({ error: null })),
+      signInWithPassword: vi.fn(() =>
+        Promise.resolve({ data: { session: null, user: null }, error: null })
+      ),
+      signUp: vi.fn(() => Promise.resolve({ data: { session: null, user: null }, error: null })),
+      updateUser: vi.fn(() => Promise.resolve({ data: { user: null }, error: null })),
+      onAuthStateChange: vi.fn(() => ({
+        data: { subscription: { unsubscribe: vi.fn() } },
+      })),
+    },
+  })),
+}));
+
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from './auth-store';
 

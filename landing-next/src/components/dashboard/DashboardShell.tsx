@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -142,13 +143,21 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     : t('header.account');
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-[#070A12]">
       {/* ── Top Navigation Bar ──────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="sticky top-0 z-50 w-full border-b border-white/[0.08] bg-[#0A0E18]/95 backdrop-blur supports-[backdrop-filter]:bg-[#0A0E18]/60">
         <div className="container flex h-16 items-center">
           {/* Logo */}
           <Link href="/dashboard" className="mr-6 flex items-center space-x-2">
-            <span className="font-bold text-xl">ByeBut</span>
+            <Image
+              src="/images/brand/byebut-sovereign-icon.jpg"
+              alt="ByeBut Logo"
+              width={32}
+              height={32}
+              className="rounded-lg"
+              priority
+            />
+            <span className="font-bold text-xl text-white">ByeBut</span>
           </Link>
 
           {/* Account switcher */}
@@ -156,7 +165,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <OrgSelector />
             <div className="relative">
               <button
-                className="flex items-center space-x-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"
+                className="flex items-center space-x-2 rounded-md border border-white/[0.08] bg-[#151B2E] px-3 py-2 text-sm text-slate-300 hover:bg-white/[0.05]"
                 type="button"
                 aria-haspopup="true"
                 aria-expanded={isUserMenuOpen}
@@ -167,13 +176,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </button>
 
               {isUserMenuOpen && (
-                <div className="absolute left-0 top-full mt-1 z-50 min-w-[180px] rounded-md border bg-background shadow-md py-1">
-                  <div className="px-3 py-2 text-xs text-muted-foreground border-b truncate">
+                <div className="absolute left-0 top-full mt-1 z-50 min-w-[180px] rounded-md border border-white/[0.08] bg-[#151B2E] shadow-md py-1">
+                  <div className="px-3 py-2 text-xs text-slate-400 border-b border-white/[0.08] truncate">
                     {user?.email ?? '—'}
                   </div>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-accent text-left"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-300 hover:bg-white/[0.05] hover:text-white text-left"
                     onClick={handleSignOut}
                   >
                     <LogOut className="h-4 w-4" />
@@ -187,14 +196,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           {/* Right actions */}
           <div className="flex items-center space-x-4">
             <button
-              className="relative rounded-md p-2 hover:bg-accent"
+              className="relative rounded-md p-2 text-slate-400 hover:bg-white/[0.05] hover:text-white"
               title={t('header.notifications')}
               type="button"
               aria-label={t('header.notifications')}
             >
               <Bell className="h-5 w-5" />
               <span
-                className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary"
+                className="absolute top-1 right-1 h-2 w-2 rounded-full bg-emerald-400"
                 aria-hidden="true"
               />
             </button>
@@ -233,11 +242,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             aria-label={t('navigation.dashboard')}
             className="fixed inset-y-0 left-0 z-50 w-64 bg-background border-r shadow-xl flex flex-col md:hidden"
           >
-            <div className="flex items-center justify-between px-4 h-16 border-b shrink-0">
-              <span className="font-bold text-xl">ByeBut</span>
+            <div className="flex items-center justify-between px-4 h-16 border-b border-white/[0.08] shrink-0">
+              <span className="font-bold text-xl text-white">ByeBut</span>
               <button
                 type="button"
-                className="rounded-md p-2 hover:bg-accent"
+                className="rounded-md p-2 text-slate-400 hover:bg-white/[0.05] hover:text-white"
                 aria-label="Close menu"
                 onClick={() => setIsMobileOpen(false)}
               >
@@ -286,7 +295,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       {/* ── Main Layout ─────────────────────────────────────────────────── */}
       <div className="container flex-1 items-start md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
         {/* Desktop Sidebar */}
-        <aside className="fixed top-16 z-30 hidden h-[calc(100vh-4rem)] w-full shrink-0 md:sticky md:block border-r">
+        <aside className="fixed top-16 z-30 hidden h-[calc(100vh-4rem)] w-full shrink-0 md:sticky md:block border-r border-white/[0.08] bg-[#0A0E18]">
           <nav className="flex flex-col space-y-1 p-4" aria-label={t('navigation.dashboard')}>
             {navItems.map((item) => {
               const Icon = ICON_MAP[item.icon];
@@ -353,8 +362,8 @@ function NavItem({
       className={[
         'flex items-center space-x-3 rounded-md px-3 py-2 text-sm transition-colors',
         isActive
-          ? 'bg-accent text-accent-foreground font-semibold'
-          : 'font-medium hover:bg-accent hover:text-accent-foreground',
+          ? 'bg-white/[0.08] text-white font-semibold'
+          : 'font-medium text-slate-300 hover:bg-white/[0.05] hover:text-white',
       ].join(' ')}
     >
       {icon}
@@ -388,21 +397,21 @@ function Breadcrumb({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="breadcrumb"
-      className="mb-4 flex items-center gap-1 text-sm text-muted-foreground"
+      className="mb-4 flex items-center gap-1 text-sm text-slate-400"
     >
-      <Link href="/" className="hover:text-foreground transition-colors">
+      <Link href="/" className="hover:text-slate-200 transition-colors">
         Home
       </Link>
 
       {crumbs.map((crumb) => (
         <span key={crumb.href} className="flex items-center gap-1">
-          <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-600" aria-hidden="true" />
           {crumb.isLast ? (
-            <span aria-current="page" className="text-foreground">
+            <span aria-current="page" className="text-slate-200">
               {crumb.label}
             </span>
           ) : (
-            <Link href={crumb.href} className="hover:text-foreground transition-colors">
+            <Link href={crumb.href} className="hover:text-slate-200 transition-colors">
               {crumb.label}
             </Link>
           )}

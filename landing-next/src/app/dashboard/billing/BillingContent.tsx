@@ -259,10 +259,10 @@ export default function BillingContent() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">Debes iniciar sesión para acceder a la suscripción</p>
+          <p className="text-slate-400 mb-4">Debes iniciar sesión para acceder a la suscripción</p>
           <Link href="/auth" className="text-emerald-600 hover:underline">
             Ir a autenticación
           </Link>
@@ -331,11 +331,11 @@ export default function BillingContent() {
   const currentPlan = plans.find((p) => p.current);
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8">
+    <div className="min-h-screen bg-[#0B0F19] py-8">
       <div className="max-w-6xl mx-auto px-4">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">Suscripción</h1>
-          <p className="text-slate-600">Elige el plan que mejor se adapte a tu familia</p>
+          <h1 className="text-3xl font-bold text-slate-100 mb-2">Suscripción</h1>
+          <p className="text-slate-400">Elige el plan que mejor se adapte a tu familia</p>
         </div>
 
         {/* Current Plan Alert */}
@@ -363,8 +363,8 @@ export default function BillingContent() {
           {plans.map((plan) => (
             <div
               key={plan.name}
-              className={`bg-white rounded-xl shadow-sm p-6 border-2 ${
-                plan.popular ? 'border-blue-500 relative' : 'border-slate-200'
+              className={`bg-[#151B2E] rounded-xl shadow-sm p-6 border-2 ${
+                plan.popular ? 'border-blue-500 relative' : 'border-white/[0.08]'
               }`}
             >
               {plan.popular && (
@@ -375,9 +375,9 @@ export default function BillingContent() {
                 </div>
               )}
 
-              <h3 className="text-xl font-bold text-slate-900 mb-2">{plan.name}</h3>
+              <h3 className="text-xl font-bold text-slate-100 mb-2">{plan.name}</h3>
               <div className="mb-6">
-                <span className="text-3xl font-bold text-slate-900">{plan.price}</span>
+                <span className="text-3xl font-bold text-slate-100">{plan.price}</span>
                 <span className="text-slate-500">{plan.period}</span>
               </div>
 
@@ -385,7 +385,7 @@ export default function BillingContent() {
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2">
                     <Check className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span className="text-sm text-slate-600">{feature}</span>
+                    <span className="text-sm text-slate-400">{feature}</span>
                   </li>
                 ))}
               </ul>
@@ -433,20 +433,20 @@ export default function BillingContent() {
         </div>
 
         {/* Payment Methods */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <h2 className="text-xl font-semibold text-slate-900 mb-4">Métodos de pago</h2>
+        <div className="bg-[#151B2E] rounded-xl shadow-sm p-6 mb-6">
+          <h2 className="text-xl font-semibold text-slate-100 mb-4">Métodos de pago</h2>
           <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center">
             <CreditCard className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-            <p className="text-slate-600 mb-4">No tienes métodos de pago configurados</p>
+            <p className="text-slate-400 mb-4">No tienes métodos de pago configurados</p>
             <Button variant="outline">Agregar tarjeta</Button>
           </div>
         </div>
 
         {/* Cancel Subscription */}
         {subscriptionStatus?.plan !== 'free' && (
-          <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border border-red-200">
-            <h2 className="text-xl font-semibold text-slate-900 mb-4">Cancelar suscripción</h2>
-            <p className="text-slate-600 mb-4">
+          <div className="bg-[#151B2E] rounded-xl shadow-sm p-6 mb-6 border border-red-200">
+            <h2 className="text-xl font-semibold text-slate-100 mb-4">Cancelar suscripción</h2>
+            <p className="text-slate-400 mb-4">
               Tu suscripción se cancelará al final del ciclo actual. Podrás seguir usando las
               funciones Premium hasta esa fecha.
             </p>
@@ -457,8 +457,8 @@ export default function BillingContent() {
         )}
 
         {/* Billing History */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h2 className="text-xl font-semibold text-slate-900 mb-4">Historial de facturación</h2>
+        <div className="bg-[#151B2E] rounded-xl shadow-sm p-6">
+          <h2 className="text-xl font-semibold text-slate-100 mb-4">Historial de facturación</h2>
           <InvoiceGenerator userId={session?.user?.id} />
         </div>
       </div>

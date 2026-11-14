@@ -4,16 +4,78 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: vi.fn(() => ({
+    auth: {
+      getSession: vi.fn(() => Promise.resolve({ data: { session: null }, error: null })),
+      setSession: vi.fn(() =>
+        Promise.resolve({ data: { session: null, user: null }, error: null })
+      ),
+      signOut: vi.fn(() => Promise.resolve({ error: null })),
+      signInWithPassword: vi.fn(() =>
+        Promise.resolve({ data: { session: null, user: null }, error: null })
+      ),
+      signUp: vi.fn(() => Promise.resolve({ data: { session: null, user: null }, error: null })),
+      updateUser: vi.fn(() => Promise.resolve({ data: { user: null }, error: null })),
+      onAuthStateChange: vi.fn(() => ({
+        data: { subscription: { unsubscribe: vi.fn() } },
+      })),
+    },
+  })),
+}));
+
+import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/contexts/auth-store';
 
 // Mock fetch globally
 global.fetch = vi.fn();
+
+const mockSession = {
+  access_token: 'access-token',
+  refresh_token: 'refresh-token',
+  expires_in: 3600,
+  expires_at: Math.floor(Date.now() / 1000) + 3600,
+  token_type: 'bearer',
+  user: {
+    id: 'user-123',
+    email: 'test@example.com',
+    app_metadata: {},
+    user_metadata: { displayName: 'Test User' },
+    aud: 'authenticated',
+    created_at: new Date().toISOString(),
+  },
+};
+
+const mockAuthUser = {
+  id: 'user-123',
+  email: 'test@example.com',
+  app_metadata: {},
+  user_metadata: { displayName: 'Test User' },
+  aud: 'authenticated',
+  created_at: new Date().toISOString(),
+};
+
+const mockAuthPayload = {
+  message: 'Login successful',
+  userId: 'user-123',
+  email: 'test@example.com',
+  displayName: 'Test User',
+  user: mockAuthUser,
+  token: 'access-token',
+  refreshToken: 'refresh-token',
+  expiresAt: new Date(Date.now() + 3600000).toISOString(),
+};
 
 describe('useAuth', () => {
   beforeEach(() => {
     // Reset store before each test
     useAuthStore.getState().reset();
     vi.clearAllMocks();
+    vi.mocked(supabase!.auth.setSession).mockResolvedValue({
+      data: { session: mockSession, user: mockSession.user },
+      error: null,
+    } as never);
   });
 
   it('should initialize with no user', () => {
@@ -24,13 +86,7 @@ describe('useAuth', () => {
   });
 
   it('should set user on login', async () => {
-    const mockResponse = {
-      message: 'Login successful',
-      userId: 'user-123',
-      email: 'test@example.com',
-      displayName: 'Test User',
-      expiresAt: new Date(Date.now() + 3600000).toISOString(),
-    };
+    const mockResponse = mockAuthPayload;
 
     (global.fetch as any).mockResolvedValueOnce({
       ok: true,
@@ -48,13 +104,7 @@ describe('useAuth', () => {
   });
 
   it('should clear user on logout', async () => {
-    const loginResponse = {
-      message: 'Login successful',
-      userId: 'user-123',
-      email: 'test@example.com',
-      displayName: 'Test User',
-      expiresAt: new Date(Date.now() + 3600000).toISOString(),
-    };
+    const loginResponse = mockAuthPayload;
 
     const logoutResponse = {
       message: 'Logged out successfully',
@@ -87,13 +137,7 @@ describe('useAuth', () => {
   });
 
   it('should update user profile', async () => {
-    const loginResponse = {
-      message: 'Login successful',
-      userId: 'user-123',
-      email: 'test@example.com',
-      displayName: 'Test User',
-      expiresAt: new Date(Date.now() + 3600000).toISOString(),
-    };
+    const loginResponse = mockAuthPayload;
 
     const updateResponse = {
       message: 'Profile updated successfully',

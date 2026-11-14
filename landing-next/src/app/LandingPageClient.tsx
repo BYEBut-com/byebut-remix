@@ -5,25 +5,7 @@ import dynamic from 'next/dynamic';
 import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
 import { ScrollReveal } from '@/components/interactive/ScrollReveal';
 import { CursorGlow } from '@/components/interactive/CursorReactive';
-import { AdaptiveGrid } from '@/components/interactive/AdaptiveGrid';
-import { FluidCard } from '@/components/interactive/FluidCard';
 import { HeroInnovation } from '@/components/sections/HeroInnovation';
-import { ProblemDark } from '@/components/sections/ProblemDark';
-import { EcosystemShowcase } from '@/components/sections/EcosystemShowcase';
-import { SmartQuiz } from '@/components/sections/SmartQuiz';
-import { SocialProofReal } from '@/components/sections/SocialProofReal';
-import { BenefitsPremium } from '@/components/sections/BenefitsPremium';
-import { PricingReal } from '@/components/sections/PricingReal';
-import { WhatYouGet } from '@/components/sections/WhatYouGet';
-import { ComparisonSection } from '@/components/sections/ComparisonSection';
-import { ReferralProgram } from '@/components/sections/ReferralProgram';
-import { AcademySection } from '@/components/sections/AcademySection';
-import { PartnersSection } from '@/components/sections/PartnersSection';
-import { BlogPreview } from '@/components/sections/BlogPreview';
-import { LandingFAQ } from '@/components/sections/LandingFAQ';
-import { FinalCTA } from '@/components/sections/FinalCTA';
-import { FooterPremium } from '@/components/sections/FooterPremium';
-import { useLandingMetrics } from '@/hooks/useLandingMetrics';
 import { useLandingPredictor } from '@/hooks/useLandingPredictor';
 import { useBehaviorTracking } from '@/hooks/useBehaviorTracking';
 import { SEGMENT_METADATA, type Segment } from '@/lib/segments';
@@ -34,18 +16,20 @@ import {
   BreadcrumbSchema,
 } from '@/components/seo/StructuredData';
 
-const CinematicVideoBackground = dynamic(
-  () =>
-    import('@/components/sections/CinematicVideoBackground').then(
-      (mod) => mod.CinematicVideoBackground
-    ),
-  { ssr: false }
-);
 
-const CinematicGamingPortal = dynamic(
-  () =>
-    import('@/components/sections/CinematicGamingPortal').then((mod) => mod.CinematicGamingPortal),
-  { ssr: false }
+
+// Secciones below-the-fold: code-splitting con SSR (default) — el HTML se
+// sigue renderizando en servidor para SEO, pero el JS se baja/evalúa en
+// chunks separados, reduciendo el main-thread del arranque (Lighthouse TBT/TTI).
+const ProblemDark = dynamic(() => import('@/components/sections/ProblemDark').then((m) => m.ProblemDark));
+const BenefitsPremium = dynamic(() =>
+  import('@/components/sections/BenefitsPremium').then((m) => m.BenefitsPremium)
+);
+const PricingReal = dynamic(() => import('@/components/sections/PricingReal').then((m) => m.PricingReal));
+const LandingFAQ = dynamic(() => import('@/components/sections/LandingFAQ').then((m) => m.LandingFAQ));
+const FinalCTA = dynamic(() => import('@/components/sections/FinalCTA').then((m) => m.FinalCTA));
+const FooterPremium = dynamic(() =>
+  import('@/components/sections/FooterPremium').then((m) => m.FooterPremium)
 );
 
 type LandingSegment = Segment;
@@ -214,59 +198,22 @@ function SegmentSelector({
 
 export default function LandingPageClient() {
   const [selectedSegment, setSelectedSegment] = useState<LandingSegment | null>(null);
-  const [showEsgOptional, setShowEsgOptional] = useState(false);
-  const landingMetrics = useLandingMetrics();
   const {
     recommendations: landingRecommendations,
     recommendationBasis,
     fetchForSegment,
     usingFallback: predictorFallback,
-    personalize,
     isLoading: predictorLoading,
   } = useLandingPredictor();
-  const { metrics: behaviorMetrics, resetTracking } = useBehaviorTracking({
-    onBehaviorChange: (metrics) => {
-      // Trigger personalization when behavior threshold is reached
-      handleBehaviorPersonalize(metrics);
-    },
-    personalizeThreshold: 30, // Personalize every 30 seconds
-    scrollThreshold: 0.5, // Personalize at 50% scroll depth
-  });
 
   // Memoized segment selection handler
   const handleSegmentSelect = useCallback(
     (segment: LandingSegment) => {
       setSelectedSegment(segment);
-      // Reset behavior tracking when segment changes
-      resetTracking();
       // Scroll to top smoothly
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [resetTracking]
-  );
-
-  // Behavior-based personalization handler
-  const handleBehaviorPersonalize = useCallback(
-    async (metrics: any) => {
-      console.log('[LandingPage] Behavior change detected:', metrics);
-
-      // Call personalize endpoint with behavior metrics
-      if (personalize) {
-        const personalizationResult = await personalize({
-          segment: selectedSegment || undefined,
-          current_section: metrics.current_section,
-          scroll_depth: metrics.scroll_depth,
-          time_on_page: metrics.time_on_page,
-        });
-
-        if (personalizationResult) {
-          console.log('[LandingPage] Personalization applied:', personalizationResult);
-          // Apply personalization results dynamically
-          // For example: show suggested content, adjust hero, etc.
-        }
-      }
-    },
-    [selectedSegment, personalize]
+    []
   );
 
   // Paint the canvas color on <body> while the landing is mounted so overscroll
@@ -286,9 +233,6 @@ export default function LandingPageClient() {
 
   return (
     <main className="public-page antialiased relative bg-[#070A12] min-h-screen">
-      {/* Background Cinemático y Cuántico reactivo */}
-      <CinematicVideoBackground segment={selectedSegment} />
-
       {/* Structured Data for SEO */}
       <OrganizationSchema />
       <ProductSchema />
@@ -313,56 +257,18 @@ export default function LandingPageClient() {
       <ScrollReveal>
         <ProblemDark />
       </ScrollReveal>
-      <div>
-        {selectedSegment && (
-          <>
-            <CinematicGamingPortal segment={selectedSegment} />
-            <BenefitsPremium segment={selectedSegment} />
-            <SocialProofReal segment={selectedSegment} />
-          </>
-        )}
-        {!selectedSegment && (
-          <>
-            <CinematicGamingPortal segment={null} />
-            <BenefitsPremium segment={null} />
-            <EcosystemShowcase
-              segment={null}
-              metrics={landingMetrics.metrics}
-              isRealTime={landingMetrics.isRealTime}
-            />
-          </>
-        )}
-        <ScrollReveal>
-          <AdaptiveGrid cols={{ mobile: 1, tablet: 2, desktop: 3, wide: 4 }} gap={6}>
-            <FluidCard>
-              <h3 className="text-xl font-bold text-white mb-2">Bienestar Digital</h3>
-              <p className="text-slate-400">Control parental inteligente con IA predictiva</p>
-            </FluidCard>
-            <FluidCard>
-              <h3 className="text-xl font-bold text-white mb-2">Productividad</h3>
-              <p className="text-slate-400">Mejora de rendimiento empresarial con analytics</p>
-            </FluidCard>
-            <FluidCard>
-              <h3 className="text-xl font-bold text-white mb-2">ESG Reporting</h3>
-              <p className="text-slate-400">Certificaciones automáticas de impacto ambiental</p>
-            </FluidCard>
-            <FluidCard>
-              <h3 className="text-xl font-bold text-white mb-2">Blockchain</h3>
-              <p className="text-slate-400">ByeBut Chain L1 con Proof-of-Impact</p>
-            </FluidCard>
-          </AdaptiveGrid>
-        </ScrollReveal>
-        <WhatYouGet />
-        <ComparisonSection />
+      <ScrollReveal>
+        <BenefitsPremium segment={selectedSegment} />
+      </ScrollReveal>
+      <ScrollReveal>
         <PricingReal segment={selectedSegment} />
-        <SmartQuiz />
-        <ReferralProgram />
-        <AcademySection />
-        <PartnersSection />
-        <BlogPreview />
+      </ScrollReveal>
+      <ScrollReveal>
         <LandingFAQ />
+      </ScrollReveal>
+      <ScrollReveal>
         <FinalCTA />
-      </div>
+      </ScrollReveal>
 
       <FooterPremium segment={selectedSegment ?? undefined} />
     </main>

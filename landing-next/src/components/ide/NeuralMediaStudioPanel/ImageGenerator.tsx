@@ -1,13 +1,32 @@
 'use client';
 
-import { ImageGeneratorProps } from './types';
+import { ImageGeneratorProps, MediaProvider, MediaSize } from './types';
 import { VoiceRecorder } from '../../shared/VoiceRecorder';
 
-export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorProps) {
-  const models = ['dall-e-3', 'stable-diffusion-xl', 'local-flux', 'local-aura-view'] as const;
-  const qualities = ['standard', 'hd'] as const;
-  const styles = ['vivid', 'natural'] as const;
+const PROVIDERS: Array<{ value: MediaProvider; label: string; hint: string }> = [
+  { value: 'sovereign', label: 'Sovereign', hint: 'Motor propio, siempre disponible' },
+  { value: 'local', label: 'Local', hint: 'Modelo local en el sidecar' },
+  { value: 'stable-diffusion', label: 'Stable Diffusion', hint: 'Requiere backend SD' },
+  { value: 'openai', label: 'OpenAI', hint: 'Requiere OPENAI_API_KEY' },
+];
 
+const SIZES: Array<{ value: MediaSize; label: string }> = [
+  { value: '512x512', label: '512 × 512' },
+  { value: '1024x1024', label: '1024 × 1024' },
+  { value: '1792x1024', label: '1792 × 1024 (horizontal)' },
+  { value: '1024x1792', label: '1024 × 1792 (vertical)' },
+  { value: 'square', label: 'Square (auto)' },
+  { value: 'hd', label: 'HD (auto)' },
+];
+
+const STYLES = [
+  { value: 'natural', label: 'Natural' },
+  { value: 'vivid', label: 'Vívido' },
+  { value: 'cinematic', label: 'Cinematográfico' },
+  { value: 'minimal', label: 'Minimalista' },
+];
+
+export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorProps) {
   return (
     <div className="space-y-6">
       {/* Prompt */}
@@ -15,7 +34,7 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
         <label className="block text-sm font-medium text-slate-300">Prompt</label>
         <div className="mt-1 flex gap-2">
           <textarea
-            className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="flex-1 rounded-lg border border-white/[0.08] bg-[#151B2E] px-4 py-3 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             rows={4}
             placeholder="Describe la imagen que quieres generar..."
             value={state.prompt}
@@ -31,97 +50,62 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
           />
         </div>
         <p className="mt-2 text-xs text-slate-500">
-          Usa descripciones detalladas para mejores resultados. Ej: "Un paisaje futurista con ríos
-          de luz y cielo estrellado"
+          Usa descripciones detalladas para mejores resultados. Ej: &quot;Un paisaje futurista con
+          ríos de luz y cielo estrellado&quot;
         </p>
       </div>
 
       {/* Settings */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {/* Model */}
+        {/* Provider */}
         <div>
-          <label className="block text-sm font-medium text-slate-300">Modelo</label>
+          <label className="block text-sm font-medium text-slate-300">Proveedor</label>
           <select
-            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            value={state.model}
-            onChange={(e) => onChange({ model: e.target.value as (typeof models)[number] })}
+            className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[#151B2E] px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            value={state.provider}
+            onChange={(e) => onChange({ provider: e.target.value as MediaProvider })}
           >
-            {models.map((model) => (
-              <option key={model} value={model}>
-                {model === 'dall-e-3'
-                  ? 'DALL·E 3'
-                  : model === 'stable-diffusion-xl'
-                    ? 'Stable Diffusion XL'
-                    : model}
+            {PROVIDERS.map((p) => (
+              <option key={p.value} value={p.value} className="bg-[#151B2E]">
+                {p.label}
               </option>
             ))}
           </select>
+          <p className="mt-1 text-[11px] text-slate-500">
+            {PROVIDERS.find((p) => p.value === state.provider)?.hint}
+          </p>
         </div>
 
-        {/* Quality */}
+        {/* Size */}
         <div>
-          <label className="block text-sm font-medium text-slate-300">Calidad</label>
+          <label className="block text-sm font-medium text-slate-300">Tamaño</label>
           <select
-            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            value={state.quality}
-            onChange={(e) => onChange({ quality: e.target.value as (typeof qualities)[number] })}
+            className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[#151B2E] px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            value={state.size}
+            onChange={(e) => onChange({ size: e.target.value as MediaSize })}
           >
-            {qualities.map((quality) => (
-              <option key={quality} value={quality}>
-                {quality === 'standard' ? 'Estándar' : 'HD'}
+            {SIZES.map((s) => (
+              <option key={s.value} value={s.value} className="bg-[#151B2E]">
+                {s.label}
               </option>
             ))}
           </select>
-        </div>
-
-        {/* Dimensions */}
-        <div>
-          <label className="block text-sm font-medium text-slate-300">Ancho (px)</label>
-          <input
-            type="number"
-            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            value={state.width}
-            onChange={(e) => onChange({ width: parseInt(e.target.value) || 1024 })}
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-slate-300">Alto (px)</label>
-          <input
-            type="number"
-            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            value={state.height}
-            onChange={(e) => onChange({ height: parseInt(e.target.value) || 1024 })}
-          />
         </div>
 
         {/* Style */}
         <div>
           <label className="block text-sm font-medium text-slate-300">Estilo</label>
           <select
-            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[#151B2E] px-4 py-2 text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             value={state.style}
-            onChange={(e) => onChange({ style: e.target.value as (typeof styles)[number] })}
+            onChange={(e) => onChange({ style: e.target.value })}
           >
-            {styles.map((style) => (
-              <option key={style} value={style}>
-                {style === 'vivid' ? 'Vívido' : 'Natural'}
+            {STYLES.map((s) => (
+              <option key={s.value} value={s.value} className="bg-[#151B2E]">
+                {s.label}
               </option>
             ))}
           </select>
-        </div>
-
-        {/* Cache */}
-        <div className="flex items-center pt-6">
-          <label className="flex items-center space-x-2">
-            <input
-              type="checkbox"
-              className="h-4 w-4 rounded border-slate-700 bg-slate-900 text-blue-500 focus:ring-blue-500"
-              checked={state.use_cache}
-              onChange={(e) => onChange({ use_cache: e.target.checked })}
-            />
-            <span className="text-sm text-slate-300">Usar caché</span>
-          </label>
         </div>
       </div>
 
@@ -151,8 +135,8 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
 
         {/* Results Summary */}
         {state.result && (
-          <div className="rounded-lg bg-green-900/20 px-4 py-2 text-sm text-green-400">
-            Generado en {state.result.duration_ms}ms
+          <div className="rounded-lg bg-emerald-900/20 px-4 py-2 text-sm text-emerald-400">
+            {state.result.status} · {state.result.execution_time_ms}ms
           </div>
         )}
       </div>
@@ -165,25 +149,42 @@ export function ImageGenerator({ state, onChange, onGenerate }: ImageGeneratorPr
       )}
 
       {/* Result */}
-      {state.result?.image_url && (
+      {state.result && (state.result.image_url || state.result.image_base64) && (
         <div className="space-y-4">
-          <div className="aspect-video w-full overflow-hidden rounded-lg border border-slate-700 bg-slate-900">
+          <div className="aspect-video w-full overflow-hidden rounded-lg border border-white/[0.08] bg-[#090D16]">
             <img
-              src={state.result.image_url}
+              src={state.result.image_url || state.result.image_base64 || ''}
               alt="Generated image"
               className="h-full w-full object-contain"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-lg bg-slate-900 p-4">
-              <p className="text-xs font-medium text-slate-500">Modelo</p>
-              <p className="text-sm text-slate-300">{state.result.model}</p>
+            <div className="rounded-lg bg-[#151B2E] p-4">
+              <p className="text-xs font-medium text-slate-500">Estado</p>
+              <p className="text-sm text-slate-300">{state.result.status}</p>
             </div>
-            <div className="rounded-lg bg-slate-900 p-4">
-              <p className="text-xs font-medium text-slate-500">Caché</p>
-              <p className="text-sm text-slate-300">{state.result.cache_hit ? 'Hit' : 'Miss'}</p>
+            <div className="rounded-lg bg-[#151B2E] p-4">
+              <p className="text-xs font-medium text-slate-500">Tiempo</p>
+              <p className="text-sm text-slate-300">{state.result.execution_time_ms}ms</p>
             </div>
           </div>
+          {(state.result.image_url || state.result.image_base64) && (
+            <a
+              href={state.result.image_url || state.result.image_base64 || '#'}
+              download={`byebut-image-${state.result.id || 'generated'}.png`}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#151B2E] px-4 py-2 text-sm text-slate-300 transition-colors hover:border-blue-500/50 hover:text-blue-400"
+            >
+              Descargar imagen
+            </a>
+          )}
+        </div>
+      )}
+
+      {/* Honest empty result: generation finished but no media returned */}
+      {state.result && !state.result.image_url && !state.result.image_base64 && (
+        <div className="rounded-lg border border-amber-700/50 bg-amber-900/10 px-4 py-3 text-sm text-amber-300">
+          La generación finalizó ({state.result.status}) pero el proveedor no devolvió imagen.
+          Probá con el proveedor &quot;Sovereign&quot;.
         </div>
       )}
     </div>

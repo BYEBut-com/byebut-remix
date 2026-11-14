@@ -40,8 +40,13 @@ export function GifGenerator({ onGifGenerated, className = '' }: GifGeneratorPro
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    // Conectar WebSocket para screen capture
-    const ws = new WebSocket('ws://localhost:8080/api/v1/screen/stream');
+    // Conectar WebSocket para screen capture (sidecar monolito :8080).
+    // NEXT_PUBLIC_RUST_SIDECAR_URL suele venir como http(s):// — WebSocket
+    // exige ws(s)://, así que normalizamos el esquema.
+    const sidecarHttp =
+      process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+    const wsBase = sidecarHttp.replace(/^http/, 'ws');
+    const ws = new WebSocket(`${wsBase}/api/v1/screen/stream`);
     wsRef.current = ws;
 
     ws.onopen = () => {

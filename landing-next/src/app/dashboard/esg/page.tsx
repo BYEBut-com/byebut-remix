@@ -47,7 +47,7 @@ export default function EsgDashboardPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">Debés iniciar sesión para ver métricas ESG</p>
+          <p className="text-slate-400 mb-4">Debés iniciar sesión para ver métricas ESG</p>
           <a href="/auth" className="text-emerald-600 hover:underline">Ir a autenticación</a>
         </div>
       </div>
@@ -171,7 +171,7 @@ export default function EsgDashboardPage() {
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
               activeTab === tab.id
-                ? 'bg-white text-slate-800 shadow-sm'
+                ? 'bg-[#151B2E] text-slate-800 shadow-sm'
                 : 'text-slate-500 hover:text-slate-700'
             }`}
           >

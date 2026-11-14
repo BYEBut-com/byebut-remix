@@ -9,6 +9,7 @@
 
 import Link from 'next/link';
 import { Logo } from '@/components/brand';
+import Image from 'next/image';
 import { type Segment } from '@/lib/segments';
 
 interface FooterPremiumProps {
@@ -26,11 +27,18 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
           {/* Brand Col */}
           <div className="md:col-span-2 space-y-4">
             <Link href="/" className="inline-block" aria-label="ByeBut">
-              <Logo variant="full" size={40} theme="white" />
+              <Image
+                src="/images/brand/byebut-sovereign-icon.jpg"
+                alt="ByeBut Logo - Hand & Atom"
+                width={40}
+                height={40}
+                className="rounded-xl"
+                priority
+              />
             </Link>
             <p className="text-sm text-slate-400 font-light leading-relaxed max-w-sm">
               La plataforma de bienestar y equilibrio consciente que devuelve horas reales a tu vida
-              diaria y familiar. Blockchain L1 propio con consenso Proof-of-Impact.
+              diaria y familiar. Resultados medibles y verificables.
             </p>
             <div className="pt-2 text-xs font-mono text-emerald-400">
               PRIVACIDAD LOCAL // CONTROL TOTAL DE TUS DATOS
@@ -108,6 +116,11 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               <li>
                 <Link href="/signup" className="hover:text-emerald-400 transition-colors">
                   Comenzar Prueba
+                </Link>
+              </li>
+              <li>
+                <Link href="/pricing" className="hover:text-emerald-400 transition-colors">
+                  Precios
                 </Link>
               </li>
               <li>

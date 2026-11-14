@@ -35,35 +35,27 @@ const TABS = [
 // Default states
 const DEFAULT_IMAGE_STATE = {
   prompt: '',
-  model: 'dall-e-3' as const,
-  width: 1024,
-  height: 1024,
-  quality: 'standard' as const,
-  style: 'natural' as const,
-  seed: 0,
-  use_cache: true,
+  provider: 'sovereign' as const,
+  size: '512x512' as const,
+  style: 'natural',
   isLoading: false,
 };
 
 const DEFAULT_VIDEO_STATE = {
   prompt: '',
   duration_seconds: 4,
-  fps: 30,
-  width: 1024,
-  height: 576,
-  model: 'gemini-2.0-flash-exp' as const,
-  seed: 0,
-  use_cache: true,
+  fps: 15,
+  resolution: '720p' as const,
+  creative_mode: false,
   isLoading: false,
 };
 
 const DEFAULT_BATCH_STATE = {
   prompt: '',
   count: 4,
-  model: 'dall-e-3' as const,
-  width: 1024,
-  height: 1024,
-  quality: 'standard' as const,
+  provider: 'sovereign' as const,
+  size: '512x512' as const,
+  style: 'natural',
   isLoading: false,
 };
 
@@ -120,13 +112,9 @@ export function NeuralMediaStudioPanel({ className = '' }: NeuralMediaStudioPane
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: imageState.prompt,
-          model: imageState.model,
-          width: imageState.width,
-          height: imageState.height,
-          quality: imageState.quality,
-          style: imageState.style,
-          seed: imageState.seed || undefined,
-          use_cache: imageState.use_cache,
+          provider: imageState.provider,
+          size: imageState.size,
+          style: imageState.style || undefined,
         }),
       });
 
@@ -156,11 +144,8 @@ export function NeuralMediaStudioPanel({ className = '' }: NeuralMediaStudioPane
           prompt: videoState.prompt,
           duration_seconds: videoState.duration_seconds,
           fps: videoState.fps,
-          width: videoState.width,
-          height: videoState.height,
-          model: videoState.model,
-          seed: videoState.seed || undefined,
-          use_cache: videoState.use_cache,
+          resolution: videoState.resolution,
+          creative_mode: videoState.creative_mode,
         }),
       });
 
@@ -189,10 +174,9 @@ export function NeuralMediaStudioPanel({ className = '' }: NeuralMediaStudioPane
         body: JSON.stringify({
           prompt: batchState.prompt,
           count: batchState.count,
-          model: batchState.model,
-          width: batchState.width,
-          height: batchState.height,
-          quality: batchState.quality,
+          provider: batchState.provider,
+          size: batchState.size,
+          style: batchState.style || undefined,
         }),
       });
 
@@ -219,10 +203,7 @@ export function NeuralMediaStudioPanel({ className = '' }: NeuralMediaStudioPane
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          image_url: qualityState.image_url,
-          metrics: Object.entries(qualityState.metrics)
-            .filter(([_, enabled]) => enabled)
-            .map(([metric]) => metric),
+          prompt: qualityState.image_url || 'quality-check',
         }),
       });
 

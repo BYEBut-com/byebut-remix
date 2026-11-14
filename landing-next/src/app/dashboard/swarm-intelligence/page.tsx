@@ -28,12 +28,12 @@ export default function SwarmIntelligenceDashboard() {
   } = useSwarmIntelligence();
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#0B0F19]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">AI Sovereign Orchestrator</h1>
-          <p className="mt-2 text-gray-600">Multi-Agent Swarm Intelligence Dashboard</p>
+          <h1 className="text-3xl font-bold text-slate-100">AI Sovereign Orchestrator</h1>
+          <p className="mt-2 text-slate-400">Multi-Agent Swarm Intelligence Dashboard</p>
         </div>
 
         {/* Error State */}
@@ -66,8 +66,8 @@ export default function SwarmIntelligenceDashboard() {
         {/* Overview Cards */}
         {routerStatus && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-            <div className="p-4 bg-white rounded-lg shadow">
-              <p className="text-sm text-gray-600">Router Status</p>
+            <div className="p-4 bg-[#151B2E] rounded-lg shadow">
+              <p className="text-sm text-slate-400">Router Status</p>
               <p
                 className={`text-lg font-semibold ${
                   routerStatus.status === 'healthy'
@@ -80,16 +80,16 @@ export default function SwarmIntelligenceDashboard() {
                 {routerStatus.status.toUpperCase()}
               </p>
             </div>
-            <div className="p-4 bg-white rounded-lg shadow">
-              <p className="text-sm text-gray-600">Total Agents</p>
+            <div className="p-4 bg-[#151B2E] rounded-lg shadow">
+              <p className="text-sm text-slate-400">Total Agents</p>
               <p className="text-lg font-semibold">{routerStatus.total_agents}</p>
             </div>
-            <div className="p-4 bg-white rounded-lg shadow">
-              <p className="text-sm text-gray-600">Queued Tasks</p>
+            <div className="p-4 bg-[#151B2E] rounded-lg shadow">
+              <p className="text-sm text-slate-400">Queued Tasks</p>
               <p className="text-lg font-semibold">{routerStatus.queued_tasks}</p>
             </div>
-            <div className="p-4 bg-white rounded-lg shadow">
-              <p className="text-sm text-gray-600">Uptime</p>
+            <div className="p-4 bg-[#151B2E] rounded-lg shadow">
+              <p className="text-sm text-slate-400">Uptime</p>
               <p className="text-lg font-semibold">
                 {Math.floor(routerStatus.uptime_ms / 1000 / 60)}m
               </p>
@@ -129,35 +129,35 @@ export default function SwarmIntelligenceDashboard() {
 
         {/* Metrics Section */}
         {routerMetrics && (
-          <div className="mt-6 p-6 bg-white rounded-lg shadow">
+          <div className="mt-6 p-6 bg-[#151B2E] rounded-lg shadow">
             <h3 className="text-lg font-semibold mb-4">Routing Metrics</h3>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               <div>
-                <p className="text-sm text-gray-600">Total Routed</p>
+                <p className="text-sm text-slate-400">Total Routed</p>
                 <p className="text-xl font-semibold">{routerMetrics.total_routed}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Successful Routes</p>
+                <p className="text-sm text-slate-400">Successful Routes</p>
                 <p className="text-xl font-semibold text-green-600">
                   {routerMetrics.successful_routes}
                 </p>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Failed Routes</p>
+                <p className="text-sm text-slate-400">Failed Routes</p>
                 <p className="text-xl font-semibold text-red-600">{routerMetrics.failed_routes}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Avg Latency</p>
+                <p className="text-sm text-slate-400">Avg Latency</p>
                 <p className="text-xl font-semibold">
                   {routerMetrics.avg_routing_latency_ms.toFixed(2)}ms
                 </p>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Feedback Received</p>
+                <p className="text-sm text-slate-400">Feedback Received</p>
                 <p className="text-xl font-semibold">{routerMetrics.feedback_received}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Learning Adjustments</p>
+                <p className="text-sm text-slate-400">Learning Adjustments</p>
                 <p className="text-xl font-semibold">{routerMetrics.learning_adjustments}</p>
               </div>
             </div>

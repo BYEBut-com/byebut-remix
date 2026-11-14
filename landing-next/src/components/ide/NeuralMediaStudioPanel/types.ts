@@ -6,41 +6,47 @@
 // API RESPONSE TYPES
 // ============================================================================
 
+export type MediaProvider = 'sovereign' | 'local' | 'stable-diffusion' | 'openai';
+export type MediaSize =
+  | '256x256'
+  | '512x512'
+  | '1024x1024'
+  | '1792x1024'
+  | '1024x1792'
+  | 'square'
+  | 'hd';
+export type VideoResolution = '720p' | '1080p' | '4k' | 'draft';
+
 export interface ImageGenerationResponse {
-  success: boolean;
-  image_url?: string;
-  image_base64?: string;
-  prompt_used: string;
-  model: string;
-  duration_ms: number;
-  cache_hit?: boolean;
+  id: string;
+  prompt: string;
+  status: string;
+  image_url?: string | null;
+  image_base64?: string | null;
+  execution_time_ms: number;
+  created_at: string;
+  carbon_footprint_g?: number;
+  carbon_source?: string;
 }
 
 export interface VideoGenerationResponse {
-  success: boolean;
-  video_url?: string;
-  video_base64?: string;
-  prompt_used: string;
-  duration_seconds: number;
-  fps: number;
-  width: number;
-  height: number;
-  duration_ms: number;
-  cache_hit?: boolean;
+  id: string;
+  prompt: string;
+  status: string;
+  video_url?: string | null;
+  video_base64?: string | null;
+  execution_time_ms: number;
+  created_at: string;
+  carbon_footprint_g?: number;
+  carbon_source?: string;
 }
 
 export interface BatchGenerationResponse {
   success: boolean;
-  batch_id: string;
   total: number;
   successful: number;
   failed: number;
-  results: Array<{
-    index: number;
-    success: boolean;
-    image_url?: string;
-    error?: string;
-  }>;
+  results: ImageGenerationResponse[];
 }
 
 export interface QualityMetrics {
@@ -91,33 +97,25 @@ export interface TemplatesResponse {
 
 export interface ImageGenerationRequest {
   prompt: string;
-  model?: 'dall-e-3' | 'stable-diffusion-xl' | 'local-flux' | 'local-aura-view';
-  width?: number;
-  height?: number;
-  quality?: 'standard' | 'hd';
-  style?: 'vivid' | 'natural';
-  seed?: number;
-  use_cache?: boolean;
+  provider?: MediaProvider;
+  size?: MediaSize;
+  style?: string;
 }
 
 export interface VideoGenerationRequest {
   prompt: string;
-  duration_seconds: number;
+  duration_seconds?: number;
   fps?: number;
-  width?: number;
-  height?: number;
-  model?: 'gemini-2.0-flash-exp' | 'stable-video-diffusion' | 'local-video-gen';
-  seed?: number;
-  use_cache?: boolean;
+  resolution?: VideoResolution;
+  creative_mode?: boolean;
 }
 
 export interface BatchGenerationRequest {
   prompt: string;
   count: number;
-  model?: 'dall-e-3' | 'stable-diffusion-xl' | 'local-flux';
-  width?: number;
-  height?: number;
-  quality?: 'standard' | 'hd';
+  provider?: MediaProvider;
+  size?: MediaSize;
+  style?: string;
 }
 
 export interface QualityCheckRequest {
@@ -140,13 +138,9 @@ export type Tab = 'image' | 'video' | 'batch' | 'gallery' | 'templates';
 
 export interface ImageGenerationState {
   prompt: string;
-  model: 'dall-e-3' | 'stable-diffusion-xl' | 'local-flux' | 'local-aura-view';
-  width: number;
-  height: number;
-  quality: 'standard' | 'hd';
-  style: 'vivid' | 'natural';
-  seed: number;
-  use_cache: boolean;
+  provider: MediaProvider;
+  size: MediaSize;
+  style: string;
   isLoading: boolean;
   result?: ImageGenerationResponse;
   error?: string;
@@ -156,11 +150,8 @@ export interface VideoGenerationState {
   prompt: string;
   duration_seconds: number;
   fps: number;
-  width: number;
-  height: number;
-  model: 'gemini-2.0-flash-exp' | 'stable-video-diffusion' | 'local-video-gen';
-  seed: number;
-  use_cache: boolean;
+  resolution: VideoResolution;
+  creative_mode: boolean;
   isLoading: boolean;
   result?: VideoGenerationResponse;
   error?: string;
@@ -169,10 +160,9 @@ export interface VideoGenerationState {
 export interface BatchGenerationState {
   prompt: string;
   count: number;
-  model: 'dall-e-3' | 'stable-diffusion-xl' | 'local-flux';
-  width: number;
-  height: number;
-  quality: 'standard' | 'hd';
+  provider: MediaProvider;
+  size: MediaSize;
+  style: string;
   isLoading: boolean;
   result?: BatchGenerationResponse;
   error?: string;

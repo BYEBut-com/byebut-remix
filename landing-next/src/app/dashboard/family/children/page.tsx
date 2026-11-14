@@ -60,62 +60,6 @@ interface ChildDevice {
   last_heartbeat_at?: string;
 }
 
-// ── Mock data (fallback when backend is offline) ───────────────────────────────
-
-const MOCK_DEVICES: ChildDevice[] = [
-  {
-    id: 'mock-1',
-    device_id: 'dev-juan-001',
-    device_name: 'Teléfono de Juan',
-    platform: 'android',
-    device_type: 'phone',
-    status: 'online',
-    is_paused: false,
-    screen_time_limit_minutes: 120,
-    screen_time_used_today_minutes: 78,
-    curfew_enabled: true,
-    app_blocking_enabled: true,
-    website_filter_enabled: false,
-    child_name: 'Juan',
-    child_age: 10,
-    last_heartbeat_at: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'mock-2',
-    device_id: 'dev-maria-001',
-    device_name: 'Tablet de María',
-    platform: 'ios',
-    device_type: 'tablet',
-    status: 'online',
-    is_paused: false,
-    screen_time_limit_minutes: 60,
-    screen_time_used_today_minutes: 45,
-    curfew_enabled: true,
-    app_blocking_enabled: false,
-    website_filter_enabled: false,
-    child_name: 'María',
-    child_age: 7,
-    last_heartbeat_at: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'mock-3',
-    device_id: 'dev-ana-001',
-    device_name: 'PC de Ana',
-    platform: 'windows',
-    device_type: 'computer',
-    status: 'offline',
-    is_paused: false,
-    screen_time_limit_minutes: 240,
-    screen_time_used_today_minutes: 190,
-    curfew_enabled: true,
-    app_blocking_enabled: true,
-    website_filter_enabled: true,
-    child_name: 'Ana',
-    child_age: 15,
-    last_heartbeat_at: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
-  },
-];
-
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
 function deviceTypeIcon(type?: string) {
@@ -194,7 +138,6 @@ export default function ChildrenPage() {
   const [devices, setDevices] = useState<ChildDevice[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isMock, setIsMock] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const fetchDevices = useCallback(async () => {
@@ -202,27 +145,24 @@ export default function ChildrenPage() {
     setError(null);
     try {
       const token = session?.access_token;
-      const res = await fetch('/api/child-devices', {
+      const res = await fetch('/api/child-devices/list', {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         signal: AbortSignal.timeout(6000),
       });
 
       if (res.status === 401) {
-        setDevices(MOCK_DEVICES);
-        setIsMock(true);
+        setDevices([]);
+        setError('Tu sesión expiró. Iniciá sesión de nuevo para ver los dispositivos.');
         return;
       }
 
       if (!res.ok) throw new Error(`Error ${res.status}`);
 
       const data = await res.json();
-      const list: ChildDevice[] = Array.isArray(data?.devices) ? data.devices : [];
-      setDevices(list.length > 0 ? list : MOCK_DEVICES);
-      setIsMock(list.length === 0);
+      setDevices(Array.isArray(data?.devices) ? data.devices : []);
     } catch {
-      setDevices(MOCK_DEVICES);
-      setIsMock(true);
-      setError('No se pudo conectar al backend. Mostrando datos de demostración.');
+      setDevices([]);
+      setError('No se pudo conectar al backend. Los dispositivos no están disponibles.');
     } finally {
       setLoading(false);
     }
@@ -325,13 +265,10 @@ export default function ChildrenPage() {
         </div>
       </div>
 
-      {isMock && (
+      {error && (
         <div className="flex items-center gap-2 rounded-md border border-amber-800/60 bg-amber-950/40 px-4 py-2 text-xs text-amber-300">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>
-            {error ??
-              'Backend offline — mostrando datos de demostración. Los controles no están activos.'}
-          </span>
+          <span>{error}</span>
         </div>
       )}
 

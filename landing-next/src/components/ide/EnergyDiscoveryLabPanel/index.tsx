@@ -81,7 +81,10 @@ export default function EnergyDiscoveryLabPanel() {
   const [esgFormat, setEsgFormat] = useState<'json' | 'certificate' | 'merkle'>('certificate');
   const [esgResult, setEsgResult] = useState<ExportEsgResponse | null>(null);
 
-  const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+  // Llamadas relativas: pasan por el proxy de Next (/api/v1/* → Express) y
+  // así la cookie de sesión llega al backend. Un fetch directo a :3002 no
+  // enviaría la cookie (otro origen/puerto) y los endpoints darían 401.
+  const apiBase = '';
 
   const handleAnalyzeMolecular = useCallback(async () => {
     setIsLoading(true);
@@ -150,7 +153,7 @@ export default function EnergyDiscoveryLabPanel() {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${apiBase}/api/v1/energy/discover`, {
+      const res = await fetch(`${apiBase}/api/v1/energy/discoveries`, {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

@@ -8,6 +8,7 @@ import {
   requestWorkflowAnalysis,
   type WorkflowRunRecord,
 } from './workflowAnalytics';
+import { voiceService } from '@/lib/voiceService';
 import type { SidebarMode } from './SemanticSidebar';
 
 interface VoiceCommand {
@@ -48,6 +49,22 @@ const VOICE_COMMANDS: VoiceCommand[] = [
 
 interface SpeechRecognitionWindow extends Window {
   webkitSpeechRecognition?: typeof window.SpeechRecognition;
+}
+
+const WAKE_PHRASE = 'hola byebut';
+
+function extractVoiceCommandText(transcript: string): string | null {
+  const normalized = transcript
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('es')
+    .trim();
+  if (!normalized.startsWith(WAKE_PHRASE)) return null;
+  const commandText = normalized
+    .slice(WAKE_PHRASE.length)
+    .replace(/^[,.:;\s]+/, '')
+    .trim();
+  return commandText || null;
 }
 
 export function matchVoiceCommand(
@@ -98,6 +115,12 @@ export function VoiceCommandRegistry({
   const [transcript, setTranscript] = useState('');
   const [feedback, setFeedback] = useState('');
   const [analysisResult, setAnalysisResult] = useState<string | null>(null);
+  const [agentReply, setAgentReply] = useState<string | null>(null);
+  const [agentPending, setAgentPending] = useState(false);
+  const [ttsEnabled, setTtsEnabled] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return window.localStorage.getItem('byebut_voice_tts') !== 'off';
+  });
 
   useEffect(() => {
     const speechWindow = window as SpeechRecognitionWindow;
@@ -158,18 +181,76 @@ export function VoiceCommandRegistry({
     }
   };
 
+  const speak = (text: string) => {
+    if (!ttsEnabled) return;
+    try {
+      voiceService.speak(text);
+    } catch {
+      // speechSynthesis no disponible en este navegador
+    }
+  };
+
+  const askAgent = async (text: string) => {
+    setAgentReply(null);
+    setAgentPending(true);
+    setFeedback('Consultando al agente…');
+    const startedAt = Date.now();
+    try {
+      const token =
+        typeof window !== 'undefined' ? window.localStorage.getItem('auth_token') : null;
+      const agentUrl = process.env.NEXT_PUBLIC_AGENT_URL ?? '/api/agent/chat';
+      const res = await fetch(agentUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          message: text,
+          user_tier: 'consumer',
+          mode: 'chat',
+          gate: null,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error ?? `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const reply = typeof data?.text === 'string' ? data.text : 'Sin respuesta del agente.';
+      setAgentReply(reply);
+      setFeedback(`Respuesta del agente en ${Date.now() - startedAt} ms.`);
+      speak(reply);
+    } catch (error) {
+      setFeedback(`No se pudo consultar al agente: ${errorMessage(error)}`);
+      speak('No pude contactar al agente. Revisá que el sidecar esté activo.');
+    } finally {
+      setAgentPending(false);
+    }
+  };
+
   const handleTranscript = (value: string) => {
     const command = matchVoiceCommand(value, workflowTriggersEnabled);
-    if (!command || lastCommandRef.current === command.id) return;
-
-    lastCommandRef.current = command.id;
     setTranscript(value);
-    if (command.panel) {
-      onPanelSelect(command.panel);
-      setFeedback(`Comando reconocido: ${command.phrase}.`);
+    if (command) {
+      if (lastCommandRef.current === command.id) return;
+      lastCommandRef.current = command.id;
+      if (command.panel) {
+        onPanelSelect(command.panel);
+        const msg = `Comando reconocido: ${command.phrase}.`;
+        setFeedback(msg);
+        speak(msg);
+        return;
+      }
+      if (command.analysis) {
+        setFeedback('Analizando el workflow de ejemplo…');
+        speak('Analizando el workflow de ejemplo.');
+        void runVoiceAnalysis(command.analysis);
+      }
       return;
     }
-    if (command.analysis) void runVoiceAnalysis(command.analysis);
+    const freeText = extractVoiceCommandText(value);
+    if (freeText) void askAgent(freeText);
   };
 
   const startListening = () => {
@@ -202,7 +283,7 @@ export function VoiceCommandRegistry({
     recognitionRef.current = recognition;
     lastCommandRef.current = null;
     setTranscript('');
-    setFeedback('Escuchando. Decí “Hola ByeBut” y un comando disponible.');
+    setFeedback('Escuchando. Decí “Hola ByeBut” y un comando, o una pregunta para el agente.');
     setListening(true);
     try {
       recognition.start();
@@ -272,9 +353,35 @@ export function VoiceCommandRegistry({
         </div>
       )}
 
+      <label className="flex items-center gap-2 text-[10px] text-slate-400">
+        <input
+          type="checkbox"
+          checked={ttsEnabled}
+          onChange={(event) => {
+            const enabled = event.target.checked;
+            setTtsEnabled(enabled);
+            window.localStorage.setItem('byebut_voice_tts', enabled ? 'on' : 'off');
+          }}
+          className="accent-cyan-500"
+        />
+        Respuesta por voz del agente
+      </label>
+
+      {agentPending && <p className="text-[10px] text-cyan-300">Agente procesando…</p>}
+
+      {visualFeedbackEnabled && agentReply && (
+        <div className="rounded-lg border border-cyan-800/50 bg-cyan-950/20 p-2">
+          <p className="mb-1 text-[10px] text-cyan-200">Respuesta del agente</p>
+          <p className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-[10px] text-slate-200">
+            {agentReply}
+          </p>
+        </div>
+      )}
+
       <p className="text-[9px] leading-relaxed text-slate-500">
         El micrófono solo se inicia por acción tuya. El procesamiento de voz depende del navegador;
-        ByeBut no guarda el audio. Las solicitudes de análisis requieren confirmación.
+        ByeBut no guarda el audio. Podés usar los comandos de la lista o hacer una pregunta libre
+        después de “Hola ByeBut”. Las solicitudes de análisis requieren confirmación.
       </p>
     </section>
   );

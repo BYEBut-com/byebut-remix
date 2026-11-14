@@ -1,11 +1,46 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, type TestProjectConfiguration } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { playwright } from '@vitest/browser-playwright';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dirname = __dirname;
+const storybookConfigDir = path.join(dirname, '.storybook');
+const hasStorybookConfig =
+  fs.existsSync(path.join(storybookConfigDir, 'main.ts')) ||
+  fs.existsSync(path.join(storybookConfigDir, 'main.js')) ||
+  fs.existsSync(path.join(storybookConfigDir, 'main.mts')) ||
+  fs.existsSync(path.join(storybookConfigDir, 'main.mjs'));
+
+const storybookProjects: TestProjectConfiguration[] = hasStorybookConfig
+  ? [
+      {
+        extends: true,
+        plugins: [
+          // The plugin will run tests for the stories defined in your Storybook config
+          // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
+          storybookTest({
+            configDir: storybookConfigDir,
+          }),
+        ],
+        test: {
+          name: 'storybook',
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({}),
+            instances: [
+              {
+                browser: 'chromium',
+              },
+            ],
+          },
+        },
+      },
+    ]
+  : [];
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -75,29 +110,7 @@ export default defineConfig({
           ],
         },
       },
-      {
-        extends: true,
-        plugins: [
-          // The plugin will run tests for the stories defined in your Storybook config
-          // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
-          storybookTest({
-            configDir: path.join(dirname, '.storybook'),
-          }),
-        ],
-        test: {
-          name: 'storybook',
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright({}),
-            instances: [
-              {
-                browser: 'chromium',
-              },
-            ],
-          },
-        },
-      },
+      ...storybookProjects,
     ],
   },
 });

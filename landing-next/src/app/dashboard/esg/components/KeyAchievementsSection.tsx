@@ -50,10 +50,10 @@ export default function KeyAchievementsSection({
           {achievements.map((item, i) => (
             <li
               key={i}
-              className="flex items-start gap-3 p-3 rounded-xl transition-colors hover:bg-slate-50/60"
+              className="flex items-start gap-3 p-3 rounded-xl transition-colors hover:bg-white/[0.04]"
             >
               <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
-              <span className="text-sm text-slate-600 leading-relaxed">{item}</span>
+              <span className="text-sm text-slate-400 leading-relaxed">{item}</span>
             </li>
           ))}
         </ul>

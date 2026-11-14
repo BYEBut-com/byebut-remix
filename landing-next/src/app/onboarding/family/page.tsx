@@ -82,8 +82,27 @@ export default function FamilyOnboardingWizard() {
     setIsLoading(true);
 
     try {
-      // Save onboarding data and trigger trial activation
-      await new Promise((resolve) => setTimeout(resolve, 1000)); // API call
+      // Crear la cuenta familiar real — la consumen devices/challenges del dashboard
+      const res = await fetch('/api/v1/dashboard/accounts', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          account_type: 'family',
+          account_name: 'Mi familia',
+          metadata: {
+            priority: onboardingData.priority,
+            device_count: onboardingData.devices.length,
+            rules: onboardingData.rules,
+            features: onboardingData.features,
+          },
+        }),
+      });
+      if (!res.ok) {
+        setError('No se pudo crear la cuenta familiar. Intentá nuevamente.');
+        setIsLoading(false);
+        return;
+      }
       router.push('/dashboard/family');
     } catch (err) {
       setError('Hubo un error al guardar la configuración. Por favor intenta nuevamente.');

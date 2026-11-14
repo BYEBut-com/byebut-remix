@@ -21,7 +21,7 @@ describe('SemanticSidebar', () => {
       <SemanticSidebar activePanel="voice-commands" onPanelSelect={onPanelSelect} collapsed />
     );
 
-    const voiceButton = screen.getByRole('button', { name: 'Comandos de voz' });
+    const voiceButton = screen.getByRole('button', { name: 'Voz' });
     expect(voiceButton).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Métricas' }));
     expect(onPanelSelect).toHaveBeenCalledWith('metrics');

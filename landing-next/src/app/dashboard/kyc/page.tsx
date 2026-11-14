@@ -5,7 +5,7 @@ export default function KYCPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-slate-50">Cargando...</div>
+        <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">Cargando...</div>
       }
     >
       <KYCContent />

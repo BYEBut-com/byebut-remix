@@ -1,6 +1,10 @@
 import path from 'path';
-import dotenv from 'dotenv';
-dotenv.config({ path: path.resolve(__dirname, '.env.test') });
+import fs from 'fs';
+
+const envTestPath = path.resolve(__dirname, '.env.test');
+if (fs.existsSync(envTestPath)) {
+  process.loadEnvFile(envTestPath);
+}
 
 /**
  * Vitest Setup File - Landing Next

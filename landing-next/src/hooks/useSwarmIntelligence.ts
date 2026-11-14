@@ -32,6 +32,7 @@ export function useSwarmIntelligence() {
       setMeshStatus(data.decisions);
     } catch (err) {
       console.error('Error fetching mesh status:', err);
+      setError(err instanceof Error ? err.message : 'Unknown error');
     }
   }, []);
 
@@ -43,6 +44,7 @@ export function useSwarmIntelligence() {
       setRouterStatus(data.status);
     } catch (err) {
       console.error('Error fetching router status:', err);
+      setError(err instanceof Error ? err.message : 'Unknown error');
     }
   }, []);
 
@@ -54,6 +56,7 @@ export function useSwarmIntelligence() {
       setRouterMetrics(data.metrics);
     } catch (err) {
       console.error('Error fetching router metrics:', err);
+      setError(err instanceof Error ? err.message : 'Unknown error');
     }
   }, []);
 
@@ -65,6 +68,7 @@ export function useSwarmIntelligence() {
       setCoordinatorStats(data.stats);
     } catch (err) {
       console.error('Error fetching coordinator stats:', err);
+      setError(err instanceof Error ? err.message : 'Unknown error');
     }
   }, []);
 
@@ -85,6 +89,7 @@ export function useSwarmIntelligence() {
       }
     } catch (err) {
       console.error('Error fetching agent metrics:', err);
+      setError(err instanceof Error ? err.message : 'Unknown error');
     }
   }, [meshStatus]);
 

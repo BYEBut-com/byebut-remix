@@ -12,6 +12,10 @@ global.fetch = vi.fn();
 describe('useSwarmIntelligence Hook', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({}),
+    });
   });
 
   it('should initialize with loading state', () => {
@@ -83,14 +87,19 @@ describe('useSwarmIntelligence Hook', () => {
   });
 
   it('should apply learning', async () => {
-    (global.fetch as any).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        adjustments: {
-          agent_1: 5.0,
-          agent_2: -3.0,
-        },
-      }),
+    (global.fetch as any).mockImplementation((url: string) => {
+      if (typeof url === 'string' && url.includes('/learning')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            adjustments: {
+              agent_1: 5.0,
+              agent_2: -3.0,
+            },
+          }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) });
     });
 
     const { result } = renderHook(() => useSwarmIntelligence());

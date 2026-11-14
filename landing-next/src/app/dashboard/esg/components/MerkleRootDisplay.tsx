@@ -58,7 +58,7 @@ export default function MerkleRootDisplay({
               Auditable
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 text-slate-500 text-xs font-medium border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B0F19] text-slate-500 text-xs font-medium border border-white/[0.08]">
               <Lock className="w-3.5 h-3.5" />
               Solo demostración
             </span>
@@ -85,7 +85,7 @@ export default function MerkleRootDisplay({
           {copied ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           ) : (
-            <Copy className="w-4 h-4 text-slate-400 group-hover:text-slate-600" />
+            <Copy className="w-4 h-4 text-slate-400 group-hover:text-slate-400" />
           )}
         </button>
       </div>
@@ -98,7 +98,7 @@ export default function MerkleRootDisplay({
         {report_hash && (
           <div>
             <p className="text-slate-400 font-medium">Report Hash</p>
-            <code className="font-mono text-slate-600 text-xs mt-0.5 block">{report_hash.slice(0, 20)}…</code>
+            <code className="font-mono text-slate-400 text-xs mt-0.5 block">{report_hash.slice(0, 20)}…</code>
           </div>
         )}
         <div>

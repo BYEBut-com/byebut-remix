@@ -7,10 +7,11 @@
  * - Cursor tiene física propia (inclinación con velocidad horizontal)
  * - Elementos reaccionan a posición del cursor
  * - Efecto suave y natural
+ *
+ * Sin framer-motion: transforms directos vía rAF (menos JS en el bundle).
  */
 
-import { motion, useMotionValue, useTransform } from 'framer-motion';
-import { ReactNode, useRef, useEffect } from 'react';
+import { ReactNode, useRef } from 'react';
 
 interface CursorReactiveProps {
   children: ReactNode;
@@ -23,12 +24,21 @@ export function CursorReactive({
   className = '',
   tiltStrength = 30,
 }: CursorReactiveProps) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const ref = useRef<HTMLDivElement>(null);
+  const outerRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const rafId = useRef<number | null>(null);
+  const pending = useRef<{ x: number; y: number } | null>(null);
 
-  const rotateX = useTransform(y, [-100, 100], [tiltStrength, -tiltStrength]);
-  const rotateY = useTransform(x, [-100, 100], [-tiltStrength, tiltStrength]);
+  const applyTransform = () => {
+    rafId.current = null;
+    const p = pending.current;
+    if (!p || !outerRef.current || !innerRef.current) return;
+    const rotateX = (-p.y / 100) * tiltStrength;
+    const rotateY = (p.x / 100) * tiltStrength;
+    const t = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    outerRef.current.style.transform = t;
+    innerRef.current.style.transform = t;
+  };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -38,42 +48,38 @@ export function CursorReactive({
     const mouseX = e.clientX - rect.left - width / 2;
     const mouseY = e.clientY - rect.top - height / 2;
 
-    // Normalizar a -100 a 100
-    const normalizedX = (mouseX / width) * 100;
-    const normalizedY = (mouseY / height) * 100;
-
-    x.set(normalizedX);
-    y.set(normalizedY);
+    pending.current = {
+      x: (mouseX / width) * 100,
+      y: (mouseY / height) * 100,
+    };
+    if (rafId.current === null) {
+      rafId.current = requestAnimationFrame(applyTransform);
+    }
   };
 
   const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
+    pending.current = { x: 0, y: 0 };
+    if (rafId.current === null) {
+      rafId.current = requestAnimationFrame(applyTransform);
+    }
   };
 
   return (
-    <motion.div
-      ref={ref}
+    <div
+      ref={outerRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      style={{
-        rotateX,
-        rotateY,
-        transformStyle: 'preserve-3d',
-      }}
       className={`relative ${className}`}
+      style={{ transformStyle: 'preserve-3d' }}
     >
-      <motion.div
-        style={{
-          rotateX,
-          rotateY,
-          transformStyle: 'preserve-3d',
-        }}
+      <div
+        ref={innerRef}
         className="transition-transform duration-100 ease-out"
+        style={{ transformStyle: 'preserve-3d' }}
       >
         {children}
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -88,16 +94,27 @@ export function CursorGlow({
   children: ReactNode;
   className?: string;
 }) {
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
   const ref = useRef<HTMLDivElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+  const rafId = useRef<number | null>(null);
+  const pending = useRef<{ x: number; y: number } | null>(null);
+
+  const applyPosition = () => {
+    rafId.current = null;
+    const p = pending.current;
+    if (!p || !glowRef.current) return;
+    glowRef.current.style.setProperty('--mouse-x', `${p.x}px`);
+    glowRef.current.style.setProperty('--mouse-y', `${p.y}px`);
+  };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = ref.current?.getBoundingClientRect();
     if (!rect) return;
 
-    mouseX.set(e.clientX - rect.left);
-    mouseY.set(e.clientY - rect.top);
+    pending.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    if (rafId.current === null) {
+      rafId.current = requestAnimationFrame(applyPosition);
+    }
   };
 
   return (
@@ -106,15 +123,14 @@ export function CursorGlow({
       onMouseMove={handleMouseMove}
       className={`relative overflow-hidden ${className}`}
     >
-      <motion.div
+      <div
+        ref={glowRef}
         className="pointer-events-none absolute inset-0 z-0"
         style={
           {
             background:
-              'radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), rgba(16, 185, 129, 0.15), transparent 40%)',
-            '--mouse-x': useTransform(mouseX, (val) => `${val}px`),
-            '--mouse-y': useTransform(mouseY, (val) => `${val}px`),
-          } as any
+              'radial-gradient(600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(16, 185, 129, 0.15), transparent 40%)',
+          } as React.CSSProperties
         }
       />
       <div className="relative z-10">{children}</div>

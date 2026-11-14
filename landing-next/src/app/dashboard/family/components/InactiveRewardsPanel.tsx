@@ -16,9 +16,9 @@ export function InactiveRewardsPanel() {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow p-6 mb-6">
+    <div className="bg-[#151B2E] rounded-lg shadow p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-gray-900 flex items-center">
+        <h2 className="text-lg font-semibold text-slate-100 flex items-center">
           <DollarSign className="w-5 h-5 mr-2 text-green-600" />
           Inactive Rewards
         </h2>
@@ -36,7 +36,7 @@ export function InactiveRewardsPanel() {
             type="button"
             onClick={() => refetch()}
             disabled={loading}
-            className="text-gray-500 hover:text-gray-700 disabled:opacity-50"
+            className="text-slate-400 hover:text-slate-300 disabled:opacity-50"
             title="Actualizar"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -51,7 +51,7 @@ export function InactiveRewardsPanel() {
       ) : loading ? (
         <div className="text-center py-8">
           <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-          <p className="mt-2 text-sm text-gray-600">Cargando datos de rewards...</p>
+          <p className="mt-2 text-sm text-slate-400">Cargando datos de rewards...</p>
         </div>
       ) : data ? (
         <div className="space-y-4">
@@ -63,10 +63,10 @@ export function InactiveRewardsPanel() {
                 $BYE Ganados
               </div>
               <div className="text-2xl font-bold text-green-900">
-                {data.total_bye_earned.toFixed(6)}
+                {(data.total_bye_earned ?? 0).toFixed(6)}
               </div>
               <div className="text-xs text-green-600 mt-1">
-                {data.transaction_count} transacciones
+                {(data.transaction_count ?? 0)} transacciones
               </div>
             </div>
 
@@ -76,10 +76,10 @@ export function InactiveRewardsPanel() {
                 Tiempo Inactivo
               </div>
               <div className="text-2xl font-bold text-blue-900">
-                {formatTime(data.total_inactive_seconds)}
+                {formatTime((data.total_inactive_seconds ?? 0))}
               </div>
               <div className="text-xs text-blue-600 mt-1">
-                {data.total_inactive_hours.toFixed(2)} horas totales
+                {(data.total_inactive_hours ?? 0).toFixed(2)} horas totales
               </div>
             </div>
 
@@ -89,7 +89,7 @@ export function InactiveRewardsPanel() {
                 Descuento Estimado
               </div>
               <div className="text-2xl font-bold text-yellow-900">
-                ${data.estimated_discount_usd.toFixed(2)}
+                ${(data.estimated_discount_usd ?? 0).toFixed(2)}
               </div>
               <div className="text-xs text-yellow-600 mt-1">Crédito para próxima factura</div>
             </div>
@@ -104,16 +104,16 @@ export function InactiveRewardsPanel() {
           </div>
 
           {/* Recent Transactions */}
-          {data.recent_transactions.length > 0 && (
+          {(data.recent_transactions?.length ?? 0) > 0 && (
             <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-2">Transacciones Recientes</h3>
-              <div className="bg-gray-50 rounded-lg p-3 space-y-2 max-h-48 overflow-y-auto">
-                {data.recent_transactions.map((tx) => (
+              <h3 className="text-sm font-medium text-slate-300 mb-2">Transacciones Recientes</h3>
+              <div className="bg-[#0B0F19] rounded-lg p-3 space-y-2 max-h-48 overflow-y-auto">
+                {(data.recent_transactions ?? []).map((tx) => (
                   <div
                     key={tx.id}
-                    className="flex items-center justify-between text-sm bg-white p-2 rounded border border-gray-200"
+                    className="flex items-center justify-between text-sm bg-[#151B2E] p-2 rounded border border-white/[0.08]"
                   >
-                    <div className="text-gray-600">
+                    <div className="text-slate-400">
                       {new Date(tx.created_at).toLocaleString('es-ES', {
                         day: '2-digit',
                         month: 'short',
@@ -122,7 +122,7 @@ export function InactiveRewardsPanel() {
                       })}
                     </div>
                     <div className="font-medium text-green-700">
-                      +{tx.amount_bye.toFixed(6)} $BYE
+                      +{(tx.amount_bye ?? 0).toFixed(6)} $BYE
                     </div>
                   </div>
                 ))}
@@ -130,9 +130,9 @@ export function InactiveRewardsPanel() {
             </div>
           )}
 
-          {data.transaction_count === 0 && (
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-center">
-              <p className="text-sm text-gray-600">
+          {(data.transaction_count ?? 0) === 0 && (
+            <div className="bg-[#0B0F19] border border-white/[0.08] rounded-lg p-4 text-center">
+              <p className="text-sm text-slate-400">
                 Aún no hay rewards registrados en este período. ¡Deja el dispositivo descansando
                 para empezar a ganar!
               </p>

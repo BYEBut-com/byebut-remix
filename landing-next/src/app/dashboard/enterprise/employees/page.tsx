@@ -1,309 +1,285 @@
-import type { Metadata } from 'next';
-import {
-  Users,
-  Briefcase,
-  TrendingUp,
-  ShieldCheck,
-  Plus,
-  MoreHorizontal,
-  Mail,
-} from 'lucide-react';
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Users, Building2, RefreshCw, ArrowRight, UserPlus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
+import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
 
-export const metadata: Metadata = {
-  title: 'Employees | ByeBut Enterprise',
-  description: 'Manage employee devices and monitor productivity analytics',
-};
-
-// ── Inline avatar ─────────────────────────────────────────────────────────────
-
-function Avatar({ initials, alt }: { initials: string; alt: string }) {
-  return (
-    <span
-      aria-label={alt}
-      className="inline-flex h-8 w-8 shrink-0 select-none items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground"
-    >
-      {initials}
-    </span>
-  );
+interface Organization {
+  id: string;
+  name?: string;
+  [key: string]: unknown;
 }
 
-// ── Page ──────────────────────────────────────────────────────────────────────
+interface Employee {
+  id: string;
+  full_name: string;
+  email: string | null;
+  job_title: string | null;
+  status: 'active' | 'inactive' | 'invited';
+  department_name?: string | null;
+  hired_at?: string | null;
+}
+
+type LoadState = 'loading' | 'ready' | 'no-org' | 'error';
+
+const STATUS_VARIANT: Record<Employee['status'], 'default' | 'secondary' | 'outline'> = {
+  active: 'default',
+  inactive: 'secondary',
+  invited: 'outline',
+};
 
 export default function EnterpriseEmployeesPage() {
-  const employees = [
-    {
-      initials: 'JD',
-      name: 'John Doe',
-      email: 'john.doe@company.com',
-      department: 'Engineering',
-      role: 'Software Engineer',
-      devices: 3,
-      active: 3,
-      score: 92,
-      tier: 'High',
-      tierColor: 'bg-emerald-500',
-    },
-    {
-      initials: 'JS',
-      name: 'Jane Smith',
-      email: 'jane.smith@company.com',
-      department: 'Product',
-      role: 'Product Manager',
-      devices: 2,
-      active: 2,
-      score: 89,
-      tier: 'High',
-      tierColor: 'bg-emerald-500',
-    },
-    {
-      initials: 'MR',
-      name: 'Mike Rodriguez',
-      email: 'mike.rodriguez@company.com',
-      department: 'Design',
-      role: 'UX Designer',
-      devices: 2,
-      active: 1,
-      score: 76,
-      tier: 'Medium',
-      tierColor: 'bg-amber-500',
-    },
-  ] as const;
+  const [state, setState] = useState<LoadState>('loading');
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [employeesLoading, setEmployeesLoading] = useState(false);
+  const [form, setForm] = useState({ full_name: '', email: '', job_title: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const org = organizations[0];
+
+  const loadEmployees = useCallback(async (orgId: string) => {
+    setEmployeesLoading(true);
+    try {
+      const res = await fetch(`/api/v1/organizations/${orgId}/employees`, {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      setEmployees(Array.isArray(json?.data) ? json.data : []);
+    } catch {
+      setActionError('No se pudo cargar el padrón de empleados.');
+    } finally {
+      setEmployeesLoading(false);
+    }
+  }, []);
+
+  const load = useCallback(async () => {
+    setState('loading');
+    try {
+      const res = await fetch('/api/v1/organizations', {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) {
+        setState('error');
+        return;
+      }
+      const json = await res.json();
+      const list: Organization[] = Array.isArray(json?.data)
+        ? json.data
+        : Array.isArray(json?.organizations)
+          ? json.organizations
+          : [];
+      setOrganizations(list);
+      if (list.length > 0) {
+        setState('ready');
+        void loadEmployees(list[0].id);
+      } else {
+        setState('no-org');
+      }
+    } catch {
+      setState('error');
+    }
+  }, [loadEmployees]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!org || !form.full_name.trim()) return;
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/v1/organizations/${org.id}/employees`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: form.full_name.trim(),
+          email: form.email.trim() || undefined,
+          job_title: form.job_title.trim() || undefined,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setForm({ full_name: '', email: '', job_title: '' });
+      void loadEmployees(org.id);
+    } catch {
+      setActionError('No se pudo agregar el empleado.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (employeeId: string) => {
+    if (!org) return;
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/v1/organizations/${org.id}/employees/${employeeId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      void loadEmployees(org.id);
+    } catch {
+      setActionError('No se pudo eliminar el empleado.');
+    }
+  };
+
+  if (state === 'loading') {
+    return (
+      <div className="space-y-6">
+        <LoadingSkeleton cardsCount={3} hasHero={false} hasCharts={false} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Employees</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Empleados</h1>
           <p className="text-muted-foreground">
-            Manage employee devices and monitor productivity metrics
+            Bienestar, dispositivos y productividad por organización
           </p>
         </div>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-              Add Employee
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle>Add New Employee</DialogTitle>
-              <DialogDescription>
-                Add a new employee to your enterprise account. Assign department and role.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <label htmlFor="emp-name" className="text-sm font-medium leading-none">
-                  Full Name
-                </label>
-                <Input id="emp-name" placeholder="Enter employee name" />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="emp-email" className="text-sm font-medium leading-none">
-                  Email Address
-                </label>
-                <Input id="emp-email" type="email" placeholder="employee@company.com" />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="emp-dept" className="text-sm font-medium leading-none">
-                  Department
-                </label>
-                <select
-                  id="emp-dept"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {['Engineering', 'Product', 'Design', 'Marketing', 'Sales', 'HR', 'Finance'].map(
-                    (d) => (
-                      <option key={d}>{d}</option>
-                    )
-                  )}
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="emp-role" className="text-sm font-medium leading-none">
-                  Role
-                </label>
-                <select
-                  id="emp-role"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {['Employee', 'Manager', 'Admin'].map((r) => (
-                    <option key={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="submit">Add Employee</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <Button variant="outline" size="sm" onClick={() => void load()}>
+          <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
+          Actualizar
+        </Button>
       </div>
 
-      {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
-        {[
-          { label: 'Total Employees', value: '124', sub: '+8 this month', Icon: Users },
-          { label: 'Active Devices', value: '348', sub: 'Across all employees', Icon: Briefcase },
-          {
-            label: 'Avg Productivity',
-            value: '87%',
-            sub: 'Based on last 7 days',
-            Icon: TrendingUp,
-          },
-          { label: 'Compliance', value: '94%', sub: 'Policy adherence rate', Icon: ShieldCheck },
-        ].map(({ label, value, sub, Icon }) => (
-          <Card key={label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{label}</CardTitle>
-              <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+      {state === 'error' && (
+        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
+          No se pudo verificar tu organización. Intentá de nuevo.
+        </div>
+      )}
+
+      {state === 'no-org' && (
+        <Card>
+          <CardContent className="py-10 text-center space-y-3">
+            <Building2 className="w-10 h-10 text-cyan-400 mx-auto" />
+            <h2 className="text-lg font-semibold">Vinculá tu organización</h2>
+            <p className="text-sm text-muted-foreground max-w-md mx-auto">
+              El padrón de empleados y sus métricas de bienestar se habilitan por organización.
+            </p>
+            <Link
+              href="/onboarding/enterprise"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 text-slate-950 text-sm font-semibold hover:bg-cyan-400 transition-colors"
+            >
+              Configurar organización
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </CardContent>
+        </Card>
+      )}
+
+      {state === 'ready' && org && (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5 text-primary" aria-hidden />
+                {org.name ?? 'Organización'} — padrón
+              </CardTitle>
+              <CardDescription>
+                {employees.length} {employees.length === 1 ? 'empleado' : 'empleados'} registrados
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{value}</div>
-              <p className="text-xs text-muted-foreground">{sub}</p>
+              <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <Input
+                  placeholder="Nombre completo"
+                  value={form.full_name}
+                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                  required
+                />
+                <Input
+                  placeholder="Email (opcional)"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
+                <Input
+                  placeholder="Puesto"
+                  value={form.job_title}
+                  onChange={(e) => setForm({ ...form, job_title: e.target.value })}
+                />
+                <Button type="submit" disabled={submitting || !form.full_name.trim()}>
+                  <UserPlus className="mr-2 h-4 w-4" aria-hidden />
+                  {submitting ? 'Agregando…' : 'Agregar'}
+                </Button>
+              </form>
+              {actionError && (
+                <p className="mt-3 text-xs text-amber-300">{actionError}</p>
+              )}
             </CardContent>
           </Card>
-        ))}
-      </div>
 
-      {/* Department breakdown */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Employees by Department</CardTitle>
-            <CardDescription>Distribution of employees across departments</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {[
-                { dept: 'Engineering', count: 45, pct: 36 },
-                { dept: 'Product', count: 22, pct: 18 },
-                { dept: 'Design', count: 18, pct: 15 },
-                { dept: 'Marketing', count: 15, pct: 12 },
-                { dept: 'Sales', count: 12, pct: 10 },
-                { dept: 'Other', count: 12, pct: 9 },
-              ].map((item) => (
-                <div key={item.dept} className="space-y-1">
-                  <div className="flex justify-between text-sm">
-                    <span>{item.dept}</span>
-                    <span className="font-medium">{item.count} employees</span>
-                  </div>
-                  <div
-                    className="h-2 rounded-full bg-secondary"
-                    role="progressbar"
-                    aria-valuenow={item.pct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label={`${item.dept} ${item.pct}%`}
-                  >
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${item.pct}%` }}
-                    />
-                  </div>
+          <Card>
+            <CardContent className="pt-6">
+              {employeesLoading ? (
+                <LoadingSkeleton cardsCount={2} hasHero={false} hasCharts={false} />
+              ) : employees.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">
+                  Todavía no hay empleados cargados. Agregá el primero arriba.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border text-left text-muted-foreground">
+                        <th className="py-2 pr-4 font-medium">Nombre</th>
+                        <th className="py-2 pr-4 font-medium">Email</th>
+                        <th className="py-2 pr-4 font-medium">Puesto</th>
+                        <th className="py-2 pr-4 font-medium">Departamento</th>
+                        <th className="py-2 pr-4 font-medium">Estado</th>
+                        <th className="py-2 font-medium" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {employees.map((emp) => (
+                        <tr key={emp.id} className="border-b border-border/50 last:border-0">
+                          <td className="py-2.5 pr-4 font-medium">{emp.full_name}</td>
+                          <td className="py-2.5 pr-4 text-muted-foreground">{emp.email ?? '—'}</td>
+                          <td className="py-2.5 pr-4 text-muted-foreground">{emp.job_title ?? '—'}</td>
+                          <td className="py-2.5 pr-4 text-muted-foreground">
+                            {emp.department_name ?? '—'}
+                          </td>
+                          <td className="py-2.5 pr-4">
+                            <Badge variant={STATUS_VARIANT[emp.status]}>{emp.status}</Badge>
+                          </td>
+                          <td className="py-2.5 text-right">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => void handleDelete(emp.id)}
+                              aria-label={`Eliminar a ${emp.full_name}`}
+                            >
+                              <Trash2 className="h-4 w-4 text-red-400" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Productivity Trends</CardTitle>
-            <CardDescription>Weekly productivity metrics</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col items-center justify-center py-8 gap-2 text-center">
-              <TrendingUp className="h-12 w-12 text-emerald-500" aria-hidden="true" />
-              <p className="text-muted-foreground">Productivity analytics dashboard coming soon</p>
-              <p className="text-sm text-muted-foreground">
-                Manager and admin roles can view detailed analytics
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Employees table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Employee Devices</CardTitle>
-          <CardDescription>
-            Manage devices and monitor productivity for all employees
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="pb-3 pr-4 font-medium">Name</th>
-                  <th className="pb-3 pr-4 font-medium">Department</th>
-                  <th className="pb-3 pr-4 font-medium">Role</th>
-                  <th className="pb-3 pr-4 font-medium">Devices</th>
-                  <th className="pb-3 pr-4 font-medium">Productivity</th>
-                  <th className="pb-3 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {employees.map((emp) => (
-                  <tr key={emp.email} className="border-b last:border-0">
-                    <td className="py-3 pr-4">
-                      <div className="flex items-center gap-3">
-                        <Avatar initials={emp.initials} alt={emp.name} />
-                        <div>
-                          <div className="font-medium">{emp.name}</div>
-                          <div className="text-xs text-muted-foreground">{emp.email}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3 pr-4">{emp.department}</td>
-                    <td className="py-3 pr-4">{emp.role}</td>
-                    <td className="py-3 pr-4">
-                      {emp.active}/{emp.devices}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <div className="flex items-center gap-2">
-                        <Badge className={emp.tierColor}>{emp.tier}</Badge>
-                        <span className="font-medium">{emp.score}%</span>
-                      </div>
-                    </td>
-                    <td className="py-3 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" aria-label={`Email ${emp.name}`}>
-                          <Mail className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`More options for ${emp.name}`}
-                        >
-                          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

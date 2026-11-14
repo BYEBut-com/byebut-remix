@@ -103,12 +103,6 @@ const TechRadarPanel = dynamic(() => import('./TechRadarPanel'), {
 const SettingsPanel = dynamic(() => import('./SettingsPanel').then((m) => m.SettingsPanel), {
   ssr: false,
 });
-const BiologicalSystemsPanel = dynamic(() => import('./BiologicalSystemsPanel'), {
-  loading: () => (
-    <div className="p-4 text-xs font-mono text-slate-400">Cargando Organismo Biológico...</div>
-  ),
-  ssr: false,
-});
 const MultiversePanel = dynamic(() => import('./MultiversePanel').then((m) => m.MultiversePanel), {
   loading: () => (
     <div className="p-4 text-xs font-mono text-slate-400">Sintonizando Multiverso Cuántico...</div>
@@ -3304,7 +3298,7 @@ export function IDEDashboard() {
       case 'biological-systems':
         return (
           <Suspense fallback={<PanelLoadingFallback name="Sistemas biológicos" />}>
-            <BiologicalSystemsPanel />
+            <BiologicalHealingPanel />
           </Suspense>
         );
       case 'multiverse':

@@ -25,7 +25,7 @@ export default function MetricsComparisonChart({
 }: MetricsComparisonChartProps) {
   if (loading) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-6 h-72 animate-pulse">
+      <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-6 h-72 animate-pulse">
         <div className="h-4 w-40 bg-gray-200 rounded mb-4" />
         <div className="h-52 bg-gray-100 rounded" />
       </div>
@@ -51,8 +51,8 @@ export default function MetricsComparisonChart({
   void max;
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-6">
-      <h3 className="text-sm font-semibold text-gray-700 mb-4">
+    <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-6">
+      <h3 className="text-sm font-semibold text-slate-300 mb-4">
         Comparativa de métricas ambientales
       </h3>
       <ResponsiveContainer width="100%" height={280}>

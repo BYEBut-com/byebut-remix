@@ -27,7 +27,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useSearchParams } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { createBrowserClient } from '@supabase/ssr';
+import { supabase } from '@/lib/supabase';
 
 // Types based on database schema
 interface Participant {
@@ -170,13 +170,16 @@ function ChallengeCard({
 
 function FamilyChallengesPageContent() {
   const searchParams = useSearchParams();
-  const accountId = searchParams.get('account_id');
+  const accountIdParam = searchParams.get('account_id');
+  // account_id puede venir por query param o resolverse desde las cuentas del usuario
+  const [accountId, setAccountId] = useState<string | null>(accountIdParam);
   const { toast } = useToast();
 
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string>();
+  const [memberId, setMemberId] = useState<string>();
   const [currentUserRole, setCurrentUserRole] = useState<string>();
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -191,15 +194,41 @@ function FamilyChallengesPageContent() {
     duration_days: '7',
   });
 
-  // Initialize Supabase client
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-  );
+  // Initialize Supabase client (using centralized instance)
+  // supabase is already imported from @/lib/supabase
+
+  // Resolver account_id: query param tiene prioridad; si no, primera cuenta del usuario
+  useEffect(() => {
+    if (accountIdParam) {
+      setAccountId(accountIdParam);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/v1/dashboard/accounts', {
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        const first = Array.isArray(json?.accounts) ? json.accounts[0] : null;
+        const id = first?.account?.id ?? first?.id ?? null;
+        if (!cancelled) setAccountId(id);
+      } catch {
+        // sin cuenta → la página muestra estado vacío
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [accountIdParam]);
 
   // Get current user and role
   useEffect(() => {
     const getCurrentUser = async () => {
+      if (!supabase) return;
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -210,13 +239,14 @@ function FamilyChallengesPageContent() {
         if (accountId) {
           const { data: member } = await supabase
             .from('account_members')
-            .select('member_role')
+            .select('id, member_role')
             .eq('account_id', accountId)
             .eq('user_id', user.id)
             .eq('status', 'active')
             .single();
 
           if (member) {
+            setMemberId(member.id);
             setCurrentUserRole(member.member_role);
           }
         }
@@ -235,7 +265,7 @@ function FamilyChallengesPageContent() {
 
     try {
       setLoading(true);
-      const response = await fetch(`/api/challenges?account_id=${accountId}`, {
+      const response = await fetch(`/api/v1/dashboard/challenges?account_id=${accountId}`, {
         headers: {
           'Content-Type': 'application/json',
         },
@@ -263,7 +293,7 @@ function FamilyChallengesPageContent() {
     fetchChallenges();
 
     // Set up real-time subscription
-    if (accountId) {
+    if (accountId && supabase) {
       const channel = supabase
         .channel(`challenges:${accountId}`)
         .on(
@@ -281,7 +311,7 @@ function FamilyChallengesPageContent() {
         .subscribe();
 
       return () => {
-        supabase.removeChannel(channel);
+        supabase?.removeChannel(channel);
       };
     }
   }, [accountId, fetchChallenges, supabase]);
@@ -293,6 +323,15 @@ function FamilyChallengesPageContent() {
       toast({
         title: 'Error',
         description: 'Account ID not found',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (!accountId) {
+      toast({
+        title: 'Sin cuenta familiar',
+        description: 'Necesitás una cuenta familiar para crear desafíos.',
         variant: 'destructive',
       });
       return;
@@ -329,7 +368,7 @@ function FamilyChallengesPageContent() {
         end_date: endDate.toISOString(),
       };
 
-      const response = await fetch('/api/challenges', {
+      const response = await fetch('/api/v1/dashboard/challenges', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -372,15 +411,15 @@ function FamilyChallengesPageContent() {
   };
 
   const handleJoinChallenge = async (challengeId: string) => {
-    if (!accountId || !currentUserId) return;
+    if (!accountId || !memberId) return;
 
     try {
-      const response = await fetch(`/api/challenges/${challengeId}/join`, {
+      const response = await fetch(`/api/v1/dashboard/challenges/${challengeId}/join`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ account_id: accountId }),
+        body: JSON.stringify({ member_id: memberId }),
       });
 
       if (!response.ok) {
@@ -667,7 +706,7 @@ function FamilyChallengesPageContent() {
                         key={challenge.id}
                         challenge={challenge}
                         onJoin={handleJoinChallenge}
-                        currentUserId={currentUserId}
+                        currentUserId={memberId ?? currentUserId}
                       />
                     ))}
                   </CardContent>
@@ -695,7 +734,7 @@ function FamilyChallengesPageContent() {
                       <ChallengeCard
                         key={challenge.id}
                         challenge={challenge}
-                        currentUserId={currentUserId}
+                        currentUserId={memberId ?? currentUserId}
                       />
                     ))}
                   </CardContent>
@@ -721,7 +760,7 @@ function FamilyChallengesPageContent() {
                       <ChallengeCard
                         key={challenge.id}
                         challenge={challenge}
-                        currentUserId={currentUserId}
+                        currentUserId={memberId ?? currentUserId}
                       />
                     ))}
                   </CardContent>

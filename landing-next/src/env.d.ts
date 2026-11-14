@@ -13,6 +13,8 @@ declare global {
       NEXT_PUBLIC_BACKEND_WS_URL?: string;
       NEXT_PUBLIC_RUST_SIDECAR_URL?: string;
       NEXT_PUBLIC_RUST_SIDECAR_WS_URL?: string;
+      NEXT_PUBLIC_PREDICTION_SIDECAR_URL?: string;
+      NEXT_PUBLIC_MEDIA_SIDECAR_URL?: string;
       NEXT_PUBLIC_SWARM_API_URL?: string;
       NEXT_PUBLIC_SUPABASE_URL?: string;
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?: string;
@@ -23,6 +25,8 @@ declare global {
       NEXT_PUBLIC_CRM_ENDPOINT?: string;
       NEXT_PUBLIC_WS_URL?: string;
       NEXT_PUBLIC_WS_ENABLED?: string;
+      NEXT_PUBLIC_FACTCHECK_URL?: string;
+      NEXT_PUBLIC_FACTCHECK_API_KEY?: string;
     }
   }
 
@@ -32,6 +36,8 @@ declare global {
     NEXT_PUBLIC_BACKEND_WS_URL?: string;
     NEXT_PUBLIC_RUST_SIDECAR_URL?: string;
     NEXT_PUBLIC_RUST_SIDECAR_WS_URL?: string;
+    NEXT_PUBLIC_PREDICTION_SIDECAR_URL?: string;
+    NEXT_PUBLIC_MEDIA_SIDECAR_URL?: string;
     NEXT_PUBLIC_SWARM_API_URL?: string;
     NEXT_PUBLIC_SUPABASE_URL?: string;
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?: string;
@@ -42,6 +48,8 @@ declare global {
     NEXT_PUBLIC_CRM_ENDPOINT?: string;
     NEXT_PUBLIC_WS_URL?: string;
     NEXT_PUBLIC_WS_ENABLED?: string;
+    NEXT_PUBLIC_FACTCHECK_URL?: string;
+    NEXT_PUBLIC_FACTCHECK_API_KEY?: string;
   }
 
   interface ImportMeta {

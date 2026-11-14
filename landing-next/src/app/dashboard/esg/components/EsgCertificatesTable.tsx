@@ -16,11 +16,11 @@ function CertificateRow({ cert }: { cert: EsgCertificate }) {
   const co2Kg = cert.co2_claimed_g ? (cert.co2_claimed_g / 1000).toFixed(2) : cert.co2_claimed_kg;
 
   return (
-    <tr className="border-b border-slate-100 hover:bg-slate-50/60 transition-colors">
+    <tr className="border-b border-white/[0.08] hover:bg-white/[0.04] transition-colors">
       <td className="py-3 px-4">
         <div className="flex items-center gap-2">
           <FileCheck2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-          <code className="text-xs font-mono text-slate-600 truncate max-w-[140px]">
+          <code className="text-xs font-mono text-slate-400 truncate max-w-[140px]">
             {cert.id.slice(0, 20)}…
           </code>
         </div>
@@ -81,13 +81,13 @@ export default function EsgCertificatesTable({ certificates }: EsgCertificatesTa
         boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
       }}
     >
-      <div className="px-6 py-4 border-b border-slate-100">
+      <div className="px-6 py-4 border-b border-white/[0.08]">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-slate-700">Mis Certificados ESG</h3>
             <p className="text-xs text-slate-400 mt-0.5">Con Merkle proof auditable (IPCC 2023 AR6)</p>
           </div>
-          <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
+          <span className="text-xs font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">
             {certificates.length} certificado{certificates.length !== 1 ? 's' : ''}
           </span>
         </div>
@@ -96,7 +96,7 @@ export default function EsgCertificatesTable({ certificates }: EsgCertificatesTa
       <div className="overflow-x-auto">
         <table className="w-full text-left">
           <thead>
-            <tr className="text-xs font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+            <tr className="text-xs font-semibold uppercase tracking-wider text-slate-400 border-b border-white/[0.08]">
               <th className="py-3 px-4">Certificado ID</th>
               <th className="py-3 px-4">CO₂ Reclamado</th>
               <th className="py-3 px-4">Región · Período</th>

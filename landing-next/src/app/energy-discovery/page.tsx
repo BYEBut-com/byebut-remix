@@ -218,10 +218,15 @@ export default function EnergyDiscoveryDashboard() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-300 mb-2 block">
+                  <label 
+                    htmlFor="code-input"
+                    className="text-sm font-medium text-gray-300 mb-2 block"
+                  >
                     Paste your code here
                   </label>
                   <textarea
+                    id="code-input"
+                    name="code-input"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="for i in 0..100 { async { thread::spawn(...) }.await; }"
@@ -264,10 +269,15 @@ export default function EnergyDiscoveryDashboard() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="text-sm font-medium text-gray-300 mb-2 block">
+                    <label 
+                      htmlFor="temperature-input"
+                      className="text-sm font-medium text-gray-300 mb-2 block"
+                    >
                       Temperature (K)
                     </label>
                     <Input
+                      id="temperature-input"
+                      name="temperature"
                       type="number"
                       value={simulationParams.temperature}
                       onChange={(e) =>
@@ -280,10 +290,15 @@ export default function EnergyDiscoveryDashboard() {
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-300 mb-2 block">
+                    <label 
+                      htmlFor="pressure-input"
+                      className="text-sm font-medium text-gray-300 mb-2 block"
+                    >
                       Pressure (Pa)
                     </label>
                     <Input
+                      id="pressure-input"
+                      name="pressure"
                       type="number"
                       value={simulationParams.pressure}
                       onChange={(e) =>
@@ -296,10 +311,15 @@ export default function EnergyDiscoveryDashboard() {
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-300 mb-2 block">
+                    <label 
+                      htmlFor="iterations-input"
+                      className="text-sm font-medium text-gray-300 mb-2 block"
+                    >
                       Iterations
                     </label>
                     <Input
+                      id="iterations-input"
+                      name="iterations"
                       type="number"
                       value={simulationParams.iterations}
                       onChange={(e) =>

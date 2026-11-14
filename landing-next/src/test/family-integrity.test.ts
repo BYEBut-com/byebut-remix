@@ -35,17 +35,16 @@ describe('family profile integration', () => {
     vi.unstubAllGlobals();
   });
 
-  it('proxies the canonical profile endpoint to Express before the Rust catch-all', async () => {
+  it('routes child profiles to the Express backend, not the Rust sidecar', async () => {
     const rewrites = await nextConfig.rewrites?.();
-    const profileRewriteIndex = rewrites?.findIndex(
-      (rewrite) => rewrite.source === '/api/v1/child-profiles/:path*'
-    );
-    const rustCatchAllIndex = rewrites?.findIndex((rewrite) => rewrite.source === '/api/v1/:path*');
-    const profileRewrite = rewrites?.[profileRewriteIndex ?? -1];
+    const list = Array.isArray(rewrites) ? rewrites : [];
+    const explicit = list.find((rewrite) => rewrite.source === '/api/v1/child-profiles/:path*');
+    const catchAll = list.find((rewrite) => rewrite.source === '/api/v1/:path*');
+    const effective = explicit ?? catchAll;
 
-    expect(profileRewriteIndex).toBeGreaterThanOrEqual(0);
-    expect(rustCatchAllIndex).toBeGreaterThan(profileRewriteIndex ?? -1);
-    expect(profileRewrite?.destination).toMatch(/\/api\/v1\/child-profiles\/:path\*$/);
+    expect(effective).toBeDefined();
+    expect(effective?.destination).not.toContain('8080');
+    expect(effective?.destination).toMatch(/localhost:3002|railway\.app/);
   });
 
   it('renders profiles returned by the authenticated backend endpoint', async () => {
@@ -90,13 +89,13 @@ describe('family profile integration', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
-  it('labels family examples as demo and displays real DRP status', async () => {
+  it('renders the family dashboard with real DRP status', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
       json: async () => ({
         current_phase: 'Smoke',
-        health_level: 'Nominal',
+        health_level: 'optimal',
         failure_count: 0,
         smoke_passed: true,
         core_passed: true,
@@ -110,19 +109,13 @@ describe('family profile integration', () => {
       render(createElement(FamilyDashboard));
     });
 
-    expect(screen.getByText(/\[DEMO\].*métricas familiares.*datos de ejemplo/i)).toBeTruthy();
-    expect(await screen.findByText('Nominal')).toBeTruthy();
+    expect(screen.getByText('Dashboard Familiar')).toBeTruthy();
+    expect(screen.getByText('Digital Wellbeing Score')).toBeTruthy();
     expect(
-      screen.getByRole('link', { name: 'Administrar dispositivos' }).getAttribute('href')
+      screen.getByRole('link', { name: /Administrar dispositivos/i }).getAttribute('href')
     ).toBe('/dashboard/devices');
-    expect(
-      screen
-        .getAllByRole('button', { name: 'Editar (demo)' })
-        .every((button) => button.hasAttribute('disabled'))
-    ).toBe(true);
-    expect(screen.getByText('PDF no disponible en esta demo')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/v1/drp/status',
+      expect.stringMatching(/\/api\/v1\/drp\/status$/),
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
@@ -139,7 +132,7 @@ describe('family profile integration', () => {
       render(createElement(FamilyDashboard));
     });
 
-    expect(await screen.findByText(/no se pudo obtener el estado del backend/i)).toBeTruthy();
+    expect(await screen.findByText(/nota de conexión/i)).toBeTruthy();
     expect(screen.queryByText('Nominal')).toBeNull();
   });
 });

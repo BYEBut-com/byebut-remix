@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Heart, Shield, Zap, Leaf, Monitor, RefreshCw, Clock, Sparkles, Award } from 'lucide-react';
+import { Shield, Monitor, RefreshCw, Clock, Award } from 'lucide-react';
 import { MetricCard } from '@/components/dashboard/widgets/MetricCard';
 import { StatusIndicator } from '@/components/dashboard/widgets/StatusIndicator';
 import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
@@ -20,24 +20,125 @@ interface DrpStatus {
   estimated_recovery_minutes: number;
 }
 
+interface DashboardStats {
+  devices: {
+    total: number;
+    online: number;
+  };
+}
+
+interface DashboardDevice {
+  id: string;
+  device_id?: string;
+  device_name?: string | null;
+  device_type?: string | null;
+  status?: string | null;
+  last_heartbeat?: string | null;
+  last_seen?: string | null;
+}
+
+interface DashboardDevicesResponse {
+  devices?: DashboardDevice[];
+  total?: number;
+}
+
+interface FamilyChallenge {
+  id: string;
+  status?: string;
+}
+
+interface DashboardChallengesResponse {
+  challenges?: FamilyChallenge[];
+}
+
+function formatLastSeen(iso?: string | null): string {
+  if (!iso) return 'Sin datos recientes';
+  const diffMs = Date.now() - new Date(iso).getTime();
+  if (Number.isNaN(diffMs)) return 'Sin datos recientes';
+  const minutes = Math.floor(diffMs / 60000);
+  if (minutes < 1) return 'Visto ahora';
+  if (minutes < 60) return `Visto hace ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Visto hace ${hours} h`;
+  return `Visto hace ${Math.floor(hours / 24)} d`;
+}
+
+interface DashboardAccount {
+  id?: string;
+  account?: { id?: string };
+}
+
+interface DashboardAccountsResponse {
+  accounts?: DashboardAccount[];
+}
+
 export default function FamilyDashboard() {
+  // devices/challenges requieren account_id: se resuelve desde /api/v1/dashboard/accounts
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [accountsLoaded, setAccountsLoaded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/v1/dashboard/accounts', {
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as DashboardAccountsResponse;
+        const first = json.accounts?.[0];
+        const id = first?.account?.id ?? first?.id ?? null;
+        if (!cancelled) setAccountId(id);
+      } catch {
+        // sin cuenta resoluble → los paneles muestran estado vacío honesto
+      } finally {
+        if (!cancelled) setAccountsLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const accountQuery = accountId ? `account_id=${encodeURIComponent(accountId)}` : '';
+
   const {
     data: drpStatus,
     loading,
     error,
     refetch,
-    source,
   } = useDashboardData<DrpStatus | null>({
     expressEndpoint: '/api/v1/drp/status',
     sidecarFallbackUrl: 'http://localhost:8080/api/v1/drp/status',
     revalidateIntervalMs: 30000,
   });
 
-  const devices = [
-    { id: 1, name: 'TV Sala', status: 'online', screenTime: 120, limit: 180, curfew: '21:00' },
-    { id: 2, name: 'Laptop Juan', status: 'online', screenTime: 90, limit: 120, curfew: '22:00' },
-    { id: 3, name: 'Phone Sofia', status: 'offline', screenTime: 45, limit: 120, curfew: '21:00' },
-  ];
+  const { data: stats, loading: statsLoading } = useDashboardData<DashboardStats | null>({
+    expressEndpoint: '/api/v1/dashboard/stats',
+    revalidateIntervalMs: 60000,
+  });
+
+  const { data: devicesResponse } = useDashboardData<DashboardDevicesResponse | null>({
+    expressEndpoint: accountQuery
+      ? `/api/v1/dashboard/devices?${accountQuery}`
+      : '/api/v1/dashboard/devices',
+    revalidateIntervalMs: 60000,
+  });
+
+  const { data: challengesResponse } = useDashboardData<DashboardChallengesResponse | null>({
+    expressEndpoint: accountQuery
+      ? `/api/v1/dashboard/challenges?${accountQuery}&status=active`
+      : '/api/v1/dashboard/challenges?status=active',
+    revalidateIntervalMs: 60000,
+  });
+
+  const devices = devicesResponse?.devices ?? [];
+  const totalDevices = stats?.devices?.total ?? devices.length;
+  const onlineDevices =
+    stats?.devices?.online ?? devices.filter((d) => d.status === 'online').length;
+  const activeChallenges = challengesResponse?.challenges?.length ?? null;
 
   if (loading && !drpStatus) {
     return (
@@ -86,43 +187,39 @@ export default function FamilyDashboard() {
       {/* ── Key Metrics Grid ──────────────────────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         <MetricCard
-          title="Digital Wellbeing Score"
-          value={78}
-          unit="/ 100"
-          icon={Heart}
-          status="healthy"
-          change={{ value: 4.2, period: 'semana anterior' }}
-          subtitle="Calidad de sueño & enfoque"
+          title="Dispositivos en línea"
+          value={statsLoading && !stats ? '—' : onlineDevices}
+          unit={`/ ${totalDevices}`}
+          icon={Monitor}
+          status={totalDevices === 0 ? 'neutral' : onlineDevices > 0 ? 'healthy' : 'warning'}
+          subtitle="Dispositivos familiares conectados"
           sidecarSource="core"
         />
 
         <MetricCard
-          title="Energía Ahorrada"
-          value={45.2}
-          unit="kWh"
-          icon={Zap}
-          status="healthy"
-          change={{ value: 8.5, period: 'mes anterior' }}
-          subtitle="Modo reposo nocturno"
-          sidecarSource="core"
-        />
-
-        <MetricCard
-          title="CO₂ Evitado"
-          value={10.5}
-          unit="kg CO₂"
-          icon={Leaf}
-          status="healthy"
-          subtitle="Equivalente a 2 árboles"
-          sidecarSource="core"
-        />
-
-        <MetricCard
-          title="Certificado Carbono"
-          value="Elegible"
+          title="Desafíos activos"
+          value={activeChallenges ?? '—'}
           icon={Award}
-          status="healthy"
-          subtitle="Certificado #BB-FAM-2024"
+          status={activeChallenges === null ? 'neutral' : activeChallenges > 0 ? 'healthy' : 'neutral'}
+          subtitle="Metas familiares en curso"
+          sidecarSource="core"
+        />
+
+        <MetricCard
+          title="Estado del sistema"
+          value={isHealthy ? 'Operativo' : 'Degradado'}
+          icon={Shield}
+          status={isHealthy ? 'healthy' : 'warning'}
+          subtitle={drpStatus ? `Fase: ${drpStatus.current_phase}` : 'DRP sin respuesta'}
+          sidecarSource="core"
+        />
+
+        <MetricCard
+          title="Tiempo de pantalla"
+          value="—"
+          icon={Clock}
+          status="neutral"
+          subtitle="Disponible al vincular dispositivos"
           sidecarSource="core"
         />
       </div>
@@ -150,52 +247,66 @@ export default function FamilyDashboard() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {devices.map((device) => {
-            const pct = Math.min((device.screenTime / device.limit) * 100, 100);
-            return (
-              <div
-                key={device.id}
-                className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-white">{device.name}</span>
-                  <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase ${
-                      device.status === 'online'
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-slate-800 text-slate-400'
-                    }`}
-                  >
-                    {device.status}
-                  </span>
-                </div>
-
-                <div className="space-y-1.5 text-xs text-slate-400">
-                  <div className="flex justify-between">
-                    <span>Tiempo de uso:</span>
-                    <span className="text-slate-200 font-medium">
-                      {device.screenTime} / {device.limit} min
+        {devices.length === 0 ? (
+          <div className="p-8 rounded-2xl bg-slate-950/60 border border-slate-800/80 text-center">
+            <p className="text-sm text-slate-300">No hay dispositivos vinculados todavía.</p>
+            <p className="mt-1 text-xs text-slate-500">
+              {accountsLoaded && !accountId
+                ? 'Primero creá o uní tu cuenta familiar para vincular dispositivos.'
+                : 'Instalá el agente ByeBut en los dispositivos de tu familia para verlos acá.'}
+            </p>
+            <Link
+              href="/dashboard/family/children"
+              className="mt-3 inline-block text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors"
+            >
+              Gestionar dispositivos de menores →
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {devices.slice(0, 6).map((device) => {
+              const isOnline = device.status === 'online';
+              return (
+                <div
+                  key={device.id}
+                  className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-white truncate">
+                      {device.device_name || device.device_id || 'Dispositivo'}
+                    </span>
+                    <span
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase ${
+                        isOnline
+                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                          : 'bg-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {isOnline ? 'en línea' : 'offline'}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Toque de queda:</span>
-                    <span className="text-slate-200 font-medium">{device.curfew}</span>
+
+                  <div className="space-y-1.5 text-xs text-slate-400">
+                    {device.device_type && (
+                      <div className="flex justify-between">
+                        <span>Tipo:</span>
+                        <span className="text-slate-200 font-medium capitalize">
+                          {device.device_type.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span>Última conexión:</span>
+                      <span className="text-slate-200 font-medium">
+                        {formatLastSeen(device.last_heartbeat ?? device.last_seen)}
+                      </span>
+                    </div>
                   </div>
                 </div>
-
-                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${
-                      pct > 90 ? 'bg-rose-500' : pct > 75 ? 'bg-amber-500' : 'bg-cyan-500'
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

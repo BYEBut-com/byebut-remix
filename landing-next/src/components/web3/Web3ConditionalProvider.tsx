@@ -12,9 +12,12 @@ import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 
+// ssr:false NO se usa acá: al envolver {children}, dejaba TODO el árbol
+// de la página como client-only (shell HTML vacío, SEO muerto).
+// Con ssr habilitado el provider se renderiza en servidor y el chunk
+// Web3 se sigue code-splitting.
 const DynamicWeb3Providers = dynamic(
-  () => import('@/app/web3-providers').then((mod) => mod.Web3Providers),
-  { ssr: false }
+  () => import('@/app/web3-providers').then((mod) => mod.Web3Providers)
 );
 
 interface Web3ConditionalProviderProps {

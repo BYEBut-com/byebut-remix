@@ -64,9 +64,24 @@ export default function EnterpriseOnboardingWizard() {
     }
   };
 
-  const handleComplete = () => {
-    // TODO: Save onboarding data to backend
-    // TODO: Trigger trial activation (30 days)
+  const handleComplete = async () => {
+    // Persistir la organización real — la consumen /api/v1/organizations
+    // y todos los endpoints /api/enterprise-metrics/:orgId/*
+    try {
+      const res = await fetch('/api/v1/organizations', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: onboardingData.company.name || 'Mi empresa',
+        }),
+      });
+      if (!res.ok) {
+        console.warn('[EnterpriseOnboarding] organization creation failed:', res.status);
+      }
+    } catch (err) {
+      console.warn('[EnterpriseOnboarding] organization creation error:', err);
+    }
     router.push('/dashboard/enterprise');
   };
 

@@ -308,7 +308,7 @@ export default function DeviceDetailPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto"></div>
-          <p className="text-slate-600 mt-4">Cargando...</p>
+          <p className="text-slate-400 mt-4">Cargando...</p>
         </div>
       </div>
     );
@@ -319,7 +319,7 @@ export default function DeviceDetailPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">Debes iniciar sesión para ver dispositivos</p>
+          <p className="text-slate-400 mb-4">Debes iniciar sesión para ver dispositivos</p>
           <a href="/auth" className="text-emerald-600 hover:underline">
             Ir a autenticación
           </a>
@@ -334,7 +334,7 @@ export default function DeviceDetailPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Dispositivo {deviceId}</h1>
-          <p className="text-gray-500 mt-2">Monitoreo en tiempo real</p>
+          <p className="text-slate-400 mt-2">Monitoreo en tiempo real</p>
         </div>
 
         {/* Connection status indicator */}
@@ -399,7 +399,7 @@ export default function DeviceDetailPage() {
         <div className="grid gap-6">
           {/* Sentiment widget */}
           {lastSentiment && (
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-6">
               <h2 className="text-lg font-semibold mb-4">Bienestar Emocional</h2>
               <div className="flex items-center justify-between">
                 <div className="flex-1">
@@ -418,7 +418,7 @@ export default function DeviceDetailPage() {
                       {lastSentiment.sentiment === 'negative' && '😞 Negativo'}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-gray-700">
+                      <p className="text-sm font-medium text-slate-300">
                         Confianza: {(lastSentiment.confidence * 100).toFixed(0)}%
                       </p>
                       <p
@@ -431,13 +431,13 @@ export default function DeviceDetailPage() {
 
                   {/* Activity context */}
                   {(lastSentiment.activity || lastSentiment.summary) && (
-                    <div className="bg-gray-50 rounded p-3 text-sm">
-                      <p className="text-gray-600">
+                    <div className="bg-[#0B0F19] rounded p-3 text-sm">
+                      <p className="text-slate-400">
                         <span className="font-medium">Actividad:</span>{' '}
                         {lastSentiment.activity || 'desconocida'}
                       </p>
                       {lastSentiment.summary && (
-                        <p className="text-gray-600 mt-1">
+                        <p className="text-slate-400 mt-1">
                           <span className="font-medium">Contenido:</span> {lastSentiment.summary}
                         </p>
                       )}
@@ -445,7 +445,7 @@ export default function DeviceDetailPage() {
                   )}
 
                   {/* Timestamp */}
-                  <p className="text-xs text-gray-500 mt-3">
+                  <p className="text-xs text-slate-400 mt-3">
                     Última actualización:{' '}
                     {new Date(lastSentiment.timestamp).toLocaleTimeString('es-AR')}
                   </p>
@@ -455,12 +455,12 @@ export default function DeviceDetailPage() {
           )}
 
           {/* Screen time card */}
-          <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-6">
             <h2 className="text-lg font-semibold mb-4">Tiempo de pantalla</h2>
             <div className="text-4xl font-bold text-emerald-600">
-              {metrics.screen_time} <span className="text-xl text-gray-500">minutos</span>
+              {metrics.screen_time} <span className="text-xl text-slate-400">minutos</span>
             </div>
-            <p className="text-sm text-gray-500 mt-2">
+            <p className="text-sm text-slate-400 mt-2">
               Última actualización: {new Date(metrics.last_updated).toLocaleTimeString('es-AR')}
               {isPollingMode && <span className="ml-2 text-orange-600">(vía polling)</span>}
             </p>
@@ -468,13 +468,13 @@ export default function DeviceDetailPage() {
 
           {/* App usage card */}
           {Object.keys(metrics.app_usage).length > 0 && (
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-6">
               <h2 className="text-lg font-semibold mb-4">Uso por aplicación</h2>
               <div className="space-y-3">
                 {Object.entries(metrics.app_usage).map(([app, minutes]) => (
                   <div key={app} className="flex items-center justify-between">
-                    <span className="text-gray-700">{app}</span>
-                    <span className="font-medium text-gray-900">{minutes} min</span>
+                    <span className="text-slate-300">{app}</span>
+                    <span className="font-medium text-slate-100">{minutes} min</span>
                   </div>
                 ))}
               </div>
@@ -482,7 +482,7 @@ export default function DeviceDetailPage() {
           )}
         </div>
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
+        <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-12 text-center">
           <div className="text-gray-400 mb-4">
             <svg
               className="h-16 w-16 mx-auto"
@@ -498,8 +498,8 @@ export default function DeviceDetailPage() {
               />
             </svg>
           </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">Esperando datos</h3>
-          <p className="text-gray-500">
+          <h3 className="text-lg font-medium text-slate-100 mb-2">Esperando datos</h3>
+          <p className="text-slate-400">
             {isPollingMode
               ? 'Los datos se actualizarán automáticamente cuando el dispositivo envíe telemetría (polling cada 30s)'
               : 'Los datos se actualizarán en tiempo real cuando el dispositivo envíe telemetría'}

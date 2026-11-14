@@ -183,7 +183,7 @@ export default function EsgCertificatesPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto"></div>
-          <p className="text-slate-600 mt-4">Cargando...</p>
+          <p className="text-slate-400 mt-4">Cargando...</p>
         </div>
       </div>
     );
@@ -194,7 +194,7 @@ export default function EsgCertificatesPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">Debes iniciar sesión para ver certificados ESG</p>
+          <p className="text-slate-400 mb-4">Debes iniciar sesión para ver certificados ESG</p>
           <a href="/auth" className="text-emerald-600 hover:underline">
             Ir a autenticación
           </a>
@@ -207,13 +207,13 @@ export default function EsgCertificatesPage() {
     <div className="space-y-8 pb-12">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Certificados ESG</h1>
-        <p className="text-gray-500 mt-2">
+        <p className="text-slate-400 mt-2">
           Tus certificados de ahorros de carbono verificados con Merkle proof
         </p>
       </div>
 
       {/* Quick claim section */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
+      <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-6">
         <h2 className="text-lg font-semibold mb-4">Generar nuevo certificado</h2>
         <div className="flex gap-4 flex-wrap">
           <button
@@ -245,18 +245,18 @@ export default function EsgCertificatesPage() {
         <h2 className="text-lg font-semibold">Mis certificados ({certificates.length})</h2>
 
         {loading ? (
-          <div className="bg-white rounded-lg border border-gray-200 p-8 text-center text-gray-500">
+          <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-8 text-center text-slate-400">
             Cargando certificados...
           </div>
         ) : certificates.length === 0 ? (
-          <div className="bg-white rounded-lg border border-gray-200 p-8 text-center text-gray-500">
+          <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-8 text-center text-slate-400">
             No hay certificados ESG aún. Genera uno para comenzar.
           </div>
         ) : (
           certificates.map((cert) => (
             <div
               key={cert.id}
-              className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-md transition-shadow"
+              className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-6 hover:shadow-md transition-shadow"
             >
               <div className="flex items-start justify-between mb-4">
                 <div>
@@ -264,7 +264,7 @@ export default function EsgCertificatesPage() {
                     <CheckCircle className="w-5 h-5 text-green-600" />
                     <h3 className="text-lg font-semibold">Período: {cert.period}</h3>
                   </div>
-                  <p className="text-gray-600">
+                  <p className="text-slate-400">
                     Región: <span className="font-medium">{cert.region}</span>
                   </p>
                 </div>
@@ -285,35 +285,35 @@ export default function EsgCertificatesPage() {
               {/* CO2 metrics */}
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div className="bg-green-50 rounded p-3">
-                  <p className="text-sm text-gray-600">CO2 Ahorrado</p>
+                  <p className="text-sm text-slate-400">CO2 Ahorrado</p>
                   <p className="text-2xl font-bold text-green-600">
                     {cert.co2_claimed_kg.toFixed(2)}
                   </p>
-                  <p className="text-xs text-gray-500">kilogramos</p>
+                  <p className="text-xs text-slate-400">kilogramos</p>
                 </div>
                 <div className="bg-blue-50 rounded p-3">
-                  <p className="text-sm text-gray-600">Registros incluidos</p>
+                  <p className="text-sm text-slate-400">Registros incluidos</p>
                   <p className="text-2xl font-bold text-blue-600">{cert.records_sampled || 0}</p>
-                  <p className="text-xs text-gray-500">eventos</p>
+                  <p className="text-xs text-slate-400">eventos</p>
                 </div>
               </div>
 
               {/* Merkle proof section */}
-              <div className="bg-gray-50 rounded p-3 mb-3">
-                <p className="text-xs font-medium text-gray-600 mb-1">Merkle Proof (verificable)</p>
-                <p className="text-xs font-mono text-gray-700 break-all">{cert.merkle_proof}</p>
+              <div className="bg-[#0B0F19] rounded p-3 mb-3">
+                <p className="text-xs font-medium text-slate-400 mb-1">Merkle Proof (verificable)</p>
+                <p className="text-xs font-mono text-slate-300 break-all">{cert.merkle_proof}</p>
               </div>
 
               {/* Dates and sources */}
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <p className="text-gray-600">Emitido:</p>
+                  <p className="text-slate-400">Emitido:</p>
                   <p className="font-medium">
                     {new Date(cert.issued_date).toLocaleDateString('es-AR')}
                   </p>
                 </div>
                 <div>
-                  <p className="text-gray-600">Válido hasta:</p>
+                  <p className="text-slate-400">Válido hasta:</p>
                   <p className="font-medium">
                     {new Date(cert.valid_until).toLocaleDateString('es-AR')}
                   </p>
@@ -324,9 +324,9 @@ export default function EsgCertificatesPage() {
               {cert.data_sources &&
                 typeof cert.data_sources === 'object' &&
                 Object.keys(cert.data_sources).length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-gray-200 text-xs text-gray-600">
+                  <div className="mt-3 pt-3 border-t border-white/[0.08] text-xs text-slate-400">
                     <p className="font-medium mb-1">Fuentes de datos:</p>
-                    <p className="text-gray-500">
+                    <p className="text-slate-400">
                       {Object.entries(cert.data_sources)
                         .map(([key, val]) => `${key}: ${val}`)
                         .join(' • ')}

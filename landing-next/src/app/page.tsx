@@ -27,23 +27,20 @@ import LandingPageClient from './LandingPageClient';
 
 // SEO Metadata completa para landing principal
 export const metadata: Metadata = {
-  title: 'ByeBut | Bienestar Digital Inteligente con IA - Innovation Hub',
+  title: 'ByeBut | Bienestar Digital Inteligente - Innovation Hub',
   description:
-    'Plataforma de bienestar digital con 6 motores de innovación (DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS, GUARDIAN). Soluciones para familias, empresas, escuelas, gobierno, healthcare y más. ESG reporting automático, ROI calculator y bienestar digital predictivo.',
+    'Plataforma de bienestar digital para familias, escuelas, empresas y organizaciones públicas. Equilibrio de pantallas, hábitos saludables, ahorro medible y reportes de impacto verificables.',
   keywords: [
     'bienestar digital',
     'control parental',
-    'productividad empresarial',
-    'ESG reporting',
-    'innovation hub',
-    'IA predictiva',
-    'bienestar digital familiar',
-    'control de pantallas',
-    'productividad',
-    'compliance',
+    'equilibrio de pantallas',
+    'hábitos digitales saludables',
+    'bienestar laboral',
+    'gestión de dispositivos escolares',
     'sostenibilidad digital',
-    'gaming de bienestar',
-    'tokens $BYE',
+    'ahorro energético',
+    'reportes de impacto',
+    'privacidad familiar',
   ],
   authors: [{ name: 'ByeBut Team' }],
   creator: 'ByeBut',
@@ -63,9 +60,9 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'es_ES',
     url: 'https://byebut.com',
-    title: 'ByeBut | Bienestar Digital Inteligente con IA',
+    title: 'ByeBut | Bienestar Digital Inteligente',
     description:
-      'Plataforma de bienestar digital con 6 motores de innovación. Soluciones para familias, empresas, escuelas y más.',
+      'Plataforma de bienestar digital para familias, escuelas, empresas y organizaciones. Equilibrio de pantallas, hábitos saludables y ahorro medible.',
     siteName: 'ByeBut',
     images: [
       {
@@ -78,9 +75,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ByeBut | Bienestar Digital Inteligente con IA',
+    title: 'ByeBut | Bienestar Digital Inteligente',
     description:
-      'Plataforma de bienestar digital con 6 motores de innovación. Soluciones para familias, empresas, escuelas y más.',
+      'Plataforma de bienestar digital para familias, escuelas, empresas y organizaciones. Equilibrio de pantallas, hábitos saludables y ahorro medible.',
     images: ['https://byebut.com/og-landing.jpg'],
     creator: '@byebut',
   },

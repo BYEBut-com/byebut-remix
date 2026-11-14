@@ -97,8 +97,8 @@ export default function EnterpriseDashboard({ organizationId }: { organizationId
         ) : (
           <>
             {activeTab === 'overview' && <OverviewTab organizations={organizations} />}
-            {activeTab === 'members' && <MembersTab />}
-            {activeTab === 'billing' && <BillingTab />}
+            {activeTab === 'members' && <MembersTab orgId={selectedOrgId} />}
+            {activeTab === 'billing' && <BillingTab orgId={selectedOrgId} />}
             {activeTab === 'branding' && <BrandingTab />}
           </>
         )}
@@ -147,20 +147,24 @@ function OverviewTab({ organizations }: { organizations: Organization[] }) {
   );
 }
 
-function MembersTab() {
+function MembersTab({ orgId }: { orgId: string | null }) {
   const [members, setMembers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadMembers();
-  }, []);
+  }, [orgId]);
 
   const loadMembers = async () => {
+    if (!orgId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/organizations/:id/members');
+      const response = await fetch(`/api/organizations/${orgId}/members`);
       if (!response.ok) {
         throw new Error('Failed to load members');
       }
@@ -177,7 +181,7 @@ function MembersTab() {
     if (!confirm('¿Estás seguro de eliminar este miembro?')) return;
 
     try {
-      const response = await fetch(`/api/organizations/:id/members/${userId}`, {
+      const response = await fetch(`/api/organizations/${orgId}/members/${userId}`, {
         method: 'DELETE',
       });
       if (!response.ok) {
@@ -272,20 +276,24 @@ function MembersTab() {
   );
 }
 
-function BillingTab() {
+function BillingTab({ orgId }: { orgId: string | null }) {
   const [billingInfo, setBillingInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadBillingInfo();
-  }, []);
+  }, [orgId]);
 
   const loadBillingInfo = async () => {
+    if (!orgId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/organizations/:id/billing');
+      const response = await fetch(`/api/organizations/${orgId}/billing`);
       if (!response.ok) {
         throw new Error('Failed to load billing info');
       }

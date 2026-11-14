@@ -57,7 +57,7 @@ interface MarketPulse {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+const TECH_RADAR_API_URL = '/api/ide/tech-radar';
 
 const CATEGORY_CONFIG: Record<
   TechCategory,
@@ -467,7 +467,7 @@ export default function TechRadarPanel() {
     setIsLoading(true);
     let loadedFromRust = false;
     try {
-      const res = await fetch(`${RUST_SIDECAR_URL}/api/v1/predictions/tech-radar/signals`, {
+      const res = await fetch(TECH_RADAR_API_URL, {
         signal: AbortSignal.timeout(3500),
       });
       if (res.ok) {

@@ -253,6 +253,153 @@ const Play = ({ size = 16, className = '' }: { size?: number; className?: string
   </svg>
 );
 
+const Layers = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <polygon points="12 2 2 7 12 12 22 7 12 2" />
+    <polyline points="2 17 12 22 22 17" />
+    <polyline points="2 12 12 17 22 12" />
+  </svg>
+);
+
+const Terminal = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <polyline points="4 17 10 11 4 5" />
+    <line x1="12" y1="19" x2="20" y2="19" />
+  </svg>
+);
+
+const Radar = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M19.07 4.93A10 10 0 0 0 6.99 3.34" />
+    <path d="M4 6h.01" />
+    <path d="M2.29 9.62A10 10 0 1 0 21.31 8.35" />
+    <path d="M16.24 7.76A6 6 0 1 0 8.23 16.67" />
+    <path d="M12 18h.01" />
+    <path d="M17.99 11.66A6 6 0 0 1 15.77 16.67" />
+    <circle cx="12" cy="12" r="2" />
+    <path d="m13.41 10.59 5.66-5.66" />
+  </svg>
+);
+
+const TrendingUp = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+    <polyline points="16 7 22 7 22 13" />
+  </svg>
+);
+
+const Atom = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <circle cx="12" cy="12" r="1" />
+    <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z" />
+    <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z" />
+  </svg>
+);
+
+const Orbit = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <circle cx="12" cy="12" r="3" />
+    <circle cx="19" cy="5" r="2" />
+    <circle cx="5" cy="19" r="2" />
+    <path d="M10.4 21.9a10 10 0 0 0 9.9-15.4" />
+    <path d="M13.5 2.1a10 10 0 0 0-9.8 15.4" />
+  </svg>
+);
+
+const Box = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+    <path d="m3.3 7 8.7 5 8.7-5" />
+    <path d="M12 22V12" />
+  </svg>
+);
+
+const MessageSquare = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+  </svg>
+);
+
 export type SidebarMode =
   | 'explorer'
   | 'search'
@@ -352,23 +499,34 @@ const ACTIVITY_GROUPS: Array<{ items: ActivityItem[] }> = [
       { panel: 'predictions', label: 'Predicciones', icon: <Brain size={17} /> },
       { panel: 'auto-discovery', label: 'Auto Discovery', icon: <Sparkles size={17} /> },
       { panel: 'technical-debt', label: 'Deuda Técnica', icon: <Zap size={17} /> },
-      { panel: 'chat-build', label: 'Chat Build', icon: <FileText size={17} /> },
+      { panel: 'chat-build', label: 'Chat Build', icon: <MessageSquare size={17} /> },
+    ],
+  },
+  {
+    items: [
+      { panel: 'app-generator', label: 'App Generator', icon: <FileText size={17} /> },
+      { panel: 'full-stack', label: 'Full Stack', icon: <Layers size={17} /> },
+      { panel: 'local-rust', label: 'Local Rust', icon: <Terminal size={17} /> },
+      { panel: 'tech-radar', label: 'Tech Radar', icon: <Radar size={17} /> },
+      { panel: 'continuous-learning', label: 'Aprendizaje', icon: <TrendingUp size={17} /> },
     ],
   },
   {
     items: [
       { panel: 'workflows', label: 'Workflows', icon: <Play size={17} /> },
       { panel: 'metrics', label: 'Métricas', icon: <Activity size={17} /> },
-      { panel: 'voice-commands', label: 'Comandos de voz', icon: <Sparkles size={17} /> },
-      { panel: 'app-generator', label: 'App Generator', icon: <Globe size={17} /> },
+      { panel: 'voice-commands', label: 'Voz', icon: <Sparkles size={17} /> },
     ],
   },
   {
     items: [
       { panel: 'biological-systems', label: 'Biológicos', icon: <Dna size={17} /> },
       { panel: 'multiverse', label: 'Multiverso', icon: <Globe size={17} /> },
+      { panel: 'quantum-swarm', label: 'Quantum Swarm', icon: <Atom size={17} /> },
+      { panel: 'quantum-speculative', label: 'Quantum Spec.', icon: <Orbit size={17} /> },
       { panel: 'knowledge-synthesizer', label: 'Knowledge', icon: <Book size={17} /> },
       { panel: 'energy-lab', label: 'Energy Lab', icon: <Heart size={17} /> },
+      { panel: 'topology-3d', label: 'Topología 3D', icon: <Box size={17} /> },
     ],
   },
 ];
@@ -588,7 +746,7 @@ export function SemanticSidebar({
         />
         <PanelBtn
           panel="chat-build"
-          icon={<FileText size={13} />}
+          icon={<MessageSquare size={13} />}
           label="Chat Build"
           active={activePanel === 'chat-build'}
           onSelect={onPanelSelect}
@@ -605,28 +763,28 @@ export function SemanticSidebar({
         />
         <PanelBtn
           panel="full-stack"
-          icon={<Globe size={13} />}
+          icon={<Layers size={13} />}
           label="Full Stack"
           active={activePanel === 'full-stack'}
           onSelect={onPanelSelect}
         />
         <PanelBtn
           panel="local-rust"
-          icon={<Zap size={13} />}
+          icon={<Terminal size={13} />}
           label="Local Rust"
           active={activePanel === 'local-rust'}
           onSelect={onPanelSelect}
         />
         <PanelBtn
           panel="tech-radar"
-          icon={<Globe size={13} />}
+          icon={<Radar size={13} />}
           label="Tech Radar"
           active={activePanel === 'tech-radar'}
           onSelect={onPanelSelect}
         />
         <PanelBtn
           panel="continuous-learning"
-          icon={<Brain size={13} />}
+          icon={<TrendingUp size={13} />}
           label="Aprendizaje"
           active={activePanel === 'continuous-learning'}
           onSelect={onPanelSelect}
@@ -674,9 +832,16 @@ export function SemanticSidebar({
         />
         <PanelBtn
           panel="quantum-swarm"
-          icon={<Zap size={13} />}
+          icon={<Atom size={13} />}
           label="Quantum Swarm"
           active={activePanel === 'quantum-swarm'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="quantum-speculative"
+          icon={<Orbit size={13} />}
+          label="Quantum Speculative"
+          active={activePanel === 'quantum-speculative'}
           onSelect={onPanelSelect}
         />
         <PanelBtn
@@ -695,7 +860,7 @@ export function SemanticSidebar({
         />
         <PanelBtn
           panel="topology-3d"
-          icon={<Globe size={13} />}
+          icon={<Box size={13} />}
           label="Topología 3D"
           active={activePanel === 'topology-3d'}
           onSelect={onPanelSelect}

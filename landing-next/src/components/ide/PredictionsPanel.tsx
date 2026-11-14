@@ -434,87 +434,79 @@ function CodeAnalysisTab({
                     : 'bg-red-900/20 border-red-700'
               }
             />
+            <SummaryCard
+              title="Seguridad"
+              value={`${state.scanResult.security_score}/100`}
+              subtext={
+                state.scanResult.security_score >= 80
+                  ? 'Excelente'
+                  : state.scanResult.security_score >= 50
+                    ? 'Aceptable'
+                    : 'Crítico'
+              }
+              color={
+                state.scanResult.security_score >= 80
+                  ? 'bg-green-900/20 border-green-700'
+                  : state.scanResult.security_score >= 50
+                    ? 'bg-yellow-900/20 border-yellow-700'
+                    : 'bg-red-900/20 border-red-700'
+              }
+            />
+            <SummaryCard
+              title="Rendimiento"
+              value={`${state.scanResult.performance_score}/100`}
+              subtext={
+                state.scanResult.performance_score >= 80
+                  ? 'Excelente'
+                  : state.scanResult.performance_score >= 50
+                    ? 'Aceptable'
+                    : 'Crítico'
+              }
+              color={
+                state.scanResult.performance_score >= 80
+                  ? 'bg-green-900/20 border-green-700'
+                  : state.scanResult.performance_score >= 50
+                    ? 'bg-yellow-900/20 border-yellow-700'
+                    : 'bg-red-900/20 border-red-700'
+              }
+            />
+            <SummaryCard
+              title="Mantenibilidad"
+              value={`${state.scanResult.maintainability_score}/100`}
+              subtext={
+                state.scanResult.maintainability_score >= 80
+                  ? 'Excelente'
+                  : state.scanResult.maintainability_score >= 50
+                    ? 'Aceptable'
+                    : 'Crítico'
+              }
+              color={
+                state.scanResult.maintainability_score >= 80
+                  ? 'bg-green-900/20 border-green-700'
+                  : state.scanResult.maintainability_score >= 50
+                    ? 'bg-yellow-900/20 border-yellow-700'
+                    : 'bg-red-900/20 border-red-700'
+              }
+            />
+            <SummaryCard
+              title="Deuda técnica"
+              value={`${state.scanResult.tech_debt_score}/100`}
+              subtext={
+                state.scanResult.tech_debt_score <= 20
+                  ? 'Baja'
+                  : state.scanResult.tech_debt_score <= 50
+                    ? 'Media'
+                    : 'Alta'
+              }
+              color={
+                state.scanResult.tech_debt_score <= 20
+                  ? 'bg-green-900/20 border-green-700'
+                  : state.scanResult.tech_debt_score <= 50
+                    ? 'bg-yellow-900/20 border-yellow-700'
+                    : 'bg-red-900/20 border-red-700'
+              }
+            />
           </div>
-
-          {!compact && (
-            <>
-              {/* Scores */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <SummaryCard
-                  title="Seguridad"
-                  value={`${state.scanResult.security_score}/100`}
-                  subtext={
-                    state.scanResult.security_score >= 80
-                      ? 'Excelente'
-                      : state.scanResult.security_score >= 50
-                        ? 'Aceptable'
-                        : 'Crítico'
-                  }
-                  color={
-                    state.scanResult.security_score >= 80
-                      ? 'bg-green-900/20 border-green-700'
-                      : state.scanResult.security_score >= 50
-                        ? 'bg-yellow-900/20 border-yellow-700'
-                        : 'bg-red-900/20 border-red-700'
-                  }
-                />
-                <SummaryCard
-                  title="Rendimiento"
-                  value={`${state.scanResult.performance_score}/100`}
-                  subtext={
-                    state.scanResult.performance_score >= 80
-                      ? 'Excelente'
-                      : state.scanResult.performance_score >= 50
-                        ? 'Aceptable'
-                        : 'Crítico'
-                  }
-                  color={
-                    state.scanResult.performance_score >= 80
-                      ? 'bg-green-900/20 border-green-700'
-                      : state.scanResult.performance_score >= 50
-                        ? 'bg-yellow-900/20 border-yellow-700'
-                        : 'bg-red-900/20 border-red-700'
-                  }
-                />
-                <SummaryCard
-                  title="Mantenibilidad"
-                  value={`${state.scanResult.maintainability_score}/100`}
-                  subtext={
-                    state.scanResult.maintainability_score >= 80
-                      ? 'Excelente'
-                      : state.scanResult.maintainability_score >= 50
-                        ? 'Aceptable'
-                        : 'Crítico'
-                  }
-                  color={
-                    state.scanResult.maintainability_score >= 80
-                      ? 'bg-green-900/20 border-green-700'
-                      : state.scanResult.maintainability_score >= 50
-                        ? 'bg-yellow-900/20 border-yellow-700'
-                        : 'bg-red-900/20 border-red-700'
-                  }
-                />
-                <SummaryCard
-                  title="Deuda técnica"
-                  value={`${state.scanResult.tech_debt_score}/100`}
-                  subtext={
-                    state.scanResult.tech_debt_score <= 20
-                      ? 'Baja'
-                      : state.scanResult.tech_debt_score <= 50
-                        ? 'Media'
-                        : 'Alta'
-                  }
-                  color={
-                    state.scanResult.tech_debt_score <= 20
-                      ? 'bg-green-900/20 border-green-700'
-                      : state.scanResult.tech_debt_score <= 50
-                        ? 'bg-yellow-900/20 border-yellow-700'
-                        : 'bg-red-900/20 border-red-700'
-                  }
-                />
-              </div>
-            </>
-          )}
 
           {/* Vulnerabilities Table */}
           {state.vulnerabilities.length > 0 && (

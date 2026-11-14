@@ -91,7 +91,7 @@ describe('ingestLocalRustEvidence', () => {
       throw new Error('Expected Next.js rewrites to be an ordered list');
     }
 
-    const rustApiRewrite = rewrites.find((rewrite) => rewrite.source === '/api/v1/:path*');
-    expect(rustApiRewrite?.destination).toBe('http://127.0.0.1:8188/api/v1/:path*');
+    const rustApiRewrite = rewrites.find((rewrite) => rewrite.source === '/api/v1/zkp/:path*');
+    expect(rustApiRewrite?.destination).toBe('http://127.0.0.1:8188/api/v1/zkp/:path*');
   });
 });

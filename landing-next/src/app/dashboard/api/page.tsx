@@ -9,10 +9,10 @@ export default function APIPage() {
 
   if (!isAuthenticated) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-50">
+      <main className="min-h-screen flex items-center justify-center bg-[#0B0F19]">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">Debes iniciar sesión para acceder a esta sección.</p>
+          <p className="text-slate-400 mb-4">Debes iniciar sesión para acceder a esta sección.</p>
           <Link href="/auth" className="text-slate-700 hover:underline">
             Ir a autenticación
           </Link>
@@ -22,13 +22,13 @@ export default function APIPage() {
   }
 
   return (
-    <main aria-labelledby="api-heading" className="min-h-screen bg-slate-50 py-8">
+    <main aria-labelledby="api-heading" className="min-h-screen bg-[#0B0F19] py-8">
       <div className="max-w-4xl mx-auto px-4">
         <header className="mb-8">
-          <h1 id="api-heading" className="text-3xl font-bold text-slate-900 mb-2">
+          <h1 id="api-heading" className="text-3xl font-bold text-slate-100 mb-2">
             API
           </h1>
-          <p className="text-slate-600">Estado de las integraciones para suscriptores.</p>
+          <p className="text-slate-400">Estado de las integraciones para suscriptores.</p>
           <span
             role="status"
             className="mt-3 inline-flex rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900"
@@ -37,10 +37,10 @@ export default function APIPage() {
           </span>
         </header>
 
-        <section className="rounded-xl border border-amber-200 bg-white p-6 shadow-sm">
+        <section className="rounded-xl border border-amber-200 bg-[#151B2E] p-6 shadow-sm">
           <div className="mb-4 flex items-center gap-3">
             <Key aria-hidden="true" className="h-5 w-5 text-amber-700" />
-            <h2 className="text-xl font-semibold text-slate-900">No se emiten claves API</h2>
+            <h2 className="text-xl font-semibold text-slate-100">No se emiten claves API</h2>
           </div>
 
           <div className="flex items-start gap-3 rounded-lg bg-amber-50 p-4">

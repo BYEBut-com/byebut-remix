@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 
 export interface LogoProps {
   variant?: 'full' | 'icon' | 'app-icon' | 'stacked';
@@ -675,21 +676,21 @@ const Logo: React.FC<LogoProps> = ({
   const activeConcept = concept ?? OFFICIAL_LOGO_CONCEPT;
   const idSuffix = `${activeConcept}-${variant}-${px}`;
 
-  const officialAsset =
-    variant === 'icon' || variant === 'app-icon'
-      ? '/byebut-icon.svg'
-      : theme === 'white'
-        ? '/byebut-logo-white.svg'
-        : theme === 'dark'
-          ? '/byebut-logo-dark.svg'
-          : theme === 'mono'
-            ? '/byebut-logo-mono.svg'
-            : '/byebut-logo.svg';
-
-  // Always use the inline SVG concept for the official logo
-  // External assets are deprecated in favor of the configurable concept system
-
   const IconNode = (() => {
+    // Concept 5 (OFFICIAL) always renders the real supplied brand image,
+    // never the drawn SVG concepts.
+    if (activeConcept === 5) {
+      return (
+        <Image
+          src="/images/brand/byebut-sovereign-icon.jpg"
+          alt="ByeBut Logo - Hand & Atom"
+          width={px}
+          height={px}
+          className="w-full h-full object-cover"
+          priority
+        />
+      );
+    }
     switch (activeConcept) {
       case 1:
         return <ConceptBioKinetic px={px} theme={theme} idSuffix={idSuffix} />;
@@ -699,8 +700,6 @@ const Logo: React.FC<LogoProps> = ({
         return <ConceptHarmonySpark px={px} theme={theme} idSuffix={idSuffix} />;
       case 4:
         return <ConceptNeuralForge px={px} theme={theme} idSuffix={idSuffix} />;
-      case 5:
-        return <ConceptHandAtom px={px} theme={theme} idSuffix={idSuffix} />;
       default:
         return <ConceptHandAtom px={px} theme={theme} idSuffix={idSuffix} />;
     }
@@ -708,6 +707,27 @@ const Logo: React.FC<LogoProps> = ({
 
   // Standalone icon variants
   if (variant === 'icon' || variant === 'app-icon') {
+    // Use actual image for concept 5 (Hand & Atom - OFFICIAL)
+    if (activeConcept === 5) {
+      return (
+        <div
+          onClick={onClick}
+          className={`shrink-0 select-none transition-all duration-300 hover:scale-105 rounded-[22%] overflow-hidden ${onClick ? 'cursor-pointer' : ''} ${className}`}
+          style={{ width: px, height: px }}
+          role={onClick ? 'button' : undefined}
+          aria-label={ariaLabel}
+        >
+          <Image
+            src="/images/brand/byebut-sovereign-icon.jpg"
+            alt="ByeBut Logo - Hand & Atom"
+            width={px}
+            height={px}
+            className="w-full h-full object-cover"
+            priority
+          />
+        </div>
+      );
+    }
     return (
       <div
         onClick={onClick}

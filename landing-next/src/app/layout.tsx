@@ -5,7 +5,9 @@ import { viewport } from './viewport';
 import { ReactQueryProvider } from '@/lib/react-query-provider';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { ThemeProvider } from '@/components/theme-provider';
-import { Web3ConditionalProvider } from '@/components/web3/Web3ConditionalProvider';
+// Web3ConditionalProvider ya no se monta en el layout raíz: el stack
+// Wagmi/RainbowKit (~860KB) solo lo necesitan /web3-dev y /dashboard/nft,
+// que lo montan en sus propios layouts anidados.
 import { AuthProvider } from '@/contexts/AuthContext';
 import { InitAuthProvider } from '@/contexts/InitAuthProvider';
 import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistration';
@@ -68,9 +70,9 @@ export { viewport };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
-        <meta name="theme-color" content="#0B0F19" />
+        <meta name="theme-color" content="#070A12" />
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5"
@@ -83,7 +85,32 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           name="keywords"
           content="bienestar digital, control de uso, familias, empresas, escuelas, parental control"
         />
-        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="manifest" href="/manifest.json" />
+
+        {/* Favicon - solo usar iconos de /icons/ */}
+        <link rel="icon" href="/favicon.ico" />
+        <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png" />
+        <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+        {/* Open Graph / Facebook */}
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://byebut.com/" />
+        <meta property="og:title" content="ByeBut - Control de Uso y Bienestar Digital" />
+        <meta property="og:description" content="Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días." />
+        <meta property="og:image" content="/og-image.jpg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:locale" content="es_ES" />
+        <meta property="og:site_name" content="ByeBut" />
+
+        {/* Twitter */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:url" content="https://byebut.com/" />
+        <meta name="twitter:title" content="ByeBut - Control de Uso y Bienestar Digital" />
+        <meta name="twitter:description" content="Gestiona dispositivos y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días." />
+        <meta name="twitter:image" content="/twitter-image.jpg" />
+        <meta name="twitter:creator" content="@byebut" />
       </head>
       <body>
         {/* Structured Data para SEO */}
@@ -97,16 +124,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ThemeProvider>
             <ErrorBoundary>
               <ReactQueryProvider>
-                <Web3ConditionalProvider>
-                  <AuthProvider>
-                    <InitAuthProvider>
-                      <ScrollToTop />
-                      <PWAInstallPrompt />
-                      <ServiceWorkerRegistration />
-                      {children}
-                    </InitAuthProvider>
-                  </AuthProvider>
-                </Web3ConditionalProvider>
+                <AuthProvider>
+                  <InitAuthProvider>
+                    <ScrollToTop />
+                    <PWAInstallPrompt />
+                    <ServiceWorkerRegistration />
+                    {children}
+                  </InitAuthProvider>
+                </AuthProvider>
               </ReactQueryProvider>
             </ErrorBoundary>
           </ThemeProvider>

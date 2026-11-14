@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { Header } from '@/components/sections/Header';
+import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { BlogListContainer } from '@/components/sections/BlogListContainer';
 import { BlogSearch } from '@/components/blog/BlogSearch';
@@ -94,7 +94,7 @@ export default function BlogPage() {
           <div className="absolute top-40 left-[15%] w-[400px] h-[300px] bg-cyan-500/[0.04] rounded-full blur-[140px]" />
         </div>
 
-        <Header />
+        <UnfoldingHeader />
 
         {/* Hero editorial */}
         <section className="relative pt-32 sm:pt-40 pb-14 sm:pb-20">

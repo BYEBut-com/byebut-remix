@@ -184,7 +184,7 @@ export default function OrgAdminPage() {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="inline-block h-12 w-12 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse mb-4" />
-          <p className="text-gray-600 dark:text-gray-400">Loading organization...</p>
+          <p className="text-slate-400 dark:text-gray-400">Loading organization...</p>
         </div>
       </div>
     );
@@ -198,10 +198,10 @@ export default function OrgAdminPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+          <h1 className="text-3xl font-bold text-slate-100 dark:text-white">
             Organization Settings
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">Manage your organization</p>
+          <p className="text-slate-400 dark:text-gray-400 mt-1">Manage your organization</p>
         </div>
       </div>
 
@@ -218,18 +218,18 @@ export default function OrgAdminPage() {
       )}
 
       {/* Org Header Section */}
-      <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-6">
+      <div className="rounded-lg border border-white/[0.08] dark:border-gray-700 bg-[#151B2E] dark:bg-gray-900 p-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
-            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+            <p className="text-sm font-medium text-slate-400 dark:text-gray-400">
               Organization Name
             </p>
-            <p className="text-lg font-semibold text-gray-900 dark:text-white mt-1">
+            <p className="text-lg font-semibold text-slate-100 dark:text-white mt-1">
               {currentOrg.name}
             </p>
           </div>
           <div>
-            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Plan</p>
+            <p className="text-sm font-medium text-slate-400 dark:text-gray-400">Plan</p>
             <div className="mt-1 flex items-center gap-2">
               <span
                 className={`px-3 py-1 rounded-full text-sm font-semibold ${getTierBgColor(currentOrg.tier)} ${getTierColor(currentOrg.tier)}`}
@@ -239,9 +239,9 @@ export default function OrgAdminPage() {
             </div>
           </div>
           <div>
-            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Organization ID</p>
+            <p className="text-sm font-medium text-slate-400 dark:text-gray-400">Organization ID</p>
             <div className="mt-1 flex items-center gap-2">
-              <code className="text-sm text-gray-600 dark:text-gray-300 font-mono">
+              <code className="text-sm text-slate-400 dark:text-gray-300 font-mono">
                 {currentOrg.id.slice(0, 8)}...
               </code>
               <button
@@ -251,43 +251,43 @@ export default function OrgAdminPage() {
                 className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                 title="Copy full ID"
               >
-                <Copy className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                <Copy className="h-4 w-4 text-slate-400 dark:text-gray-400" />
               </button>
             </div>
           </div>
           <div>
-            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Created</p>
-            <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+            <p className="text-sm font-medium text-slate-400 dark:text-gray-400">Created</p>
+            <p className="text-sm text-slate-400 dark:text-gray-300 mt-1">
               {new Date(currentOrg.created_at).toLocaleDateString()}
             </p>
           </div>
         </div>
 
         {/* Plan Limits */}
-        <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-          <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Plan Limits</h3>
+        <div className="mt-6 pt-6 border-t border-white/[0.08] dark:border-gray-700">
+          <h3 className="font-semibold text-slate-100 dark:text-white mb-4">Plan Limits</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800">
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Max Devices</p>
-              <p className="text-lg font-bold text-gray-900 dark:text-white mt-1">
+            <div className="p-3 rounded-lg bg-[#0B0F19] dark:bg-gray-800">
+              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">Max Devices</p>
+              <p className="text-lg font-bold text-slate-100 dark:text-white mt-1">
                 {limits.maxDevices === -1 ? '∞' : limits.maxDevices}
               </p>
             </div>
-            <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800">
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Max Members</p>
-              <p className="text-lg font-bold text-gray-900 dark:text-white mt-1">
+            <div className="p-3 rounded-lg bg-[#0B0F19] dark:bg-gray-800">
+              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">Max Members</p>
+              <p className="text-lg font-bold text-slate-100 dark:text-white mt-1">
                 {limits.maxMembers === -1 ? '∞' : limits.maxMembers}
               </p>
             </div>
-            <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800">
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Storage</p>
-              <p className="text-lg font-bold text-gray-900 dark:text-white mt-1">
+            <div className="p-3 rounded-lg bg-[#0B0F19] dark:bg-gray-800">
+              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">Storage</p>
+              <p className="text-lg font-bold text-slate-100 dark:text-white mt-1">
                 {limits.maxStorageGB === -1 ? '∞' : `${limits.maxStorageGB}GB`}
               </p>
             </div>
-            <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-800">
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">API Calls/mo</p>
-              <p className="text-lg font-bold text-gray-900 dark:text-white mt-1">
+            <div className="p-3 rounded-lg bg-[#0B0F19] dark:bg-gray-800">
+              <p className="text-xs text-slate-400 dark:text-gray-400 font-medium">API Calls/mo</p>
+              <p className="text-lg font-bold text-slate-100 dark:text-white mt-1">
                 {limits.maxApiCalls === -1 ? '∞' : (limits.maxApiCalls / 1000000).toFixed(1)}M
               </p>
             </div>
@@ -308,8 +308,8 @@ export default function OrgAdminPage() {
       {/* Members Table */}
       {isAdmin && (
         <>
-          <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-6">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-6 flex items-center gap-2">
+          <div className="rounded-lg border border-white/[0.08] dark:border-gray-700 bg-[#151B2E] dark:bg-gray-900 p-6">
+            <h2 className="text-xl font-bold text-slate-100 dark:text-white mb-6 flex items-center gap-2">
               <Users className="h-5 w-5" />
               Members ({members.length})
             </h2>
@@ -318,34 +318,34 @@ export default function OrgAdminPage() {
               <table className="w-full">
                 <caption className="sr-only">Organization members</caption>
                 <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700">
+                  <tr className="border-b border-white/[0.08] dark:border-gray-700">
                     <th
                       scope="col"
-                      className="text-left px-4 py-3 text-sm font-semibold text-gray-600 dark:text-gray-300"
+                      className="text-left px-4 py-3 text-sm font-semibold text-slate-400 dark:text-gray-300"
                     >
                       Member
                     </th>
                     <th
                       scope="col"
-                      className="text-left px-4 py-3 text-sm font-semibold text-gray-600 dark:text-gray-300"
+                      className="text-left px-4 py-3 text-sm font-semibold text-slate-400 dark:text-gray-300"
                     >
                       Role
                     </th>
                     <th
                       scope="col"
-                      className="text-left px-4 py-3 text-sm font-semibold text-gray-600 dark:text-gray-300"
+                      className="text-left px-4 py-3 text-sm font-semibold text-slate-400 dark:text-gray-300"
                     >
                       Status
                     </th>
                     <th
                       scope="col"
-                      className="text-left px-4 py-3 text-sm font-semibold text-gray-600 dark:text-gray-300"
+                      className="text-left px-4 py-3 text-sm font-semibold text-slate-400 dark:text-gray-300"
                     >
                       Joined
                     </th>
                     <th
                       scope="col"
-                      className="text-left px-4 py-3 text-sm font-semibold text-gray-600 dark:text-gray-300"
+                      className="text-left px-4 py-3 text-sm font-semibold text-slate-400 dark:text-gray-300"
                     >
                       Actions
                     </th>
@@ -354,13 +354,13 @@ export default function OrgAdminPage() {
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
+                      <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
                         Loading members...
                       </td>
                     </tr>
                   ) : members.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
+                      <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
                         No members yet
                       </td>
                     </tr>
@@ -368,7 +368,7 @@ export default function OrgAdminPage() {
                     members.map((member) => (
                       <tr
                         key={member.id}
-                        className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                        className="border-b border-gray-100 dark:border-gray-800 hover:bg-[#0B0F19] dark:hover:bg-gray-800/50"
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
@@ -376,10 +376,10 @@ export default function OrgAdminPage() {
                               {(member.user_email || 'U')[0].toUpperCase()}
                             </div>
                             <div>
-                              <p className="font-medium text-gray-900 dark:text-white">
+                              <p className="font-medium text-slate-100 dark:text-white">
                                 {member.user_name || member.user_email || 'Unknown'}
                               </p>
-                              <p className="text-xs text-gray-500 dark:text-gray-400">
+                              <p className="text-xs text-slate-400 dark:text-gray-400">
                                 {member.user_email}
                               </p>
                             </div>
@@ -405,7 +405,7 @@ export default function OrgAdminPage() {
                             {expandedRoleUserId === member.id &&
                               isAdmin &&
                               member.role !== 'owner' && (
-                                <div className="absolute top-full mt-1 left-0 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-10">
+                                <div className="absolute top-full mt-1 left-0 bg-[#151B2E] dark:bg-gray-800 border border-white/[0.08] dark:border-gray-700 rounded-lg shadow-lg z-10">
                                   {(['admin', 'member', 'viewer'] as const).map((role) => (
                                     <button
                                       key={role}
@@ -430,7 +430,7 @@ export default function OrgAdminPage() {
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
+                        <td className="px-4 py-3 text-sm text-slate-400 dark:text-gray-400">
                           {member.accepted_at
                             ? new Date(member.accepted_at).toLocaleDateString()
                             : new Date(member.invited_at).toLocaleDateString()}
@@ -455,8 +455,8 @@ export default function OrgAdminPage() {
           </div>
 
           {/* Invite Section */}
-          <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-6">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-6 flex items-center gap-2">
+          <div className="rounded-lg border border-white/[0.08] dark:border-gray-700 bg-[#151B2E] dark:bg-gray-900 p-6">
+            <h2 className="text-xl font-bold text-slate-100 dark:text-white mb-6 flex items-center gap-2">
               <Shield className="h-5 w-5" />
               Invite Members
             </h2>
@@ -466,7 +466,7 @@ export default function OrgAdminPage() {
                 <div className="md:col-span-2">
                   <label
                     htmlFor="invite-email"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                    className="block text-sm font-medium text-slate-300 dark:text-gray-300 mb-2"
                   >
                     Email Address
                   </label>
@@ -476,14 +476,14 @@ export default function OrgAdminPage() {
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
                     placeholder="colleague@example.com"
-                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-[#151B2E] dark:bg-gray-800 text-slate-100 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     required
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="invite-role"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                    className="block text-sm font-medium text-slate-300 dark:text-gray-300 mb-2"
                   >
                     Role
                   </label>
@@ -491,7 +491,7 @@ export default function OrgAdminPage() {
                     id="invite-role"
                     value={inviteRole}
                     onChange={(e) => setInviteRole(e.target.value as 'member' | 'admin')}
-                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-[#151B2E] dark:bg-gray-800 text-slate-100 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="member">Member</option>
                     <option value="admin">Admin</option>
@@ -509,23 +509,23 @@ export default function OrgAdminPage() {
 
             {/* Pending Invites */}
             {pendingInvites.length > 0 && (
-              <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-4">
+              <div className="mt-6 pt-6 border-t border-white/[0.08] dark:border-gray-700">
+                <h3 className="text-sm font-semibold text-slate-100 dark:text-white mb-4">
                   Pending Invitations ({pendingInvites.length})
                 </h3>
                 <div className="space-y-2">
                   {pendingInvites.map((invite) => (
                     <div
                       key={invite.id}
-                      className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-800"
+                      className="flex items-center justify-between p-3 rounded-lg bg-[#0B0F19] dark:bg-gray-800"
                     >
                       <div className="flex items-center gap-3">
-                        <Calendar className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                        <Calendar className="h-4 w-4 text-slate-400 dark:text-gray-400" />
                         <div>
-                          <p className="text-sm font-medium text-gray-900 dark:text-white">
+                          <p className="text-sm font-medium text-slate-100 dark:text-white">
                             {invite.email}
                           </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                          <p className="text-xs text-slate-400 dark:text-gray-400">
                             Invited {new Date(invite.created_at).toLocaleDateString()}
                           </p>
                         </div>

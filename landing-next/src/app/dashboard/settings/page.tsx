@@ -13,10 +13,10 @@ export default function SettingsPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">Debes iniciar sesión para acceder a los ajustes</p>
+          <p className="text-slate-400 mb-4">Debes iniciar sesión para acceder a los ajustes</p>
           <Link href="/auth" className="text-emerald-600 hover:underline">
             Ir a autenticación
           </Link>
@@ -36,18 +36,18 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8">
+    <div className="min-h-screen bg-[#0B0F19] py-8">
       <div className="max-w-4xl mx-auto px-4">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">Ajustes</h1>
-          <p className="text-slate-600">Configura tu cuenta y preferencias</p>
+          <h1 className="text-3xl font-bold text-slate-100 mb-2">Ajustes</h1>
+          <p className="text-slate-400">Configura tu cuenta y preferencias</p>
         </div>
 
         {/* Profile Section */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <div className="bg-[#151B2E] rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center gap-3 mb-6">
-            <User className="w-5 h-5 text-slate-600" />
-            <h2 className="text-xl font-semibold text-slate-900">Perfil</h2>
+            <User className="w-5 h-5 text-slate-400" />
+            <h2 className="text-xl font-semibold text-slate-100">Perfil</h2>
           </div>
 
           <div className="space-y-4">
@@ -62,22 +62,22 @@ export default function SettingsPage() {
 
             <div>
               <Label htmlFor="email">Email</Label>
-              <Input id="email" defaultValue={user?.email || ''} disabled className="bg-slate-50" />
+              <Input id="email" defaultValue={user?.email || ''} disabled className="bg-[#0B0F19]" />
             </div>
           </div>
         </div>
 
         {/* Notifications Section */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <div className="bg-[#151B2E] rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center gap-3 mb-6">
-            <Bell className="w-5 h-5 text-slate-600" />
-            <h2 className="text-xl font-semibold text-slate-900">Notificaciones</h2>
+            <Bell className="w-5 h-5 text-slate-400" />
+            <h2 className="text-xl font-semibold text-slate-100">Notificaciones</h2>
           </div>
 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="emailNotifications" className="font-medium text-slate-900">
+                <Label htmlFor="emailNotifications" className="font-medium text-slate-100">
                   Notificaciones por email
                 </Label>
                 <p className="text-sm text-slate-500">
@@ -95,7 +95,7 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="connectivityAlerts" className="font-medium text-slate-900">
+                <Label htmlFor="connectivityAlerts" className="font-medium text-slate-100">
                   Alertas de conectividad
                 </Label>
                 <p className="text-sm text-slate-500">
@@ -113,7 +113,7 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="screenTimeAlerts" className="font-medium text-slate-900">
+                <Label htmlFor="screenTimeAlerts" className="font-medium text-slate-100">
                   Alertas de tiempo de pantalla
                 </Label>
                 <p className="text-sm text-slate-500">Notificaciones cuando se alcanza el límite</p>
@@ -130,10 +130,10 @@ export default function SettingsPage() {
         </div>
 
         {/* Security Section */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <div className="bg-[#151B2E] rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center gap-3 mb-6">
-            <Shield className="w-5 h-5 text-slate-600" />
-            <h2 className="text-xl font-semibold text-slate-900">Seguridad</h2>
+            <Shield className="w-5 h-5 text-slate-400" />
+            <h2 className="text-xl font-semibold text-slate-100">Seguridad</h2>
           </div>
 
           <div className="space-y-4">
@@ -155,10 +155,10 @@ export default function SettingsPage() {
         </div>
 
         {/* Language Section */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <div className="bg-[#151B2E] rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center gap-3 mb-6">
-            <Globe className="w-5 h-5 text-slate-600" />
-            <h2 className="text-xl font-semibold text-slate-900">Idioma</h2>
+            <Globe className="w-5 h-5 text-slate-400" />
+            <h2 className="text-xl font-semibold text-slate-100">Idioma</h2>
           </div>
 
           <div>

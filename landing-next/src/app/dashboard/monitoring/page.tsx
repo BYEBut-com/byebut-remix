@@ -9,10 +9,10 @@ export default function MonitoringPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">Debes iniciar sesión para acceder al monitoreo</p>
+          <p className="text-slate-400 mb-4">Debes iniciar sesión para acceder al monitoreo</p>
           <Link href="/auth" className="text-emerald-600 hover:underline">
             Ir a autenticación
           </Link>
@@ -26,10 +26,10 @@ export default function MonitoringPage() {
 
   if (!hasMonitoringAccess) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">Acceso Restringido</h1>
-          <p className="text-slate-600 mb-4">
+          <p className="text-slate-400 mb-4">
             Solo administradores pueden acceder al dashboard de monitoreo
           </p>
           <Link href="/dashboard" className="text-emerald-600 hover:underline">
@@ -41,7 +41,7 @@ export default function MonitoringPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#0B0F19]">
       <UnifiedMonitoringDashboard />
     </div>
   );

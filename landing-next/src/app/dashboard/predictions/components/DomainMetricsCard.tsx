@@ -25,9 +25,9 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
   const confidenceStatus = getConfidenceStatus(metrics.confidence_calibration);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6 hover:border-blue-300 transition-colors">
+    <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6 hover:border-blue-300 transition-colors">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-slate-900 truncate">{domain}</h3>
+        <h3 className="font-semibold text-slate-100 truncate">{domain}</h3>
         <span className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
           {metrics.total_predictions_executed} predicciones
         </span>
@@ -35,7 +35,7 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
+          <div className="flex items-center gap-2 text-sm text-slate-400">
             <Target className="w-4 h-4" />
             <span>Accuracy</span>
           </div>
@@ -43,7 +43,7 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
         </div>
 
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
+          <div className="flex items-center gap-2 text-sm text-slate-400">
             <DollarSign className="w-4 h-4" />
             <span>Costos</span>
           </div>
@@ -51,7 +51,7 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
         </div>
 
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
+          <div className="flex items-center gap-2 text-sm text-slate-400">
             <Clock className="w-4 h-4" />
             <span>Tiempo</span>
           </div>
@@ -59,14 +59,14 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
         </div>
 
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
+          <div className="flex items-center gap-2 text-sm text-slate-400">
             <TrendingUp className="w-4 h-4" />
             <span>Impacto</span>
           </div>
           <span className="font-semibold">{metrics.impact_estimate_accuracy_pct.toFixed(1)}%</span>
         </div>
 
-        <div className="pt-3 border-t border-slate-100">
+        <div className="pt-3 border-t border-white/[0.08]">
           <div className="flex items-center justify-between">
             <span className="text-xs text-slate-500">Calibración</span>
             <span className={`text-xs font-medium ${confidenceStatus.color}`}>

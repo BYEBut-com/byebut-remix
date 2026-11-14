@@ -36,9 +36,9 @@ describe('Design Constants', () => {
       expect(GRADIENTS.families.light).toContain('emerald');
     });
 
-    it('should have casino gradient with orange/red colors', () => {
-      expect(GRADIENTS.casino.hero).toContain('orange');
-      expect(GRADIENTS.casino.hero).toContain('red');
+    it('should have casino gradient with cyan energy colors', () => {
+      expect(GRADIENTS.casino.hero).toContain('cyan');
+      expect(GRADIENTS.casino.hero).toContain('sky');
     });
   });
 

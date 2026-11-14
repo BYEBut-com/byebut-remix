@@ -44,9 +44,9 @@ function calibrationBadge(calibrationError: number) {
 
 function MetricCard({ label, value, suffix }: { label: string; value: string; suffix?: string }) {
   return (
-    <div className="p-4 bg-slate-50 rounded-xl">
-      <p className="text-sm text-slate-600 mb-1">{label}</p>
-      <p className="text-2xl font-bold text-slate-900">
+    <div className="p-4 bg-[#0B0F19] rounded-xl">
+      <p className="text-sm text-slate-400 mb-1">{label}</p>
+      <p className="text-2xl font-bold text-slate-100">
         {value}
         {suffix && <span className="text-sm font-normal text-slate-500 ml-1">{suffix}</span>}
       </p>
@@ -70,7 +70,7 @@ function PredictorRow({
   calibrating: boolean;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6">
+    <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6">
       <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-lg font-semibold flex items-center gap-2">
@@ -179,7 +179,7 @@ export default function PredictionValidationPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">
+          <p className="text-slate-400 mb-4">
             Debés iniciar sesión para ver la validación de predicciones
           </p>
           <a href="/auth" className="text-emerald-600 hover:underline">
@@ -256,40 +256,40 @@ export default function PredictionValidationPage() {
       {/* Status strip */}
       {status && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4">
+          <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-5 flex items-center gap-4">
             {status.status === 'operational' ? (
               <CheckCircle2 className="w-8 h-8 text-emerald-500" />
             ) : (
               <XCircle className="w-8 h-8 text-red-500" />
             )}
             <div>
-              <p className="text-sm text-slate-600">Estado</p>
-              <p className="font-bold text-slate-900 capitalize">{status.status}</p>
+              <p className="text-sm text-slate-400">Estado</p>
+              <p className="font-bold text-slate-100 capitalize">{status.status}</p>
             </div>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center gap-4">
+          <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-5 flex items-center gap-4">
             <Database className="w-8 h-8 text-blue-500" />
             <div>
-              <p className="text-sm text-slate-600">Persistencia</p>
-              <p className="font-bold text-slate-900">
+              <p className="text-sm text-slate-400">Persistencia</p>
+              <p className="font-bold text-slate-100">
                 {status.persistence_enabled ? 'PostgreSQL' : 'Memoria'}
               </p>
             </div>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5">
-            <p className="text-sm text-slate-600 mb-1">Predictores trackeados</p>
-            <p className="text-2xl font-bold text-slate-900">{status.predictors_tracked}</p>
+          <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-5">
+            <p className="text-sm text-slate-400 mb-1">Predictores trackeados</p>
+            <p className="text-2xl font-bold text-slate-100">{status.predictors_tracked}</p>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5">
-            <p className="text-sm text-slate-600 mb-1">Pendientes de actualizer</p>
-            <p className="text-2xl font-bold text-slate-900">{status.pending_actualizations}</p>
+          <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-5">
+            <p className="text-sm text-slate-400 mb-1">Pendientes de actualizer</p>
+            <p className="text-2xl font-bold text-slate-100">{status.pending_actualizations}</p>
           </div>
         </div>
       )}
 
       {/* Calibration Monitor — loop de evolución (sidecar autónomo) */}
       {datasetTotal !== null && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+        <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <TrendingDown className="w-6 h-6 text-violet-600" />
@@ -301,7 +301,7 @@ export default function PredictionValidationPage() {
               </div>
             </div>
             <div className="text-right">
-              <p className="text-2xl font-bold text-slate-900">{calibrationExamples.length}</p>
+              <p className="text-2xl font-bold text-slate-100">{calibrationExamples.length}</p>
               <p className="text-xs text-slate-500">dataset: {datasetTotal} ejemplos</p>
             </div>
           </div>
@@ -315,7 +315,7 @@ export default function PredictionValidationPage() {
               {calibrationExamples.slice(0, 5).map((ex, i) => (
                 <div
                   key={ex.task_id || i}
-                  className="flex items-center justify-between px-4 py-3 bg-slate-50 rounded-xl text-sm"
+                  className="flex items-center justify-between px-4 py-3 bg-[#0B0F19] rounded-xl text-sm"
                 >
                   <div>
                     <span className="font-medium text-slate-800">
@@ -339,9 +339,9 @@ export default function PredictionValidationPage() {
       <div>
         <h2 className="text-lg font-semibold mb-4">Predictores ({predictorEntries.length})</h2>
         {predictorEntries.length === 0 ? (
-          <div className="text-center py-12 bg-slate-50 rounded-2xl">
+          <div className="text-center py-12 bg-[#0B0F19] rounded-2xl">
             <Activity className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-            <p className="text-slate-600">No hay predicciones trackeadas todavía</p>
+            <p className="text-slate-400">No hay predicciones trackeadas todavía</p>
             <p className="text-sm text-slate-500 mt-2">
               Generá una predicción desde el motor y el tracking se registra solo
             </p>

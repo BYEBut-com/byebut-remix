@@ -39,13 +39,17 @@ export function useDashboardData<T>({
     setLoading(true);
     setError(null);
 
-    const expressBase = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
+    // Same-origin por defecto: las rutas /api/v1/* las reescribe Next.js hacia
+    // Express, así las cookies de sesión viajan automáticamente. Solo usar
+    // NEXT_PUBLIC_BACKEND_URL si se quiere apuntar a otro backend explícito.
+    const expressBase = process.env.NEXT_PUBLIC_BACKEND_URL || '';
 
     try {
       // 1. Intentar Express backend
       let response = await fetch(`${expressBase}${expressEndpoint}`, {
         signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
       }).catch(() => null);
 
       if (response && response.ok) {

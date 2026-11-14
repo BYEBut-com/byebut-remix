@@ -1,294 +1,250 @@
-import type { Metadata } from 'next';
-import { Users, BookOpen, Laptop, Plus, MoreHorizontal, Calendar } from 'lucide-react';
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Users, Laptop, BookOpen, Building2, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui';
-import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
+import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
 
-export const metadata: Metadata = {
-  title: 'Students | ByeBut School',
-  description: 'Manage student devices and monitor classroom device usage',
-};
-
-// ── Inline avatar ─────────────────────────────────────────────────────────────
-
-function Avatar({ initials, alt }: { initials: string; alt: string }) {
-  return (
-    <span
-      aria-label={alt}
-      className="inline-flex h-8 w-8 shrink-0 select-none items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground"
-    >
-      {initials}
-    </span>
-  );
+interface ClassroomRef {
+  id: string;
+  name: string;
+  teacherName?: string;
 }
 
-// ── Page ──────────────────────────────────────────────────────────────────────
+interface ClassroomDevice {
+  id: string;
+  student_name?: string | null;
+  device_name?: string | null;
+  platform?: string | null;
+  status?: string | null;
+  last_seen?: string | null;
+  [key: string]: unknown;
+}
+
+interface StudentRow {
+  key: string;
+  studentName: string;
+  classroomName: string;
+  deviceName: string;
+  platform: string;
+  status: string;
+}
+
+type LoadState = 'loading' | 'ready' | 'no-institution' | 'error';
+
+async function fetchJson<T>(url: string): Promise<T | null> {
+  try {
+    const res = await fetch(url, {
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+function initials(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+}
 
 export default function SchoolStudentsPage() {
-  const students = [
-    {
-      initials: 'AL',
-      name: 'Alex Johnson',
-      email: 'alex.j@school.edu',
-      grade: '5th Grade',
-      classroom: 'Classroom 101',
-      devices: 2,
-      active: 2,
-      screenTime: '2h 30m',
-    },
-    {
-      initials: 'BM',
-      name: 'Brittany Martinez',
-      email: 'brittany.m@school.edu',
-      grade: '4th Grade',
-      classroom: 'Classroom 102',
-      devices: 2,
-      active: 1,
-      screenTime: '1h 45m',
-    },
-    {
-      initials: 'CT',
-      name: 'Carlos Thompson',
-      email: 'carlos.t@school.edu',
-      grade: '6th Grade',
-      classroom: 'Classroom 103',
-      devices: 2,
-      active: 2,
-      screenTime: '2h 10m',
-    },
-  ] as const;
+  const [state, setState] = useState<LoadState>('loading');
+  const [institutionName, setInstitutionName] = useState('');
+  const [rows, setRows] = useState<StudentRow[]>([]);
+  const [classroomCount, setClassroomCount] = useState(0);
+
+  const load = useCallback(async () => {
+    setState('loading');
+    const mine = await fetchJson<{ institutions?: { id: string; name: string }[] }>(
+      '/api/v1/schools/institutions/mine'
+    );
+    const institution = mine?.institutions?.[0];
+    if (!institution) {
+      setRows([]);
+      setState('no-institution');
+      return;
+    }
+    setInstitutionName(institution.name);
+
+    const dash = await fetchJson<{
+      classrooms?: ClassroomRef[];
+    }>(`/api/v1/schools/institutions/${institution.id}/dashboard`);
+    const classrooms = dash?.classrooms ?? [];
+    setClassroomCount(classrooms.length);
+
+    const deviceLists = await Promise.all(
+      classrooms.slice(0, 12).map((c) =>
+        fetchJson<{ devices?: ClassroomDevice[] }>(`/api/v1/schools/classrooms/${c.id}/devices`)
+      )
+    );
+
+    const flat: StudentRow[] = [];
+    deviceLists.forEach((res, idx) => {
+      const classroom = classrooms[idx];
+      for (const device of res?.devices ?? []) {
+        flat.push({
+          key: `${classroom.id}-${device.id}`,
+          studentName: device.student_name?.trim() || 'Sin nombre',
+          classroomName: classroom.name,
+          deviceName: device.device_name || device.id,
+          platform: device.platform || '—',
+          status: device.status || 'unknown',
+        });
+      }
+    });
+
+    setRows(flat);
+    setState('ready');
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state === 'loading') {
+    return (
+      <div className="space-y-6">
+        <LoadingSkeleton cardsCount={3} hasHero={false} hasCharts={false} />
+      </div>
+    );
+  }
+
+  if (state === 'no-institution') {
+    return (
+      <div className="p-8 rounded-3xl bg-slate-900/60 border border-slate-800 text-center space-y-3">
+        <Building2 className="w-10 h-10 text-cyan-400 mx-auto" />
+        <h2 className="text-lg font-semibold text-white">Vinculá tu institución primero</h2>
+        <p className="text-sm text-slate-400 max-w-md mx-auto">
+          El padrón de estudiantes se alimenta de los dispositivos registrados en las aulas.
+        </p>
+        <Link
+          href="/onboarding/school"
+          className="inline-block px-5 py-2.5 rounded-xl bg-cyan-500 text-slate-950 text-sm font-semibold hover:bg-cyan-400 transition-colors"
+        >
+          Configurar institución
+        </Link>
+      </div>
+    );
+  }
+
+  const uniqueStudents = new Set(rows.map((r) => r.studentName)).size;
+  const onlineDevices = rows.filter((r) => r.status === 'online').length;
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Students</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Estudiantes</h1>
           <p className="text-muted-foreground">
-            Manage student devices and monitor classroom device usage
+            {institutionName} — dispositivos de alumnos registrados en aulas
           </p>
         </div>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-              Add Student
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle>Add New Student</DialogTitle>
-              <DialogDescription>
-                Add a new student to your school account. Assign classroom and grade level.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <label htmlFor="stu-name" className="text-sm font-medium leading-none">
-                  Full Name
-                </label>
-                <Input id="stu-name" placeholder="Enter student name" />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="stu-email" className="text-sm font-medium leading-none">
-                  Student Email
-                </label>
-                <Input id="stu-email" type="email" placeholder="student@school.edu" />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="stu-grade" className="text-sm font-medium leading-none">
-                  Grade Level
-                </label>
-                <select
-                  id="stu-grade"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <option value="">Select grade...</option>
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => (
-                    <option key={g} value={g}>
-                      {g === 1 ? '1st' : g === 2 ? '2nd' : g === 3 ? '3rd' : `${g}th`} Grade
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="stu-class" className="text-sm font-medium leading-none">
-                  Classroom
-                </label>
-                <select
-                  id="stu-class"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <option value="">Select classroom...</option>
-                  <option>Classroom 101 — Ms. Johnson</option>
-                  <option>Classroom 102 — Mr. Smith</option>
-                  <option>Classroom 103 — Ms. Williams</option>
-                </select>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="submit">Add Student</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <Button variant="outline" size="sm" onClick={() => void load()}>
+          <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
+          Actualizar
+        </Button>
       </div>
 
-      {/* Stats */}
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <CardTitle className="text-sm font-medium">Estudiantes detectados</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" aria-hidden />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">284</div>
-            <p className="text-xs text-muted-foreground">Across 12 classrooms</p>
+            <div className="text-2xl font-bold">{uniqueStudents}</div>
+            <p className="text-xs text-muted-foreground">Con dispositivo registrado</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Devices</CardTitle>
-            <Laptop className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <CardTitle className="text-sm font-medium">Dispositivos</CardTitle>
+            <Laptop className="h-4 w-4 text-muted-foreground" aria-hidden />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">421</div>
-            <p className="text-xs text-muted-foreground">School-managed devices</p>
+            <div className="text-2xl font-bold">{rows.length}</div>
+            <p className="text-xs text-muted-foreground">{onlineDevices} en línea</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg Screen Time</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <CardTitle className="text-sm font-medium">Aulas</CardTitle>
+            <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">2h 15m</div>
-            <p className="text-xs text-muted-foreground">Daily average</p>
+            <div className="text-2xl font-bold">{classroomCount}</div>
+            <p className="text-xs text-muted-foreground">Con dispositivos registrados</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Classroom summary cards */}
-      <div className="grid gap-4 md:grid-cols-3">
-        {[
-          {
-            name: 'Classroom 101',
-            teacher: 'Ms. Johnson',
-            students: 24,
-            devices: 24,
-            avg: '2h 30m',
-          },
-          { name: 'Classroom 102', teacher: 'Mr. Smith', students: 22, devices: 22, avg: '1h 45m' },
-          {
-            name: 'Classroom 103',
-            teacher: 'Ms. Williams',
-            students: 26,
-            devices: 26,
-            avg: '2h 10m',
-          },
-        ].map((c) => (
-          <Card key={c.name} className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />
-                {c.name}
-              </CardTitle>
-              <CardDescription>{c.teacher} — Teacher</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-lg bg-secondary p-3 text-center">
-                  <div className="text-2xl font-bold">{c.students}</div>
-                  <div className="text-xs text-muted-foreground">Students</div>
-                </div>
-                <div className="rounded-lg bg-secondary p-3 text-center">
-                  <div className="text-2xl font-bold">{c.devices}</div>
-                  <div className="text-xs text-muted-foreground">Devices</div>
-                </div>
-              </div>
-              <div className="flex items-center justify-between pt-2">
-                <div className="text-sm text-muted-foreground">
-                  Avg Screen Time: <span className="font-medium">{c.avg}</span>
-                </div>
-                <Button variant="ghost" size="sm">
-                  View Details
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Students table */}
       <Card>
         <CardHeader>
-          <CardTitle>Student Devices</CardTitle>
-          <CardDescription>Manage devices and monitor usage for all students</CardDescription>
+          <CardTitle>Dispositivos por estudiante</CardTitle>
+          <CardDescription>
+            Cada fila es un dispositivo registrado en un aula, identificado por el nombre del
+            estudiante
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="pb-3 pr-4 font-medium">Name</th>
-                  <th className="pb-3 pr-4 font-medium">Grade</th>
-                  <th className="pb-3 pr-4 font-medium">Classroom</th>
-                  <th className="pb-3 pr-4 font-medium">Devices</th>
-                  <th className="pb-3 pr-4 font-medium">Screen Time</th>
-                  <th className="pb-3 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((s) => (
-                  <tr key={s.email} className="border-b last:border-0">
-                    <td className="py-3 pr-4">
-                      <div className="flex items-center gap-3">
-                        <Avatar initials={s.initials} alt={s.name} />
-                        <div>
-                          <div className="font-medium">{s.name}</div>
-                          <div className="text-xs text-muted-foreground">{s.email}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3 pr-4">{s.grade}</td>
-                    <td className="py-3 pr-4">{s.classroom}</td>
-                    <td className="py-3 pr-4">
-                      {s.active}/{s.devices}
-                    </td>
-                    <td className="py-3 pr-4 font-medium">{s.screenTime}</td>
-                    <td className="py-3 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" aria-label={`View grades for ${s.name}`}>
-                          <BookOpen className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                        <Button variant="ghost" size="sm" aria-label={`View devices for ${s.name}`}>
-                          <Laptop className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Usage history for ${s.name}`}
-                        >
-                          <Calendar className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                        <Button variant="ghost" size="sm" aria-label={`More options for ${s.name}`}>
-                          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                      </div>
-                    </td>
+          {state === 'error' ? (
+            <p className="py-8 text-center text-sm text-amber-400">
+              No se pudieron cargar los dispositivos. Intentá de nuevo.
+            </p>
+          ) : rows.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              No hay dispositivos registrados todavía. Los alumnos aparecen acá cuando se vincula
+              su dispositivo desde el aula.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-muted-foreground">
+                    <th className="pb-3 pr-4 font-medium">Estudiante</th>
+                    <th className="pb-3 pr-4 font-medium">Aula</th>
+                    <th className="pb-3 pr-4 font-medium">Dispositivo</th>
+                    <th className="pb-3 pr-4 font-medium">Plataforma</th>
+                    <th className="pb-3 font-medium">Estado</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.key} className="border-b last:border-0">
+                      <td className="py-3 pr-4">
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                            {initials(row.studentName)}
+                          </span>
+                          <span className="font-medium">{row.studentName}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 pr-4 text-muted-foreground">{row.classroomName}</td>
+                      <td className="py-3 pr-4">{row.deviceName}</td>
+                      <td className="py-3 pr-4 capitalize">{row.platform}</td>
+                      <td className="py-3">
+                        <Badge variant={row.status === 'online' ? 'default' : 'secondary'}>
+                          {row.status === 'online' ? 'En línea' : row.status}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

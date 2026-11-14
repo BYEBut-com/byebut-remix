@@ -185,8 +185,11 @@ export async function middleware(request: NextRequest) {
   // Keep canonical URLs unprefixed so browsers with another locale do not hit /en or /pt 404s.
   let response = NextResponse.next();
 
-  // Bloquear /web3-dev en producción — solo accesible en desarrollo
-  if (pathname.startsWith('/web3-dev') && process.env.NODE_ENV === 'production') {
+  // Bloquear /web3-dev y /identity-dev en producción — solo accesibles en desarrollo
+  if (
+    (pathname.startsWith('/web3-dev') || pathname.startsWith('/identity-dev')) &&
+    process.env.NODE_ENV === 'production'
+  ) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 

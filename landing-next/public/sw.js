@@ -1,23 +1,21 @@
-const CACHE_NAME = 'byebut-v2';
+const CACHE_NAME = 'byebut-v5';
 
 // URLs críticas para cachear primero (App Shell)
-const CORE_URLS = ['/', '/mobile', '/offline', '/manifest.webmanifest'];
+const CORE_URLS = ['/', '/mobile', '/offline', '/manifest.json'];
 
-// Recursos estáticos
+// Recursos estáticos - solo los nuevos
 const STATIC_ASSETS = [
-  '/byebut-icon-official.png',
-  '/byebut-logo-official.png',
-  '/byebut-logo-white.svg',
-  '/byebut-logo-dark.svg',
-  '/icons/icon-192.svg',
-  '/icons/icon-512.svg',
-  '/screenshots/dashboard-desktop.png',
-  '/screenshots/carbon-mobile.png',
-  '/screenshots/marketplace-desktop.png',
+  '/images/brand/byebut-sovereign-icon.jpg',
+  '/icons/icon-192x192.png',
+  '/icons/icon-512x512.png',
+  '/favicon.ico',
+  '/apple-touch-icon.png',
+  '/og-image.jpg',
+  '/twitter-image.jpg',
 ];
 
 self.addEventListener('install', (event) => {
-  console.log('[SW] Installing Service Worker (byebut-v2)');
+  console.log('[SW] Installing Service Worker (byebut-v5)');
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       console.log('[SW] Pre-caching core resources');

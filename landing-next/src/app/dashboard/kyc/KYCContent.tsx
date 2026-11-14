@@ -51,10 +51,10 @@ export default function KYCContent() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">Debes iniciar sesión para acceder a KYC</p>
+          <p className="text-slate-400 mb-4">Debes iniciar sesión para acceder a KYC</p>
           <a href="/auth" className="text-blue-600 hover:underline">
             Ir a autenticación
           </a>
@@ -65,10 +65,10 @@ export default function KYCContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4" />
-          <p className="text-slate-600">Cargando estado de verificación...</p>
+          <p className="text-slate-400">Cargando estado de verificación...</p>
         </div>
       </div>
     );
@@ -77,11 +77,11 @@ export default function KYCContent() {
   // Show status card if KYC is not pending
   if (kycStatus !== 'pending') {
     return (
-      <div className="min-h-screen bg-slate-50 py-8">
+      <div className="min-h-screen bg-[#0B0F19] py-8">
         <div className="max-w-4xl mx-auto px-4">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-slate-900 mb-2">Estado de Verificación KYC</h1>
-            <p className="text-slate-600">
+            <h1 className="text-3xl font-bold text-slate-100 mb-2">Estado de Verificación KYC</h1>
+            <p className="text-slate-400">
               Revisa el estado actual de tu verificación de identidad
             </p>
           </div>
@@ -139,14 +139,14 @@ export default function KYCContent() {
                     'Tu verificación está siendo revisada por nuestro equipo. Este proceso suele tomar 1-2 días hábiles.'}
                 </p>
 
-                <div className="bg-white rounded-lg p-4">
+                <div className="bg-[#151B2E] rounded-lg p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-slate-600">Tier Actual</p>
-                      <p className="text-lg font-semibold text-slate-900">Tier {currentTier}</p>
+                      <p className="text-sm text-slate-400">Tier Actual</p>
+                      <p className="text-lg font-semibold text-slate-100">Tier {currentTier}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm text-slate-600">Estado</p>
+                      <p className="text-sm text-slate-400">Estado</p>
                       <p
                         className={`text-lg font-semibold ${
                           kycStatus === 'approved'
@@ -194,7 +194,7 @@ export default function KYCContent() {
               onClick={() => {
                 setKycStatus('pending');
               }}
-              className="px-6 py-3 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
+              className="px-6 py-3 border border-slate-300 text-slate-700 rounded-lg hover:bg-white/[0.04] transition-colors"
             >
               Iniciar Nueva Verificación
             </button>

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import manifest from '../app/manifest';
@@ -20,12 +20,10 @@ describe('active PWA manifest', () => {
     expect(existsSync(resolve(landingNextRoot, 'public', icon.src.slice(1)))).toBe(true);
   });
 
-  it('omits casino routes from navigation and both sitemap sources', () => {
+  it('omits casino routes from navigation and the sitemap', () => {
     const sitemapPaths = sitemap().map(({ url }) => new URL(url).pathname);
-    const staticSitemap = readFileSync(resolve(landingNextRoot, 'public/sitemap.xml'), 'utf8');
 
     expect(NAV_ITEMS.map(({ href }) => href)).not.toContain('/dashboard/casino');
     expect(sitemapPaths).not.toContain('/casino');
-    expect(staticSitemap).not.toContain('/casino');
   });
 });

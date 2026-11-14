@@ -8,10 +8,12 @@
  * - Hover expand navigation con mega menus
  * - Header con gradiente oscuro (no blanco)
  * - Blog con menú dedicado
+ *
+ * Sin framer-motion: CSS transitions + render condicional (menos JS).
  */
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import Image from 'next/image';
 
 interface MenuItem {
   id: string;
@@ -97,6 +99,9 @@ function MegaMenu({ items }: { items: SubMenuItem[] }) {
   );
 }
 
+const hoverScale =
+  'transition-transform duration-150 hover:scale-105 active:scale-95';
+
 export function UnfoldingHeader() {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
 
@@ -105,14 +110,16 @@ export function UnfoldingHeader() {
       <nav className="max-w-7xl mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <motion.a
-            href="/"
-            className="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            ByeBut
-          </motion.a>
+          <a href="/" className={`inline-block ${hoverScale}`}>
+            <Image
+              src="/images/brand/byebut-sovereign-icon.jpg"
+              alt="ByeBut Logo - Hand & Atom"
+              width={32}
+              height={32}
+              className="rounded-xl"
+              priority
+            />
+          </a>
 
           {/* Navigation with hover expand */}
           <div className="flex gap-1">
@@ -123,40 +130,28 @@ export function UnfoldingHeader() {
                 onMouseLeave={() => setActiveMenu(null)}
                 className="relative"
               >
-                <motion.button
-                  className="px-4 py-2 text-white hover:text-emerald-400 transition-colors font-medium"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
+                <button
+                  className={`px-4 py-2 text-white hover:text-emerald-400 transition-colors font-medium ${hoverScale}`}
                 >
                   {item.label}
-                </motion.button>
+                </button>
 
-                <AnimatePresence>
-                  {activeMenu === item.id && item.submenu && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                      transition={{ duration: 0.2, ease: 'easeOut' }}
-                      className="absolute top-full left-0 mt-2 bg-slate-800/95 backdrop-blur-md rounded-xl shadow-2xl p-6 min-w-[400px] border border-slate-700/50"
-                    >
-                      <MegaMenu items={item.submenu} />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                {activeMenu === item.id && item.submenu && (
+                  <div className="absolute top-full left-0 mt-2 bg-slate-800/95 backdrop-blur-md rounded-xl shadow-2xl p-6 min-w-[400px] border border-slate-700/50 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <MegaMenu items={item.submenu} />
+                  </div>
+                )}
               </div>
             ))}
           </div>
 
           {/* CTA Button */}
-          <motion.a
+          <a
             href="/auth/login"
-            className="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2 rounded-lg font-medium transition-colors"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+            className={`bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2 rounded-lg font-medium transition-colors ${hoverScale}`}
           >
             Iniciar Sesión
-          </motion.a>
+          </a>
         </div>
       </nav>
     </header>

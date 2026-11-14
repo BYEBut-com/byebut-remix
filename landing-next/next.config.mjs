@@ -118,7 +118,7 @@ const nextConfig = {
       },
       {
         key: 'Cross-Origin-Opener-Policy',
-        value: 'same-origin',
+        value: 'same-origin-allow-popups',
       },
     ];
 
@@ -146,7 +146,7 @@ const nextConfig = {
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
+            value: isDev ? 'no-cache' : 'public, max-age=31536000, immutable',
           },
         ],
       },
@@ -300,18 +300,48 @@ const nextConfig = {
         },
       };
 
-      // Optimizar bundle splitting
+      // Bundle splitting: vendors pesados aislados en chunks propios para que
+      // cada ruta solo descargue lo que usa (antes TODO lo compartido por ≥2
+      // módulos caía en un único 'commons' de ~900KB que la landing pagaba
+      // completa: monaco, walletconnect, recharts, supabase, ethers...).
       config.optimization = {
         ...config.optimization,
         splitChunks: {
           chunks: 'all',
           cacheGroups: {
-            default: false,
-            vendors: false,
-            commons: {
-              name: 'commons',
+            monacoVendor: {
+              test: /[\\/]node_modules[\\/](@monaco-editor|monaco-editor)/,
+              name: 'vendor-monaco',
               chunks: 'all',
+              priority: 40,
+            },
+            web3Vendor: {
+              test: /[\\/]node_modules[\\/](@rainbow-me|@walletconnect|wagmi|viem|ethers|@web3modal|@metamask|@coinbase)/,
+              name: 'vendor-web3',
+              chunks: 'all',
+              priority: 40,
+            },
+            chartVendor: {
+              test: /[\\/]node_modules[\\/](recharts|d3-|victory|chart\.js)/,
+              name: 'vendor-charts',
+              chunks: 'all',
+              priority: 40,
+            },
+            pdfVendor: {
+              test: /[\\/]node_modules[\\/]@react-pdf/,
+              name: 'vendor-pdf',
+              chunks: 'all',
+              priority: 40,
+            },
+            defaultVendors: {
+              test: /[\\/]node_modules[\\/]/,
+              priority: -10,
+              reuseExistingChunk: true,
+            },
+            default: {
               minChunks: 2,
+              priority: -20,
+              reuseExistingChunk: true,
             },
           },
         },

@@ -73,6 +73,9 @@ function createWorkerHarness(
   };
 
   const source = readFileSync(resolve(landingNextRoot, workerPath), 'utf8');
+  const cacheNameMatch = source.match(/const CACHE_NAME = '([^']+)'/);
+  const currentCacheName = cacheNameMatch?.[1] ?? 'byebut-v3';
+  const outdatedCacheName = currentCacheName.replace(/v(\d+)$/, (_m, n) => `v${Number(n) - 1}`);
   runInNewContext(source, {
     self,
     caches: cachesApi,
@@ -82,7 +85,7 @@ function createWorkerHarness(
     console: { log: vi.fn(), warn: vi.fn() },
   });
 
-  return { handlers, cache, cachesApi, self, removedRequests };
+  return { handlers, cache, cachesApi, self, removedRequests, currentCacheName, outdatedCacheName };
 }
 
 async function dispatchFetchRequest(
@@ -231,8 +234,8 @@ describe('active PWA service worker API caching', () => {
   });
 
   it('does not delete cache storage owned by another app on the same origin', async () => {
-    const { handlers, cachesApi } = createWorkerHarness(vi.fn());
-    cachesApi.keys.mockResolvedValue(['byebut-v2', 'another-app-cache']);
+    const { handlers, cachesApi, currentCacheName } = createWorkerHarness(vi.fn());
+    cachesApi.keys.mockResolvedValue([currentCacheName, 'another-app-cache']);
 
     let activation: Promise<unknown> | undefined;
     handlers.get('activate')?.({
@@ -247,8 +250,8 @@ describe('active PWA service worker API caching', () => {
   });
 
   it('only removes outdated caches owned by this service worker', async () => {
-    const { handlers, cachesApi } = createWorkerHarness(vi.fn());
-    cachesApi.keys.mockResolvedValue(['byebut-v2', 'byebut-v1', 'another-app-cache']);
+    const { handlers, cachesApi, currentCacheName, outdatedCacheName } = createWorkerHarness(vi.fn());
+    cachesApi.keys.mockResolvedValue([currentCacheName, outdatedCacheName, 'another-app-cache']);
 
     let activation: Promise<unknown> | undefined;
     handlers.get('activate')?.({
@@ -260,7 +263,7 @@ describe('active PWA service worker API caching', () => {
     await activation;
 
     expect(cachesApi.delete).toHaveBeenCalledTimes(1);
-    expect(cachesApi.delete).toHaveBeenCalledWith('byebut-v1');
+    expect(cachesApi.delete).toHaveBeenCalledWith(outdatedCacheName);
   });
 
   it('retires the unused legacy worker and purges its old caches', async () => {

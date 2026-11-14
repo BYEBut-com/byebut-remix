@@ -1,258 +1,168 @@
-// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\app\(dashboard)\school\classrooms\page.tsx
-// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
+'use client';
 
-import type { Metadata } from 'next';
-import { BookOpen, Users, Laptop, Plus, MoreHorizontal } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { BookOpen, Users, Monitor, Wifi, Building2, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
 
-// Constants
-const PAGE_TITLE = 'Classrooms | ByeBut School';
-const PAGE_DESCRIPTION = 'Manage classrooms, students, and device configurations';
-
-interface Classroom {
+interface SchoolClassroom {
+  id: string;
   name: string;
-  teacher: string;
-  students: number;
-  devices: number;
-  avg: string;
-  pct: number;
+  teacherName?: string;
+  activeSession?: boolean;
+  sessionStartedAt?: string | null;
+  devicesOnline?: number;
+  devicesTotal?: number;
 }
 
-const CLASSROOMS: readonly Classroom[] = [
-  {
-    name: 'Classroom 101',
-    teacher: 'Ms. Johnson',
-    students: 24,
-    devices: 24,
-    avg: '2h 30m',
-    pct: 70,
-  },
-  {
-    name: 'Classroom 102',
-    teacher: 'Mr. Smith',
-    students: 22,
-    devices: 22,
-    avg: '1h 45m',
-    pct: 55,
-  },
-  {
-    name: 'Classroom 103',
-    teacher: 'Ms. Williams',
-    students: 26,
-    devices: 26,
-    avg: '2h 10m',
-    pct: 65,
-  },
-  {
-    name: 'Classroom 104',
-    teacher: 'Mr. Davis',
-    students: 20,
-    devices: 20,
-    avg: '1h 55m',
-    pct: 60,
-  },
-  {
-    name: 'Classroom 105',
-    teacher: 'Ms. Martinez',
-    students: 18,
-    devices: 18,
-    avg: '2h 20m',
-    pct: 68,
-  },
-  {
-    name: 'Classroom 106',
-    teacher: 'Mr. Wilson',
-    students: 28,
-    devices: 28,
-    avg: '2h 05m',
-    pct: 62,
-  },
-] as const;
+interface SchoolDashboardData {
+  institution: { id: string; name: string };
+  classrooms: SchoolClassroom[];
+  weeklyReport: { totalSessions: number; totalMinutes: number; totalDevices: number };
+  pendingAlerts: number;
+}
 
-export const metadata: Metadata = {
-  title: PAGE_TITLE,
-  description: PAGE_DESCRIPTION,
-};
+type LoadState = 'loading' | 'ready' | 'no-institution' | 'error';
+
+async function fetchJson<T>(url: string): Promise<T | null> {
+  try {
+    const res = await fetch(url, {
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
 
 export default function SchoolClassroomsPage() {
+  const [state, setState] = useState<LoadState>('loading');
+  const [dashboard, setDashboard] = useState<SchoolDashboardData | null>(null);
+
+  const load = useCallback(async () => {
+    setState('loading');
+    const mine = await fetchJson<{ institutions?: { id: string }[] }>(
+      '/api/v1/schools/institutions/mine'
+    );
+    const institutionId = mine?.institutions?.[0]?.id;
+    if (!institutionId) {
+      setDashboard(null);
+      setState('no-institution');
+      return;
+    }
+    const dash = await fetchJson<SchoolDashboardData>(
+      `/api/v1/schools/institutions/${institutionId}/dashboard`
+    );
+    setDashboard(dash);
+    setState(dash ? 'ready' : 'error');
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state === 'loading') {
+    return (
+      <div className="space-y-6">
+        <LoadingSkeleton cardsCount={3} hasHero={false} hasCharts={false} />
+      </div>
+    );
+  }
+
+  if (state === 'no-institution') {
+    return (
+      <div className="p-8 rounded-3xl bg-slate-900/60 border border-slate-800 text-center space-y-3">
+        <Building2 className="w-10 h-10 text-cyan-400 mx-auto" />
+        <h2 className="text-lg font-semibold text-white">Vinculá tu institución primero</h2>
+        <p className="text-sm text-slate-400 max-w-md mx-auto">
+          Las aulas se crean dentro de una institución educativa configurada.
+        </p>
+        <Link
+          href="/onboarding/school"
+          className="inline-block px-5 py-2.5 rounded-xl bg-cyan-500 text-slate-950 text-sm font-semibold hover:bg-cyan-400 transition-colors"
+        >
+          Configurar institución
+        </Link>
+      </div>
+    );
+  }
+
+  if (state === 'error' || !dashboard) {
+    return (
+      <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
+        No se pudieron cargar las aulas. Verificá tu conexión e intentá de nuevo.
+      </div>
+    );
+  }
+
+  const classrooms = dashboard.classrooms;
+
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Classrooms</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Aulas</h1>
           <p className="text-muted-foreground">
-            Manage classrooms, students, and device configurations
+            {dashboard.institution.name} — aulas, docentes y dispositivos
           </p>
         </div>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-              Create Classroom
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle>Create New Classroom</DialogTitle>
-              <DialogDescription>
-                Create a new classroom to organize students and devices.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <label htmlFor="cls-name" className="text-sm font-medium leading-none">
-                  Classroom Name
-                </label>
-                <Input id="cls-name" placeholder="e.g., Classroom 101" />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="cls-teacher" className="text-sm font-medium leading-none">
-                  Teacher
-                </label>
-                <Input id="cls-teacher" placeholder="Teacher name" />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="cls-capacity" className="text-sm font-medium leading-none">
-                  Maximum Capacity
-                </label>
-                <Input id="cls-capacity" type="number" min="1" max="50" placeholder="e.g., 30" />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="submit">Create Classroom</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <Button variant="outline" size="sm" onClick={() => void load()}>
+          <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
+          Actualizar
+        </Button>
       </div>
 
-      {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      {classrooms.length === 0 ? (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Classrooms</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">12</div>
-            <p className="text-xs text-muted-foreground">Active classrooms</p>
+          <CardContent className="py-10 text-center text-sm text-muted-foreground">
+            No hay aulas creadas todavía.
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">284</div>
-            <p className="text-xs text-muted-foreground">Across all classrooms</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Devices</CardTitle>
-            <Laptop className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">421</div>
-            <p className="text-xs text-muted-foreground">School-managed devices</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Classroom cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {CLASSROOMS.map((cls) => (
-          <Card key={cls.name} className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />
-                    {cls.name}
-                  </CardTitle>
-                  <CardDescription>{cls.teacher} — Teacher</CardDescription>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {classrooms.map((classroom) => (
+            <Card key={classroom.id} className="hover:shadow-lg transition-shadow">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />
+                  {classroom.name}
+                </CardTitle>
+                <CardDescription>{classroom.teacherName || 'Sin docente asignado'}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <Badge variant={classroom.activeSession ? 'default' : 'secondary'}>
+                    {classroom.activeSession ? 'Clase en curso' : 'Sin sesión activa'}
+                  </Badge>
+                  {classroom.activeSession && <Wifi className="h-4 w-4 text-emerald-500" />}
                 </div>
-                <Badge>Active</Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-lg bg-secondary p-3 text-center">
-                  <div className="text-xl font-bold">{cls.students}</div>
-                  <div className="text-xs text-muted-foreground">Students</div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="rounded-lg bg-secondary p-3 text-center">
+                    <div className="text-2xl font-bold flex items-center justify-center gap-1">
+                      <Monitor className="h-4 w-4" aria-hidden />
+                      {classroom.devicesOnline ?? 0}
+                    </div>
+                    <div className="text-xs text-muted-foreground">En línea</div>
+                  </div>
+                  <div className="rounded-lg bg-secondary p-3 text-center">
+                    <div className="text-2xl font-bold flex items-center justify-center gap-1">
+                      <Users className="h-4 w-4" aria-hidden />
+                      {classroom.devicesTotal ?? 0}
+                    </div>
+                    <div className="text-xs text-muted-foreground">Dispositivos</div>
+                  </div>
                 </div>
-                <div className="rounded-lg bg-secondary p-3 text-center">
-                  <div className="text-xl font-bold">{cls.devices}</div>
-                  <div className="text-xs text-muted-foreground">Devices</div>
-                </div>
-                <div className="rounded-lg bg-secondary p-3 text-center">
-                  <div className="text-base font-bold">{cls.avg}</div>
-                  <div className="text-xs text-muted-foreground">Avg</div>
-                </div>
-              </div>
-              <div className="flex items-center justify-between pt-2">
-                <div className="text-sm text-muted-foreground">
-                  Compliance: <span className="font-medium text-emerald-600">96%</span>
-                </div>
-                <div className="flex gap-1">
-                  <Button variant="ghost" size="sm">
-                    View
-                  </Button>
-                  <Button variant="ghost" size="sm" aria-label={`More options for ${cls.name}`}>
-                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Device usage by classroom */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Device Usage by Classroom</CardTitle>
-          <CardDescription>Comparison of screen time across different classrooms</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-6">
-            {CLASSROOMS.map((item) => (
-              <div key={item.name} className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-medium">{item.name}</span>
-                  <span>{item.avg}</span>
-                </div>
-                <div
-                  className="h-2 rounded-full bg-secondary"
-                  role="progressbar"
-                  aria-valuenow={item.pct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={`${item.name} ${item.pct}% of daily limit`}
-                >
-                  <div
-                    className="h-full rounded-full bg-primary"
-                    style={{ width: `${item.pct}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

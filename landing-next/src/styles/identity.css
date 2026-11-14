@@ -1,0 +1,72 @@
+/**
+ * Identity module styles — extracted from exists.global.
+ *
+ * 1. `.identity-scope`: forces the dark shadcn/ui token values inside the
+ *    identity components so they render consistently regardless of the
+ *    active app theme (the components were designed for a dark UI).
+ * 2. Custom animations used by the ported components. These are plain CSS
+ *    classes because they are not registered in tailwind.config.ts.
+ */
+
+.identity-scope {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 142.1 70.6% 45.3%;
+  --primary-foreground: 144.9 80.4% 10%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 142.1 70.6% 45.3%;
+  color-scheme: dark;
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+/* --- Animations (faithful port of exists.global keyframes) --- */
+
+@keyframes identity-enter {
+  0% { opacity: 0; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.animate-enter {
+  animation: identity-enter 0.2s ease-out forwards;
+}
+
+@keyframes identity-enter-from-top {
+  0% { opacity: 0; transform: translateY(-0.5rem) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-enter-from-top {
+  animation: identity-enter-from-top 0.3s ease-out forwards;
+}
+
+@keyframes identity-enter-from-bottom {
+  0% { opacity: 0; transform: translateY(0.5rem) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-enter-from-bottom {
+  animation: identity-enter-from-bottom 0.3s ease-out forwards;
+}
+
+/* `animate-fadeIn` was used by AdvancedArchitectureSuite but never defined in
+   exists.global; defined here so the tab panels actually fade in. */
+@keyframes identity-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fadeIn {
+  animation: identity-fade-in 0.3s ease-out forwards;
+}

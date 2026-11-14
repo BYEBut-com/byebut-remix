@@ -68,7 +68,7 @@ export default function PredictionsDashboardPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">
+          <p className="text-slate-400 mb-4">
             Debés iniciar sesión para ver métricas de predicción
           </p>
           <a href="/auth" className="text-emerald-600 hover:underline">
@@ -165,7 +165,7 @@ export default function PredictionsDashboardPage() {
       </div>
 
       {/* ── Tabs ───────────────────────────────────────────────────────── */}
-      <div className="flex gap-2 border-b border-slate-200">
+      <div className="flex gap-2 border-b border-white/[0.08]">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -173,7 +173,7 @@ export default function PredictionsDashboardPage() {
             className={`flex items-center gap-2 px-4 py-3 font-medium transition-colors border-b-2 ${
               activeTab === tab.id
                 ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-slate-600 hover:text-slate-900'
+                : 'border-transparent text-slate-400 hover:text-slate-100'
             }`}
           >
             {tab.icon}
@@ -191,33 +191,33 @@ export default function PredictionsDashboardPage() {
           />
 
           {thresholds && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
+            <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6">
               <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                 <Target className="w-5 h-5 text-blue-600" />
                 Thresholds Aprendidos
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="p-4 bg-slate-50 rounded-xl">
-                  <p className="text-sm text-slate-600 mb-1">Confianza</p>
-                  <p className="text-2xl font-bold text-slate-900">
+                <div className="p-4 bg-[#0B0F19] rounded-xl">
+                  <p className="text-sm text-slate-400 mb-1">Confianza</p>
+                  <p className="text-2xl font-bold text-slate-100">
                     {thresholds.thresholds.confidence_adjustment_factor.toFixed(2)}x
                   </p>
                 </div>
-                <div className="p-4 bg-slate-50 rounded-xl">
-                  <p className="text-sm text-slate-600 mb-1">Impacto</p>
-                  <p className="text-2xl font-bold text-slate-900">
+                <div className="p-4 bg-[#0B0F19] rounded-xl">
+                  <p className="text-sm text-slate-400 mb-1">Impacto</p>
+                  <p className="text-2xl font-bold text-slate-100">
                     {thresholds.thresholds.impact_weight_adjustment.toFixed(2)}x
                   </p>
                 </div>
-                <div className="p-4 bg-slate-50 rounded-xl">
-                  <p className="text-sm text-slate-600 mb-1">Riesgo</p>
-                  <p className="text-2xl font-bold text-slate-900">
+                <div className="p-4 bg-[#0B0F19] rounded-xl">
+                  <p className="text-sm text-slate-400 mb-1">Riesgo</p>
+                  <p className="text-2xl font-bold text-slate-100">
                     {thresholds.thresholds.risk_weight_adjustment.toFixed(2)}x
                   </p>
                 </div>
-                <div className="p-4 bg-slate-50 rounded-xl">
-                  <p className="text-sm text-slate-600 mb-1">Esfuerzo</p>
-                  <p className="text-2xl font-bold text-slate-900">
+                <div className="p-4 bg-[#0B0F19] rounded-xl">
+                  <p className="text-sm text-slate-400 mb-1">Esfuerzo</p>
+                  <p className="text-2xl font-bold text-slate-100">
                     {thresholds.thresholds.effort_weight_adjustment.toFixed(2)}x
                   </p>
                 </div>
@@ -235,7 +235,7 @@ export default function PredictionsDashboardPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold">Métricas por Dominio</h3>
-            <span className="text-sm text-slate-600">
+            <span className="text-sm text-slate-400">
               {domainMetrics?.total_domains || 0} dominios con datos
             </span>
           </div>
@@ -247,9 +247,9 @@ export default function PredictionsDashboardPage() {
               ))}
             </div>
           ) : (
-            <div className="text-center py-12 bg-slate-50 rounded-2xl">
+            <div className="text-center py-12 bg-[#0B0F19] rounded-2xl">
               <Brain className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <p className="text-slate-600">No hay datos de dominios disponibles aún</p>
+              <p className="text-slate-400">No hay datos de dominios disponibles aún</p>
               <p className="text-sm text-slate-500 mt-2">
                 Las métricas aparecerán aquí después de registrar feedback de predicciones
               </p>
@@ -260,21 +260,21 @@ export default function PredictionsDashboardPage() {
 
       {activeTab === 'tuning' && (
         <div className="space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6">
+          <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6">
             <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-emerald-600" />
               Auto-Tuning del Motor de Predicción
             </h3>
-            <p className="text-slate-600 mb-6">
+            <p className="text-slate-400 mb-6">
               El sistema ajusta automáticamente los thresholds de predicción basándose en datos
               históricos. Esto mejora la accuracy de predicciones futuras.
             </p>
 
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
+              <div className="flex items-center justify-between p-4 bg-[#0B0F19] rounded-xl">
                 <div>
                   <p className="font-medium">Datos suficientes</p>
-                  <p className="text-sm text-slate-600">Mínimo 10 predicciones ejecutadas</p>
+                  <p className="text-sm text-slate-400">Mínimo 10 predicciones ejecutadas</p>
                 </div>
                 <div
                   className={`px-3 py-1 rounded-full text-sm font-medium ${
@@ -298,7 +298,7 @@ export default function PredictionsDashboardPage() {
           </div>
 
           {thresholds && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
+            <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6">
               <h4 className="font-semibold mb-4">Thresholds Actuales</h4>
               <pre className="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-sm">
                 {JSON.stringify(thresholds.thresholds, null, 2)}

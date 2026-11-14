@@ -1,172 +1,259 @@
-import type { Metadata } from 'next';
-import { Building2, Users, Plus, MoreHorizontal, Settings } from 'lucide-react';
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Network, Building2, RefreshCw, ArrowRight, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
 
-export const metadata: Metadata = {
-  title: 'Departments | ByeBut Enterprise',
-  description: 'Manage departments and their device configurations',
-};
+interface Organization {
+  id: string;
+  name?: string;
+  [key: string]: unknown;
+}
 
-const DEPARTMENTS = [
-  { name: 'Engineering', employees: 45, devices: 120, manager: 'John Doe' },
-  { name: 'Product', employees: 22, devices: 55, manager: 'Jane Smith' },
-  { name: 'Design', employees: 18, devices: 42, manager: 'Mike Johnson' },
-  { name: 'Marketing', employees: 15, devices: 38, manager: 'Sarah Williams' },
-  { name: 'Sales', employees: 12, devices: 28, manager: 'Tom Brown' },
-  { name: 'HR', employees: 8, devices: 16, manager: 'Lisa Anderson' },
-  { name: 'Finance', employees: 10, devices: 24, manager: 'Robert Taylor' },
-  { name: 'Support', employees: 4, devices: 9, manager: 'Emily White' },
-] as const;
+interface Department {
+  id: string;
+  name: string;
+  description: string | null;
+  employee_count: number;
+}
+
+type LoadState = 'loading' | 'ready' | 'no-org' | 'error';
 
 export default function EnterpriseDepartmentsPage() {
+  const [state, setState] = useState<LoadState>('loading');
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(false);
+  const [form, setForm] = useState({ name: '', description: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const org = organizations[0];
+
+  const loadDepartments = useCallback(async (orgId: string) => {
+    setDepartmentsLoading(true);
+    try {
+      const res = await fetch(`/api/v1/organizations/${orgId}/departments`, {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      setDepartments(Array.isArray(json?.data) ? json.data : []);
+    } catch {
+      setActionError('No se pudieron cargar los departamentos.');
+    } finally {
+      setDepartmentsLoading(false);
+    }
+  }, []);
+
+  const load = useCallback(async () => {
+    setState('loading');
+    try {
+      const res = await fetch('/api/v1/organizations', {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) {
+        setState('error');
+        return;
+      }
+      const json = await res.json();
+      const list: Organization[] = Array.isArray(json?.data)
+        ? json.data
+        : Array.isArray(json?.organizations)
+          ? json.organizations
+          : [];
+      setOrganizations(list);
+      if (list.length > 0) {
+        setState('ready');
+        void loadDepartments(list[0].id);
+      } else {
+        setState('no-org');
+      }
+    } catch {
+      setState('error');
+    }
+  }, [loadDepartments]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!org || !form.name.trim()) return;
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/v1/organizations/${org.id}/departments`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          description: form.description.trim() || undefined,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setForm({ name: '', description: '' });
+      void loadDepartments(org.id);
+    } catch {
+      setActionError('No se pudo crear el departamento.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (deptId: string) => {
+    if (!org) return;
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/v1/organizations/${org.id}/departments/${deptId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      void loadDepartments(org.id);
+    } catch {
+      setActionError('No se pudo eliminar el departamento.');
+    }
+  };
+
+  if (state === 'loading') {
+    return (
+      <div className="space-y-6">
+        <LoadingSkeleton cardsCount={3} hasHero={false} hasCharts={false} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Departments</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Departamentos</h1>
           <p className="text-muted-foreground">
-            Manage departments and their device configurations
+            Estructura organizacional y headcount por equipo
           </p>
         </div>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-              Create Department
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle>Create New Department</DialogTitle>
-              <DialogDescription>
-                Create a new department to group employees and manage their devices collectively.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <label htmlFor="dept-name" className="text-sm font-medium leading-none">
-                  Department Name
-                </label>
-                <Input id="dept-name" placeholder="e.g., Engineering" />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="dept-desc" className="text-sm font-medium leading-none">
-                  Description
-                </label>
-                <Input id="dept-desc" placeholder="Department description" />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="dept-manager" className="text-sm font-medium leading-none">
-                  Department Manager
-                </label>
-                <select
-                  id="dept-manager"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <option value="">Select a manager...</option>
-                  <option>John Doe — Engineering Manager</option>
-                  <option>Jane Smith — Product Manager</option>
-                </select>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="submit">Create Department</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <Button variant="outline" size="sm" onClick={() => void load()}>
+          <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
+          Actualizar
+        </Button>
       </div>
 
-      {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Departments</CardTitle>
-            <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">8</div>
-            <p className="text-xs text-muted-foreground">Active departments</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">124</div>
-            <p className="text-xs text-muted-foreground">Across all departments</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Devices</CardTitle>
-            <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">348</div>
-            <p className="text-xs text-muted-foreground">Company devices</p>
-          </CardContent>
-        </Card>
-      </div>
+      {state === 'error' && (
+        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
+          No se pudo verificar tu organización. Intentá de nuevo.
+        </div>
+      )}
 
-      {/* Departments grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {DEPARTMENTS.map((dept) => (
-          <Card key={dept.name} className="hover:shadow-lg transition-shadow">
+      {state === 'no-org' && (
+        <Card>
+          <CardContent className="py-10 text-center space-y-3">
+            <Building2 className="w-10 h-10 text-cyan-400 mx-auto" />
+            <h2 className="text-lg font-semibold">Vinculá tu organización</h2>
+            <p className="text-sm text-muted-foreground max-w-md mx-auto">
+              Los departamentos y su headcount se habilitan por organización.
+            </p>
+            <Link
+              href="/onboarding/enterprise"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 text-slate-950 text-sm font-semibold hover:bg-cyan-400 transition-colors"
+            >
+              Configurar organización
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </CardContent>
+        </Card>
+      )}
+
+      {state === 'ready' && org && (
+        <>
+          <Card>
             <CardHeader>
-              <div className="flex items-start justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
-                    {dept.name}
-                  </CardTitle>
-                  <CardDescription>{dept.manager} — Manager</CardDescription>
-                </div>
-                <Badge>Active</Badge>
-              </div>
+              <CardTitle className="flex items-center gap-2">
+                <Network className="h-5 w-5 text-primary" aria-hidden />
+                {org.name ?? 'Organización'} — estructura
+              </CardTitle>
+              <CardDescription>
+                {departments.length}{' '}
+                {departments.length === 1 ? 'departamento' : 'departamentos'}
+              </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-lg bg-secondary p-3 text-center">
-                  <div className="text-2xl font-bold">{dept.employees}</div>
-                  <div className="text-xs text-muted-foreground">Employees</div>
-                </div>
-                <div className="rounded-lg bg-secondary p-3 text-center">
-                  <div className="text-2xl font-bold">{dept.devices}</div>
-                  <div className="text-xs text-muted-foreground">Devices</div>
-                </div>
-              </div>
-              <div className="flex items-center justify-between pt-2">
-                <div className="text-sm text-muted-foreground">
-                  Compliance: <span className="font-medium text-emerald-600">94%</span>
-                </div>
-                <div className="flex gap-1">
-                  <Button variant="ghost" size="sm" aria-label={`Configure ${dept.name}`}>
-                    <Settings className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <Button variant="ghost" size="sm" aria-label={`More options for ${dept.name}`}>
-                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+            <CardContent>
+              <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <Input
+                  placeholder="Nombre del departamento"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  required
+                />
+                <Input
+                  placeholder="Descripción (opcional)"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
+                <Button type="submit" disabled={submitting || !form.name.trim()}>
+                  <Plus className="mr-2 h-4 w-4" aria-hidden />
+                  {submitting ? 'Creando…' : 'Crear'}
+                </Button>
+              </form>
+              {actionError && <p className="mt-3 text-xs text-amber-300">{actionError}</p>}
             </CardContent>
           </Card>
-        ))}
-      </div>
+
+          <Card>
+            <CardContent className="pt-6">
+              {departmentsLoading ? (
+                <LoadingSkeleton cardsCount={2} hasHero={false} hasCharts={false} />
+              ) : departments.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">
+                  Todavía no hay departamentos. Creá el primero arriba.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {departments.map((dept) => (
+                    <div
+                      key={dept.id}
+                      className="p-4 rounded-xl border border-border flex flex-col gap-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h3 className="font-semibold text-sm">{dept.name}</h3>
+                          {dept.description && (
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {dept.description}
+                            </p>
+                          )}
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => void handleDelete(dept.id)}
+                          aria-label={`Eliminar ${dept.name}`}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-400" />
+                        </Button>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {dept.employee_count}{' '}
+                        {dept.employee_count === 1 ? 'empleado' : 'empleados'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
     </div>
   );
 }
