@@ -57,7 +57,7 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy binary from builder
-COPY --from=builder /workspace/rust-sidecar/target/release/byebut-sidecar /usr/local/bin/byebut-sidecar
+COPY --from=builder /workspace/target/release/byebut-sidecar /usr/local/bin/byebut-sidecar
 
 # Expose port
 EXPOSE 8080
