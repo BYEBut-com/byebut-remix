@@ -116,7 +116,9 @@ router.post(
 router.get(
   '/benchmark/:customerId',
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const customerId = Array.isArray(req.params.customerId) ? req.params.customerId[0] : req.params.customerId;
+    const customerId = Array.isArray(req.params.customerId)
+      ? req.params.customerId[0]
+      : req.params.customerId;
     if (!customerId) {
       return res.status(400).json({ error: 'Missing route parameter' });
     }
@@ -124,7 +126,7 @@ router.get(
 
     const report = await dataAnalyticsService.generateBenchmarkReport(
       customerId,
-      segment as string || 'families'
+      (segment as string) || 'families'
     );
     res.status(200).json(report);
   })

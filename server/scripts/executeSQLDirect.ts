@@ -21,7 +21,10 @@ async function executeSQL() {
 
   try {
     // Leer el archivo SQL
-    const schemaPath = join(__dirname, '../../supabase/_archive/legacy_root_migrations/carbon_engine_schema.sql');
+    const schemaPath = join(
+      __dirname,
+      '../../supabase/_archive/legacy_root_migrations/carbon_engine_schema.sql'
+    );
     const schemaSQL = readFileSync(schemaPath, 'utf-8');
 
     console.log('📄 Schema SQL cargado correctamente');

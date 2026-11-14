@@ -69,8 +69,14 @@ async function main() {
   console.log('='.repeat(60));
 
   try {
-    await executeMigration('supabase/_archive/legacy_root_migrations/create_dpa_providers.sql', 'DPA Providers (GDPR Art. 28)');
-    await executeMigration('supabase/_archive/legacy_root_migrations/create_malware_scan_logs.sql', 'Malware Scan Logs');
+    await executeMigration(
+      'supabase/_archive/legacy_root_migrations/create_dpa_providers.sql',
+      'DPA Providers (GDPR Art. 28)'
+    );
+    await executeMigration(
+      'supabase/_archive/legacy_root_migrations/create_malware_scan_logs.sql',
+      'Malware Scan Logs'
+    );
 
     console.log('\n' + '='.repeat(60));
     console.log('🎉 MIGRACIONES DE SEGURIDAD EJECUTADAS EXITOSAMENTE');

@@ -15,7 +15,12 @@
 import express, { Request, Response } from 'express';
 import { z, ZodError } from 'zod';
 import { extractJWT, authenticateUser } from '../middleware/auth.js';
-import { asyncHandler, BadRequestError, UnauthorizedError, NotFoundError } from '../middleware/errorHandler.js';
+import {
+  asyncHandler,
+  BadRequestError,
+  UnauthorizedError,
+  NotFoundError,
+} from '../middleware/errorHandler.js';
 import logger from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { FAMILY_PRICING } from '../config/pricing.js';
@@ -790,7 +795,8 @@ router.post(
 
     // Dirección Treasury de ByeBut para recepción de tokens
     const treasuryAddress =
-      process.env.BYE_TREASURY_ADDRESS || '0000000000000000000000000000000000000000000000000000000000000001';
+      process.env.BYE_TREASURY_ADDRESS ||
+      '0000000000000000000000000000000000000000000000000000000000000001';
 
     // Ejecutar transferencia L2 del usuario hacia la Treasury
     const transferResult = await executeLayer2Transfer(
@@ -886,24 +892,22 @@ router.post(
 
     // Registrar en billing_ledger para auditoría contable estricta
     try {
-      const { error: ledgerError } = await supabaseAdmin
-        .from('billing_ledger')
-        .insert({
-          user_id: userId,
-          amount: costUsd,
-          currency: 'USD',
-          status: 'approved',
-          provider: 'layer2_bye_token',
-          external_id: transferResult.tx_id,
-          reason_code: 'BILLING_LEDGER_VERIFIED',
-          metadata: {
-            token_amount_bye: amountByeRequired,
-            token_rate: byeRatePerUsd,
-            plan_tier: body.plan_tier,
-            billing_cycle: body.billing_cycle,
-            subscription_id: subscriptionId,
-          },
-        });
+      const { error: ledgerError } = await supabaseAdmin.from('billing_ledger').insert({
+        user_id: userId,
+        amount: costUsd,
+        currency: 'USD',
+        status: 'approved',
+        provider: 'layer2_bye_token',
+        external_id: transferResult.tx_id,
+        reason_code: 'BILLING_LEDGER_VERIFIED',
+        metadata: {
+          token_amount_bye: amountByeRequired,
+          token_rate: byeRatePerUsd,
+          plan_tier: body.plan_tier,
+          billing_cycle: body.billing_cycle,
+          subscription_id: subscriptionId,
+        },
+      });
 
       if (ledgerError) {
         logger.warn('[Layer2WalletRouter] Could not record into billing_ledger', {

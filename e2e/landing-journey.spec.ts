@@ -31,9 +31,9 @@ test.describe('Landing v2 – Journey completo', () => {
   test('Segment selector: grupos y cambio de segmento actualiza el hero', async ({ page }) => {
     await page.goto(E2E_FRONTEND_URL, { waitUntil: 'domcontentloaded' });
 
-    await expect(
-      page.getByRole('heading', { name: /Tu Espacio, Tu Decisión/i })
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: /Tu Espacio, Tu Decisión/i })).toBeVisible({
+      timeout: 15_000,
+    });
 
     // Grupo default "Hogar y educación": Familias + Escuelas
     const familias = page.getByRole('radio', { name: /Bienestar digital y hábitos saludables/i });

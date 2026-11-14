@@ -311,9 +311,7 @@ router.get('/levels', async (req: Request, res: Response) => {
     const client = await pool.connect();
     let auditEvents = 0;
     try {
-      const r = await client.query(
-        `SELECT COUNT(*)::int AS c FROM audit_log`
-      );
+      const r = await client.query(`SELECT COUNT(*)::int AS c FROM audit_log`);
       auditEvents = r.rows[0]?.c ?? 0;
     } catch {
       // audit_log puede no existir en algunos entornos — nivel base igual
@@ -330,7 +328,12 @@ router.get('/levels', async (req: Request, res: Response) => {
       levels: [
         { id: 'basic', label: 'Básico', audit_trail_active: auditEvents > 0 },
         { id: 'standard', label: 'Estándar', audit_trail_active: auditEvents > 0 },
-        { id: 'advanced', label: 'Avanzado', audit_trail_active: false, note: 'requires DPA + retention automation' },
+        {
+          id: 'advanced',
+          label: 'Avanzado',
+          audit_trail_active: false,
+          note: 'requires DPA + retention automation',
+        },
       ],
       evidence: { audit_events_total: auditEvents },
       generated_at: new Date().toISOString(),

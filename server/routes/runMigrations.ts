@@ -10,20 +10,23 @@ const __dirname = path.dirname(__filename);
 
 /**
  * POST /api/v1/admin/run-migrations
- * 
+ *
  * TEMPORARY endpoint to execute multi-model billing migrations
  * Should be removed after migrations are applied
- * 
+ *
  * Requires admin authentication
  */
 router.post('/run-migrations', async (req: Request, res: Response) => {
   try {
     // Read the migration script
-    const migrationPath = path.join(__dirname, '../../supabase/EXECUTE_MULTI_MODEL_BILLING_MIGRATIONS.sql');
+    const migrationPath = path.join(
+      __dirname,
+      '../../supabase/EXECUTE_MULTI_MODEL_BILLING_MIGRATIONS.sql'
+    );
     const migrationScript = await fs.promises.readFile(migrationPath, 'utf8');
 
     console.log('[RunMigrations] Executing migration script...');
-    
+
     // Execute the migration script
     const { data, error } = await supabaseAdmin.rpc('exec_sql', {
       sql: migrationScript,
@@ -31,9 +34,9 @@ router.post('/run-migrations', async (req: Request, res: Response) => {
 
     if (error) {
       console.error('[RunMigrations] Error:', error);
-      return res.status(500).json({ 
+      return res.status(500).json({
         error: 'Migration failed',
-        details: error.message 
+        details: error.message,
       });
     }
 
@@ -64,12 +67,11 @@ router.post('/run-migrations', async (req: Request, res: Response) => {
       tablesCreated: tables?.length || 0,
       tables: tables?.map((t: any) => t.table_name) || [],
     });
-
   } catch (error: any) {
     console.error('[RunMigrations] Unexpected error:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       error: 'Unexpected error',
-      details: error.message 
+      details: error.message,
     });
   }
 });

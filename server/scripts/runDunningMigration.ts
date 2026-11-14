@@ -20,7 +20,13 @@ async function runMigration() {
 
   try {
     // Read the SQL migration file
-    const migrationPath = path.join(process.cwd(), 'supabase', '_archive', 'legacy_root_migrations', 'create_dunning_states_table.sql');
+    const migrationPath = path.join(
+      process.cwd(),
+      'supabase',
+      '_archive',
+      'legacy_root_migrations',
+      'create_dunning_states_table.sql'
+    );
     const sql = fs.readFileSync(migrationPath, 'utf-8');
 
     // Split the SQL into individual statements

@@ -56,12 +56,12 @@ DIANA escaneó `rust-sidecar/src` real: **1.984 items, 1.875 crash_risk, score 3
 
 **CORRECCIÓN al plan original — NO se borraron (tenían consumidores vivos):**
 
-| Ítem | Por qué se queda |
-|---|---|
-| `byebut_rag.rs` | Lo usa `presentation_agent/llm_client.rs` (módulo vivo, candidato Fase 2) + 2 bins de test |
-| `byebut_rag_enhanced.rs` | Lo usa `cohesion_bridge.rs` (alimenta `sentient_architect`, candidato Fase 2) |
-| `candle_mistral.rs` | Lo usa `byebut_rag_enhanced` — cadena de dependencia del punto anterior; además deps candle pesadas → **pendiente migración a Ollama/canonical_rag antes de borrar** |
-| `fatigue_predictor.rs` | Lo usan `curfew_engine.rs` y `wellness_engine.rs` — **ambos wireados y vivos** (wellness es API activa). El predictor de prediction-sidecar es una copia distinta, no reemplazo |
+| Ítem                     | Por qué se queda                                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `byebut_rag.rs`          | Lo usa `presentation_agent/llm_client.rs` (módulo vivo, candidato Fase 2) + 2 bins de test                                                                                      |
+| `byebut_rag_enhanced.rs` | Lo usa `cohesion_bridge.rs` (alimenta `sentient_architect`, candidato Fase 2)                                                                                                   |
+| `candle_mistral.rs`      | Lo usa `byebut_rag_enhanced` — cadena de dependencia del punto anterior; además deps candle pesadas → **pendiente migración a Ollama/canonical_rag antes de borrar**            |
+| `fatigue_predictor.rs`   | Lo usan `curfew_engine.rs` y `wellness_engine.rs` — **ambos wireados y vivos** (wellness es API activa). El predictor de prediction-sidecar es una copia distinta, no reemplazo |
 
 ## FASE 2 — Exposición / fusión con valor (predictor votó EXPONER — se le da la razón)
 

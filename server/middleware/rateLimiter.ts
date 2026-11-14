@@ -85,7 +85,10 @@ function createRedisStore(prefix: string): RateLimitStore {
       const result = await Promise.race([
         (redisClient as any).sendCommand(args),
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('[RateLimit] Redis command timeout')), COMMAND_TIMEOUT_MS)
+          setTimeout(
+            () => reject(new Error('[RateLimit] Redis command timeout')),
+            COMMAND_TIMEOUT_MS
+          )
         ),
       ]);
       return result;
@@ -294,7 +297,7 @@ export function createApiKeyRateLimiter(redisClient?: any) {
     windowMs: 3600 * 1000, // 1 hour
     max: 1000, // 1000 requests per hour
     store: apiKeyStore || undefined,
-  passOnStoreError: true,
+    passOnStoreError: true,
     keyGenerator: (req) => {
       // Use API key as rate limit key
       const apiKey = req.headers['x-api-key'] as string;

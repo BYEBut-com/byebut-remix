@@ -239,7 +239,10 @@ router.get(
       .select('amount_kg')
       .eq('organization_id', organizationId);
 
-    const totalCarbonCredits = (carbonCredits ?? []).reduce((s:number,r:any)=>s+(r.amount_kg||0),0);
+    const totalCarbonCredits = (carbonCredits ?? []).reduce(
+      (s: number, r: any) => s + (r.amount_kg || 0),
+      0
+    );
 
     const responsePayload = {
       organization_id: organizationId,

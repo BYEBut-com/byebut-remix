@@ -57,9 +57,7 @@ router.get('/events/resource/:resourceId', async (req: Request, res: Response) =
 // (wiring fix 2026-11-13). orgId se trata como resourceId del audit trail.
 router.get('/logs/:orgId', async (req: Request, res: Response) => {
   try {
-    const trail = await blockchainAuditService.getResourceAuditTrail(
-      req.params.orgId as string
-    );
+    const trail = await blockchainAuditService.getResourceAuditTrail(req.params.orgId as string);
     const limitQuery = req.query.limit;
     const limit = Math.min(parseInt(String(limitQuery)) || 100, 500);
     const events = Array.isArray(trail) ? trail.slice(0, limit) : trail;

@@ -234,11 +234,7 @@ router.post(
 // Sub-sistemas restantes de quantum_speculative_engine (wireados 2026-11-13).
 // Proxy genérico: el upstream ya valida; acá solo se forwardea.
 
-const proxySpeculative = (
-  method: 'get' | 'post',
-  upstreamPath: string,
-  endpoint: string
-) =>
+const proxySpeculative = (method: 'get' | 'post', upstreamPath: string, endpoint: string) =>
   asyncHandler(async (req: Request, res: Response) => {
     const requestId = (req.headers['x-request-id'] as string) ?? crypto.randomUUID();
     try {

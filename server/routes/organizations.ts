@@ -327,7 +327,10 @@ router.delete('/:id', requireMultiTenant, async (req: Request, res: Response) =>
 
     const { error } = await supabaseAdmin.from('organizations').delete().eq('id', id);
     if (error) {
-      logger.error('DELETE /organizations/:id: delete failed', { error: error.message, org_id: id });
+      logger.error('DELETE /organizations/:id: delete failed', {
+        error: error.message,
+        org_id: id,
+      });
       return res.status(500).json({ error: 'Failed to delete organization' });
     }
 

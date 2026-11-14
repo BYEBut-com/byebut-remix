@@ -43,10 +43,7 @@ import {
   createDataAnalyticsSubscription,
   activateDataAnalyticsSubscription,
 } from '../services/dataAnalyticsService.js';
-import {
-  createConsultingProject,
-  startConsultingProject,
-} from '../services/consultingService.js';
+import { createConsultingProject, startConsultingProject } from '../services/consultingService.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();

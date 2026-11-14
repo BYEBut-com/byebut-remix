@@ -152,11 +152,15 @@ vi.mock('@supabase/supabase-js', () => ({
       auth: {
         getUser: vi.fn(() => Promise.resolve({ data: { user: null }, error: null })),
         getSession: vi.fn(() => Promise.resolve({ data: { session: null }, error: null })),
-        setSession: vi.fn(() => Promise.resolve({ data: { session: null, user: null }, error: null })),
+        setSession: vi.fn(() =>
+          Promise.resolve({ data: { session: null, user: null }, error: null })
+        ),
         signInWithPassword: vi.fn(() =>
           Promise.resolve({ data: { session: null, user: null }, error: null })
         ),
-        signInWithOAuth: vi.fn(() => Promise.resolve({ data: { provider: 'google', url: null }, error: null })),
+        signInWithOAuth: vi.fn(() =>
+          Promise.resolve({ data: { provider: 'google', url: null }, error: null })
+        ),
         signInWithOtp: vi.fn(() => Promise.resolve({ data: {}, error: null })),
         signInWithIdToken: vi.fn(() =>
           Promise.resolve({ data: { session: null, user: null }, error: null })
@@ -164,7 +168,9 @@ vi.mock('@supabase/supabase-js', () => ({
         signUp: vi.fn(() => Promise.resolve({ data: { session: null, user: null }, error: null })),
         signOut: vi.fn(() => Promise.resolve({ error: null })),
         updateUser: vi.fn(() => Promise.resolve({ data: { user: null }, error: null })),
-        verifyOtp: vi.fn(() => Promise.resolve({ data: { session: null, user: null }, error: null })),
+        verifyOtp: vi.fn(() =>
+          Promise.resolve({ data: { session: null, user: null }, error: null })
+        ),
         resetPasswordForEmail: vi.fn(() => Promise.resolve({ data: {}, error: null })),
         onAuthStateChange: vi.fn(() => ({
           data: { subscription: { unsubscribe: vi.fn() } },

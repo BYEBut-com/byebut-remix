@@ -168,8 +168,20 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/auth/webauthn', webauthnRoutes);
   apiV1Router.use('/auth/signup', authRateLimiter, signupRoutes);
   apiV1Router.use('/kyc', extractJWT(), authenticateUser(), kycRoutes);
-  apiV1Router.use('/organizations', organizationRateLimiter, extractJWT(), authenticateUser(), organizationRoutes);
-  apiV1Router.use('/organizations', organizationRateLimiter, extractJWT(), authenticateUser(), organizationPeopleRoutes);
+  apiV1Router.use(
+    '/organizations',
+    organizationRateLimiter,
+    extractJWT(),
+    authenticateUser(),
+    organizationRoutes
+  );
+  apiV1Router.use(
+    '/organizations',
+    organizationRateLimiter,
+    extractJWT(),
+    authenticateUser(),
+    organizationPeopleRoutes
+  );
   apiV1Router.use('/enterprise-sso', enterpriseSSORoutes);
   apiV1Router.use('/me', userRateLimiter, meRoutes);
   apiV1Router.use('/user', userProfileRoutes);

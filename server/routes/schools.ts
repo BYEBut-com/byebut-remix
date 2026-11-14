@@ -57,7 +57,9 @@ router.post('/institutions', requireAuth, async (req: Request, res: Response) =>
           contact_phone: contactPhone || null,
         },
       })
-      .select('id, account_name, account_type, subscription_tier, tenant_data, owner_id, created_at')
+      .select(
+        'id, account_name, account_type, subscription_tier, tenant_data, owner_id, created_at'
+      )
       .single();
 
     if (error) {
@@ -168,7 +170,9 @@ router.get('/institutions/:id', requireAuth, async (req: Request, res: Response)
     // La institución es un account con account_type='school'
     const { data: account, error: instError } = await supabaseAdmin
       .from('accounts')
-      .select('id, account_name, account_type, subscription_tier, tenant_data, owner_id, created_at')
+      .select(
+        'id, account_name, account_type, subscription_tier, tenant_data, owner_id, created_at'
+      )
       .eq('id', id)
       .maybeSingle();
 
@@ -482,7 +486,9 @@ router.get('/institutions/:id/dashboard', requireAuth, async (req: Request, res:
         id: account.id,
         name: account.account_name,
         studentCount:
-          typeof tenant.student_count === 'number' ? tenant.student_count : (memberCount ?? undefined),
+          typeof tenant.student_count === 'number'
+            ? tenant.student_count
+            : (memberCount ?? undefined),
         country: typeof tenant.country === 'string' ? tenant.country : undefined,
         plan: account.subscription_tier ?? undefined,
       },
@@ -557,9 +563,7 @@ router.post('/classrooms', requireAuth, async (req: Request, res: Response) => {
     }
 
     if (!hasAccess) {
-      res
-        .status(403)
-        .json({ error: 'FORBIDDEN', message: 'You must belong to this institution' });
+      res.status(403).json({ error: 'FORBIDDEN', message: 'You must belong to this institution' });
       return;
     }
 
