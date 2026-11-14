@@ -319,6 +319,6 @@ fn record_broker_learning(
         .append(true)
         .open(&path)
         .map_err(|e| format!("open {}: {}", path.display(), e))?;
-    writeln!(file, "{}", serde_json::to_string(&record).unwrap())
+    writeln!(file, "{}", serde_json::to_string(&record).expect("record serialization failed"))
         .map_err(|e| format!("write: {}", e))
 }

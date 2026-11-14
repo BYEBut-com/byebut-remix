@@ -260,12 +260,17 @@ pub async fn fetch_predictions_for_domain(
     // Map OptimizationPrediction → PredictionResult
     // Predictor devuelve: {id, timestamp, title, description, category, impact_score, risk_score, ...}
     // PredictionResult espera: {bug_probability, performance_risk, confidence, model_version, timestamp}
+    //
+    // FIX 2026-11-13: impact_score es IMPACTO DE NEGOCIO (0-100), no riesgo
+    // de performance — mapearlo acá forzaba PerformanceTestAgent en TODA
+    // ejecución (80/100=0.8 > umbral 0.6). El único campo de riesgo real es
+    // risk_score; performance_risk lo usa también (semántica conservadora).
     let bug_probability = response_json.get("risk_score")
         .and_then(|v| v.as_f64())
         .map(|score| score / 100.0) // Convertir 0-100 → 0-1
         .unwrap_or(0.5);
 
-    let performance_risk = response_json.get("impact_score")
+    let performance_risk = response_json.get("risk_score")
         .and_then(|v| v.as_f64())
         .map(|score| score / 100.0) // Convertir 0-100 → 0-1
         .unwrap_or(0.5);

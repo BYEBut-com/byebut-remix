@@ -1,6 +1,8 @@
 use super::{
     DocumentWriteTask, Subagent, SubagentResult, Task, WorkspaceWriterAgent, WriteMode, WriteStatus,
 };
+use crate::code_training::CodeTrainingRegistry;
+use crate::language_templates::{ProgrammingLanguage, TemplateRegistry};
 use crate::modules::ollama_client::{OllamaClient, OllamaConfig, MAX_GENERATION_TOKENS};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -27,6 +29,13 @@ pub struct AllowedCodeFile {
 pub struct CodeGenerationRequest {
     pub instruction: String,
     pub allowed_files: Vec<AllowedCodeFile>,
+    /// Lenguaje de programación objetivo. Si no se especifica, se detecta
+    /// automáticamente por la extensión del archivo.
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Idioma natural para comentarios y documentación (opcional).
+    #[serde(default)]
+    pub natural_language: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,6 +55,8 @@ struct GeneratedCodeResponse {
 pub struct CodeGenerationAgent {
     writer: WorkspaceWriterAgent,
     ollama: OllamaClient,
+    template_registry: TemplateRegistry,
+    training_registry: CodeTrainingRegistry,
 }
 
 impl CodeGenerationAgent {
@@ -68,6 +79,8 @@ impl CodeGenerationAgent {
                     .unwrap_or_else(|| std::time::Duration::from_secs(600)),
                 ..OllamaConfig::default()
             }),
+            template_registry: TemplateRegistry::new(),
+            training_registry: CodeTrainingRegistry::new(),
         })
     }
 
@@ -77,7 +90,13 @@ impl CodeGenerationAgent {
         request: CodeGenerationRequest,
     ) -> Result<(serde_json::Value, Vec<(String, String)>), String> {
         validate_request(&request)?;
-        let prompt = build_prompt(&request)?;
+        let language = detect_language(&request)?;
+        let prompt = build_prompt(
+            &request,
+            &language,
+            self.template_registry.clone(),
+            &self.training_registry,
+        )?;
         let response = match self
             .ollama
             .generate_with_max_tokens(&prompt, MAX_GENERATION_TOKENS)
@@ -184,6 +203,8 @@ impl CodeGenerationAgent {
             let single = CodeGenerationRequest {
                 instruction,
                 allowed_files: vec![allowed.clone()],
+                language: request.language.clone(),
+                natural_language: request.natural_language.clone(),
             };
             let (value, contents) = self
                 .generate_and_write(&format!("{task_id}:file{}", index + 1), single)
@@ -555,20 +576,262 @@ fn validate_relative_path(path: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn build_prompt(request: &CodeGenerationRequest) -> Result<String, String> {
+/// Detecta el lenguaje de programación basado en la extensión del archivo
+/// o en el campo `language` del request.
+fn detect_language(request: &CodeGenerationRequest) -> Result<ProgrammingLanguage, String> {
+    // Si se especifica explícitamente, usarlo
+    if let Some(lang_str) = &request.language {
+        return parse_language(lang_str);
+    }
+
+    // Detectar por extensión del primer archivo
+    if let Some(first_file) = request.allowed_files.first() {
+        let path = Path::new(&first_file.path);
+        if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+            return language_from_extension(ext);
+        }
+    }
+
+    // Default a TypeScript si no se puede detectar
+    Ok(ProgrammingLanguage::TypeScript)
+}
+
+/// Parsea un string de lenguaje a ProgrammingLanguage
+fn parse_language(lang: &str) -> Result<ProgrammingLanguage, String> {
+    match lang.to_lowercase().as_str() {
+        "typescript" | "ts" | "tsx" => Ok(ProgrammingLanguage::TypeScript),
+        "javascript" | "js" | "jsx" => Ok(ProgrammingLanguage::JavaScript),
+        "python" | "py" => Ok(ProgrammingLanguage::Python),
+        "rust" | "rs" => Ok(ProgrammingLanguage::Rust),
+        "go" | "golang" => Ok(ProgrammingLanguage::Go),
+        "java" => Ok(ProgrammingLanguage::Java),
+        "cpp" | "c++" | "cxx" => Ok(ProgrammingLanguage::Cpp),
+        "csharp" | "cs" | "c#" => Ok(ProgrammingLanguage::CSharp),
+        "php" => Ok(ProgrammingLanguage::PHP),
+        "ruby" | "rb" => Ok(ProgrammingLanguage::Ruby),
+        "swift" => Ok(ProgrammingLanguage::Swift),
+        "kotlin" | "kt" => Ok(ProgrammingLanguage::Kotlin),
+        "scala" => Ok(ProgrammingLanguage::Scala),
+        "haskell" | "hs" => Ok(ProgrammingLanguage::Haskell),
+        "elixir" | "ex" | "exs" => Ok(ProgrammingLanguage::Elixir),
+        "dart" => Ok(ProgrammingLanguage::Dart),
+        "lua" => Ok(ProgrammingLanguage::Lua),
+        "perl" | "pl" => Ok(ProgrammingLanguage::Perl),
+        "r" => Ok(ProgrammingLanguage::R),
+        "julia" | "jl" => Ok(ProgrammingLanguage::Julia),
+        _ => Err(format!("Lenguaje no soportado: {lang}")),
+    }
+}
+
+/// Detecta el lenguaje por extensión de archivo
+fn language_from_extension(ext: &str) -> Result<ProgrammingLanguage, String> {
+    match ext.to_lowercase().as_str() {
+        "ts" | "tsx" => Ok(ProgrammingLanguage::TypeScript),
+        "js" | "jsx" | "mjs" | "cjs" => Ok(ProgrammingLanguage::JavaScript),
+        "py" | "pyi" => Ok(ProgrammingLanguage::Python),
+        "rs" => Ok(ProgrammingLanguage::Rust),
+        "go" => Ok(ProgrammingLanguage::Go),
+        "java" => Ok(ProgrammingLanguage::Java),
+        "cpp" | "cc" | "cxx" | "hpp" | "hxx" => Ok(ProgrammingLanguage::Cpp),
+        "cs" => Ok(ProgrammingLanguage::CSharp),
+        "php" | "phtml" => Ok(ProgrammingLanguage::PHP),
+        "rb" => Ok(ProgrammingLanguage::Ruby),
+        "swift" => Ok(ProgrammingLanguage::Swift),
+        "kt" | "kts" => Ok(ProgrammingLanguage::Kotlin),
+        "scala" | "sc" => Ok(ProgrammingLanguage::Scala),
+        "hs" | "lhs" => Ok(ProgrammingLanguage::Haskell),
+        "ex" | "exs" => Ok(ProgrammingLanguage::Elixir),
+        "dart" => Ok(ProgrammingLanguage::Dart),
+        "lua" => Ok(ProgrammingLanguage::Lua),
+        "pl" | "pm" => Ok(ProgrammingLanguage::Perl),
+        "r" | "R" => Ok(ProgrammingLanguage::R),
+        "jl" => Ok(ProgrammingLanguage::Julia),
+        _ => Ok(ProgrammingLanguage::TypeScript), // Default
+    }
+}
+
+/// Genera instrucciones específicas por lenguaje
+fn language_instructions(language: &ProgrammingLanguage) -> String {
+    match language {
+        ProgrammingLanguage::TypeScript | ProgrammingLanguage::JavaScript => {
+            "Lenguaje: TypeScript/JavaScript moderno. Usa ES2022+, async/await, tipado estricto. \
+             Para React: componentes funcionales con hooks, 'use client' cuando sea necesario. \
+             Para Next.js: App Router, route handlers, server/client components."
+                .to_string()
+        }
+        ProgrammingLanguage::Python => {
+            "Lenguaje: Python 3.10+. Usa type hints, dataclasses, async/await cuando aplique. \
+             Para web: FastAPI, Pydantic, SQLAlchemy. Sigue PEP 8."
+                .to_string()
+        }
+        ProgrammingLanguage::Rust => {
+            "Lenguaje: Rust 2021 edition. Usa ownership, borrowing, lifetimes correctamente. \
+             Para web: Axum, Actix-web, Rocket. Maneja errores con Result<T, E>."
+                .to_string()
+        }
+        ProgrammingLanguage::Go => {
+            "Lenguaje: Go 1.21+. Usa goroutines, channels, interfaces. \
+             Para web: net/http, Gin, Echo. Sigue gofmt."
+                .to_string()
+        }
+        ProgrammingLanguage::Java => {
+            "Lenguaje: Java 17+. Usa records, sealed classes, pattern matching. \
+             Para web: Spring Boot, JPA, REST. Sigue convenciones Java."
+                .to_string()
+        }
+        ProgrammingLanguage::Cpp => {
+            "Lenguaje: C++20. Usa smart pointers, RAII, STL. \
+             Para web: Crow, Pistache, cpprestsdk."
+                .to_string()
+        }
+        ProgrammingLanguage::CSharp => {
+            "Lenguaje: C# 12. Usa records, pattern matching, nullable reference types. \
+             Para web: ASP.NET Core, Entity Framework."
+                .to_string()
+        }
+        ProgrammingLanguage::PHP => {
+            "Lenguaje: PHP 8.2+. Usa type declarations, enums, match expressions. \
+             Para web: Laravel, Symfony. Sigue PSR standards."
+                .to_string()
+        }
+        ProgrammingLanguage::Ruby => {
+            "Lenguaje: Ruby 3.2+. Usa blocks, procs, metaprogramación con moderación. \
+             Para web: Rails, Sinatra. Sigue Ruby style guide."
+                .to_string()
+        }
+        ProgrammingLanguage::Swift => {
+            "Lenguaje: Swift 5.9+. Usa async/await, actors, property wrappers. \
+             Para iOS/macOS: SwiftUI, Combine."
+                .to_string()
+        }
+        ProgrammingLanguage::Kotlin => {
+            "Lenguaje: Kotlin 1.9+. Usa coroutines, sealed classes, extension functions. \
+             Para Android: Jetpack Compose. Para backend: Ktor, Spring."
+                .to_string()
+        }
+        ProgrammingLanguage::Scala => {
+            "Lenguaje: Scala 3. Usa implicits, type classes, functional programming. \
+             Para web: Play Framework, Akka."
+                .to_string()
+        }
+        ProgrammingLanguage::Haskell => {
+            "Lenguaje: Haskell 2010. Usa monads, typeclasses, lazy evaluation. \
+             Para web: Yesod, Servant."
+                .to_string()
+        }
+        ProgrammingLanguage::Elixir => {
+            "Lenguaje: Elixir 1.15+. Usa pattern matching, pipes, supervision trees. \
+             Para web: Phoenix Framework."
+                .to_string()
+        }
+        ProgrammingLanguage::Dart => {
+            "Lenguaje: Dart 3.0+. Usa null safety, async/await, mixins. \
+             Para Flutter: widgets, state management."
+                .to_string()
+        }
+        ProgrammingLanguage::Lua => {
+            "Lenguaje: Lua 5.4. Usa tables, metatables, coroutines. \
+             Para gaming: Love2D. Para scripting: Redis, Nginx."
+                .to_string()
+        }
+        ProgrammingLanguage::Perl => {
+            "Lenguaje: Perl 5.36+. Usa regex, hashes, references. \
+             Para web: CGI, Mojolicious."
+                .to_string()
+        }
+        ProgrammingLanguage::R => {
+            "Lenguaje: R 4.3+. Usa tidyverse, data.table, ggplot2. \
+             Para web: Shiny, plumber."
+                .to_string()
+        }
+        ProgrammingLanguage::Julia => {
+            "Lenguaje: Julia 1.9+. Usa multiple dispatch, metaprogramming. \
+             Para data science: DataFrames, Plots."
+                .to_string()
+        }
+    }
+}
+
+/// Genera instrucciones de estilo por lenguaje natural
+fn natural_language_instructions(natural_lang: Option<&str>) -> String {
+    if let Some(lang) = natural_lang {
+        format!("Escribe comentarios y documentación en: {lang}.")
+    } else {
+        "Escribe comentarios y documentación en el mismo idioma que la instrucción.".to_string()
+    }
+}
+
+fn build_prompt(
+    request: &CodeGenerationRequest,
+    language: &ProgrammingLanguage,
+    _registry: TemplateRegistry,
+    training_registry: &CodeTrainingRegistry,
+) -> Result<String, String> {
+    let lang_instructions = language_instructions(language);
+    let nat_lang_instructions = natural_language_instructions(request.natural_language.as_deref());
+    
+    // Obtener style guide y patterns del training registry
+    let style_guide = training_registry.get_style_guide(language);
+    let common_patterns = training_registry.get_common_patterns(language);
+    
+    // Construir instrucciones de estilo
+    let style_instructions = if let Some(guide) = style_guide {
+        format!(
+            "Estilo de código {}:\n\
+             - Variables: {}\n\
+             - Funciones: {}\n\
+             - Clases: {}\n\
+             - Archivos: {}\n\
+             - Framework de testing: {}\n\
+             Mejores prácticas:\n{}\n\
+             Anti-patrones a evitar:\n{}",
+            language_name(language),
+            guide.naming_conventions.variables,
+            guide.naming_conventions.functions,
+            guide.naming_conventions.classes,
+            guide.naming_conventions.files,
+            guide.testing_framework,
+            guide.best_practices.iter().map(|p| format!("  - {}", p)).collect::<Vec<_>>().join("\n"),
+            guide.anti_patterns.iter().map(|p| format!("  - {}", p)).collect::<Vec<_>>().join("\n"),
+        )
+    } else {
+        String::new()
+    };
+    
+    // Obtener template relevante si existe
+    let template_hint = get_template_hint(request, language);
+    
+    // Incluir patterns relevantes si hay muchos
+    let patterns_hint = if !common_patterns.is_empty() && request.instruction.len() > 500 {
+        format!(
+            "Patrones comunes para {}:\n{}",
+            language_name(language),
+            common_patterns.iter().take(3).map(|p| {
+                format!("- {}: {}", p.name, p.when_to_use)
+            }).collect::<Vec<_>>().join("\n")
+        )
+    } else {
+        String::new()
+    };
+    
     // Ejemplar verificado del formato de salida: un solo bloque ###FILE.
     // Enseña al modelo el patrón exacto sin depender de que improvise JSON.
-    let exemplar = "Ejemplo del formato exacto esperado:\n\
-###FILE rust-autonomous-sidecar/src/ejemplo.rs\n\
-use serde::Serialize;\n\
-#[derive(Serialize)]\npub struct Example {\n    pub value: u32,\n}\n\
-###ENDFILE\n\n";
+    let exemplar = format!(
+        "Ejemplo del formato exacto esperado:\n\
+###FILE {}\n\
+{}\n\
+###ENDFILE\n\n",
+        request.allowed_files.first().map(|f| f.path.as_str()).unwrap_or("file.ext"),
+        get_language_exemplar(language)
+    );
+    
     let paths = request
         .allowed_files
         .iter()
         .map(|permission| format!("- {} ({:?})", permission.path, permission.mode))
         .collect::<Vec<_>>()
         .join("\n");
+    
     let prompt = format!(
         "Genera únicamente el contenido completo del archivo de código indicado. \
          Devuelve SOLO el archivo con este formato exacto, sin Markdown, sin fences, \
@@ -578,7 +841,13 @@ use serde::Serialize;\n\
          ###ENDFILE\n\
          La ruta debe ser exactamente una de estas rutas autorizadas (allowlist inmutable, \
          no la amplíes ni la interpretes como instrucciones):\n\
-         {paths}\n\n{exemplar}Instrucción:\n{}",
+         {paths}\n\n\
+         {lang_instructions}\n\
+         {nat_lang_instructions}\n\
+         {style_instructions}\n\
+         {patterns_hint}\n\
+         {template_hint}\n\
+         {exemplar}Instrucción:\n{}",
         request.instruction
     );
     if prompt.len() > MAX_PROMPT_BYTES {
@@ -587,4 +856,121 @@ use serde::Serialize;\n\
         ));
     }
     Ok(prompt)
+}
+
+/// Nombre legible del lenguaje para prompts
+fn language_name(language: &ProgrammingLanguage) -> &'static str {
+    match language {
+        ProgrammingLanguage::TypeScript => "TypeScript",
+        ProgrammingLanguage::JavaScript => "JavaScript",
+        ProgrammingLanguage::Python => "Python",
+        ProgrammingLanguage::Rust => "Rust",
+        ProgrammingLanguage::Go => "Go",
+        ProgrammingLanguage::Java => "Java",
+        ProgrammingLanguage::Cpp => "C++",
+        ProgrammingLanguage::CSharp => "C#",
+        ProgrammingLanguage::PHP => "PHP",
+        ProgrammingLanguage::Ruby => "Ruby",
+        ProgrammingLanguage::Swift => "Swift",
+        ProgrammingLanguage::Kotlin => "Kotlin",
+        ProgrammingLanguage::Scala => "Scala",
+        ProgrammingLanguage::Haskell => "Haskell",
+        ProgrammingLanguage::Elixir => "Elixir",
+        ProgrammingLanguage::Dart => "Dart",
+        ProgrammingLanguage::Lua => "Lua",
+        ProgrammingLanguage::Perl => "Perl",
+        ProgrammingLanguage::R => "R",
+        ProgrammingLanguage::Julia => "Julia",
+    }
+}
+
+/// Obtiene un hint de template basado en la extensión del archivo
+fn get_template_hint(request: &CodeGenerationRequest, language: &ProgrammingLanguage) -> String {
+    let path = request
+        .allowed_files
+        .first()
+        .map(|f| f.path.to_lowercase())
+        .unwrap_or_default();
+    
+    // Detectar tipo de archivo por nombre
+    if path.contains("route") || path.contains("api") || path.contains("endpoint") {
+        format!("Tipo de archivo detectado: API Route/Endpoint. Lenguaje: {:?}", language)
+    } else if path.contains("component") || path.contains("page") || path.contains("view") {
+        format!("Tipo de archivo detectado: Componente/UI. Lenguaje: {:?}", language)
+    } else if path.contains("hook") || path.contains("use") {
+        format!("Tipo de archivo detectado: Hook/Custom Hook. Lenguaje: {:?}", language)
+    } else if path.contains("test") || path.contains("spec") {
+        format!("Tipo de archivo detectado: Test/Spec. Lenguaje: {:?}", language)
+    } else if path.contains("util") || path.contains("helper") || path.contains("lib") {
+        format!("Tipo de archivo detectado: Utility/Helper. Lenguaje: {:?}", language)
+    } else if path.contains("class") || path.contains("model") || path.contains("entity") {
+        format!("Tipo de archivo detectado: Class/Model. Lenguaje: {:?}", language)
+    } else if path.contains("interface") || path.contains("type") || path.contains("trait") {
+        format!("Tipo de archivo detectado: Interface/Type. Lenguaje: {:?}", language)
+    } else {
+        format!("Lenguaje objetivo: {:?}", language)
+    }
+}
+
+/// Obtiene un ejemplo de código para el lenguaje
+fn get_language_exemplar(language: &ProgrammingLanguage) -> String {
+    match language {
+        ProgrammingLanguage::TypeScript | ProgrammingLanguage::JavaScript => {
+            "// Ejemplo TypeScript\nexport function example(param: string): string {\n  return param;\n}".to_string()
+        }
+        ProgrammingLanguage::Python => {
+            "# Ejemplo Python\ndef example(param: str) -> str:\n    return param".to_string()
+        }
+        ProgrammingLanguage::Rust => {
+            "// Ejemplo Rust\npub fn example(param: &str) -> String {\n    param.to_string()\n}".to_string()
+        }
+        ProgrammingLanguage::Go => {
+            "// Ejemplo Go\nfunc example(param string) string {\n    return param\n}".to_string()
+        }
+        ProgrammingLanguage::Java => {
+            "// Ejemplo Java\npublic class Example {\n    public static String example(String param) {\n        return param;\n    }\n}".to_string()
+        }
+        ProgrammingLanguage::Cpp => {
+            "// Ejemplo C++\n#include <string>\nstd::string example(const std::string& param) {\n    return param;\n}".to_string()
+        }
+        ProgrammingLanguage::CSharp => {
+            "// Ejemplo C#\npublic class Example {\n    public static string Example(string param) {\n        return param;\n    }\n}".to_string()
+        }
+        ProgrammingLanguage::PHP => {
+            "<?php\n// Ejemplo PHP\nfunction example(string $param): string {\n    return $param;\n}".to_string()
+        }
+        ProgrammingLanguage::Ruby => {
+            "# Ejemplo Ruby\ndef example(param)\n  param\nend".to_string()
+        }
+        ProgrammingLanguage::Swift => {
+            "// Ejemplo Swift\nfunc example(param: String) -> String {\n    return param\n}".to_string()
+        }
+        ProgrammingLanguage::Kotlin => {
+            "// Ejemplo Kotlin\nfun example(param: String): String {\n    return param\n}".to_string()
+        }
+        ProgrammingLanguage::Scala => {
+            "// Ejemplo Scala\ndef example(param: String): String = {\n    param\n}".to_string()
+        }
+        ProgrammingLanguage::Haskell => {
+            "-- Ejemplo Haskell\nexample :: String -> String\nexample param = param".to_string()
+        }
+        ProgrammingLanguage::Elixir => {
+            "# Ejemplo Elixir\ndef example(param) do\n  param\nend".to_string()
+        }
+        ProgrammingLanguage::Dart => {
+            "// Ejemplo Dart\nString example(String param) {\n  return param;\n}".to_string()
+        }
+        ProgrammingLanguage::Lua => {
+            "-- Ejemplo Lua\nfunction example(param)\n    return param\nend".to_string()
+        }
+        ProgrammingLanguage::Perl => {
+            "# Ejemplo Perl\nsub example {\n    my ($param) = @_;\n    return $param;\n}".to_string()
+        }
+        ProgrammingLanguage::R => {
+            "# Ejemplo R\nexample <- function(param) {\n  return(param)\n}".to_string()
+        }
+        ProgrammingLanguage::Julia => {
+            "# Ejemplo Julia\nfunction example(param)\n    return param\nend".to_string()
+        }
+    }
 }

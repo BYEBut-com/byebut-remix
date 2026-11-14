@@ -13,6 +13,7 @@
 
 pub mod autodiscovery;
 pub mod auto_repair_agent;
+pub mod battery_hook;
 pub mod chronos_agent;
 pub mod code_generation_agent;
 pub mod context_agent;
@@ -28,6 +29,7 @@ pub mod patch_agent;
 pub mod planning_agent;
 pub mod prediction_validation_agent;
 pub mod predictions;
+pub mod repo_inspector_agent;
 pub mod search_agents;
 pub mod security_agent;
 pub mod self_training;
@@ -35,6 +37,7 @@ pub mod strategy_gate;
 pub mod test_execution_agent;
 pub mod testing;
 pub mod warning_cleaner_agent;
+pub mod wiring_audit_agent;
 
 pub use document_writer_agent::{
     DocumentWriteResult, DocumentWriteTask, DocumentWriterAgent, WriteMode, WriteStatus,
@@ -346,6 +349,11 @@ impl AgentRegistry {
         {
             return Some("PatchAgent".to_string());
         }
+        if normalized.contains("repo_inspect") || normalized.contains("grep")
+            || normalized.contains("code_verification") || normalized == "inspect"
+        {
+            return Some("RepoInspectorAgent".to_string());
+        }
         if normalized.contains("web_search") || normalized.contains("search_web")
             || normalized.contains("research_web")
         {
@@ -608,6 +616,12 @@ impl SubagentOrchestrator {
         // Reemplazan los stubs hardcodeados de investigation.rs (_attic/).
         agents.insert("WebSearchAgent".to_string(), Box::new(search_agents::WebSearchAgent));
         agents.insert("DocumentationAgent".to_string(), Box::new(search_agents::DocumentationAgent));
+        // WiringAuditAgent: detector de wiriado real → GET /api/v1/wiring-audit
+        // en Express (:3002), que corre scripts/wiring-audit/audit-wiring.mjs.
+        agents.insert("WiringAuditAgent".to_string(), Box::new(wiring_audit_agent::WiringAuditAgent));
+        // RepoInspectorAgent: grep determinista del workspace — verificación
+        // real de endpoints/env vars para el wiring audit (2026-11-13).
+        agents.insert("RepoInspectorAgent".to_string(), Box::new(repo_inspector_agent::RepoInspectorAgent));
         // Panel de predicciones unificado (PanelRagAgent — 5 instancias del
         // mismo código con foco distinto; antes 5 structs duplicados).
         agents.insert("InsightsAgent".to_string(), Box::new(predictions::PanelRagAgent::insights()));
@@ -1113,6 +1127,12 @@ impl SubagentOrchestrator {
 
         // Fase 4: Carbon Footprint - Registrar métricas de carbon
         self.carbon_engine.record_execution(&agent_name, agent_latency as u64);
+
+        // Knowledge flywheel: ejecución exitosa → ejemplo SFT al dataset
+        // canónico vía :8087 /api/v1/battery/record. Fire-and-forget —
+        // los 30 agentes se enchufan desde este único punto de convergencia
+        // (los chains también pasan por execute_for_agent por paso).
+        battery_hook::maybe_record(task, &agent_name, &result);
 
         // 5. Guardar resultado en caché Redis (Fase 2: Scalability)
         if let Some(cache) = &self.cache {

@@ -727,6 +727,118 @@ fn spawn_dataset_refresher() {
     });
 }
 
+/// Battery verifier — corre agentes verificadores periódicamente para que el
+/// knowledge battery acumule records `verified` (ground truth objetivo:
+/// exit codes, auditorías, estados de filesystem). Cada ejecución pasa por
+/// `battery_hook::maybe_record`, que clasifica la evidencia y graba con
+/// `source: "verified:agent:<name>"` + confidence ≥0.75 → fine-tune eligible.
+///
+/// Intervalo: `BATTERY_VERIFIER_INTERVAL_SECS` (default 6h, mínimo 600s).
+/// Desactivar: `BYEBUT_BATTERY_VERIFIER=off|0|false|no`.
+fn spawn_battery_verifier() {
+    let disabled = env::var("BYEBUT_BATTERY_VERIFIER")
+        .map(|v| matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .unwrap_or(false);
+    if disabled {
+        tracing::info!("[BatteryVerifier] desactivado vía BYEBUT_BATTERY_VERIFIER");
+        return;
+    }
+    let secs = env::var("BATTERY_VERIFIER_INTERVAL_SECS")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(21_600)
+        .max(600);
+    const CRATES: &[&str] = &[
+        "rust-patent-forge",
+        "rust-intelligent-cache",
+        "byebut-lab",
+        "rust-dev-core-gateway",
+        "rust-game-dev-sidecar",
+    ];
+    let crate_count = CRATES.len();
+    tokio::spawn(async move {
+        // Crates en rotación — uno por ciclo. Ordenados liviano → pesado.
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(secs));
+        let mut cycle: usize = 0;
+        loop {
+            interval.tick().await;
+            let orchestrator = build_orchestrator().await;
+            let mut jobs: Vec<Task> = Vec::new();
+
+            // 1) Validación de predictors — barata, filesystem, defaults.
+            jobs.push(Task {
+                task_id: Uuid::new_v4().to_string(),
+                task_type: "validate_predictors".to_string(),
+                parameters: Default::default(),
+                context: None,
+                required_capability: None,
+                agent_name: Some("PredictionValidationAgent".to_string()),
+            });
+
+            // 2) Unit tests del crate en rotación.
+            let krate = CRATES[cycle % CRATES.len()];
+            jobs.push(Task {
+                task_id: Uuid::new_v4().to_string(),
+                task_type: "unit_test".to_string(),
+                parameters: [
+                    ("target_path".to_string(), serde_json::json!(krate)),
+                    ("timeout_secs".to_string(), serde_json::json!(600)),
+                ]
+                .into_iter()
+                .collect(),
+                context: None,
+                required_capability: None,
+                agent_name: Some("UnitTestAgent".to_string()),
+            });
+
+            // 3) Wiring audit — solo graba si el upstream responde 200.
+            jobs.push(Task {
+                task_id: Uuid::new_v4().to_string(),
+                task_type: "wiring_audit".to_string(),
+                parameters: Default::default(),
+                context: None,
+                required_capability: None,
+                agent_name: Some("WiringAuditAgent".to_string()),
+            });
+
+            // 4) Security audit (cargo/npm audit) cada 8 ciclos — es pesada
+            // y requiere cargo-audit instalado; si no está, falla sin grabar.
+            if cycle % 8 == 0 {
+                jobs.push(Task {
+                    task_id: Uuid::new_v4().to_string(),
+                    task_type: "security_test".to_string(),
+                    parameters: [(
+                        "target_path".to_string(),
+                        serde_json::json!("."),
+                    )]
+                    .into_iter()
+                    .collect(),
+                    context: None,
+                    required_capability: None,
+                    agent_name: Some("SecurityTestAgent".to_string()),
+                });
+            }
+
+            for task in jobs {
+                let agent = task.agent_name.clone().unwrap_or_default();
+                let res = orchestrator.execute_for_agent(&task, task.agent_name.as_deref()).await;
+                tracing::info!(
+                    "[BatteryVerifier] cycle={} {} → success={} ({}ms)",
+                    cycle, agent, res.success, res.execution_time_ms
+                );
+                // Respiro entre jobs — los tests compilan, no spamear CPU.
+                tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+            }
+            cycle += 1;
+        }
+    });
+    tracing::info!(
+        "[BatteryVerifier] activo: cada {}s, rotación de {} crates",
+        secs,
+        crate_count
+    );
+}
+
 // ─── Innovation Engines Endpoint ─────────────────────────────────────
 //
 // POST /api/v1/subagents/engine/{engine}/execute
@@ -981,6 +1093,49 @@ async fn execute_goal_endpoint(payload: web::Json<GoalHttpRequest>) -> HttpRespo
     HttpResponse::Ok().json(response)
 }
 
+/// GET /api/v1/subagents/strategy — portfolio estratégico rankeado.
+/// Devuelve objetivos ponderados, north star metrics y oportunidades
+/// ordenadas por score (ejes 0-5 × pesos). Es la "selección natural"
+/// del swarm: qué merece trabajo y qué es entropía.
+async fn strategy_portfolio_report() -> HttpResponse {
+    use rust_autonomous_sidecar::subagents::strategy_gate::StrategyGate;
+    match StrategyGate::load() {
+        Ok(gate) => {
+            let portfolio = gate.portfolio();
+            let opportunities: Vec<serde_json::Value> = gate
+                .ranked()
+                .into_iter()
+                .map(|(opp, score)| {
+                    serde_json::json!({
+                        "id": opp.id.clone(),
+                        "title": opp.title.clone(),
+                        "status": opp.status.clone(),
+                        "weighted_score": score,
+                        "axes": opp.axes.clone(),
+                        "requires_human_approval": opp.human_approval_required,
+                        "next_review_at": opp.next_review_at.clone(),
+                    })
+                })
+                .collect();
+            HttpResponse::Ok().json(serde_json::json!({
+                "success": true,
+                "portfolio_id": portfolio.portfolio_id.clone(),
+                "updated_at": portfolio.updated_at.clone(),
+                "north_star": portfolio.north_star.clone(),
+                "objectives": portfolio.objectives.clone(),
+                "north_star_metrics": portfolio.north_star_metrics.clone(),
+                "opportunities": opportunities,
+                "strict_mode": rust_autonomous_sidecar::subagents::strategy_gate::strict_mode(),
+            }))
+        }
+        Err(e) => HttpResponse::ServiceUnavailable().json(serde_json::json!({
+            "success": false,
+            "error": e,
+            "error_code": "STRATEGY_PORTFOLIO_UNAVAILABLE",
+        })),
+    }
+}
+
 // ─── Async Agent Tasks (fire-and-forget + polling) ────────────────────
 
 //
@@ -1049,7 +1204,7 @@ fn prune_async_tasks(map: &mut HashMap<String, AsyncTaskRecord>) {
 
 /// Registra una tarea async en estado Running y devuelve su id.
 fn register_async_task(task_id: &str, agent_name: Option<String>) {
-    let mut map = async_tasks().write().unwrap();
+    let mut map = async_tasks().write().unwrap_or_else(|e| e.into_inner());
     map.insert(
         task_id.to_string(),
         AsyncTaskRecord {
@@ -1071,7 +1226,7 @@ fn complete_async_task(task_id: &str, response: AgentExecutionResponse) {
     } else {
         AsyncTaskStatus::Failed
     };
-    let mut map = async_tasks().write().unwrap();
+    let mut map = async_tasks().write().unwrap_or_else(|e| e.into_inner());
     if let Some(record) = map.get_mut(task_id) {
         record.status = status;
         record.response = Some(response);
@@ -1154,7 +1309,7 @@ async fn execute_engine_async(
 }
 
 async fn get_async_task(task_id: web::Path<String>) -> HttpResponse {
-    let map = async_tasks().read().unwrap();
+    let map = async_tasks().read().unwrap_or_else(|e| e.into_inner());
     match map.get(task_id.as_str()) {
         Some(record) => HttpResponse::Ok().json(record),
         None => HttpResponse::NotFound().json(serde_json::json!({
@@ -1165,7 +1320,7 @@ async fn get_async_task(task_id: web::Path<String>) -> HttpResponse {
 }
 
 async fn list_async_tasks() -> HttpResponse {
-    let map = async_tasks().read().unwrap();
+    let map = async_tasks().read().unwrap_or_else(|e| e.into_inner());
     let mut tasks: Vec<&AsyncTaskRecord> = map.values().collect();
     tasks.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     let running = tasks
@@ -1185,7 +1340,7 @@ async fn list_async_tasks() -> HttpResponse {
 async fn stream_async_task(task_id: web::Path<String>) -> HttpResponse {
     let tid = task_id.into_inner();
     {
-        let map = async_tasks().read().unwrap();
+        let map = async_tasks().read().unwrap_or_else(|e| e.into_inner());
         if !map.contains_key(&tid) {
             return HttpResponse::NotFound().json(serde_json::json!({
                 "error": "task not found",
@@ -1201,7 +1356,7 @@ async fn stream_async_task(task_id: web::Path<String>) -> HttpResponse {
         }
         tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
 
-        let map = async_tasks().read().unwrap();
+        let map = async_tasks().read().unwrap_or_else(|e| e.into_inner());
         let rec = map.get(&tid)?;
         let terminal = !matches!(rec.status, AsyncTaskStatus::Running);
         let payload = serde_json::json!({
@@ -1375,6 +1530,7 @@ async fn main() -> std::io::Result<()> {
         Err(e) => tracing::warn!("Canonical dataset preload failed (se reintentará en el primer tick): {}", e),
     }
     spawn_dataset_refresher();
+    spawn_battery_verifier();
     rust_autonomous_sidecar::calibration_monitor::spawn();
 
     HttpServer::new(|| {
@@ -1446,6 +1602,10 @@ async fn main() -> std::io::Result<()> {
             .route(
                 "/api/v1/subagents/goal",
                 web::post().to(execute_goal_endpoint),
+            )
+            .route(
+                "/api/v1/subagents/strategy",
+                web::get().to(strategy_portfolio_report),
             )
             .route(
                 "/api/v1/subagents/dataset/examples",

@@ -66,7 +66,7 @@ impl UXMasterOrchestrator {
 
     /// Initialize Phase 1 tasks
     pub fn initialize_phase1(&self) {
-        let mut tasks = self.tasks.lock().unwrap();
+        let mut tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
         
         // Task 1: UX Orchestrator implementation
         tasks.insert("P1-T1".to_string(), UXTask {
@@ -176,7 +176,7 @@ impl UXMasterOrchestrator {
 
     /// Build DAG from task dependencies
     pub fn build_dag(&self) {
-        let tasks = self.tasks.lock().unwrap();
+        let tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
         let mut dag = Vec::new();
         let mut scheduled = HashSet::new();
         
@@ -228,7 +228,7 @@ impl UXMasterOrchestrator {
         // Mutex y std::sync::Mutex no es reentrante — sostener el guard aquí
         // producía deadlock (test_progress_tracking colgaba el test suite).
         let (total, completed, in_progress, blocked, failed, estimated_hours_remaining) = {
-            let tasks = self.tasks.lock().unwrap();
+            let tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
 
             let total = tasks.len();
             let completed =
@@ -270,7 +270,7 @@ impl UXMasterOrchestrator {
 
     /// Detect blocked tasks and suggest actions
     pub fn detect_blockers(&self) -> Vec<BlockerInfo> {
-        let tasks = self.tasks.lock().unwrap();
+        let tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
         
         tasks
             .iter()
@@ -299,7 +299,7 @@ impl UXMasterOrchestrator {
 
     /// Update task status
     pub fn update_task_status(&self, task_id: &str, new_status: TaskStatus, blocker_reason: Option<String>) {
-        let mut tasks = self.tasks.lock().unwrap();
+        let mut tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
         
         if let Some(task) = tasks.get_mut(task_id) {
             let old_status = task.status.clone();
@@ -322,7 +322,7 @@ impl UXMasterOrchestrator {
 
     /// Get next runnable tasks (dependencies satisfied)
     pub fn get_runnable_tasks(&self) -> Vec<String> {
-        let tasks = self.tasks.lock().unwrap();
+        let tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
         
         tasks
             .iter()
@@ -338,13 +338,13 @@ impl UXMasterOrchestrator {
 
     /// Get all tasks
     pub fn get_all_tasks(&self) -> Vec<UXTask> {
-        let tasks = self.tasks.lock().unwrap();
+        let tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
         tasks.values().cloned().collect()
     }
 
     /// Get execution DAG
     pub fn get_execution_dag(&self) -> Vec<Vec<String>> {
-        self.execution_dag.lock().unwrap().clone()
+        self.execution_dag.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 }
 

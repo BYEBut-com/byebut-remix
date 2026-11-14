@@ -3,6 +3,7 @@
 pub mod chronos_integration;
 pub mod diana_integration;
 pub mod guardian_integration;
+pub mod marketing_integration;
 pub mod nexus_integration;
 pub mod omni_test_integration;
 pub mod spark_integration;
@@ -10,6 +11,8 @@ pub mod spark_integration;
 pub use chronos_integration::ChronosIntegration;
 pub use diana_integration::DianaIntegration;
 pub use guardian_integration::GuardianIntegration;
+pub use marketing_integration::MarketingIntegration;
+pub use marketing_integration::MarketingError;
 pub use nexus_integration::NexusIntegration;
 pub use omni_test_integration::OmniTestIntegration;
 pub use spark_integration::SparkIntegration;

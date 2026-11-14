@@ -380,6 +380,23 @@ mod tests {
     }
 
     #[test]
+    fn real_portfolio_loads_and_ranks() {
+        // El portfolio canónico del repo debe parsear y rankear —
+        // si el schema JS y el struct Rust divergen, este test lo detecta.
+        let gate = StrategyGate::load().expect("strategy portfolio must load");
+        assert_eq!(gate.portfolio().schema_version, 2);
+        assert!(!gate.portfolio().opportunities.is_empty());
+        let ranked = gate.ranked();
+        assert!(!ranked.is_empty());
+        // Toda oportunidad rankeada tiene score > 0 salvo parked/rejected.
+        for (opp, score) in &ranked {
+            if !matches!(opp.status.as_str(), "parked" | "rejected" | "retired") {
+                assert!(*score > 0.0, "{} has zero score but status {}", opp.id, opp.status);
+            }
+        }
+    }
+
+    #[test]
     fn ranked_orders_by_score() {
         let gate = StrategyGate {
             portfolio: test_portfolio(),

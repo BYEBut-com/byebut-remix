@@ -1,0 +1,219 @@
+//! RepoInspectorAgent — inspección determinista del workspace (2026-11-13).
+//!
+//! Capacidad que faltaba en el swarm: buscar patrones literales o regex en
+//! archivos del repo y devolver matches con archivo:línea. La usa el
+//! dispatcher de verificación del wiring audit para confirmar si un endpoint
+//! o env var existe realmente en el código (vs. falso positivo del análisis
+//! estático).
+//!
+//! Parameters:
+//!   pattern      (string, requerido) — texto literal o regex (ver regex_mode)
+//!   regex_mode   (bool, default false) — si true, `pattern` se compila como Regex
+//!   paths        (array<string>, default ["."]) — dirs/files a inspeccionar
+//!   file_glob    (string, default "") — filtro substring sobre la ruta
+//!                (ej. ".ts", "server/", ".rs")
+//!   max_results  (u64, default 50)
+//!   case_sensitive (bool, default true)
+//!
+//! Devuelve { matches: [{file, line, text}], files_scanned, truncated }.
+
+use super::{Subagent, SubagentResult, Task};
+use async_trait::async_trait;
+use regex::RegexBuilder;
+use serde_json::json;
+use std::fs;
+use std::path::{Path, PathBuf};
+use walkdir::WalkDir;
+
+const SKIP_DIRS: &[&str] = &[
+    "node_modules", "target", ".git", "_attic", "dist", "build", ".next",
+    "coverage", "vendor", "__pycache__", ".turbo", "out", ".vercel",
+];
+
+pub struct RepoInspectorAgent;
+
+fn workspace_root() -> PathBuf {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    manifest.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| manifest.to_path_buf())
+}
+
+fn collect_files(roots: &[String], file_glob: &str) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    for root in roots {
+        let base = workspace_root().join(root);
+        if base.is_file() {
+            files.push(base);
+            continue;
+        }
+        if !base.is_dir() {
+            continue;
+        }
+        for entry in WalkDir::new(&base).into_iter().filter_map(|e| e.ok()) {
+            let p = entry.path();
+            if !p.is_file() {
+                continue;
+            }
+            if p.components().any(|c| {
+                c.as_os_str()
+                    .to_str()
+                    .map(|s| SKIP_DIRS.contains(&s))
+                    .unwrap_or(false)
+            }) {
+                continue;
+            }
+            let s = p.to_string_lossy().replace('\\', "/");
+            if !file_glob.is_empty() && !s.contains(file_glob) {
+                continue;
+            }
+            files.push(p.to_path_buf());
+        }
+    }
+    files
+}
+
+#[async_trait]
+impl Subagent for RepoInspectorAgent {
+    async fn execute(&self, task: &Task) -> SubagentResult {
+        let start = std::time::Instant::now();
+
+        let pattern = match task.parameters.get("pattern").and_then(|v| v.as_str()) {
+            Some(p) if !p.is_empty() => p.to_string(),
+            _ => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    "RepoInspectorAgent requires parameters.pattern".to_string(),
+                    start.elapsed().as_millis() as u64,
+                )
+            }
+        };
+
+        let regex_mode = task
+            .parameters
+            .get("regex_mode")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        let case_sensitive = task
+            .parameters
+            .get("case_sensitive")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
+        let file_glob = task
+            .parameters
+            .get("file_glob")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        let max_results = task
+            .parameters
+            .get("max_results")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(50) as usize;
+        let roots: Vec<String> = task
+            .parameters
+            .get("paths")
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+            .unwrap_or_else(|| vec![".".to_string()]);
+
+        // Compilar matcher una sola vez.
+        let regex = if regex_mode {
+            match RegexBuilder::new(&pattern)
+                .case_insensitive(!case_sensitive)
+                .build()
+            {
+                Ok(r) => Some(r),
+                Err(e) => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        format!("invalid regex: {e}"),
+                        start.elapsed().as_millis() as u64,
+                    )
+                }
+            }
+        } else {
+            None
+        };
+        let literal = if regex_mode {
+            None
+        } else if case_sensitive {
+            Some(pattern.clone())
+        } else {
+            Some(pattern.to_lowercase())
+        };
+
+        let files = collect_files(&roots, &file_glob);
+        let mut matches: Vec<serde_json::Value> = Vec::new();
+        let mut truncated = false;
+
+        'outer: for file in &files {
+            let content = match fs::read_to_string(file) {
+                Ok(c) => c,
+                Err(_) => continue, // binarios/no-utf8
+            };
+            for (idx, line) in content.lines().enumerate() {
+                let hit = if let Some(re) = &regex {
+                    re.is_match(line)
+                } else if let Some(lit) = &literal {
+                    if case_sensitive {
+                        line.contains(lit)
+                    } else {
+                        line.to_lowercase().contains(lit)
+                    }
+                } else {
+                    false
+                };
+                if hit {
+                    matches.push(json!({
+                        "file": file.to_string_lossy().replace('\\', "/"),
+                        "line": idx + 1,
+                        "text": line.trim().chars().take(200).collect::<String>(),
+                    }));
+                    if matches.len() >= max_results {
+                        truncated = true;
+                        break 'outer;
+                    }
+                }
+            }
+        }
+
+        let result = json!({
+            "inspection": "repo_grep",
+            "pattern": pattern,
+            "regex_mode": regex_mode,
+            "files_scanned": files.len(),
+            "match_count": matches.len(),
+            "truncated": truncated,
+            "matches": matches,
+        });
+
+        SubagentResult::success(
+            task.task_id.clone(),
+            self.name(),
+            result,
+            start.elapsed().as_millis() as u64,
+        )
+    }
+
+    fn name(&self) -> String {
+        "RepoInspectorAgent".to_string()
+    }
+
+    fn capabilities(&self) -> Vec<String> {
+        vec![
+            "repo_search".to_string(),
+            "code_verification".to_string(),
+            "env_var_lookup".to_string(),
+            "endpoint_existence_check".to_string(),
+        ]
+    }
+
+    fn priority(&self) -> u32 {
+        2
+    }
+
+    fn clone_box(&self) -> Box<dyn Subagent> {
+        Box::new(RepoInspectorAgent)
+    }
+}

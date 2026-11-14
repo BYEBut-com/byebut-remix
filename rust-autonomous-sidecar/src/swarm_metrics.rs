@@ -37,6 +37,6 @@ impl SwarmMetrics {
     }
 
     pub fn summary_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap()
+        serde_json::to_string_pretty(self).expect("metrics serialization failed")
     }
 }
