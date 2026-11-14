@@ -288,6 +288,9 @@ device-agent/agent_state.json*
 rust-sidecar/.nervio/
 rust-sidecar/.nervio-ignore-hint
 rust-sidecar/src/nervio_*.rs
+# Excepción: lib.rs los declara como módulos pub — son requeridos para compilar.
+!rust-sidecar/src/nervio_bridge.rs
+!rust-sidecar/src/nervio_swarm_interceptor.rs
 docs/nervio/
 
 # Code evolution system (internal autonomous development)
