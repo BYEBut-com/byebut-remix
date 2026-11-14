@@ -17,13 +17,25 @@ RUN apt-get update && apt-get install -y \
     mold \
     && rm -rf /var/lib/apt/lists/*
 
-# Preserve sibling layout: rust-sidecar and rust-shared-modules must be adjacent
-# because rust-sidecar depends on ../rust-shared-modules
+# Todos los miembros del workspace son requeridos: cargo resuelve el
+# Cargo.toml raiz completo aunque solo se buildee --bin byebut-sidecar.
 COPY rust-shared-modules /workspace/rust-shared-modules
+COPY rust-intelligent-cache /workspace/rust-intelligent-cache
+COPY ai_predictor /workspace/ai_predictor
+COPY generated_apps/landing_generator/backend /workspace/generated_apps/landing_generator/backend
+COPY rust-sidecar-core /workspace/rust-sidecar-core
+COPY rust-media-sidecar /workspace/rust-media-sidecar
+COPY rust-autonomous-sidecar /workspace/rust-autonomous-sidecar
+COPY rust-prediction-sidecar /workspace/rust-prediction-sidecar
+COPY rust-game-dev-sidecar /workspace/rust-game-dev-sidecar
+COPY rust-dev-core-gateway /workspace/rust-dev-core-gateway
 COPY rust-sidecar /workspace/rust-sidecar
+COPY rust-patent-forge /workspace/rust-patent-forge
+COPY byebut-lab /workspace/byebut-lab
 
-# Workspace root manifest (required by rust-shared-modules workspace deps)
+# Manifests del workspace + lockfile para build reproducible
 COPY Cargo.toml /workspace/Cargo.toml
+COPY Cargo.lock /workspace/Cargo.lock
 
 WORKDIR /workspace/rust-sidecar
 
