@@ -23,6 +23,7 @@ pub mod crypto;
 pub mod diana;
 pub mod drift_detector;
 pub mod drift_detector_comparators;
+pub mod events;
 pub mod excellence_standard;
 pub mod fusion;
 pub mod guardian;

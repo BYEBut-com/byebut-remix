@@ -8231,6 +8231,7 @@ dependencies = [
  "prometheus",
  "proptest",
  "rand 0.8.8",
+ "redis 0.25.5",
  "regex",
  "reqwest 0.12.28",
  "rusqlite",

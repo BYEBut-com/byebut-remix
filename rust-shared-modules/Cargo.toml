@@ -50,6 +50,7 @@ anyhow.workspace = true
 
 # Direct dependencies (not in workspace)
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "multipart"] }
+redis = { version = "0.25", features = ["tokio-comp", "connection-manager"] }
 axum = "0.7"
 tower-http = { version = "0.5", features = ["cors"] }
 prometheus = "0.13"
