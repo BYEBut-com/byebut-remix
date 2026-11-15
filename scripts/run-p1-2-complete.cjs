@@ -1,3 +1,5 @@
+// DEPRECATED (2026-11-15): script de la era pre-Supabase-CLI. Referencia SQL
+// que vivían en supabase/_archive/ (borrado). Usar `supabase migration up`.
 /**
  * run-p1-2-complete.cjs
  * Ejecuta y valida las Tareas 1, 2, 3 y 4:

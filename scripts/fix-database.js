@@ -2,6 +2,8 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
+// DEPRECATED (2026-11-15): script de la era pre-Supabase-CLI. Referencia SQL
+// que vivían en supabase/_archive/ (borrado). Usar `supabase migration up`.
 
 /**
  * Script de corrección de BD - ByeBut

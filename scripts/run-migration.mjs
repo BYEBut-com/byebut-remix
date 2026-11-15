@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// DEPRECATED (2026-11-15): script de la era pre-Supabase-CLI. Referencia SQL
+// que vivían en supabase/_archive/ (borrado). Usar `supabase migration up`.
 /**
  * Run SQL migration against Supabase ByeBut-v2
  * Usage: node scripts/run-migration.mjs

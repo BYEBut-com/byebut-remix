@@ -2,17 +2,18 @@
 
 This directory contains all database migrations for ByeBut Remix using Supabase CLI format.
 
-> **Corrección 2026-11-13 (consolidación FASE 3)**: el directorio contiene
-> **18 migraciones activas** (20240903–20261108). Las ~180 migraciones/scripts
-> dispersos (`supabase/*.sql` PHASE*, `server/supabase/`, `migrations/` raíz y los
-> `.temp_disabled*`) fueron **movidos** a `supabase/_archive/` — ver
-> `supabase/_archive/README.md`. Nada fue borrado; pendiente verificar contra la
-> DB real (`supabase_migrations.schema_migrations`) antes de eliminar el archive.
+> **Corrección 2026-11-15 (verificado contra DB real)**: el directorio contiene
+> **23 migraciones activas** (20240903–20261114), TODAS aplicadas en remoto
+> (verificado con `supabase migration list --linked` contra ByeBut-v2 — sin
+> pendientes, sin duplicados, sin versiones remotas huérfanas). Las ~180
+> migraciones/scripts legacy fueron eliminadas el 2026-11-15 tras confirmar
+> que el historial remoto (`supabase_migrations.schema_migrations`) solo
+> conoce las 23 versiones actuales.
 
 ## Overview
 
-- **18 migrations** (2026-09-01 → 2026-11-08) — las etapas 20260724–20260824
-  descritas abajo viven ahora en `supabase/_archive/temp_disabled/.temp_migration_backup/`
+- **23 migrations** (2024-09-03 → 2026-11-14, todas aplicadas en producción) — las etapas 20260724–20260824
+  descritas abajo fueron consolidadas/eliminadas (ver corrección 2026-11-15 arriba)
 - **Timestamped format** following Supabase CLI conventions
 
 ## Migration Stages
@@ -139,10 +140,9 @@ git push origin main
 
 ## Legacy Migrations
 
-**Archived 2026-11-13:** todo el material legacy fue consolidado en
-`supabase/_archive/` (ver su README). Las migraciones 001-069 están en
-`supabase/_archive/legacy_root_migrations/DEPRECATED_hidden/` y el backup
-`.temp_migration_backup/` en `supabase/_archive/temp_disabled/`.
+**Eliminado 2026-11-15:** todo el material legacy (`supabase/_archive/`, ~296
+archivos) fue borrado tras verificar contra `supabase_migrations.schema_migrations`
+que el remoto solo registra las 23 versiones actuales de este directorio.
 
 ## Troubleshooting
 

@@ -1,3 +1,6 @@
+// DEPRECATED (2026-11-15): runner de la era pre-Supabase-CLI. Los SQL que
+// referenciaba fueron consolidados en supabase/migrations/ (el material legacy
+// de supabase/_archive/ fue eliminado). Usar `supabase migration up` / `db push`.
 /**
  * Script para ejecutar la migración de analytics_reports directamente
  * Usando el pool de PostgreSQL para ejecución directa
