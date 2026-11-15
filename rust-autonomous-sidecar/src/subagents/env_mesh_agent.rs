@@ -476,20 +476,19 @@ async fn fetch_railway_var_names(
                 let parsed: Value = r.json().await.map_err(|e| format!("railway JSON: {}", e))?;
                 if let Some(errs) = parsed.get("errors") {
                     // Probar el siguiente modo de auth si hay error de auth.
-                    let msg = errs.to_string();
-                    if msg.contains("auth") || msg.contains("token") || msg.contains("Unauthorized") {
+                    let msg = errs.to_string().to_lowercase();
+                    if msg.contains("auth") || msg.contains("unauthorized") || msg.contains("forbidden") {
                         continue;
                     }
-                    return Err(format!("railway graphql: {}", msg));
+                    return Err(format!("railway graphql: {}", errs));
                 }
+                // `variables` devuelve un mapa {KEY: value} — solo leemos las
+                // claves, jamás los valores (secretos).
                 let vars = parsed
                     .pointer("/data/variables")
-                    .and_then(|v| v.as_array())
+                    .and_then(|v| v.as_object())
                     .ok_or_else(|| "railway: respuesta sin data.variables".to_string())?;
-                return Ok(vars
-                    .iter()
-                    .filter_map(|v| v.get("name").and_then(|n| n.as_str()).map(str::to_string))
-                    .collect());
+                return Ok(vars.keys().cloned().collect());
             }
             Ok(r) => {
                 let status = r.status();

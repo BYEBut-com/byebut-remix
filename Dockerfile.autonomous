@@ -1,0 +1,48 @@
+# Dockerfile for rust-autonomous-sidecar — deploy en Railway
+# Build context: repository root (workspace deps).
+FROM rust:1.98-slim AS builder
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential pkg-config libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+COPY Cargo.toml Cargo.toml
+COPY Cargo.lock Cargo.lock
+
+# Todos los miembros del workspace (cargo parsea cada manifest).
+COPY rust-shared-modules rust-shared-modules
+COPY rust-intelligent-cache rust-intelligent-cache
+COPY ai_predictor ai_predictor
+COPY generated_apps/landing_generator/backend generated_apps/landing_generator/backend
+COPY rust-sidecar-core rust-sidecar-core
+COPY rust-media-sidecar rust-media-sidecar
+COPY rust-autonomous-sidecar rust-autonomous-sidecar
+COPY rust-prediction-sidecar rust-prediction-sidecar
+COPY rust-game-dev-sidecar rust-game-dev-sidecar
+COPY rust-dev-core-gateway rust-dev-core-gateway
+COPY rust-sidecar rust-sidecar
+COPY rust-patent-forge rust-patent-forge
+COPY byebut-lab byebut-lab
+
+WORKDIR /workspace/rust-autonomous-sidecar
+RUN cargo build --locked --release --bin rust-autonomous-sidecar
+
+FROM debian:bookworm-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl libssl3 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY --from=builder /workspace/target/release/rust-autonomous-sidecar /usr/local/bin/rust-autonomous-sidecar
+
+ENV HOST=0.0.0.0
+ENV RUST_AUTONOMOUS_SIDECAR_PORT=8084
+
+EXPOSE 8084
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl --fail --silent http://127.0.0.1:8084/health || exit 1
+
+CMD ["rust-autonomous-sidecar"]

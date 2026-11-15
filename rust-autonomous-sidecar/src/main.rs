@@ -820,6 +820,89 @@ fn spawn_battery_verifier() {
     );
 }
 
+/// Drift de configuración periódico: corre EnvMeshAgent en modo `full`
+/// (local + providers remotos si hay tokens) y graba reporte + battery.
+/// Si aparecen `missing_required` o providers remotos inalcanzables,
+/// loguea WARN — punto de enganche natural para alertas futuras.
+///
+/// Intervalo: `ENVMESH_DRIFT_INTERVAL_SECS` (default 6h, mínimo 600s).
+/// Desactivar: `ENVMESH_DRIFT=off|0|false|no`.
+/// Modo: `ENVMESH_DRIFT_MODE` = local|remote|full (default full).
+fn spawn_envmesh_drift() {
+    let disabled = env::var("ENVMESH_DRIFT")
+        .map(|v| matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .unwrap_or(false);
+    if disabled {
+        tracing::info!("[EnvMeshDrift] desactivado vía ENVMESH_DRIFT");
+        return;
+    }
+    let secs = env::var("ENVMESH_DRIFT_INTERVAL_SECS")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(21_600)
+        .max(600);
+    let mode = env::var("ENVMESH_DRIFT_MODE").unwrap_or_else(|_| "full".to_string());
+    let drift_mode = mode.clone();
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(secs));
+        loop {
+            interval.tick().await;
+            let orchestrator = build_orchestrator().await;
+            let task = Task {
+                task_id: Uuid::new_v4().to_string(),
+                task_type: "env_audit".to_string(),
+                parameters: [
+                    ("mode".to_string(), serde_json::json!(drift_mode)),
+                    ("write_report".to_string(), serde_json::json!(true)),
+                ]
+                .into_iter()
+                .collect(),
+                context: None,
+                required_capability: None,
+                agent_name: Some("EnvMeshAgent".to_string()),
+            };
+            let task_id = task.task_id.clone();
+            let res = orchestrator
+                .execute_for_agent(&task, task.agent_name.as_deref())
+                .await;
+            tracing::info!(
+                "[EnvMeshDrift] mode={} → success={} ({}ms)",
+                drift_mode, res.success, res.execution_time_ms
+            );
+            publish_agent_event(
+                &task_id,
+                "EnvMeshAgent",
+                "env_audit",
+                res.success,
+                res.execution_time_ms,
+            );
+            if let Some(totals) = res.result.get("totals") {
+                let missing_required = totals
+                    .get("missing_required")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(0);
+                let undeclared = totals
+                    .get("undeclared")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(0);
+                if missing_required > 0 || undeclared > 0 {
+                    tracing::warn!(
+                        "[EnvMeshDrift] drift detectado: missing_required={} undeclared={} — ver reports/envmesh-*.json",
+                        missing_required, undeclared
+                    );
+                }
+            }
+            if !res.success {
+                tracing::warn!(
+                    "[EnvMeshDrift] audit falló: {}",
+                    res.error.as_deref().unwrap_or("unknown")
+                );
+            }
+        }
+    });
+    tracing::info!("[EnvMeshDrift] activo: cada {}s, mode={}", secs, mode);
+}
+
 // ─── Innovation Engines Endpoint ─────────────────────────────────────
 //
 // POST /api/v1/subagents/engine/{engine}/execute
@@ -1512,6 +1595,7 @@ async fn main() -> std::io::Result<()> {
     }
     spawn_dataset_refresher();
     spawn_battery_verifier();
+    spawn_envmesh_drift();
     rust_autonomous_sidecar::calibration_monitor::spawn();
     // Event bus: hub local + stats + consumer XREAD sobre byebut:agent_events.
     // Los stats alimentan GET /api/v1/subagents/events y ObservabilityAgent.

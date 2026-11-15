@@ -431,3 +431,6 @@ generated_apps/**/*.tgz
 /predictor_*.json
 /sd_*.json
 /kf_*.json
+
+# EnvMesh generated canonical env files (contienen valores reales)
+envs/generated/

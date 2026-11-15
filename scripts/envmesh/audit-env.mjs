@@ -10,11 +10,17 @@
  *   node scripts/envmesh/audit-env.mjs --json     # JSON completo
  *   node scripts/envmesh/audit-env.mjs --target railway-backend
  *   node scripts/envmesh/audit-env.mjs --strict   # exit 1 si hay required faltantes
+ *   node scripts/envmesh/audit-env.mjs --generate local-root   # escribe envs/generated/local-root.env
+ *
+ * --generate produce un archivo canónico de referencia por target: conserva
+ * los valores ya presentes en los env_files del schema y deja vacías las
+ * claves declaradas que falten. NUNCA sobrescribe los .env reales — el
+ * archivo generado es para revisión y copia manual.
  *
  * Para drift remoto (Vercel/Railway) usar el agente:
  *   POST :8084/api/v1/subagents/execute {"agent_name":"EnvMeshAgent","parameters":{"mode":"full"}}
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,15 +34,20 @@ const targetFilter = (() => {
   const i = process.argv.indexOf('--target');
   return i > -1 ? process.argv[i + 1] : null;
 })();
+const generateTarget = (() => {
+  const i = process.argv.indexOf('--generate');
+  return i > -1 ? process.argv[i + 1] : null;
+})();
 
 function loadSchema() {
   return JSON.parse(readFileSync(SCHEMA_PATH, 'utf8'));
 }
 
-function parseEnvFile(relPath) {
+function parseEnvFile(relPath, keepValues = false) {
   const path = resolve(ROOT, relPath);
-  if (!existsSync(path)) return { exists: false, presence: new Map(), duplicates: [] };
+  if (!existsSync(path)) return { exists: false, presence: new Map(), values: new Map(), duplicates: [] };
   const presence = new Map();
+  const values = new Map();
   const duplicates = [];
   const seen = new Set();
   for (const [i, raw] of readFileSync(path, 'utf8').split(/\r?\n/).entries()) {
@@ -57,8 +68,9 @@ function parseEnvFile(relPath) {
     if (seen.has(key)) duplicates.push(`${key}:${relPath}:${i + 1}`);
     else seen.add(key);
     presence.set(key, value.length > 0);
+    if (keepValues && !values.has(key)) values.set(key, value);
   }
-  return { exists: true, presence, duplicates };
+  return { exists: true, presence, values, duplicates };
 }
 
 function auditLocalTarget(schema, target) {
@@ -100,14 +112,76 @@ function auditLocalTarget(schema, target) {
     missing_required: missingRequired,
     missing_declared: missingDeclared,
     empty_values: emptyValues,
-    undeclared: undeclared.slice(0, 50),
+    undeclared,
     undeclared_total: undeclared.length,
     duplicates,
   };
 }
 
+function generateCanonical(schema, targetName) {
+  const target = schema.targets.find(t => t.name === targetName);
+  if (!target) {
+    console.error(`target desconocido: ${targetName}`);
+    console.error('targets disponibles:', schema.targets.map(t => t.name).join(', '));
+    process.exit(2);
+  }
+  const declared = schema.vars
+    .filter(v => (v.targets || []).includes(targetName))
+    .slice()
+    .sort((a, b) => a.key.localeCompare(b.key));
+
+  const mergedValues = new Map();
+  for (const rel of target.env_files || []) {
+    const parsed = parseEnvFile(rel, true);
+    if (!parsed.exists) continue;
+    for (const [k, v] of parsed.values) if (!mergedValues.has(k)) mergedValues.set(k, v);
+  }
+
+  const outDir = resolve(ROOT, 'envs/generated');
+  mkdirSync(outDir, { recursive: true });
+  const outPath = resolve(outDir, `${targetName}.env`);
+
+  const lines = [
+    `# EnvMesh canonical — target: ${targetName} (${target.provider})`,
+    `# Generado por scripts/envmesh/audit-env.mjs --generate ${new Date().toISOString()}`,
+    '# REFERENCIA solamente — no editar los .env reales desde acá.',
+    '# Claves con valor = tomadas de los env_files del schema.',
+    '# Claves vacías = declaradas pero ausentes (completar a mano).',
+    '',
+  ];
+  for (const v of declared) {
+    const req = (v.required || []).includes(targetName) ? ' [required]' : '';
+    const kind = v.kind ? ` [${v.kind}]` : '';
+    const note = v.notes ? ` — ${v.notes}` : '';
+    const val = mergedValues.get(v.key);
+    if (val !== undefined) {
+      lines.push(`#${kind}${req}${note}`);
+      lines.push(`${v.key}=${val}`);
+    } else {
+      lines.push(`#${kind}${req}${note}`);
+      lines.push(`${v.key}=`);
+    }
+  }
+  // Vars presentes en env_files pero no declaradas para este target (visibilidad)
+  const declaredKeys = new Set(declared.map(v => v.key));
+  const extra = [...mergedValues.keys()].filter(k => !declaredKeys.has(k)).sort();
+  if (extra.length) {
+    lines.push('', '# --- presentes en env_files pero NO declaradas en schema ---');
+    for (const k of extra) lines.push(`#undeclared ${k}`);
+  }
+
+  writeFileSync(outPath, lines.join('\n') + '\n');
+  const filled = declared.filter(v => mergedValues.has(v.key)).length;
+  console.log(`generado: ${outPath}`);
+  console.log(`vars declaradas: ${declared.length} | con valor: ${filled} | faltantes: ${declared.length - filled} | undeclared en archivos: ${extra.length}`);
+}
+
 function main() {
   const schema = loadSchema();
+  if (generateTarget) {
+    generateCanonical(schema, generateTarget);
+    return;
+  }
   const targets = schema.targets.filter(t => t.provider === 'local');
   const audits = [];
   for (const t of targets) {
