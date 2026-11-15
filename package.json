@@ -76,7 +76,6 @@
     "migrate:ai-ml-individual": "node --import tsx server/scripts/createAiMlTablesIndividually.ts",
     "migrate:ai-ml-triggers": "node --import tsx server/scripts/createAiMlTriggers.ts",
     "migrate:carbon-engine": "node --import tsx server/scripts/runCarbonEngineMigration.ts",
-
     "verify:phase4": "node --import tsx server/scripts/verifyPhase4Data.ts",
     "retention:cron": "node --import tsx server/scripts/retentionCronJob.ts",
     "verification:cron": "node --import tsx server/scripts/verificationCronJob.ts",

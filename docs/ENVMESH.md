@@ -5,13 +5,13 @@
 
 ## Componentes
 
-| Pieza | Path | Rol |
-|---|---|---|
-| Schema declarativo | `envs/envs.json` | Fuente de verdad: qué vars existen, tipo (`public`/`secret`/`system`), targets y cuáles son requeridas |
-| Agente | `rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs` | `EnvMeshAgent` en el `SubagentOrchestrator` (:8084) — audita drift local↔Vercel↔Railway |
-| Script offline | `scripts/envmesh/audit-env.mjs` | Auditoría local sin tokens ni sidecars corriendo |
-| Reportes | `reports/envmesh-<timestamp>.json` | Snapshot JSON de cada audit `mode=full` |
-| Knowledge flywheel | battery `:8087` dominio `env:drift` | Cada audit alimenta el dataset canónico |
+| Pieza              | Path                                                      | Rol                                                                                                    |
+| ------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Schema declarativo | `envs/envs.json`                                          | Fuente de verdad: qué vars existen, tipo (`public`/`secret`/`system`), targets y cuáles son requeridas |
+| Agente             | `rust-autonomous-sidecar/src/subagents/env_mesh_agent.rs` | `EnvMeshAgent` en el `SubagentOrchestrator` (:8084) — audita drift local↔Vercel↔Railway                |
+| Script offline     | `scripts/envmesh/audit-env.mjs`                           | Auditoría local sin tokens ni sidecars corriendo                                                       |
+| Reportes           | `reports/envmesh-<timestamp>.json`                        | Snapshot JSON de cada audit `mode=full`                                                                |
+| Knowledge flywheel | battery `:8087` dominio `env:drift`                       | Cada audit alimenta el dataset canónico                                                                |
 
 ## Schema (`envs/envs.json`)
 
@@ -50,13 +50,13 @@ También rutea por task_type: `env_audit`, `env_drift`, `env_sync`, `envmesh`, `
 
 ### Providers remotos — variables de entorno necesarias
 
-| Provider | Vars requeridas |
-|---|---|
-| Vercel | `VERCEL_TOKEN` (account token), `VERCEL_PROJECT_ID`, opcional `VERCEL_TEAM_ID` |
-| Railway | `RAILWAY_TOKEN` (account token **o** project token), `RAILWAY_PROJECT_ID`, `RAILWAY_ENVIRONMENT_ID` (o name), `RAILWAY_BACKEND_SERVICE_ID` |
-| Filtro | `ENVMESH_PROVIDERS=vercel,railway` (CSV; default = todos) |
-| Estrictura | `ENVMESH_STRICT=on` → missing required marca `success=false` |
-| Schema custom | `ENVMESH_SCHEMA_PATH=/path/to/schema.json` |
+| Provider      | Vars requeridas                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Vercel        | `VERCEL_TOKEN` (account token), `VERCEL_PROJECT_ID`, opcional `VERCEL_TEAM_ID`                                                             |
+| Railway       | `RAILWAY_TOKEN` (account token **o** project token), `RAILWAY_PROJECT_ID`, `RAILWAY_ENVIRONMENT_ID` (o name), `RAILWAY_BACKEND_SERVICE_ID` |
+| Filtro        | `ENVMESH_PROVIDERS=vercel,railway` (CSV; default = todos)                                                                                  |
+| Estrictura    | `ENVMESH_STRICT=on` → missing required marca `success=false`                                                                               |
+| Schema custom | `ENVMESH_SCHEMA_PATH=/path/to/schema.json`                                                                                                 |
 
 Sin tokens el provider se reporta `reachable:false` con la razón — degrada honesto, nunca falla el audit local.
 

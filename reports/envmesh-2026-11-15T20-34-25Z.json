@@ -2,13 +2,8 @@
   "audits": [
     {
       "detail": null,
-      "duplicates": [
-        "SUPABASE_SERVICE_ROLE_KEY:.env"
-      ],
-      "empty_values": [
-        "DEEPSEEK_API_KEY",
-        "SENTRY_DSN"
-      ],
+      "duplicates": ["SUPABASE_SERVICE_ROLE_KEY:.env"],
+      "empty_values": ["DEEPSEEK_API_KEY", "SENTRY_DSN"],
       "missing_declared": [
         "ADMIN_HEALTH_TOKEN",
         "ANTHROPIC_API_KEY",
