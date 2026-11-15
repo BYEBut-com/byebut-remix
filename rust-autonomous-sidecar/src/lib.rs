@@ -37,6 +37,7 @@ pub mod devops_practices;
 pub mod distributed_patterns;
 pub mod documentation_patterns;
 pub mod error;
+pub mod event_hub;
 pub mod framework_expertise;
 pub mod frontend_patterns;
 pub mod knowledge_base;

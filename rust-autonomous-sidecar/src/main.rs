@@ -433,7 +433,8 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
     response
 }
 
-/// XADD fire-and-forget a `byebut:agent_events`. No bloquea ni propaga errores:
+/// XADD fire-and-forget a `byebut:agent_events` + dispatch al EventHub
+/// local (stats en `event_hub`). No bloquea ni propaga errores:
 /// Redis es un sink de observabilidad, nunca una dependencia del path crítico.
 fn publish_agent_event(
     task_id: &str,
@@ -442,50 +443,13 @@ fn publish_agent_event(
     success: bool,
     execution_time_ms: u64,
 ) {
-    let Ok(redis_url) = env::var("REDIS_URL") else {
-        return;
-    };
-    let (tid, agent, ttype) = (
-        task_id.to_string(),
-        agent_name.to_string(),
-        task_type.to_string(),
+    rust_autonomous_sidecar::event_hub::publish_agent_completed(
+        task_id,
+        agent_name,
+        task_type,
+        success,
+        execution_time_ms,
     );
-    tokio::spawn(async move {
-        // Timeout global: si 6379 no es Redis real, no dejar el task colgado.
-        let _ = tokio::time::timeout(std::time::Duration::from_secs(5), async {
-            let client = match redis::Client::open(redis_url) {
-                Ok(c) => c,
-                Err(_) => return,
-            };
-            let mut con = match client.get_multiplexed_async_connection().await {
-                Ok(c) => c,
-                Err(_) => return,
-            };
-        let fields: Vec<String> = vec![
-            "event".into(),
-            "agent.completed".into(),
-            "task_id".into(),
-            tid,
-            "agent_name".into(),
-            agent,
-            "task_type".into(),
-            ttype,
-            "success".into(),
-            success.to_string(),
-            "execution_time_ms".into(),
-            execution_time_ms.to_string(),
-            "timestamp".into(),
-            chrono::Utc::now().to_rfc3339(),
-        ];
-            let _: Result<String, _> = redis::cmd("XADD")
-                .arg("byebut:agent_events")
-                .arg("*")
-                .arg(fields)
-                .query_async(&mut con)
-                .await;
-        })
-        .await;
-    });
 }
 
 // ─── Canonical Dataset Refresh (training loop wiring) ─────────────────
@@ -510,6 +474,12 @@ async fn reload_dataset() -> HttpResponse {
             "error": e,
         })),
     }
+}
+
+/// GET /events — stats del event bus: totales, top agentes por failure_rate
+/// y últimos eventos. Lo consume ObservabilityAgent y cualquier dashboard.
+async fn event_bus_stats() -> HttpResponse {
+    HttpResponse::Ok().json(rust_autonomous_sidecar::event_hub::stats_snapshot())
 }
 
 async fn dataset_info() -> HttpResponse {
@@ -821,10 +791,21 @@ fn spawn_battery_verifier() {
 
             for task in jobs {
                 let agent = task.agent_name.clone().unwrap_or_default();
+                let task_type = task.task_type.clone();
+                let task_id = task.task_id.clone();
                 let res = orchestrator.execute_for_agent(&task, task.agent_name.as_deref()).await;
                 tracing::info!(
                     "[BatteryVerifier] cycle={} {} → success={} ({}ms)",
                     cycle, agent, res.success, res.execution_time_ms
+                );
+                // Event bus: estas ejecuciones bypassean execute_agent_request
+                // — publicar acá para que las stats cubran todo el swarm.
+                publish_agent_event(
+                    &task_id,
+                    &agent,
+                    &task_type,
+                    res.success,
+                    res.execution_time_ms,
                 );
                 // Respiro entre jobs — los tests compilan, no spamear CPU.
                 tokio::time::sleep(std::time::Duration::from_secs(10)).await;
@@ -1532,6 +1513,9 @@ async fn main() -> std::io::Result<()> {
     spawn_dataset_refresher();
     spawn_battery_verifier();
     rust_autonomous_sidecar::calibration_monitor::spawn();
+    // Event bus: hub local + stats + consumer XREAD sobre byebut:agent_events.
+    // Los stats alimentan GET /api/v1/subagents/events y ObservabilityAgent.
+    rust_autonomous_sidecar::event_hub::init();
 
     HttpServer::new(|| {
         let cors = Cors::permissive();
@@ -1551,6 +1535,7 @@ async fn main() -> std::io::Result<()> {
                 web::get().to(get_capabilities),
             )
             .route("/api/v1/autonomous/dataset", web::get().to(dataset_info))
+            .route("/api/v1/autonomous/events", web::get().to(event_bus_stats))
             .route(
                 "/api/v1/autonomous/dataset/examples",
                 web::get().to(list_dataset_examples),
@@ -1595,6 +1580,7 @@ async fn main() -> std::io::Result<()> {
                 web::get().to(get_capabilities),
             )
             .route("/api/v1/subagents/dataset", web::get().to(dataset_info))
+            .route("/api/v1/subagents/events", web::get().to(event_bus_stats))
             .route(
                 "/api/v1/subagents/pipeline",
                 web::post().to(execute_pipeline_endpoint),

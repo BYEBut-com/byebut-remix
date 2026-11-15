@@ -21,9 +21,11 @@ pub mod context_broker;
 pub mod compiler_fix_agent;
 pub mod debt_tracker;
 pub mod document_writer_agent;
+pub mod env_mesh_agent;
 pub mod goal_pipeline;
 pub mod migration_validator_agent;
 pub mod nexus_agent;
+pub mod observability_agent;
 pub mod output_transformer_agent;
 pub mod patch_agent;
 pub mod planning_agent;
@@ -245,6 +247,19 @@ impl AgentRegistry {
             "OutputTransformerAgent".to_string(),
             vec!["transform_output".to_string(), "auto_route".to_string(), "output_transform".to_string(), "shit_to_cake".to_string()],
         );
+        // ObservabilityAgent: cierra el loop write-only de Prometheus/
+        // Alertmanager — lee alertas activas + stats del event bus y
+        // propone (o dispara, opt-in) remediación en agentes reales.
+        agents.insert(
+            "ObservabilityAgent".to_string(),
+            vec!["observability".to_string(), "sre".to_string(), "alert".to_string(), "alerts".to_string(), "alertmanager".to_string(), "prometheus".to_string(), "oncall".to_string(), "incident".to_string(), "triage".to_string()],
+        );
+        // EnvMeshAgent: auditor de variables de entorno — drift entre
+        // .env locales, Vercel y Railway contra envs/envs.json.
+        agents.insert(
+            "EnvMeshAgent".to_string(),
+            vec!["env_mesh".to_string(), "env_audit".to_string(), "env_drift".to_string(), "env_sync".to_string(), "secrets_inventory".to_string(), "envvar".to_string(), "environment_variables".to_string(), "dotenv".to_string(), "vercel_envs".to_string(), "railway_vars".to_string()],
+        );
         Self { agents }
     }
 
@@ -363,6 +378,31 @@ impl AgentRegistry {
             || normalized.contains("api_docs") || normalized.contains("crate_docs")
         {
             return Some("DocumentationAgent".to_string());
+        }
+
+        // ObservabilityAgent — antes de los branches genéricos ("test",
+        // "security", "performance"): una task "alert_triage" no debe
+        // rutear a TestExecutionAgent por contener "triage"/"test".
+        if normalized.contains("observability") || normalized.contains("alertmanager")
+            || normalized.contains("prometheus") || normalized.contains("oncall")
+            || normalized.contains("incident") || normalized.contains("alert_triage")
+            || normalized.contains("alert_check") || normalized == "alerts"
+            || normalized == "sre" || normalized.starts_with("sre_")
+        {
+            return Some("ObservabilityAgent".to_string());
+        }
+
+        // EnvMeshAgent — antes de branches genéricos: "env"/"secrets" no
+        // deben caer en agentes de código. "env" solo por palabra clave
+        // compuesta para no atrapar "environment" en otros contextos.
+        if normalized.contains("envmesh") || normalized.contains("env_mesh")
+            || normalized.contains("env_drift") || normalized.contains("env_audit")
+            || normalized.contains("env_sync") || normalized.contains("envvars")
+            || normalized.contains("environment_variable")
+            || normalized.contains("dotenv") || normalized.contains("secrets_inventory")
+            || normalized == "envs" || normalized.starts_with("env_")
+        {
+            return Some("EnvMeshAgent".to_string());
         }
 
         // Agentes de testing especializados — antes del branch genérico
@@ -702,6 +742,18 @@ impl SubagentOrchestrator {
         agents.insert(
             "OutputTransformerAgent".to_string(),
             Box::new(output_transformer_agent::OutputTransformerAgent::new()),
+        );
+        // ObservabilityAgent: consume Alertmanager (:9093) + stats del
+        // event bus → remediación sugerida/auto-dispatch (opt-in).
+        agents.insert(
+            "ObservabilityAgent".to_string(),
+            Box::new(observability_agent::ObservabilityAgent::new()),
+        );
+        // EnvMeshAgent: schema declarativo envs/envs.json → auditoría de
+        // drift local↔Vercel↔Railway. Tokens solo por env vars del proceso.
+        agents.insert(
+            "EnvMeshAgent".to_string(),
+            Box::new(env_mesh_agent::EnvMeshAgent::new()),
         );
 
         Self {
