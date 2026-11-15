@@ -78,7 +78,9 @@ export function normalizeLicenseKey(key: string): string {
 
 // ============================================================================
 // SCHEMA AUTO-MIGRATION (idempotent)
-// Canonical DDL: supabase/_archive/server_supabase/migrations/20261108_code_clone_army_licenses.sql
+// Canonical DDL: embebido abajo (CCA_SCHEMA_DDL). El archivo histórico
+// supabase/server_supabase/migrations/20261108_code_clone_army_licenses.sql fue
+// eliminado con supabase/_archive el 2026-11-15.
 // ============================================================================
 
 const CCA_SCHEMA_DDL = `
