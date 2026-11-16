@@ -64,6 +64,8 @@ export function AutonomousAgentPanel() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const recognitionRef = useRef<any>(null);
+  const transcriptRef = useRef('');
 
   // Auto-scroll
   useEffect(() => {
@@ -107,19 +109,34 @@ export function AutonomousAgentPanel() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Toggle audio recording
+  // Toggle audio recording (Web Speech API — transcripcion real en el browser)
   const toggleAudio = useCallback(() => {
+    const postAgentMessage = (content: string) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          role: 'agent',
+          content,
+          timestamp: new Date(),
+        },
+      ]);
+    };
+
     if (audioState.isRecording) {
       // Stop recording
+      recognitionRef.current?.stop();
+      recognitionRef.current = null;
       setAudioState((prev) => ({
         ...prev,
         isRecording: false,
         isProcessing: true,
       }));
 
-      // TODO: Send transcript to backend via byebut-excellence skill
-      if (audioState.transcript.trim()) {
-        sendMessage(audioState.transcript);
+      const transcript = transcriptRef.current.trim();
+      transcriptRef.current = '';
+      if (transcript) {
+        sendMessage(transcript);
       }
 
       // Reset after processing
@@ -132,7 +149,44 @@ export function AutonomousAgentPanel() {
         }));
       }, 1000);
     } else {
-      // Start recording
+      const SpeechRecognitionCtor =
+        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+      if (!SpeechRecognitionCtor) {
+        postAgentMessage(
+          'Transcripcion por voz no disponible: este navegador no soporta Web Speech API.'
+        );
+        return;
+      }
+
+      const recognition = new SpeechRecognitionCtor();
+      recognition.lang = 'es-AR';
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      transcriptRef.current = '';
+
+      recognition.onresult = (event: any) => {
+        let text = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            text += event.results[i][0].transcript;
+          }
+        }
+        if (!text) return;
+        transcriptRef.current += (transcriptRef.current ? ' ' : '') + text.trim();
+        setAudioState((prev) => ({
+          ...prev,
+          transcript: transcriptRef.current,
+        }));
+      };
+
+      recognition.onerror = (event: any) => {
+        if (event.error !== 'aborted' && event.error !== 'no-speech') {
+          postAgentMessage(`Error de transcripcion por voz: ${event.error}`);
+        }
+      };
+
+      recognitionRef.current = recognition;
       setAudioState((prev) => ({
         ...prev,
         isRecording: true,
@@ -140,19 +194,15 @@ export function AutonomousAgentPanel() {
         timer: 0,
       }));
 
-      // TODO: Initialize Web Speech API or Tauri audio capture
-      // Temporal: simulamos transcripción
-      const simulateTranscription = setInterval(() => {
-        setAudioState((prev) => ({
-          ...prev,
-          transcript: prev.transcript + ' ',
-        }));
-      }, 500);
-
-      // Store interval ID to clear on stop
-      (window as any).transcriptionInterval = simulateTranscription;
+      try {
+        recognition.start();
+      } catch {
+        recognitionRef.current = null;
+        setAudioState((prev) => ({ ...prev, isRecording: false }));
+        postAgentMessage('No se pudo iniciar el reconocimiento de voz.');
+      }
     }
-  }, [audioState.isRecording, audioState.transcript]);
+  }, [audioState.isRecording]);
 
   // Send message
   const sendMessage = useCallback(
@@ -271,9 +321,7 @@ export function AutonomousAgentPanel() {
       if (!ctx) throw new Error('Canvas 2D no disponible');
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/png')
-      );
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('No se pudo generar la imagen');
 
       const res = await fetch('/api/ide/capture', {
@@ -301,18 +349,52 @@ export function AutonomousAgentPanel() {
     }
   }, []);
 
-  // Handle file upload
+  // Handle file upload: input[type=file] -> POST /api/ide/upload (multipart)
   const handleFileUpload = useCallback(() => {
-    // TODO: Implement file upload
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        role: 'agent',
-        content: 'File upload próximamente implementado.',
-        timestamp: new Date(),
-      },
-    ]);
+    const postAgentMessage = (content: string) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          role: 'agent',
+          content,
+          timestamp: new Date(),
+        },
+      ]);
+    };
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+
+      try {
+        const form = new FormData();
+        form.append('file', file);
+
+        const res = await fetch('/api/ide/upload', {
+          method: 'POST',
+          body: form,
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        postAgentMessage(
+          `Archivo \`${data.originalName}\` subido a \`${data.path}\` (${Math.round(
+            (data.sizeBytes || 0) / 1024
+          )} KB). Podes pedirme que lo inspeccione o usarlo como contexto.`
+        );
+      } catch (err) {
+        postAgentMessage(
+          `Error en file upload: ${err instanceof Error ? err.message : 'desconocido'}`
+        );
+      }
+    };
+    input.click();
   }, []);
 
   // Mode buttons configuration
