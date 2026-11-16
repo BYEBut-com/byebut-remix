@@ -41,6 +41,8 @@ export interface AdvancedGenerationResult {
   logging_config: string;
   predictions_analysis: PredictionsAnalysis | null;
   verification: VerificationResult | null; // Nuevo: resultado de verificación
+  /** Files after auto-correction attempts (only set when verification ran and fixes were applied). */
+  fixed_files?: Record<string, string>;
   total_issues: number;
   passed_checks: string[];
   failed_checks: string[];
@@ -205,7 +207,27 @@ export class AdvancedGeneratorIntegration {
             logger.info(`[AdvancedGenerator] Auto-correction attempt ${retry + 1}/3`);
 
             fixedFiles = await this.autoFixVerificationIssues(result.verification, fixedFiles);
-            const recheck = await this.runFullVerification(fixedFiles, blueprint);
+            let recheck = await this.runFullVerification(fixedFiles, blueprint);
+
+            // If heuristics didn't fix it, escalate to the local LLM repair loop
+            if (!recheck.passed && retry === 0) {
+              try {
+                const { repairWithLlm } = await import('./llmRepairLoop.js');
+                const repair = await repairWithLlm(recheck, fixedFiles);
+                if (repair.repaired.length > 0) {
+                  fixedFiles = repair.files;
+                  recheck = await this.runFullVerification(fixedFiles, blueprint);
+                  logger.info('[AdvancedGenerator] LLM repair applied', {
+                    repaired: repair.repaired,
+                    still_failing: repair.failed,
+                  });
+                }
+              } catch (repairError) {
+                logger.warn('[AdvancedGenerator] LLM repair loop unavailable', {
+                  error: repairError instanceof Error ? repairError.message : String(repairError),
+                });
+              }
+            }
 
             if (recheck.passed) {
               logger.info(`[AdvancedGenerator] Auto-correction succeeded on attempt ${retry + 1}`);
@@ -221,6 +243,7 @@ export class AdvancedGeneratorIntegration {
           if (!result.verification.passed) {
             logger.warn('[AdvancedGenerator] Auto-correction failed after 3 attempts');
           }
+          result.fixed_files = fixedFiles;
         }
       } catch (error) {
         logger.error('[AdvancedGenerator] Full verification failed:', {

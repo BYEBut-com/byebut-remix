@@ -114,6 +114,7 @@ import autonomousRustRoutes from './autonomous-rust.js';
 import auditRoutes from './audit.js';
 import learningRoutes from './learning.js';
 import generatorRoutes from './generator.js';
+import { studioRouter } from './studio.js';
 import { previewRouter } from './preview.js';
 import { appSecretsRouter } from './appSecrets.js';
 import { autonomousRouter } from './autonomous.js';
@@ -313,6 +314,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/generator', extractJWT(), authenticateUser(), generatorRoutes);
   apiV1Router.use('/generator', extractJWT(), authenticateUser(), previewRouter);
   apiV1Router.use('/generator', extractJWT(), authenticateUser(), appSecretsRouter);
+  apiV1Router.use('/studio', extractJWT(), authenticateUser(), studioRouter);
   apiV1Router.use('/autonomous', extractJWT(), authenticateUser(), autonomousRouter);
   apiV1Router.use('/bybotbot', extractJWT(), authenticateUser(), bybotbotRoutes);
   // Automation Metrics API (2026-10-06)

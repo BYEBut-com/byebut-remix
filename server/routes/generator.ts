@@ -38,7 +38,8 @@ import {
 export const generatorRouter = Router();
 
 // In-memory cache for testing (bypasses DB persistence issues)
-const generatedAppsCache = new Map<
+// Exported so /api/v1/studio apps share the same download path.
+export const generatedAppsCache = new Map<
   string,
   {
     app_name: string;
