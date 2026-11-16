@@ -214,7 +214,16 @@ export async function executeTask(
     if (typeof result === 'string' && result.trim()) return result;
     if (result && typeof result === 'object') {
       const obj = result as Record<string, unknown>;
-      for (const key of ['response', 'result', 'output', 'summary', 'message', 'text', 'analysis', 'content']) {
+      for (const key of [
+        'response',
+        'result',
+        'output',
+        'summary',
+        'message',
+        'text',
+        'analysis',
+        'content',
+      ]) {
         const v = obj[key];
         if (typeof v === 'string' && v.trim()) return v;
       }
@@ -237,12 +246,7 @@ export async function executeTask(
     return { res, data };
   };
 
-  const toResult = (
-    ok: boolean,
-    agentName: string | undefined,
-    text: string,
-    latency: number
-  ) => ({
+  const toResult = (ok: boolean, agentName: string | undefined, text: string, latency: number) => ({
     success: ok,
     agent: (agentName as AgentType) || routing.primary_agent,
     response: text,
@@ -279,7 +283,36 @@ export async function executeTask(
       );
     }
 
-    return toResult(true, data?.agent_name, text || 'Task completed', latency);
+    // Capa de sintesis: convertir el resultado estructurado del agente
+    // en lenguaje natural via byebut-mistral (Ollama). Fallback al
+    // extractText si la sintesis no esta disponible.
+    let finalText = text || 'Task completed';
+    try {
+      const synth = await fetch('/api/v1/predictions/synthesize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          agent_name: data?.agent_name,
+          task_type: context.task_type,
+          user_instruction: context.user_instruction,
+          result: data?.result ?? data,
+        }),
+      });
+      if (synth.ok) {
+        const sdata = await synth.json();
+        if (
+          sdata?.synthesized &&
+          typeof sdata.response === 'string' &&
+          sdata.response.trim()
+        ) {
+          finalText = sdata.response;
+        }
+      }
+    } catch {
+      // Sintesis no disponible — se usa el texto extraido del resultado
+    }
+
+    return toResult(true, data?.agent_name, finalText, latency);
   } catch (error) {
     return {
       success: false,

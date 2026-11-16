@@ -75,7 +75,7 @@ async fn call_ollama(
 ) -> Result<String, String> {
     let client = reqwest::Client::new();
     let ollama_url =
-        std::env::var("OLLAMA_URL").unwrap_or_else(|_| "http://localhost:11434".to_string());
+        std::env::var("OLLAMA_URL").unwrap_or_else(|_| "http://127.0.0.1:11434".to_string());
 
     let request_body = serde_json::json!({
         "model": model,
@@ -90,7 +90,7 @@ async fn call_ollama(
     let response = client
         .post(&format!("{}/api/generate", ollama_url))
         .json(&request_body)
-        .timeout(std::time::Duration::from_secs(30))
+        .timeout(std::time::Duration::from_secs(180))
         .send()
         .await
         .map_err(|e| format!("Request failed: {}", e))?;
@@ -112,9 +112,96 @@ async fn call_ollama(
     Ok(ollama_resp.response.trim().to_string())
 }
 
+/// Síntesis de resultados de agentes del swarm a lenguaje natural.
+/// Usado por el panel IDE (agentRouter) para convertir el JSON
+/// estructurado de execute en una respuesta conversacional.
+#[derive(Debug, Deserialize)]
+pub struct SynthesizeRequest {
+    #[serde(default)]
+    pub agent_name: Option<String>,
+    #[serde(default)]
+    pub task_type: Option<String>,
+    pub user_instruction: String,
+    pub result: serde_json::Value,
+    #[serde(default)]
+    pub model: Option<String>,
+    #[serde(default)]
+    pub max_tokens: Option<u32>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SynthesizeResponse {
+    pub response: String,
+    pub model: String,
+    pub agent_name: Option<String>,
+    pub synthesized: bool,
+}
+
+const SYNTHESIS_SYSTEM_PROMPT: &str = "Sos el sintetizador del IDE ByeBut. Recibis la salida \
+    estructurada (JSON) de un agente de un swarm de agentes y la convertis en una respuesta \
+    clara y útil para el usuario, en español rioplatense. Reglas: se conciso (maximo 150 \
+    palabras), prioriza los datos concretos del resultado (numeros, rutas, estados), nunca \
+    inventes datos que no esten en el JSON, si el resultado es un error explicalo simple, \
+    y si el JSON es irrelevante para la instruccion dilo honestamente. No uses markdown \
+    pesado, respondé en texto plano con viñetas simples si hace falta.";
+
+pub async fn synthesize_agent_result(
+    req: web::Json<SynthesizeRequest>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let model = req
+        .model
+        .clone()
+        .or_else(|| std::env::var("BYEBUT_SYNTHESIS_MODEL").ok())
+        .unwrap_or_else(|| "byebut-mistral".to_string());
+    let max_tokens = req.max_tokens.unwrap_or(400).min(1024);
+
+    // Truncar el resultado para no explotar el contexto del modelo
+    let result_str = serde_json::to_string(&req.result).unwrap_or_default();
+    let result_truncated: String = result_str.chars().take(6000).collect();
+
+    let user_prompt = format!(
+        "INSTRUCCION DEL USUARIO: {}\nAGENTE: {}\nTIPO DE TAREA: {}\nRESULTADO DEL AGENTE (JSON):\n{}",
+        req.user_instruction,
+        req.agent_name.as_deref().unwrap_or("desconocido"),
+        req.task_type.as_deref().unwrap_or("general"),
+        result_truncated
+    );
+
+    match call_ollama(&model, SYNTHESIS_SYSTEM_PROMPT, &user_prompt, max_tokens).await {
+        Ok(text) => {
+            info!(
+                target: "synthesize",
+                model = %model,
+                agent = ?req.agent_name,
+                response_len = text.len(),
+                "Agent result synthesis succeeded"
+            );
+            Ok(HttpResponse::Ok().json(SynthesizeResponse {
+                response: text,
+                model,
+                agent_name: req.agent_name.clone(),
+                synthesized: true,
+            }))
+        }
+        Err(e) => {
+            error!(
+                target: "synthesize",
+                error = %e,
+                model = %model,
+                "Agent result synthesis failed"
+            );
+            Ok(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "error": format!("Synthesis failed: {}", e),
+                "synthesized": false
+            })))
+        }
+    }
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/api/v1/predictions")
-            .route("/ollama-inference", web::post().to(ollama_inference)),
+            .route("/ollama-inference", web::post().to(ollama_inference))
+            .route("/synthesize", web::post().to(synthesize_agent_result)),
     );
 }

@@ -29,6 +29,11 @@ async function proxyToSidecar(path: string, req: Request, res: Response, method:
       headers: {
         'Content-Type': 'application/json',
         ...(req.headers.authorization && { Authorization: req.headers.authorization }),
+        // :8087 exige x-sidecar-key en rutas no-health; el secret vive
+        // server-side en Express, nunca en el browser.
+        ...(process.env.SIDECAR_API_KEY && {
+          'x-sidecar-key': process.env.SIDECAR_API_KEY,
+        }),
       },
       data: method !== 'GET' ? req.body : undefined,
       timeout: 10000,
@@ -375,6 +380,17 @@ router.post('/unified/market-research', async (req: Request, res: Response) => {
  */
 router.post('/strategic-query', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/strategic-query', req, res, 'POST');
+});
+
+// ============ AGENT RESULT SYNTHESIS (IDE panel) ============
+
+/**
+ * POST /api/v1/predictions/synthesize
+ * Synthesizes structured agent results into natural language via Ollama
+ * (byebut-mistral). Used by the IDE agent panel after task execution.
+ */
+router.post('/synthesize', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/synthesize', req, res, 'POST');
 });
 
 export default router;
