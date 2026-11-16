@@ -3571,13 +3571,25 @@ async fn agent_performance_predict(
     req: web::Json<AgentPerfQuery>,
     state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
-    let key = agent_perf_key(&req.agent_name, &req.task_type);
-    let bucket = state
-        .agent_perf
-        .read()
-        .unwrap_or_else(|e| e.into_inner())
-        .get(&key)
-        .map(|b| (b.samples, b.successes, b.total_ms));
+    let agent_lower = req.agent_name.to_ascii_lowercase();
+    let map = state.agent_perf.read().unwrap_or_else(|e| e.into_inner());
+    let bucket = if req.task_type.trim().is_empty() {
+        // task_type vacío = agregado del agente sobre todos sus task_types
+        // (usado por el autonomy scorecard, que no conoce las task_types).
+        let prefix = format!("{agent_lower}|");
+        let mut agg = (0u64, 0u64, 0u64);
+        for (k, b) in map.iter() {
+            if k.starts_with(&prefix) {
+                agg.0 += b.samples;
+                agg.1 += b.successes;
+                agg.2 += b.total_ms;
+            }
+        }
+        if agg.0 > 0 { Some(agg) } else { None }
+    } else {
+        map.get(&agent_perf_key(&req.agent_name, &req.task_type))
+            .map(|b| (b.samples, b.successes, b.total_ms))
+    };
 
     let (predicted, confidence, source, samples) = match bucket {
         Some((samples, successes, total_ms)) if samples > 0 => {
