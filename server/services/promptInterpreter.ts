@@ -67,16 +67,24 @@ const LlmBlueprintSchema = z.object({
     .array(z.union([z.string(), z.object({ id: z.string() })]))
     .max(12)
     .catch([]),
-  entities: z.array(LlmEntitySchema).min(1).max(10).catch([
-    {
-      name: 'Item',
-      fields: [{ name: 'name', type: 'string' }],
-    },
-  ]),
+  entities: z
+    .array(LlmEntitySchema)
+    .min(1)
+    .max(10)
+    .catch([
+      {
+        name: 'Item',
+        fields: [{ name: 'name', type: 'string' }],
+      },
+    ]),
   endpoints: z.array(LlmEndpointSchema).max(60).catch([]),
-  pages: z.array(LlmPageSchema).min(1).max(20).catch([
-    { route: '/', title: 'Dashboard', layout: 'dashboard' as const, components: [] as string[] },
-  ]),
+  pages: z
+    .array(LlmPageSchema)
+    .min(1)
+    .max(20)
+    .catch([
+      { route: '/', title: 'Dashboard', layout: 'dashboard' as const, components: [] as string[] },
+    ]),
   theme: z
     .object({
       primaryColor: z.string().max(20).optional(),
@@ -197,9 +205,7 @@ JSON:`;
 function parseAndValidate(raw: string): LlmBlueprint | null {
   try {
     // Strip code fences if the model ignored format:"json"
-    const cleaned = raw
-      .replace(/```(?:json)?/gi, '')
-      .trim();
+    const cleaned = raw.replace(/```(?:json)?/gi, '').trim();
     const start = cleaned.indexOf('{');
     const end = cleaned.lastIndexOf('}');
     if (start === -1 || end === -1) return null;
@@ -215,11 +221,7 @@ function parseAndValidate(raw: string): LlmBlueprint | null {
 // Sanitization → AppBlueprint
 // ---------------------------------------------------------------------------
 
-function sanitizeBlueprint(
-  raw: LlmBlueprint,
-  region: string,
-  warnings: string[]
-): AppBlueprint {
+function sanitizeBlueprint(raw: LlmBlueprint, region: string, warnings: string[]): AppBlueprint {
   // Capabilities: whitelist filter, dedupe, guarantee minimum viable set
   const seen = new Set<string>();
   const capabilities: Capability[] = [];
@@ -281,10 +283,33 @@ function sanitizeBlueprint(
       const base = `/api/${entity.name}s`;
       endpoints.push(
         { method: 'GET', path: base, entity: entity.name, description: `List ${entity.name}s` },
-        { method: 'POST', path: base, entity: entity.name, description: `Create ${entity.name}`, auth: true },
-        { method: 'GET', path: `${base}/:id`, entity: entity.name, description: `Get ${entity.name}` },
-        { method: 'PUT', path: `${base}/:id`, entity: entity.name, description: `Update ${entity.name}`, auth: true },
-        { method: 'DELETE', path: `${base}/:id`, entity: entity.name, description: `Delete ${entity.name}`, auth: true }
+        {
+          method: 'POST',
+          path: base,
+          entity: entity.name,
+          description: `Create ${entity.name}`,
+          auth: true,
+        },
+        {
+          method: 'GET',
+          path: `${base}/:id`,
+          entity: entity.name,
+          description: `Get ${entity.name}`,
+        },
+        {
+          method: 'PUT',
+          path: `${base}/:id`,
+          entity: entity.name,
+          description: `Update ${entity.name}`,
+          auth: true,
+        },
+        {
+          method: 'DELETE',
+          path: `${base}/:id`,
+          entity: entity.name,
+          description: `Delete ${entity.name}`,
+          auth: true,
+        }
       );
     }
     warnings.push('endpoints_synthesized');
@@ -336,13 +361,38 @@ const DOMAIN_KEYWORDS: Array<{
     domain: 'booking',
     caps: ['crud_api', 'data_visualization', 'notifications'],
     entity: 'appointment',
-    keywords: ['turno', 'reserva', 'cita', 'booking', 'agenda', 'peluquer', 'barber', 'restaurante', 'restoran', 'hotel', 'turnos', 'reservas', 'citas'],
+    keywords: [
+      'turno',
+      'reserva',
+      'cita',
+      'booking',
+      'agenda',
+      'peluquer',
+      'barber',
+      'restaurante',
+      'restoran',
+      'hotel',
+      'turnos',
+      'reservas',
+      'citas',
+    ],
   },
   {
     domain: 'ecommerce',
     caps: ['crud_api', 'search', 'export_reports'],
     entity: 'product',
-    keywords: ['tienda', 'store', 'shop', 'producto', 'catalogo', 'carrito', 'checkout', 'ecommerce', 'e-commerce', 'venta'],
+    keywords: [
+      'tienda',
+      'store',
+      'shop',
+      'producto',
+      'catalogo',
+      'carrito',
+      'checkout',
+      'ecommerce',
+      'e-commerce',
+      'venta',
+    ],
   },
   {
     domain: 'saas',
@@ -352,7 +402,7 @@ const DOMAIN_KEYWORDS: Array<{
   },
   {
     domain: 'fitness',
-    caps:['crud_api', 'data_visualization', 'rule_engine'],
+    caps: ['crud_api', 'data_visualization', 'rule_engine'],
     entity: 'workout',
     keywords: ['gym', 'fitness', 'entren', 'workout', 'deporte', 'ejercicio', 'rutina'],
   },
@@ -366,7 +416,17 @@ const DOMAIN_KEYWORDS: Array<{
     domain: 'education',
     caps: ['crud_api', 'auth_system', 'export_reports'],
     entity: 'student',
-    keywords: ['escuela', 'school', 'curso', 'course', 'alumno', 'estudiante', 'student', 'clase', 'educaci'],
+    keywords: [
+      'escuela',
+      'school',
+      'curso',
+      'course',
+      'alumno',
+      'estudiante',
+      'student',
+      'clase',
+      'educaci',
+    ],
   },
   {
     domain: 'iot',
@@ -418,14 +478,37 @@ function heuristicBlueprint(prompt: string, region: string): AppBlueprint {
     entities: [entity],
     endpoints: [
       { method: 'GET', path: base, entity: entityName, description: `List ${entityName}s` },
-      { method: 'POST', path: base, entity: entityName, description: `Create ${entityName}`, auth: true },
+      {
+        method: 'POST',
+        path: base,
+        entity: entityName,
+        description: `Create ${entityName}`,
+        auth: true,
+      },
       { method: 'GET', path: `${base}/:id`, entity: entityName, description: `Get ${entityName}` },
-      { method: 'PUT', path: `${base}/:id`, entity: entityName, description: `Update ${entityName}`, auth: true },
-      { method: 'DELETE', path: `${base}/:id`, entity: entityName, description: `Delete ${entityName}`, auth: true },
+      {
+        method: 'PUT',
+        path: `${base}/:id`,
+        entity: entityName,
+        description: `Update ${entityName}`,
+        auth: true,
+      },
+      {
+        method: 'DELETE',
+        path: `${base}/:id`,
+        entity: entityName,
+        description: `Delete ${entityName}`,
+        auth: true,
+      },
     ],
     pages: [
       { route: '/', title: 'Dashboard', layout: 'dashboard', components: [] },
-      { route: `/${entityName}s`, title: `${capitalize(entityName)}s`, layout: 'dashboard', components: [] },
+      {
+        route: `/${entityName}s`,
+        title: `${capitalize(entityName)}s`,
+        layout: 'dashboard',
+        components: [],
+      },
     ],
   };
 }
@@ -439,18 +522,22 @@ function capitalize(s: string): string {
 }
 
 function toSnake(s: string): string {
-  return s
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 60) || 'item';
+  return (
+    s
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 60) || 'item'
+  );
 }
 
 function extractName(prompt: string): string | null {
   const m = prompt.match(/["'“”]([^"'“”]{3,60})["'“”]/);
   if (m) return m[1].trim();
-  const m2 = prompt.match(/(?:llamad[oa]|nombre|called|named)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 _-]{3,50})/i);
+  const m2 = prompt.match(
+    /(?:llamad[oa]|nombre|called|named)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 _-]{3,50})/i
+  );
   if (m2) return m2[1].trim();
   return null;
 }

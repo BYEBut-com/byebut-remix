@@ -28,11 +28,11 @@ prompt NL
 
 ## API
 
-| Endpoint | Auth | Descripción |
-|---|---|---|
-| `GET /api/v1/studio/capabilities` | admin | whitelist de capabilities + config LLM |
-| `POST /api/v1/studio/interpret` | admin | `{prompt, region?, style?}` → blueprint + analysis (dry-run) |
-| `POST /api/v1/studio/generate` | admin | `{prompt}` o `{blueprint}` → app completa + manifest |
+| Endpoint                          | Auth  | Descripción                                                  |
+| --------------------------------- | ----- | ------------------------------------------------------------ |
+| `GET /api/v1/studio/capabilities` | admin | whitelist de capabilities + config LLM                       |
+| `POST /api/v1/studio/interpret`   | admin | `{prompt, region?, style?}` → blueprint + analysis (dry-run) |
+| `POST /api/v1/studio/generate`    | admin | `{prompt}` o `{blueprint}` → app completa + manifest         |
 
 ## Env vars
 

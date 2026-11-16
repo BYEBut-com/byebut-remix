@@ -5,18 +5,18 @@ global:
   resolve_timeout: 5m
 
 route:
-  receiver: "webhook-null"
-  group_by: ["alertname", "sidecar"]
+  receiver: 'webhook-null'
+  group_by: ['alertname', 'sidecar']
   group_wait: 30s
   group_interval: 5m
   repeat_interval: 4h
   routes:
     - matchers: [severity="critical"]
-      receiver: "webhook-null"
+      receiver: 'webhook-null'
       continue: true
 
 receivers:
   # Receiver placeholder: el consumo real es pull-based (ObservabilityAgent
   # lee /api/v2/alerts). Si más adelante hay un endpoint de remediación HTTP,
   # cambiar a webhook_configs con la URL correspondiente.
-  - name: "webhook-null"
+  - name: 'webhook-null'

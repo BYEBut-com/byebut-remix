@@ -12,20 +12,14 @@
       "name": "local-root",
       "provider": "local",
       "role": "dev",
-      "env_files": [
-        ".env",
-        ".env.local"
-      ],
+      "env_files": [".env", ".env.local"],
       "notes": "Stack local completo (docker-compose + supervisores)."
     },
     {
       "name": "local-landing",
       "provider": "local",
       "role": "dev",
-      "env_files": [
-        "landing-next/.env.local",
-        "landing-next/.env.development"
-      ],
+      "env_files": ["landing-next/.env.local", "landing-next/.env.development"],
       "notes": "Next.js dev server."
     },
     {
@@ -87,11 +81,7 @@
     {
       "key": "PORT",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
       "values_hint": {
         "backend": "3002"
       }
@@ -99,137 +89,69 @@
     {
       "key": "DATABASE_URL",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "railway-sidecars",
-        "vercel-landing"
-      ],
-      "required": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "rust-sidecar-core",
-        "rust-sidecar"
-      ]
+      "targets": ["local-root", "railway-backend", "railway-sidecars", "vercel-landing"],
+      "required": ["railway-backend"],
+      "consumers": ["server", "rust-sidecar-core", "rust-sidecar"]
     },
     {
       "key": "DB_HOST",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "vercel-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "vercel-landing", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DB_PORT",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "vercel-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "vercel-landing", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DB_NAME",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "vercel-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "vercel-landing", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DB_USER",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "vercel-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "vercel-landing", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DB_PASSWORD",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "vercel-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "vercel-landing", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DB_SSL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "DB_SSL_REJECT_UNAUTHORIZED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "vercel-landing"],
+      "consumers": ["server"]
     },
     {
       "key": "POSTGRES_PASSWORD",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "docker-compose"
-      ]
+      "targets": ["local-root", "vercel-landing"],
+      "consumers": ["docker-compose"]
     },
     {
       "key": "REDIS_URL",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "server",
-        "rust-autonomous-sidecar"
-      ]
+      "targets": ["local-root", "railway-backend", "railway-sidecars"],
+      "consumers": ["server", "rust-autonomous-sidecar"]
     },
     {
       "key": "REDIS_PASSWORD",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "docker-compose",
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["docker-compose", "server"]
     },
     {
       "key": "SUPABASE_URL",
@@ -241,3328 +163,1872 @@
         "railway-backend",
         "railway-sidecars"
       ],
-      "required": [
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server",
-        "landing-next",
-        "rust-sidecars"
-      ]
+      "required": ["railway-backend", "vercel-landing"],
+      "consumers": ["server", "landing-next", "rust-sidecars"]
     },
     {
       "key": "NEXT_PUBLIC_SUPABASE_URL",
       "kind": "public",
-      "targets": [
-        "local-landing",
-        "vercel-landing",
-        "local-root",
-        "railway-backend"
-      ],
-      "required": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["local-landing", "vercel-landing", "local-root", "railway-backend"],
+      "required": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "SUPABASE_ANON_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "SUPABASE_SERVICE_ROLE_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "required": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ],
+      "targets": ["local-root", "railway-backend"],
+      "required": ["railway-backend"],
+      "consumers": ["server"],
       "notes": "Bypass de RLS — solo backend, nunca frontend."
     },
     {
       "key": "NEXT_PUBLIC_SUPABASE_ANON_KEY",
       "kind": "public",
-      "targets": [
-        "local-landing",
-        "vercel-landing",
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["local-landing", "vercel-landing", "local-root", "railway-backend"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
       "kind": "public",
-      "targets": [
-        "local-landing",
-        "vercel-landing",
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "landing-next"
-      ],
+      "targets": ["local-landing", "vercel-landing", "local-root", "railway-backend"],
+      "consumers": ["landing-next"],
       "notes": "Naming nuevo Supabase; alias funcional de ANON_KEY."
     },
     {
       "key": "SUPABASE_PUBLISHABLE_KEY",
       "kind": "public",
-      "targets": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ],
+      "targets": ["railway-backend"],
+      "consumers": ["server"],
       "notes": "Alias del anon key con naming nuevo."
     },
     {
       "key": "SUPABASE_SECRET_KEY",
       "kind": "secret",
-      "targets": [
-        "railway-backend",
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ],
+      "targets": ["railway-backend", "local-root"],
+      "consumers": ["server"],
       "notes": "Naming nuevo de SERVICE_ROLE_KEY."
     },
     {
       "key": "SUPABASE_PROJECT_REF",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "scripts"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "scripts"]
     },
     {
       "key": "SUPABASE_DB_HOST",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "scripts",
-        "migrations"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["scripts", "migrations"]
     },
     {
       "key": "SUPABASE_DB_PASSWORD",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "scripts",
-        "migrations"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["scripts", "migrations"]
     },
     {
       "key": "SUPABASE_JWKS_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "SUPABASE_ACCESS_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "supabase-cli",
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["supabase-cli", "scripts"]
     },
     {
       "key": "JWT_SECRET",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "railway-sidecars",
-        "vercel-landing"
-      ],
-      "required": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-backend", "railway-sidecars", "vercel-landing"],
+      "required": ["railway-backend"],
+      "consumers": ["server", "rust-sidecars"]
     },
     {
       "key": "SESSION_SECRET",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "required": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "required": ["railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "ENCRYPTION_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "railway-sidecars",
-        "vercel-landing"
-      ],
-      "required": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-backend", "railway-sidecars", "vercel-landing"],
+      "required": ["railway-backend"],
+      "consumers": ["server", "rust-sidecars"]
     },
     {
       "key": "DEVICE_JWT_SECRET",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "device-agent",
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "device-agent", "rust-sidecars"]
     },
     {
       "key": "APP_SECRETS_ENCRYPTION_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "APP_SECRETS_MASTER_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "SWARM_ENCRYPTION_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars",
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend", "railway-sidecars"],
+      "consumers": ["rust-sidecars", "server"]
     },
     {
       "key": "LAYER2_MASTER_SEED",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-sidecar-blockchain"
-      ],
+      "targets": ["local-root"],
+      "consumers": ["rust-sidecar-blockchain"],
       "notes": "Seed de la L1 — máximo secreto, jamás en frontend ni logs."
     },
     {
       "key": "ALLOWED_ORIGINS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server",
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server", "rust-sidecars"]
     },
     {
       "key": "CORS_ALLOWED_ORIGINS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "FRONTEND_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "required": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "required": ["railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "BACKEND_URL",
       "kind": "system",
-      "targets": [
-        "vercel-landing",
-        "railway-backend",
-        "local-landing"
-      ],
-      "consumers": [
-        "landing-next-api-routes",
-        "server"
-      ]
+      "targets": ["vercel-landing", "railway-backend", "local-landing"],
+      "consumers": ["landing-next-api-routes", "server"]
     },
     {
       "key": "NEXT_PUBLIC_BACKEND_URL",
       "kind": "public",
-      "targets": [
-        "vercel-landing",
-        "local-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing", "local-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_API_URL",
       "kind": "public",
-      "targets": [
-        "local-landing",
-        "vercel-landing",
-        "local-root"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["local-landing", "vercel-landing", "local-root"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_SITE_URL",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next",
-        "seo"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next", "seo"]
     },
     {
       "key": "NEXT_PUBLIC_RUST_SIDECAR_URL",
       "kind": "public",
-      "targets": [
-        "local-landing",
-        "vercel-landing",
-        "local-root"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["local-landing", "vercel-landing", "local-root"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_RUST_SIDECAR_WS_URL",
       "kind": "public",
-      "targets": [
-        "local-landing",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_MEDIA_SIDECAR_URL",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_PREDICTION_SIDECAR_URL",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_WS_URL",
       "kind": "public",
-      "targets": [
-        "local-landing",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_WS_ENABLED",
       "kind": "public",
-      "targets": [
-        "local-landing",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["local-landing", "vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_BACKEND_WS_URL",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_ENABLE_WEBSOCKET",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_ENABLE_PREDICTIONS",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_ENABLE_MULTI_TENANT",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_ENABLE_AUDIT",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_BLOCKCHAIN_ENABLED",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "RUST_SIDECAR_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "local-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "landing-next-routes"
-      ],
+      "targets": ["local-root", "local-landing", "railway-backend"],
+      "consumers": ["server", "landing-next-routes"],
       "notes": "Monolito rust-sidecar (:8080 prod / :8091 core según entorno — naming confuso conocido)."
     },
     {
       "key": "RUST_SIDECAR_CORE_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "RUST_MEDIA_SIDECAR_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "server",
-        "rust-sidecar-core"
-      ],
+      "targets": ["local-root", "railway-backend", "railway-sidecars"],
+      "consumers": ["server", "rust-sidecar-core"],
       "notes": "FALTA en .env.railway.production hoy."
     },
     {
       "key": "RUST_AUTONOMOUS_SIDECAR_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ],
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
       "notes": "FALTA en .env.railway.production hoy."
     },
     {
       "key": "RUST_PREDICTION_SIDECAR_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "server",
-        "rust-autonomous-sidecar"
-      ],
+      "targets": ["local-root", "railway-backend", "railway-sidecars"],
+      "consumers": ["server", "rust-autonomous-sidecar"],
       "notes": "FALTA en .env.railway.production hoy."
     },
     {
       "key": "RUST_DEV_CORE_GATEWAY_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "RUST_GAME_DEV_SIDECAR_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "RUST_BIOLOGICAL_SIDECAR_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "RUST_ENERGY_SIDECAR_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "RUST_BLOCKCHAIN_SIDECAR_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "RUST_KNOWLEDGE_SIDECAR_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "SIDECAR_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "server",
-        "rust-sidecars"
-      ],
+      "targets": ["local-root", "railway-backend", "railway-sidecars"],
+      "consumers": ["server", "rust-sidecars"],
       "notes": "Auth service-to-service;Express la exige en rutas /api/v1/subagents/*."
     },
     {
       "key": "INTERNAL_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "INTERNAL_BROADCAST_SECRET",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "HEADLESS_EXPRESS_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "HEADLESS_EXPRESS_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "MERCADOPAGO_ACCESS_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "required": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "landing-next-api-routes"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "required": ["railway-backend"],
+      "consumers": ["server", "landing-next-api-routes"]
     },
     {
       "key": "MERCADOPAGO_PUBLIC_KEY",
       "kind": "public",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server",
-        "landing-next"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server", "landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "VITE_MERCADOPAGO_PUBLIC_KEY",
       "kind": "public",
-      "targets": [
-        "railway-backend",
-        "local-root"
-      ],
-      "consumers": [
-        "legacy-vite"
-      ],
+      "targets": ["railway-backend", "local-root"],
+      "consumers": ["legacy-vite"],
       "notes": "Naming Vite en backend Node — probablemente dead config, candidata a limpieza."
     },
     {
       "key": "MERCADOPAGO_APP_ID",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server"]
     },
     {
       "key": "MERCADOPAGO_APP_SECRET",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server"]
     },
     {
       "key": "MERCADOPAGO_WEBHOOK_SECRET",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server",
-        "landing-next-webhooks"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server", "landing-next-webhooks"]
     },
     {
       "key": "MERCADOPAGO_WEBHOOK_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server",
-        "mercadopago-dashboard"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server", "mercadopago-dashboard"]
     },
     {
       "key": "MERCADOPAGO_CALLBACK_URL",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "MERCADOPAGO_SUCCESS_URL",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "MERCADOPAGO_FAILURE_URL",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "MERCADOPAGO_PENDING_URL",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "MERCADOPAGO_USER_ID",
       "kind": "system",
-      "targets": [
-        "railway-backend",
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["railway-backend", "local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "USE_DYNAMIC_MERCADOPAGO_TOKEN",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "PAYMENT_MERCADOPAGO_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "PAYMENT_STRIPE_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "PAYMENT_PIX_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "PAYMENT_SOLANA_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "STRIPE_SECRET_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "local-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "local-landing", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "STRIPE_PUBLISHABLE_KEY",
       "kind": "public",
-      "targets": [
-        "local-root",
-        "local-landing"
-      ],
-      "consumers": [
-        "server",
-        "landing-next"
-      ]
+      "targets": ["local-root", "local-landing"],
+      "consumers": ["server", "landing-next"]
     },
     {
       "key": "STRIPE_WEBHOOK_SECRET",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "local-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "local-landing", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "SENDGRID_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server",
-        "landing-next-api-routes"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server", "landing-next-api-routes"]
     },
     {
       "key": "SENDGRID_FROM_EMAIL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server",
-        "landing-next"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server", "landing-next"]
     },
     {
       "key": "SENDGRID_FROM_NAME",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server",
-        "landing-next"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server", "landing-next"]
     },
     {
       "key": "SENDGRID_ACCOUNT_ID",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "SENDGRID_VERIFICATION_TEMPLATE_ID",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "TWILIO_ACCOUNT_SID",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "TWILIO_AUTH_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "TWILIO_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "TWILIO_FROM_NUMBER",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "R2_ACCOUNT_ID",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "scripts"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "scripts"]
     },
     {
       "key": "R2_ACCESS_KEY_ID",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server",
-        "scripts"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server", "scripts"]
     },
     {
       "key": "R2_SECRET_ACCESS_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "scripts"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "scripts"]
     },
     {
       "key": "R2_BUCKET",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "scripts"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "scripts"]
     },
     {
       "key": "R2_BUCKET_NAME",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "R2_ENDPOINT",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "scripts"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "scripts"]
     },
     {
       "key": "R2_PUBLIC_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "R2_PUBLIC_BASE_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "scripts"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "scripts"]
     },
     {
       "key": "SENTRY_DSN",
       "kind": "public",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server",
-        "landing-next"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server", "landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_SENTRY_DSN",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "SENTRY_ENVIRONMENT",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server",
-        "landing-next"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server", "landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_SENTRY_ENVIRONMENT",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_POSTHOG_KEY",
       "kind": "public",
-      "targets": [
-        "vercel-landing",
-        "local-root"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing", "local-root"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_POSTHOG_HOST",
       "kind": "public",
-      "targets": [
-        "vercel-landing",
-        "local-root"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing", "local-root"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "POSTHOG_API_KEY",
       "kind": "secret",
-      "targets": [
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["railway-backend", "vercel-landing"],
+      "consumers": ["server"]
     },
     {
       "key": "POSTHOG_HOST",
       "kind": "system",
-      "targets": [
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["railway-backend", "vercel-landing"],
+      "consumers": ["server"]
     },
     {
       "key": "NEXT_PUBLIC_GA_ID",
       "kind": "public",
-      "targets": [
-        "vercel-landing",
-        "local-root"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing", "local-root"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_CLARITY_ID",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_GTM_ID",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "GROQ_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "local-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "local-landing", "railway-backend"],
+      "consumers": ["server", "rust-sidecars"]
     },
     {
       "key": "XAI_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server",
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server", "rust-sidecars"]
     },
     {
       "key": "OPENAI_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "ANTHROPIC_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "BRAVE_SEARCH_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "BRAVE_SEARCH_ALLOW_EGRESS",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "DEEPSEEK_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "DEEPSEEK_API_BASE_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "DEEPSEEK_API_MODEL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "DEEPSEEK_LOCAL_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "HF_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-media-sidecar"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-media-sidecar"]
     },
     {
       "key": "HF_API_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "OLLAMA_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "BYEBUT_OLLAMA_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar",
-        "rust-autonomous-sidecar"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-prediction-sidecar", "rust-autonomous-sidecar"]
     },
     {
       "key": "BYEBUT_LLM_PROVIDER",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "LLM_PROVIDER",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server",
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server", "rust-sidecars"]
     },
     {
       "key": "GITHUB_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-autonomous-sidecar"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"]
     },
     {
       "key": "BYEBUT_FACTCHECK_API_KEYS",
       "kind": "secret",
-      "targets": [
-        "railway-sidecars",
-        "local-root"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar"
-      ],
+      "targets": ["railway-sidecars", "local-root"],
+      "consumers": ["rust-prediction-sidecar"],
       "notes": "API keys de factcheck con plan (free/pro/business) — bootstrap de fc_api_keys."
     },
     {
       "key": "BYEBUT_FACTCHECK_ADMIN_KEY",
       "kind": "secret",
-      "targets": [
-        "railway-sidecars",
-        "local-root"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar"
-      ]
+      "targets": ["railway-sidecars", "local-root"],
+      "consumers": ["rust-prediction-sidecar"]
     },
     {
       "key": "BYEBUT_FACTCHECK_DB",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-prediction-sidecar"]
     },
     {
       "key": "BYEBUT_FACTCHECK_RATE_PER_MIN",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-prediction-sidecar"]
     },
     {
       "key": "BYEBUT_FACTCHECK_GATE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "rust-shared-modules-marketing",
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["rust-shared-modules-marketing", "server"]
     },
     {
       "key": "BYEBUT_PUBLIC_URL",
       "kind": "system",
-      "targets": [
-        "railway-sidecars",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar",
-        "landing-next"
-      ]
+      "targets": ["railway-sidecars", "vercel-landing"],
+      "consumers": ["rust-prediction-sidecar", "landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_FACTCHECK_URL",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_FACTCHECK_API_KEY",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ],
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next"],
       "notes": "Key de cliente para factcheck — deliberadamente pública pero rate-limited por key."
     },
     {
       "key": "BYEBUT_MP_ACCESS_TOKEN",
       "kind": "secret",
-      "targets": [
-        "railway-sidecars",
-        "local-root"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar-billing"
-      ]
+      "targets": ["railway-sidecars", "local-root"],
+      "consumers": ["rust-prediction-sidecar-billing"]
     },
     {
       "key": "BYEBUT_BILLING_CURRENCY",
       "kind": "system",
-      "targets": [
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar-billing"
-      ]
+      "targets": ["railway-sidecars"],
+      "consumers": ["rust-prediction-sidecar-billing"]
     },
     {
       "key": "BYEBUT_MX_BANXICO_TOKEN",
       "kind": "secret",
-      "targets": [
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar-factcheck"
-      ]
+      "targets": ["railway-sidecars"],
+      "consumers": ["rust-prediction-sidecar-factcheck"]
     },
     {
       "key": "BYEBUT_CL_APIUSER",
       "kind": "secret",
-      "targets": [
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar-factcheck"
-      ]
+      "targets": ["railway-sidecars"],
+      "consumers": ["rust-prediction-sidecar-factcheck"]
     },
     {
       "key": "BYEBUT_CL_APIPASS",
       "kind": "secret",
-      "targets": [
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar-factcheck"
-      ]
+      "targets": ["railway-sidecars"],
+      "consumers": ["rust-prediction-sidecar-factcheck"]
     },
     {
       "key": "BYEBUT_CL_SERIES",
       "kind": "system",
-      "targets": [
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-prediction-sidecar-factcheck"
-      ]
+      "targets": ["railway-sidecars"],
+      "consumers": ["rust-prediction-sidecar-factcheck"]
     },
     {
       "key": "BICC_PORT",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
+      "targets": ["local-root"],
       "values_hint": {
         "default": "8088"
       },
-      "consumers": [
-        "bicc-http-service"
-      ]
+      "consumers": ["bicc-http-service"]
     },
     {
       "key": "BICC_CACHE_URL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "local-landing"
-      ],
-      "consumers": [
-        "landing-next",
-        "server"
-      ]
+      "targets": ["local-root", "local-landing"],
+      "consumers": ["landing-next", "server"]
     },
     {
       "key": "BICC_CACHE_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "local-landing"
-      ],
-      "consumers": [
-        "bicc-http-service",
-        "landing-next"
-      ]
+      "targets": ["local-root", "local-landing"],
+      "consumers": ["bicc-http-service", "landing-next"]
     },
     {
       "key": "BICC_WEBPACK_CACHE_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "local-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["local-root", "local-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID",
       "kind": "public",
-      "targets": [
-        "vercel-landing",
-        "railway-backend",
-        "local-landing"
-      ],
-      "consumers": [
-        "landing-next",
-        "web3"
-      ]
+      "targets": ["vercel-landing", "railway-backend", "local-landing"],
+      "consumers": ["landing-next", "web3"]
     },
     {
       "key": "VITE_WALLETCONNECT_PROJECT_ID",
       "kind": "public",
-      "targets": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "legacy-vite"
-      ],
+      "targets": ["railway-backend"],
+      "consumers": ["legacy-vite"],
       "notes": "Mismo naming muerto que VITE_MERCADOPAGO_PUBLIC_KEY."
     },
     {
       "key": "NEXT_PUBLIC_SOLANA_TREASURY_ADDRESS",
       "kind": "public",
-      "targets": [
-        "vercel-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "landing-next",
-        "web3"
-      ]
+      "targets": ["vercel-landing", "railway-backend"],
+      "consumers": ["landing-next", "web3"]
     },
     {
       "key": "SOLANA_TREASURY_ADDRESS",
       "kind": "public",
-      "targets": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "NEXT_PUBLIC_CARBON_NFT_ADDRESS_TESTNET",
       "kind": "public",
-      "targets": [
-        "vercel-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing", "railway-backend"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_TESTNET",
       "kind": "public",
-      "targets": [
-        "vercel-landing",
-        "railway-backend"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["vercel-landing", "railway-backend"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "BYE_TREASURY_ADDRESS",
       "kind": "public",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "BYE_TOKEN_RATE_PER_USD",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "NEXT_PUBLIC_GOOGLE_CLIENT_ID",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next-auth"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next-auth"]
     },
     {
       "key": "NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next-auth"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next-auth"]
     },
     {
       "key": "GOOGLE_CLIENT_ID",
       "kind": "system",
-      "targets": [
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server-auth"
-      ]
+      "targets": ["railway-backend", "vercel-landing"],
+      "consumers": ["server-auth"]
     },
     {
       "key": "GOOGLE_CLIENT_SECRET",
       "kind": "secret",
-      "targets": [
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server-auth"
-      ]
+      "targets": ["railway-backend", "vercel-landing"],
+      "consumers": ["server-auth"]
     },
     {
       "key": "NEXT_PUBLIC_FACEBOOK_APP_ID",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next-auth"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next-auth"]
     },
     {
       "key": "NEXT_PUBLIC_FACEBOOK_OAUTH_ENABLED",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next-auth"
-      ]
+      "targets": ["vercel-landing"],
+      "consumers": ["landing-next-auth"]
     },
     {
       "key": "FACEBOOK_APP_ID",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server-auth"
-      ]
+      "targets": ["railway-backend"],
+      "consumers": ["server-auth"]
     },
     {
       "key": "FACEBOOK_APP_SECRET",
       "kind": "secret",
-      "targets": [
-        "railway-backend"
-      ],
-      "consumers": [
-        "server-auth"
-      ]
+      "targets": ["railway-backend"],
+      "consumers": ["server-auth"]
     },
     {
       "key": "ADMIN_EMAILS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["server"]
     },
     {
       "key": "ADMIN_EMAIL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server"]
     },
     {
       "key": "ADMIN_HEALTH_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "FORCE_SIMULATION_MODE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "rust-sidecars"
-      ],
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "rust-sidecars"],
       "notes": "true = todo simulado; en prod debe ser false o feature muerta."
     },
     {
       "key": "VERCEL_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "envmesh",
-        "scripts"
-      ],
+      "targets": ["local-root"],
+      "consumers": ["envmesh", "scripts"],
       "notes": "Token de cuenta Vercel para sync/auditoría EnvMesh."
     },
     {
       "key": "VERCEL_PROJECT_ID",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "envmesh"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["envmesh"]
     },
     {
       "key": "VERCEL_TEAM_ID",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "envmesh"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["envmesh"]
     },
     {
       "key": "RAILWAY_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "envmesh",
-        "railway-cli"
-      ],
+      "targets": ["local-root"],
+      "consumers": ["envmesh", "railway-cli"],
       "notes": "Token de cuenta o project token. El valor actual en .env es inválido/placeholder."
     },
     {
       "key": "RAILWAY_PROJECT_ID",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "envmesh",
-        "railway-cli"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["envmesh", "railway-cli"]
     },
     {
       "key": "RAILWAY_ENVIRONMENT",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "railway-cli",
-        "envmesh"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["railway-cli", "envmesh"]
     },
     {
       "key": "RAILWAY_ENVIRONMENT_ID",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "envmesh"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["envmesh"]
     },
     {
       "key": "RAILWAY_BACKEND_SERVICE_ID",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "envmesh",
-        "railway-cli"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["envmesh", "railway-cli"]
     },
     {
       "key": "RAILWAY_RUST_SIDECAR_SERVICE_ID",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "envmesh",
-        "railway-cli"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["envmesh", "railway-cli"]
     },
     {
       "key": "RAILWAY_BACKEND_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts",
-        "envmesh"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts", "envmesh"]
     },
     {
       "key": "RAILWAY_FRONTEND_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts",
-        "envmesh"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts", "envmesh"]
     },
     {
       "key": "ENVMESH_SCHEMA_PATH",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "envmesh-agent"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["envmesh-agent"]
     },
     {
       "key": "ENVMESH_PROVIDERS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "envmesh-agent"
-      ],
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["envmesh-agent"],
       "notes": "CSV de providers a consultar: vercel,railway. Default: todos los configurados."
     },
     {
       "key": "ENVMESH_STRICT",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "envmesh-agent"
-      ],
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["envmesh-agent"],
       "notes": "on = missing required cuenta como failure del task."
     },
     {
       "key": "AUTONOMOUS_BATCH_FLUSH_INTERVAL_MS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-autonomous-sidecar"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"]
     },
     {
       "key": "AUTONOMOUS_BATCH_MAX_SIZE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-autonomous-sidecar"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"]
     },
     {
       "key": "AUTONOMOUS_CACHE_STRATEGY",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-autonomous-sidecar"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"]
     },
     {
       "key": "AUTONOMOUS_CACHE_TTL_SECONDS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-autonomous-sidecar"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"]
     },
     {
       "key": "AUTONOMOUS_DB_PERSISTENCE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-autonomous-sidecar"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"]
     },
     {
       "key": "AWS_SES_REGION",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "AWS_SES_ACCESS_KEY_ID",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "AWS_SES_SECRET_ACCESS_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "BACKUP_COMPRESSION",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts"]
     },
     {
       "key": "BACKUP_DIR",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts"]
     },
     {
       "key": "BACKUP_RETENTION_DAYS",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts"]
     },
     {
       "key": "BACKUP_SCHEDULE",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts"]
     },
     {
       "key": "BYEBUT_CODE_SIGN_CERT_PATH",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts"]
     },
     {
       "key": "BYEBUT_CODE_SIGN_CERT_PASSWORD",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts"]
     },
     {
       "key": "BYEBUT_PARENT_USER_ID",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server",
-        "device-agent"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server", "device-agent"]
     },
     {
       "key": "BYEBUT_STORAGE_MODE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "device-agent"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "device-agent"]
     },
     {
       "key": "BYEBUT_TIMESTAMP_SERVER",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts"]
     },
     {
       "key": "CLOUDFLARE_API_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "scripts",
-        "server"
-      ]
+      "targets": ["local-root", "vercel-landing"],
+      "consumers": ["scripts", "server"]
     },
     {
       "key": "DB_DISABLE_POOL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DB_MAX_CONNECTIONS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DB_MIN_CONNECTIONS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DB_IDLE_TIMEOUT_MS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DB_CONNECTION_TIMEOUT_MS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DD_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "observability"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["observability"]
     },
     {
       "key": "DD_APP_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "observability"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["observability"]
     },
     {
       "key": "DD_ENV",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "observability"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["observability"]
     },
     {
       "key": "DD_SERVICE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "observability"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["observability"]
     },
     {
       "key": "DD_SITE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "observability"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["observability"]
     },
     {
       "key": "DD_VERSION",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "observability"
-      ]
+      "targets": ["local-root", "railway-backend", "vercel-landing"],
+      "consumers": ["observability"]
     },
     {
       "key": "DEEPSEEK_LOCAL_MODEL_PATH",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "DEEPSEEK_LOCAL_MODEL_REPO",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "DEEPSEEK_LOCAL_DOWNLOAD",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "DEMO_PARENT_SEED_PASSWORD",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts"]
     },
     {
       "key": "DLOCAL_HOST",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DLOCAL_X_LOGIN",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DLOCAL_TRANS_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DLOCAL_SECRET_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "DRY_RUN",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts"]
     },
     {
       "key": "DUNNING_SCHEDULE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "ENABLE_ADMIN_DASHBOARD",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "ENABLE_AUTO_RECOVERY",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "ENABLE_HISTORICAL_METRICS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "ENABLE_INTERNAL_IDE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "ENABLE_MOBILE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "ENABLE_MULTI_TENANT",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "ENABLE_PREDICTIONS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "ENABLE_SELF_PLAY_TRAINING",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "ENABLE_TECH_RADAR_WORKER",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "MCP_ENDPOINT",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "envmesh-agent",
-        "mcp"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["envmesh-agent", "mcp"]
     },
     {
       "key": "MCP_API_KEY",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "envmesh-agent",
-        "mcp"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["envmesh-agent", "mcp"]
     },
     {
       "key": "MCP_AGENT_ID",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "envmesh-agent",
-        "mcp"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["envmesh-agent", "mcp"]
     },
     {
       "key": "MERCADOPAGO_TEST_USER",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "MERCADOPAGO_TEST_USER_PASSWORD",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "MODULE_RUST_INTELLIGENCE_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server",
-        "supervisor"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server", "supervisor"]
     },
     {
       "key": "MODULE_RUST_ML_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server",
-        "supervisor"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server", "supervisor"]
     },
     {
       "key": "MODULE_RUST_VISION_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "server",
-        "supervisor"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["server", "supervisor"]
     },
     {
       "key": "NEXT_PUBLIC_VERCEL_ANALYTICS_ID",
       "kind": "public",
-      "targets": [
-        "local-root",
-        "vercel-landing"
-      ],
-      "consumers": [
-        "landing-next"
-      ]
+      "targets": ["local-root", "vercel-landing"],
+      "consumers": ["landing-next"]
     },
     {
       "key": "RAILWAY_AUTO_DEPLOY",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts",
-        "envmesh"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts", "envmesh"]
     },
     {
       "key": "RAILWAY_DEVICE_AGENT_SERVICE_ID",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts",
-        "envmesh"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts", "envmesh"]
     },
     {
       "key": "RAILWAY_PLUGIN_INTEGRATION",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts",
-        "envmesh"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts", "envmesh"]
     },
     {
       "key": "RAILWAY_POSTGRES_URL",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts",
-        "envmesh"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts", "envmesh"]
     },
     {
       "key": "RAILWAY_REDIS_URL",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts",
-        "envmesh"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts", "envmesh"]
     },
     {
       "key": "RAILWAY_RUST_SIDECAR_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts",
-        "envmesh"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts", "envmesh"]
     },
     {
       "key": "RAILWAY_WEBHOOK_SECRET",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts",
-        "envmesh"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts", "envmesh"]
     },
     {
       "key": "RECONCILIATION_SCHEDULE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "RETENTION_SCHEDULE",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "REDIS_HOST",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "REDIS_PORT",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "REDIS_MAX_RETRIES",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "REDIS_TLS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "SEARCH_CACHE_DB_PATH",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "SLACK_WEBHOOK_URL",
       "kind": "secret",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "observability"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "observability"]
     },
     {
       "key": "SLACK_ALERT_CHANNEL",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "observability"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "observability"]
     },
     {
       "key": "SWARM_DATA_DIR",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "SYNC_INTERVAL_MS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server",
-        "device-agent"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server", "device-agent"]
     },
     {
       "key": "TASK_EXECUTION_TIMEOUT_SECONDS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-autonomous-sidecar"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"]
     },
     {
       "key": "TASK_HEALTH_MONITOR_INTERVAL_SECONDS",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-autonomous-sidecar"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-autonomous-sidecar"]
     },
     {
       "key": "TEST_LIVE_SERVER",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts"]
     },
     {
       "key": "TEST_MODE",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts"]
     },
     {
       "key": "TWILIO_TEST_PHONE_NUMBER",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VERCEL_OIDC_TOKEN",
       "kind": "secret",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "scripts",
-        "vercel"
-      ]
+      "targets": ["local-root"],
+      "consumers": ["scripts", "vercel"]
     },
     {
       "key": "VERTICAL_CASINO_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VERTICAL_ENTERPRISE_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VERTICAL_ESG_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VERTICAL_FAMILY_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VERTICAL_GOVERNMENT_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VERTICAL_HEALTHCARE_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VERTICAL_RETAIL_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VERTICAL_SCHOOLS_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VERTICAL_TECH_STARTUPS_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VERTICAL_VIDEO_STUDIO_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VERTICAL_WEB3_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "server"
-      ]
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"]
     },
     {
       "key": "VITE_API_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "legacy-vite"
-      ],
+      "targets": ["local-root"],
+      "consumers": ["legacy-vite"],
       "notes": "Naming Vite en .env de backend Node — candidato a limpieza."
     },
     {
       "key": "VITE_LANDING_URL",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "legacy-vite"
-      ],
+      "targets": ["local-root"],
+      "consumers": ["legacy-vite"],
       "notes": "Naming Vite en .env de backend Node — candidato a limpieza."
     },
     {
       "key": "VITE_SUPABASE_ANON_KEY",
       "kind": "public",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "legacy-vite"
-      ],
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["legacy-vite"],
       "notes": "Naming Vite — candidato a limpieza."
     },
     {
       "key": "VITE_SUPABASE_PUBLISHABLE_KEY",
       "kind": "public",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "legacy-vite"
-      ],
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["legacy-vite"],
       "notes": "Naming Vite — candidato a limpieza."
     },
     {
       "key": "VITE_SUPABASE_URL",
       "kind": "public",
-      "targets": [
-        "local-root",
-        "railway-backend"
-      ],
-      "consumers": [
-        "legacy-vite"
-      ],
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["legacy-vite"],
       "notes": "Naming Vite — candidato a limpieza."
     },
     {
       "key": "VITE_WS_ENABLED",
       "kind": "system",
-      "targets": [
-        "local-root"
-      ],
-      "consumers": [
-        "legacy-vite"
-      ],
+      "targets": ["local-root"],
+      "consumers": ["legacy-vite"],
       "notes": "Naming Vite — candidato a limpieza."
     },
     {
       "key": "WEB_SEARCH_RATE_LIMIT_RPM",
       "kind": "system",
-      "targets": [
-        "local-root",
-        "railway-sidecars"
-      ],
-      "consumers": [
-        "rust-sidecars"
-      ]
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"]
     },
     {
       "key": "AWS_ACCESS_KEY_ID",
       "kind": "secret",
-      "targets": [
-        "railway-backend",
-        "vercel-landing"
-      ],
+      "targets": ["railway-backend", "vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "AWS_REGION",
       "kind": "system",
-      "targets": [
-        "railway-backend",
-        "vercel-landing"
-      ],
+      "targets": ["railway-backend", "vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "AWS_S3_BUCKET",
       "kind": "system",
-      "targets": [
-        "railway-backend",
-        "vercel-landing"
-      ],
+      "targets": ["railway-backend", "vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "AWS_SECRET_ACCESS_KEY",
       "kind": "secret",
-      "targets": [
-        "railway-backend",
-        "vercel-landing"
-      ],
+      "targets": ["railway-backend", "vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "BUILD_COMMAND",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "CLOUDFLARE_ACCOUNT_ID",
       "kind": "secret",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "ENABLE_FRAUD_DETECTION",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "ENABLE_METRICS",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "ENABLE_TRACING",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "ENABLE_WEBSOCKET",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "HOST",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "MERCADOPAGO_CLIENT_ID",
       "kind": "secret",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "MERCADOPAGO_CLIENT_SECRET",
       "kind": "secret",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "NEXT_PUBLIC_BASE_URL",
       "kind": "public",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "NODE_TLS_REJECT_UNAUTHORIZED",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
+      "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "PGDATA",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "PGDATABASE",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "PGHOST",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "PGPASSWORD",
       "kind": "secret",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "PGPORT",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "PGUSER",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "POSTGRES_DB",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "POSTGRES_USER",
       "kind": "system",
-      "targets": [
-        "vercel-landing"
-      ],
+      "targets": ["vercel-landing"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "RAILWAY_ENVIRONMENT_NAME",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
+      "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "RAILWAY_PRIVATE_DOMAIN",
       "kind": "secret",
-      "targets": [
-        "railway-backend"
-      ],
+      "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "RAILWAY_PROJECT_NAME",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
+      "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "RAILWAY_PUBLIC_DOMAIN",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
+      "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "RAILWAY_SERVICE_BYEBUT_REMIX_URL",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
+      "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "RAILWAY_SERVICE_ID",
       "kind": "secret",
-      "targets": [
-        "railway-backend"
-      ],
+      "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "RAILWAY_SERVICE_NAME",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
+      "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "RAILWAY_SERVICE_RUST_SIDECAR_URL",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
+      "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "RAILWAY_STATIC_URL",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
+      "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     },
     {
       "key": "TWILIO_PHONE_NUMBER",
       "kind": "system",
-      "targets": [
-        "railway-backend"
-      ],
+      "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     }
   ]

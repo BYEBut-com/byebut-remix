@@ -202,7 +202,8 @@ studioRouter.post('/generate', requireAdmin, async (req: Request, res: Response)
         ]) {
           for (const [fp, content] of Object.entries(group)) files.set(fp, content);
         }
-        if (advancedResult.logging_config) files.set('src/logger.ts', advancedResult.logging_config);
+        if (advancedResult.logging_config)
+          files.set('src/logger.ts', advancedResult.logging_config);
       } catch (advError) {
         logger.error('[Studio] advanced generation failed (non-blocking)', {
           error: advError instanceof Error ? advError.message : String(advError),

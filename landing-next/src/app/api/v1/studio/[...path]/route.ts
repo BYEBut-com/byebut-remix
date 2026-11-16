@@ -5,7 +5,8 @@ import { NextRequest, NextResponse } from 'next/server';
  * Forwards the Authorization header so the backend JWT middleware applies.
  */
 
-const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+const BACKEND_URL =
+  process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 
 async function proxy(request: NextRequest, path: string[]) {
   const target = `${BACKEND_URL}/api/v1/studio/${path.join('/')}${request.nextUrl.search}`;

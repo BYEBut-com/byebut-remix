@@ -102,7 +102,8 @@ export default function StudioPanel() {
           <h1 className="text-3xl font-bold">Generador full-stack por lenguaje natural</h1>
           <p className="text-slate-400 mt-2">
             Describí la app en texto libre. El motor interpreta el prompt, genera el blueprint,
-            produce la app completa (Next.js + Express + Rust) y la verifica con typecheck/lint/tests.
+            produce la app completa (Next.js + Express + Rust) y la verifica con
+            typecheck/lint/tests.
           </p>
         </div>
 

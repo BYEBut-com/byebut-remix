@@ -110,7 +110,10 @@ const FILE_LINE_PATTERNS = [
   /(?:at\s+)?([\w./@-]+\.(?:ts|tsx|js|jsx|rs|py)):(\d+):(\d+)/g,
 ];
 
-function extractImplicatedFiles(steps: VerificationStep[], files: Record<string, string>): FileErrors[] {
+function extractImplicatedFiles(
+  steps: VerificationStep[],
+  files: Record<string, string>
+): FileErrors[] {
   const known = new Set(Object.keys(files));
   const byPath = new Map<string, string[]>();
 
