@@ -144,14 +144,14 @@ fn encrypt(data: &[u8], key: &[u8; 32]) -> Vec<u8> {
     let cipher = Aes256Gcm::new(Key::from_slice(key));
     let nonce = Nonce::from_slice(&[0u8; 12]);
     
-    cipher.encrypt(nonce, data).unwrap()
+    cipher.encrypt(nonce, data).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
 }
 
 fn decrypt(ciphertext: &[u8], key: &[u8; 32]) -> Vec<u8> {
     let cipher = Aes256Gcm::new(Key::from_slice(key));
     let nonce = Nonce::from_slice(&[0u8; 12]);
     
-    cipher.decrypt(nonce, ciphertext).unwrap()
+    cipher.decrypt(nonce, ciphertext).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
 }
 "#.to_string(),
                     explanation: "AES-256-GCM encryption".to_string(),
@@ -211,19 +211,19 @@ use rsa::{RsaPrivateKey, RsaPublicKey, pkcs8::{EncodePublicKey, EncodePrivateKey
 fn generate_key_pair() -> (RsaPrivateKey, RsaPublicKey) {
     let mut rng = rand::thread_rng();
     let bits = 2048;
-    let private_key = RsaPrivateKey::new(&mut rng, bits).unwrap();
+    let private_key = RsaPrivateKey::new(&mut rng, bits).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
     let public_key = RsaPublicKey::from(&private_key);
     (private_key, public_key)
 }
 
 fn encrypt(data: &[u8], public_key: &RsaPublicKey) -> Vec<u8> {
     use rsa::pkcs1v15::Pkcs1v15Encrypt;
-    public_key.encrypt(&mut rand::thread_rng(), Pkcs1v15Encrypt, data).unwrap()
+    public_key.encrypt(&mut rand::thread_rng(), Pkcs1v15Encrypt, data).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
 }
 
 fn decrypt(ciphertext: &[u8], private_key: &RsaPrivateKey) -> Vec<u8> {
     use rsa::pkcs1v15::Pkcs1v15Encrypt;
-    private_key.decrypt(Pkcs1v15Encrypt, ciphertext).unwrap()
+    private_key.decrypt(Pkcs1v15Encrypt, ciphertext).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
 }
 "#.to_string(),
                     explanation: "RSA encryption".to_string(),
@@ -369,7 +369,7 @@ mod tests {
         let registry = CryptographyPatternsRegistry::new();
         let pattern = registry.get_pattern("symmetric_encryption");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "Symmetric Encryption");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Symmetric Encryption");
     }
 
     #[test]

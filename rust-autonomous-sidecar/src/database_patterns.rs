@@ -622,7 +622,7 @@ mod tests {
         let registry = DatabasePatternsRegistry::new();
         let pattern = registry.get_pattern("normalization");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "Database Normalization");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Database Normalization");
     }
 
     #[test]

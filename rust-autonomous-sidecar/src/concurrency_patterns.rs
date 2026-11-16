@@ -356,7 +356,7 @@ fn main() {
         42
     });
     
-    let result = handle.join().unwrap();
+    let result = handle.join().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
     println!("Thread returned: {}", result);
 }
 "#.to_string(),
@@ -420,10 +420,10 @@ fn main() {
     let (tx, rx) = mpsc::channel();
     
     thread::spawn(move || {
-        tx.send(42).unwrap();
+        tx.send(42).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
     });
     
-    let result = rx.recv().unwrap();
+    let result = rx.recv().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
     println!("Received: {}", result);
 }
 "#.to_string(),
@@ -502,7 +502,7 @@ mod tests {
         let registry = ConcurrencyPatternsRegistry::new();
         let pattern = registry.get_pattern("async_await");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "Async/Await Pattern");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Async/Await Pattern");
     }
 
     #[test]

@@ -466,7 +466,7 @@ mod tests {
         let registry = AIPatternsRegistry::new();
         let pattern = registry.get_pattern("machine_learning");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "Machine Learning");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Machine Learning");
     }
 
     #[test]

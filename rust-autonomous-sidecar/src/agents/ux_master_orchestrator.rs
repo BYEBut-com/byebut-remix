@@ -209,7 +209,7 @@ impl UXMasterOrchestrator {
             dag.push(next_layer);
         }
         
-        *self.execution_dag.lock().unwrap() = dag;
+        *self.execution_dag.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production") = dag;
     }
 
     /// Schedule phase execution

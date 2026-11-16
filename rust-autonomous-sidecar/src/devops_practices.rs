@@ -472,7 +472,7 @@ mod tests {
         let registry = DevOpsPracticesRegistry::new();
         let practice = registry.get_practice("continuous_integration");
         assert!(practice.is_some());
-        assert_eq!(practice.unwrap().name, "Continuous Integration");
+        assert_eq!(practice.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Continuous Integration");
     }
 
     #[test]

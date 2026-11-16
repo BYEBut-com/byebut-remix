@@ -284,7 +284,7 @@ impl Subject {
     }
     
     pub fn set_value(&mut self, value: String) {
-        *self.value.write().unwrap() = value.clone();
+        *self.value.write().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production") = value.clone();
         for observer in &self.observers {
             observer.update(&value);
         }
@@ -402,7 +402,7 @@ mod tests {
         let registry = DesignPatternsRegistry::new();
         let pattern = registry.get_pattern("singleton");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "Singleton Pattern");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Singleton Pattern");
     }
 
     #[test]

@@ -370,7 +370,7 @@ mod tests {
         let registry = DocumentationPatternsRegistry::new();
         let pattern = registry.get_pattern("api_documentation");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "API Documentation");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "API Documentation");
     }
 
     #[test]

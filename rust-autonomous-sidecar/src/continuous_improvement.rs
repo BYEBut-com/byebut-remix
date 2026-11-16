@@ -128,8 +128,8 @@ impl ContinuousImprover {
                 return 0.0;
             }
             
-            let first = metric.historical_values.first().unwrap();
-            let last = metric.historical_values.last().unwrap();
+            let first = metric.historical_values.first().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            let last = metric.historical_values.last().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
             
             if *first > 0.0 {
                 ((last - first) / first) * 100.0

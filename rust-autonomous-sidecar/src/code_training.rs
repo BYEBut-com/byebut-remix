@@ -580,7 +580,7 @@ mod tests {
         
         let ts_training = registry.get_language_training(&ProgrammingLanguage::TypeScript);
         assert!(ts_training.is_some());
-        assert_eq!(ts_training.unwrap().style_guide.naming_conventions.variables, "camelCase");
+        assert_eq!(ts_training.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").style_guide.naming_conventions.variables, "camelCase");
         
         let es_support = registry.get_natural_language_support(&NaturalLanguage::Spanish);
         assert!(es_support.is_some());

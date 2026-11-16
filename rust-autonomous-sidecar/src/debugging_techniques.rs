@@ -359,7 +359,7 @@ mod tests {
         let registry = DebuggingTechniquesRegistry::new();
         let technique = registry.get_technique("systematic_debugging");
         assert!(technique.is_some());
-        assert_eq!(technique.unwrap().name, "Systematic Debugging");
+        assert_eq!(technique.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Systematic Debugging");
     }
 
     #[test]

@@ -632,7 +632,7 @@ mod tests {
         let registry = AdvancedTechniquesRegistry::new();
         let technique = registry.get_technique("binary_search");
         assert!(technique.is_some());
-        assert_eq!(technique.unwrap().name, "Binary Search");
+        assert_eq!(technique.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Binary Search");
     }
 
     #[test]

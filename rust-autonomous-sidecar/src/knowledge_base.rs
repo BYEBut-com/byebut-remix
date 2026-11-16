@@ -882,7 +882,7 @@ mod tests {
         let kb = KnowledgeBase::new();
         let entry = kb.get_entry("typescript-best-practices");
         assert!(entry.is_some());
-        assert_eq!(entry.unwrap().title, "TypeScript Best Practices");
+        assert_eq!(entry.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").title, "TypeScript Best Practices");
     }
 
     #[test]

@@ -389,7 +389,7 @@ mod tests {
         let registry = APIDesignsRegistry::new();
         let design = registry.get_design("rest_api");
         assert!(design.is_some());
-        assert_eq!(design.unwrap().name, "REST API Design");
+        assert_eq!(design.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "REST API Design");
     }
 
     #[test]

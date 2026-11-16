@@ -368,7 +368,7 @@ mod tests {
         let registry = SecurityPatternsRegistry::new();
         let pattern = registry.get_pattern("jwt_authentication");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "JWT Authentication");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "JWT Authentication");
     }
 
     #[test]

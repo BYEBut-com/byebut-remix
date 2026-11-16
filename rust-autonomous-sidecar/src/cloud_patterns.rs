@@ -478,7 +478,7 @@ mod tests {
         let registry = CloudPatternsRegistry::new();
         let pattern = registry.get_pattern("aws_lambda");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "AWS Lambda");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "AWS Lambda");
     }
 
     #[test]

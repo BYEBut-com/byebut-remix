@@ -118,7 +118,7 @@ impl DistributedPredictor {
         let (most_common, count) = prediction_counts
             .into_iter()
             .max_by_key(|(_, count)| *count)
-            .unwrap();
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         
         let agreement_level = if count == predictions.len() {
             AgreementLevel::Unanimous

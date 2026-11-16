@@ -162,7 +162,7 @@ impl CachePatternsRegistry {
 use lru::LruCache;
 use std::num::NonZeroUsize;
 
-let mut cache = LruCache::new(NonZeroUsize::new(100).unwrap());
+let mut cache = LruCache::new(NonZeroUsize::new(100).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
 
 // Store data
 cache.put("key1", "value1");
@@ -326,7 +326,7 @@ mod tests {
         let registry = CachePatternsRegistry::new();
         let pattern = registry.get_pattern("in_memory_cache");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "In-Memory Cache");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "In-Memory Cache");
     }
 
     #[test]

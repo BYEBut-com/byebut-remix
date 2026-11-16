@@ -133,7 +133,7 @@ impl DecisionMaker {
 
     fn select_best_option<'a>(&self, options: &'a [DecisionOption]) -> Option<&'a DecisionOption> {
         options.iter()
-            .max_by(|a, b| a.expected_value.partial_cmp(&b.expected_value).unwrap())
+            .max_by(|a, b| a.expected_value.partial_cmp(&b.expected_value).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"))
     }
 
     fn calculate_confidence(

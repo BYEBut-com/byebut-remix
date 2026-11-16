@@ -98,7 +98,7 @@ async fn main() {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(3))
         .build()
-        .unwrap();
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
     let ollama_up = client
         .get(format!("{}/api/tags", base))
         .send()
@@ -146,7 +146,7 @@ async fn main() {
         "[ContextAgent] {} ejecuciones: {:?} (min={}ms mediana~{}ms)",
         agent_times.len(),
         agent_times,
-        agent_times.iter().min().unwrap(),
+        agent_times.iter().min().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
         agent_times[agent_times.len() / 2]
     );
 

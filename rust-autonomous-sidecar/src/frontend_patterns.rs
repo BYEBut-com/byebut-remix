@@ -438,7 +438,7 @@ mod tests {
         let registry = FrontendPatternsRegistry::new();
         let pattern = registry.get_pattern("component_architecture");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "Component Architecture");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Component Architecture");
     }
 
     #[test]

@@ -380,7 +380,7 @@ mod tests {
         let registry = DebuggingPatternsRegistry::new();
         let pattern = registry.get_pattern("systematic_debugging");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "Systematic Debugging");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Systematic Debugging");
     }
 
     #[test]

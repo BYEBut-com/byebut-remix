@@ -405,7 +405,7 @@ mod tests {
         let registry = DistributedPatternsRegistry::new();
         let pattern = registry.get_pattern("consensus");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "Consensus Algorithm");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Consensus Algorithm");
     }
 
     #[test]

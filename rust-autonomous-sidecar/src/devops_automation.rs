@@ -389,7 +389,7 @@ mod tests {
         let registry = DevOpsAutomationRegistry::new();
         let pattern = registry.get_pattern("ci_cd_pipeline");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "CI/CD Pipeline");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "CI/CD Pipeline");
     }
 
     #[test]

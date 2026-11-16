@@ -514,7 +514,7 @@ mod tests {
         let registry = AlgorithmsRegistry::new();
         let algorithm = registry.get_algorithm("binary_search");
         assert!(algorithm.is_some());
-        assert_eq!(algorithm.unwrap().name, "Binary Search");
+        assert_eq!(algorithm.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Binary Search");
     }
 
     #[test]

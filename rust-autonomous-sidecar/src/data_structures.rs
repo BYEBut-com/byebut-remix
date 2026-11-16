@@ -688,7 +688,7 @@ mod tests {
         let registry = DataStructuresRegistry::new();
         let structure = registry.get_structure("array");
         assert!(structure.is_some());
-        assert_eq!(structure.unwrap().name, "Array");
+        assert_eq!(structure.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Array");
     }
 
     #[test]

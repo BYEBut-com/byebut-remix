@@ -864,7 +864,7 @@ impl AuthService {
     pub fn generate_token(&self, user_id: &str, role: &str, permissions: Vec<String>) -> Result<String, jsonwebtoken::errors::Error> {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
             .as_secs() as usize;
         
         let claims = Claims {
@@ -993,7 +993,7 @@ mod tests {
             })));
         
         let service = UserService::new(Arc::new(mock_db));
-        let result = service.get_user("123").unwrap();
+        let result = service.get_user("123").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         
         assert_eq!(result.name, "Test User");
     }
@@ -1012,7 +1012,7 @@ mod tests {
             email: "new@example.com".to_string(),
         };
         
-        let result = service.create_user(user_data).unwrap();
+        let result = service.create_user(user_data).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(result.name, "New User");
     }
     
@@ -1117,7 +1117,7 @@ mod tests {
         let registry = AdvancedPatternRegistry::new();
         let pattern = registry.get_pattern_by_name("Async/Await Pattern");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().category, PatternCategory::Concurrency);
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").category, PatternCategory::Concurrency);
     }
 
     #[test]

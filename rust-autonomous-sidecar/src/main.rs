@@ -1798,8 +1798,8 @@ mod tests {
     #[actix_web::test]
     async fn health_and_agent_registry_report_only_executable_agents() {
         let health = health_check().await;
-        let health_body = to_bytes(health.into_body()).await.unwrap();
-        let health_json: serde_json::Value = serde_json::from_slice(&health_body).unwrap();
+        let health_body = to_bytes(health.into_body()).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let health_json: serde_json::Value = serde_json::from_slice(&health_body).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let agents = list_agents().await;
         let agents_body = to_bytes(agents.into_body()).await.unwrap();

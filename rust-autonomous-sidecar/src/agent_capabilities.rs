@@ -650,7 +650,7 @@ mod tests {
         let registry = AgentCapabilitiesRegistry::new();
         let capability = registry.get_capability("code_generation");
         assert!(capability.is_some());
-        assert_eq!(capability.unwrap().name, "Code Generation");
+        assert_eq!(capability.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Code Generation");
     }
 
     #[test]

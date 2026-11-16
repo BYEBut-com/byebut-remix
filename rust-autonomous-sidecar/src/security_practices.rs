@@ -431,7 +431,7 @@ mod tests {
         let registry = SecurityPracticesRegistry::new();
         let practice = registry.get_practice("authentication");
         assert!(practice.is_some());
-        assert_eq!(practice.unwrap().name, "Authentication");
+        assert_eq!(practice.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Authentication");
     }
 
     #[test]

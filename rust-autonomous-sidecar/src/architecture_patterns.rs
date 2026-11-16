@@ -438,7 +438,7 @@ mod tests {
         let registry = ArchitecturePatternsRegistry::new();
         let pattern = registry.get_pattern("microservices");
         assert!(pattern.is_some());
-        assert_eq!(pattern.unwrap().name, "Microservices Architecture");
+        assert_eq!(pattern.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "Microservices Architecture");
     }
 
     #[test]
