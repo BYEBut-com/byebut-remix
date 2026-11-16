@@ -257,7 +257,7 @@ impl PredictionState {
     ) -> Self {
         Self {
             engine: Arc::new(PredictionEngine::new()),
-            agent_perf: Arc::new(RwLock::new(HashMap::new())),
+            agent_perf: Arc::new(RwLock::new(load_agent_perf())),
             tracker,
             learning: Arc::new(RwLock::new(LearningState::new())),
             diana: Arc::new(rust_shared_modules::DianaEngine::default()),
@@ -3554,6 +3554,65 @@ pub struct AgentPerfRecord {
     pub execution_time_ms: u64,
 }
 
+/// Path del JSONL de métricas de agentes (una línea por ejecución real).
+/// Override con BYEBUT_AGENT_PERF_PATH; default ./data/agent_perf.jsonl.
+fn agent_perf_path() -> std::path::PathBuf {
+    std::env::var("BYEBUT_AGENT_PERF_PATH")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| std::path::PathBuf::from("./data/agent_perf.jsonl"))
+}
+
+/// Replay del JSONL al arrancar: cada línea es una ejecución real
+/// {agent_name, task_type, success, execution_time_ms}.
+fn load_agent_perf() -> HashMap<String, AgentPerfBucket> {
+    let mut map: HashMap<String, AgentPerfBucket> = HashMap::new();
+    let Ok(content) = std::fs::read_to_string(agent_perf_path()) else {
+        return map;
+    };
+    for line in content.lines() {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        let (Some(a), Some(t)) = (
+            v["agent_name"].as_str(),
+            v["task_type"].as_str(),
+        ) else {
+            continue;
+        };
+        let b = map.entry(agent_perf_key(a, t)).or_default();
+        b.samples += 1;
+        if v["success"].as_bool().unwrap_or(false) {
+            b.successes += 1;
+        }
+        b.total_ms += v["execution_time_ms"].as_u64().unwrap_or(0);
+    }
+    map
+}
+
+/// Append-only persist del record — las métricas sobreviven restarts.
+fn append_agent_perf(req: &AgentPerfRecord) {
+    let path = agent_perf_path();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let line = serde_json::json!({
+        "agent_name": req.agent_name,
+        "task_type": req.task_type,
+        "success": req.success,
+        "execution_time_ms": req.execution_time_ms,
+    });
+    if let Ok(s) = serde_json::to_string(&line) {
+        use std::io::Write;
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(&path)
+        {
+            let _ = writeln!(f, "{s}");
+        }
+    }
+}
+
 fn agent_perf_key(agent_name: &str, task_type: &str) -> String {
     format!(
         "{}|{}",
@@ -3629,6 +3688,7 @@ async fn agent_performance_record(
         bucket.successes += 1;
     }
     bucket.total_ms += req.execution_time_ms;
+    append_agent_perf(&req);
 
     HttpResponse::Ok().json(serde_json::json!({
         "recorded": true,
