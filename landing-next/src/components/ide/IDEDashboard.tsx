@@ -2166,6 +2166,59 @@ export function IDEDashboard() {
     [fileTree]
   );
 
+  // Expandir recursivamente la ruta de un archivo o carpeta en el arbol
+  // (con lazy-loading de hijas, igual que toggleFolder).
+  const revealInTree = useCallback(
+    async (targetPath: string, expandTargetItself = false) => {
+      const expandToPath = async (
+        nodes: FileNode[],
+        target: string
+      ): Promise<FileNode[]> => {
+        const updated: FileNode[] = [];
+        for (const node of nodes) {
+          if (target === node.path || target.startsWith(node.path + '/')) {
+            const isTarget = target === node.path;
+            const shouldExpand = !isTarget || expandTargetItself;
+            let children = node.children;
+            if (shouldExpand) {
+              if (!children || children.length === 0) {
+                try {
+                  const res = await fetch(
+                    `/api/ide/tree?path=${encodeURIComponent(node.path)}`
+                  );
+                  if (res.ok) {
+                    const data = await res.json();
+                    children = data.items || [];
+                  }
+                } catch {
+                  children = children || [];
+                }
+              }
+              if (!isTarget) {
+                children = await expandToPath(children || [], target);
+              }
+              updated.push({
+                ...node,
+                expanded: true,
+                children: children || [],
+                loaded: true,
+              });
+            } else {
+              updated.push(node);
+            }
+          } else {
+            updated.push(node);
+          }
+        }
+        return updated;
+      };
+
+      const newTree = await expandToPath(fileTree, targetPath);
+      setFileTree(newTree);
+    },
+    [fileTree]
+  );
+
   // Seleccionar y abrir un archivo en el editor
   const selectFile = useCallback(
     async (path: string, target: 'primary' | 'secondary' = 'primary') => {
@@ -3845,8 +3898,7 @@ export function IDEDashboard() {
                           } else {
                             // Navigate to parent directory
                             setActivePanel('explorer');
-                            // Expand file tree to this path
-                            // TODO: Implement tree expansion logic
+                            void revealInTree(pathUpToHere, true);
                           }
                         }}
                         title={isLast ? selectedFile : `Navegar a ${pathUpToHere}`}
@@ -3887,7 +3939,7 @@ export function IDEDashboard() {
                     onClick={() => {
                       // Reveal in file tree
                       setActivePanel('explorer');
-                      // TODO: Implement reveal in tree logic
+                      void revealInTree(selectedFile);
                     }}
                     className="text-slate-500 hover:text-slate-300 transition-colors"
                     title="Revelar en explorador"
