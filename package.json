@@ -126,7 +126,8 @@
     "diagnose:supabase": "node --import tsx scripts/diagnoseSupabase.ts",
     "diagnose:auth": "node --import tsx scripts/analyzeAuthErrors.ts",
     "generate:openapi": "npm --prefix server run generate:openapi",
-    "generate:docs": "npm --prefix server run generate:docs"
+    "generate:docs": "npm --prefix server run generate:docs",
+    "battery:mp-outcomes": "node scripts/collect_mp_outcomes.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1100.0",
