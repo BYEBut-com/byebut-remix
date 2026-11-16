@@ -20,7 +20,7 @@
   - failures/avg_ms), top failing (min 3 ejecuciones), últimos 100 eventos.
   - `GET /api/v1/subagents/events` y `/api/v1/autonomous/events`.
 
-## Subagent: ObservabilityAgent (2026-11-15, 31º agente)
+## Subagent: ObservabilityAgent (2026-11-15 — registry completo: **37 agentes** verificados vía `GET :8084/health` → `subagents_count` el 2026-11-16)
 
 - **Archivo**: `rust-autonomous-sidecar/src/subagents/observability_agent.rs`
 - **Routing**: `observability`, `sre`, `alert*`, `alertmanager`, `prometheus`,
