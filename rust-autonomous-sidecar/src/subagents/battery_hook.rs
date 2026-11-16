@@ -74,6 +74,19 @@ fn capped_output(result: &serde_json::Value) -> serde_json::Value {
     })
 }
 
+/// Queries de harness de testing — no son trabajo real del usuario y
+/// ensucian el dataset SFT. Solo patrones inequívocos: un usuario real
+/// puede pedir "test the login flow" o "run smoke test" y eso SÍ es
+/// trabajo legítimo del agente.
+fn is_test_harness_query(query: &str) -> bool {
+    let q = query.trim_start().to_lowercase();
+    q.starts_with("test:")
+        || q.contains("test-routing-")
+        || q.contains("fallback contract")
+        || q.contains("lorem ipsum")
+        || q.contains("dummy task")
+}
+
 /// ¿El resultado está marcado como simulado? (regla Mock Transparency)
 fn is_simulated(result: &serde_json::Value) -> bool {
     let s = serde_json::to_string(result).unwrap_or_default();
@@ -195,6 +208,13 @@ pub(crate) fn maybe_record(task: &Task, agent_name: &str, result: &SubagentResul
     }
 
     let query = build_query(task);
+    if is_test_harness_query(&query) {
+        tracing::debug!(
+            "battery hook: skipping test-harness query for {}",
+            agent_name
+        );
+        return;
+    }
     let domain = format!("agent:{}", agent_name);
     let output = capped_output(&result.result);
     let dedup_key = task.task_id.clone();
