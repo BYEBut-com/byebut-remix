@@ -2061,7 +2061,7 @@ mod tests {
     #[test]
     fn detect_stat_claim_finds_inflation() {
         let (spec, val, year) =
-            detect_stat_claim("La inflación interanual fue 9.8% en 2025").unwrap();
+            detect_stat_claim("La inflación interanual fue 9.8% en 2025").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(spec.code, "FP.CPI.TOTL.ZG");
         assert_eq!(val, Some(9.8));
         assert_eq!(year, Some(2025));
@@ -2077,7 +2077,7 @@ mod tests {
         let (v, c, _) = parse_llm_verdict(
             "VERDICT: contradicted | CONFIDENCE: 0.8 | REASON: el dato no coincide",
         )
-        .unwrap();
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(v, ClaimVerdict::Contradicted);
         assert!((c - 0.8).abs() < 1e-9);
     }

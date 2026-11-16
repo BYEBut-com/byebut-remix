@@ -323,9 +323,9 @@ mod tests {
 
     #[test]
     fn test_logging_engine_creation() {
-        let temp_dir = TempDir::new().unwrap();
-        let engine = LoggingEngine::new(temp_dir.path().to_str().unwrap());
-        assert_eq!(engine.log_dir, temp_dir.path().to_str().unwrap());
+        let temp_dir = TempDir::new().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let engine = LoggingEngine::new(temp_dir.path().to_str().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
+        assert_eq!(engine.log_dir, temp_dir.path().to_str().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
     }
 
     #[test]

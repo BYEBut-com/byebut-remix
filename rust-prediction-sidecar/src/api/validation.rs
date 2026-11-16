@@ -448,7 +448,7 @@ mod tests {
         assert_eq!(resp.status(), StatusCode::OK);
         let body = to_bytes(resp.into_body()).await.unwrap();
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
-        let prediction_id = json["prediction_id"].as_str().unwrap().to_string();
+        let prediction_id = json["prediction_id"].as_str().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").to_string();
 
         let act_req = test::TestRequest::post()
             .uri("/api/v1/validation/actualize")

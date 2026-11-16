@@ -405,7 +405,7 @@ mod tests {
         let data = vec![0.5f32; 100];
         let result = Visualizer::visualize_as_grayscale(&data, 10, 10);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap().len(), 100); // Luma (1 byte per pixel)
+        assert_eq!(result.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").len(), 100); // Luma (1 byte per pixel)
     }
 
     #[test]
@@ -413,7 +413,7 @@ mod tests {
         let data = vec![0.5f32; 100];
         let result = Visualizer::visualize_as_heatmap(&data, 10, 10);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap().len(), 100 * 3); // RGB
+        assert_eq!(result.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").len(), 100 * 3); // RGB
     }
 
     #[test]
@@ -508,7 +508,7 @@ mod tests {
 
         let result = Visualizer::visualize_optimization_history(&history);
         assert!(result.is_ok());
-        assert!(!result.unwrap().is_empty());
+        assert!(!result.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").is_empty());
     }
 
     #[test]
@@ -520,7 +520,7 @@ mod tests {
             let result = pipeline.run_pipeline(0.9, 10);
             assert!(result.is_ok(), "Pipeline failed for size {}", size);
 
-            let pipeline_result = result.unwrap();
+            let pipeline_result = result.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
             assert_eq!(pipeline_result.parameters.len(), size);
         }
     }

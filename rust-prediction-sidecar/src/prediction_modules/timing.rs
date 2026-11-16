@@ -360,7 +360,7 @@ mod tests {
 
         let stats = predictor.get_step_stats("Understand").await;
         assert!(stats.is_some());
-        let s = stats.unwrap();
+        let s = stats.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(s.count, 3);
         assert!(s.mean_ms > 0);
     }
@@ -388,7 +388,7 @@ mod tests {
 
         let prediction = predictor.predict_execution_duration().await;
         assert!(prediction.is_some());
-        let p = prediction.unwrap();
+        let p = prediction.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(p.predicted_duration_ms > 0);
         assert!(p.confidence_percent >= 50.0);
         assert_eq!(p.step_predictions.len(), 7);

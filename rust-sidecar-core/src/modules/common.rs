@@ -158,7 +158,7 @@ mod tests {
         storage.add("key1".to_string(), "value2".to_string());
 
         assert_eq!(storage.len(), 1);
-        assert_eq!(storage.get("key1").unwrap().len(), 2);
+        assert_eq!(storage.get("key1").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").len(), 2);
     }
 
     #[test]

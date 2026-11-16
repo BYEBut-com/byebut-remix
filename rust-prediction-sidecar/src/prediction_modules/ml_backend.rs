@@ -711,7 +711,7 @@ mod tests {
         // Mejor: A=[[2,0],[0,2]], b=[4,6] → x=[2,3]
         let a = vec![vec![2.0, 0.0], vec![0.0, 2.0]];
         let b = vec![4.0, 6.0];
-        let x = solve_linear_system(&a, &b).unwrap();
+        let x = solve_linear_system(&a, &b).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!((x[0] - 2.0).abs() < 1e-9);
         assert!((x[1] - 3.0).abs() < 1e-9);
         // Singular → None

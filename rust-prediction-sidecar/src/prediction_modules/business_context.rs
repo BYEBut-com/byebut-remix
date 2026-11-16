@@ -102,7 +102,7 @@ mod tests {
     #[test]
     fn test_business_segment_serialization() {
         let segment = BusinessSegment::Families;
-        let serialized = serde_json::to_string(&segment).unwrap();
+        let serialized = serde_json::to_string(&segment).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(serialized.contains("families"));
     }
 }

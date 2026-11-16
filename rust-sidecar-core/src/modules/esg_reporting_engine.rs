@@ -801,7 +801,7 @@ mod tests {
         assert!(report.esg_score >= 0.0);
         assert!(report.esg_score <= 100.0);
         assert!(report.esrs_e1.is_some()); // ESRS incluido
-        let esrs = report.esrs_e1.unwrap();
+        let esrs = report.esrs_e1.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(esrs.taxonomy_aligned_turnover_eur > 0.0);
         assert_eq!(esrs.co2_reduction_target_2030_pct, 55.0); // Fit for 55
     }

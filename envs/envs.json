@@ -1674,7 +1674,7 @@
     {
       "key": "SWARM_DATA_DIR",
       "kind": "system",
-      "targets": ["local-root"],
+      "targets": ["local-root", "railway-sidecars"],
       "consumers": ["rust-sidecars"]
     },
     {
@@ -2030,6 +2030,69 @@
       "kind": "system",
       "targets": ["railway-backend"],
       "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "BYEBUT_EVENTS_STREAM",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"],
+      "notes": "Redis Stream del event bus de agentes (default byebut:agent_events)."
+    },
+    {
+      "key": "BYEBUT_EVENTS_CONSUMER",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"],
+      "notes": "Consumer name para XREAD del event bus."
+    },
+    {
+      "key": "BYEBUT_EVENTS_FROM",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"],
+      "notes": "ID inicial del stream (0 = desde el principio)."
+    },
+    {
+      "key": "ALERTMANAGER_URL",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"],
+      "notes": "URL de Alertmanager para ObservabilityAgent (default :9093)."
+    },
+    {
+      "key": "SELF_URL",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"],
+      "notes": "URL propia para self-dispatch del ObservabilityAgent."
+    },
+    {
+      "key": "BYEBUT_AGENT_PERF_PATH",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"],
+      "notes": "Path del JSONL de metricas agent-performance (default ./data/agent_perf.jsonl)."
+    },
+    {
+      "key": "BYEBUT_BATTERY_URL",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"],
+      "notes": "Base URL del battery recorder en prediction-sidecar :8087."
+    },
+    {
+      "key": "BYEBUT_OBSERVABILITY_AUTODISPATCH",
+      "kind": "system",
+      "targets": ["local-root", "railway-sidecars"],
+      "consumers": ["rust-sidecars"],
+      "notes": "Auto-dispatch de remediacion en alertas critical (default OFF)."
+    },
+    {
+      "key": "RUST_SIDECAR_PORT",
+      "kind": "system",
+      "targets": ["local-root", "railway-backend", "railway-sidecars"],
+      "consumers": ["rust-sidecars", "server"],
+      "notes": "Puerto del monolito rust-sidecar (default 8080)."
     }
   ]
 }

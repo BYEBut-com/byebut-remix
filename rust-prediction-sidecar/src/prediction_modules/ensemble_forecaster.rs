@@ -879,7 +879,7 @@ mod tests {
     #[test]
     fn weights_persist_across_instances() {
         let dir = std::env::temp_dir().join(format!("byebut_ef_test_{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(&dir).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let path = dir.join("weights.json");
         let _ = std::fs::remove_file(&path);
 

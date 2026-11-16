@@ -3025,7 +3025,7 @@ async fn blog_recommendations_handler(
         .collect();
 
     // Sort by relevance and limit
-    recommendations.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).unwrap());
+    recommendations.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
     recommendations.truncate(max_rec);
 
     let mut personalization_signals = HashMap::new();

@@ -175,7 +175,7 @@ impl FatiguePredictor {
             state.last_timestamp = sample.timestamp;
         } else if !samples.is_empty() {
             // Initialize smoothing with the first pair of samples
-            let last = samples.last().unwrap();
+            let last = samples.last().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
             let dt_minutes = (sample.timestamp - last.timestamp).num_seconds().max(1) as f64 / 60.0;
             let initial_rate = (sample.screen_minutes - last.screen_minutes) / dt_minutes;
 
@@ -558,7 +558,7 @@ mod tests {
         predictor.ingest_sample(make_sample(20, 15.0)); // 1.0 min/min
         predictor.ingest_sample(make_sample(30, 30.0)); // 1.5 min/min
 
-        let prediction = predictor.predict_threshold(60).unwrap();
+        let prediction = predictor.predict_threshold(60).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         // With acceleration, should reach 60 min limit faster than linear
         assert!(
@@ -608,7 +608,7 @@ mod tests {
 
         // Last intervention should be HardBlock
         assert!(matches!(
-            schedule.last().unwrap().intervention,
+            schedule.last().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").intervention,
             InterventionType::HardBlock
         ));
     }

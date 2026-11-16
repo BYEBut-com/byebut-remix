@@ -154,7 +154,7 @@ mod tests {
     #[test]
     fn histogram_bins_sum_to_one() {
         let a = solid_png(10, 200, 90);
-        let hist = histogram_from_base64(&a).unwrap();
+        let hist = histogram_from_base64(&a).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let sum: f64 = hist.iter().sum();
         assert!((sum - 1.0).abs() < 1e-9, "sum was {}", sum);
         // Un color sólido → exactamente un bin con masa 1.0

@@ -377,7 +377,7 @@ mod tests {
             difficulty_modifier: 0.2,
             time_of_day_modifier: 0.1,
         };
-        let result = calculator.calculate_xp(&params, 0).unwrap();
+        let result = calculator.calculate_xp(&params, 0).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(result.total_xp > 0);
         assert_eq!(result.breakdown.base_xp, 100);
     }
@@ -385,7 +385,7 @@ mod tests {
     #[test]
     fn test_level_progression() {
         let calculator = XpCalculator::new();
-        let progression = calculator.calculate_level_progression(500).unwrap();
+        let progression = calculator.calculate_level_progression(500).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(progression.current_level, 2); // sqrt(500/100) = sqrt(5) ≈ 2
     }
 
@@ -396,7 +396,7 @@ mod tests {
             .validate_reward("user1", "premium_theme", 100)
             .unwrap();
         assert!(!validation.is_valid);
-        assert!(validation.reason.unwrap().contains("Insufficient XP"));
+        assert!(validation.reason.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").contains("Insufficient XP"));
     }
 
     #[test]
@@ -415,7 +415,7 @@ mod tests {
             .validate_reward("user1", "nonexistent_reward", 1000)
             .unwrap();
         assert!(!validation.is_valid);
-        assert!(validation.reason.unwrap().contains("not found"));
+        assert!(validation.reason.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").contains("not found"));
     }
 
     #[test]

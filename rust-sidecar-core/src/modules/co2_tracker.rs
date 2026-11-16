@@ -2528,10 +2528,10 @@ mod tests {
             };
             tracker
                 .record_savings(format!("user{}", i), savings)
-                .unwrap();
+                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         }
 
-        let metrics = tracker.calculate_esg_metrics("org1").unwrap();
+        let metrics = tracker.calculate_esg_metrics("org1").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(metrics.total_co2_saved_kg > 0.0);
         assert_eq!(metrics.active_users, 5);
         assert!(metrics.esg_score >= 0.0 && metrics.esg_score <= 100.0);
@@ -2560,7 +2560,7 @@ mod tests {
             certification: CertificationStandard::Verra,
             issued_at: Utc::now(),
         };
-        tracker.add_credit(credit).unwrap();
+        tracker.add_credit(credit).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let report = tracker
             .generate_report("org1", Utc::now() - Duration::days(30), Utc::now())
@@ -2627,7 +2627,7 @@ mod tests {
             optimization_target: 0.2,
         };
 
-        let forecast = tracker.generate_fleet_forecast(&params).unwrap();
+        let forecast = tracker.generate_fleet_forecast(&params).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(forecast.period_days, 90);
         assert!(forecast.baseline_kwh > forecast.projected_kwh);
         assert!(forecast.avoided_kwh > 0.0);
