@@ -52,10 +52,52 @@ services:
     depends_on:
       - loki
 
+  # Prometheus - métricas del mesh (scrapea /metrics de los sidecars;
+  # auth via ?key= que aceptan los guards de :8080/:8087)
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: byebut-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - prometheus_data:/prometheus
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitoring/prometheus-alerts-bicc.yml:/etc/prometheus/alerts-bicc.yml
+      - ./monitoring/sidecar-alerts.yml:/etc/prometheus/sidecar-alerts.yml
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - logging-network
+    depends_on:
+      - alertmanager
+
+  # Alertmanager - alertas consultables por ObservabilityAgent (:8084)
+  # via GET /api/v2/alerts
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: byebut-alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+      - alertmanager_data:/alertmanager
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    networks:
+      - logging-network
+
 volumes:
   loki_data:
     driver: local
   grafana_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  alertmanager_data:
     driver: local
 
 networks:

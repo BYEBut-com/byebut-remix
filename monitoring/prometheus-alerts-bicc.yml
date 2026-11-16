@@ -161,9 +161,10 @@ groups:
             (rate(bicc_cache_hits_total[5m]) + rate(bicc_cache_misses_total[5m]))
           ) < (
             avg_over_time(
-              rate(bicc_cache_hits_total[5m]) /
-              (rate(bicc_cache_hits_total[5m]) + rate(bicc_cache_misses_total[5m])),
-              [1h]
+              (
+                rate(bicc_cache_hits_total[5m]) /
+                (rate(bicc_cache_hits_total[5m]) + rate(bicc_cache_misses_total[5m]))
+              )[1h:]
             ) * 0.5
           )
         for: 5m
@@ -179,7 +180,7 @@ groups:
       - alert: BICCAnomalyLatencySpike
         expr: |
           histogram_quantile(0.95, rate(bicc_cache_operation_duration_seconds_bucket[5m])) >
-          (avg_over_time(histogram_quantile(0.95, rate(bicc_cache_operation_duration_seconds_bucket[5m])), [1h]) * 3)
+          (avg_over_time(histogram_quantile(0.95, rate(bicc_cache_operation_duration_seconds_bucket[5m]))[1h:]) * 3)
         for: 2m
         labels:
           severity: warning
@@ -193,7 +194,7 @@ groups:
       - alert: BICCAnomalyOperationRateSpike
         expr: |
           rate(bicc_cache_operations_total[5m]) >
-          (avg_over_time(rate(bicc_cache_operations_total[5m]), [1h]) * 5)
+          (avg_over_time(rate(bicc_cache_operations_total[5m])[1h:]) * 5)
         for: 2m
         labels:
           severity: info

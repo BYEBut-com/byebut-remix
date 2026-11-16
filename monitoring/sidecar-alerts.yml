@@ -1,0 +1,42 @@
+# Alertas de salud del mesh — complementan alerts-bicc.yml.
+# `up` es la métrica built-in de Prometheus por target scrapeado.
+groups:
+  - name: byebut_mesh
+    interval: 30s
+    rules:
+      - alert: SidecarDown
+        expr: up{job=~"byebut-.*"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Sidecar {{ $labels.sidecar }} no responde a scrape"
+          description: "El target {{ $labels.instance }} ({{ $labels.sidecar }}) lleva caído hace >2m."
+
+      # ── Calidad del dataset de entrenamiento (gauges de :8087 /metrics) ──
+      - alert: BatteryLegitRatioLow
+        expr: byebut_battery_legit_ratio < 0.5
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "legit_ratio del battery cayó a {{ $value }}"
+          description: "Menos del 50% del dataset canónico pasa legitimacy_check hace >30m. Revisar productores de datos degradados."
+
+      - alert: BatteryVerifiedRatioLow
+        expr: byebut_battery_verified_ratio < 0.2
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "verified_ratio del battery en {{ $value }}"
+          description: "Menos del 20% de los dominios tienen records con evidencia objetiva (feedback/verifier) hace >1h."
+
+      - alert: BatteryFineTuneEligibleLow
+        expr: byebut_battery_fine_tune_eligible < 500
+        for: 2h
+        labels:
+          severity: warning
+        annotations:
+          summary: "fine_tune_eligible en {{ $value }} records"
+          description: "El dataset tiene menos de 500 records elegibles para fine-tune (confidence >= 0.7) hace >2h."

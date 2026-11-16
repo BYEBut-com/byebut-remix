@@ -434,3 +434,6 @@ generated_apps/**/*.tgz
 
 # EnvMesh generated canonical env files (contienen valores reales)
 envs/generated/
+
+# Config renderizada con secrets (generada por render-prometheus-config.ps1)
+monitoring/prometheus.yml
