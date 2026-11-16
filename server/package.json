@@ -38,7 +38,7 @@
     "@supabase/postgrest-js": "^2.117.2",
     "@supabase/server": "^1.9.1",
     "@supabase/supabase-js": "^2.117.3",
-    "@types/bull": "^3.15.9",
+    "@types/bull": "^4.10.4",
     "archiver": "^8.0.0",
     "axios": "^1.20.0",
     "base64url": "^3.0.1",
