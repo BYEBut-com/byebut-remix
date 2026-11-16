@@ -89,7 +89,8 @@
       "kind": "system",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "values_hint": {
         "backend": "3002"
@@ -101,7 +102,8 @@
       "targets": [
         "local-root",
         "railway-backend",
-        "railway-sidecars"
+        "railway-sidecars",
+        "vercel-landing"
       ],
       "required": [
         "railway-backend"
@@ -116,7 +118,9 @@
       "key": "DB_HOST",
       "kind": "system",
       "targets": [
-        "local-root"
+        "local-root",
+        "vercel-landing",
+        "railway-backend"
       ],
       "consumers": [
         "server"
@@ -126,7 +130,9 @@
       "key": "DB_PORT",
       "kind": "system",
       "targets": [
-        "local-root"
+        "local-root",
+        "vercel-landing",
+        "railway-backend"
       ],
       "consumers": [
         "server"
@@ -136,7 +142,9 @@
       "key": "DB_NAME",
       "kind": "system",
       "targets": [
-        "local-root"
+        "local-root",
+        "vercel-landing",
+        "railway-backend"
       ],
       "consumers": [
         "server"
@@ -146,7 +154,9 @@
       "key": "DB_USER",
       "kind": "system",
       "targets": [
-        "local-root"
+        "local-root",
+        "vercel-landing",
+        "railway-backend"
       ],
       "consumers": [
         "server"
@@ -156,7 +166,9 @@
       "key": "DB_PASSWORD",
       "kind": "secret",
       "targets": [
-        "local-root"
+        "local-root",
+        "vercel-landing",
+        "railway-backend"
       ],
       "consumers": [
         "server"
@@ -176,7 +188,8 @@
       "key": "DB_SSL_REJECT_UNAUTHORIZED",
       "kind": "system",
       "targets": [
-        "local-root"
+        "local-root",
+        "vercel-landing"
       ],
       "consumers": [
         "server"
@@ -186,7 +199,8 @@
       "key": "POSTGRES_PASSWORD",
       "kind": "secret",
       "targets": [
-        "local-root"
+        "local-root",
+        "vercel-landing"
       ],
       "consumers": [
         "docker-compose"
@@ -243,7 +257,8 @@
       "targets": [
         "local-landing",
         "vercel-landing",
-        "local-root"
+        "local-root",
+        "railway-backend"
       ],
       "required": [
         "vercel-landing"
@@ -284,7 +299,8 @@
       "targets": [
         "local-landing",
         "vercel-landing",
-        "local-root"
+        "local-root",
+        "railway-backend"
       ],
       "consumers": [
         "landing-next"
@@ -296,7 +312,8 @@
       "targets": [
         "local-landing",
         "vercel-landing",
-        "local-root"
+        "local-root",
+        "railway-backend"
       ],
       "consumers": [
         "landing-next"
@@ -390,7 +407,8 @@
       "targets": [
         "local-root",
         "railway-backend",
-        "railway-sidecars"
+        "railway-sidecars",
+        "vercel-landing"
       ],
       "required": [
         "railway-backend"
@@ -420,7 +438,8 @@
       "targets": [
         "local-root",
         "railway-backend",
-        "railway-sidecars"
+        "railway-sidecars",
+        "vercel-landing"
       ],
       "required": [
         "railway-backend"
@@ -492,7 +511,8 @@
       "kind": "system",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "server",
@@ -515,7 +535,8 @@
       "kind": "system",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "required": [
         "railway-backend"
@@ -935,7 +956,8 @@
       "kind": "system",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "server"
@@ -946,7 +968,8 @@
       "kind": "secret",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "server"
@@ -1033,7 +1056,8 @@
       "key": "USE_DYNAMIC_MERCADOPAGO_TOKEN",
       "kind": "system",
       "targets": [
-        "local-root"
+        "local-root",
+        "railway-backend"
       ],
       "consumers": [
         "server"
@@ -1108,7 +1132,8 @@
       "kind": "secret",
       "targets": [
         "local-root",
-        "local-landing"
+        "local-landing",
+        "railway-backend"
       ],
       "consumers": [
         "server"
@@ -1234,7 +1259,8 @@
       "kind": "secret",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "server",
@@ -1379,7 +1405,8 @@
       "key": "POSTHOG_API_KEY",
       "kind": "secret",
       "targets": [
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "server"
@@ -1389,7 +1416,8 @@
       "key": "POSTHOG_HOST",
       "kind": "system",
       "targets": [
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "server"
@@ -1920,7 +1948,8 @@
       "key": "GOOGLE_CLIENT_ID",
       "kind": "system",
       "targets": [
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "server-auth"
@@ -1930,7 +1959,8 @@
       "key": "GOOGLE_CLIENT_SECRET",
       "kind": "secret",
       "targets": [
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "server-auth"
@@ -1981,7 +2011,8 @@
       "kind": "system",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "server"
@@ -2069,7 +2100,8 @@
       "key": "RAILWAY_PROJECT_ID",
       "kind": "system",
       "targets": [
-        "local-root"
+        "local-root",
+        "railway-backend"
       ],
       "consumers": [
         "envmesh",
@@ -2080,7 +2112,8 @@
       "key": "RAILWAY_ENVIRONMENT",
       "kind": "system",
       "targets": [
-        "local-root"
+        "local-root",
+        "railway-backend"
       ],
       "consumers": [
         "railway-cli",
@@ -2091,7 +2124,8 @@
       "key": "RAILWAY_ENVIRONMENT_ID",
       "kind": "system",
       "targets": [
-        "local-root"
+        "local-root",
+        "railway-backend"
       ],
       "consumers": [
         "envmesh"
@@ -2361,7 +2395,8 @@
       "key": "CLOUDFLARE_API_TOKEN",
       "kind": "secret",
       "targets": [
-        "local-root"
+        "local-root",
+        "vercel-landing"
       ],
       "consumers": [
         "scripts",
@@ -2428,7 +2463,8 @@
       "kind": "secret",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "observability"
@@ -2439,7 +2475,8 @@
       "kind": "secret",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "observability"
@@ -2450,7 +2487,8 @@
       "kind": "system",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "observability"
@@ -2461,7 +2499,8 @@
       "kind": "system",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "observability"
@@ -2472,7 +2511,8 @@
       "kind": "system",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "observability"
@@ -2483,7 +2523,8 @@
       "kind": "system",
       "targets": [
         "local-root",
-        "railway-backend"
+        "railway-backend",
+        "vercel-landing"
       ],
       "consumers": [
         "observability"
@@ -3202,7 +3243,8 @@
       "key": "VITE_SUPABASE_ANON_KEY",
       "kind": "public",
       "targets": [
-        "local-root"
+        "local-root",
+        "railway-backend"
       ],
       "consumers": [
         "legacy-vite"
@@ -3213,7 +3255,8 @@
       "key": "VITE_SUPABASE_PUBLISHABLE_KEY",
       "kind": "public",
       "targets": [
-        "local-root"
+        "local-root",
+        "railway-backend"
       ],
       "consumers": [
         "legacy-vite"
@@ -3224,7 +3267,8 @@
       "key": "VITE_SUPABASE_URL",
       "kind": "public",
       "targets": [
-        "local-root"
+        "local-root",
+        "railway-backend"
       ],
       "consumers": [
         "legacy-vite"
@@ -3252,6 +3296,274 @@
       "consumers": [
         "rust-sidecars"
       ]
+    },
+    {
+      "key": "AWS_ACCESS_KEY_ID",
+      "kind": "secret",
+      "targets": [
+        "railway-backend",
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "AWS_REGION",
+      "kind": "system",
+      "targets": [
+        "railway-backend",
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "AWS_S3_BUCKET",
+      "kind": "system",
+      "targets": [
+        "railway-backend",
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "AWS_SECRET_ACCESS_KEY",
+      "kind": "secret",
+      "targets": [
+        "railway-backend",
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "BUILD_COMMAND",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "CLOUDFLARE_ACCOUNT_ID",
+      "kind": "secret",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "ENABLE_FRAUD_DETECTION",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "ENABLE_METRICS",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "ENABLE_TRACING",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "ENABLE_WEBSOCKET",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "HOST",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "MERCADOPAGO_CLIENT_ID",
+      "kind": "secret",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "MERCADOPAGO_CLIENT_SECRET",
+      "kind": "secret",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "NEXT_PUBLIC_BASE_URL",
+      "kind": "public",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "NODE_TLS_REJECT_UNAUTHORIZED",
+      "kind": "system",
+      "targets": [
+        "railway-backend"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "PGDATA",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "PGDATABASE",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "PGHOST",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "PGPASSWORD",
+      "kind": "secret",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "PGPORT",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "PGUSER",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "POSTGRES_DB",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "POSTGRES_USER",
+      "kind": "system",
+      "targets": [
+        "vercel-landing"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "RAILWAY_ENVIRONMENT_NAME",
+      "kind": "system",
+      "targets": [
+        "railway-backend"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "RAILWAY_PRIVATE_DOMAIN",
+      "kind": "secret",
+      "targets": [
+        "railway-backend"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "RAILWAY_PROJECT_NAME",
+      "kind": "system",
+      "targets": [
+        "railway-backend"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "RAILWAY_PUBLIC_DOMAIN",
+      "kind": "system",
+      "targets": [
+        "railway-backend"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "RAILWAY_SERVICE_BYEBUT_REMIX_URL",
+      "kind": "system",
+      "targets": [
+        "railway-backend"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "RAILWAY_SERVICE_ID",
+      "kind": "secret",
+      "targets": [
+        "railway-backend"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "RAILWAY_SERVICE_NAME",
+      "kind": "system",
+      "targets": [
+        "railway-backend"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "RAILWAY_SERVICE_RUST_SIDECAR_URL",
+      "kind": "system",
+      "targets": [
+        "railway-backend"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "RAILWAY_STATIC_URL",
+      "kind": "system",
+      "targets": [
+        "railway-backend"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
+    },
+    {
+      "key": "TWILIO_PHONE_NUMBER",
+      "kind": "system",
+      "targets": [
+        "railway-backend"
+      ],
+      "notes": "Inyectada por la plataforma de deploy (Vercel/Railway) � declarada retroactivamente por EnvMesh."
     }
   ]
 }

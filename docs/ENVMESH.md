@@ -106,6 +106,7 @@ Pendientes:
 Credentials configuradas: `RAILWAY_TOKEN` (project token `rlwy_proj_*`, scope production), `VERCEL_TOKEN` + `VERCEL_TEAM_ID` + `VERCEL_PROJECT_ID` (`byebut-remix`). Reporte: `reports/envmesh-2026-11-15T21-55-38Z.json`.
 
 **Railway — proyecto `BYEBUT`** (project `de077c0f-…`, env `production` `43ddafcc-…`):
+
 - 4 servicios: `Postgres`, `Redis`, `rust-sidecar` (monolito :8080), `byebut-remix` (backend Express).
 - **Solo `rust-sidecar` está deployado** — media/autonomous/prediction sidecars NO existen en Railway: las rutas `/api/v1/subagents/*`, `/api/v1/predictions/*`, `/api/v1/factcheck` y `/api/v1/fusion/*` del backend prod van a 502.
 - `byebut-remix` tiene 68 vars; le faltan `RUST_MEDIA_SIDECAR_URL`, `RUST_AUTONOMOUS_SIDECAR_URL`, `RUST_PREDICTION_SIDECAR_URL`, `SIDECAR_API_KEY` y los `BYEBUT_FACTCHECK_*`.
@@ -113,6 +114,7 @@ Credentials configuradas: `RAILWAY_TOKEN` (project token `rlwy_proj_*`, scope pr
 - `RAILWAY_*` (~14 vars) son auto-inyectadas por Railway — ruido conocido, candidato a declararlas como `system` en schema.
 
 **Vercel — proyecto `byebut-remix`** (`prj_pjzIJcudSm6wTJsZMueOzZFZigDE`, team `team_4uMZdAX…`):
+
 - 50 vars **undeclared**: el proyecto tiene vars de backend cargadas (`DATABASE_URL`, `AWS_SECRET_ACCESS_KEY`, `GOOGLE_CLIENT_SECRET`, `ENCRYPTION_KEY`, `DB_*`, `STRIPE_*`…). Riesgo: secretos de backend en el proyecto frontend — revisarlas y mudarlas a Railway.
 - 33 vars declaradas faltantes, casi todas `NEXT_PUBLIC_*` (backend URL, WS, factcheck, blockchain addresses, OAuth flags, PostHog/Sentry).
 
