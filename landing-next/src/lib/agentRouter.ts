@@ -36,6 +36,10 @@ export interface TaskContext {
 export interface AgentRouting {
   primary_agent: AgentType;
   backup_agent?: AgentType;
+  /** Nombre real del agente en rust-autonomous-sidecar (orchestrator). */
+  agent_name?: string;
+  /** Agente real de respaldo para retry si el primario falla. */
+  backup_agent_name?: string;
   endpoint: string;
   confidence: number;
 }
@@ -85,60 +89,78 @@ const ROUTING_TABLE: Record<TaskType, AgentRouting> = {
   code_review: {
     primary_agent: 'DIANA',
     backup_agent: 'SPARK',
-    endpoint: '/api/v1/subagents/diana/scan',
+    agent_name: 'CodeAnalysisAgent',
+    backup_agent_name: 'RepoInspectorAgent',
+    endpoint: '/api/v1/subagents/execute',
     confidence: 0.9,
   },
   technical_debt: {
     primary_agent: 'DIANA',
     backup_agent: 'SPARK',
-    endpoint: '/api/v1/subagents/diana/scan',
+    agent_name: 'DebtTrackerAgent',
+    backup_agent_name: 'CodeAnalysisAgent',
+    endpoint: '/api/v1/subagents/execute',
     confidence: 0.85,
   },
   architecture_analysis: {
     primary_agent: 'SPARK',
     backup_agent: 'NEXUS',
-    endpoint: '/api/v1/subagents/spark/analyze',
+    agent_name: 'RepoInspectorAgent',
+    backup_agent_name: 'NexusAgent',
+    endpoint: '/api/v1/subagents/execute',
     confidence: 0.9,
   },
   test_generation: {
     primary_agent: 'OMNI-TEST',
     backup_agent: 'DIANA',
-    endpoint: '/api/v1/subagents/omni-test/evaluate',
+    agent_name: 'UnitTestAgent',
+    backup_agent_name: 'IntegrationTestAgent',
+    endpoint: '/api/v1/subagents/execute',
     confidence: 0.9,
   },
   flaky_test_detection: {
     primary_agent: 'OMNI-TEST',
     backup_agent: 'DIANA',
-    endpoint: '/api/v1/subagents/omni-test/evaluate',
+    agent_name: 'IntegrationTestAgent',
+    backup_agent_name: 'UnitTestAgent',
+    endpoint: '/api/v1/subagents/execute',
     confidence: 0.85,
   },
   route_issue: {
     primary_agent: 'NEXUS',
     backup_agent: 'CHRONOS',
-    endpoint: '/api/v1/subagents/nexus/route',
+    agent_name: 'NexusAgent',
+    backup_agent_name: 'ChronosAgent',
+    endpoint: '/api/v1/subagents/execute',
     confidence: 0.9,
   },
   orchestration: {
     primary_agent: 'CHRONOS',
     backup_agent: 'NEXUS',
-    endpoint: '/api/v1/subagents/chronos/orchestrate',
+    agent_name: 'ChronosAgent',
+    backup_agent_name: 'NexusAgent',
+    endpoint: '/api/v1/subagents/execute',
     confidence: 0.9,
   },
   security_audit: {
     primary_agent: 'GUARDIAN',
     backup_agent: 'DIANA',
-    endpoint: '/api/v1/subagents/guardian/audit',
+    agent_name: 'SecurityAgent',
+    backup_agent_name: 'SecurityTestAgent',
+    endpoint: '/api/v1/subagents/execute',
     confidence: 0.95,
   },
   security_remediation: {
     primary_agent: 'GUARDIAN',
     backup_agent: 'DIANA',
-    endpoint: '/api/v1/subagents/guardian/remediate',
+    agent_name: 'AutoRepairAgent',
+    backup_agent_name: 'SecurityAgent',
+    endpoint: '/api/v1/subagents/execute',
     confidence: 0.9,
   },
   general: {
     primary_agent: 'AUTO',
-    endpoint: '/api/v1/subagents/route',
+    endpoint: '/api/v1/subagents/execute',
     confidence: 0.5,
   },
 };
@@ -171,47 +193,99 @@ export async function executeTask(
 }> {
   const startTime = Date.now();
 
-  try {
+  const buildBody = (agentName?: string) =>
+    JSON.stringify({
+      task_type: context.task_type === 'general' ? 'chat' : context.task_type,
+      agent_name: agentName,
+      parameters: {
+        instruction: context.user_instruction,
+        user_instruction: context.user_instruction,
+        prompt: context.user_instruction,
+        target_path: context.target_path,
+        source: 'ide_agent_panel',
+      },
+      context: {
+        source: 'ide_agent_panel',
+        target_path: context.target_path,
+      },
+    });
+
+  const extractText = (result: unknown): string | null => {
+    if (typeof result === 'string' && result.trim()) return result;
+    if (result && typeof result === 'object') {
+      const obj = result as Record<string, unknown>;
+      for (const key of ['response', 'result', 'output', 'summary', 'message', 'text', 'analysis', 'content']) {
+        const v = obj[key];
+        if (typeof v === 'string' && v.trim()) return v;
+      }
+      try {
+        return JSON.stringify(result).slice(0, 2000);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  };
+
+  const attempt = async (agentName?: string) => {
     const res = await fetch(routing.endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        task_type: context.task_type,
-        context: context.context,
-        target_path: context.target_path,
-        user_instruction: context.user_instruction,
-      }),
+      body: buildBody(agentName),
     });
+    const data = await res.json().catch(() => ({}));
+    return { res, data };
+  };
 
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
+  const toResult = (
+    ok: boolean,
+    agentName: string | undefined,
+    text: string,
+    latency: number
+  ) => ({
+    success: ok,
+    agent: (agentName as AgentType) || routing.primary_agent,
+    response: text,
+    metadata: { latency },
+  });
 
-    const data = await res.json();
-    const latency = Date.now() - startTime;
+  try {
+    // Intento primario con el agente real mapeado (si la ruta lo define)
+    let { res, data } = await attempt(routing.agent_name);
+    let latency = Date.now() - startTime;
 
-    return {
-      success: true,
-      agent: routing.primary_agent,
-      response: data.response || data.text || 'Task completed',
-      metadata: {
-        latency,
-        tokens: data.tokens || data.token_count,
-      },
-    };
-  } catch (error) {
-    // Try backup agent if available
-    if (routing.backup_agent) {
+    let ok = res.ok && data?.success !== false;
+    let text = extractText(data?.result) || data?.response || data?.text || null;
+
+    // Fallback al agente de respaldo si el primario fallo
+    if (!ok && routing.backup_agent_name) {
       console.warn(
-        `[AgentRouter] Primary agent ${routing.primary_agent} failed, trying backup ${routing.backup_agent}`
+        `[AgentRouter] Primary agent ${routing.agent_name ?? routing.primary_agent} failed, trying backup ${routing.backup_agent_name}`
       );
-      // TODO: Implement fallback to backup agent
+      const retry = await attempt(routing.backup_agent_name);
+      res = retry.res;
+      data = retry.data;
+      latency = Date.now() - startTime;
+      ok = res.ok && data?.success !== false;
+      text = extractText(data?.result) || data?.response || data?.text || null;
     }
 
+    if (!ok) {
+      return toResult(
+        false,
+        data?.agent_name,
+        data?.error || text || `HTTP ${res.status}`,
+        latency
+      );
+    }
+
+    return toResult(true, data?.agent_name, text || 'Task completed', latency);
+  } catch (error) {
     return {
       success: false,
       agent: routing.primary_agent,
       response: error instanceof Error ? error.message : 'Unknown error',
+      metadata: { latency: Date.now() - startTime },
     };
   }
 }
