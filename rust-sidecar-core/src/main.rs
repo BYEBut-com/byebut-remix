@@ -106,6 +106,18 @@ fn is_production_mode(host: &str, node_env: &str, railway_marker_present: bool) 
 }
 
 static SIDECAR_API_KEY: OnceLock<Option<String>> = OnceLock::new();
+static START_INSTANT: OnceLock<std::time::Instant> = OnceLock::new();
+
+/// GET /metrics — formato Prometheus (text 0.0.4) para scrape del mesh.
+async fn prometheus_metrics() -> HttpResponse {
+    let start = START_INSTANT.get_or_init(std::time::Instant::now);
+    let body = rust_shared_modules::prometheus::render(&[
+        ("byebut_sidecar_core_uptime_seconds", "Uptime del sidecar-core en segundos", start.elapsed().as_secs_f64()),
+    ]);
+    HttpResponse::Ok()
+        .content_type("text/plain; version=0.0.4; charset=utf-8")
+        .body(body)
+}
 
 async fn sidecar_api_key_guard(
     req: actix_web::dev::ServiceRequest,
@@ -323,6 +335,8 @@ async fn main() -> std::io::Result<()> {
         tracing::warn!(error = %error, "No environment file loaded; relying on process environment");
     }
 
+    let _ = START_INSTANT.set(std::time::Instant::now());
+
     // Load environment variables
     let node_env = env::var("NODE_ENV").unwrap_or_default();
     let railway_marker_present = env::var("RAILWAY_ENVIRONMENT").is_ok();
@@ -520,6 +534,7 @@ async fn main() -> std::io::Result<()> {
             .route("/live", web::get().to(liveness_check))
             .route("/ready", web::get().to(health_check))
             .route("/health", web::get().to(health_check))
+            .route("/metrics", web::get().to(prometheus_metrics))
             .route(
                 "/api/v1/subagents/logs/ws",
                 web::get().to(subagents_logs_ws),

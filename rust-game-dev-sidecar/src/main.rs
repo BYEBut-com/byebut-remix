@@ -23,6 +23,7 @@ use api::configure_routes;
 use modules::game_learning_engine::{GameLearningEngine, GameLearningBridge};
 
 static SIDECAR_API_KEY: OnceLock<Option<String>> = OnceLock::new();
+static START_INSTANT: OnceLock<std::time::Instant> = OnceLock::new();
 static DEFAULT_HOST: &str = "127.0.0.1";
 static DEFAULT_PORT: u16 = 8090;
 
@@ -69,6 +70,8 @@ async fn main() -> std::io::Result<()> {
         )
         .with(tracing_subscriber::fmt::layer())
         .init();
+
+    let _ = START_INSTANT.set(std::time::Instant::now());
 
     // GAME_DEV_SIDECAR_HOST / GAME_DEV_SIDECAR_PORT (default 127.0.0.1:8090)
     let host = std::env::var("GAME_DEV_SIDECAR_HOST")
@@ -152,10 +155,22 @@ async fn main() -> std::io::Result<()> {
             .route("/api/v1/game-dev/learning/sync", web::post().to(sync_learning))
             .configure(configure_routes)
             .route("/health", web::get().to(health_check))
+            .route("/metrics", web::get().to(prometheus_metrics))
     })
     .bind(bind_address)?
     .run()
     .await
+}
+
+/// GET /metrics — formato Prometheus (text 0.0.4) para scrape del mesh.
+async fn prometheus_metrics() -> HttpResponse {
+    let start = START_INSTANT.get_or_init(std::time::Instant::now);
+    let body = rust_shared_modules::prometheus::render(&[
+        ("byebut_game_dev_sidecar_uptime_seconds", "Uptime del game-dev sidecar en segundos", start.elapsed().as_secs_f64()),
+    ]);
+    HttpResponse::Ok()
+        .content_type("text/plain; version=0.0.4; charset=utf-8")
+        .body(body)
 }
 
 async fn health_check() -> impl Responder {

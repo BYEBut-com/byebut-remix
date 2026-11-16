@@ -20,7 +20,137 @@ async fn liveness_check() -> HttpResponse {
 }
 
 static SIDECAR_API_KEY: OnceLock<Option<String>> = OnceLock::new();
+static START_INSTANT: OnceLock<std::time::Instant> = OnceLock::new();
 static DEFAULT_HOST: &str = "127.0.0.1";
+
+/// GET /metrics — formato Prometheus (text 0.0.4) para scrape del mesh.
+/// Incluye gauges de calidad del battery (legitimacy/quality reports) con
+/// caché de 60s: el scrape corre cada 15s pero re-escanear el dataset
+/// canónico completo en cada tick sería desperdicio de IO.
+static BATTERY_METRICS_CACHE: OnceLock<std::sync::Mutex<Option<(std::time::Instant, String)>>> =
+    OnceLock::new();
+const BATTERY_METRICS_TTL: std::time::Duration = std::time::Duration::from_secs(60);
+
+fn battery_prometheus_body() -> String {
+    use rust_shared_modules::learning::battery as batt;
+    use rust_shared_modules::prometheus::{render_labeled, LabeledMetric};
+
+    let cache = BATTERY_METRICS_CACHE.get_or_init(|| std::sync::Mutex::new(None));
+    if let Ok(guard) = cache.lock() {
+        if let Some((ts, body)) = guard.as_ref() {
+            if ts.elapsed() < BATTERY_METRICS_TTL {
+                return body.clone();
+            }
+        }
+    }
+
+    let start = START_INSTANT.get_or_init(std::time::Instant::now);
+    let mut plain: Vec<(&str, &str, f64)> = vec![(
+        "byebut_prediction_sidecar_uptime_seconds",
+        "Uptime del prediction sidecar en segundos",
+        start.elapsed().as_secs_f64(),
+    )];
+
+    // ── Battery quality (quality_report: confidence/elegibilidad) ──
+    let qr = batt::quality_report_default();
+    plain.extend([
+        ("byebut_battery_total_records", "Records totales en self_generated", qr.total_records as f64),
+        ("byebut_battery_fine_tune_eligible", "Records elegibles para fine-tune (confidence >= 0.7)", qr.fine_tune_eligible as f64),
+        ("byebut_battery_verified_domains", "Domains con al menos un record verificado", qr.verified_domains as f64),
+        ("byebut_battery_total_domains", "Domains totales con records", qr.total_domains as f64),
+        ("byebut_battery_verified_ratio", "Ratio domains verificados / total", qr.verified_ratio),
+    ]);
+
+    // ── Battery legitimacy (legitimacy_report: clases de origen) ──
+    let lr = batt::legitimacy_report_default();
+    let total = lr.get("total_records").and_then(|v| v.as_u64()).unwrap_or(0) as f64;
+    let legit = lr.get("legit_records").and_then(|v| v.as_u64()).unwrap_or(0) as f64;
+    let legit_ratio = lr.get("legit_ratio").and_then(|v| v.as_f64()).unwrap_or(0.0);
+    plain.extend([
+        ("byebut_battery_legit_total_records", "Records totales del dataset canónico", total),
+        ("byebut_battery_legit_records", "Records que pasan legitimacy_check", legit),
+        ("byebut_battery_legit_ratio", "Ratio legit/total del dataset", legit_ratio),
+    ]);
+
+    let mut labeled: Vec<LabeledMetric> = Vec::new();
+    if let Some(classes) = lr.get("by_origin_class").and_then(|v| v.as_object()) {
+        for (class, count) in classes {
+            let n = count.as_f64().unwrap_or(0.0);
+            // Leak mínimo y acotado: las clases son un set cerrado
+            // (verified|measured|synthetic|self_reported) — seguro para 'static.
+            let class_static: &'static str = match class.as_str() {
+                "verified" => "verified",
+                "measured" => "measured",
+                "synthetic" => "synthetic",
+                "self_reported" => "self_reported",
+                _ => "other",
+            };
+            labeled.push(LabeledMetric {
+                name: "byebut_battery_legitimacy_class_records",
+                help: "Records por clase de legitimidad",
+                labels: vec![("class".to_string(), class_static.to_string())],
+                value: n,
+            });
+        }
+    }
+    // Top dominios agregados por familia estable — cardinalidad acotada y
+    // sin leaks de strings dinámicos. Se suman los dominios que colapsan
+    // en la misma label (p.ej. todos los selfplay:* → "selfplay:*"),
+    // porque Prometheus rechaza series duplicadas en un mismo scrape.
+    let mut fam_records: std::collections::BTreeMap<&'static str, (f64, f64)> =
+        std::collections::BTreeMap::new();
+    for d in qr.by_domain.iter() {
+        let family: &'static str = if d.domain.starts_with("selfplay:") {
+            "selfplay:*"
+        } else if d.domain.starts_with("agent:") {
+            "agent:*"
+        } else if d.domain.starts_with("prediction:") {
+            "prediction:*"
+        } else if d.domain.starts_with("factcheck") {
+            "factcheck:*"
+        } else {
+            match d.domain.as_str() {
+                "math2corpus" => "math2corpus",
+                "research:fast_digest" => "research:fast_digest",
+                "research_learnings" => "research_learnings",
+                "battery_regulated" => "battery_regulated",
+                _ => continue,
+            }
+        };
+        let e = fam_records.entry(family).or_insert((0.0, 0.0));
+        e.0 += d.records as f64;
+        e.1 += d.high_confidence as f64;
+    }
+    for (family, (records, eligible)) in fam_records {
+        let label = vec![("domain".to_string(), family.to_string())];
+        labeled.push(LabeledMetric {
+            name: "byebut_battery_domain_records",
+            help: "Records por familia de dominio",
+            labels: label.clone(),
+            value: records,
+        });
+        labeled.push(LabeledMetric {
+            name: "byebut_battery_domain_fine_tune_eligible",
+            help: "Records fine-tune eligible por familia de dominio",
+            labels: label,
+            value: eligible,
+        });
+    }
+
+    let mut body = rust_shared_modules::prometheus::render(&plain);
+    body.push_str(&render_labeled(&labeled));
+
+    if let Ok(mut guard) = cache.lock() {
+        *guard = Some((std::time::Instant::now(), body.clone()));
+    }
+    body
+}
+
+async fn prometheus_metrics() -> HttpResponse {
+    HttpResponse::Ok()
+        .content_type("text/plain; version=0.0.4; charset=utf-8")
+        .body(battery_prometheus_body())
+}
 
 async fn sidecar_api_key_guard(
     req: actix_web::dev::ServiceRequest,
@@ -28,8 +158,14 @@ async fn sidecar_api_key_guard(
 ) -> Result<actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>, actix_web::Error> {
     // /api/v1/factcheck* tiene su propia auth multi-key (BYEBUT_FACTCHECK_API_KEYS)
     // — exento del guard global para que la API pública B2B funcione con keys propias.
+    // /api/v1/battery* es ingesta interna del knowledge flywheel: los productores
+    // (battery_hook de subagentes, self-play, harvest, research) corren en
+    // procesos locales sin SIDECAR_API_KEY en su entorno. El sidecar está
+    // bindeado a 127.0.0.1 y el dataset son archivos locales legibles de todos
+    // modos — el guard no aporta seguridad real acá y sí rompe el flywheel.
     if matches!(req.path(), "/live" | "/ready" | "/health")
         || req.path().starts_with("/api/v1/factcheck")
+        || req.path().starts_with("/api/v1/battery")
     {
         return next.call(req).await;
     }
@@ -59,6 +195,7 @@ async fn sidecar_api_key_guard(
 async fn main() -> std::io::Result<()> {
     // Inicializar logging
     dotenvy::dotenv().ok();
+    let _ = START_INSTANT.set(std::time::Instant::now());
     let env_filter = EnvFilter::from_default_env()
         .add_directive(tracing::Level::INFO.into())
         .add_directive(tracing::Level::DEBUG.into());
@@ -207,6 +344,7 @@ async fn main() -> std::io::Result<()> {
             .wrap(Logger::default())
             .wrap(actix_web::middleware::from_fn(sidecar_api_key_guard))
             .route("/live", actix_web::web::get().to(liveness_check))
+            .route("/metrics", actix_web::web::get().to(prometheus_metrics))
             .configure(move |cfg| {
                 rust_prediction_sidecar::api::predictions::configure_predictions_with_state(
                     cfg,

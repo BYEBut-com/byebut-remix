@@ -919,6 +919,11 @@ pub fn configure_domain_predictors(
     .route("/api/v1/battery/quality", web::get().to(battery_quality))
     .route("/api/v1/battery/export", web::get().to(battery_export))
     .route(
+        "/api/v1/battery/export/sft",
+        web::get().to(battery_sft_export),
+    )
+    .route("/api/v1/battery/legitimacy", web::get().to(battery_legitimacy))
+    .route(
         "/api/v1/battery/finetune-progress",
         web::get().to(battery_finetune_progress),
     )
@@ -1156,6 +1161,51 @@ async fn battery_finetune_progress(query: web::Query<BatteryProgressQuery>) -> i
         "pct": pct,
         "threshold": rust_shared_modules::learning::FINE_TUNE_CONFIDENCE_THRESHOLD,
     }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BatterySftExportQuery {
+    /// Formato de salida: "chatml" (default) | "alpaca".
+    pub format: Option<String>,
+    /// Confidence mínima (default 0.7 = FINE_TUNE_CONFIDENCE_THRESHOLD).
+    pub min_confidence: Option<f64>,
+}
+
+/// GET /api/v1/battery/export/sft?format=chatml|min_confidence=0.7 — exporta
+/// el subset fine-tune-ready YA filtrado por legitimacy_check y convertido a
+/// formato de trainer (chatml = messages system/user/assistant; alpaca =
+/// instruction/input/output). NDJSON, una línea por record. Insumo directo
+/// para fine-tuning.
+async fn battery_sft_export(query: web::Query<BatterySftExportQuery>) -> impl Responder {
+    let min_conf = query
+        .min_confidence
+        .unwrap_or(rust_shared_modules::learning::FINE_TUNE_CONFIDENCE_THRESHOLD);
+    let format = query.format.as_deref().unwrap_or("chatml");
+    let records = rust_shared_modules::learning::export_sft_set(
+        &rust_shared_modules::learning::canonical_root(),
+        format,
+        min_conf,
+    );
+    let mut body = String::with_capacity(records.len() * 512);
+    for r in &records {
+        if let Ok(line) = serde_json::to_string(r) {
+            body.push_str(&line);
+            body.push('\n');
+        }
+    }
+    HttpResponse::Ok()
+        .content_type("application/x-ndjson")
+        .insert_header(("x-record-count", records.len().to_string()))
+        .insert_header(("x-format", format.to_string()))
+        .body(body)
+}
+
+/// GET /api/v1/battery/legitimacy — reporte de legitimidad SFT sobre TODO el
+/// árbol canónico: cuántos records pasan las reglas duras, desglose por clase
+/// de origen (verified/synthetic/self_reported) y razones de rechazo.
+/// Solo lectura.
+async fn battery_legitimacy() -> impl Responder {
+    HttpResponse::Ok().json(rust_shared_modules::learning::legitimacy_report_default())
 }
 
 #[derive(Debug, Deserialize)]

@@ -35,6 +35,7 @@ pub mod meta_orchestrator; // NEW: Wave 3 Tasks 5.1-5.6 - Unified Meta-Orchestra
 pub mod nexus;
 pub mod omni_test;
 pub mod prediction;
+pub mod prometheus;
 pub mod spark;
 pub mod tech_debt_register;
 pub mod tech_debt_register_scanner;

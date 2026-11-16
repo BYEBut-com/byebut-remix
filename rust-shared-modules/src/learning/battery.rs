@@ -471,10 +471,25 @@ fn quality_fields(line: &serde_json::Value) -> (Option<String>, Option<f64>, Opt
         .and_then(|v| v.as_str())
         .or(meta_source)
         .map(|s| s.to_string());
-    let verified = source
+    let src_is_measured = source
+        .as_deref()
+        .map(|s| s.contains("measured"))
+        .unwrap_or(false);
+    let mut verified = source
         .as_deref()
         .map(|s| s.contains("feedback") || s.contains("verified"))
         .unwrap_or(false);
+    // Self-play correctness con veredicto pass: el check consultó estado
+    // real del sistema (HTTP/TCP/git/JSON) — evidencia objetiva de la misma
+    // clase que los verified:agent:*. Solo passed==true promueve: un fail
+    // es medición real pero no es un output correcto para SFT.
+    if !verified
+        && src_is_measured
+        && line.pointer("/expected_output/passed").and_then(|v| v.as_bool()) == Some(true)
+        && line.pointer("/expected_output/check").is_some()
+    {
+        verified = true;
+    }
     (domain, confidence, source, verified)
 }
 
@@ -624,6 +639,273 @@ pub fn finetune_progress(root: &Path, target: usize) -> (usize, usize, f64) {
 /// Progreso sobre el directorio canónico por defecto.
 pub fn finetune_progress_default(target: usize) -> (usize, usize, f64) {
     finetune_progress(&canonical_root(), target)
+}
+
+// ─── SFT Legitimacy ──────────────────────────────────────────────────────────
+//
+// Estándar "registro SFT legítimo": origen auténtico, sin contaminación de
+// benchmarks, formato válido, legal, alineado. `legitimacy_check` aplica las
+// reglas duras; `legitimacy_class` clasifica el origen (verified / synthetic /
+// self_reported); los formatters producen chatml/alpaca para cualquier trainer.
+
+/// System prompt base para el formato chatml — mismo espíritu que el
+/// Modelfile de byebut-mistral (honestidad dura, sin métricas inventadas).
+const SFT_SYSTEM_PROMPT: &str = "Sos el asistente local de ByeBut: plataforma de bienestar digital con blockchain L1, predictores y agentes autónomos. Respondé en el idioma del usuario. Sé conciso, técnico y honesto: nunca inventes métricas ni resultados.";
+
+/// Extrae la query de un record canónico. Tolera `input.query`, `query` y
+/// `prompt` en raíz.
+fn record_query(v: &serde_json::Value) -> Option<String> {
+    v.pointer("/input/query")
+        .or_else(|| v.get("query"))
+        .or_else(|| v.get("prompt"))
+        .or_else(|| v.pointer("/input/prompt"))
+        .and_then(|q| q.as_str())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+/// Extrae el output esperado. Tolera `expected_output`, `output`, `response`.
+fn record_output<'a>(v: &'a serde_json::Value) -> Option<&'a serde_json::Value> {
+    v.get("expected_output")
+        .or_else(|| v.get("output"))
+        .or_else(|| v.get("response"))
+        .or_else(|| v.pointer("/input/output"))
+        .filter(|o| !o.is_null())
+}
+
+/// Tokens/frases que delatan contaminación de benchmarks o contenido de examen.
+/// Conservador a propósito: palabras genéricas como "test" o "benchmark" a
+/// secas NO bloquean (hay dominios legítimos `factcheck:benchmark`, `ops:test-*`).
+const BENCHMARK_MARKERS: &[&str] = &[
+    "mmlu", "gsm8k", "humaneval", "mbpp", "bigbench", "test split",
+    "leaderboard", "exam question", "quiz answer",
+];
+const BENCHMARK_TOKENS: &[&str] = &["exam", "exams", "examination", "quiz"];
+
+/// Reglas duras de legitimidad SFT. Devuelve `Err(reason)` si el record no
+/// debería entrar a un training set, `Ok(())` si pasa el filtro estructural.
+/// NO verifica veracidad factual — eso lo da `verified_records` (evidencia
+/// objetiva), no este check.
+pub fn legitimacy_check(record: &serde_json::Value) -> Result<(), &'static str> {
+    let query = record_query(record).ok_or("missing_query")?;
+    let qlen = query.chars().count();
+    if qlen < 10 {
+        return Err("query_too_short");
+    }
+    if qlen > 4000 {
+        return Err("query_too_long");
+    }
+    let output = record_output(record).ok_or("missing_output")?;
+
+    // Output marcado como simulado (Mock Transparency) — nunca es ground truth.
+    if let Some(s) = output.as_str() {
+        let l = s.to_lowercase();
+        if l.contains("\"simulated\":true") || l.contains("[simulated]") {
+            return Err("simulated_output");
+        }
+    }
+    let blob = serde_json::to_string(record).unwrap_or_default().to_lowercase();
+    if blob.contains("\"simulated\":true")
+        || blob.contains("\"simulated\": true")
+        || blob.contains("[simulated]")
+        || blob.contains("simulated_actual\":true")
+    {
+        return Err("simulated_record");
+    }
+
+    let (_, confidence, _, _) = quality_fields(record);
+    if confidence.unwrap_or(0.0) < 0.4 {
+        return Err("low_confidence");
+    }
+
+    // Contaminación de benchmarks: markers en query + output serializado.
+    let haystack = format!("{} {}", query, serde_json::to_string(output).unwrap_or_default()).to_lowercase();
+    if BENCHMARK_MARKERS.iter().any(|m| haystack.contains(m)) {
+        return Err("benchmark_contamination");
+    }
+    let is_bench_token = haystack
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|t| BENCHMARK_TOKENS.contains(&t));
+    if is_bench_token {
+        return Err("benchmark_contamination");
+    }
+
+    Ok(())
+}
+
+/// Clasifica el origen del record: "verified" (evidencia objetiva o archivo
+/// feedback), "synthetic" (generadores declarados: selfplay, math2corpus,
+/// simulated) o "self_reported" (agentes que reportan su propio trabajo).
+pub fn legitimacy_class(record: &serde_json::Value) -> &'static str {
+    let (_, _, source, verified) = quality_fields(record);
+    if verified {
+        return "verified";
+    }
+    // self-play medido: el "actual" es una duración real cronometrada —
+    // clase propia, no synthetic (no es simulado) ni verified (no es
+    // evidencia externa, es auto-medición).
+    if source.map(|s| s.contains("measured")).unwrap_or(false) {
+        return "measured";
+    }
+    let blob = serde_json::to_string(record).unwrap_or_default().to_lowercase();
+    if blob.contains("selfplay")
+        || blob.contains("math2corpus")
+        || blob.contains("synthetic")
+        || blob.contains("simulated")
+    {
+        return "synthetic";
+    }
+    let _ = source;
+    "self_reported"
+}
+
+/// Conversión a formato chatml (OpenAI-style messages): system + user +
+/// assistant. `expected_output` no-string se serializa como JSON compacto —
+/// los trainers lo aprenden igual.
+pub fn format_sft_chatml(record: &serde_json::Value) -> serde_json::Value {
+    let query = record_query(record).unwrap_or_default();
+    let assistant = match record_output(record) {
+        Some(serde_json::Value::String(s)) => s.clone(),
+        Some(o) => serde_json::to_string(o).unwrap_or_default(),
+        None => String::new(),
+    };
+    serde_json::json!({
+        "messages": [
+            {"role": "system", "content": SFT_SYSTEM_PROMPT},
+            {"role": "user", "content": query},
+            {"role": "assistant", "content": assistant},
+        ]
+    })
+}
+
+/// Conversión a formato alpaca: instruction/input/output — compatible con
+/// axolotl, unsloth, LLamafactory y scripts caseros.
+pub fn format_sft_alpaca(record: &serde_json::Value) -> serde_json::Value {
+    let query = record_query(record).unwrap_or_default();
+    let output = match record_output(record) {
+        Some(serde_json::Value::String(s)) => s.clone(),
+        Some(o) => serde_json::to_string(o).unwrap_or_default(),
+        None => String::new(),
+    };
+    // Si la query es una pregunta corta, va entera en instruction; si es larga,
+    // instruction genérica + input con la query (convención alpaca).
+    if query.chars().count() <= 200 && !query.contains('\n') {
+        serde_json::json!({
+            "instruction": query,
+            "input": "",
+            "output": output,
+        })
+    } else {
+        serde_json::json!({
+            "instruction": "Respondé siguiendo las reglas de ByeBut: honestidad estricta, sin métricas inventadas.",
+            "input": query,
+            "output": output,
+        })
+    }
+}
+
+/// Export SFT: records de `self_generated/` con `confidence >= min_confidence`
+/// Y que pasan `legitimacy_check`, convertidos a `format` ("chatml"|"alpaca").
+/// Es el insumo directo de un trainer — ya filtrado y en formato correcto.
+pub fn export_sft_set(root: &Path, format: &str, min_confidence: f64) -> Vec<serde_json::Value> {
+    let self_gen = root.join("self_generated");
+    let mut out = Vec::new();
+    let Ok(entries) = std::fs::read_dir(&self_gen) else {
+        return out;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+            continue;
+        }
+        let Ok(content) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        for line in content.lines() {
+            let line = line.trim();
+            if line.is_empty() {
+                continue;
+            }
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                continue;
+            };
+            let (_, confidence, _, _) = quality_fields(&v);
+            if confidence.unwrap_or(0.0) < min_confidence {
+                continue;
+            }
+            if legitimacy_check(&v).is_err() {
+                continue;
+            }
+            out.push(match format {
+                "alpaca" => format_sft_alpaca(&v),
+                _ => format_sft_chatml(&v),
+            });
+        }
+    }
+    out
+}
+
+/// Reporte de legitimidad sobre TODO el árbol canónico (todos los *.jsonl,
+/// no solo self_generated). Solo lectura — responde "¿cuánto del dataset es
+/// SFT-legítimo?" con desglose por clase de origen y razones de rechazo.
+pub fn legitimacy_report(root: &Path) -> serde_json::Value {
+    fn walk(dir: &Path, files: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_dir() {
+                walk(&p, files);
+            } else if p.extension().and_then(|e| e.to_str()) == Some("jsonl") {
+                files.push(p);
+            }
+        }
+    }
+
+    let mut files = Vec::new();
+    walk(root, &mut files);
+
+    let mut total = 0usize;
+    let mut legit = 0usize;
+    let mut by_class: std::collections::BTreeMap<String, usize> =
+        std::collections::BTreeMap::new();
+    let mut by_reason: std::collections::BTreeMap<String, usize> =
+        std::collections::BTreeMap::new();
+
+    for path in &files {
+        let Ok(content) = std::fs::read_to_string(path) else { continue };
+        for line in content.lines() {
+            let line = line.trim();
+            if line.is_empty() {
+                continue;
+            }
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                continue;
+            };
+            total += 1;
+            let class = legitimacy_class(&v).to_string();
+            *by_class.entry(class).or_insert(0) += 1;
+            match legitimacy_check(&v) {
+                Ok(()) => legit += 1,
+                Err(reason) => *by_reason.entry(reason.to_string()).or_insert(0) += 1,
+            }
+        }
+    }
+
+    serde_json::json!({
+        "generated_at": chrono::Utc::now().to_rfc3339(),
+        "root": root.display().to_string(),
+        "total_records": total,
+        "legit_records": legit,
+        "legit_ratio": if total > 0 { legit as f64 / total as f64 } else { 0.0 },
+        "by_origin_class": by_class,
+        "rejected_by_reason": by_reason,
+        "note": "legitimacy_check filtra estructura/calidad/origen; la veracidad factual viene de verified_records (evidencia objetiva), no de este check",
+    })
+}
+
+/// Reporte sobre el directorio canónico por defecto.
+pub fn legitimacy_report_default() -> serde_json::Value {
+    legitimacy_report(&canonical_root())
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -813,5 +1095,158 @@ mod tests {
         assert_eq!(eligible, 1);
         assert_eq!(target, 2);
         assert!((pct - 0.5).abs() < 1e-9);
+    }
+
+    fn line(domain: &str, conf: f64, source: &str, query: &str, output: &str) -> String {
+        serde_json::json!({
+            "domain": domain,
+            "confidence": conf,
+            "source": source,
+            "input": {"query": query},
+            "expected_output": output,
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn legitimacy_classifies_sources() {
+        let cls = |source: &str| {
+            let v: serde_json::Value = serde_json::from_str(&line(
+                "d", 0.9, source, "query de prueba suficientemente larga", "output válido",
+            ))
+            .unwrap();
+            legitimacy_class(&v)
+        };
+        assert_eq!(cls("verified:agent:X"), "verified");
+        assert_eq!(cls("feedback:user"), "verified");
+        assert_eq!(cls("selfplay:synthetic"), "synthetic");
+        assert_eq!(cls("selfplay:measured"), "measured");
+        assert_eq!(cls("math2corpus"), "synthetic");
+        assert_eq!(cls("agent:PlanningAgent"), "self_reported");
+    }
+
+    #[test]
+    fn legitimacy_promotes_correctness_pass_to_verified() {
+        // Self-play correctness con passed=true + check = evidencia objetiva
+        // (el check consultó HTTP/TCP/git real) → verified.
+        let pass: serde_json::Value = serde_json::json!({
+            "domain": "selfplay:correctness",
+            "confidence": 0.75,
+            "source": "selfplay:measured",
+            "input": {"query": "Self-play correctness check abc type 'health_status_8087' — verify system invariant"},
+            "expected_output": {"check": "health_status_8087", "passed": true, "detail": "http=200"},
+        });
+        assert_eq!(legitimacy_class(&pass), "verified");
+        let (_, _, _, vflag) = quality_fields(&pass);
+        assert!(vflag);
+
+        // Un fail es medición real pero no un output correcto → sigue measured.
+        let fail: serde_json::Value = serde_json::json!({
+            "domain": "selfplay:correctness",
+            "confidence": 0.75,
+            "source": "selfplay:measured",
+            "input": {"query": "Self-play correctness check def type 'redis_port_open' — verify system invariant"},
+            "expected_output": {"check": "redis_port_open", "passed": false, "detail": "tcp_6380=false"},
+        });
+        assert_eq!(legitimacy_class(&fail), "measured");
+
+        // Timing medido (sin check/passed) → measured, no verified.
+        let timing: serde_json::Value = serde_json::json!({
+            "domain": "selfplay:timing",
+            "confidence": 0.7,
+            "source": "selfplay:measured",
+            "input": {"query": "Self-play measured task ghi type 'git_head_probe' — predicted vs real duration (ms)"},
+            "expected_output": {"predicted_ms": 50, "actual_ms": 22},
+        });
+        assert_eq!(legitimacy_class(&timing), "measured");
+    }
+
+    #[test]
+    fn legitimacy_check_accepts_clean_record() {
+        let v: serde_json::Value = serde_json::from_str(&line(
+            "agent:UnitTestAgent",
+            0.9,
+            "verified:agent:UnitTestAgent",
+            "¿Cómo se ejecutan los tests del crate patent-forge?",
+            "Se ejecutan con cargo test --manifest-path rust-patent-forge/Cargo.toml",
+        ))
+        .unwrap();
+        assert!(legitimacy_check(&v).is_ok());
+        assert_eq!(legitimacy_class(&v), "verified");
+    }
+
+    #[test]
+    fn legitimacy_check_rejects_simulated_short_and_benchmark() {
+        // Output simulado → rechazado.
+        let v: serde_json::Value = serde_json::from_str(&line(
+            "selfplay:timing", 0.5, "selfplay:synthetic",
+            "duración estimada de la tarea número cuarenta y dos",
+            "[SIMULATED] duración=123ms",
+        ))
+        .unwrap();
+        assert_eq!(legitimacy_check(&v), Err("simulated_output"));
+
+        // Query corta → rechazada.
+        let v: serde_json::Value = serde_json::from_str(&line(
+            "d", 0.9, "verified:x", "short", "output válido",
+        ))
+        .unwrap();
+        assert_eq!(legitimacy_check(&v), Err("query_too_short"));
+
+        // Marcador de benchmark → rechazada.
+        let v: serde_json::Value = serde_json::from_str(&line(
+            "d", 0.9, "verified:x",
+            "¿Cuál es la respuesta correcta del benchmark MMLU?",
+            "La respuesta del examen es la opción B",
+        ))
+        .unwrap();
+        assert_eq!(legitimacy_check(&v), Err("benchmark_contamination"));
+
+        // Output vacío/ausente → rechazada.
+        let v = serde_json::json!({
+            "domain": "d", "confidence": 0.9, "source": "verified:x",
+            "input": {"query": "query suficientemente larga para pasar"},
+        });
+        assert_eq!(legitimacy_check(&v), Err("missing_output"));
+    }
+
+    #[test]
+    fn sft_formatters_produce_valid_shapes() {
+        let v: serde_json::Value = serde_json::from_str(&line(
+            "agent:X", 0.9, "verified:x",
+            "¿Pregunta válida de prueba con longitud?",
+            "Respuesta esperada del agente",
+        ))
+        .unwrap();
+        let chat = format_sft_chatml(&v);
+        assert_eq!(chat["messages"].as_array().unwrap().len(), 3);
+        assert_eq!(chat["messages"][1]["role"], "user");
+        assert_eq!(chat["messages"][2]["role"], "assistant");
+        let alp = format_sft_alpaca(&v);
+        assert!(alp["instruction"].is_string());
+        assert_eq!(alp["output"], "Respuesta esperada del agente");
+    }
+
+    #[test]
+    fn export_sft_set_filters_legitimacy() {
+        let root = tmp_root();
+        let sg = root.join("self_generated");
+        fs::create_dir_all(&sg).unwrap();
+        fs::write(
+            sg.join("mixed.jsonl"),
+            format!(
+                "{}\n{}\n{}\n",
+                line("agent:X", 0.9, "verified:x", "¿Pregunta válida número uno del test?", "Respuesta A"),
+                line("selfplay:timing", 0.9, "selfplay:synthetic", "duración estimada tarea cuarenta y dos", "[SIMULATED] 42ms"),
+                line("d", 0.2, "agent:Y", "query de prueba con longitud válida", "x"),
+            ),
+        )
+        .unwrap();
+        // min_confidence=0.0 para aislar el filtro de legitimidad.
+        let chat = export_sft_set(&root, "chatml", 0.0);
+        assert_eq!(chat.len(), 1);
+        let report = legitimacy_report(&root);
+        assert_eq!(report["total_records"], 3);
+        assert_eq!(report["legit_records"], 1);
     }
 }

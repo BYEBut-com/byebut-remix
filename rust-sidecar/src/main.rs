@@ -191,7 +191,14 @@ async fn sidecar_api_key_guard(
             .headers()
             .get("x-sidecar-key")
             .and_then(|v| v.to_str().ok());
-        let provided = header_key.map(str::to_string);
+        // ?key= en query string: mismo escape que tiene el guard de :8087 —
+        // Prometheus scrape_config no puede mandar headers custom en todas
+        // las versiones y necesita una vía de auth para /metrics.
+        let query_key = req
+            .query_string()
+            .split('&')
+            .find_map(|pair| pair.strip_prefix("key=").map(str::to_string));
+        let provided = header_key.map(str::to_string).or(query_key);
 
         if provided.as_deref() != Some(expected) {
             return Err(actix_web::error::ErrorUnauthorized(

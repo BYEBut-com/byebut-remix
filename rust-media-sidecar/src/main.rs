@@ -29,6 +29,21 @@ const DEFAULT_HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 8083;
 
 static SIDECAR_API_KEY: OnceLock<Option<String>> = OnceLock::new();
+static START_INSTANT: OnceLock<std::time::Instant> = OnceLock::new();
+
+/// GET /metrics — formato Prometheus (text 0.0.4) para scrape del mesh.
+/// Uptime + info del servicio; métricas de dominio siguen en
+/// /api/v1/media/learning/metrics (JSON).
+async fn prometheus_metrics() -> HttpResponse {
+    let start = START_INSTANT.get_or_init(std::time::Instant::now);
+    let uptime = start.elapsed().as_secs_f64();
+    let body = rust_shared_modules::prometheus::render(&[
+        ("byebut_media_sidecar_uptime_seconds", "Uptime del media sidecar en segundos", uptime),
+    ]);
+    HttpResponse::Ok()
+        .content_type("text/plain; version=0.0.4; charset=utf-8")
+        .body(body)
+}
 
 async fn sidecar_api_key_guard(
     req: actix_web::dev::ServiceRequest,
@@ -873,6 +888,8 @@ async fn main() -> std::io::Result<()> {
         )
         .init();
 
+    let _ = START_INSTANT.set(std::time::Instant::now());
+
     let host = env::var("RUST_MEDIA_SIDECAR_HOST").unwrap_or_else(|_| DEFAULT_HOST.to_string());
     let port = env::var("RUST_MEDIA_SIDECAR_PORT").unwrap_or_else(|_| DEFAULT_PORT.to_string());
     let bind_address = bind_address(&host, &port).map_err(std::io::Error::other)?;
@@ -923,6 +940,7 @@ async fn main() -> std::io::Result<()> {
             .route("/live", web::get().to(liveness_check))
             .route("/ready", web::get().to(health_check))
             .route("/health", web::get().to(health_check))
+            .route("/metrics", web::get().to(prometheus_metrics))
             .service(
                 web::scope("/api/v1/media")
                     .route("/generate-image", web::post().to(generate_image))
