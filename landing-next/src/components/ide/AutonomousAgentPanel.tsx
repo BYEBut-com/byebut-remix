@@ -217,19 +217,88 @@ export function AutonomousAgentPanel() {
     }
   };
 
-  // Handle screen capture
-  const handleScreenCapture = useCallback(() => {
-    // TODO: Implement Tauri screen capture
-    // Por ahora, placeholder
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        role: 'agent',
-        content: 'Screen capture próximamente implementado con Tauri native capture.',
-        timestamp: new Date(),
-      },
-    ]);
+  // Handle screen capture: getDisplayMedia -> canvas -> POST /api/ide/capture
+  const handleScreenCapture = useCallback(async () => {
+    const postAgentMessage = (content: string) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          role: 'agent',
+          content,
+          timestamp: new Date(),
+        },
+      ]);
+    };
+
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      postAgentMessage(
+        'Screen capture no disponible: este navegador no soporta getDisplayMedia (se requiere contexto seguro HTTPS o localhost).'
+      );
+      return;
+    }
+
+    let stream: MediaStream | null = null;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 5 },
+      });
+    } catch (err) {
+      const name = err instanceof DOMException ? err.name : '';
+      postAgentMessage(
+        name === 'NotAllowedError'
+          ? 'Captura cancelada: no se selecciono ninguna pantalla o ventana.'
+          : `Error al iniciar captura: ${err instanceof Error ? err.message : 'desconocido'}`
+      );
+      return;
+    }
+
+    try {
+      const video = document.createElement('video');
+      video.srcObject = stream;
+      video.muted = true;
+      await video.play();
+
+      // Esperar un frame valido antes de capturar
+      if (video.videoWidth === 0 || video.videoHeight === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth || 1920;
+      canvas.height = video.videoHeight || 1080;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas 2D no disponible');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/png')
+      );
+      if (!blob) throw new Error('No se pudo generar la imagen');
+
+      const res = await fetch('/api/ide/capture', {
+        method: 'POST',
+        headers: { 'Content-Type': 'image/png' },
+        body: blob,
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+
+      postAgentMessage(
+        `Captura de pantalla guardada en \`${data.path}\` (${Math.round(
+          (data.sizeBytes || 0) / 1024
+        )} KB). Podes pedirme que la inspeccione o usarla como contexto.`
+      );
+    } catch (err) {
+      postAgentMessage(
+        `Error en screen capture: ${err instanceof Error ? err.message : 'desconocido'}`
+      );
+    } finally {
+      stream?.getTracks().forEach((track) => track.stop());
+    }
   }, []);
 
   // Handle file upload
