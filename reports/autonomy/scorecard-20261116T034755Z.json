@@ -1,0 +1,217 @@
+{
+ "generated_at": "2026-11-16T03:47:55Z",
+ "label": "post-persistence-clean",
+ "prediction_url": "http://localhost:8087",
+ "sidecars": {
+  "ports": {
+   "8080": {
+    "name": "rust-sidecar (monolito L1)",
+    "up": true,
+    "latency_ms": 2513
+   },
+   "8083": {
+    "name": "rust-media-sidecar (fusion)",
+    "up": true,
+    "latency_ms": 2483
+   },
+   "8084": {
+    "name": "rust-autonomous-sidecar (agentes)",
+    "up": true,
+    "latency_ms": 2205
+   },
+   "8087": {
+    "name": "rust-prediction-sidecar",
+    "up": true,
+    "latency_ms": 2031
+   },
+   "8090": {
+    "name": "rust-game-dev-sidecar",
+    "up": true,
+    "latency_ms": 2292
+   },
+   "8091": {
+    "name": "rust-sidecar-core",
+    "up": true,
+    "latency_ms": 2079
+   }
+  },
+  "up_count": 6,
+  "total": 6
+ },
+ "battery": {
+  "stats": {
+   "total_records": 6331,
+   "sft_records": 6229,
+   "last_24h_records": 4812,
+   "generated_bytes": 9112149,
+   "domains_count": 216,
+   "agent_domains": 29
+  },
+  "quality": {
+   "verified_ratio": 0.3402061855670103,
+   "verified_domains": 33,
+   "total_domains": 97,
+   "fine_tune_eligible": 3931
+  },
+  "finetune": {
+   "eligible": 3931,
+   "pct": 1.9655,
+   "target": 2000,
+   "threshold": 0.7
+  },
+  "agent_loop": {
+   "agents_tracked": 29,
+   "executions_sampled": 0,
+   "agents_with_metrics": 0,
+   "avg_predicted_performance": null
+  }
+ },
+ "repo_context": {
+  "collected_at": null,
+  "collection_ms": null,
+  "rust_files": null,
+  "rust_loc": null,
+  "ts_files": null,
+  "ts_loc": null,
+  "test_functions": null,
+  "unwrap_calls": null,
+  "todo_markers": null,
+  "api_route_files": null,
+  "next_pages": null,
+  "sql_migrations": null,
+  "markdown_docs": null,
+  "modules": {
+   "declared": 0,
+   "wired": 0,
+   "mentioned_only": 0,
+   "orphan_candidates": 0,
+   "wired_pct": null,
+   "api_modules": 0
+  }
+ },
+ "self_generated": {
+  "battery_inbox.jsonl": 3859,
+  "battery_regulated.jsonl": 3,
+  "broker_contexts.jsonl": 3,
+  "game_dev_learning.jsonl": 8,
+  "github_repos.jsonl": 35,
+  "math2corpus.jsonl": 636,
+  "prediction_feedback.jsonl": 1477,
+  "research_learnings.jsonl": 24,
+  "self_training.jsonl": 31,
+  "session-summary.jsonl": 1,
+  "session-verification.jsonl": 1,
+  "_prediction_feedback_exists": true,
+  "_external_sources": {
+   "github_repos": 35
+  }
+ },
+ "factcheck": {
+  "date": "2026-11-13T19:20:52Z",
+  "overall_accuracy_pct": 100.0,
+  "claims": 47,
+  "abstention_pct": 17.0,
+  "false_claims_caught": "16/16"
+ },
+ "git": {
+  "commits_24h": 27,
+  "commit_subjects_24h": [
+   "feat(predictions): persistir agent_perf en JSONL por ejecuciÃ³n",
+   "feat(swarm): allowlist meta keys reales por agente + aggregate agent-performance",
+   "style: normalizaciÃ³n prettier residual en reports y package.json",
+   "chore(reports): snapshots wiring/envmesh/autonomy + training data acumulada",
+   "chore(tooling): script battery:mp-outcomes (collect_mp_outcomes.mjs)",
+   "style: normalizaciÃ³n prettier en archivos del studio/monitoring/envs",
+   "docs: actualizar AGENTS.md y SUBAGENT_REGISTRY al estado real (37 agentes)",
+   "chore(envmesh): 33 vars nuevas en envs.json (Railway/AWS/MP) + doc ENVMESH",
+   "feat(monitoring): stack Prometheus + Alertmanager para el mesh de sidecars",
+   "feat(agents): loop de timing real de agentes hacia TimingPredictor",
+   "feat(observability): endpoint /metrics Prometheus en sidecars + battery SFT/legi",
+   "feat(swarm): trace sink JSONL por tenant + meta real al SwarmHarness",
+   "feat(studio): ByeBut Studio â€” generador full-stack por lenguaje natural",
+   "fix(supabase): corregir aislamiento por organizaciÃ³n en verifiable_credentials",
+   "fix(supabase): remediar advisor de performance y polÃ­ticas RLS",
+   "fix(supabase): remediar lints de seguridad del database advisor",
+   "feat(envmesh): auditoria remota real + deploy sidecars a Railway",
+   "chore(reports): snapshot wiring audit regenerado por el sidecar vivo",
+   "docs(server): actualizar referencia DDL del license service post-_archive",
+   "chore(reports): wiring audit 2026-11-14 y 2026-11-15"
+  ],
+  "files_changed_24h": 422,
+  "lines_added_24h": 91090,
+  "lines_removed_24h": 71915,
+  "last_commit": "5e2a3181 2026-11-16T00:42:15-03:00 feat(predictions): persistir agent_perf en JSONL por ejecuciÃ³n"
+ },
+ "metrics": {
+  "dataset_total_records": 6331,
+  "dataset_growth_24h": 4812,
+  "verified_ratio": 0.3402061855670103,
+  "fine_tune_eligible": 3931,
+  "finetune_pct": 1.9655,
+  "module_wired_pct": null,
+  "orphan_candidates": 0,
+  "unwrap_calls": null,
+  "todo_markers": null,
+  "test_functions": null,
+  "api_route_files": null,
+  "agent_executions_sampled": 0,
+  "github_repo_records": 35,
+  "self_generated_total": 6078,
+  "sidecars_up": 6,
+  "commits_24h": 27,
+  "factcheck_accuracy_pct": 100.0
+ },
+ "deltas_vs_previous": {
+  "finetune_pct": {
+   "prev": 1.9595,
+   "now": 1.9655,
+   "delta": 0.006,
+   "delta_pct": 0.31
+  },
+  "orphan_candidates": {
+   "prev": 0,
+   "now": 0,
+   "delta": 0,
+   "delta_pct": null
+  },
+  "agent_executions_sampled": {
+   "prev": 0,
+   "now": 0,
+   "delta": 0,
+   "delta_pct": null
+  },
+  "github_repo_records": {
+   "prev": 35,
+   "now": 35,
+   "delta": 0,
+   "delta_pct": 0.0
+  },
+  "self_generated_total": {
+   "prev": 6046,
+   "now": 6078,
+   "delta": 32,
+   "delta_pct": 0.53
+  },
+  "sidecars_up": {
+   "prev": 5,
+   "now": 6,
+   "delta": 1,
+   "delta_pct": 20.0
+  },
+  "commits_24h": {
+   "prev": 27,
+   "now": 27,
+   "delta": 0,
+   "delta_pct": 0.0
+  },
+  "factcheck_accuracy_pct": {
+   "prev": 100.0,
+   "now": 100.0,
+   "delta": 0.0,
+   "delta_pct": 0.0
+  }
+ },
+ "autonomy_score": 70.6,
+ "previous_scorecard": "scorecard-20261116T034656Z.json",
+ "elapsed_s": 83.1
+}

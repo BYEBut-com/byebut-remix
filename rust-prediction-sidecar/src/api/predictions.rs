@@ -3564,12 +3564,44 @@ fn agent_perf_path() -> std::path::PathBuf {
 
 /// Replay del JSONL al arrancar: cada línea es una ejecución real
 /// {agent_name, task_type, success, execution_time_ms}.
+/// Compactación: si el JSONL supera MAX_LINES se reescribe conservando
+/// las últimas KEEP_PER_KEY líneas por bucket (agent|task_type).
+const AGENT_PERF_MAX_LINES: usize = 20_000;
+const AGENT_PERF_KEEP_PER_KEY: usize = 500;
+
 fn load_agent_perf() -> HashMap<String, AgentPerfBucket> {
     let mut map: HashMap<String, AgentPerfBucket> = HashMap::new();
-    let Ok(content) = std::fs::read_to_string(agent_perf_path()) else {
+    let path = agent_perf_path();
+    let Ok(content) = std::fs::read_to_string(&path) else {
         return map;
     };
-    for line in content.lines() {
+    let mut lines: Vec<String> = content.lines().map(str::to_string).collect();
+
+    if lines.len() > AGENT_PERF_MAX_LINES {
+        let mut by_key: HashMap<String, Vec<String>> = HashMap::new();
+        for l in lines.drain(..) {
+            let key = serde_json::from_str::<serde_json::Value>(&l)
+                .ok()
+                .and_then(|v| match (v["agent_name"].as_str(), v["task_type"].as_str()) {
+                    (Some(a), Some(t)) => Some(agent_perf_key(a, t)),
+                    _ => None,
+                })
+                .unwrap_or_default();
+            by_key.entry(key).or_default().push(l);
+        }
+        let mut out = String::new();
+        for (_, mut v) in by_key {
+            let start = v.len().saturating_sub(AGENT_PERF_KEEP_PER_KEY);
+            for l in v.drain(start..) {
+                out.push_str(&l);
+                out.push('\n');
+            }
+        }
+        let _ = std::fs::write(&path, &out);
+        lines = out.lines().map(str::to_string).collect();
+    }
+
+    for line in &lines {
         let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
             continue;
         };

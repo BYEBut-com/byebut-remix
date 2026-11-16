@@ -36,6 +36,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "reports" / "autonomy"
 PRED_URL = os.environ.get("PRED_URL", "http://localhost:8087")
+
+
+def _sidecar_key():
+    k = os.environ.get("SIDECAR_API_KEY")
+    if k:
+        return k.strip().strip('"').strip("'")
+    env_file = ROOT / ".env"
+    if env_file.is_file():
+        for line in env_file.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("SIDECAR_API_KEY="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return None
+
+
+SIDECAR_KEY = _sidecar_key()
+HEADERS = {"Accept": "application/json"}
+if SIDECAR_KEY:
+    HEADERS["X-Sidecar-Key"] = SIDECAR_KEY
 CANONICAL = ROOT / ".agents" / "training" / "canonical"
 SELF_GEN = CANONICAL / "self_generated"
 
@@ -50,7 +68,7 @@ SIDECAR_PORTS = {
 
 
 def http_get(url, timeout=20):
-    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+    req = urllib.request.Request(url, headers=dict(HEADERS))
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read())
 
@@ -59,7 +77,7 @@ def http_post(url, payload, timeout=20):
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **HEADERS},
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=timeout) as r:
