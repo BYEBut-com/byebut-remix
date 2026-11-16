@@ -10,7 +10,7 @@
 //! - Task routing and orchestration
 
 use actix_cors::Cors;
-use actix_web::{middleware, web, App, HttpResponse, HttpServer};
+use actix_web::{middleware, web, App, HttpRequest, HttpResponse, HttpServer};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::env;
@@ -59,7 +59,7 @@ struct PerformanceMetrics {
     blocking_threads: usize,
 }
 
-async fn get_metrics() -> HttpResponse {
+async fn get_metrics(req: HttpRequest) -> HttpResponse {
     let total_requests = TOTAL_REQUESTS.load(Ordering::Relaxed);
     let total_execution_time_ms = TOTAL_EXECUTION_TIME_MS.load(Ordering::Relaxed);
     let cache_hits = CACHE_HITS.load(Ordering::Relaxed);
@@ -91,6 +91,30 @@ async fn get_metrics() -> HttpResponse {
         .ok()
         .and_then(|s| s.parse::<usize>().ok())
         .unwrap_or_else(|| worker_threads * 4);
+
+    // Content-negotiation: Prometheus scrapea con Accept: application/openmetrics-text
+    // (o text/plain) → formato Prometheus; el resto sigue recibiendo JSON.
+    let accept = req
+        .headers()
+        .get(actix_web::http::header::ACCEPT)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_lowercase();
+    if accept.contains("openmetrics") || accept.contains("text/plain") {
+        let body = rust_shared_modules::prometheus::render(&[
+            ("byebut_sidecar_uptime_seconds", "Uptime del sidecar en segundos", uptime_seconds as f64),
+            ("byebut_sidecar_requests_total", "Requests HTTP totales", total_requests as f64),
+            ("byebut_sidecar_execution_time_ms_total", "Tiempo total de ejecución en ms", total_execution_time_ms as f64),
+            ("byebut_sidecar_cache_hits_total", "Cache hits totales", cache_hits as f64),
+            ("byebut_sidecar_cache_misses_total", "Cache misses totales", cache_misses as f64),
+            ("byebut_sidecar_cache_hit_rate", "Ratio de cache hits", cache_hit_rate),
+            ("byebut_sidecar_worker_threads", "Tokio worker threads", worker_threads as f64),
+            ("byebut_sidecar_blocking_threads", "Tokio blocking threads", blocking_threads as f64),
+        ]);
+        return HttpResponse::Ok()
+            .content_type("text/plain; version=0.0.4; charset=utf-8")
+            .body(body);
+    }
 
     HttpResponse::Ok().json(PerformanceMetrics {
         total_requests,
@@ -1546,8 +1570,13 @@ async fn main() -> std::io::Result<()> {
         )
         .init();
 
-    // Load environment variables
+    // Load environment variables. dotenv() se detiene en el .env más
+    // cercano (rust-autonomous-sidecar/.env) y NO sigue subiendo — las vars
+    // que solo viven en el .env raíz (p.ej. SIDECAR_API_KEY) quedaban
+    // invisibles y todos los POST a :8087 volvían 401. from_path no pisa
+    // vars ya cargadas, así que el .env del crate gana y la raíz rellena.
     dotenvy::dotenv().ok();
+    dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../.env")).ok();
 
     let host = env::var("HOST").unwrap_or_else(|_| DEFAULT_HOST.to_string());
     let port = match env::var("RUST_AUTONOMOUS_SIDECAR_PORT") {

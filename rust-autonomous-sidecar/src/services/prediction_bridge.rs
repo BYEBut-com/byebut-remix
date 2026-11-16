@@ -232,11 +232,17 @@ pub async fn fetch_predictions_for_domain(
         .unwrap_or(30);
 
     let start = Instant::now();
-    let response = client
+    let mut req = client
         .client
         .post(format!("{}/api/v1/predictions/generate", client.base_url))
         .json(&request)
-        .timeout(Duration::from_secs(timeout_secs))
+        .timeout(Duration::from_secs(timeout_secs));
+    // :8087 exige X-Sidecar-Key en /api/v1/predictions/* cuando
+    // SIDECAR_API_KEY está seteada — sin header devuelve 401.
+    if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {
+        req = req.header("X-Sidecar-Key", key);
+    }
+    let response = req
         .send()
         .await
         .map_err(|e| format!("HTTP request failed: {}", e))?;

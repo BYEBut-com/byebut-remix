@@ -281,12 +281,32 @@ impl Default for AutonomousLearningEngine {
 // PREDICTION BRIDGE
 // ============================================================================
 
+/// Detalle completo de una predicción de agent-performance — necesario
+/// para cerrar el loop predict→execute→learn contra /predictions/feedback
+/// (el score solo no alcanza: feedback necesita confidence y samples).
+#[derive(Debug, Clone)]
+pub struct AgentPerfPrediction {
+    pub score: f64,
+    pub confidence: f64,
+    pub samples: u64,
+    pub source: String,
+}
+
 /// Bridge para conectar con rust-prediction-sidecar
 pub struct PredictionBridge {
     prediction_url: String,
 }
 
 impl PredictionBridge {
+    /// SIDECAR_API_KEY del entorno (cargada vía dotenv desde .env raíz).
+    /// El guard de :8087 exige `X-Sidecar-Key` en /api/v1/predictions/*;
+    /// sin header los POST vuelven 401 silenciosos.
+    fn api_key() -> Option<String> {
+        std::env::var("SIDECAR_API_KEY")
+            .ok()
+            .filter(|k| !k.trim().is_empty())
+    }
+
     pub fn new() -> Self {
         let prediction_url = std::env::var("RUST_PREDICTION_SIDECAR_URL")
             .unwrap_or_else(|_| "http://127.0.0.1:8087".to_string());
@@ -296,27 +316,47 @@ impl PredictionBridge {
         }
     }
 
-    /// Solicitar predicción de rendimiento para un agente
+    /// Solicitar predicción de rendimiento para un agente (solo score —
+    /// wrapper de `predict_agent_performance_detail` para callers legacy).
     pub async fn predict_agent_performance(
         &self,
         agent_name: &str,
         task_type: &str,
     ) -> Result<f64, Box<dyn std::error::Error>> {
+        Ok(self
+            .predict_agent_performance_detail(agent_name, task_type)
+            .await?
+            .score)
+    }
+
+    /// Predicción completa: score + confidence + samples + source.
+    /// `source == "prior_uninformed"` marca que no había métricas — el
+    /// orchestrator puede decidir no reportar feedback sin base real.
+    pub async fn predict_agent_performance_detail(
+        &self,
+        agent_name: &str,
+        task_type: &str,
+    ) -> Result<AgentPerfPrediction, Box<dyn std::error::Error>> {
         let client = reqwest::Client::new();
         let url = format!("{}/api/v1/predictions/agent-performance", self.prediction_url);
 
-        let response = client
-            .post(&url)
-            .json(&serde_json::json!({
-                "agent_name": agent_name,
-                "task_type": task_type,
-            }))
-            .send()
-            .await?;
+        let mut req = client.post(&url).json(&serde_json::json!({
+            "agent_name": agent_name,
+            "task_type": task_type,
+        }));
+        if let Some(key) = Self::api_key() {
+            req = req.header("X-Sidecar-Key", key);
+        }
+        let response = req.send().await?;
 
         if response.status().is_success() {
             let result: serde_json::Value = response.json().await?;
-            Ok(result["predicted_performance"].as_f64().unwrap_or(0.5))
+            Ok(AgentPerfPrediction {
+                score: result["predicted_performance"].as_f64().unwrap_or(0.5),
+                confidence: result["confidence"].as_f64().unwrap_or(0.1),
+                samples: result["samples"].as_u64().unwrap_or(0),
+                source: result["source"].as_str().unwrap_or("unknown").to_string(),
+            })
         } else {
             Err("Prediction request failed".into())
         }
@@ -338,21 +378,180 @@ impl PredictionBridge {
             .build()?;
         let url = format!("{}/api/v1/predictions/agent-performance/record", self.prediction_url);
 
-        let response = client
-            .post(&url)
-            .json(&serde_json::json!({
-                "agent_name": agent_name,
-                "task_type": task_type,
-                "success": success,
-                "execution_time_ms": execution_time_ms,
-            }))
-            .send()
-            .await?;
+        let mut req = client.post(&url).json(&serde_json::json!({
+            "agent_name": agent_name,
+            "task_type": task_type,
+            "success": success,
+            "execution_time_ms": execution_time_ms,
+        }));
+        if let Some(key) = Self::api_key() {
+            req = req.header("X-Sidecar-Key", key);
+        }
+        let response = req.send().await?;
 
         if response.status().is_success() {
             Ok(())
         } else {
             Err(format!("record failed: {}", response.status()).into())
+        }
+    }
+
+    /// POST /api/v1/predictions/timing/record — alimenta el TimingPredictor
+    /// de :8087 con duraciones REALES de ejecución de agentes.
+    /// Antes solo self-play (:8080) registraba timings medidos; las
+    /// ejecuciones reales del orchestrator no alimentaban step_stats —
+    /// el predictor de duración quedaba con samples insuficientes.
+    /// Timeout corto — nunca bloquea la ejecución.
+    pub async fn record_timing(
+        &self,
+        step_name: &str,
+        duration_ms: u64,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(3))
+            .build()?;
+        let url = format!("{}/api/v1/predictions/timing/record", self.prediction_url);
+
+        let mut req = client.post(&url).json(&serde_json::json!({
+            "step_name": step_name,
+            "duration_ms": duration_ms,
+        }));
+        if let Some(key) = Self::api_key() {
+            req = req.header("X-Sidecar-Key", key);
+        }
+        let response = req.send().await?;
+
+        if response.status().is_success() {
+            Ok(())
+        } else {
+            Err(format!("timing record failed: {}", response.status()).into())
+        }
+    }
+
+    /// GET /api/v1/predictions/timing/predict — devuelve la predicción de
+    /// duración para un step_name puntual (None si no hay stats aún).
+    /// Se usa ANTES de ejecutar para conocer el costo estimado del task.
+    pub async fn predict_step_timing(
+        &self,
+        step_name: &str,
+    ) -> Result<Option<(f64, f64)>, Box<dyn std::error::Error>> {
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(3))
+            .build()?;
+        let url = format!("{}/api/v1/predictions/timing/predict", self.prediction_url);
+
+        let mut req = client.get(&url);
+        if let Some(key) = Self::api_key() {
+            req = req.header("X-Sidecar-Key", key);
+        }
+        let response = req.send().await?;
+        if !response.status().is_success() {
+            return Err(format!("timing predict failed: {}", response.status()).into());
+        }
+        let body: serde_json::Value = response.json().await?;
+
+        // shape: {status, prediction:{step_predictions:[{step_name,
+        // predicted_ms, confidence_percent}]}}
+        let steps = body
+            .pointer("/prediction/step_predictions")
+            .and_then(|v| v.as_array());
+        let Some(steps) = steps else {
+            return Ok(None);
+        };
+        for s in steps {
+            if s.get("step_name").and_then(|v| v.as_str()) == Some(step_name) {
+                let ms = s.get("predicted_ms").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let conf = s
+                    .get("confidence_percent")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0);
+                return Ok(Some((ms, conf)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// POST /api/v1/predictions/feedback con shape de timing (mismo que
+    /// self-play): predicted/actual en horas + ms crudos en context.
+    /// Cierra el loop predicción-de-duración → duración real por task_type.
+    pub async fn record_timing_feedback(
+        &self,
+        prediction_id: &str,
+        domain: &str,
+        predicted_ms: f64,
+        actual_ms: f64,
+        confidence_pct: f64,
+        context: serde_json::Value,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(3))
+            .build()?;
+        let url = format!("{}/api/v1/predictions/feedback", self.prediction_url);
+
+        let mut req = client.post(&url).json(&serde_json::json!({
+            "prediction_id": prediction_id,
+            "domain": domain,
+            "predicted_time_hours": predicted_ms / 3_600_000.0,
+            "actual_time_hours": actual_ms / 3_600_000.0,
+            "confidence_pct": confidence_pct,
+            "context": context,
+        }));
+        if let Some(key) = Self::api_key() {
+            req = req.header("X-Sidecar-Key", key);
+        }
+        let response = req.send().await?;
+
+        if response.status().is_success() {
+            Ok(())
+        } else {
+            Err(format!("timing feedback failed: {}", response.status()).into())
+        }
+    }
+
+    /// POST /api/v1/predictions/feedback — ground truth SFT del par
+    /// predicción→outcome real (prediction_feedback.jsonl en :8087).
+    ///
+    /// A diferencia de `record_execution` (métricas en memoria para routing),
+    /// esto persiste el outcome como ejemplo de entrenamiento y retroalimenta
+    /// el learning engine del prediction sidecar. Dedup por prediction_id:
+    /// el primer outcome gana — por eso el caller debe generar un id único
+    /// por ejecución (p.ej. `agentperf:{agent}:{task_type}:{task_id}`).
+    ///
+    /// Timeout corto — el feedback nunca debe bloquear la ejecución.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn record_feedback(
+        &self,
+        prediction_id: &str,
+        domain: &str,
+        predicted_impact: f64,
+        actual_impact: f64,
+        was_successful: bool,
+        confidence_pct: f64,
+        context: serde_json::Value,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(3))
+            .build()?;
+        let url = format!("{}/api/v1/predictions/feedback", self.prediction_url);
+
+        let mut req = client.post(&url).json(&serde_json::json!({
+            "prediction_id": prediction_id,
+            "domain": domain,
+            "predicted_impact": predicted_impact,
+            "actual_impact": actual_impact,
+            "was_successful": was_successful,
+            "confidence_pct": confidence_pct,
+            "context": context,
+        }));
+        if let Some(key) = Self::api_key() {
+            req = req.header("X-Sidecar-Key", key);
+        }
+        let response = req.send().await?;
+
+        if response.status().is_success() {
+            Ok(())
+        } else {
+            Err(format!("feedback failed: {}", response.status()).into())
         }
     }
 }

@@ -20,7 +20,14 @@ impl Default for PredictorConfig {
         Self {
             base_url: std::env::var("RUST_PREDICTION_SIDECAR_URL")
                 .unwrap_or_else(|_| "http://127.0.0.1:8087".to_string()),
-            timeout_ms: 500, // 500ms máximo para predicción (máxima excelencia)
+            // Default 3000ms: el predictor consultivo puede superar 500ms bajo
+            // carga (ver "Failed to send prediction request" en logs). Fail-open
+            // igual — si no responde a tiempo, la ejecución sigue sin predicción.
+            // Override con PREDICTOR_TIMEOUT_MS.
+            timeout_ms: std::env::var("PREDICTOR_TIMEOUT_MS")
+                .ok()
+                .and_then(|v| v.parse::<u64>().ok())
+                .unwrap_or(3000),
         }
     }
 }
@@ -127,13 +134,18 @@ impl PredictorService {
 
         let start = std::time::Instant::now();
 
-        let response = self
+        let mut req = self
             .client
             .post(&url)
             .json(&serde_json::json!({
                 "agent_name": request.agent_context.clone(),
                 "task_type": request.task_type.clone(),
-            }))
+            }));
+        // :8087 exige X-Sidecar-Key en /api/v1/predictions/* — sin header da 401.
+        if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {
+            req = req.header("X-Sidecar-Key", key);
+        }
+        let response = req
             .send()
             .await
             .context("Failed to send prediction request")?;
@@ -146,7 +158,7 @@ impl PredictorService {
             elapsed.as_millis()
         );
 
-        if elapsed.as_millis() > 500 {
+        if elapsed.as_millis() > self.config.timeout_ms as u128 {
             tracing::warn!(
                 "Predictor latency exceeded target: {}ms",
                 elapsed.as_millis()
@@ -205,7 +217,7 @@ mod tests {
     fn test_predictor_config_default() {
         let config = PredictorConfig::default();
         assert_eq!(config.base_url, "http://127.0.0.1:8087");
-        assert_eq!(config.timeout_ms, 500);
+        assert_eq!(config.timeout_ms, 3000);
     }
 
     #[test]

@@ -11,10 +11,20 @@
 //! - `crate::event_hub::stats_snapshot()` → salud del propio swarm: top
 //!   agentes por failure_rate (los eventos `agent.completed` del bus).
 //! - `auto_dispatch=true` (o `BYEBUT_OBSERVABILITY_AUTODISPATCH=on`):
-//!   dispara las remediaciones vía `POST {SELF_URL}/api/v1/subagents/execute`
+//!   dispara remediaciones vía `POST {SELF_URL}/api/v1/subagents/execute`
 //!   — self-call HTTP al propio sidecar, con `x-sidecar-key` si
-//!   `SIDECAR_API_KEY` está configurada. Default OFF: el agente reporta y
-//!   propone, no actúa solo (auto-remediación sin supervisión es riesgosa).
+//!   `SIDECAR_API_KEY` está configurada. Default OFF.
+//!
+//! Niveles de autonomía (2026-11-16):
+//! - Nivel 1 (actual): solo auto-ejecuta diagnósticos READ-ONLY de la
+//!   `DIAGNOSTIC_ALLOWLIST` — agentes que analizan y reportan pero no
+//!   tocan archivos, procesos ni config (verificado en sus `execute`).
+//!   Todo lo demás sigue siendo `suggested_tasks` para decisión humana.
+//! - Cooldown por fingerprint de alerta (`DISPATCH_COOLDOWN`): la misma
+//!   alerta no re-dispara dentro de la ventana — corta loops
+//!   alerta→dispatch→alerta.
+//! - Nivel 2 (futuro, NO implementado): remediaciones reversibles con
+//!   allowlist explícita + audit log. Requiere diseño aparte.
 //!
 //! Config:
 //! - `ALERTMANAGER_URL` (default http://127.0.0.1:9093)
@@ -33,6 +43,69 @@ const DEFAULT_SELF_PORT: u16 = 8084;
 const MAX_ALERTS_REPORTED: usize = 50;
 const ALERT_FETCH_TIMEOUT_SECS: u64 = 5;
 const DISPATCH_TIMEOUT_SECS: u64 = 120;
+/// Ventana de cooldown por fingerprint de alerta — evita loops de
+/// re-dispatch cuando la remediación no resuelve la causa raíz.
+const DISPATCH_COOLDOWN: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+
+/// Nivel 1 — diagnósticos read-only que SÍ pueden auto-ejecutarse.
+/// Verificado 2026-11-16 leyendo cada `execute`: ninguno escribe archivos,
+/// mata procesos ni toca config — producen reportes/findings.
+/// `PerformanceTestAgent` (load tests reales) y `TestExecutionAgent`
+/// (corre cargo/npm) quedan FUERA a propósito.
+const DIAGNOSTIC_ALLOWLIST: &[(&str, &str)] = &[
+    ("AutoRepairAgent", "auto_repair"),   // análisis SPARK, no aplica fixes
+    ("SecurityAgent", "security"),        // audit de snippet, read-only
+    ("DebtTrackerAgent", "debt_scan"),    // scan DIANA del directorio
+    ("PlanningAgent", "plan"),            // genera planes, no ejecuta
+];
+
+fn is_diagnostic(agent_name: &str, task_type: &str) -> bool {
+    DIAGNOSTIC_ALLOWLIST.contains(&(agent_name, task_type))
+}
+
+/// Fingerprint equivalente calculado desde una entrada `suggested_tasks`
+/// (que ya trae alert_context en parameters.alert, no el alert crudo).
+fn suggested_fingerprint(s: &Value) -> String {
+    let ctx = s.pointer("/parameters/alert").cloned().unwrap_or(Value::Null);
+    let sidecar = ctx
+        .pointer("/labels/sidecar")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    format!(
+        "{}|{}|{}",
+        s.get("alertname").and_then(|v| v.as_str()).unwrap_or(""),
+        s.get("severity").and_then(|v| v.as_str()).unwrap_or(""),
+        sidecar
+    )
+}
+
+/// Registro de dispatches recientes: fingerprint → timestamp.
+/// `Mutex` porque `execute` puede correr concurrente en distintos workers.
+fn dispatch_log() -> &'static std::sync::Mutex<std::collections::HashMap<String, std::time::Instant>> {
+    static LOG: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>,
+    > = std::sync::OnceLock::new();
+    LOG.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+/// true si la alerta ya fue despachada dentro del cooldown.
+fn in_cooldown(fingerprint: &str) -> bool {
+    let Ok(log) = dispatch_log().lock() else { return false };
+    log.get(fingerprint)
+        .map(|ts| ts.elapsed() < DISPATCH_COOLDOWN)
+        .unwrap_or(false)
+}
+
+fn mark_dispatched(fingerprint: &str) {
+    if let Ok(mut log) = dispatch_log().lock() {
+        // Prune perezoso: acota el mapa si se acumulan fingerprints viejos.
+        if log.len() > 256 {
+            let cutoff = std::time::Instant::now() - DISPATCH_COOLDOWN;
+            log.retain(|_, ts| *ts > cutoff);
+        }
+        log.insert(fingerprint.to_string(), std::time::Instant::now());
+    }
+}
 
 pub struct ObservabilityAgent {
     client: reqwest::Client,
@@ -319,9 +392,11 @@ impl Subagent for ObservabilityAgent {
                     .and_then(|v| v.as_u64())
                     .unwrap_or(3)
                     .min(10) as usize;
-                // Solo alertas critical disparan solas — warning/info quedan
-                // como sugerencia para ejecución manual.
+                // Nivel 1: solo alertas critical + diagnósticos read-only
+                // de DIAGNOSTIC_ALLOWLIST + fuera de cooldown. El resto
+                // queda como sugerencia para ejecución humana.
                 let mut dispatched = Vec::new();
+                let mut skipped = Vec::new();
                 for s in suggested.iter().filter(|s| {
                     s.get("severity").and_then(|v| v.as_str()) == Some("critical")
                 }) {
@@ -330,14 +405,40 @@ impl Subagent for ObservabilityAgent {
                     }
                     let agent = s.get("agent_name").and_then(|v| v.as_str()).unwrap_or("AutoRepairAgent");
                     let tt = s.get("task_type").and_then(|v| v.as_str()).unwrap_or("auto_repair");
+                    let fp = suggested_fingerprint(s);
+                    if !is_diagnostic(agent, tt) {
+                        skipped.push(json!({
+                            "alertname": s.get("alertname"),
+                            "agent_name": agent,
+                            "task_type": tt,
+                            "reason": "not_in_diagnostic_allowlist",
+                        }));
+                        continue;
+                    }
+                    if in_cooldown(&fp) {
+                        skipped.push(json!({
+                            "alertname": s.get("alertname"),
+                            "agent_name": agent,
+                            "task_type": tt,
+                            "reason": "cooldown",
+                        }));
+                        continue;
+                    }
                     let params = s.get("parameters").cloned().unwrap_or(json!({}));
-                    dispatched.push(dispatch_task(&self.client, tt, agent, params).await);
+                    let outcome = dispatch_task(&self.client, tt, agent, params).await;
+                    if outcome.get("success").and_then(|v| v.as_bool()).unwrap_or(false) {
+                        mark_dispatched(&fp);
+                    }
+                    dispatched.push(outcome);
                 }
                 result["dispatched"] = json!(dispatched);
                 result["auto_dispatch"] = json!({
                     "enabled": true,
+                    "level": 1,
                     "max_dispatch": max_dispatch,
                     "dispatched_count": result["dispatched"].as_array().map(|a| a.len()).unwrap_or(0),
+                    "skipped_count": skipped.len(),
+                    "skipped": skipped,
                 });
             } else {
                 result["auto_dispatch"] = json!({ "enabled": true, "dispatched_count": 0, "note": "mode=events: sin suggested_tasks" });
@@ -345,7 +446,7 @@ impl Subagent for ObservabilityAgent {
         } else {
             result["auto_dispatch"] = json!({
                 "enabled": false,
-                "hint": "auto_dispatch=true o BYEBUT_OBSERVABILITY_AUTODISPATCH=on para disparar remediación en alertas critical",
+                "hint": "auto_dispatch=true o BYEBUT_OBSERVABILITY_AUTODISPATCH=on habilita nivel 1: solo diagnósticos read-only de alertas critical",
             });
         }
 

@@ -53,13 +53,18 @@ pub(crate) async fn run_research(task: &Task, query: &str) -> Result<serde_json:
         .build()
         .map_err(|e| format!("HTTP client: {e}"))?;
 
-    let resp = client
+    let mut req = client
         .post(format!("{}/api/v1/predictions/research/query", sidecar_url()))
         .json(&json!({
             "query": query,
             "interpret": interpret,
             "learn": learn,
-        }))
+        }));
+    // :8087 exige X-Sidecar-Key en /api/v1/predictions/* — sin header da 401.
+    if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {
+        req = req.header("X-Sidecar-Key", key);
+    }
+    let resp = req
         .send()
         .await
         .map_err(|e| format!("research/query request failed: {e}"))?;

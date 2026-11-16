@@ -164,7 +164,12 @@ impl PlanningAgent {
             "analysis_depth": "standard"
         });
 
-        match client.post(&url).json(&body).send().await {
+        let mut req = client.post(&url).json(&body);
+        // :8087 exige X-Sidecar-Key en /api/v1/predictions/* — sin header da 401.
+        if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {
+            req = req.header("X-Sidecar-Key", key);
+        }
+        match req.send().await {
             Ok(response) => {
                 if response.status().is_success() {
                     if let Ok(data) = response.json::<serde_json::Value>().await {

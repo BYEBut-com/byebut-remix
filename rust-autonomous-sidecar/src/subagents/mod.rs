@@ -1115,18 +1115,42 @@ impl SubagentOrchestrator {
         }
 
         // 2. Consultar PredictionBridge para routing optimizado
+        // Se guarda la predicción completa (score+confidence) para reportar
+        // el outcome real a /predictions/feedback tras la ejecución.
+        let mut agent_perf_prediction: Option<crate::learning::AgentPerfPrediction> = None;
         let prediction_latency = if let Some(bridge) = &self.prediction_bridge {
             let pred_start = std::time::Instant::now();
-            if let Ok(prediction) = bridge.predict_agent_performance(&agent_name, &task.task_type).await {
-                tracing::info!("PredictionBridge predicts agent {} performance: {:.2} for task type: {}", agent_name, prediction, task.task_type);
-                Some(pred_start.elapsed().as_millis())
-            } else {
-                tracing::warn!("PredictionBridge prediction failed, using default routing");
-                None
+            match bridge
+                .predict_agent_performance_detail(&agent_name, &task.task_type)
+                .await
+            {
+                Ok(prediction) => {
+                    agent_perf_prediction = Some(prediction);
+                    tracing::info!("PredictionBridge predicts agent performance for task type: {}", task.task_type);
+                    Some(pred_start.elapsed().as_millis())
+                }
+                Err(e) => {
+                    tracing::warn!("PredictionBridge prediction failed, using default routing: {}", e);
+                    None
+                }
             }
         } else {
             None
         };
+
+        // 2b. Costo estimado del task_type → TimingPredictor de :8087.
+        // Se usa para enriquecer el resultado y cerrar el loop con
+        // record_timing_feedback tras la ejecución (predicho vs real).
+        let mut timing_prediction: Option<(f64, f64)> = None;
+        if let Some(bridge) = &self.prediction_bridge {
+            match bridge.predict_step_timing(&task.task_type).await {
+                Ok(Some((ms, conf))) => timing_prediction = Some((ms, conf)),
+                Ok(None) => {}
+                Err(e) => {
+                    tracing::debug!(error = %e, "step timing predict failed (non-blocking)");
+                }
+            }
+        }
 
         tracing::info!(task_type = %task.task_type, agent_name = %agent_name, prediction_latency_ms = ?prediction_latency, "Executing task");
 
@@ -1213,6 +1237,99 @@ impl SubagentOrchestrator {
                 tracing::debug!(error = %e, "agent-performance feedback failed (non-blocking)");
             }
             tracing::debug!(feedback_latency_ms = feedback_start.elapsed().as_millis(), "Feedback sent to PredictionBridge");
+
+            // 6a. Timing real → :8087 TimingPredictor. Cada ejecución de
+            // agente alimenta step_stats con su duración medida — el
+            // predictor de duración aprende de workloads reales, no solo
+            // de las sondas self-play.
+            if let Err(e) = bridge
+                .record_timing(&task.task_type, result.execution_time_ms)
+                .await
+            {
+                tracing::debug!(error = %e, "timing record failed (non-blocking)");
+            }
+
+            // 6a-bis. Outcome del timing predicho → /predictions/feedback.
+            // Par predicho-vs-real por task_type: ground truth para
+            // calibrar el TimingPredictor con ejecuciones reales de
+            // agentes (no solo sondas self-play).
+            if let Some((pred_ms, conf_pct)) = timing_prediction {
+                let error_ms = (result.execution_time_ms as f64 - pred_ms).abs();
+                let acc_pct = if pred_ms > 0.0 {
+                    (100.0 - (error_ms / pred_ms * 100.0).min(100.0)).max(0.0)
+                } else {
+                    0.0
+                };
+                let prediction_id = format!(
+                    "agenttiming:{}:{}:{}",
+                    task.task_type, agent_name, task.task_id
+                );
+                if let Err(e) = bridge
+                    .record_timing_feedback(
+                        &prediction_id,
+                        &format!("agent_timing:{}", task.task_type),
+                        pred_ms,
+                        result.execution_time_ms as f64,
+                        acc_pct,
+                        serde_json::json!({
+                            "agent_name": agent_name,
+                            "task_type": task.task_type,
+                            "predicted_ms": pred_ms,
+                            "actual_ms": result.execution_time_ms,
+                            "error_ms": error_ms,
+                            "timing_confidence_pct": conf_pct,
+                        }),
+                    )
+                    .await
+                {
+                    tracing::debug!(error = %e, "timing feedback failed (non-blocking)");
+                }
+            }
+
+            // 6b. Ground truth SFT: reportar predicción→outcome real a
+            // /predictions/feedback → prediction_feedback.jsonl.
+            // A diferencia del record en memoria (routing), esto persiste
+            // el par como ejemplo de entrenamiento (conf 0.8, source
+            // "feedback") y alimenta el learning engine del :8087.
+            // Solo si hubo predicción con base real (no prior_uninformed).
+            // Incluye FALLOS — son el outcome más valioso para calibrar.
+            if let Some(pred) = agent_perf_prediction.take() {
+                if pred.source != "prior_uninformed" {
+                    // actual_impact replica la fórmula del predictor:
+                    // 0.75·success_rate + 0.25·speed_score (1 sample).
+                    let success_component = if result.success { 1.0 } else { 0.0 };
+                    let speed_score =
+                        (1.0 - (result.execution_time_ms as f64 / 30_000.0)).clamp(0.0, 1.0);
+                    let actual_score =
+                        (0.75 * success_component + 0.25 * speed_score).clamp(0.0, 1.0);
+                    let prediction_id = format!(
+                        "agentperf:{}:{}:{}",
+                        agent_name, task.task_type, task.task_id
+                    );
+                    let fb_start = std::time::Instant::now();
+                    if let Err(e) = bridge
+                        .record_feedback(
+                            &prediction_id,
+                            &format!("agent_perf:{}", task.task_type),
+                            pred.score * 100.0,
+                            actual_score * 100.0,
+                            result.success,
+                            pred.confidence * 100.0,
+                            serde_json::json!({
+                                "agent_name": agent_name,
+                                "task_type": task.task_type,
+                                "prediction_samples": pred.samples,
+                                "prediction_source": pred.source,
+                                "execution_time_ms": result.execution_time_ms,
+                            }),
+                        )
+                        .await
+                    {
+                        tracing::debug!(error = %e, "prediction feedback failed (non-blocking)");
+                    }
+                    tracing::debug!(feedback_latency_ms = fb_start.elapsed().as_millis(), "Prediction feedback sent");
+                }
+            }
         }
 
         // 7. Enriquecer resultado con metadata de predicción + next_steps.

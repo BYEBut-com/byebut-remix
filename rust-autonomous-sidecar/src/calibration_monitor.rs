@@ -63,11 +63,23 @@ pub async fn run_once(client: &reqwest::Client, base_url: &str) -> MonitorReport
         ingested: 0,
     };
 
-    let metrics: MetricsResponse = match client
-        .get(format!("{}/api/v1/validation/metrics", base_url))
-        .timeout(Duration::from_secs(5))
-        .send()
-        .await
+    // :8087 exige X-Sidecar-Key en rutas /api/v1/* protegidas — sin header da 401.
+    let api_key = std::env::var("SIDECAR_API_KEY")
+        .ok()
+        .filter(|k| !k.trim().is_empty());
+    let authed = |req: reqwest::RequestBuilder| -> reqwest::RequestBuilder {
+        match &api_key {
+            Some(k) => req.header("X-Sidecar-Key", k),
+            None => req,
+        }
+    };
+    let metrics: MetricsResponse = match authed(
+        client
+            .get(format!("{}/api/v1/validation/metrics", base_url))
+            .timeout(Duration::from_secs(5)),
+    )
+    .send()
+    .await
     {
         Ok(r) if r.status().is_success() => match r.json().await {
             Ok(m) => m,
@@ -181,12 +193,15 @@ pub async fn run_once(client: &reqwest::Client, base_url: &str) -> MonitorReport
 }
 
 async fn fetch_drift(client: &reqwest::Client, base_url: &str, name: &str) -> Option<String> {
-    let resp = client
-        .get(format!(
-            "{}/api/v1/validation/drift/{}",
-            base_url,
-            urlencoding(name)
-        ))
+    let mut req = client.get(format!(
+        "{}/api/v1/validation/drift/{}",
+        base_url,
+        urlencoding(name)
+    ));
+    if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {
+        req = req.header("X-Sidecar-Key", key);
+    }
+    let resp = req
         .timeout(Duration::from_secs(5))
         .send()
         .await

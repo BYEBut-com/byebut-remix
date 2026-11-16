@@ -173,7 +173,12 @@ async fn fetch_unknown_unknowns() -> Vec<serde_json::Value> {
         Ok(c) => c,
         Err(_) => return Vec::new(),
     };
-    let Ok(resp) = client.get(&url).send().await else {
+    let mut req = client.get(&url);
+    // :8087 exige X-Sidecar-Key en /api/v1/predictions/* — sin header da 401.
+    if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {
+        req = req.header("X-Sidecar-Key", key);
+    }
+    let Ok(resp) = req.send().await else {
         return Vec::new();
     };
     let Ok(json) = resp.json::<serde_json::Value>().await else {
