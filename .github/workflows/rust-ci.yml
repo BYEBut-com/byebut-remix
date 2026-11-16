@@ -5,11 +5,13 @@ on:
     branches: [main, develop]
     paths:
       - 'rust-sidecar/**'
+      - 'rust-sidecar-core/crates/swarm-harness/**'
       - '.github/workflows/rust-ci.yml'
   pull_request:
     branches: [main, develop]
     paths:
       - 'rust-sidecar/**'
+      - 'rust-sidecar-core/crates/swarm-harness/**'
       - '.github/workflows/rust-ci.yml'
 
 concurrency:
@@ -60,3 +62,21 @@ jobs:
 
       - name: Run unit & integration tests
         run: cargo test --lib --tests
+
+  swarm-harness-tests:
+    name: Swarm Harness Invariants (8 benches)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./rust-sidecar-core/crates/swarm-harness
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+
+      - name: Run swarm-harness tests (contract + gate + invariants)
+        run: cargo test

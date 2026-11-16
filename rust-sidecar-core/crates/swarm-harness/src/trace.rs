@@ -2,11 +2,12 @@
 
 
 use crate::adapters::{AutonomyLevel, SwarmAgent};
+use serde::{Deserialize, Serialize};
 use crate::deviation::Deviation;
 use crate::gate::GateDecision;
 use crate::sensor::{now_ms, SensorHit};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DecisionTrace {
     pub ts_unix_ms: u64,
     pub tenant_id: String,

@@ -11,6 +11,7 @@ use super::circuit_breaker::{CircuitBreakerConfig, CircuitBreakerRegistry};
 use super::message_bus::MessageBus;
 use super::metrics::{SwarmMetricsSnapshot, SwarmMetricsTracker};
 use super::persistence::SwarmPersistenceStore;
+use super::trace_sink::JsonlTraceSink;
 use super::types::{
     AgentDecision, AgentRole, AgentStatusInfo, ApprovalStrategy, AutonomyLevel, CorrelationId,
     LearnedThresholds, SwarmAutonomyConfig, SwarmMessage, DEFAULT_TENANT_ID,
@@ -21,7 +22,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use swarm_harness::{DispatchInput, GateDecision, MemorySink, SwarmHarness};
+use swarm_harness::{DispatchInput, GateDecision, SwarmHarness};
 use tokio::sync::RwLock;
 use tracing::{debug, error, info, info_span, warn};
 
@@ -352,13 +353,13 @@ impl SwarmOrchestrator {
             correlation_id: correlation_id.clone(),
             agent: harness_agent,
             action: harness_action.clone(),
-            meta: HashMap::new(), // Could extract from payload if needed
+            meta: swarm_meta_from_payload(&msg.payload),
             payload_bytes_len,
             learning_delta: None,
             explanation: String::new(),
         };
 
-        let mut trace_sink = MemorySink::default();
+        let mut trace_sink = JsonlTraceSink::for_tenant(&tenant_id);
         let mut harness_guard = self.harness.write().await;
         let gate_decision = harness_guard.before_dispatch(harness_input, &mut trace_sink);
         drop(harness_guard);
@@ -981,6 +982,37 @@ impl TickTask for SwarmOrchestrator {
     fn task_id(&self) -> String {
         "swarm_orchestrator".to_string()
     }
+}
+
+/// Extrae campos escalares del payload como `meta` para el DispatchInput
+/// del SwarmHarness — alimenta los sensores Scope/ZeroKnowledge que antes
+/// veían `meta` vacío. Claves fuera de allowlist solo generan Warn; los
+/// valores se truncan a 256 chars por si hay payloads grandes.
+fn swarm_meta_from_payload(
+    payload: &super::types::SwarmMessagePayload,
+) -> HashMap<String, String> {
+    let mut meta = HashMap::new();
+    let Ok(value) = serde_json::to_value(payload) else {
+        return meta;
+    };
+    // Enum externally tagged: {"VariantName": {"field": value, ...}}
+    if let serde_json::Value::Object(outer) = value {
+        for (variant, inner) in outer {
+            meta.insert("payload_kind".to_string(), variant);
+            if let serde_json::Value::Object(fields) = inner {
+                for (k, v) in fields {
+                    let s = match v {
+                        serde_json::Value::String(s) => s,
+                        serde_json::Value::Number(n) => n.to_string(),
+                        serde_json::Value::Bool(b) => b.to_string(),
+                        other => serde_json::to_string(&other).unwrap_or_default(),
+                    };
+                    meta.insert(k, s.chars().take(256).collect());
+                }
+            }
+        }
+    }
+    meta
 }
 
 /// Map a SwarmMessage to the (agent, canonical action) pair the SwarmHarness

@@ -16,6 +16,7 @@ pub mod metrics;
 pub mod multi_agent_system;
 pub mod orchestrator;
 pub mod persistence;
+pub mod trace_sink;
 pub mod types;
 pub mod usage_data_repository;
 

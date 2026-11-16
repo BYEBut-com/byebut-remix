@@ -4,8 +4,9 @@
 
 use crate::adapters::SwarmAgent;
 use crate::sensor::{now_ms, SensorHit};
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DeviationKind {
     Autonomy,
     Scope,
@@ -18,7 +19,7 @@ pub enum DeviationKind {
     Unknown,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Correction {
     /// Do not execute. Record only.
     Drop,
@@ -32,7 +33,7 @@ pub enum Correction {
     StopAskHuman,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Deviation {
     pub id: String,
     pub tenant_id: String,
