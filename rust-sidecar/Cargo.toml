@@ -174,7 +174,7 @@ clap = { version = "4.5", features = ["derive"] }
 
 # Image processing for Media Generation
 image = { version = "0.24", features = ["png", "jpeg"] }
-gif = "0.13"
+gif = "0.14"
 
 # Whisper for local Speech-to-Text (zero-egress)
 # whisper-rs = "0.11"  # Requiere librerías nativas, usando Candle en su lugar
