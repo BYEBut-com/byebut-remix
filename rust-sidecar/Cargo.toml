@@ -228,7 +228,7 @@ zeroize = { version = "1.7", features = ["derive"] }
 # System info
 sysinfo = "0.30"
 hostname = "0.4"
-dirs = "5.0"
+dirs = "6.0"
 
 # Force compatible hashbrown version for Rust 1.75
 hashbrown = "0.15"
