@@ -45,6 +45,8 @@ pub async fn generate_unreal_asset(
         quality: req.quality.clone(),
         custom_width: req.width,
         custom_height: req.height,
+        genre: None,
+        postprocess: None,
     };
 
     // Call media-sidecar via AssetGenerator

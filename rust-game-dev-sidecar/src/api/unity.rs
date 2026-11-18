@@ -45,6 +45,8 @@ pub async fn generate_unity_asset(
         quality: req.quality.clone(),
         custom_width: req.custom_width,
         custom_height: req.custom_height,
+        genre: None,
+        postprocess: None,
     };
 
     // Call media-sidecar via AssetGenerator

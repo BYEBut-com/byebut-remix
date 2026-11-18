@@ -18,7 +18,8 @@
 - **Assets**: backgrounds 1920×1080 `resize contain`, sprites de personaje
   `chroma_key magenta` + `trim`, expresiones como `slice_grid` 1×N.
 - **Validación**: consistencia de personaje vía `character_consistency.rs`
-  (embedding/descriptor) antes de aceptar el set.
+  (descriptor histogramas RGB 4x4x4 — drift de apariencia, no identidad)
+  antes de aceptar el set.
 
 ## Roguelike / Dungeon Crawler
 

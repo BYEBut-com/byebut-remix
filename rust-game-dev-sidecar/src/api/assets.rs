@@ -16,7 +16,8 @@ use tracing::{info, warn};
 
 use crate::api::history::HistoryStore;
 use crate::modules::asset_generator::{
-    AssetGenerationRequest as GeneratorRequest, AssetGenerator,
+    AssetGenerationRequest as GeneratorRequest, AssetGenerator, PostOp,
+    PostprocessCellMeta,
 };
 use crate::services::ServiceBridge;
 
@@ -29,6 +30,14 @@ pub struct AssetGenerationRequest {
     pub engine: String, // "unity", "unreal", "godot"
     pub custom_width: Option<u32>,
     pub custom_height: Option<u32>,
+    /// Género del juego — activa ops advisory del playbook si no hay
+    /// `postprocess` explícito (docs/GAME_GENRE_PLAYBOOKS.md).
+    #[serde(default)]
+    pub genre: Option<String>,
+    /// Ops de postproceso explícitas (mismo contrato que
+    /// POST :8083/api/v1/media/postprocess).
+    #[serde(default)]
+    pub postprocess: Option<Vec<PostOp>>,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -39,6 +48,16 @@ pub struct AssetGenerationResponse {
     pub asset_data: Option<String>, // Base64 encoded
     pub metadata: Option<AssetMetadata>,
     pub error: Option<String>,
+    /// Ops de postproceso aplicadas por el asset-forge (proveniencia).
+    #[serde(default)]
+    pub ops_applied: Vec<String>,
+    /// Solo si el pipeline cortó en slice_grid: PNGs por celda.
+    #[serde(default)]
+    pub cells: Option<Vec<String>>,
+    #[serde(default)]
+    pub cells_meta: Option<Vec<PostprocessCellMeta>>,
+    #[serde(default)]
+    pub postprocess_error: Option<String>,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -101,6 +120,9 @@ pub struct AssetManifestEntry {
     pub generation_time_ms: u64,
     pub created_at: String,
     pub provider: String,
+    /// Ops de postproceso aplicadas (proveniencia asset-forge).
+    #[serde(default)]
+    pub ops_applied: Vec<String>,
 }
 
 /// Store en memoria del manifest + persistencia JSONL opcional
@@ -195,6 +217,8 @@ pub async fn generate_asset(
         quality: req.quality.clone(),
         custom_width: req.custom_width,
         custom_height: req.custom_height,
+        genre: req.genre.clone(),
+        postprocess: req.postprocess.clone(),
     };
 
     match generator.generate(generator_request).await {
@@ -233,6 +257,7 @@ pub async fn generate_asset(
                     generation_time_ms: resp.generation_time_ms,
                     created_at: metadata.created_at.clone(),
                     provider: "media-sidecar:8083".to_string(),
+                    ops_applied: resp.ops_applied.clone(),
                 });
             }
 
@@ -259,6 +284,10 @@ pub async fn generate_asset(
                 } else {
                     Some("media-sidecar generation failed".to_string())
                 },
+                ops_applied: resp.ops_applied,
+                cells: resp.cells,
+                cells_meta: resp.cells_meta,
+                postprocess_error: resp.postprocess_error,
             })
         }
         Err(e) => {
@@ -281,6 +310,10 @@ pub async fn generate_asset(
                 asset_data: None,
                 metadata: None,
                 error: Some(msg),
+                ops_applied: Vec::new(),
+                cells: None,
+                cells_meta: None,
+                postprocess_error: None,
             })
         }
     }

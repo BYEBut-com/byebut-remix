@@ -2,7 +2,7 @@
 //!
 //!   POST /api/v1/game-dev/design        → GameDesigner (GDD via Ollama)
 //!   POST /api/v1/game-dev/translate     → CodeTranslator (C#/C++/GDScript)
-//!   POST /api/v1/game-dev/consistency   → CharacterConsistency (heurística)
+//!   POST /api/v1/game-dev/consistency   → CharacterConsistency (heurística histogramas RGB)
 //!
 //! Cada request exitoso graba un GameLearningEvent en el engine compartido.
 //!

@@ -12,6 +12,8 @@ mod tests {
             quality: "standard".to_string(),
             custom_width: Some(1024),
             custom_height: Some(1024),
+            genre: None,
+            postprocess: None,
         };
 
         assert_eq!(request.prompt, "procedural castle");
@@ -31,6 +33,8 @@ mod tests {
             quality: "draft".to_string(),
             custom_width: None,
             custom_height: None,
+            genre: None,
+            postprocess: None,
         };
 
         // This will fail if media-sidecar is not running, but should return a fallback
@@ -50,6 +54,8 @@ mod tests {
             quality: "draft".to_string(),
             custom_width: None,
             custom_height: None,
+            genre: None,
+            postprocess: None,
         };
 
         assert_eq!(request.custom_width, None);

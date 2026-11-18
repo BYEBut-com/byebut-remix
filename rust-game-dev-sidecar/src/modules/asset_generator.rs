@@ -3,15 +3,19 @@
 //! Llama a rust-media-sidecar:8083:
 //! - images → POST /api/v1/media/generate-image (BSRE/Sovereign Render)
 //! - videos → POST /api/v1/media/generate-video
+//! - postproceso → POST /api/v1/media/postprocess (asset-forge, si se
+//!   piden ops — explícitas vía `postprocess` o advisory vía `genre`
+//!   playbook, ver docs/ASSET_FORGE.md y docs/GAME_GENRE_PLAYBOOKS.md)
 //!
 //! Devuelve asset_data como base64 crudo (sin prefijo data:) + metadata.
 //! carbon_footprint_g es una ESTIMACIÓN por tiempo de CPU (ver
 //! estimate_carbon_g) — el sidecar de media no reporta huella real todavía.
 
+use crate::modules::genre_playbook;
 use crate::services::ServiceBridge;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use tracing::{info, error};
+use tracing::{info, error, warn};
 
 #[derive(Error, Debug)]
 pub enum AssetGeneratorError {
@@ -27,6 +31,41 @@ pub enum AssetGeneratorError {
 
 pub type AssetGeneratorResult<T> = Result<T, AssetGeneratorError>;
 
+/// Op de postproceso determinista — espejo del contrato de
+/// `rust-media-sidecar` `POST /api/v1/media/postprocess`
+/// (docs/ASSET_FORGE.md). Mismo JSON en ambos lados.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum PostOp {
+    ChromaKey {
+        /// "#RRGGBB" o "green"|"magenta". Default media-side: "#00FF00".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<String>,
+        /// Distancia euclídea RGB máxima para keyear. Default 60.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        tolerance: Option<u32>,
+        /// Descontamina spill del color key en bordes. Default true.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        despill: Option<bool>,
+    },
+    Trim,
+    Resize {
+        width: u32,
+        height: u32,
+        /// "exact" (default) | "contain" | "cover"
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fit: Option<String>,
+    },
+    /// Terminal: devuelve `cells` en vez de imagen única.
+    SliceGrid {
+        cols: u32,
+        rows: u32,
+        /// Recorta alpha de cada celda. Default false.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        trim_cells: Option<bool>,
+    },
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct AssetGenerationRequest {
     pub prompt: String,
@@ -35,6 +74,23 @@ pub struct AssetGenerationRequest {
     pub quality: String,
     pub custom_width: Option<u32>,
     pub custom_height: Option<u32>,
+    /// Género del juego — si no hay `postprocess` explícito, el playbook
+    /// del género (docs/GAME_GENRE_PLAYBOOKS.md → genre_playbook.rs)
+    /// aporta ops advisory deterministas.
+    #[serde(default)]
+    pub genre: Option<String>,
+    /// Ops de postproceso explícitas (tienen prioridad sobre el playbook).
+    #[serde(default)]
+    pub postprocess: Option<Vec<PostOp>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PostprocessCellMeta {
+    pub index: usize,
+    pub col: u32,
+    pub row: u32,
+    pub width: u32,
+    pub height: u32,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -50,6 +106,19 @@ pub struct AssetGenerationResponse {
     #[serde(default)]
     pub carbon_source: String,
     pub generation_time_ms: u64,
+    /// Ops de postproceso aplicadas (proveniencia replayable, ASSET_FORGE).
+    #[serde(default)]
+    pub ops_applied: Vec<String>,
+    /// Solo cuando la pipeline termina en slice_grid: PNGs por celda.
+    #[serde(default)]
+    pub cells: Option<Vec<String>>,
+    #[serde(default)]
+    pub cells_meta: Option<Vec<PostprocessCellMeta>>,
+    /// Postproceso falló pero el asset crudo se devolvió igual
+    /// (solo posible con ops advisory del playbook; ops explícitas
+    /// propagan el error y success=false).
+    #[serde(default)]
+    pub postprocess_error: Option<String>,
 }
 
 // --- Contratos reales de rust-media-sidecar:8083 ---
@@ -98,6 +167,57 @@ struct MediaVideoResponse {
     carbon_source: Option<String>,
 }
 
+#[derive(Debug, Serialize)]
+struct PostprocessCall {
+    image_base64: String,
+    ops: Vec<PostOp>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PostprocessResponse {
+    #[serde(default)]
+    success: bool,
+    #[serde(default)]
+    width: u32,
+    #[serde(default)]
+    height: u32,
+    image_base64: Option<String>,
+    cells: Option<Vec<String>>,
+    cells_meta: Option<Vec<PostprocessCellMeta>>,
+    #[serde(default)]
+    ops_applied: Vec<String>,
+    #[serde(default)]
+    error: Option<String>,
+}
+
+/// Resultado del paso de postproceso dentro de `generate`.
+struct PostprocessOutcome {
+    asset_data: Option<String>,
+    width: u32,
+    height: u32,
+    ops_applied: Vec<String>,
+    cells: Option<Vec<String>>,
+    cells_meta: Option<Vec<PostprocessCellMeta>>,
+    postprocess_error: Option<String>,
+}
+
+fn passthrough_outcome(
+    asset_data: String,
+    width: u32,
+    height: u32,
+    postprocess_error: Option<String>,
+) -> PostprocessOutcome {
+    PostprocessOutcome {
+        asset_data: Some(asset_data),
+        width,
+        height,
+        ops_applied: Vec::new(),
+        cells: None,
+        cells_meta: None,
+        postprocess_error,
+    }
+}
+
 pub struct AssetGenerator {
     service_bridge: ServiceBridge,
 }
@@ -131,6 +251,10 @@ impl AssetGenerator {
                     "[AssetGenerator] Asset generated in {}ms. asset_id={}",
                     elapsed_ms, asset_id
                 );
+                // Asset-forge: postproceso determinista sobre el asset crudo.
+                let pp = self
+                    .maybe_postprocess(&request, asset_data, width, height, is_video)
+                    .await?;
                 // Proveniencia honesta: si el media-sidecar reportó su
                 // estimación, la usamos y declaramos la fuente; si no,
                 // caemos a la estimación local por CPU time.
@@ -141,12 +265,16 @@ impl AssetGenerator {
                 Ok(AssetGenerationResponse {
                     success: true,
                     asset_id,
-                    asset_data: Some(asset_data),
-                    width,
-                    height,
+                    asset_data: pp.asset_data,
+                    width: pp.width,
+                    height: pp.height,
                     carbon_footprint_g,
                     carbon_source,
                     generation_time_ms: elapsed_ms,
+                    ops_applied: pp.ops_applied,
+                    cells: pp.cells,
+                    cells_meta: pp.cells_meta,
+                    postprocess_error: pp.postprocess_error,
                 })
             }
             Err(e) => {
@@ -160,9 +288,87 @@ impl AssetGenerator {
                     carbon_footprint_g: 0.0,
                     carbon_source: "none".to_string(),
                     generation_time_ms: elapsed_ms,
+                    ops_applied: Vec::new(),
+                    cells: None,
+                    cells_meta: None,
+                    postprocess_error: None,
                 })
             }
         }
+    }
+
+    /// Decide y ejecuta el postproceso. Prioridad: `postprocess` explícito
+    /// > playbook del `genre`. Sin ops → passthrough.
+    ///
+    /// Política de fallos (honesta):
+    /// - Ops EXPLÍCITAS: si el postproceso falla, la generación entera
+    ///   falla — el caller pidió un pipeline determinista y romperlo en
+    ///   silencio viola el contrato del forge.
+    /// - Ops ADVISORY (playbook): si falla (ej. media-sidecar viejo sin la
+    ///   ruta), se devuelve el asset crudo con `postprocess_error` —
+    ///   nunca se pierde un asset generado por un extra opcional.
+    async fn maybe_postprocess(
+        &self,
+        request: &AssetGenerationRequest,
+        asset_data: String,
+        width: u32,
+        height: u32,
+        is_video: bool,
+    ) -> AssetGeneratorResult<PostprocessOutcome> {
+        if is_video {
+            return Ok(passthrough_outcome(asset_data, width, height, None));
+        }
+        let explicit = request.postprocess.clone();
+        let is_explicit = explicit.as_ref().map(|o| !o.is_empty()).unwrap_or(false);
+        let ops = match (&explicit, &request.genre) {
+            (Some(ops), _) if !ops.is_empty() => ops.clone(),
+            (_, Some(g)) => genre_playbook::recommended_ops(g),
+            _ => Vec::new(),
+        };
+        if ops.is_empty() {
+            return Ok(passthrough_outcome(asset_data, width, height, None));
+        }
+
+        let call = PostprocessCall {
+            image_base64: asset_data,
+            ops,
+        };
+        let resp: PostprocessResponse = match self
+            .service_bridge
+            .call_service("rust-media-sidecar", "/api/v1/media/postprocess", Some(&call))
+            .await
+        {
+            Ok(r) => r,
+            Err(e) => {
+                let msg = format!("postprocess falló: {}", e);
+                if is_explicit {
+                    return Err(AssetGeneratorError::GenerationFailed(msg));
+                }
+                warn!("[AssetGenerator] {}", msg);
+                return Ok(passthrough_outcome(call.image_base64, width, height, Some(msg)));
+            }
+        };
+        if !resp.success {
+            let msg = resp
+                .error
+                .clone()
+                .unwrap_or_else(|| "postprocess success=false".to_string());
+            if is_explicit {
+                return Err(AssetGeneratorError::GenerationFailed(msg));
+            }
+            warn!("[AssetGenerator] postprocess advisory falló: {}", msg);
+            return Ok(passthrough_outcome(call.image_base64, width, height, Some(msg)));
+        }
+
+        Ok(PostprocessOutcome {
+            asset_data: resp.image_base64,
+            width: resp.width,
+            height: resp.height,
+            ops_applied: resp.ops_applied,
+            cells: resp.cells,
+            cells_meta: resp.cells_meta,
+            postprocess_error: None,
+        })
     }
 
     /// Devuelve (asset_id, asset_data_b64, width, height, carbon).

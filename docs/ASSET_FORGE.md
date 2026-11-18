@@ -25,19 +25,19 @@ prompt → BSRE (:8083 /media/generate-image|video)
 {
   "image_base64": "...",
   "ops": [
-    {"op": "chroma_key", "color": "#00FF00", "tolerance": 60, "despill": true},
-    {"op": "trim"},
-    {"op": "resize", "width": 128, "height": 128, "fit": "exact"},
-    {"op": "slice_grid", "cols": 4, "rows": 4, "trim_cells": true}
+    { "op": "chroma_key", "color": "#00FF00", "tolerance": 60, "despill": true },
+    { "op": "trim" },
+    { "op": "resize", "width": 128, "height": 128, "fit": "exact" },
+    { "op": "slice_grid", "cols": 4, "rows": 4, "trim_cells": true }
   ]
 }
 ```
 
-| Op | Qué hace | Cuándo usarla |
-|---|---|---|
+| Op           | Qué hace                                             | Cuándo usarla                                    |
+| ------------ | ---------------------------------------------------- | ------------------------------------------------ |
 | `chroma_key` | Fondo de color sólido → alpha transparente + despill | Sprites/personajes generados sobre verde/magenta |
-| `trim` | Recorta bordes 100% transparentes | Antes de normalizar tamaños |
-| `resize` | `exact` \| `contain` \| `cover` | Normalización a tamaño de engine |
+| `trim`       | Recorta bordes 100% transparentes                    | Antes de normalizar tamaños                      |
+| `resize`     | `exact` \| `contain` \| `cover`                      | Normalización a tamaño de engine                 |
 | `slice_grid` | Corta sprite sheet en cols×rows, devuelve celdas PNG | Sheets de animación generados en una sola imagen |
 
 `slice_grid` es terminal: devuelve `cells[]` + `cells_meta[]` (index, col,
@@ -59,11 +59,19 @@ aplicadas. Eso + el input hash permite replay exacto del asset.
 4. **Carbono**: el postproceso corre local (~ms por imagen 1024²); la
    estimación de CO₂ sigue siendo `cpu_time_estimate` del media-sidecar.
 
-## Integración game-dev
+## Integración game-dev — IMPLEMENTADA (2026-11-18)
 
-`rust-game-dev-sidecar/src/modules/asset_generator.rs` llama a
-`/api/v1/media/generate-image`. Para usar el forge completo, extender
-`AssetGenerationRequest` con `postprocess: Option<Vec<PostOp>>` y llamar a
-`/api/v1/media/postprocess` después del generate cuando esté presente.
-Los genre playbooks (`docs/GAME_GENRE_PLAYBOOKS.md`) definen qué ops
-aplicar por género.
+`rust-game-dev-sidecar/src/modules/asset_generator.rs` ya corre el forge
+completo: tras `generate-image` llama a `/api/v1/media/postprocess` cuando
+hay ops. Prioridad: `postprocess` explícito (`Vec<PostOp>`, mismo JSON que
+el media-sidecar) > playbook advisory del campo `genre`
+(`modules/genre_playbook.rs`, espejo runtime de GAME_GENRE_PLAYBOOKS.md).
+La respuesta expone `ops_applied`, `cells`/`cells_meta` (slice_grid) y
+`postprocess_error`; el manifest registra `ops_applied` por asset.
+Política: ops explícitas que fallan → generation falla; ops advisory que
+fallan → asset crudo + `postprocess_error` (nunca se pierde el asset).
+
+`character_consistency.rs` ahora compara histogramas RGB 4x4x4 entre
+frames (intersección, ponderado por alpha) cuando `frames_data` son RGBA
+crudos de `w*h*4` bytes — detecta drift de apariencia grosero, NO
+verificación de identidad. Fallback declarado a uniformidad de tamaño.
