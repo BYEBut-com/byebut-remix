@@ -1,0 +1,732 @@
+{
+  "run_id": "2026-11-18_qkr618",
+  "measured_at": "2026-11-18T17:53:24.318Z",
+  "git_sha": "2271225d",
+  "schema": "ground-truth/v1",
+  "repo": {
+    "sensor": "repo-metrics",
+    "status": "verified",
+    "measured_at": "2026-11-18T17:53:15.205Z",
+    "total_files": 3550,
+    "total_lines": 916691,
+    "areas": {
+      "rust-workspace": {
+        "files": 1215,
+        "lines": 462215,
+        "top_exts": [
+          [
+            ".rs",
+            457370
+          ],
+          [
+            ".sh",
+            1906
+          ],
+          [
+            ".ps1",
+            1105
+          ],
+          [
+            ".html",
+            761
+          ],
+          [
+            ".ts",
+            714
+          ]
+        ]
+      },
+      "server-express": {
+        "files": 571,
+        "lines": 175252,
+        "top_exts": [
+          [
+            ".ts",
+            173577
+          ],
+          [
+            ".js",
+            1559
+          ],
+          [
+            ".mjs",
+            116
+          ]
+        ]
+      },
+      "frontend-next": {
+        "files": 1423,
+        "lines": 210349,
+        "top_exts": [
+          [
+            ".tsx",
+            150909
+          ],
+          [
+            ".ts",
+            53625
+          ],
+          [
+            ".css",
+            2702
+          ],
+          [
+            ".html",
+            1144
+          ],
+          [
+            ".js",
+            819
+          ]
+        ]
+      },
+      "packages": {
+        "files": 5,
+        "lines": 1076,
+        "top_exts": [
+          [
+            ".ts",
+            1067
+          ],
+          [
+            ".mjs",
+            9
+          ]
+        ]
+      },
+      "scripts": {
+        "files": 259,
+        "lines": 43977,
+        "top_exts": [
+          [
+            ".ts",
+            11591
+          ],
+          [
+            ".ps1",
+            8627
+          ],
+          [
+            ".mjs",
+            7648
+          ],
+          [
+            ".sh",
+            5819
+          ],
+          [
+            ".py",
+            4034
+          ]
+        ]
+      },
+      "contracts-solidity": {
+        "files": 8,
+        "lines": 1555,
+        "top_exts": [
+          [
+            ".sol",
+            1096
+          ],
+          [
+            ".cjs",
+            459
+          ]
+        ]
+      },
+      "specs": {
+        "files": 52,
+        "lines": 18336,
+        "top_exts": [
+          [
+            ".ts",
+            17446
+          ],
+          [
+            ".js",
+            890
+          ]
+        ]
+      },
+      "generated-apps": {
+        "files": 17,
+        "lines": 3931,
+        "top_exts": [
+          [
+            ".rs",
+            3414
+          ],
+          [
+            ".tsx",
+            327
+          ],
+          [
+            ".ts",
+            90
+          ],
+          [
+            ".sh",
+            58
+          ],
+          [
+            ".css",
+            33
+          ]
+        ]
+      },
+      "crates-extra": {
+        "files": 0,
+        "lines": 0,
+        "top_exts": []
+      }
+    },
+    "by_ext": {
+      ".rs": 461080,
+      ".ts": 258110,
+      ".tsx": 151236,
+      ".ps1": 9792,
+      ".mjs": 8479,
+      ".sh": 7783,
+      ".js": 7070,
+      ".py": 4323,
+      ".cjs": 3082,
+      ".css": 2735,
+      ".html": 1905,
+      ".sol": 1096
+    },
+    "test_files": 224
+  },
+  "engine": {
+    "status": "verified",
+    "sloc": null
+  },
+  "reports": {
+    "wiring": {
+      "file": "reports/wiring-audit-agent-clean.json",
+      "status": "verified",
+      "measured_at": null
+    },
+    "envmesh": {
+      "file": "reports/envmesh-2026-11-18T15-32-47Z.json",
+      "status": "verified",
+      "measured_at": null,
+      "totals": {
+        "duplicates": 0,
+        "empty_values": 6,
+        "missing_declared": 53,
+        "missing_required": 0,
+        "suggested_actions": 23,
+        "targets_audited": 4,
+        "targets_reachable": 2,
+        "undeclared": 7
+      }
+    },
+    "doc_freshness": {
+      "file": "reports/doc-freshness-2026-11-18T17-53-11Z.json",
+      "status": "verified",
+      "measured_at": "2026-11-18T17:53:11.589230600+00:00"
+    }
+  },
+  "runtime": {
+    "sensor": "runtime",
+    "status": "verified",
+    "measured_at": "2026-11-18T17:53:22.237Z",
+    "services": [
+      {
+        "service": "express-server",
+        "port": 3002,
+        "status": "up",
+        "uptime_secs": 47385.0662592,
+        "subagents_count": null,
+        "version": null
+      },
+      {
+        "service": "rust-dev-core-gateway",
+        "port": 4040,
+        "status": "up",
+        "uptime_secs": 419052,
+        "subagents_count": null,
+        "version": "0.1.0"
+      },
+      {
+        "service": "rust-sidecar",
+        "port": 8080,
+        "status": "up",
+        "uptime_secs": null,
+        "subagents_count": null,
+        "version": "0.1.0"
+      },
+      {
+        "service": "rust-media-sidecar",
+        "port": 8083,
+        "status": "up",
+        "uptime_secs": null,
+        "subagents_count": null,
+        "version": "0.1.0"
+      },
+      {
+        "service": "rust-autonomous-sidecar",
+        "port": 8084,
+        "status": "up",
+        "uptime_secs": null,
+        "subagents_count": 41,
+        "version": "0.1.0"
+      },
+      {
+        "service": "rust-prediction-sidecar",
+        "port": 8087,
+        "status": "up",
+        "uptime_secs": null,
+        "subagents_count": null,
+        "version": "0.1.0"
+      },
+      {
+        "service": "rust-game-dev-sidecar",
+        "port": 8090,
+        "status": "up",
+        "uptime_secs": null,
+        "subagents_count": null,
+        "version": "0.1.0"
+      },
+      {
+        "service": "rust-sidecar-core",
+        "port": 8091,
+        "status": "up",
+        "uptime_secs": null,
+        "subagents_count": null,
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "billing_summary": {
+    "mrr_usd": 0,
+    "arr_usd": 0,
+    "one_time": 0,
+    "tables": {
+      "cca_licenses": 404,
+      "cca_purchases": 404,
+      "subscriptions": 2,
+      "subscription_events": 0,
+      "billing_ledger": 0,
+      "wallet_transfers": 0,
+      "bye_wallets": 0
+    }
+  },
+  "pricing_summary": {
+    "status": "verified",
+    "points": 18
+  },
+  "metrics": [
+    {
+      "name": "repo.total_lines",
+      "value": 916691,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.308Z"
+    },
+    {
+      "name": "repo.total_files",
+      "value": 3550,
+      "unit": "files",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.309Z"
+    },
+    {
+      "name": "repo.test_files",
+      "value": 224,
+      "unit": "files",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.309Z"
+    },
+    {
+      "name": "repo.area.rust-workspace.lines",
+      "value": 462215,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.309Z",
+      "files": 1215
+    },
+    {
+      "name": "repo.area.server-express.lines",
+      "value": 175252,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.309Z",
+      "files": 571
+    },
+    {
+      "name": "repo.area.frontend-next.lines",
+      "value": 210349,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.309Z",
+      "files": 1423
+    },
+    {
+      "name": "repo.area.packages.lines",
+      "value": 1076,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.309Z",
+      "files": 5
+    },
+    {
+      "name": "repo.area.scripts.lines",
+      "value": 43977,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.309Z",
+      "files": 259
+    },
+    {
+      "name": "repo.area.contracts-solidity.lines",
+      "value": 1555,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.309Z",
+      "files": 8
+    },
+    {
+      "name": "repo.area.specs.lines",
+      "value": 18336,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.309Z",
+      "files": 52
+    },
+    {
+      "name": "repo.area.generated-apps.lines",
+      "value": 3931,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.309Z",
+      "files": 17
+    },
+    {
+      "name": "repo.area.crates-extra.lines",
+      "value": 0,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "ground-truth S1",
+      "measured_at": "2026-11-18T17:53:24.309Z",
+      "files": 0
+    },
+    {
+      "name": "engine.sloc_total",
+      "value": 1892677,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "valuation-engine analyze (incluye JSON/MD)",
+      "measured_at": "2026-11-18T17:53:24.309Z"
+    },
+    {
+      "name": "engine.sloc_code_only",
+      "value": 793782,
+      "unit": "sloc",
+      "status": "verified",
+      "source": "valuation-engine analyze",
+      "measured_at": "2026-11-18T17:53:24.309Z"
+    },
+    {
+      "name": "runtime.services_up",
+      "value": 8,
+      "unit": "services",
+      "status": "verified",
+      "source": "GET /health ×8",
+      "measured_at": "2026-11-18T17:53:24.313Z"
+    },
+    {
+      "name": "runtime.services_total",
+      "value": 8,
+      "unit": "services",
+      "status": "verified",
+      "source": "config",
+      "measured_at": "2026-11-18T17:53:24.313Z"
+    },
+    {
+      "name": "runtime.subagents_live",
+      "value": 41,
+      "unit": "agents",
+      "status": "verified",
+      "source": ":8084/health",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "billing.subscriptions",
+      "value": 2,
+      "unit": "rows",
+      "status": "verified",
+      "source": "Supabase PostgREST count",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "billing.subscription_events",
+      "value": 0,
+      "unit": "rows",
+      "status": "verified",
+      "source": "Supabase PostgREST count",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "billing.billing_ledger",
+      "value": 0,
+      "unit": "rows",
+      "status": "verified",
+      "source": "Supabase PostgREST count",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "billing.wallet_transfers",
+      "value": 0,
+      "unit": "rows",
+      "status": "verified",
+      "source": "Supabase PostgREST count",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "billing.bye_wallets",
+      "value": 0,
+      "unit": "rows",
+      "status": "verified",
+      "source": "Supabase PostgREST count",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "business.mrr_usd",
+      "value": 0,
+      "unit": "usd",
+      "status": "verified",
+      "source": "billing_ledger MRR",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "business.arr_usd",
+      "value": 0,
+      "unit": "usd",
+      "status": "verified",
+      "source": "billing_ledger ARR",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "business.one_time_revenue_usd",
+      "value": 0,
+      "unit": "usd",
+      "status": "verified",
+      "source": "billing_ledger",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "billing.recurring_active_rows",
+      "value": 0,
+      "unit": "rows",
+      "status": "verified",
+      "source": "billing_ledger",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "ip.patent_pending_filings",
+      "value": null,
+      "unit": "filings",
+      "status": "claimed",
+      "source": "IP_REGISTRY_INDEX.md — sin número de solicitud verificado",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "token.bye.users",
+      "value": 0,
+      "unit": "users",
+      "status": "verified",
+      "source": "docs/BYE_TOKENOMICS_PREDICTION — autodeclarado 0",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "deploy.sidecars_in_railway",
+      "value": 0,
+      "unit": "services",
+      "status": "claimed",
+      "source": "deploy workflows: solo rust-sidecar manual",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    },
+    {
+      "name": "llm.production_gpu",
+      "value": 0,
+      "unit": "gpus",
+      "status": "verified",
+      "source": "Ollama local CPU — sin GPU en prod",
+      "measured_at": "2026-11-18T17:53:24.314Z"
+    }
+  ],
+  "valuation": {
+    "replication_cost_usd": {
+      "gross_loc": 916691,
+      "wired_loc_estimate": 916691,
+      "orphan_ratio_rust": null,
+      "low_usd": 2750073,
+      "mid_usd": 4125110,
+      "high_usd": 5500146,
+      "basis": "LOC wired × USD/LOC (rango industria para desarrollo asistido por IA)"
+    },
+    "business_dcf_usd": {
+      "low": 0,
+      "mid": 1266943,
+      "high": 5677876,
+      "wedges": [
+        {
+          "name": "factcheck-b2b-api",
+          "status": "candidate",
+          "arr_y1": {
+            "low": 0,
+            "mid": 12000,
+            "high": 60000
+          },
+          "arr_y2": {
+            "low": 0,
+            "mid": 120000,
+            "high": 480000
+          },
+          "arr_y3": {
+            "low": 0,
+            "mid": 480000,
+            "high": 1800000
+          },
+          "note": "pipeline verificado + billing implementado; falta GTM",
+          "dcf_usd": {
+            "low": 0,
+            "mid": 259778,
+            "high": 997500
+          }
+        },
+        {
+          "name": "diana-spark-saas",
+          "status": "candidate",
+          "arr_y1": {
+            "low": 0,
+            "mid": 24000,
+            "high": 96000
+          },
+          "arr_y2": {
+            "low": 0,
+            "mid": 180000,
+            "high": 720000
+          },
+          "arr_y3": {
+            "low": 0,
+            "mid": 720000,
+            "high": 2880000
+          },
+          "note": "detectar+reparar ya existe; falta wrapper SaaS y auth por repo",
+          "dcf_usd": {
+            "low": 0,
+            "mid": 393167,
+            "high": 1572667
+          }
+        },
+        {
+          "name": "family-subscriptions",
+          "status": "candidate",
+          "arr_y1": {
+            "low": 0,
+            "mid": 36000,
+            "high": 240000
+          },
+          "arr_y2": {
+            "low": 0,
+            "mid": 240000,
+            "high": 1200000
+          },
+          "arr_y3": {
+            "low": 0,
+            "mid": 960000,
+            "high": 4800000
+          },
+          "note": "pricing SSOT listo; falta conversión real y retención medida",
+          "dcf_usd": {
+            "low": 0,
+            "mid": 526556,
+            "high": 2667778
+          }
+        },
+        {
+          "name": "cca-license",
+          "status": "live",
+          "arr_y1": {
+            "low": 0,
+            "mid": 4900,
+            "high": 25000
+          },
+          "arr_y2": {
+            "low": 0,
+            "mid": 49000,
+            "high": 250000
+          },
+          "arr_y3": {
+            "low": 0,
+            "mid": 150000,
+            "high": 750000
+          },
+          "note": "checkout real por MercadoPago; escala limitada por audiencia",
+          "dcf_usd": {
+            "low": 0,
+            "mid": 87442,
+            "high": 439931
+          }
+        },
+        {
+          "name": "bye-token",
+          "status": "blocked",
+          "arr_y1": {
+            "low": 0,
+            "mid": 0,
+            "high": 0
+          },
+          "arr_y2": {
+            "low": 0,
+            "mid": 0,
+            "high": 0
+          },
+          "arr_y3": {
+            "low": 0,
+            "mid": 0,
+            "high": 0
+          },
+          "note": "launch gate: 4 bloqueos legales sin resolver — valor especulativo, no operativo",
+          "dcf_usd": {
+            "low": 0,
+            "mid": 0,
+            "high": 0
+          }
+        }
+      ]
+    },
+    "headline": {
+      "floor_usd": 4125110,
+      "current_realizable_usd": 1266943,
+      "arr_measured_usd": 0,
+      "arr_measured_label": "medido: $0",
+      "scenario_seed_usd": {
+        "low": 4125110,
+        "mid": 5392053,
+        "high": 11178022
+      },
+      "note": "floor = costo de replicación del código verificado. scenario_seed = piso + DCF de wedges si se ejecuta GTM. ARR sale de billing_ledger si el sensor respondió; si no, queda claimed."
+    },
+    "confidence": {
+      "code_metrics": 0.9,
+      "wiring": 0.8,
+      "runtime": 0.95,
+      "business": 0.5,
+      "overall": 0.55
+    }
+  }
+}

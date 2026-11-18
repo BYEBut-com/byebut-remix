@@ -1,1 +1,95 @@
-{"success":true,"task_id":"6106f4eb-54c8-4a7c-a9af-a4f3f43ad7d6","agent_name":"DebtTrackerAgent","result":{"diana_report":{"auto_patches":[{"can_auto_apply":false,"debt_id":"debt-bfd00c3a09b51c1f","description":"Review and remediate UNSAFE_BLOCK: Unsafe block requires memory safety verification and isolation","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/speech/speech_to_text.rs","line_number":113,"original_content":"        let vb = unsafe {","patch_id":"patch-debt-bfd00c3a09b51c1f","patched_content":"        let vb = unsafe {","rollback_hash":"sha256:33d8862833d3a7f5c298ea9b5c9bada6ba3aabe8e69a71d9ec8f4e1107843b59","strategy":"manual_review","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/speech/speech_to_text.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/speech/speech_to_text.rs\n@@ -113,1 +113,1 @@\n-         let vb = unsafe {\n+         let vb = unsafe {"}],"available_auto_patches":0,"engine_version":"1.0.0-diana-alpha","summary":{"architecture_count":0,"business_hours_at_risk":4.0,"crash_risk_count":0,"critical_count":0,"debt_by_module":{"Sovereign Rust Core":1},"high_count":1,"low_count":0,"maintainability_count":0,"medium_count":0,"overall_debt_score":43.20000000000001,"performance_count":0,"security_count":1,"total_items":1,"total_remediation_hours":0.5},"timestamp":"2026-11-18T15:36:41.171679400Z","top_priorities":[{"business_value_score":43.20000000000001,"classified":{"category":"security","confidence":0.9,"is_critical_path":true,"item":{"column":9,"debt_type":"unsafe_block","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/speech/speech_to_text.rs","id":"debt-bfd00c3a09b51c1f","language":"rust","line_content":"        let vb = unsafe {","line_number":113,"message":"Unsafe block requires memory safety verification and isolation","snippet":"        // Load model weights using candle 0.11 API\n        let model_path = model_dir.join(\"model.safetensors\");\n        let vb = unsafe {\n            VarBuilder::from_mmaped_safetensors(&[model_path.as_path()], m::DTYPE, &self.device)\n        }"},"rationale":"Unsafe memory block bypasses Rust borrow checker guarantees","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.5,"priority_rank":1,"roi_ratio":8.640000000000002}],"total_scanned_items":1},"next_steps":[{"action":"Planificar remediación priorizada","hint":"PlanningAgent consulta al predictor :8087","via":"POST /api/v1/subagents/execute {\"agent_name\":\"PlanningAgent\"}"},{"action":"Verificar que los fixes no rompan tests","hint":"UnitTestAgent ejecuta cargo/npm/pytest real","via":"POST /api/v1/subagents/engine/unit-test/execute {\"parameters\":{\"target_path\":\".\"}}"}],"prediction_metadata":{"confidence":0.8936170212765957,"risk_level":"low","suggested_action":"Proceed","technical_debt_score":null},"target_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/speech","tracked_at":"2026-11-18T15:36:41.171775+00:00","tracking_type":"technical_debt_with_diana"},"execution_time_ms":7,"error":null,"error_code":null}
+{
+  "success": true,
+  "task_id": "6106f4eb-54c8-4a7c-a9af-a4f3f43ad7d6",
+  "agent_name": "DebtTrackerAgent",
+  "result": {
+    "diana_report": {
+      "auto_patches": [
+        {
+          "can_auto_apply": false,
+          "debt_id": "debt-bfd00c3a09b51c1f",
+          "description": "Review and remediate UNSAFE_BLOCK: Unsafe block requires memory safety verification and isolation",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/speech/speech_to_text.rs",
+          "line_number": 113,
+          "original_content": "        let vb = unsafe {",
+          "patch_id": "patch-debt-bfd00c3a09b51c1f",
+          "patched_content": "        let vb = unsafe {",
+          "rollback_hash": "sha256:33d8862833d3a7f5c298ea9b5c9bada6ba3aabe8e69a71d9ec8f4e1107843b59",
+          "strategy": "manual_review",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/speech/speech_to_text.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/speech/speech_to_text.rs\n@@ -113,1 +113,1 @@\n-         let vb = unsafe {\n+         let vb = unsafe {"
+        }
+      ],
+      "available_auto_patches": 0,
+      "engine_version": "1.0.0-diana-alpha",
+      "summary": {
+        "architecture_count": 0,
+        "business_hours_at_risk": 4.0,
+        "crash_risk_count": 0,
+        "critical_count": 0,
+        "debt_by_module": { "Sovereign Rust Core": 1 },
+        "high_count": 1,
+        "low_count": 0,
+        "maintainability_count": 0,
+        "medium_count": 0,
+        "overall_debt_score": 43.20000000000001,
+        "performance_count": 0,
+        "security_count": 1,
+        "total_items": 1,
+        "total_remediation_hours": 0.5
+      },
+      "timestamp": "2026-11-18T15:36:41.171679400Z",
+      "top_priorities": [
+        {
+          "business_value_score": 43.20000000000001,
+          "classified": {
+            "category": "security",
+            "confidence": 0.9,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unsafe_block",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/speech/speech_to_text.rs",
+              "id": "debt-bfd00c3a09b51c1f",
+              "language": "rust",
+              "line_content": "        let vb = unsafe {",
+              "line_number": 113,
+              "message": "Unsafe block requires memory safety verification and isolation",
+              "snippet": "        // Load model weights using candle 0.11 API\n        let model_path = model_dir.join(\"model.safetensors\");\n        let vb = unsafe {\n            VarBuilder::from_mmaped_safetensors(&[model_path.as_path()], m::DTYPE, &self.device)\n        }"
+            },
+            "rationale": "Unsafe memory block bypasses Rust borrow checker guarantees",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.5,
+          "priority_rank": 1,
+          "roi_ratio": 8.640000000000002
+        }
+      ],
+      "total_scanned_items": 1
+    },
+    "next_steps": [
+      {
+        "action": "Planificar remediación priorizada",
+        "hint": "PlanningAgent consulta al predictor :8087",
+        "via": "POST /api/v1/subagents/execute {\"agent_name\":\"PlanningAgent\"}"
+      },
+      {
+        "action": "Verificar que los fixes no rompan tests",
+        "hint": "UnitTestAgent ejecuta cargo/npm/pytest real",
+        "via": "POST /api/v1/subagents/engine/unit-test/execute {\"parameters\":{\"target_path\":\".\"}}"
+      }
+    ],
+    "prediction_metadata": {
+      "confidence": 0.8936170212765957,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "target_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/speech",
+    "tracked_at": "2026-11-18T15:36:41.171775+00:00",
+    "tracking_type": "technical_debt_with_diana"
+  },
+  "execution_time_ms": 7,
+  "error": null,
+  "error_code": null
+}

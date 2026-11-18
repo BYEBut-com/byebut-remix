@@ -1,1 +1,209 @@
-{"success":true,"task_id":"189bb2a7-41d7-460a-94d5-3d75dd99f9cb","agent_name":"DebtTrackerAgent","result":{"diana_report":{"auto_patches":[{"can_auto_apply":true,"debt_id":"debt-fe4a68005796044a","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs","line_number":343,"original_content":"            assert_eq!(validate_input(\"hello\", &config).unwrap(), expected_voice);","patch_id":"patch-debt-fe4a68005796044a","patched_content":"            assert_eq!(validate_input(\"hello\", &config).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"), expected_voice);","rollback_hash":"sha256:09625fb45e4c2ac5ae19fcbf75409910a367153426d17f852eb4be52e466c3db","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs\n@@ -343,1 +343,1 @@\n-             assert_eq!(validate_input(\"hello\", &config).unwrap(), expected_voice);\n+             assert_eq!(validate_input(\"hello\", &config).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"), expected_voice);"},{"can_auto_apply":true,"debt_id":"debt-b6f47a964e8c5dc2","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs","line_number":404,"original_content":"                    u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().unwrap()) as usize;","patch_id":"patch-debt-b6f47a964e8c5dc2","patched_content":"                    u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")) as usize;","rollback_hash":"sha256:e70bae9a3fab73d9d048de52af25bf84a11a615a8735df76cebea9e78792da1d","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs\n@@ -404,1 +404,1 @@\n-                     u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().unwrap()) as usize;\n+                     u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")) as usize;"},{"can_auto_apply":true,"debt_id":"debt-4a272a2316f46695","description":"Enrich TODO with sovereign tracking metadata tag","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs","line_number":49,"original_content":"                // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)","patch_id":"patch-debt-4a272a2316f46695","patched_content":"                // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)\n// @debt(id=\"debt-4a272a2316f46695\", rank=3, roi=0.4)","rollback_hash":"sha256:54f843e961d9794ec4c0280fd72d301e1391d73e6cbeb36f7c5a9dd43203fa79","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs\n@@ -49,1 +49,1 @@\n-                 // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)\n+                 // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)\n// @debt(id=\"debt-4a272a2316f46695\", rank=3, roi=0.4)"},{"can_auto_apply":true,"debt_id":"debt-8d874794cfc06626","description":"Enrich TODO with sovereign tracking metadata tag","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs","line_number":54,"original_content":"                // TODO [2026-10-10][devin]: Implement hybrid approach","patch_id":"patch-debt-8d874794cfc06626","patched_content":"                // TODO [2026-10-10][devin]: Implement hybrid approach\n// @debt(id=\"debt-8d874794cfc06626\", rank=4, roi=0.4)","rollback_hash":"sha256:21f6ea4768035a0aaac3722b4c234d546bf98136b80abc8ded70d99ce0d2c007","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs\n@@ -54,1 +54,1 @@\n-                 // TODO [2026-10-10][devin]: Implement hybrid approach\n+                 // TODO [2026-10-10][devin]: Implement hybrid approach\n// @debt(id=\"debt-8d874794cfc06626\", rank=4, roi=0.4)"}],"available_auto_patches":4,"engine_version":"1.0.0-diana-alpha","summary":{"architecture_count":0,"business_hours_at_risk":9.0,"crash_risk_count":2,"critical_count":0,"debt_by_module":{"Sovereign Rust Core":4},"high_count":2,"low_count":2,"maintainability_count":2,"medium_count":0,"overall_debt_score":21.472000000000005,"performance_count":0,"security_count":0,"total_items":4,"total_remediation_hours":2.0},"timestamp":"2026-11-18T15:35:45.226356800Z","top_priorities":[{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":13,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs","id":"debt-fe4a68005796044a","language":"rust","line_content":"            assert_eq!(validate_input(\"hello\", &config).unwrap(), expected_voice);","line_number":343,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"                ..TTSConfig::default()\n            };\n            assert_eq!(validate_input(\"hello\", &config).unwrap(), expected_voice);\n            assert!(FLITE_VOICE_ALLOWLIST.contains(&expected_voice));\n        }"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":1,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":21,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs","id":"debt-b6f47a964e8c5dc2","language":"rust","line_content":"                    u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().unwrap()) as usize;","line_number":404,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"                let chunk_id = &audio[offset..offset + 4];\n                let chunk_size =\n                    u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().unwrap()) as usize;\n                if chunk_id == b\"data\" {\n                    found_data = true;"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":2,"roi_ratio":15.897600000000002},{"business_value_score":3.2000000000000006,"classified":{"category":"maintainability","confidence":0.8,"is_critical_path":true,"item":{"column":17,"debt_type":"todo","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs","id":"debt-4a272a2316f46695","language":"rust","line_content":"                // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)","line_number":49,"message":"[2026-10-10][devin]: Implement with Candle Transformers (BART or T5)","snippet":"            SummarizationMethod::Extractive => self.extractive_summarize(text, config),\n            SummarizationMethod::Abstractive => {\n                // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)\n                // Fallback to extractive for now\n                self.extractive_summarize(text, config)"},"rationale":"TODO marker: '[2026-10-10][devin]: Implement with Candle Transformers (BART or T5)'","severity":"LOW"},"domain_name":"Sovereign Rust Core","effort_hours":0.75,"priority_rank":3,"roi_ratio":0.42666666666666675},{"business_value_score":3.2000000000000006,"classified":{"category":"maintainability","confidence":0.8,"is_critical_path":true,"item":{"column":17,"debt_type":"todo","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs","id":"debt-8d874794cfc06626","language":"rust","line_content":"                // TODO [2026-10-10][devin]: Implement hybrid approach","line_number":54,"message":"[2026-10-10][devin]: Implement hybrid approach","snippet":"            }\n            SummarizationMethod::Hybrid => {\n                // TODO [2026-10-10][devin]: Implement hybrid approach\n                // Fallback to extractive for now\n                self.extractive_summarize(text, config)"},"rationale":"TODO marker: '[2026-10-10][devin]: Implement hybrid approach'","severity":"LOW"},"domain_name":"Sovereign Rust Core","effort_hours":0.75,"priority_rank":4,"roi_ratio":0.42666666666666675}],"total_scanned_items":4},"next_steps":[{"action":"Planificar remediación priorizada","hint":"PlanningAgent consulta al predictor :8087","via":"POST /api/v1/subagents/execute {\"agent_name\":\"PlanningAgent\"}"},{"action":"Verificar que los fixes no rompan tests","hint":"UnitTestAgent ejecuta cargo/npm/pytest real","via":"POST /api/v1/subagents/engine/unit-test/execute {\"parameters\":{\"target_path\":\".\"}}"}],"prediction_metadata":{"confidence":0.84375,"risk_level":"low","suggested_action":"Proceed","technical_debt_score":null},"target_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml","tracked_at":"2026-11-18T15:35:45.226555300+00:00","tracking_type":"technical_debt_with_diana"},"execution_time_ms":11,"error":null,"error_code":null}
+{
+  "success": true,
+  "task_id": "189bb2a7-41d7-460a-94d5-3d75dd99f9cb",
+  "agent_name": "DebtTrackerAgent",
+  "result": {
+    "diana_report": {
+      "auto_patches": [
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-fe4a68005796044a",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs",
+          "line_number": 343,
+          "original_content": "            assert_eq!(validate_input(\"hello\", &config).unwrap(), expected_voice);",
+          "patch_id": "patch-debt-fe4a68005796044a",
+          "patched_content": "            assert_eq!(validate_input(\"hello\", &config).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"), expected_voice);",
+          "rollback_hash": "sha256:09625fb45e4c2ac5ae19fcbf75409910a367153426d17f852eb4be52e466c3db",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs\n@@ -343,1 +343,1 @@\n-             assert_eq!(validate_input(\"hello\", &config).unwrap(), expected_voice);\n+             assert_eq!(validate_input(\"hello\", &config).expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\"), expected_voice);"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-b6f47a964e8c5dc2",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs",
+          "line_number": 404,
+          "original_content": "                    u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().unwrap()) as usize;",
+          "patch_id": "patch-debt-b6f47a964e8c5dc2",
+          "patched_content": "                    u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")) as usize;",
+          "rollback_hash": "sha256:e70bae9a3fab73d9d048de52af25bf84a11a615a8735df76cebea9e78792da1d",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs\n@@ -404,1 +404,1 @@\n-                     u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().unwrap()) as usize;\n+                     u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\")) as usize;"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-4a272a2316f46695",
+          "description": "Enrich TODO with sovereign tracking metadata tag",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs",
+          "line_number": 49,
+          "original_content": "                // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)",
+          "patch_id": "patch-debt-4a272a2316f46695",
+          "patched_content": "                // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)\n// @debt(id=\"debt-4a272a2316f46695\", rank=3, roi=0.4)",
+          "rollback_hash": "sha256:54f843e961d9794ec4c0280fd72d301e1391d73e6cbeb36f7c5a9dd43203fa79",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs\n@@ -49,1 +49,1 @@\n-                 // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)\n+                 // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)\n// @debt(id=\"debt-4a272a2316f46695\", rank=3, roi=0.4)"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-8d874794cfc06626",
+          "description": "Enrich TODO with sovereign tracking metadata tag",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs",
+          "line_number": 54,
+          "original_content": "                // TODO [2026-10-10][devin]: Implement hybrid approach",
+          "patch_id": "patch-debt-8d874794cfc06626",
+          "patched_content": "                // TODO [2026-10-10][devin]: Implement hybrid approach\n// @debt(id=\"debt-8d874794cfc06626\", rank=4, roi=0.4)",
+          "rollback_hash": "sha256:21f6ea4768035a0aaac3722b4c234d546bf98136b80abc8ded70d99ce0d2c007",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs\n@@ -54,1 +54,1 @@\n-                 // TODO [2026-10-10][devin]: Implement hybrid approach\n+                 // TODO [2026-10-10][devin]: Implement hybrid approach\n// @debt(id=\"debt-8d874794cfc06626\", rank=4, roi=0.4)"
+        }
+      ],
+      "available_auto_patches": 4,
+      "engine_version": "1.0.0-diana-alpha",
+      "summary": {
+        "architecture_count": 0,
+        "business_hours_at_risk": 9.0,
+        "crash_risk_count": 2,
+        "critical_count": 0,
+        "debt_by_module": { "Sovereign Rust Core": 4 },
+        "high_count": 2,
+        "low_count": 2,
+        "maintainability_count": 2,
+        "medium_count": 0,
+        "overall_debt_score": 21.472000000000005,
+        "performance_count": 0,
+        "security_count": 0,
+        "total_items": 4,
+        "total_remediation_hours": 2.0
+      },
+      "timestamp": "2026-11-18T15:35:45.226356800Z",
+      "top_priorities": [
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 13,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs",
+              "id": "debt-fe4a68005796044a",
+              "language": "rust",
+              "line_content": "            assert_eq!(validate_input(\"hello\", &config).unwrap(), expected_voice);",
+              "line_number": 343,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "                ..TTSConfig::default()\n            };\n            assert_eq!(validate_input(\"hello\", &config).unwrap(), expected_voice);\n            assert!(FLITE_VOICE_ALLOWLIST.contains(&expected_voice));\n        }"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 1,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 21,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/tts.rs",
+              "id": "debt-b6f47a964e8c5dc2",
+              "language": "rust",
+              "line_content": "                    u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().unwrap()) as usize;",
+              "line_number": 404,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "                let chunk_id = &audio[offset..offset + 4];\n                let chunk_size =\n                    u32::from_le_bytes(audio[offset + 4..offset + 8].try_into().unwrap()) as usize;\n                if chunk_id == b\"data\" {\n                    found_data = true;"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 2,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 3.2000000000000006,
+          "classified": {
+            "category": "maintainability",
+            "confidence": 0.8,
+            "is_critical_path": true,
+            "item": {
+              "column": 17,
+              "debt_type": "todo",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs",
+              "id": "debt-4a272a2316f46695",
+              "language": "rust",
+              "line_content": "                // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)",
+              "line_number": 49,
+              "message": "[2026-10-10][devin]: Implement with Candle Transformers (BART or T5)",
+              "snippet": "            SummarizationMethod::Extractive => self.extractive_summarize(text, config),\n            SummarizationMethod::Abstractive => {\n                // TODO [2026-10-10][devin]: Implement with Candle Transformers (BART or T5)\n                // Fallback to extractive for now\n                self.extractive_summarize(text, config)"
+            },
+            "rationale": "TODO marker: '[2026-10-10][devin]: Implement with Candle Transformers (BART or T5)'",
+            "severity": "LOW"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.75,
+          "priority_rank": 3,
+          "roi_ratio": 0.42666666666666675
+        },
+        {
+          "business_value_score": 3.2000000000000006,
+          "classified": {
+            "category": "maintainability",
+            "confidence": 0.8,
+            "is_critical_path": true,
+            "item": {
+              "column": 17,
+              "debt_type": "todo",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml/summarization.rs",
+              "id": "debt-8d874794cfc06626",
+              "language": "rust",
+              "line_content": "                // TODO [2026-10-10][devin]: Implement hybrid approach",
+              "line_number": 54,
+              "message": "[2026-10-10][devin]: Implement hybrid approach",
+              "snippet": "            }\n            SummarizationMethod::Hybrid => {\n                // TODO [2026-10-10][devin]: Implement hybrid approach\n                // Fallback to extractive for now\n                self.extractive_summarize(text, config)"
+            },
+            "rationale": "TODO marker: '[2026-10-10][devin]: Implement hybrid approach'",
+            "severity": "LOW"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.75,
+          "priority_rank": 4,
+          "roi_ratio": 0.42666666666666675
+        }
+      ],
+      "total_scanned_items": 4
+    },
+    "next_steps": [
+      {
+        "action": "Planificar remediación priorizada",
+        "hint": "PlanningAgent consulta al predictor :8087",
+        "via": "POST /api/v1/subagents/execute {\"agent_name\":\"PlanningAgent\"}"
+      },
+      {
+        "action": "Verificar que los fixes no rompan tests",
+        "hint": "UnitTestAgent ejecuta cargo/npm/pytest real",
+        "via": "POST /api/v1/subagents/engine/unit-test/execute {\"parameters\":{\"target_path\":\".\"}}"
+      }
+    ],
+    "prediction_metadata": {
+      "confidence": 0.84375,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "target_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/ml",
+    "tracked_at": "2026-11-18T15:35:45.226555300+00:00",
+    "tracking_type": "technical_debt_with_diana"
+  },
+  "execution_time_ms": 11,
+  "error": null,
+  "error_code": null
+}

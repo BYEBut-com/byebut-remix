@@ -1,1 +1,551 @@
-{"success":true,"task_id":"dd1edf13-ca05-4dbd-a206-db81a59cddfb","agent_name":"DebtTrackerAgent","result":{"diana_report":{"auto_patches":[{"can_auto_apply":false,"debt_id":"debt-cbb1aef799901d64","description":"Review and remediate BUG: detection, diagnosis, and fixing","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs","line_number":31,"original_content":"    /// Bug detection, diagnosis, and fixing","patch_id":"patch-debt-cbb1aef799901d64","patched_content":"    /// Bug detection, diagnosis, and fixing","rollback_hash":"sha256:4d05ca7ce7c4c50949f0a3f5ef57c7205dc4eb358958e54d75ab09ed3ef20190","strategy":"manual_review","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs\n@@ -31,1 +31,1 @@\n-     /// Bug detection, diagnosis, and fixing\n+     /// Bug detection, diagnosis, and fixing"},{"can_auto_apply":true,"debt_id":"debt-bb36a0db97fc8131","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs","line_number":328,"original_content":"        assert_eq!(drp.unwrap().genome.energy_cost, 700);","patch_id":"patch-debt-bb36a0db97fc8131","patched_content":"        assert_eq!(drp.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.energy_cost, 700);","rollback_hash":"sha256:a4b76a19e6507f1166463629f6ae891b05c655e98ef27f2a06b98ff2d044d1ce","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n@@ -328,1 +328,1 @@\n-         assert_eq!(drp.unwrap().genome.energy_cost, 700);\n+         assert_eq!(drp.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.energy_cost, 700);"},{"can_auto_apply":true,"debt_id":"debt-caf1d211304204c6","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs","line_number":340,"original_content":"        assert_eq!(registry.find(\"test\").unwrap().genome.version, \"2.0.0\");","patch_id":"patch-debt-caf1d211304204c6","patched_content":"        assert_eq!(registry.find(\"test\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.version, \"2.0.0\");","rollback_hash":"sha256:b7b19a5cc5f7bb26fd41bebfd4e91623a88903440f84c3e476ace64cf1b368e8","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n@@ -340,1 +340,1 @@\n-         assert_eq!(registry.find(\"test\").unwrap().genome.version, \"2.0.0\");\n+         assert_eq!(registry.find(\"test\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.version, \"2.0.0\");"},{"can_auto_apply":true,"debt_id":"debt-87a1f9e2473ae649","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs","line_number":341,"original_content":"        assert_eq!(registry.find(\"test\").unwrap().genome.energy_cost, 200);","patch_id":"patch-debt-87a1f9e2473ae649","patched_content":"        assert_eq!(registry.find(\"test\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.energy_cost, 200);","rollback_hash":"sha256:3a0c79f55895acd595f8d19b9380b77d1be444ec694be60038075b35b9907678","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n@@ -341,1 +341,1 @@\n-         assert_eq!(registry.find(\"test\").unwrap().genome.energy_cost, 200);\n+         assert_eq!(registry.find(\"test\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.energy_cost, 200);"},{"can_auto_apply":true,"debt_id":"debt-177d501753cf9cb4","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs","line_number":389,"original_content":"        let a_deps = graph.iter().find(|(n, _)| n == \"a\").unwrap();","patch_id":"patch-debt-177d501753cf9cb4","patched_content":"        let a_deps = graph.iter().find(|(n, _)| n == \"a\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");","rollback_hash":"sha256:85b663f7f35287969de46884be19d99e42942927a84cd116dc2fd4fe9e5a1912","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n@@ -389,1 +389,1 @@\n-         let a_deps = graph.iter().find(|(n, _)| n == \"a\").unwrap();\n+         let a_deps = graph.iter().find(|(n, _)| n == \"a\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"},{"can_auto_apply":true,"debt_id":"debt-e0840f754407964a","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs","line_number":465,"original_content":"        let vulns = immune.scan_vulnerabilities().await.unwrap();","patch_id":"patch-debt-e0840f754407964a","patched_content":"        let vulns = immune.scan_vulnerabilities().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");","rollback_hash":"sha256:365d226d5ba475586fbbe869ff453c7e3089a0005267aeb19361983b3a49a27d","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n@@ -465,1 +465,1 @@\n-         let vulns = immune.scan_vulnerabilities().await.unwrap();\n+         let vulns = immune.scan_vulnerabilities().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"},{"can_auto_apply":true,"debt_id":"debt-01ff0d15e09b3032","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs","line_number":476,"original_content":"        immune.scan_vulnerabilities().await.unwrap();","patch_id":"patch-debt-01ff0d15e09b3032","patched_content":"        immune.scan_vulnerabilities().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");","rollback_hash":"sha256:5ac54d15c358eeb5a4a7b1d972f4defd78ef5f50132601c88ccde23a94e3afeb","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n@@ -476,1 +476,1 @@\n-         immune.scan_vulnerabilities().await.unwrap();\n+         immune.scan_vulnerabilities().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"},{"can_auto_apply":true,"debt_id":"debt-403ac2fe8f07cd53","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs","line_number":479,"original_content":"        let result = immune.heal_detected_issues().await.unwrap();","patch_id":"patch-debt-403ac2fe8f07cd53","patched_content":"        let result = immune.heal_detected_issues().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");","rollback_hash":"sha256:7fbbb7b7cf4c2d742158b7a043f1e8be91b952050928411452662955df954220","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n@@ -479,1 +479,1 @@\n-         let result = immune.heal_detected_issues().await.unwrap();\n+         let result = immune.heal_detected_issues().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"},{"can_auto_apply":true,"debt_id":"debt-d55205d6efc2941a","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs","line_number":499,"original_content":"        immune.learn_threat_pattern(&threat).await.unwrap();","patch_id":"patch-debt-d55205d6efc2941a","patched_content":"        immune.learn_threat_pattern(&threat).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");","rollback_hash":"sha256:6bce3691bda16dc3bdea9796ac536caa57d22f006e63a65a0a285d0349e77d43","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n@@ -499,1 +499,1 @@\n-         immune.learn_threat_pattern(&threat).await.unwrap();\n+         immune.learn_threat_pattern(&threat).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"},{"can_auto_apply":true,"debt_id":"debt-588326eb8909d7bd","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/mitochondrial.rs","line_number":660,"original_content":"        assert_eq!(bottleneck.unwrap().name, \"auth_validation\");","patch_id":"patch-debt-588326eb8909d7bd","patched_content":"        assert_eq!(bottleneck.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").name, \"auth_validation\");","rollback_hash":"sha256:b9ab2b8d9a8ae40c646698803ac118ba09a61e29cec7fbd4090ec6788055b47d","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/mitochondrial.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/mitochondrial.rs\n@@ -660,1 +660,1 @@\n-         assert_eq!(bottleneck.unwrap().name, \"auth_validation\");\n+         assert_eq!(bottleneck.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").name, \"auth_validation\");"},{"can_auto_apply":true,"debt_id":"debt-f2fe966651e1ec0e","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs","line_number":498,"original_content":"        assert_eq!(git.unwrap().specialization, TaskCategory::GitOperations);","patch_id":"patch-debt-f2fe966651e1ec0e","patched_content":"        assert_eq!(git.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").specialization, TaskCategory::GitOperations);","rollback_hash":"sha256:5ef47efb4492a4e4f1c7b28e7ea9388148d13a0cf8bad4ff3a982a4d7caaa520","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs\n@@ -498,1 +498,1 @@\n-         assert_eq!(git.unwrap().specialization, TaskCategory::GitOperations);\n+         assert_eq!(git.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").specialization, TaskCategory::GitOperations);"},{"can_auto_apply":true,"debt_id":"debt-768ac9202289bf33","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/prediction_engine.rs","line_number":475,"original_content":"        let pred = result.unwrap();","patch_id":"patch-debt-768ac9202289bf33","patched_content":"        let pred = result.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");","rollback_hash":"sha256:2742722b72ea03b758bbfec804e2b60bd5c451af79ee1334062889c275b34fd1","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/prediction_engine.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/prediction_engine.rs\n@@ -475,1 +475,1 @@\n-         let pred = result.unwrap();\n+         let pred = result.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"},{"can_auto_apply":true,"debt_id":"debt-a8d89d0420d8e661","description":"Replace naked unwrap() with descriptive invariant assertion expect()","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/shark_immune.rs","line_number":563,"original_content":"            assert!(responses[0].severity >= responses.last().unwrap().severity);","patch_id":"patch-debt-a8d89d0420d8e661","patched_content":"            assert!(responses[0].severity >= responses.last().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").severity);","rollback_hash":"sha256:9ae7dbaebd9680af7314a592373dd9a002c13e02a7f5a6f80cca86eae6ff5019","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/shark_immune.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/shark_immune.rs\n@@ -563,1 +563,1 @@\n-             assert!(responses[0].severity >= responses.last().unwrap().severity);\n+             assert!(responses[0].severity >= responses.last().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").severity);"}],"available_auto_patches":12,"engine_version":"1.0.0-diana-alpha","summary":{"architecture_count":0,"business_hours_at_risk":52.0,"crash_risk_count":13,"critical_count":0,"debt_by_module":{"Sovereign Rust Core":13},"high_count":13,"low_count":0,"maintainability_count":0,"medium_count":0,"overall_debt_score":39.81046153846155,"performance_count":0,"security_count":0,"total_items":13,"total_remediation_hours":4.5},"timestamp":"2026-11-18T15:37:29.423896700Z","top_priorities":[{"business_value_score":40.608000000000004,"classified":{"category":"crash_risk","confidence":0.94,"is_critical_path":true,"item":{"column":5,"debt_type":"bug","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs","id":"debt-cbb1aef799901d64","language":"rust","line_content":"    /// Bug detection, diagnosis, and fixing","line_number":31,"message":"detection, diagnosis, and fixing","snippet":"    /// Code generation and scaffolding\n    CodeGeneration,\n    /// Bug detection, diagnosis, and fixing\n    Debugging,\n    /// Web page navigation and data extraction"},"rationale":"Explicit BUG annotation: 'detection, diagnosis, and fixing'","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":1.5,"priority_rank":1,"roi_ratio":2.7072000000000003},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":9,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs","id":"debt-bb36a0db97fc8131","language":"rust","line_content":"        assert_eq!(drp.unwrap().genome.energy_cost, 700);","line_number":328,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"        let drp = registry.find(\"drp\");\n        assert!(drp.is_some());\n        assert_eq!(drp.unwrap().genome.energy_cost, 700);\n    }\n"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":2,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":9,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs","id":"debt-caf1d211304204c6","language":"rust","line_content":"        assert_eq!(registry.find(\"test\").unwrap().genome.version, \"2.0.0\");","line_number":340,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"        // Should update, not duplicate\n        assert_eq!(registry.count(), 1);\n        assert_eq!(registry.find(\"test\").unwrap().genome.version, \"2.0.0\");\n        assert_eq!(registry.find(\"test\").unwrap().genome.energy_cost, 200);\n    }"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":3,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":9,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs","id":"debt-87a1f9e2473ae649","language":"rust","line_content":"        assert_eq!(registry.find(\"test\").unwrap().genome.energy_cost, 200);","line_number":341,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"        assert_eq!(registry.count(), 1);\n        assert_eq!(registry.find(\"test\").unwrap().genome.version, \"2.0.0\");\n        assert_eq!(registry.find(\"test\").unwrap().genome.energy_cost, 200);\n    }\n"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":4,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":9,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs","id":"debt-177d501753cf9cb4","language":"rust","line_content":"        let a_deps = graph.iter().find(|(n, _)| n == \"a\").unwrap();","line_number":389,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"        assert_eq!(graph.len(), 3);\n\n        let a_deps = graph.iter().find(|(n, _)| n == \"a\").unwrap();\n        assert_eq!(a_deps.1, vec![\"b\", \"c\"]);\n    }"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":5,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":9,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs","id":"debt-e0840f754407964a","language":"rust","line_content":"        let vulns = immune.scan_vulnerabilities().await.unwrap();","line_number":465,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"    async fn test_vulnerability_scan() {\n        let immune = BiologicalImmuneSystem::new();\n        let vulns = immune.scan_vulnerabilities().await.unwrap();\n\n        assert!(!vulns.is_empty());"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":6,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":9,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs","id":"debt-01ff0d15e09b3032","language":"rust","line_content":"        immune.scan_vulnerabilities().await.unwrap();","line_number":476,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"\n        // First scan\n        immune.scan_vulnerabilities().await.unwrap();\n\n        // Repair"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":7,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":9,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs","id":"debt-403ac2fe8f07cd53","language":"rust","line_content":"        let result = immune.heal_detected_issues().await.unwrap();","line_number":479,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"\n        // Repair\n        let result = immune.heal_detected_issues().await.unwrap();\n\n        assert!(result.repaired > 0);"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":8,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":9,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs","id":"debt-d55205d6efc2941a","language":"rust","line_content":"        immune.learn_threat_pattern(&threat).await.unwrap();","line_number":499,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"        };\n\n        immune.learn_threat_pattern(&threat).await.unwrap();\n\n        let memory = immune.get_memory_cells().await;"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":9,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":9,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/mitochondrial.rs","id":"debt-588326eb8909d7bd","language":"rust","line_content":"        assert_eq!(bottleneck.unwrap().name, \"auth_validation\");","line_number":660,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"        let bottleneck = mito.bottleneck();\n        assert!(bottleneck.is_some());\n        assert_eq!(bottleneck.unwrap().name, \"auth_validation\");\n    }\n"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":10,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":9,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs","id":"debt-f2fe966651e1ec0e","language":"rust","line_content":"        assert_eq!(git.unwrap().specialization, TaskCategory::GitOperations);","line_number":498,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"        let git = brain.find_tentacle(TaskCategory::GitOperations);\n        assert!(git.is_some());\n        assert_eq!(git.unwrap().specialization, TaskCategory::GitOperations);\n    }\n"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":11,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":9,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/prediction_engine.rs","id":"debt-768ac9202289bf33","language":"rust","line_content":"        let pred = result.unwrap();","line_number":475,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"        let result = PredictionEngine::predict_efficiency_7days(&data);\n        assert!(result.is_ok());\n        let pred = result.unwrap();\n        assert_eq!(pred.forecast.len(), 7);\n        assert_eq!(pred.timestamps.len(), 7);"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":12,"roi_ratio":15.897600000000002},{"business_value_score":39.74400000000001,"classified":{"category":"crash_risk","confidence":0.92,"is_critical_path":true,"item":{"column":13,"debt_type":"unwrap_panic","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/shark_immune.rs","id":"debt-a8d89d0420d8e661","language":"rust","line_content":"            assert!(responses[0].severity >= responses.last().unwrap().severity);","line_number":563,"message":"Direct unwrap() can trigger runtime panic in production","snippet":"        if responses.len() >= 2 {\n            // Critical should come before Info\n            assert!(responses[0].severity >= responses.last().unwrap().severity);\n        }\n    }"},"rationale":"Unwrap in sovereign runtime or financial path risks unhandled panics","severity":"HIGH"},"domain_name":"Sovereign Rust Core","effort_hours":0.25,"priority_rank":13,"roi_ratio":15.897600000000002}],"total_scanned_items":13},"next_steps":[{"action":"Planificar remediación priorizada","hint":"PlanningAgent consulta al predictor :8087","via":"POST /api/v1/subagents/execute {\"agent_name\":\"PlanningAgent\"}"},{"action":"Verificar que los fixes no rompan tests","hint":"UnitTestAgent ejecuta cargo/npm/pytest real","via":"POST /api/v1/subagents/engine/unit-test/execute {\"parameters\":{\"target_path\":\".\"}}"}],"prediction_metadata":{"confidence":0.9,"risk_level":"low","suggested_action":"Proceed","technical_debt_score":null},"target_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological","tracked_at":"2026-11-18T15:37:29.424387900+00:00","tracking_type":"technical_debt_with_diana"},"execution_time_ms":75,"error":null,"error_code":null}
+{
+  "success": true,
+  "task_id": "dd1edf13-ca05-4dbd-a206-db81a59cddfb",
+  "agent_name": "DebtTrackerAgent",
+  "result": {
+    "diana_report": {
+      "auto_patches": [
+        {
+          "can_auto_apply": false,
+          "debt_id": "debt-cbb1aef799901d64",
+          "description": "Review and remediate BUG: detection, diagnosis, and fixing",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs",
+          "line_number": 31,
+          "original_content": "    /// Bug detection, diagnosis, and fixing",
+          "patch_id": "patch-debt-cbb1aef799901d64",
+          "patched_content": "    /// Bug detection, diagnosis, and fixing",
+          "rollback_hash": "sha256:4d05ca7ce7c4c50949f0a3f5ef57c7205dc4eb358958e54d75ab09ed3ef20190",
+          "strategy": "manual_review",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs\n@@ -31,1 +31,1 @@\n-     /// Bug detection, diagnosis, and fixing\n+     /// Bug detection, diagnosis, and fixing"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-bb36a0db97fc8131",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs",
+          "line_number": 328,
+          "original_content": "        assert_eq!(drp.unwrap().genome.energy_cost, 700);",
+          "patch_id": "patch-debt-bb36a0db97fc8131",
+          "patched_content": "        assert_eq!(drp.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.energy_cost, 700);",
+          "rollback_hash": "sha256:a4b76a19e6507f1166463629f6ae891b05c655e98ef27f2a06b98ff2d044d1ce",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n@@ -328,1 +328,1 @@\n-         assert_eq!(drp.unwrap().genome.energy_cost, 700);\n+         assert_eq!(drp.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.energy_cost, 700);"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-caf1d211304204c6",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs",
+          "line_number": 340,
+          "original_content": "        assert_eq!(registry.find(\"test\").unwrap().genome.version, \"2.0.0\");",
+          "patch_id": "patch-debt-caf1d211304204c6",
+          "patched_content": "        assert_eq!(registry.find(\"test\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.version, \"2.0.0\");",
+          "rollback_hash": "sha256:b7b19a5cc5f7bb26fd41bebfd4e91623a88903440f84c3e476ace64cf1b368e8",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n@@ -340,1 +340,1 @@\n-         assert_eq!(registry.find(\"test\").unwrap().genome.version, \"2.0.0\");\n+         assert_eq!(registry.find(\"test\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.version, \"2.0.0\");"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-87a1f9e2473ae649",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs",
+          "line_number": 341,
+          "original_content": "        assert_eq!(registry.find(\"test\").unwrap().genome.energy_cost, 200);",
+          "patch_id": "patch-debt-87a1f9e2473ae649",
+          "patched_content": "        assert_eq!(registry.find(\"test\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.energy_cost, 200);",
+          "rollback_hash": "sha256:3a0c79f55895acd595f8d19b9380b77d1be444ec694be60038075b35b9907678",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n@@ -341,1 +341,1 @@\n-         assert_eq!(registry.find(\"test\").unwrap().genome.energy_cost, 200);\n+         assert_eq!(registry.find(\"test\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").genome.energy_cost, 200);"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-177d501753cf9cb4",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs",
+          "line_number": 389,
+          "original_content": "        let a_deps = graph.iter().find(|(n, _)| n == \"a\").unwrap();",
+          "patch_id": "patch-debt-177d501753cf9cb4",
+          "patched_content": "        let a_deps = graph.iter().find(|(n, _)| n == \"a\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+          "rollback_hash": "sha256:85b663f7f35287969de46884be19d99e42942927a84cd116dc2fd4fe9e5a1912",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs\n@@ -389,1 +389,1 @@\n-         let a_deps = graph.iter().find(|(n, _)| n == \"a\").unwrap();\n+         let a_deps = graph.iter().find(|(n, _)| n == \"a\").expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-e0840f754407964a",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs",
+          "line_number": 465,
+          "original_content": "        let vulns = immune.scan_vulnerabilities().await.unwrap();",
+          "patch_id": "patch-debt-e0840f754407964a",
+          "patched_content": "        let vulns = immune.scan_vulnerabilities().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+          "rollback_hash": "sha256:365d226d5ba475586fbbe869ff453c7e3089a0005267aeb19361983b3a49a27d",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n@@ -465,1 +465,1 @@\n-         let vulns = immune.scan_vulnerabilities().await.unwrap();\n+         let vulns = immune.scan_vulnerabilities().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-01ff0d15e09b3032",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs",
+          "line_number": 476,
+          "original_content": "        immune.scan_vulnerabilities().await.unwrap();",
+          "patch_id": "patch-debt-01ff0d15e09b3032",
+          "patched_content": "        immune.scan_vulnerabilities().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+          "rollback_hash": "sha256:5ac54d15c358eeb5a4a7b1d972f4defd78ef5f50132601c88ccde23a94e3afeb",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n@@ -476,1 +476,1 @@\n-         immune.scan_vulnerabilities().await.unwrap();\n+         immune.scan_vulnerabilities().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-403ac2fe8f07cd53",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs",
+          "line_number": 479,
+          "original_content": "        let result = immune.heal_detected_issues().await.unwrap();",
+          "patch_id": "patch-debt-403ac2fe8f07cd53",
+          "patched_content": "        let result = immune.heal_detected_issues().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+          "rollback_hash": "sha256:7fbbb7b7cf4c2d742158b7a043f1e8be91b952050928411452662955df954220",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n@@ -479,1 +479,1 @@\n-         let result = immune.heal_detected_issues().await.unwrap();\n+         let result = immune.heal_detected_issues().await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-d55205d6efc2941a",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs",
+          "line_number": 499,
+          "original_content": "        immune.learn_threat_pattern(&threat).await.unwrap();",
+          "patch_id": "patch-debt-d55205d6efc2941a",
+          "patched_content": "        immune.learn_threat_pattern(&threat).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+          "rollback_hash": "sha256:6bce3691bda16dc3bdea9796ac536caa57d22f006e63a65a0a285d0349e77d43",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs\n@@ -499,1 +499,1 @@\n-         immune.learn_threat_pattern(&threat).await.unwrap();\n+         immune.learn_threat_pattern(&threat).await.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-588326eb8909d7bd",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/mitochondrial.rs",
+          "line_number": 660,
+          "original_content": "        assert_eq!(bottleneck.unwrap().name, \"auth_validation\");",
+          "patch_id": "patch-debt-588326eb8909d7bd",
+          "patched_content": "        assert_eq!(bottleneck.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").name, \"auth_validation\");",
+          "rollback_hash": "sha256:b9ab2b8d9a8ae40c646698803ac118ba09a61e29cec7fbd4090ec6788055b47d",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/mitochondrial.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/mitochondrial.rs\n@@ -660,1 +660,1 @@\n-         assert_eq!(bottleneck.unwrap().name, \"auth_validation\");\n+         assert_eq!(bottleneck.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").name, \"auth_validation\");"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-f2fe966651e1ec0e",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs",
+          "line_number": 498,
+          "original_content": "        assert_eq!(git.unwrap().specialization, TaskCategory::GitOperations);",
+          "patch_id": "patch-debt-f2fe966651e1ec0e",
+          "patched_content": "        assert_eq!(git.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").specialization, TaskCategory::GitOperations);",
+          "rollback_hash": "sha256:5ef47efb4492a4e4f1c7b28e7ea9388148d13a0cf8bad4ff3a982a4d7caaa520",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs\n@@ -498,1 +498,1 @@\n-         assert_eq!(git.unwrap().specialization, TaskCategory::GitOperations);\n+         assert_eq!(git.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").specialization, TaskCategory::GitOperations);"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-768ac9202289bf33",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/prediction_engine.rs",
+          "line_number": 475,
+          "original_content": "        let pred = result.unwrap();",
+          "patch_id": "patch-debt-768ac9202289bf33",
+          "patched_content": "        let pred = result.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");",
+          "rollback_hash": "sha256:2742722b72ea03b758bbfec804e2b60bd5c451af79ee1334062889c275b34fd1",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/prediction_engine.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/prediction_engine.rs\n@@ -475,1 +475,1 @@\n-         let pred = result.unwrap();\n+         let pred = result.expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\");"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-a8d89d0420d8e661",
+          "description": "Replace naked unwrap() with descriptive invariant assertion expect()",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/shark_immune.rs",
+          "line_number": 563,
+          "original_content": "            assert!(responses[0].severity >= responses.last().unwrap().severity);",
+          "patch_id": "patch-debt-a8d89d0420d8e661",
+          "patched_content": "            assert!(responses[0].severity >= responses.last().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").severity);",
+          "rollback_hash": "sha256:9ae7dbaebd9680af7314a592373dd9a002c13e02a7f5a6f80cca86eae6ff5019",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/shark_immune.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/shark_immune.rs\n@@ -563,1 +563,1 @@\n-             assert!(responses[0].severity >= responses.last().unwrap().severity);\n+             assert!(responses[0].severity >= responses.last().expect(\"Inherent invariant: Direct unwrap() can trigger runtime panic in production\").severity);"
+        }
+      ],
+      "available_auto_patches": 12,
+      "engine_version": "1.0.0-diana-alpha",
+      "summary": {
+        "architecture_count": 0,
+        "business_hours_at_risk": 52.0,
+        "crash_risk_count": 13,
+        "critical_count": 0,
+        "debt_by_module": { "Sovereign Rust Core": 13 },
+        "high_count": 13,
+        "low_count": 0,
+        "maintainability_count": 0,
+        "medium_count": 0,
+        "overall_debt_score": 39.81046153846155,
+        "performance_count": 0,
+        "security_count": 0,
+        "total_items": 13,
+        "total_remediation_hours": 4.5
+      },
+      "timestamp": "2026-11-18T15:37:29.423896700Z",
+      "top_priorities": [
+        {
+          "business_value_score": 40.608000000000004,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.94,
+            "is_critical_path": true,
+            "item": {
+              "column": 5,
+              "debt_type": "bug",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs",
+              "id": "debt-cbb1aef799901d64",
+              "language": "rust",
+              "line_content": "    /// Bug detection, diagnosis, and fixing",
+              "line_number": 31,
+              "message": "detection, diagnosis, and fixing",
+              "snippet": "    /// Code generation and scaffolding\n    CodeGeneration,\n    /// Bug detection, diagnosis, and fixing\n    Debugging,\n    /// Web page navigation and data extraction"
+            },
+            "rationale": "Explicit BUG annotation: 'detection, diagnosis, and fixing'",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 1.5,
+          "priority_rank": 1,
+          "roi_ratio": 2.7072000000000003
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs",
+              "id": "debt-bb36a0db97fc8131",
+              "language": "rust",
+              "line_content": "        assert_eq!(drp.unwrap().genome.energy_cost, 700);",
+              "line_number": 328,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "        let drp = registry.find(\"drp\");\n        assert!(drp.is_some());\n        assert_eq!(drp.unwrap().genome.energy_cost, 700);\n    }\n"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 2,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs",
+              "id": "debt-caf1d211304204c6",
+              "language": "rust",
+              "line_content": "        assert_eq!(registry.find(\"test\").unwrap().genome.version, \"2.0.0\");",
+              "line_number": 340,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "        // Should update, not duplicate\n        assert_eq!(registry.count(), 1);\n        assert_eq!(registry.find(\"test\").unwrap().genome.version, \"2.0.0\");\n        assert_eq!(registry.find(\"test\").unwrap().genome.energy_cost, 200);\n    }"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 3,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs",
+              "id": "debt-87a1f9e2473ae649",
+              "language": "rust",
+              "line_content": "        assert_eq!(registry.find(\"test\").unwrap().genome.energy_cost, 200);",
+              "line_number": 341,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "        assert_eq!(registry.count(), 1);\n        assert_eq!(registry.find(\"test\").unwrap().genome.version, \"2.0.0\");\n        assert_eq!(registry.find(\"test\").unwrap().genome.energy_cost, 200);\n    }\n"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 4,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/bacterial_module.rs",
+              "id": "debt-177d501753cf9cb4",
+              "language": "rust",
+              "line_content": "        let a_deps = graph.iter().find(|(n, _)| n == \"a\").unwrap();",
+              "line_number": 389,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "        assert_eq!(graph.len(), 3);\n\n        let a_deps = graph.iter().find(|(n, _)| n == \"a\").unwrap();\n        assert_eq!(a_deps.1, vec![\"b\", \"c\"]);\n    }"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 5,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs",
+              "id": "debt-e0840f754407964a",
+              "language": "rust",
+              "line_content": "        let vulns = immune.scan_vulnerabilities().await.unwrap();",
+              "line_number": 465,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "    async fn test_vulnerability_scan() {\n        let immune = BiologicalImmuneSystem::new();\n        let vulns = immune.scan_vulnerabilities().await.unwrap();\n\n        assert!(!vulns.is_empty());"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 6,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs",
+              "id": "debt-01ff0d15e09b3032",
+              "language": "rust",
+              "line_content": "        immune.scan_vulnerabilities().await.unwrap();",
+              "line_number": 476,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "\n        // First scan\n        immune.scan_vulnerabilities().await.unwrap();\n\n        // Repair"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 7,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs",
+              "id": "debt-403ac2fe8f07cd53",
+              "language": "rust",
+              "line_content": "        let result = immune.heal_detected_issues().await.unwrap();",
+              "line_number": 479,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "\n        // Repair\n        let result = immune.heal_detected_issues().await.unwrap();\n\n        assert!(result.repaired > 0);"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 8,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/immune_system.rs",
+              "id": "debt-d55205d6efc2941a",
+              "language": "rust",
+              "line_content": "        immune.learn_threat_pattern(&threat).await.unwrap();",
+              "line_number": 499,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "        };\n\n        immune.learn_threat_pattern(&threat).await.unwrap();\n\n        let memory = immune.get_memory_cells().await;"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 9,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/mitochondrial.rs",
+              "id": "debt-588326eb8909d7bd",
+              "language": "rust",
+              "line_content": "        assert_eq!(bottleneck.unwrap().name, \"auth_validation\");",
+              "line_number": 660,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "        let bottleneck = mito.bottleneck();\n        assert!(bottleneck.is_some());\n        assert_eq!(bottleneck.unwrap().name, \"auth_validation\");\n    }\n"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 10,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/octopus_brain.rs",
+              "id": "debt-f2fe966651e1ec0e",
+              "language": "rust",
+              "line_content": "        assert_eq!(git.unwrap().specialization, TaskCategory::GitOperations);",
+              "line_number": 498,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "        let git = brain.find_tentacle(TaskCategory::GitOperations);\n        assert!(git.is_some());\n        assert_eq!(git.unwrap().specialization, TaskCategory::GitOperations);\n    }\n"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 11,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 9,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/prediction_engine.rs",
+              "id": "debt-768ac9202289bf33",
+              "language": "rust",
+              "line_content": "        let pred = result.unwrap();",
+              "line_number": 475,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "        let result = PredictionEngine::predict_efficiency_7days(&data);\n        assert!(result.is_ok());\n        let pred = result.unwrap();\n        assert_eq!(pred.forecast.len(), 7);\n        assert_eq!(pred.timestamps.len(), 7);"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 12,
+          "roi_ratio": 15.897600000000002
+        },
+        {
+          "business_value_score": 39.74400000000001,
+          "classified": {
+            "category": "crash_risk",
+            "confidence": 0.92,
+            "is_critical_path": true,
+            "item": {
+              "column": 13,
+              "debt_type": "unwrap_panic",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological/shark_immune.rs",
+              "id": "debt-a8d89d0420d8e661",
+              "language": "rust",
+              "line_content": "            assert!(responses[0].severity >= responses.last().unwrap().severity);",
+              "line_number": 563,
+              "message": "Direct unwrap() can trigger runtime panic in production",
+              "snippet": "        if responses.len() >= 2 {\n            // Critical should come before Info\n            assert!(responses[0].severity >= responses.last().unwrap().severity);\n        }\n    }"
+            },
+            "rationale": "Unwrap in sovereign runtime or financial path risks unhandled panics",
+            "severity": "HIGH"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.25,
+          "priority_rank": 13,
+          "roi_ratio": 15.897600000000002
+        }
+      ],
+      "total_scanned_items": 13
+    },
+    "next_steps": [
+      {
+        "action": "Planificar remediación priorizada",
+        "hint": "PlanningAgent consulta al predictor :8087",
+        "via": "POST /api/v1/subagents/execute {\"agent_name\":\"PlanningAgent\"}"
+      },
+      {
+        "action": "Verificar que los fixes no rompan tests",
+        "hint": "UnitTestAgent ejecuta cargo/npm/pytest real",
+        "via": "POST /api/v1/subagents/engine/unit-test/execute {\"parameters\":{\"target_path\":\".\"}}"
+      }
+    ],
+    "prediction_metadata": {
+      "confidence": 0.9,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "target_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/modules/biological",
+    "tracked_at": "2026-11-18T15:37:29.424387900+00:00",
+    "tracking_type": "technical_debt_with_diana"
+  },
+  "execution_time_ms": 75,
+  "error": null,
+  "error_code": null
+}

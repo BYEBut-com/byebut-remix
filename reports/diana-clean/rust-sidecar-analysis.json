@@ -1,1 +1,171 @@
-{"success":true,"task_id":"5aee799d-8f3f-4ee6-aa8a-1d193d3b8561","agent_name":"DebtTrackerAgent","result":{"diana_report":{"auto_patches":[{"can_auto_apply":true,"debt_id":"debt-e98ca5b07ccc7f50","description":"Enrich TODO with sovereign tracking metadata tag","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs","line_number":586,"original_content":"    /// TODO scanner returns a non-empty list when run against the real source tree.","patch_id":"patch-debt-e98ca5b07ccc7f50","patched_content":"    /// TODO scanner returns a non-empty list when run against the real source tree.\n// @debt(id=\"debt-e98ca5b07ccc7f50\", rank=1, roi=0.4)","rollback_hash":"sha256:58c72f98abb8bbedcdfbd2f944c9732ccfa27e85b8c1f7131fcfe73b8aaab3fd","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs\n@@ -586,1 +586,1 @@\n-     /// TODO scanner returns a non-empty list when run against the real source tree.\n+     /// TODO scanner returns a non-empty list when run against the real source tree.\n// @debt(id=\"debt-e98ca5b07ccc7f50\", rank=1, roi=0.4)"},{"can_auto_apply":true,"debt_id":"debt-9460c5307001c9eb","description":"Enrich TODO with sovereign tracking metadata tag","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs","line_number":619,"original_content":"    /// TODO scanner classifies autonomous agent keywords correctly.","patch_id":"patch-debt-9460c5307001c9eb","patched_content":"    /// TODO scanner classifies autonomous agent keywords correctly.\n// @debt(id=\"debt-9460c5307001c9eb\", rank=2, roi=0.4)","rollback_hash":"sha256:5fe867b2941f0b8c3373198886b9e2291b750ffa125180130266eb21638c78c9","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs\n@@ -619,1 +619,1 @@\n-     /// TODO scanner classifies autonomous agent keywords correctly.\n+     /// TODO scanner classifies autonomous agent keywords correctly.\n// @debt(id=\"debt-9460c5307001c9eb\", rank=2, roi=0.4)"},{"can_auto_apply":true,"debt_id":"debt-185221cc987c7b5c","description":"Enrich TODO with sovereign tracking metadata tag","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/sed_report.rs","line_number":40,"original_content":"    /// TODO items found in source files.","patch_id":"patch-debt-185221cc987c7b5c","patched_content":"    /// TODO items found in source files.\n// @debt(id=\"debt-185221cc987c7b5c\", rank=3, roi=0.4)","rollback_hash":"sha256:a9a7173acf6aff822240cbd5b60d017746fa3285a8e12caa940fc7b23973c14e","strategy":"automated_patch","unified_diff":"--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/sed_report.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/sed_report.rs\n@@ -40,1 +40,1 @@\n-     /// TODO items found in source files.\n+     /// TODO items found in source files.\n// @debt(id=\"debt-185221cc987c7b5c\", rank=3, roi=0.4)"}],"available_auto_patches":3,"engine_version":"1.0.0-diana-alpha","summary":{"architecture_count":0,"business_hours_at_risk":1.5,"crash_risk_count":0,"critical_count":0,"debt_by_module":{"Sovereign Rust Core":3},"high_count":0,"low_count":3,"maintainability_count":3,"medium_count":0,"overall_debt_score":3.2000000000000006,"performance_count":0,"security_count":0,"total_items":3,"total_remediation_hours":2.25},"timestamp":"2026-11-18T15:35:56.915611900Z","top_priorities":[{"business_value_score":3.2000000000000006,"classified":{"category":"maintainability","confidence":0.8,"is_critical_path":true,"item":{"column":5,"debt_type":"todo","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs","id":"debt-e98ca5b07ccc7f50","language":"rust","line_content":"    /// TODO scanner returns a non-empty list when run against the real source tree.","line_number":586,"message":"scanner returns a non-empty list when run against the real source tree.","snippet":"    }\n\n    /// TODO scanner returns a non-empty list when run against the real source tree.\n    ///\n    /// This test uses `with_path` pointing at the actual Rust source directory"},"rationale":"TODO marker: 'scanner returns a non-empty list when run against the real source tree.'","severity":"LOW"},"domain_name":"Sovereign Rust Core","effort_hours":0.75,"priority_rank":1,"roi_ratio":0.42666666666666675},{"business_value_score":3.2000000000000006,"classified":{"category":"maintainability","confidence":0.8,"is_critical_path":true,"item":{"column":5,"debt_type":"todo","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs","id":"debt-9460c5307001c9eb","language":"rust","line_content":"    /// TODO scanner classifies autonomous agent keywords correctly.","line_number":619,"message":"scanner classifies autonomous agent keywords correctly.","snippet":"    }\n\n    /// TODO scanner classifies autonomous agent keywords correctly.\n    #[test]\n    fn test_scan_todos_classifies_autonomous_agent() {"},"rationale":"TODO marker: 'scanner classifies autonomous agent keywords correctly.'","severity":"LOW"},"domain_name":"Sovereign Rust Core","effort_hours":0.75,"priority_rank":2,"roi_ratio":0.42666666666666675},{"business_value_score":3.2000000000000006,"classified":{"category":"maintainability","confidence":0.8,"is_critical_path":true,"item":{"column":5,"debt_type":"todo","file_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/sed_report.rs","id":"debt-185221cc987c7b5c","language":"rust","line_content":"    /// TODO items found in source files.","line_number":40,"message":"items found in source files.","snippet":"    /// Modules flagged as deprecated.\n    pub deprecated_modules: Vec<DeprecatedModule>,\n    /// TODO items found in source files.\n    pub todo_items: Vec<TodoItem>,\n}"},"rationale":"TODO marker: 'items found in source files.'","severity":"LOW"},"domain_name":"Sovereign Rust Core","effort_hours":0.75,"priority_rank":3,"roi_ratio":0.42666666666666675}],"total_scanned_items":3},"next_steps":[{"action":"Planificar remediación priorizada","hint":"PlanningAgent consulta al predictor :8087","via":"POST /api/v1/subagents/execute {\"agent_name\":\"PlanningAgent\"}"},{"action":"Verificar que los fixes no rompan tests","hint":"UnitTestAgent ejecuta cargo/npm/pytest real","via":"POST /api/v1/subagents/engine/unit-test/execute {\"parameters\":{\"target_path\":\".\"}}"}],"prediction_metadata":{"confidence":0.8611111111111112,"risk_level":"low","suggested_action":"Proceed","technical_debt_score":null},"target_path":"C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis","tracked_at":"2026-11-18T15:35:56.915768100+00:00","tracking_type":"technical_debt_with_diana"},"execution_time_ms":13,"error":null,"error_code":null}
+{
+  "success": true,
+  "task_id": "5aee799d-8f3f-4ee6-aa8a-1d193d3b8561",
+  "agent_name": "DebtTrackerAgent",
+  "result": {
+    "diana_report": {
+      "auto_patches": [
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-e98ca5b07ccc7f50",
+          "description": "Enrich TODO with sovereign tracking metadata tag",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs",
+          "line_number": 586,
+          "original_content": "    /// TODO scanner returns a non-empty list when run against the real source tree.",
+          "patch_id": "patch-debt-e98ca5b07ccc7f50",
+          "patched_content": "    /// TODO scanner returns a non-empty list when run against the real source tree.\n// @debt(id=\"debt-e98ca5b07ccc7f50\", rank=1, roi=0.4)",
+          "rollback_hash": "sha256:58c72f98abb8bbedcdfbd2f944c9732ccfa27e85b8c1f7131fcfe73b8aaab3fd",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs\n@@ -586,1 +586,1 @@\n-     /// TODO scanner returns a non-empty list when run against the real source tree.\n+     /// TODO scanner returns a non-empty list when run against the real source tree.\n// @debt(id=\"debt-e98ca5b07ccc7f50\", rank=1, roi=0.4)"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-9460c5307001c9eb",
+          "description": "Enrich TODO with sovereign tracking metadata tag",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs",
+          "line_number": 619,
+          "original_content": "    /// TODO scanner classifies autonomous agent keywords correctly.",
+          "patch_id": "patch-debt-9460c5307001c9eb",
+          "patched_content": "    /// TODO scanner classifies autonomous agent keywords correctly.\n// @debt(id=\"debt-9460c5307001c9eb\", rank=2, roi=0.4)",
+          "rollback_hash": "sha256:5fe867b2941f0b8c3373198886b9e2291b750ffa125180130266eb21638c78c9",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs\n@@ -619,1 +619,1 @@\n-     /// TODO scanner classifies autonomous agent keywords correctly.\n+     /// TODO scanner classifies autonomous agent keywords correctly.\n// @debt(id=\"debt-9460c5307001c9eb\", rank=2, roi=0.4)"
+        },
+        {
+          "can_auto_apply": true,
+          "debt_id": "debt-185221cc987c7b5c",
+          "description": "Enrich TODO with sovereign tracking metadata tag",
+          "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/sed_report.rs",
+          "line_number": 40,
+          "original_content": "    /// TODO items found in source files.",
+          "patch_id": "patch-debt-185221cc987c7b5c",
+          "patched_content": "    /// TODO items found in source files.\n// @debt(id=\"debt-185221cc987c7b5c\", rank=3, roi=0.4)",
+          "rollback_hash": "sha256:a9a7173acf6aff822240cbd5b60d017746fa3285a8e12caa940fc7b23973c14e",
+          "strategy": "automated_patch",
+          "unified_diff": "--- a/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/sed_report.rs\n+++ b/C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/sed_report.rs\n@@ -40,1 +40,1 @@\n-     /// TODO items found in source files.\n+     /// TODO items found in source files.\n// @debt(id=\"debt-185221cc987c7b5c\", rank=3, roi=0.4)"
+        }
+      ],
+      "available_auto_patches": 3,
+      "engine_version": "1.0.0-diana-alpha",
+      "summary": {
+        "architecture_count": 0,
+        "business_hours_at_risk": 1.5,
+        "crash_risk_count": 0,
+        "critical_count": 0,
+        "debt_by_module": { "Sovereign Rust Core": 3 },
+        "high_count": 0,
+        "low_count": 3,
+        "maintainability_count": 3,
+        "medium_count": 0,
+        "overall_debt_score": 3.2000000000000006,
+        "performance_count": 0,
+        "security_count": 0,
+        "total_items": 3,
+        "total_remediation_hours": 2.25
+      },
+      "timestamp": "2026-11-18T15:35:56.915611900Z",
+      "top_priorities": [
+        {
+          "business_value_score": 3.2000000000000006,
+          "classified": {
+            "category": "maintainability",
+            "confidence": 0.8,
+            "is_critical_path": true,
+            "item": {
+              "column": 5,
+              "debt_type": "todo",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs",
+              "id": "debt-e98ca5b07ccc7f50",
+              "language": "rust",
+              "line_content": "    /// TODO scanner returns a non-empty list when run against the real source tree.",
+              "line_number": 586,
+              "message": "scanner returns a non-empty list when run against the real source tree.",
+              "snippet": "    }\n\n    /// TODO scanner returns a non-empty list when run against the real source tree.\n    ///\n    /// This test uses `with_path` pointing at the actual Rust source directory"
+            },
+            "rationale": "TODO marker: 'scanner returns a non-empty list when run against the real source tree.'",
+            "severity": "LOW"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.75,
+          "priority_rank": 1,
+          "roi_ratio": 0.42666666666666675
+        },
+        {
+          "business_value_score": 3.2000000000000006,
+          "classified": {
+            "category": "maintainability",
+            "confidence": 0.8,
+            "is_critical_path": true,
+            "item": {
+              "column": 5,
+              "debt_type": "todo",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/analysis_sed.rs",
+              "id": "debt-9460c5307001c9eb",
+              "language": "rust",
+              "line_content": "    /// TODO scanner classifies autonomous agent keywords correctly.",
+              "line_number": 619,
+              "message": "scanner classifies autonomous agent keywords correctly.",
+              "snippet": "    }\n\n    /// TODO scanner classifies autonomous agent keywords correctly.\n    #[test]\n    fn test_scan_todos_classifies_autonomous_agent() {"
+            },
+            "rationale": "TODO marker: 'scanner classifies autonomous agent keywords correctly.'",
+            "severity": "LOW"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.75,
+          "priority_rank": 2,
+          "roi_ratio": 0.42666666666666675
+        },
+        {
+          "business_value_score": 3.2000000000000006,
+          "classified": {
+            "category": "maintainability",
+            "confidence": 0.8,
+            "is_critical_path": true,
+            "item": {
+              "column": 5,
+              "debt_type": "todo",
+              "file_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis/sed_report.rs",
+              "id": "debt-185221cc987c7b5c",
+              "language": "rust",
+              "line_content": "    /// TODO items found in source files.",
+              "line_number": 40,
+              "message": "items found in source files.",
+              "snippet": "    /// Modules flagged as deprecated.\n    pub deprecated_modules: Vec<DeprecatedModule>,\n    /// TODO items found in source files.\n    pub todo_items: Vec<TodoItem>,\n}"
+            },
+            "rationale": "TODO marker: 'items found in source files.'",
+            "severity": "LOW"
+          },
+          "domain_name": "Sovereign Rust Core",
+          "effort_hours": 0.75,
+          "priority_rank": 3,
+          "roi_ratio": 0.42666666666666675
+        }
+      ],
+      "total_scanned_items": 3
+    },
+    "next_steps": [
+      {
+        "action": "Planificar remediación priorizada",
+        "hint": "PlanningAgent consulta al predictor :8087",
+        "via": "POST /api/v1/subagents/execute {\"agent_name\":\"PlanningAgent\"}"
+      },
+      {
+        "action": "Verificar que los fixes no rompan tests",
+        "hint": "UnitTestAgent ejecuta cargo/npm/pytest real",
+        "via": "POST /api/v1/subagents/engine/unit-test/execute {\"parameters\":{\"target_path\":\".\"}}"
+      }
+    ],
+    "prediction_metadata": {
+      "confidence": 0.8611111111111112,
+      "risk_level": "low",
+      "suggested_action": "Proceed",
+      "technical_debt_score": null
+    },
+    "target_path": "C:/Users/byebu/Desktop/ByeBut Remix/rust-sidecar/src/analysis",
+    "tracked_at": "2026-11-18T15:35:56.915768100+00:00",
+    "tracking_type": "technical_debt_with_diana"
+  },
+  "execution_time_ms": 13,
+  "error": null,
+  "error_code": null
+}

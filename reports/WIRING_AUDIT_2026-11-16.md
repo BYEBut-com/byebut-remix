@@ -2,15 +2,15 @@
 
 ## Resumen
 
-| Métrica                                               | Valor   |
-| ----------------------------------------------------- | ------- |
-| Rutas Express relevadas                               | 2165    |
-| Llamadas API desde frontend                           | 145     |
-| **Frontend → backend FALTANTE**                       | **0**   |
-| Rutas Express sin caller frontend                     | 1884    |
-| **Env vars referenciadas sin definir**                | **262** |
-| Env vars solo con default                             | 229     |
-| Items Rust públicos huérfanos (no vistos en main/lib) | 7308    |
+| Métrica | Valor |
+|---|---|
+| Rutas Express relevadas | 2167 |
+| Llamadas API desde frontend | 148 |
+| **Frontend → backend FALTANTE** | **0** |
+| Rutas Express sin caller frontend | 1885 |
+| **Env vars referenciadas sin definir** | **262** |
+| Env vars solo con default | 231 |
+| Items Rust públicos huérfanos (no vistos en main/lib) | 7311 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
 
@@ -19,7 +19,6 @@ _Ninguno._
 ## 2. Sidecars Rust ↔ proxies Express
 
 ### rust-sidecar (:8080)
-
 - Rutas Rust: 507 | Proxied paths: 10
 - **PROXY ROTO** (Express proxea path inexistente en Rust):
   - `/api/v1/ecosystem/fusion/result/${resultId}`
@@ -43,7 +42,6 @@ _Ninguno._
   - `/api/command`
 
 ### rust-sidecar-core (:8091)
-
 - Rutas Rust: 28 | Proxied paths: 2
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/agent/chat`
@@ -63,7 +61,6 @@ _Ninguno._
   - `/ready`
 
 ### rust-autonomous-sidecar (:8084)
-
 - Rutas Rust: 52 | Proxied paths: 25
 - **PROXY ROTO** (Express proxea path inexistente en Rust):
   - `/list`
@@ -100,7 +97,6 @@ _Ninguno._
   - `/api/v1/subagents/engine/{engine}/tasks`
 
 ### rust-media-sidecar (:8083)
-
 - Rutas Rust: 27 | Proxied paths: 6
 - **PROXY ROTO** (Express proxea path inexistente en Rust):
   - `/api/v1/market/brief`
@@ -123,8 +119,7 @@ _Ninguno._
   - `/metrics`
 
 ### rust-prediction-sidecar (:8087)
-
-- Rutas Rust: 135 | Proxied paths: 58
+- Rutas Rust: 136 | Proxied paths: 59
 - **PROXY ROTO** (Express proxea path inexistente en Rust):
   - `/api/v1/market/brief`
   - `/api/v1/media/generate-image`
@@ -150,7 +145,6 @@ _Ninguno._
   - `/api/v1/factcheck/billing/webhook`
 
 ### rust-game-dev-sidecar (:8090)
-
 - Rutas Rust: 18 | Proxied paths: 0
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/v1/game-dev/consistency`
@@ -170,7 +164,6 @@ _Ninguno._
   - `/metrics`
 
 ### rust-dev-core-gateway (:4040)
-
 - Rutas Rust: 14 | Proxied paths: 0
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/agents`
@@ -191,31 +184,24 @@ _Ninguno._
 ## 3. Módulos/ítems Rust huérfanos (compilan pero no se wirean)
 
 ### rust-sidecar: 5516/8130 items no referenciados en main.rs/lib.rs
-
 `AgentCommand` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandType` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandParameters` (rust-sidecar/src/agent_interface/agent_commands.rs), `CommandResponse` (rust-sidecar/src/agent_interface/agent_commands.rs), `process_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `parse_command` (rust-sidecar/src/agent_interface/agent_commands.rs), `AgentHttpClientConfig` (rust-sidecar/src/agent_interface/agent_http_client.rs), `learn` (rust-sidecar/src/agent_interface/agent_http_client.rs), `SharedAgentHttpClient` (rust-sidecar/src/agent_interface/agent_http_client.rs), `PlanStatus` (rust-sidecar/src/agent_interface/agent_plan.rs), `ApprovalRequirement` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentAction` (rust-sidecar/src/agent_interface/agent_plan.rs), `requires_approval` (rust-sidecar/src/agent_interface/agent_plan.rs), `AgentPlan` (rust-sidecar/src/agent_interface/agent_plan.rs), `approve` (rust-sidecar/src/agent_interface/agent_plan.rs)
 
 ### rust-sidecar-core: 536/634 items no referenciados en main.rs/lib.rs
-
 `get_blind_relay_status` (rust-sidecar-core/src/api/blind_relay.rs), `CalculateSavingsRequest` (rust-sidecar-core/src/api/co2.rs), `ValidateCreditRequest` (rust-sidecar-core/src/api/co2.rs), `BatchProcessRequest` (rust-sidecar-core/src/api/co2.rs), `calculate_savings` (rust-sidecar-core/src/api/co2.rs), `validate_credit` (rust-sidecar-core/src/api/co2.rs), `batch_process` (rust-sidecar-core/src/api/co2.rs), `get_esg_metrics` (rust-sidecar-core/src/api/co2.rs), `generate_report` (rust-sidecar-core/src/api/co2.rs), `TrackCo2Request` (rust-sidecar-core/src/api/co2.rs), `track_co2` (rust-sidecar-core/src/api/co2.rs), `EsgReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `SasbReportRequest` (rust-sidecar-core/src/api/esg_drp.rs), `generate_esg_report` (rust-sidecar-core/src/api/esg_drp.rs), `generate_sasb_report` (rust-sidecar-core/src/api/esg_drp.rs)
 
 ### rust-autonomous-sidecar: 606/981 items no referenciados en main.rs/lib.rs
-
 `AdaptivePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanStep` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceAllocation` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceRequirement` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceType` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AlternativePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdaptivePlanner` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanFeedback` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdvancedCodePattern` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PatternCategory` (rust-autonomous-sidecar/src/advanced_patterns.rs), `ComplexityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PerformanceImpact` (rust-autonomous-sidecar/src/advanced_patterns.rs), `SecurityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs)
 
 ### rust-media-sidecar: 44/105 items no referenciados en main.rs/lib.rs
-
 `FusionEngineService` (rust-media-sidecar/src/fusion_api.rs), `AdaptiveVideoConfig` (rust-media-sidecar/src/modules/adaptive_video.rs), `BSREBridge` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `update_metrics` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `update_prediction` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `compute_biological_loss` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `compute_biological_gradient` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `ParameterOptimizer` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `OptimizationStep` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `optimize_for_biological` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `get_optimized_parameters` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `get_optimization_history` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `Visualizer` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `visualize_as_grayscale` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `visualize_as_heatmap` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs)
 
-### rust-prediction-sidecar: 450/556 items no referenciados en main.rs/lib.rs
-
+### rust-prediction-sidecar: 453/559 items no referenciados en main.rs/lib.rs
 `TimingRecordRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `TimingActualizeRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `FatigueIngestRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `FatiguePredictRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `FatigueActualizeRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `BiologicalRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `CalibrateRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `ExportDatasetQuery` (rust-prediction-sidecar/src/api/domain_predictors.rs), `ScalarFeedbackRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `UnifiedPredictRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `MarketResearchRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `ensemble_weights` (rust-prediction-sidecar/src/api/domain_predictors.rs), `ensemble_drift` (rust-prediction-sidecar/src/api/domain_predictors.rs), `EnsembleFuseRequest` (rust-prediction-sidecar/src/api/domain_predictors.rs), `ensemble_fuse` (rust-prediction-sidecar/src/api/domain_predictors.rs)
 
 ### rust-game-dev-sidecar: 77/115 items no referenciados en main.rs/lib.rs
-
 `AssetGenerationRequest` (rust-game-dev-sidecar/src/api/assets.rs), `AssetGenerationResponse` (rust-game-dev-sidecar/src/api/assets.rs), `AssetMetadata` (rust-game-dev-sidecar/src/api/assets.rs), `StoredAsset` (rust-game-dev-sidecar/src/api/assets.rs), `insert` (rust-game-dev-sidecar/src/api/assets.rs), `AssetManifestEntry` (rust-game-dev-sidecar/src/api/assets.rs), `record` (rust-game-dev-sidecar/src/api/assets.rs), `list` (rust-game-dev-sidecar/src/api/assets.rs), `generate_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `configure_assets_routes` (rust-game-dev-sidecar/src/api/assets.rs), `GodotAssetRequest` (rust-game-dev-sidecar/src/api/godot.rs), `GodotAssetResponse` (rust-game-dev-sidecar/src/api/godot.rs)
 
 ### rust-dev-core-gateway: 79/110 items no referenciados en main.rs/lib.rs
-
 `get_dashboard_summary` (rust-dev-core-gateway/src/api/dashboard.rs), `get_upstream_status` (rust-dev-core-gateway/src/api/dashboard.rs), `GatewayHealthResponse` (rust-dev-core-gateway/src/api/health.rs), `RouteTaskRequest` (rust-dev-core-gateway/src/api/nexus.rs), `RouteTaskResponse` (rust-dev-core-gateway/src/api/nexus.rs), `MeshStatusResponse` (rust-dev-core-gateway/src/api/nexus.rs), `AgentInfo` (rust-dev-core-gateway/src/api/nexus.rs), `AuditMeshRequest` (rust-dev-core-gateway/src/api/nexus.rs), `AuditMeshResponse` (rust-dev-core-gateway/src/api/nexus.rs), `get_mesh_status` (rust-dev-core-gateway/src/api/nexus.rs), `route_task` (rust-dev-core-gateway/src/api/nexus.rs), `audit_mesh` (rust-dev-core-gateway/src/api/nexus.rs), `list_agents` (rust-dev-core-gateway/src/api/nexus.rs), `RegisterAgentRequest` (rust-dev-core-gateway/src/api/nexus.rs), `register_agent` (rust-dev-core-gateway/src/api/nexus.rs)
 
 ## 4. Variables de entorno
@@ -277,6 +263,7 @@ _Ninguno._
 - `MERCADOPAGO_WEBHOOK_SECRE` — node — server/routes/payments.ts, server/services/mercadoPago/webhooks.ts, server/services/mercadoPago.ts
 - `X_WEBHOOK_SECRE` — node — server/routes/platform-webhooks.ts
 - `INSTAGRAM_APP_SECRE` — node — server/routes/platform-webhooks.ts
+- `SIDECAR_API_KEY` — node/rust — server/routes/predictions-rust.ts, server/services/rustBridge.ts, rust-sidecar/src/main.rs
 - `BATTERY_UR` — node — server/routes/studio.ts
 - `OLLAMA_UR` — node — server/routes/studio.ts, server/services/llmRepairLoop.ts, server/services/promptInterpreter.ts
 - `STUDIO_LLM_MODE` — node — server/routes/studio.ts, server/services/promptInterpreter.ts
@@ -301,9 +288,8 @@ _Ninguno._
 - `REDIS_CLOUD_API_KEY` — node — server/scripts/configureRedisCloud.ts
 - `REDIS_CLOUD_API_USER_KEY` — node — server/scripts/configureRedisCloud.ts
 - `SUPABASE_PROJECT_RE` — node — server/scripts/createAiMlTablesIndividually.ts, server/scripts/createAiMlTriggers.ts, server/scripts/executePhase4MigrationsDirectly.ts
-- `DUNNING_SCHEDUL` — node — server/scripts/dunningCronJob.ts
 
-### Con default (informativo, 229)
+### Con default (informativo, 231)
 
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
 - `STAKING_DISTRIBUTION_HOUR_UTC` — server/cron/stakingApyCron.ts

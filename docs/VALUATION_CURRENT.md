@@ -1,20 +1,20 @@
 # VALUATION_CURRENT — generado por ground-truth engine
-> 2026-11-18T07:25:56.792Z · git `2b3628d6` · corrida `2026-11-18_vbpdxu`
+> 2026-11-18T17:53:24.318Z · git `2271225d` · corrida `2026-11-18_qkr618`
 > **Regla**: solo métricas `verified` entran a las fórmulas. Todo lo demás está etiquetado.
 
 ## Headline
 | Métrica | USD |
 |---|---|
-| Piso (costo de replicación, LOC wired) | **$3,986,852** (rango $2,657,901–$5,315,802) |
+| Piso (costo de replicación, LOC wired) | **$4,125,110** (rango $2,750,073–$5,500,146) |
 | Valor realizable hoy (DCF wedges) | **$1,266,943** (rango $0–$5,677,876) |
-| Escenario seed (piso + negocio si hay GTM) | **$5,253,795** |
+| Escenario seed (piso + negocio si hay GTM) | **$5,392,053** |
 | ARR real medido | **$0 — medido en cero** |
 
 ## Repo (verified, disco)
-- **916,086 líneas** en 3,550 archivos de código
-- LOC por área: rust-workspace=461,937 · server-express=175,125 · frontend-next=210,349 · packages=1,076 · scripts=43,777 · contracts-solidity=1,555 · specs=18,336 · generated-apps=3,931 · crates-extra=0
+- **916,691 líneas** en 3,550 archivos de código
+- LOC por área: rust-workspace=462,215 · server-express=175,252 · frontend-next=210,349 · packages=1,076 · scripts=43,977 · contracts-solidity=1,555 · specs=18,336 · generated-apps=3,931 · crates-extra=0
 - Archivos de test: 224
-- Wiring: `reports/wiring-audit-2026-11-18.json`
+- Wiring: `reports/wiring-audit-agent-clean.json`
 - Runtime: 8/8 servicios UP (express-server, rust-dev-core-gateway, rust-sidecar, rust-media-sidecar, rust-autonomous-sidecar, rust-prediction-sidecar, rust-game-dev-sidecar, rust-sidecar-core)
 - Billing live: undefined (sin detalle)
 

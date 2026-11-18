@@ -176,18 +176,18 @@ señal limpia llega con el próximo rebuild del workspace.
 
 ### DIANA limpio (DebtTrackerAgent ×27 targets, reports/diana-clean/)
 
-| Target | items | HIGH | score |
-|---|---|---|---|
-| server | 1367 | 43 | 6.8 |
-| rust-sidecar/src/modules | 978 | 946 | 38.6 |
-| landing-next | 464 | 12 | 7.0 |
-| rust-shared-modules | 376 | 0 | 19.0 |
-| rust-sidecar/src/autonomous | 73 | 71 | 38.7 |
-| rust-sidecar/src/api | 41 | 30 | 30.2 |
-| rust-sidecar/src/websocket | 41 | 40 | 38.9 |
-| rust-sidecar/src/agent_interface | 39 | 39 | 39.7 |
-| rust-prediction-sidecar | 24 | 21 | 22.0 |
-| resto rust-sidecar (17 dirs) | ~100 | ~100 | ~39 |
+| Target                           | items | HIGH | score |
+| -------------------------------- | ----- | ---- | ----- |
+| server                           | 1367  | 43   | 6.8   |
+| rust-sidecar/src/modules         | 978   | 946  | 38.6  |
+| landing-next                     | 464   | 12   | 7.0   |
+| rust-shared-modules              | 376   | 0    | 19.0  |
+| rust-sidecar/src/autonomous      | 73    | 71   | 38.7  |
+| rust-sidecar/src/api             | 41    | 30   | 30.2  |
+| rust-sidecar/src/websocket       | 41    | 40   | 38.9  |
+| rust-sidecar/src/agent_interface | 39    | 39   | 39.7  |
+| rust-prediction-sidecar          | 24    | 21   | 22.0  |
+| resto rust-sidecar (17 dirs)     | ~100  | ~100 | ~39   |
 
 **Lectura**: el ruido de strings desapareció — los HIGH restantes son reales (unsafe blocks en candle_mistral/deepseek_loader para safetensors mmap, unwrap() productivos, BUG comments). `modules/` concentra el 74% del HIGH de rust-sidecar. `modules/biological` (deprecado) solo aporta 13 items — NO es el driver; la deuda está en legacy modules sueltos.
 
