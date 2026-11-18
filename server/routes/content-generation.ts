@@ -2,7 +2,7 @@
  * Content Generation Pipeline
  *
  * Flow:
- * 1. GET MarketAgent brief (segment, campaign_goal) from /api/v1/market/brief
+ * 1. MarketAgent brief (segment, campaign_goal) via :8084 subagents/execute
  * 2. Generate copy variants (Ollama + canonical RAG + segment context)
  * 3. Call Neural Media Studio for visual (image/video)
  * 4. Quality check (Flesch-Kincaid readability, image sharpness)
@@ -19,6 +19,11 @@ const router = Router();
 const RUST_PREDICTION_SIDECAR_URL =
   process.env.RUST_PREDICTION_SIDECAR_URL || 'http://localhost:8087';
 const RUST_MEDIA_SIDECAR_URL = process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083';
+const RUST_AUTONOMOUS_SIDECAR_URL =
+  process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084';
+
+const SIDECAR_KEY_HEADERS = (): Record<string, string> =>
+  process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {};
 
 interface ContentGenerationRequest {
   segment: string;
@@ -87,19 +92,63 @@ router.post('/campaigns/generate', async (req: Request, res: Response) => {
       });
     }
 
-    // Step 1: Fetch MarketAgent brief
+    // Step 1: Fetch MarketAgent brief.
+    // MarketAgent vive en rust-autonomous-sidecar :8084 (PanelRagAgent:
+    // Ollama + RAG canónico). /api/v1/market/brief en :8087 nunca existió
+    // upstream — siempre caía al fallback. Se ejecuta vía subagents/execute.
     let brief;
     try {
       const briefRes = await axios.post(
-        `${RUST_PREDICTION_SIDECAR_URL}/api/v1/market/brief`,
+        `${RUST_AUTONOMOUS_SIDECAR_URL}/api/v1/subagents/execute`,
         {
-          segment,
-          campaign_goal: campaign_goal || 'general_awareness',
-          output_format: 'brief',
+          agent_name: 'MarketAgent',
+          task_type: 'market_analysis',
+          parameters: {
+            segment,
+            campaign_goal: campaign_goal || 'general_awareness',
+            output_format: 'brief',
+            query: `Marketing brief for segment "${segment}", campaign goal "${campaign_goal || 'general_awareness'}".`,
+          },
         },
-        { timeout: 30_000 }
+        { timeout: 30_000, headers: SIDECAR_KEY_HEADERS() }
       );
-      brief = briefRes.data.data?.brief || {};
+      const result = briefRes.data?.result;
+      // MarketAgent devuelve { market_analysis_markdown: "..." } (markdown).
+      // Si el resultado es JSON lo parseamos; si es texto/markdown usamos
+      // la primera línea con contenido como topic.
+      const markdown: string | undefined =
+        typeof result === 'string'
+          ? result
+          : typeof result?.market_analysis_markdown === 'string'
+            ? result.market_analysis_markdown
+            : undefined;
+      let topic: string | undefined;
+      let tone: string | undefined;
+      let cta: string | undefined;
+      if (markdown) {
+        try {
+          const parsed = JSON.parse(markdown);
+          topic = parsed?.brief?.topic ?? parsed?.topic;
+          tone = parsed?.brief?.tone ?? parsed?.tone;
+          cta = parsed?.brief?.cta ?? parsed?.cta;
+        } catch {
+          const firstLine = markdown
+            .split('\n')
+            .map((l) => l.replace(/^#+\s*/, '').trim())
+            .find((l) => l.length > 0);
+          topic = firstLine?.slice(0, 200);
+        }
+      } else if (result && typeof result === 'object') {
+        topic = result?.brief?.topic ?? result?.topic;
+        tone = result?.brief?.tone ?? result?.tone;
+        cta = result?.brief?.cta ?? result?.cta;
+      }
+      brief = {
+        segment,
+        topic: topic ?? campaign_goal ?? segment,
+        tone: tone ?? 'casual',
+        cta: cta ?? 'signup',
+      };
     } catch (error) {
       logger.error('[Content Generation] Brief fetch failed', {
         correlation_id: correlationId,
