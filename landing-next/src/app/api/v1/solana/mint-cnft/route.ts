@@ -1,44 +1,20 @@
 import { NextResponse } from 'next/server';
-import { solanaService } from '@/lib/solana/solanaService';
 
 /**
  * POST /api/v1/solana/mint-cnft
- * Acuña un Compressed NFT (cNFT) en Solana en ~300-350ms con respaldo Proof of Disconnect.
+ *
+ * HONESTO: no existe un programa Solana desplegado ni conexión web3 real en
+ * este servicio — la implementación anterior fabricaba txHash/explorerUrl.
+ * Devuelve 503 hasta que haya un backend on-chain real.
  */
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const {
-      walletAddress = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',
-      co2Kg = 25,
-      hoursDisconnected = 60,
-      customName,
-      deviceId,
-    } = body;
-
-    const cnft = await solanaService.mintCompressedNFT({
-      walletAddress,
-      co2Kg: Number(co2Kg) || 25,
-      hoursDisconnected: Number(hoursDisconnected) || 60,
-      customName,
-      deviceId,
-    });
-
-    return NextResponse.json(
-      {
-        success: true,
-        data: cnft,
-        network: 'Solana Devnet/Mainnet (330ms Slot)',
-        technology: 'State Compression (SPL Bubblegum cNFT)',
-        message: `Compressed NFT acuñado exitosamente en 330ms. Costo de gas: ~$0.00005 USD`,
-      },
-      { status: 201 }
-    );
-  } catch (error: any) {
-    console.error('[Solana Mint cNFT Route] Error:', error);
-    return NextResponse.json(
-      { success: false, error: error?.message || 'Error acuñando cNFT en Solana' },
-      { status: 500 }
-    );
-  }
+export async function POST() {
+  return NextResponse.json(
+    {
+      success: false,
+      error: 'SOLANA_NOT_IMPLEMENTED',
+      message:
+        'El mint de cNFTs en Solana no está implementado: no hay programa desplegado ni RPC configurado. No se devuelven transacciones simuladas.',
+    },
+    { status: 503 }
+  );
 }

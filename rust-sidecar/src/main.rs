@@ -2423,7 +2423,12 @@ async fn main() -> std::io::Result<()> {
                             .configure(api::udlp::configure_udlp_routes),
                     )
                     .service(api::health::health_routes())
-                    .service(api::health_summary::health_summary_routes())
+                    .service(
+                        api::health_summary::health_summary_routes()
+                            .app_data(web::Data::new(tick_scheduler.clone()))
+                            .app_data(web::Data::new(swarm_orchestrator.clone()))
+                            .app_data(web::Data::new(subagent_orchestrator.clone())),
+                    )
                     .route(
                         "/relay/create-session",
                         web::post().to(blind_relay::create_session),

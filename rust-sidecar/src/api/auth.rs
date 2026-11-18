@@ -276,42 +276,29 @@ pub async fn confirm_password_reset(
 
 // Setup MFA
 pub async fn setup_mfa(
-    auth_engine: web::Data<AuthEngine>,
+    _auth_engine: web::Data<AuthEngine>,
     _req: web::Json<MfaSetupRequest>,
 ) -> impl Responder {
-    // In real implementation, extract user_id from JWT token
-    let user_id = uuid::Uuid::new_v4(); // Placeholder
-
-    match auth_engine.setup_mfa(user_id) {
-        Ok(response) => HttpResponse::Ok().json(ApiResponse::success(response)),
-        Err(e) => HttpResponse::InternalServerError()
-            .json(ApiResponse::<()>::error(format!("MFA setup failed: {}", e))),
-    }
+    // HONESTO: AuthEngine::setup_mfa devuelve un secret/QR fijos de demo y no
+    // persiste nada (no hay TOTP real ni DB). No exponemos eso como funcional.
+    HttpResponse::ServiceUnavailable().json(ApiResponse::<()>::error(
+        "MFA no está implementado: el motor de autenticación es simulado".to_string(),
+    ))
 }
 
 #[derive(Debug, Deserialize)]
 pub struct MfaSetupRequest {
-    // In real implementation, this would come from JWT
+    // En implementación real, el user_id vendría del JWT
 }
 
 // Verify MFA setup
 pub async fn verify_mfa(
-    auth_engine: web::Data<AuthEngine>,
-    req: web::Json<MfaVerifyRequest>,
+    _auth_engine: web::Data<AuthEngine>,
+    _req: web::Json<MfaVerifyRequest>,
 ) -> impl Responder {
-    let user_id = uuid::Uuid::new_v4(); // Placeholder from JWT
-
-    match auth_engine.verify_mfa_setup(user_id, req.code.clone()) {
-        Ok(_) => HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
-            "message": "MFA enabled successfully"
-        }))),
-        Err(AuthError::InvalidToken) => HttpResponse::BadRequest()
-            .json(ApiResponse::<()>::error("Invalid MFA code".to_string())),
-        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
-            "MFA verification failed: {}",
-            e
-        ))),
-    }
+    HttpResponse::ServiceUnavailable().json(ApiResponse::<()>::error(
+        "MFA no está implementado: el motor de autenticación es simulado".to_string(),
+    ))
 }
 
 #[derive(Debug, Deserialize)]
@@ -336,12 +323,11 @@ pub async fn sso_authenticate(
 }
 
 // Get current user
-pub async fn get_current_user(// In real implementation, extract user_id from JWT
-) -> impl Responder {
-    // Placeholder response
-    HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
-        "message": "User profile endpoint"
-    })))
+pub async fn get_current_user() -> impl Responder {
+    // HONESTO: no hay extracción de JWT ni sesión real en este servicio.
+    HttpResponse::NotImplemented().json(ApiResponse::<()>::error(
+        "Endpoint no implementado: falta autenticación por JWT real".to_string(),
+    ))
 }
 
 // Validate password with Rust security engine

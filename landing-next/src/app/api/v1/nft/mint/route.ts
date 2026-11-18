@@ -110,6 +110,9 @@ export async function POST(request: Request) {
     );
 
     // ─── Cryptographic SHA-256 Monotonic Proof of Disconnect Hash ────────────
+    // HONESTO: esto es un hash de atestación local, NO una transacción on-chain.
+    // No hay contrato desplegado ni persistencia en DB — los campos de
+    // blockchain van en null y se declara explicitamente.
     const proofPayload = [
       'BYEBUT-POD-V2',
       tokenId,
@@ -121,7 +124,6 @@ export async function POST(request: Request) {
       Date.now(),
     ].join(':');
     const verificationHash = `0x${createHash('sha256').update(proofPayload).digest('hex')}`;
-    const txHash = `0x${createHash('sha256').update(`TX-${proofPayload}`).digest('hex')}`;
 
     const imageUrl =
       rarity === 'Genesis'
@@ -155,11 +157,13 @@ export async function POST(request: Request) {
         issuedAt: new Date().toISOString(),
         lastClaimAt: new Date().toISOString(),
         verificationHash,
-        tokenUri: `ipfs://bafybeicpodminer${tokenId}/metadata.json`,
-        contractAddress: '0x3B6C908eA488092f3dCd2dF31317Bf1C41249767',
-        network: 'Polygon Amoy (80002)',
-        txHash,
-        explorerUrl: `https://amoy.polygonscan.com/tx/${txHash}`,
+        tokenUri: null,
+        contractAddress: null,
+        network: null,
+        txHash: null,
+        explorerUrl: null,
+        on_chain: false,
+        persisted: false,
         walletOwner: walletAddress || null,
       },
       proof: {
@@ -170,8 +174,8 @@ export async function POST(request: Request) {
       },
       message:
         dataSource === 'live_telemetry'
-          ? `Carbon NFT minted from ${sessionCount} real PoD sessions (${numHours}h of verified disconnection)`
-          : 'Carbon NFT minted with provided PoD parameters',
+          ? `Certificado PoD generado desde ${sessionCount} sesiones reales (${numHours}h de desconexión verificada). NO está minteado on-chain ni persistido.`
+          : 'Certificado PoD generado con parámetros provistos. NO está minteado on-chain ni persistido.',
     });
   } catch (error) {
     console.error('[NFT Mint] Error:', error);

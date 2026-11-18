@@ -72,6 +72,8 @@ pub struct IaeaDataClient {
     cache: Arc<RwLock<HashMap<String, CachedData>>>,
     /// Configuración
     config: IaeaConfig,
+    /// Último probe de conectividad (cache 60s para no spamear NNDC).
+    probe_cache: Arc<std::sync::Mutex<Option<(bool, DateTime<Utc>)>>>,
 }
 
 impl IaeaDataClient {
@@ -87,7 +89,39 @@ impl IaeaDataClient {
             http_client,
             cache: Arc::new(RwLock::new(HashMap::new())),
             config,
+            probe_cache: Arc::new(std::sync::Mutex::new(None)),
         }
+    }
+
+    /// Probe de conectividad REAL contra NNDC (sin fallbacks de datos).
+    /// Cachea el resultado 60s para no martillear la API en cada status call.
+    pub async fn probe_connectivity(&self) -> bool {
+        if let Ok(guard) = self.probe_cache.lock() {
+            if let Some((ok, at)) = *guard {
+                if (Utc::now() - at).num_seconds() < 60 {
+                    return ok;
+                }
+            }
+        }
+        let result = async {
+            let client = Client::builder()
+                .timeout(Duration::from_secs(4))
+                .user_agent("ByeBut-Nuclear-Client/1.0 (Research-Only)")
+                .build()
+                .ok()?;
+            let resp = client
+                .get(self.config.nndc_base_url.clone())
+                .send()
+                .await
+                .ok()?;
+            Some(resp.status().is_success())
+        }
+        .await
+        .unwrap_or(false);
+        if let Ok(mut guard) = self.probe_cache.lock() {
+            *guard = Some((result, Utc::now()));
+        }
+        result
     }
 
     /// Obtener datos isotópicos de un elemento

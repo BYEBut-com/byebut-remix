@@ -7,7 +7,8 @@
 //! - Niveles de radiación
 //! - Verificación de datos nucleares
 
-use crate::modules::iaea_data_client::CacheStats;
+use crate::modules::iaea_data_client::{CacheStats, IaeaDataClient};
+use std::sync::Arc;
 use crate::modules::nuclear_common::{NuclearCalculations, NuclearCategory};
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
@@ -40,17 +41,14 @@ pub enum ConnectionStatus {
     Error,
 }
 
-/// Solicitud de datos isotópicos
-#[derive(Debug, Deserialize)]
-pub struct IsotopicDataRequest {
-    pub element: String,
-}
-
 /// Solicitud de verificación nuclear
 #[derive(Debug, Deserialize)]
 pub struct NuclearVerificationRequest {
     pub data: String,
     pub verification_method: String,
+    /// Hash SHA-256 esperado para comparar; si falta, solo se calcula el hash.
+    #[serde(default)]
+    pub expected_hash: Option<String>,
 }
 
 /// Respuesta de verificación
@@ -80,11 +78,18 @@ pub struct RadiationAnalysisResponse {
     pub limit_threshold: f64,
 }
 
-/// Endpoint para obtener estado de integración IAEA
-pub async fn get_nuclear_status() -> impl Responder {
+/// Endpoint para obtener estado de integración IAEA — probe real + cache stats.
+pub async fn get_nuclear_status(client: web::Data<Arc<IaeaDataClient>>) -> impl Responder {
+    let connected = client.probe_connectivity().await;
+    let cache_stats = client.get_cache_stats().await;
+
     let status = NuclearIntegrationStatus {
         integration_id: "NUCLEAR-INTEGRATION-V1".to_string(),
-        connection_status: ConnectionStatus::Connected,
+        connection_status: if connected {
+            ConnectionStatus::Connected
+        } else {
+            ConnectionStatus::Disconnected
+        },
         connected_apis: vec![
             "ENDF/B".to_string(),
             "NNDC".to_string(),
@@ -93,83 +98,80 @@ pub async fn get_nuclear_status() -> impl Responder {
             "IAEA Water".to_string(),
         ],
         last_sync: Some(chrono::Utc::now().to_rfc3339()),
-        cache_stats: CacheStats {
-            total_entries: 0,
-            cache_ttl_hours: 24,
-        },
-        iaea_compliance: true,
+        cache_stats,
+        iaea_compliance: connected,
         version: "1.0.0".to_string(),
     };
 
     HttpResponse::Ok().json(status)
 }
 
-/// Endpoint para obtener datos isotópicos de un elemento
-pub async fn get_isotopic_data(query: web::Query<IsotopicDataRequest>) -> impl Responder {
-    // Simulado por ahora - TODO: conectar con IAEA client real
-    let data = serde_json::json!({
-        "element": query.element,
-        "isotopes": [
-            {"mass_number": 14, "abundance": 0.9963, "half_life": null},
-            {"mass_number": 15, "abundance": 0.0037, "half_life": null}
-        ],
-        "n15_ratio": 0.0037,
-        "measurement_method": "Mass Spectrometry"
-    });
-    HttpResponse::Ok().json(data)
+/// Endpoint para obtener datos isotópicos de un elemento — IaeaDataClient real
+/// (NNDC con cache; el cliente tiene fallback interno si la API falla).
+pub async fn get_isotopic_data(
+    client: web::Data<Arc<IaeaDataClient>>,
+    path: web::Path<String>,
+) -> impl Responder {
+    let element = path.into_inner();
+    match client.get_isotopic_data(&element).await {
+        Ok(data) => HttpResponse::Ok().json(data),
+        Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+            "error": "iaea_fetch_failed",
+            "message": e,
+        })),
+    }
 }
 
-/// Endpoint para obtener datos de secciones eficaces
-pub async fn get_cross_section_data(query: web::Query<IsotopicDataRequest>) -> impl Responder {
-    let data = serde_json::json!({
-        "isotope": query.element,
-        "cross_sections": [
-            {"energy_mev": 0.025, "cross_section_barns": 1000.0},
-            {"energy_mev": 1.0, "cross_section_barns": 500.0}
-        ]
-    });
-    HttpResponse::Ok().json(data)
+/// Endpoint para obtener datos de secciones eficaces — ENDF vía IaeaDataClient.
+pub async fn get_cross_section_data(
+    client: web::Data<Arc<IaeaDataClient>>,
+    path: web::Path<String>,
+) -> impl Responder {
+    let isotope = path.into_inner();
+    match client.get_cross_section_data(&isotope).await {
+        Ok(data) => HttpResponse::Ok().json(data),
+        Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+            "error": "iaea_fetch_failed",
+            "message": e,
+        })),
+    }
 }
 
-/// Endpoint para obtener publicaciones IAEA
-pub async fn get_publications(query: web::Query<IsotopicDataRequest>) -> impl Responder {
-    let data = serde_json::json!([{
-        "id": format!("PUB_{}", uuid::Uuid::new_v4()),
-        "title": format!("Nuclear Techniques for {}", query.element),
-        "authors": ["IAEA Research Team"],
-        "year": 2024,
-        "category": query.element,
-        "url": format!("https://www.iaea.org/publications/{}", query.element)
-    }]);
-    HttpResponse::Ok().json(data)
+/// Endpoint para obtener publicaciones IAEA — INIS vía IaeaDataClient.
+pub async fn get_publications(
+    client: web::Data<Arc<IaeaDataClient>>,
+    path: web::Path<String>,
+) -> impl Responder {
+    let category = path.into_inner();
+    match client.get_publications(&category).await {
+        Ok(data) => HttpResponse::Ok().json(data),
+        Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+            "error": "iaea_fetch_failed",
+            "message": e,
+        })),
+    }
 }
 
-/// Endpoint para obtener protocolos de clima IAEA
-pub async fn get_climate_protocols() -> impl Responder {
-    let data = serde_json::json!({
-        "protocols": [
-            "N-15 Isotopic Analysis for N2O Source Tracking",
-            "C-13 Signature Analysis for Soil Degradation",
-            "O-18 Tracing for Water Use Efficiency"
-        ],
-        "version": "1.0",
-        "last_updated": chrono::Utc::now().to_rfc3339()
-    });
-    HttpResponse::Ok().json(data)
+/// Endpoint para obtener protocolos de clima IAEA — vía IaeaDataClient.
+pub async fn get_climate_protocols(client: web::Data<Arc<IaeaDataClient>>) -> impl Responder {
+    match client.get_climate_protocols().await {
+        Ok(data) => HttpResponse::Ok().json(data),
+        Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+            "error": "iaea_fetch_failed",
+            "message": e,
+        })),
+    }
 }
 
-/// Endpoint para obtener protocolos de agua IAEA
-pub async fn get_water_protocols() -> impl Responder {
-    let data = serde_json::json!({
-        "protocols": [
-            "Cosmic Ray Neutron Sensing for Soil Moisture",
-            "Isotope Tracing for Irrigation Optimization",
-            "Nuclear Techniques for Water Quality Assessment"
-        ],
-        "version": "1.0",
-        "last_updated": chrono::Utc::now().to_rfc3339()
-    });
-    HttpResponse::Ok().json(data)
+/// Endpoint para obtener protocolos de agua IAEA — vía IaeaDataClient.
+pub async fn get_water_protocols(client: web::Data<Arc<IaeaDataClient>>) -> impl Responder {
+    match client.get_water_protocols().await {
+        Ok(data) => HttpResponse::Ok().json(data),
+        Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+            "error": "iaea_fetch_failed",
+            "message": e,
+        })),
+    }
 }
 
 /// Endpoint para verificar datos nucleares
@@ -180,11 +182,29 @@ pub async fn verify_nuclear_data(req: web::Json<NuclearVerificationRequest>) -> 
     hasher.update(req.data.as_bytes());
     let integrity_hash = hex::encode(hasher.finalize());
 
+    // is_valid solo es true si el cliente proveyó un hash esperado y coincide.
+    // Sin hash de referencia no hay nada que "verificar" — no inventamos validez.
+    let is_valid = req
+        .expected_hash
+        .as_deref()
+        .map(|expected| expected.eq_ignore_ascii_case(&integrity_hash))
+        .unwrap_or(false);
+    let confidence = if req.expected_hash.is_some() {
+        if is_valid {
+            1.0
+        } else {
+            0.0
+        }
+    } else {
+        // Solo cómputo de hash: confianza neutra en la integridad del cálculo.
+        0.5
+    };
+
     let response = NuclearVerificationResponse {
-        is_valid: true,
+        is_valid,
         integrity_hash,
         verification_method: req.verification_method.clone(),
-        confidence: 0.95,
+        confidence,
     };
 
     HttpResponse::Ok().json(response)
@@ -220,11 +240,14 @@ pub async fn analyze_radiation(req: web::Json<RadiationAnalysisRequest>) -> impl
     HttpResponse::Ok().json(response)
 }
 
-/// Endpoint para limpiar cache expirado
-pub async fn clean_cache() -> impl Responder {
+/// Endpoint para limpiar cache expirado — usa el cache real del cliente IAEA.
+pub async fn clean_cache(client: web::Data<Arc<IaeaDataClient>>) -> impl Responder {
+    client.clean_expired_cache().await;
+    let stats = client.get_cache_stats().await;
     HttpResponse::Ok().json(serde_json::json!({
         "status": "success",
-        "message": "Cache cleaned successfully"
+        "message": "Cache cleaned successfully",
+        "remaining_entries": stats.total_entries
     }))
 }
 

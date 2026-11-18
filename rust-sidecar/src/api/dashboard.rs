@@ -18,6 +18,7 @@ pub struct FamilyDashboardMetrics {
     pub energy_savings: EnergySavings,
     pub family_wellbeing: FamilyWellbeing,
     pub carbon_certificate: CarbonCertificate,
+    pub provenance: MetricsProvenance,
 }
 
 /// Dashboard metrics for Enterprise
@@ -30,6 +31,7 @@ pub struct EnterpriseDashboardMetrics {
     pub team: TeamAnalytics,
     pub carbon_certificate: CarbonCertificate,
     pub billing: BillingMetrics,
+    pub provenance: MetricsProvenance,
 }
 
 /// Dashboard metrics for Schools
@@ -42,6 +44,7 @@ pub struct SchoolDashboardMetrics {
     pub esg: ESGMetrics,
     pub device_management: DeviceManagement,
     pub teacher_dashboard: TeacherDashboard,
+    pub provenance: MetricsProvenance,
 }
 
 /// Dashboard metrics for Government
@@ -53,6 +56,7 @@ pub struct GovernmentDashboardMetrics {
     pub energy: EnergySavings,
     pub program_analytics: ProgramAnalytics,
     pub compliance: ComplianceMetrics,
+    pub provenance: MetricsProvenance,
 }
 
 /// Dashboard metrics for Healthcare
@@ -64,6 +68,7 @@ pub struct HealthcareDashboardMetrics {
     pub energy: EnergySavings,
     pub device_management: DeviceManagement,
     pub patient_analytics: PatientAnalytics,
+    pub provenance: MetricsProvenance,
 }
 
 /// Dashboard metrics for Casino
@@ -75,6 +80,7 @@ pub struct CasinoDashboardMetrics {
     pub machine_analytics: MachineAnalytics,
     pub player_experience: PlayerExperience,
     pub energy_forecast: EnergyForecast,
+    pub provenance: MetricsProvenance,
 }
 
 /// Dashboard metrics for Retail
@@ -86,6 +92,7 @@ pub struct RetailDashboardMetrics {
     pub staff_analytics: StaffAnalytics,
     pub device_management: DeviceManagement,
     pub performance_metrics: PerformanceMetrics,
+    pub provenance: MetricsProvenance,
 }
 
 /// Dashboard metrics for Office
@@ -97,9 +104,31 @@ pub struct OfficeDashboardMetrics {
     pub esg: ESGMetrics,
     pub hybrid_work: HybridWorkAnalytics,
     pub space_utilization: SpaceUtilization,
+    pub provenance: MetricsProvenance,
 }
 
 // Common metric types
+
+/// Procedencia de los datos del dashboard.
+///
+/// Honesto: las secciones sin fuente de datos real en la DB se declaran en
+/// `placeholder_sections` en vez de aparentar métricas vivas.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MetricsProvenance {
+    /// Secciones con datos reales de base de datos.
+    pub db_backed_sections: Vec<String>,
+    /// Secciones que son placeholders (sin fuente de datos real todavía).
+    pub placeholder_sections: Vec<String>,
+}
+
+impl MetricsProvenance {
+    fn new(db: &[&str], placeholders: &[&str]) -> Self {
+        Self {
+            db_backed_sections: db.iter().map(|s| s.to_string()).collect(),
+            placeholder_sections: placeholders.iter().map(|s| s.to_string()).collect(),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceStatus {
@@ -462,6 +491,10 @@ impl DashboardHandler {
             },
             family_wellbeing,
             carbon_certificate,
+            provenance: MetricsProvenance::new(
+                &["devices", "energy_savings", "carbon_certificate"],
+                &["family_wellbeing"],
+            ),
         })
     }
 
@@ -583,7 +616,7 @@ impl DashboardHandler {
 
         let next_billing_date = subscription_renews_at
             .map(|d| d.to_rfc3339())
-            .unwrap_or_else(|| "2024-10-01".to_string());
+            .unwrap_or_else(|| "unknown".to_string());
 
         Ok(EnterpriseDashboardMetrics {
             burnout: BurnoutMetrics {
@@ -618,6 +651,10 @@ impl DashboardHandler {
                 seats_allocated,
                 next_billing_date,
             },
+            provenance: MetricsProvenance::new(
+                &["energy", "carbon_certificate", "billing.plan", "billing.seats_used", "team.departments", "esg.compliance_status"],
+                &["burnout", "productivity", "team.engagement", "team.nps", "esg.esg_score", "billing.next_billing_date"],
+            ),
         })
     }
 
@@ -703,6 +740,10 @@ impl DashboardHandler {
                 class_reports: 156,
                 messages_to_parents: 89,
             },
+            provenance: MetricsProvenance::new(
+                &["device_management", "energy_savings"],
+                &["student_wellbeing", "class_analytics", "parent_engagement", "esg", "teacher_dashboard"],
+            ),
         })
     }
 
@@ -764,6 +805,10 @@ impl DashboardHandler {
                 audit_logs: 45,
                 certification_status: "certified".to_string(),
             },
+            provenance: MetricsProvenance::new(
+                &["energy"],
+                &["public_health", "esg", "public_dashboard", "program_analytics", "compliance"],
+            ),
         })
     }
 
@@ -848,6 +893,10 @@ impl DashboardHandler {
                 patient_feedback: 74,
                 recovery_trends: 78,
             },
+            provenance: MetricsProvenance::new(
+                &["device_management", "energy_savings"],
+                &["patient_wellbeing", "staff_burnout", "esg", "patient_analytics"],
+            ),
         })
     }
 
@@ -878,41 +927,44 @@ impl DashboardHandler {
         let total_co2_kg = total_co2_grams / 1000.0;
         let cost_savings = total_kwh * 0.15;
 
-        // Simulate dynamic variance based on casino_id hash for demo realism
-        let seed = casino_id.len() as f64;
-        let variance = (seed * 0.07).sin() * 10.0;
-
+        // HONESTO: no hay motor de eco-dimming ni analytics de máquinas/casino
+        // en el monolito. Solo `energy` usa datos reales de carbon_savings_log;
+        // el resto se devuelve en 0 y se declara como placeholder en provenance.
         Ok(CasinoDashboardMetrics {
             energy: EnergySavings {
-                kwh_saved: total_kwh + variance,
-                co2_avoided: total_co2_kg + variance * 0.23,
-                cost_savings: cost_savings + variance * 0.15,
+                kwh_saved: total_kwh,
+                co2_avoided: total_co2_kg,
+                cost_savings,
             },
             eco_dimming: EcoDimmingMetrics {
-                current_level: (45.0 + variance).clamp(20.0, 80.0) as i32,
-                schedule_status: "active".to_string(),
-                compliance_status: "compliant".to_string(),
+                current_level: 0,
+                schedule_status: "no_data".to_string(),
+                compliance_status: "unknown".to_string(),
             },
             regulatory: RegulatoryCompliance {
-                compliance_score: (94.0 + variance * 0.3).clamp(85.0, 100.0) as i32,
-                audit_logs: 23 + (seed as i32 % 5),
-                certificate_status: "certified".to_string(),
+                compliance_score: 0,
+                audit_logs: 0,
+                certificate_status: "unknown".to_string(),
             },
             machine_analytics: MachineAnalytics {
-                energy_per_machine: 125.6 + variance * 0.5,
-                top_consumers: 15 + (seed as i32 % 3),
-                maintenance_alerts: 3 + (seed as i32 % 2),
+                energy_per_machine: 0.0,
+                top_consumers: 0,
+                maintenance_alerts: 0,
             },
             player_experience: PlayerExperience {
-                lighting_quality: (82.0 + variance * 0.4).clamp(70.0, 100.0) as i32,
-                player_feedback: (76.0 + variance * 0.3).clamp(60.0, 100.0) as i32,
-                optimization_suggestions: 8 + (seed as i32 % 4),
+                lighting_quality: 0,
+                player_feedback: 0,
+                optimization_suggestions: 0,
             },
             energy_forecast: EnergyForecast {
-                predicted_usage: total_kwh + variance * 1.2,
-                cost_forecast: cost_savings + variance * 0.18,
-                optimization_opportunities: 5 + (seed as i32 % 3),
+                predicted_usage: 0.0,
+                cost_forecast: 0.0,
+                optimization_opportunities: 0,
             },
+            provenance: MetricsProvenance::new(
+                &["energy"],
+                &["eco_dimming", "regulatory", "machine_analytics", "player_experience", "energy_forecast"],
+            ),
         })
     }
 
@@ -997,6 +1049,10 @@ impl DashboardHandler {
                 customer_satisfaction: 78,
                 labor_cost_trends: 89,
             },
+            provenance: MetricsProvenance::new(
+                &["device_management", "energy_savings"],
+                &["staff_productivity", "esg", "staff_analytics", "performance_metrics"],
+            ),
         })
     }
 
@@ -1058,6 +1114,10 @@ impl DashboardHandler {
                 meeting_room_usage: 65,
                 energy_per_sq_ft: 14.5,
             },
+            provenance: MetricsProvenance::new(
+                &["energy_savings"],
+                &["staff_productivity", "burnout_reduction", "esg", "hybrid_work", "space_utilization"],
+            ),
         })
     }
 }
@@ -1189,7 +1249,7 @@ pub async fn casino_dashboard_handler(
     match handler.fetch_casino_metrics(&casino_id).await {
         Ok(metrics) => HttpResponse::Ok()
             .insert_header(("X-Casino-ID", casino_id.as_str()))
-            .insert_header(("X-Data-Source", "rust-sidecar-live"))
+            .insert_header(("X-Data-Source", "rust-sidecar-db-partial"))
             .json(metrics),
         Err(e) => {
             tracing::error!("[Dashboard] Failed to fetch casino metrics: {}", e);
