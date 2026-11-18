@@ -484,6 +484,7 @@ pub fn swarm_routes() -> Scope {
             "/nervio/conflicts",
             web::get().to(get_nervio_conflict_stats),
         )
+        .route("/nervio/event", web::post().to(post_nervio_event))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -594,4 +595,96 @@ pub async fn get_nervio_conflict_stats(nervio: web::Data<Arc<NervioBridge>>) -> 
             conflict_count as f64 / conflict_events.len() as f64
         },
     }))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/swarm/nervio/event — emisión genérica de eventos Nervio
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct NervioEventRequest {
+    /// Célula emisora. Default `hook:api` (bypassea ownership, no conflictos).
+    /// Usar el id de una célula de `.nervio/nervio.toml` para ownership real.
+    pub from: Option<String>,
+    /// Tipo de evento: boot|write_intent|implement|adjust|cell_done|commit|
+    /// test|cell_ask|override|growth|pulse|custom:<nombre>. Default adjust.
+    pub kind: Option<String>,
+    pub task: Option<String>,
+    #[serde(default)]
+    pub paths: Vec<String>,
+    #[serde(default)]
+    pub units: Vec<String>,
+    pub note: Option<String>,
+}
+
+/// Mapea el string de kind al `nervio::EventKind`. Acepta los nombres de
+/// `as_str()` y alias cortos; `custom:<x>` y desconocidos → `Custom`.
+fn parse_nervio_event_kind(s: &str) -> nervio::EventKind {
+    use nervio::EventKind::*;
+    match s {
+        "boot" => Boot,
+        "write_intent" | "intent" => WriteIntent,
+        "implement" => Implement,
+        "adjust" => Adjust,
+        "cell_done" | "done" => CellDone,
+        "commit" => Commit,
+        "test" => Test,
+        "cell_ask" | "ask" => CellAsk,
+        "override" => Override,
+        "growth" => Growth,
+        "pulse" => Pulse,
+        other if other.starts_with("custom:") => Custom(other[7..].to_string()),
+        other => Custom(other.to_string()),
+    }
+}
+
+/// POST /api/swarm/nervio/event
+///
+/// Punto de entrada único para que agentes/servicios externos emitan
+/// eventos al sistema nervioso. Devuelve las decisiones de la médula
+/// (`admit`/`reject`/`serialize`/`parallelize`/...) para que callers con
+/// gate (ej. `nervio_hook` del sidecar autónomo) puedan bloquear.
+pub async fn post_nervio_event(
+    nervio: web::Data<Arc<NervioBridge>>,
+    body: web::Json<NervioEventRequest>,
+) -> impl Responder {
+    let from = body.from.clone().unwrap_or_else(|| "hook:api".to_string());
+    let kind = parse_nervio_event_kind(body.kind.as_deref().unwrap_or("adjust"));
+    let mut ev = nervio::Event::new(from, kind);
+    if let Some(t) = &body.task {
+        ev = ev.with_task(t.clone());
+    }
+    if !body.paths.is_empty() {
+        ev = ev.with_paths(body.paths.clone());
+    }
+    if !body.units.is_empty() {
+        ev = ev.with_units(body.units.clone());
+    }
+    if let Some(n) = &body.note {
+        ev = ev.with_note(n.clone());
+    }
+
+    match nervio.emit_event_with_decisions(ev).await {
+        Ok(decisions) => {
+            let serialized: Vec<serde_json::Value> = decisions
+                .iter()
+                .map(|d| {
+                    serde_json::json!({
+                        "kind": d.reflex.kind(),
+                        "reasons": d.reasons,
+                        "event_id": d.event_id,
+                        "ts": d.ts,
+                    })
+                })
+                .collect();
+            HttpResponse::Ok().json(serde_json::json!({
+                "status": "ok",
+                "decisions": serialized,
+            }))
+        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "status": "error",
+            "error": e.to_string(),
+        })),
+    }
 }

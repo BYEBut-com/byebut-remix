@@ -92,13 +92,23 @@ impl NervioBridge {
     /// API pública para emisores que necesitan `EventKind::Custom` o notes
     /// estructuradas (ej. el interceptor swarm).
     pub async fn emit_event(&self, ev: Event) -> Result<(), NervioBridgeError> {
+        self.emit_event_with_decisions(ev).await.map(|_| ())
+    }
+
+    /// Igual que `emit_event` pero devuelve las `Decision` de la médula —
+    /// lo usa `POST /api/swarm/nervio/event` para que gates (ej. el
+    /// nervio_hook del enjambre autónomo) puedan leer admit/reject.
+    pub async fn emit_event_with_decisions(
+        &self,
+        ev: Event,
+    ) -> Result<Vec<nervio::Decision>, NervioBridgeError> {
         self.open().await?;
         let mut guard = self.system.lock().await;
         let sys = guard
             .as_mut()
             .ok_or_else(|| NervioBridgeError("nervio system not open".into()))?;
-        sys.append_event(&ev)?;
-        Ok(())
+        let decisions = sys.append_event(&ev)?;
+        Ok(decisions)
     }
 
     /// Emite el evento de boot del sidecar.

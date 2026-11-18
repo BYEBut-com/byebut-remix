@@ -74,6 +74,7 @@ impl System {
             kill_switch: Some(&self.kill_switch),
         });
         medulla::append_decisions(&self.dir.decision_log_path(), &out.decisions)?;
+        append_decisions_md(&self.dir.decisions_path(), &out.decisions)?;
 
         // Vitals: último evento + último reflejo + célula activa si aplica.
         self.body.last_event_id = Some(ev.id.clone());
@@ -93,6 +94,22 @@ impl System {
         self.body.save(&self.dir.body_path())?;
         crate::handoff::write(self)
     }
+}
+
+/// Render legible de decisiones nuevas a `decisions.md` (append-only,
+/// igual que el jsonl). Sin esto el .md queda vacío aunque la médula
+/// decida — el humano/agente que abre `.nervio/` no ve nada.
+fn append_decisions_md(path: &Path, decisions: &[Decision]) -> Result<()> {
+    if decisions.is_empty() {
+        return Ok(());
+    }
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut f = OpenOptions::new().create(true).append(true).open(path)?;
+    let md = medulla::render_decisions_md(decisions);
+    f.write_all(md.as_bytes())?;
+    Ok(())
 }
 
 fn append_event_line(path: &Path, ev: &Event) -> Result<()> {
