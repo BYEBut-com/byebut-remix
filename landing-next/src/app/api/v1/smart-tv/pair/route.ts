@@ -26,18 +26,16 @@ export async function POST(request: Request) {
       return NextResponse.json(data);
     }
 
-    // Stub response when backend offline
-    return NextResponse.json({
-      success: true,
-      message: `Smart TV vinculada exitosamente (modo demo)`,
-      data: {
-        id: `paired-${Date.now()}`,
-        deviceName: 'Smart TV Vinculada',
-        pairingCode: body.pairingCode,
-        status: 'online',
-        stub: true,
+    // Backend offline: NO fingir un emparejamiento exitoso — la UI diría que
+    // la TV quedó vinculada cuando no pasó nada.
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Backend no disponible — no se pudo emparejar la TV',
+        code: 'BACKEND_OFFLINE',
       },
-    });
+      { status: 503 }
+    );
   } catch (error) {
     console.error('[Smart TV Pair]', error);
     return NextResponse.json({ success: false, error: 'Error emparejando TV' }, { status: 500 });

@@ -24,23 +24,15 @@ export async function POST(request: Request) {
       return NextResponse.json(data, { status: 201 });
     }
 
-    // --- Fallback stub (Express offline or cold start) ---
-    const randomDigits = Math.floor(1000 + Math.random() * 9000);
-    const pairingCode = `TV-${randomDigits}`;
-    const temporaryTvId = `tv-stub-${Date.now()}`;
-
+    // Backend offline: un pairing code inventado no sirve — la TV mostraría
+    // un código que ningún backend reconoce.
     return NextResponse.json(
       {
-        success: true,
-        data: {
-          pairingCode,
-          temporaryTvId,
-          qrPayload: `https://app.byebut.com/pair?code=${pairingCode}`,
-          expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-          stub: true,
-        },
+        success: false,
+        error: 'Backend no disponible — no se pudo generar el código de emparejamiento',
+        code: 'BACKEND_OFFLINE',
       },
-      { status: 201 }
+      { status: 503 }
     );
   } catch (error) {
     console.error('[Smart TV Init]', error);

@@ -1678,11 +1678,9 @@ impl RecoveryOrchestrator {
             "failed"
         };
 
-        let efficiency_delta = if actions_executed.iter().all(|a| a.status == "success") {
-            Some(0.05)
-        } else {
-            Some(-0.02)
-        };
+        // Sin dispatcher de side-effects no podemos medir delta real —
+        // reportar None en vez de inventar +5%/-2%.
+        let efficiency_delta = None;
 
         ExecutionResult {
             execution_id: exec_id,

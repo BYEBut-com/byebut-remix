@@ -1,15 +1,25 @@
 use actix_web::{web, HttpResponse, Responder};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, VecDeque};
 use std::env;
+use std::sync::{Arc, Mutex, OnceLock};
 
+use crate::autonomous::subagents::SubagentOrchestrator;
+use crate::modules::biological::{
+    BiologicalImmuneSystem, MitochondrialSystem, OctopusBrain, OctopusTask, SharkImmuneSystem,
+    TaskCategory, ThreatSeverity, ThreatType,
+};
 use crate::modules::biological::historical_metrics::{
     HistoricalDataPoint, HistoricalMetricsAnalyzer,
 };
 use crate::modules::biological::prediction_engine::{PredictionEngine, RiskLevel};
 use crate::modules::meta_orchestrator::{
-    ExecutionResult, PolicySimulation, RecoveryPolicy, SystemMetrics,
+    ExecutionResult, RecoveryAction, RecoveryOrchestrator, RecoveryPolicy, SystemMetrics,
+    TriggerCondition,
 };
+use crate::swarm::SwarmOrchestrator;
+use crate::tick_scheduler::TickScheduler;
 
 // === Feature Flags ===
 
@@ -33,18 +43,258 @@ fn auto_recovery_enabled() -> bool {
     env::var("ENABLE_AUTO_RECOVERY").unwrap_or_default() == "true"
 }
 
-// === Global System Instances (Singletons with RwLock) ===
-// These hold the real biological modules when ENABLE_REAL_MODULES=true
+// === Global System Instances (Singletons) ===
+// Motores biológicos REALES — antes eran stubs mock. Se inicializan lazy en el
+// primer request y el feeder (`run_biological_feeder`) alimenta el
+// MitochondrialSystem con telemetría viva de swarm/tick/subagents.
 
-// TODO: Initialize these singletons in main.rs
-// For now, they're placeholder stubs
+pub(crate) fn mito_system() -> &'static Mutex<MitochondrialSystem> {
+    static MITO: OnceLock<Mutex<MitochondrialSystem>> = OnceLock::new();
+    MITO.get_or_init(|| Mutex::new(MitochondrialSystem::new()))
+}
+
+fn policy_store() -> &'static Mutex<HashMap<uuid::Uuid, RecoveryPolicy>> {
+    static STORE: OnceLock<Mutex<HashMap<uuid::Uuid, RecoveryPolicy>>> = OnceLock::new();
+    STORE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn execution_store() -> &'static Mutex<Vec<ExecutionResult>> {
+    static STORE: OnceLock<Mutex<Vec<ExecutionResult>>> = OnceLock::new();
+    STORE.get_or_init(|| Mutex::new(Vec::new()))
+}
+
+fn octopus_brain() -> &'static Mutex<OctopusBrain> {
+    static BRAIN: OnceLock<Mutex<OctopusBrain>> = OnceLock::new();
+    BRAIN.get_or_init(|| Mutex::new(OctopusBrain::new()))
+}
+
+fn shark_system() -> &'static Mutex<SharkImmuneSystem> {
+    static SHARK: OnceLock<Mutex<SharkImmuneSystem>> = OnceLock::new();
+    SHARK.get_or_init(|| Mutex::new(SharkImmuneSystem::new()))
+}
+
+fn immune_system() -> &'static Arc<BiologicalImmuneSystem> {
+    static IMMUNE: OnceLock<Arc<BiologicalImmuneSystem>> = OnceLock::new();
+    IMMUNE.get_or_init(|| Arc::new(BiologicalImmuneSystem::new()))
+}
+
+fn last_shark_scan() -> &'static Mutex<Option<serde_json::Value>> {
+    static LAST: OnceLock<Mutex<Option<serde_json::Value>>> = OnceLock::new();
+    LAST.get_or_init(|| Mutex::new(None))
+}
+
+fn last_octopus_decision() -> &'static Mutex<Option<String>> {
+    static LAST: OnceLock<Mutex<Option<String>>> = OnceLock::new();
+    LAST.get_or_init(|| Mutex::new(None))
+}
+
+/// Entrada del audit log biológico (en memoria, efímera — se pierde en restart).
+#[derive(Debug, Clone, Serialize)]
+pub struct AuditLogEntry {
+    pub timestamp: DateTime<Utc>,
+    pub action: String,
+    pub component: String,
+    pub details: serde_json::Value,
+}
+
+fn audit_log() -> &'static Mutex<VecDeque<AuditLogEntry>> {
+    static LOG: OnceLock<Mutex<VecDeque<AuditLogEntry>>> = OnceLock::new();
+    LOG.get_or_init(|| Mutex::new(VecDeque::with_capacity(2048)))
+}
+
+/// SystemMetrics (meta_orchestrator) derivadas del MitochondrialSystem vivo.
+fn system_metrics_from_mito(mito: &MitochondrialSystem) -> SystemMetrics {
+    let h = mito.health_metrics();
+    SystemMetrics {
+        efficiency: h.energy_efficiency,
+        error_rate: (1.0 - h.error_neutralization_rate).clamp(0.0, 1.0),
+        homeostasis: h.homeostasis_score,
+        alert_count: mito.pending_apoptosis().len() as u32,
+        timestamp: Utc::now(),
+    }
+}
+
+/// Serie histórica REAL desde mito.history() (snapshots del feeder).
+fn mito_history_points(days: usize) -> Vec<HistoricalDataPoint> {
+    let cutoff = Utc::now() - chrono::Duration::days(days.max(1) as i64);
+    mito_system()
+        .lock()
+        .map(|mito| {
+            mito.history()
+                .iter()
+                .filter(|m| m.measured_at >= cutoff)
+                .map(|m| HistoricalDataPoint {
+                    timestamp: m.measured_at,
+                    efficiency: m.energy_efficiency,
+                    error_rate: (1.0 - m.error_neutralization_rate).clamp(0.0, 1.0),
+                    homeostasis: m.homeostasis_score,
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Alimenta el MitochondrialSystem con telemetría viva de los 3 orquestadores.
+/// Cada `BYEBUT_BIO_SAMPLE_INTERVAL_SECS` (default 60s) computa deltas reales
+/// y graba un evento en la cadena de transporte mitocondrial + checkpoint.
+///
+/// Mapping etapa → subsistema real:
+/// - request_ingestion  ← SwarmOrchestrator (throughput/mensajes, errores, circuit breaker)
+/// - auth_validation    ← SubagentOrchestrator (success_rate de tareas)
+/// - business_logic     ← TickScheduler (frames completados vs deferred/overbudget)
+/// - data_persistence   ← SubagentOrchestrator (latencia promedio)
+/// - response_synthesis ← SwarmOrchestrator (agent_failures/fallback)
+pub async fn run_biological_feeder(
+    swarm: Arc<SwarmOrchestrator>,
+    tick: Arc<TickScheduler>,
+    subagents: Arc<SubagentOrchestrator>,
+) {
+    let interval_secs = env::var("BYEBUT_BIO_SAMPLE_INTERVAL_SECS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(60);
+    if env::var("BYEBUT_BIO_FEEDER").unwrap_or_default() == "off" {
+        tracing::info!("[BioFeeder] desactivado (BYEBUT_BIO_FEEDER=off)");
+        return;
+    }
+
+    #[derive(Default, Clone, Copy)]
+    struct Prev {
+        messages: u64,
+        errors: u64,
+        decisions: u64,
+        trips: u64,
+        agent_failures: u64,
+        fallback: u64,
+        frames: u64,
+        overbudget: u64,
+        deferred: u64,
+        tasks: usize,
+        failed: usize,
+    }
+
+    let mut ticker = tokio::time::interval(std::time::Duration::from_secs(interval_secs));
+    ticker.tick().await; // consume el tick inmediato
+    let mut prev = Prev::default();
+    let immune = immune_system().clone();
+
+    loop {
+        ticker.tick().await;
+
+        let s = swarm.get_metrics().await;
+        let t = tick.get_metrics().await;
+        let o = subagents.get_metrics().await;
+
+        let cur = Prev {
+            messages: s.total_messages_processed,
+            errors: s.total_errors,
+            decisions: s.total_decisions_made,
+            trips: s.circuit_breaker_trips,
+            agent_failures: s.agent_failures,
+            fallback: s.fallback_used,
+            frames: t.total_frames,
+            overbudget: t.total_tasks_deferred + t.frames_with_overbudget,
+            deferred: t.total_tasks_deferred,
+            tasks: o.total_tasks_processed,
+            failed: o.failed_tasks,
+        };
+
+        let d_msgs = cur.messages.saturating_sub(prev.messages);
+        let d_errors = cur.errors.saturating_sub(prev.errors);
+        let d_trips = cur.trips.saturating_sub(prev.trips);
+        let d_agent_fail = cur.agent_failures.saturating_sub(prev.agent_failures);
+        let d_fallback = cur.fallback.saturating_sub(prev.fallback);
+        let d_frames = cur.frames.saturating_sub(prev.frames);
+        let d_overbudget = cur.overbudget.saturating_sub(prev.overbudget);
+        let d_tasks = cur.tasks.saturating_sub(prev.tasks);
+        let _ = cur.deferred; // deferred ya está incluido en overbudget
+        let d_failed = cur.failed.saturating_sub(prev.failed);
+
+        // Eficiencias por etapa ∈ [0,1] derivadas de señales reales.
+        let e_ingest = if d_msgs > 0 {
+            (1.0 - (s.avg_latency_ms / 5000.0).min(0.9)).clamp(0.1, 1.0)
+        } else {
+            0.9 // idle: sin tráfico no hay desperdicio
+        };
+        let e_auth = if o.total_tasks_processed > 0 {
+            o.success_rate.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        let e_business = if d_frames > 0 {
+            (1.0 - (d_overbudget as f64 / d_frames.max(1) as f64)).clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        let e_persist = 1.0 / (1.0 + (o.average_latency_ms / 1000.0).min(10.0));
+        let e_synth = if cur.decisions > 0 {
+            (1.0
+                - ((d_agent_fail + d_fallback) as f64
+                    / (d_msgs.max(1) as f64)))
+            .clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+
+        let efficiencies = [e_ingest, e_auth, e_business, e_persist, e_synth];
+        let input = 100.0_f64;
+        let per_stage = input / efficiencies.len() as f64;
+        let stage_outputs: Vec<f64> = efficiencies.iter().map(|e| e * per_stage).collect();
+        let stage_leakage: Vec<f64> =
+            efficiencies.iter().map(|e| (1.0 - e) * per_stage).collect();
+        let stage_errors = vec![
+            d_errors > 0 || d_trips > 0 || d_fallback > 0,
+            d_failed > 0,
+            d_overbudget > 0,
+            false,
+            d_agent_fail > 0,
+        ];
+
+        {
+            let mut mito = mito_system().lock().unwrap_or_else(|e| e.into_inner());
+            mito.process_event(input, &stage_outputs, &stage_leakage, &stage_errors);
+            mito.checkpoint();
+        }
+
+        // Circuit breaker trips = amenaza real → el sistema inmune la aprende.
+        if d_trips > 0 {
+            let _ = immune
+                .learn_threat_pattern(&crate::modules::biological::SecurityThreat {
+                    threat_id: format!("swarm-trips-{}", Utc::now().timestamp()),
+                    threat_type: ThreatType::AnomalyDetection,
+                    severity: ThreatSeverity::High,
+                    source: "swarm_circuit_breaker".to_string(),
+                    detected_at: Utc::now(),
+                    confidence: 0.9,
+                    requires_immediate_action: true,
+                })
+                .await;
+        }
+
+        prev = cur;
+    }
+}
 
 // === Audit Logging (Async, Non-Blocking) ===
 
-/// Log a biological action asynchronously
+/// Log a biological action asynchronously — ahora también persiste en el
+/// audit log en memoria que sirve GET /audit-logs.
 pub fn log_biological_action_async(action: &str, component: &str, details: serde_json::Value) {
     if !audit_logging_enabled() {
         return;
+    }
+
+    let entry = AuditLogEntry {
+        timestamp: Utc::now(),
+        action: action.to_string(),
+        component: component.to_string(),
+        details: details.clone(),
+    };
+    if let Ok(mut log) = audit_log().lock() {
+        if log.len() >= 2048 {
+            log.pop_front();
+        }
+        log.push_back(entry);
     }
 
     let action = action.to_string();
@@ -81,6 +331,10 @@ pub struct MitochondrialHealthResponse {
     pub bottleneck: Option<String>,
     pub apoptosis_queue: Vec<ApoptosisDecision>,
     pub degradation_prediction: Option<String>,
+    /// true = métricas del MitochondrialSystem vivo (feeder/checkpoints).
+    pub live: bool,
+    /// Cantidad de snapshots históricos acumulados.
+    pub samples: usize,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -167,9 +421,18 @@ pub struct OctopusStatusResponse {
 pub struct TentacleStatus {
     pub id: String,
     pub category: String,
+    /// Campos reales del Tentacle del OctopusBrain.
+    pub active: bool,
+    pub autonomy: f64,
+    pub successes: u64,
+    pub failures: u64,
+    pub success_rate: f64,
+    pub total_tasks: u64,
+    pub neuron_count: u32,
+    pub last_activity: String,
+    // Legacy fields — no hay cola de tareas trackeada: ceros honestos.
     pub active_tasks: usize,
     pub queue_size: usize,
-    pub success_rate: f64,
     pub avg_response_time_ms: f64,
 }
 
@@ -178,6 +441,11 @@ pub struct OctopusBrainStats {
     pub total_tasks_processed: u64,
     pub total_execution_time_ms: u64,
     pub avg_success_rate: f64,
+    // Campos reales adicionales del OctopusBrain::stats().
+    pub total_tentacles: usize,
+    pub active_tentacles: usize,
+    pub avg_autonomy: f64,
+    pub history_entries: usize,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -247,89 +515,142 @@ pub struct DefenseLayer {
 
 // === Handlers ===
 
-pub async fn get_mitochondrial_health() -> impl Responder {
-    let response = MitochondrialHealthResponse {
-        health_metrics: HealthMetrics {
-            energy_efficiency: 0.945,
-            error_neutralization_rate: 0.9925,
-            homeostasis_score: 0.96,
-            debt_apoptosis_rate: 0.87,
-            status: "Healthy".to_string(),
-            measured_at: Utc::now().to_rfc3339(),
-        },
-        energy_gradient: EnergyGradient {
-            potential: 1000.0,
-            leakage: 55.0,
-            efficiency: 0.945,
-            stages: 5,
-        },
-        stages: vec![
-            StageHealth {
-                name: "Request Ingestion".to_string(),
-                efficiency: 0.99,
-                error_rate: 0.0001,
-                total_processed: 15420,
-                input_energy: 1000.0,
-                output_energy: 990.0,
-                leakage: 10.0,
-            },
-            StageHealth {
-                name: "Auth Validation".to_string(),
-                efficiency: 0.97,
-                error_rate: 0.0005,
-                total_processed: 15400,
-                input_energy: 990.0,
-                output_energy: 960.3,
-                leakage: 29.7,
-            },
-            StageHealth {
-                name: "Business Logic".to_string(),
-                efficiency: 0.94,
-                error_rate: 0.0008,
-                total_processed: 15200,
-                input_energy: 960.3,
-                output_energy: 902.7,
-                leakage: 57.6,
-            },
-            StageHealth {
-                name: "Data Persistence".to_string(),
-                efficiency: 0.96,
-                error_rate: 0.0003,
-                total_processed: 14800,
-                input_energy: 902.7,
-                output_energy: 866.6,
-                leakage: 36.1,
-            },
-            StageHealth {
-                name: "Response Synthesis".to_string(),
-                efficiency: 0.98,
-                error_rate: 0.00015,
-                total_processed: 14500,
-                input_energy: 866.6,
-                output_energy: 849.3,
-                leakage: 17.3,
-            },
-        ],
-        bottleneck: None,
-        apoptosis_queue: vec![],
-        degradation_prediction: None,
-    };
-
-    HttpResponse::Ok().json(response)
+/// Mapea MitoHealthStatus del módulo a string snake_case para la API.
+fn mito_status_str(status: crate::modules::biological::MitoHealthStatus) -> String {
+    match status {
+        crate::modules::biological::MitoHealthStatus::Optimal => "optimal",
+        crate::modules::biological::MitoHealthStatus::Healthy => "healthy",
+        crate::modules::biological::MitoHealthStatus::Degraded => "degraded",
+        crate::modules::biological::MitoHealthStatus::Critical => "critical",
+    }
+    .to_string()
 }
 
-pub async fn trigger_checkpoint(_req: web::Json<CheckpointRequest>) -> impl Responder {
-    // Evaluate thresholds and generate alerts
-    let metrics = HealthMetrics {
-        energy_efficiency: 0.945,
-        error_neutralization_rate: 0.9925,
-        homeostasis_score: 0.96,
-        debt_apoptosis_rate: 0.87,
-        status: "Healthy".to_string(),
-        measured_at: Utc::now().to_rfc3339(),
+/// GET /api/biological/mitochondrial/health — métricas VIVAS del
+/// MitochondrialSystem alimentado por el feeder (swarm/tick/subagents).
+pub async fn get_mitochondrial_health() -> impl Responder {
+    let (health_metrics, energy_gradient, stages, bottleneck, apoptosis_queue, degradation) = {
+        let mito = mito_system().lock().unwrap_or_else(|e| e.into_inner());
+        let hm = mito.health_metrics();
+        let eg = mito.energy_gradient();
+        let stages: Vec<StageHealth> = mito
+            .stages()
+            .iter()
+            .map(|s| StageHealth {
+                name: s.name.clone(),
+                efficiency: s.efficiency(),
+                error_rate: s.error_rate(),
+                total_processed: s.total_processed,
+                input_energy: s.input_energy,
+                output_energy: s.output_energy,
+                leakage: s.leakage,
+            })
+            .collect();
+        let bottleneck = mito.bottleneck().map(|s| s.name.clone());
+        let queue: Vec<ApoptosisDecision> = mito
+            .pending_apoptosis()
+            .iter()
+            .map(|d| ApoptosisDecision {
+                component: d.component.clone(),
+                reason: d.reason.clone(),
+                current_efficiency: d.current_efficiency,
+                threshold: d.threshold,
+                should_restart: d.should_restart,
+                priority: d.priority,
+                decided_at: d.decided_at.to_rfc3339(),
+            })
+            .collect();
+        let degradation = mito.predict_degradation();
+        (
+            HealthMetrics {
+                energy_efficiency: hm.energy_efficiency,
+                error_neutralization_rate: hm.error_neutralization_rate,
+                homeostasis_score: hm.homeostasis_score,
+                debt_apoptosis_rate: hm.debt_apoptosis_rate,
+                status: mito_status_str(hm.status),
+                measured_at: hm.measured_at.to_rfc3339(),
+            },
+            EnergyGradient {
+                potential: eg.potential,
+                leakage: eg.leakage,
+                efficiency: eg.efficiency,
+                stages: eg.stages,
+            },
+            stages,
+            bottleneck,
+            queue,
+            degradation,
+        )
     };
 
-    let alerts = evaluate_thresholds(&metrics);
+    let samples = mito_system()
+        .lock()
+        .map(|m| m.history().len())
+        .unwrap_or(0);
+
+    HttpResponse::Ok().json(MitochondrialHealthResponse {
+        health_metrics,
+        energy_gradient,
+        stages,
+        bottleneck,
+        apoptosis_queue,
+        degradation_prediction: degradation,
+        live: true,
+        samples,
+    })
+}
+
+pub async fn trigger_checkpoint(req: web::Json<CheckpointRequest>) -> impl Responder {
+    // Alimentar el sistema vivo con el evento provisto por el caller.
+    let pe = &req.process_event;
+    {
+        let mut mito = mito_system().lock().unwrap_or_else(|e| e.into_inner());
+        mito.process_event(
+            pe.input_energy,
+            &pe.stage_outputs,
+            &pe.stage_leakage,
+            &pe.stage_errors,
+        );
+        mito.checkpoint();
+    }
+
+    let metrics = {
+        let mito = mito_system().lock().unwrap_or_else(|e| e.into_inner());
+        let hm = mito.health_metrics();
+        HealthMetrics {
+            energy_efficiency: hm.energy_efficiency,
+            error_neutralization_rate: hm.error_neutralization_rate,
+            homeostasis_score: hm.homeostasis_score,
+            debt_apoptosis_rate: hm.debt_apoptosis_rate,
+            status: mito_status_str(hm.status),
+            measured_at: hm.measured_at.to_rfc3339(),
+        }
+    };
+
+    let alerts = {
+        // evaluate_thresholds espera el HealthMetrics del API (mismos campos).
+        let api_metrics = metrics.clone();
+        evaluate_thresholds(&api_metrics)
+    };
+
+    // Decisiones de apoptosis pendientes tras el checkpoint (reales).
+    let new_apoptosis_decisions: Vec<ApoptosisDecision> = mito_system()
+        .lock()
+        .map(|mito| {
+            mito.pending_apoptosis()
+                .iter()
+                .map(|d| ApoptosisDecision {
+                    component: d.component.clone(),
+                    reason: d.reason.clone(),
+                    current_efficiency: d.current_efficiency,
+                    threshold: d.threshold,
+                    should_restart: d.should_restart,
+                    priority: d.priority,
+                    decided_at: d.decided_at.to_rfc3339(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
 
     // Log this checkpoint action
     log_biological_action_async(
@@ -365,7 +686,7 @@ pub async fn trigger_checkpoint(_req: web::Json<CheckpointRequest>) -> impl Resp
 
     let response = CheckpointResponse {
         health_metrics: metrics,
-        new_apoptosis_decisions: vec![],
+        new_apoptosis_decisions,
         alerts,
     };
 
@@ -461,15 +782,36 @@ async fn broadcast_alert_async(alert: &BiologicalAlert) {
     // Implementation depends on actix-web-actors setup
 }
 
+/// POST /api/biological/mitochondrial/apoptosis — encola una decisión de
+/// apoptosis REAL sobre el stage mitocondrial que matchea `component`.
 pub async fn execute_manual_apoptosis(req: web::Json<ManualApoptosisRequest>) -> impl Responder {
+    let decision = {
+        let mut mito = mito_system().lock().unwrap_or_else(|e| e.into_inner());
+        match mito.request_apoptosis(&req.component, &req.reason) {
+            Some(d) => d,
+            None => {
+                return HttpResponse::NotFound().json(serde_json::json!({
+                    "error": format!("stage '{}' no existe en el pipeline mitocondrial", req.component),
+                    "valid_stages": [
+                        "request_ingestion", "auth_validation", "business_logic",
+                        "data_persistence", "response_synthesis"
+                    ]
+                }));
+            }
+        }
+    };
+
     let decision = ApoptosisDecision {
-        component: req.component.clone(),
-        reason: req.reason.clone(),
-        current_efficiency: 0.0,
-        threshold: 0.0,
         should_restart: req.should_restart,
-        priority: 1,
-        decided_at: Utc::now().to_rfc3339(),
+        ..ApoptosisDecision {
+            component: decision.component,
+            reason: decision.reason,
+            current_efficiency: decision.current_efficiency,
+            threshold: decision.threshold,
+            should_restart: decision.should_restart,
+            priority: decision.priority,
+            decided_at: decision.decided_at.to_rfc3339(),
+        }
     };
 
     // Log the apoptosis action
@@ -491,159 +833,338 @@ pub async fn execute_manual_apoptosis(req: web::Json<ManualApoptosisRequest>) ->
     HttpResponse::Ok().json(response)
 }
 
+/// GET /api/biological/octopus/status — estado real del OctopusBrain.
 pub async fn get_octopus_status() -> impl Responder {
-    let response = OctopusStatusResponse {
-        tentacles: vec![
-            TentacleStatus {
-                id: "tentacle-1".to_string(),
-                category: "Intelligence".to_string(),
-                active_tasks: 5,
-                queue_size: 12,
-                success_rate: 0.95,
-                avg_response_time_ms: 150.0,
-            },
-            TentacleStatus {
-                id: "tentacle-2".to_string(),
-                category: "Memory".to_string(),
-                active_tasks: 3,
-                queue_size: 8,
-                success_rate: 0.98,
-                avg_response_time_ms: 80.0,
-            },
-            TentacleStatus {
-                id: "tentacle-3".to_string(),
-                category: "Motor".to_string(),
-                active_tasks: 7,
-                queue_size: 15,
-                success_rate: 0.92,
-                avg_response_time_ms: 200.0,
-            },
-        ],
-        central_decision: None,
+    let (tentacles, stats) = {
+        let brain = octopus_brain().lock().unwrap_or_else(|e| e.into_inner());
+        let tentacles: Vec<TentacleStatus> = brain
+            .tentacles()
+            .iter()
+            .map(|t| TentacleStatus {
+                id: t.id.clone(),
+                category: serde_json::to_value(&t.specialization)
+                    .ok()
+                    .and_then(|v| v.as_str().map(|s| s.to_string()))
+                    .unwrap_or_else(|| format!("{:?}", t.specialization)),
+                active: t.active,
+                autonomy: t.autonomy,
+                successes: t.successes,
+                failures: t.failures,
+                success_rate: t.success_rate(),
+                total_tasks: t.total_tasks(),
+                neuron_count: t.neuron_count,
+                last_activity: t.last_activity.to_rfc3339(),
+                // legacy fields: no hay cola de tareas trackeada — ceros honestos
+                active_tasks: 0,
+                queue_size: 0,
+                avg_response_time_ms: 0.0,
+            })
+            .collect();
+        let st = brain.stats();
+        (tentacles, st)
+    };
+
+    let last_decision = last_octopus_decision()
+        .lock()
+        .ok()
+        .and_then(|d| d.clone());
+
+    HttpResponse::Ok().json(OctopusStatusResponse {
+        tentacles,
+        central_decision: last_decision.map(|d| serde_json::json!({ "last_routing_decision": d })),
         stats: OctopusBrainStats {
-            total_tasks_processed: 45230,
-            total_execution_time_ms: 9856000,
-            avg_success_rate: 0.95,
+            total_tasks_processed: stats.total_tasks,
+            total_execution_time_ms: 0, // el brain no trackea duraciones agregadas
+            avg_success_rate: stats.overall_success_rate,
+            total_tentacles: stats.total_tentacles,
+            active_tentacles: stats.active_tentacles,
+            avg_autonomy: stats.avg_autonomy,
+            history_entries: stats.history_entries,
         },
-    };
-
-    HttpResponse::Ok().json(response)
+    })
 }
 
-pub async fn distribute_octopus_task(_req: web::Json<OctopusDistributeRequest>) -> impl Responder {
-    let response = OctopusDistributeResponse {
-        assigned_tentacle: "tentacle-1".to_string(),
-        outcome: serde_json::json!({
-            "tentacle_id": "tentacle-1",
-            "execution_time_ms": 150,
-            "success": true,
-            "error": null
+/// Mapea el string de categoría del request a TaskCategory real.
+fn parse_task_category(raw: &str) -> Option<TaskCategory> {
+    match raw.trim().to_ascii_lowercase().replace(['-', ' '], "_").as_str() {
+        "code_generation" | "codegen" | "code" => Some(TaskCategory::CodeGeneration),
+        "debugging" | "debug" => Some(TaskCategory::Debugging),
+        "web_browsing" | "web" | "browsing" => Some(TaskCategory::WebBrowsing),
+        "file_system" | "filesystem" | "files" | "fs" => Some(TaskCategory::FileSystem),
+        "git_operations" | "git" => Some(TaskCategory::GitOperations),
+        "command_execution" | "command" | "commands" | "cmd" => {
+            Some(TaskCategory::CommandExecution)
+        }
+        "pattern_mining" | "patterns" | "mining" => Some(TaskCategory::PatternMining),
+        "context_tracking" | "context" => Some(TaskCategory::ContextTracking),
+        _ => None,
+    }
+}
+
+/// POST /api/biological/octopus/distribute — routing REAL via OctopusBrain.
+/// No ejecuta la tarea (no hay executor bound): devuelve la decisión de
+/// routing honesta — `executed: false`.
+pub async fn distribute_octopus_task(req: web::Json<OctopusDistributeRequest>) -> impl Responder {
+    let category = match parse_task_category(&req.task.category) {
+        Some(c) => c,
+        None => {
+            return HttpResponse::BadRequest().json(serde_json::json!({
+                "error": format!("categoría desconocida: '{}'", req.task.category),
+                "valid_categories": [
+                    "code_generation", "debugging", "web_browsing", "file_system",
+                    "git_operations", "command_execution", "pattern_mining", "context_tracking"
+                ]
+            }))
+        }
+    };
+
+    let task = OctopusTask {
+        task_id: if req.task.task_id.is_empty() {
+            uuid::Uuid::new_v4().to_string()
+        } else {
+            req.task.task_id.clone()
+        },
+        category,
+        description: req
+            .task
+            .payload
+            .get("description")
+            .and_then(|d| d.as_str())
+            .unwrap_or("")
+            .to_string(),
+        payload: req.task.payload.to_string(),
+        urgency: (req.task.priority.min(10) as f64) / 10.0,
+        submitted_at: Utc::now(),
+    };
+
+    let (tentacle_idx, decision) = {
+        let brain = octopus_brain().lock().unwrap_or_else(|e| e.into_inner());
+        brain.route_task(&task)
+    };
+
+    let (tentacle_id, decision_str) = {
+        let brain = octopus_brain().lock().unwrap_or_else(|e| e.into_inner());
+        let t = brain.tentacles().get(tentacle_idx);
+        (
+            t.map(|t| t.id.clone()).unwrap_or_default(),
+            serde_json::to_value(decision)
+                .ok()
+                .and_then(|v| v.as_str().map(|s| s.to_string()))
+                .unwrap_or_else(|| format!("{:?}", decision)),
+        )
+    };
+
+    if let Ok(mut last) = last_octopus_decision().lock() {
+        *last = Some(decision_str.clone());
+    }
+
+    log_biological_action_async(
+        "octopus_task_routed",
+        "octopus_brain",
+        serde_json::json!({
+            "task_id": task.task_id,
+            "category": format!("{:?}", category),
+            "tentacle": tentacle_id,
+            "decision": decision_str,
         }),
-    };
+    );
 
-    HttpResponse::Ok().json(response)
+    HttpResponse::Ok().json(OctopusDistributeResponse {
+        assigned_tentacle: tentacle_id.clone(),
+        outcome: serde_json::json!({
+            "tentacle_id": tentacle_id,
+            "task_id": task.task_id,
+            "category": format!("{:?}", category),
+            "decision": decision_str,
+            "routed": true,
+            "executed": false,
+            "note": "routing decision only — no tentacle executor bound"
+        }),
+    })
 }
 
+/// GET /api/biological/shark/status — estado real del SharkImmuneSystem.
 pub async fn get_shark_status() -> impl Responder {
-    let response = SharkStatusResponse {
-        antibody_count: 42,
-        last_scan: None,
-        last_scan_results: None,
-        custom_antibodies: vec![
-            DebtAntibody {
-                name: "Missing Error Handler".to_string(),
-                description: "Function lacks proper error handling".to_string(),
-                pattern: "catch.*\\{\\s*\\}".to_string(),
-                severity: "Error".to_string(),
-                energy_cost: 5.5,
-                file_extensions: vec!["ts".to_string(), "js".to_string()],
-            },
-            DebtAntibody {
-                name: "TODO Comment".to_string(),
-                description: "Unresolved TODO found in code".to_string(),
-                pattern: "//\\s*TODO".to_string(),
-                severity: "Warning".to_string(),
-                energy_cost: 2.0,
-                file_extensions: vec!["ts".to_string(), "js".to_string()],
-            },
-            DebtAntibody {
-                name: "Missing Validation".to_string(),
-                description: "Input validation missing".to_string(),
-                pattern: "function.*\\(.*\\)\\s*\\{\\s*[^z]*?.*(database|query|execute)"
-                    .to_string(),
-                severity: "Critical".to_string(),
-                energy_cost: 12.0,
-                file_extensions: vec!["ts".to_string(), "js".to_string()],
-            },
-        ],
+    let (antibody_count, custom_antibodies) = {
+        let shark = shark_system().lock().unwrap_or_else(|e| e.into_inner());
+        let antibodies: Vec<DebtAntibody> = shark
+            .antibodies()
+            .iter()
+            .map(|ab| DebtAntibody {
+                name: ab.name.clone(),
+                description: ab.description.clone(),
+                pattern: ab.pattern.clone(),
+                severity: serde_json::to_value(&ab.severity)
+                    .ok()
+                    .and_then(|v| v.as_str().map(|s| s.to_string()))
+                    .unwrap_or_else(|| format!("{:?}", ab.severity)),
+                energy_cost: ab.energy_cost as f64,
+                file_extensions: ab.file_extensions.clone(),
+            })
+            .collect();
+        (shark.antibody_count(), antibodies)
     };
 
-    HttpResponse::Ok().json(response)
+    let (last_scan, last_scan_results) = last_shark_scan()
+        .lock()
+        .map(|l| (l.as_ref().map(|v| v["timestamp"].as_str().unwrap_or("").to_string()), l.clone()))
+        .unwrap_or((None, None));
+
+    HttpResponse::Ok().json(SharkStatusResponse {
+        antibody_count,
+        last_scan,
+        last_scan_results,
+        custom_antibodies,
+    })
 }
 
-pub async fn trigger_shark_scan(_req: web::Json<SharkScanRequest>) -> impl Responder {
+/// Corre un scan REAL del SharkImmuneSystem sobre un directorio.
+/// spawn_blocking: el walk + regex sobre el repo puede tardar segundos.
+async fn run_shark_scan(target_path: &str) -> Result<serde_json::Value, String> {
+    let path = target_path.to_string();
+    tokio::task::spawn_blocking(move || {
+        let shark = shark_system().lock().unwrap_or_else(|e| e.into_inner());
+        let report = shark.scan_directory(&path);
+        serde_json::to_value(&report).map_err(|e| format!("serialize error: {}", e))
+    })
+    .await
+    .map_err(|e| format!("scan task failed: {}", e))?
+}
+
+pub async fn trigger_shark_scan(req: web::Json<SharkScanRequest>) -> impl Responder {
     let start = std::time::Instant::now();
 
-    let response = SharkScanResponse {
-        scan_report: serde_json::json!({
-            "files_scanned": 42,
-            "lines_scanned": 12450,
-            "responses": [],
-            "by_severity": {
-                "info": 3,
-                "warning": 8,
-                "error": 2,
-                "critical": 1
-            },
-            "total_energy_cost": 45.5,
-            "duration_ms": start.elapsed().as_millis() as u64,
-            "timestamp": Utc::now().to_rfc3339()
-        }),
-        execution_time_ms: start.elapsed().as_millis() as u64,
-    };
-
-    HttpResponse::Ok().json(response)
+    match run_shark_scan(&req.target_path).await {
+        Ok(mut report) => {
+            // Filtrar responses por file_extensions si el caller las pidió.
+            if !req.file_extensions.is_empty() {
+                if let Some(responses) = report.get_mut("responses").and_then(|r| r.as_array_mut()) {
+                    let wanted: Vec<String> = req
+                        .file_extensions
+                        .iter()
+                        .map(|e| e.trim_start_matches('.').to_lowercase())
+                        .collect();
+                    responses.retain(|r| {
+                        r.get("file_path")
+                            .and_then(|p| p.as_str())
+                            .and_then(|p| p.rsplit('.').next())
+                            .map(|ext| wanted.iter().any(|w| w == &ext.to_lowercase()))
+                            .unwrap_or(false)
+                    });
+                    report["extension_filter"] = serde_json::json!(req.file_extensions);
+                }
+            }
+            if let Ok(mut last) = last_shark_scan().lock() {
+                *last = Some(report.clone());
+            }
+            log_biological_action_async(
+                "shark_scan_completed",
+                "shark_immune",
+                serde_json::json!({"target_path": &req.target_path}),
+            );
+            HttpResponse::Ok().json(SharkScanResponse {
+                scan_report: report,
+                execution_time_ms: start.elapsed().as_millis() as u64,
+            })
+        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "scan_failed",
+            "message": e,
+            "target_path": req.target_path,
+        })),
+    }
 }
 
+/// GET /api/biological/immune/status — estado real del BiologicalImmuneSystem
+/// (amenazas activas + memoria de patrones aprendidos).
 pub async fn get_immune_status() -> impl Responder {
-    // Log immune system status check
     log_biological_action_async(
         "immune_status_check",
         "immune_system",
         serde_json::json!({}),
     );
 
-    let response = ImmuneStatusResponse {
-        defense_layers: vec![
-            DefenseLayer {
-                layer_name: "Physical Firewall".to_string(),
-                active: true,
-                threats_detected: 1240,
-                threats_neutralized: 1235,
-                last_activity: Utc::now().to_rfc3339(),
-            },
-            DefenseLayer {
-                layer_name: "Antibody Response".to_string(),
-                active: true,
-                threats_detected: 856,
-                threats_neutralized: 851,
-                last_activity: Utc::now().to_rfc3339(),
-            },
-            DefenseLayer {
-                layer_name: "Cell-Mediated Defense".to_string(),
-                active: true,
-                threats_detected: 432,
-                threats_neutralized: 430,
-                last_activity: Utc::now().to_rfc3339(),
-            },
-        ],
-        threat_memory: vec![],
-        overall_status: "Active".to_string(),
-    };
+    let immune = immune_system().clone();
+    let state = immune.get_state().await;
+    let threats = immune.get_active_threats().await;
+    let memory = immune.get_memory_cells().await;
 
-    HttpResponse::Ok().json(response)
+    // Capas de defensa mapeadas a los subsistemas biológicos REALES que
+    // aportan datos: immune system (amenazas), shark (antibodies/last scan),
+    // mitochondria (apoptosis queue).
+    let shark_antibodies = shark_system()
+        .lock()
+        .map(|s| s.antibody_count())
+        .unwrap_or(0);
+    let shark_responses = last_shark_scan()
+        .lock()
+        .ok()
+        .and_then(|l| {
+            l.as_ref()
+                .and_then(|v| v["responses"].as_array().map(|a| a.len()))
+        })
+        .unwrap_or(0);
+    let mito_apoptosis = mito_system()
+        .lock()
+        .map(|m| m.pending_apoptosis().len())
+        .unwrap_or(0);
+
+    let defense_layers = vec![
+        DefenseLayer {
+            layer_name: "Adaptive Immunity (BiologicalImmuneSystem)".to_string(),
+            active: true,
+            threats_detected: state.active_threats as u64 + threats.len() as u64,
+            threats_neutralized: state.memory_cells_count as u64,
+            last_activity: state.last_scan.to_rfc3339(),
+        },
+        DefenseLayer {
+            layer_name: "Antibody Layer (SharkIgNAR)".to_string(),
+            active: shark_antibodies > 0,
+            threats_detected: shark_responses as u64,
+            threats_neutralized: 0, // el scan reporta, no remedia
+            last_activity: last_shark_scan()
+                .lock()
+                .ok()
+                .and_then(|l| {
+                    l.as_ref()
+                        .and_then(|v| v["timestamp"].as_str().map(|s| s.to_string()))
+                })
+                .unwrap_or_else(|| "never".to_string()),
+        },
+        DefenseLayer {
+            layer_name: "Apoptosis Layer (MitochondrialSystem)".to_string(),
+            active: true,
+            threats_detected: mito_apoptosis as u64,
+            threats_neutralized: 0,
+            last_activity: mito_system()
+                .lock()
+                .ok()
+                .and_then(|m| m.history().back().map(|h| h.measured_at.to_rfc3339()))
+                .unwrap_or_else(|| "never".to_string()),
+        },
+    ];
+
+    let threat_memory: Vec<serde_json::Value> = memory
+        .iter()
+        .map(|m| serde_json::to_value(m).unwrap_or(serde_json::Value::Null))
+        .collect();
+
+    let overall_status = match state.system_health {
+        h if h >= 0.8 => "Active",
+        h if h >= 0.5 => "Degraded",
+        _ => "Critical",
+    }
+    .to_string();
+
+    HttpResponse::Ok().json(ImmuneStatusResponse {
+        defense_layers,
+        threat_memory,
+        overall_status,
+    })
 }
 
+/// POST /api/biological/shark/scan-enhanced — mismo scan real que
+/// /shark/scan; el sufijo "enhanced" queda por compatibilidad de ruta.
 pub async fn trigger_shark_scan_enhanced(req: web::Json<SharkScanRequest>) -> impl Responder {
     let start = std::time::Instant::now();
 
@@ -653,28 +1174,43 @@ pub async fn trigger_shark_scan_enhanced(req: web::Json<SharkScanRequest>) -> im
         serde_json::json!({
             "target_path": &req.target_path,
             "file_extensions": &req.file_extensions,
+            "enhanced": true,
         }),
     );
 
-    let response = SharkScanResponse {
-        scan_report: serde_json::json!({
-            "files_scanned": 42,
-            "lines_scanned": 12450,
-            "responses": [],
-            "by_severity": {
-                "info": 3,
-                "warning": 8,
-                "error": 2,
-                "critical": 1
-            },
-            "total_energy_cost": 45.5,
-            "duration_ms": start.elapsed().as_millis() as u64,
-            "timestamp": Utc::now().to_rfc3339()
-        }),
-        execution_time_ms: start.elapsed().as_millis() as u64,
-    };
-
-    HttpResponse::Ok().json(response)
+    match run_shark_scan(&req.target_path).await {
+        Ok(mut report) => {
+            if !req.file_extensions.is_empty() {
+                if let Some(responses) = report.get_mut("responses").and_then(|r| r.as_array_mut()) {
+                    let wanted: Vec<String> = req
+                        .file_extensions
+                        .iter()
+                        .map(|e| e.trim_start_matches('.').to_lowercase())
+                        .collect();
+                    responses.retain(|r| {
+                        r.get("file_path")
+                            .and_then(|p| p.as_str())
+                            .and_then(|p| p.rsplit('.').next())
+                            .map(|ext| wanted.iter().any(|w| w == &ext.to_lowercase()))
+                            .unwrap_or(false)
+                    });
+                    report["extension_filter"] = serde_json::json!(req.file_extensions);
+                }
+            }
+            if let Ok(mut last) = last_shark_scan().lock() {
+                *last = Some(report.clone());
+            }
+            HttpResponse::Ok().json(SharkScanResponse {
+                scan_report: report,
+                execution_time_ms: start.elapsed().as_millis() as u64,
+            })
+        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "scan_failed",
+            "message": e,
+            "target_path": req.target_path,
+        })),
+    }
 }
 
 // === WebSocket Handler (Feature Flag: ENABLE_WEBSOCKET) ===
@@ -841,14 +1377,28 @@ pub async fn get_audit_logs(query: web::Query<AuditLogsQuery>) -> impl Responder
         }));
     }
 
-    // In production, query from Supabase biological_audit_log table
-    // For now, return mock empty response
+    // Audit log real en memoria (efímero — se pierde en restart; entries
+    // recientes siempre disponibles vía log_biological_action_async).
+    let (logs, total) = {
+        let log = audit_log().lock().unwrap_or_else(|e| e.into_inner());
+        let total = log.len();
+        let entries: Vec<AuditLogEntry> = log
+            .iter()
+            .rev() // más recientes primero
+            .skip(query.offset)
+            .take(query.limit.max(1).min(500))
+            .cloned()
+            .collect();
+        (entries, total)
+    };
+
     HttpResponse::Ok().json(serde_json::json!({
-        "logs": [],
-        "total": 0,
+        "logs": logs,
+        "total": total,
         "limit": query.limit,
         "offset": query.offset,
-        "note": "Requires database connection to biological_audit_log"
+        "persistent": false,
+        "note": "in-memory audit log (ephemeral) — últimas 2048 acciones"
     }))
 }
 
@@ -869,17 +1419,8 @@ pub async fn get_metrics_history(query: web::Query<HistoryQuery>) -> impl Respon
     let days = query.days.unwrap_or(90).min(90);
     let group_by = query.group_by.clone().unwrap_or_else(|| "hour".to_string());
 
-    // Mock: Generate 90 days of sample data
-    let mut data = vec![];
-    let now = Utc::now();
-    for i in 0..days {
-        data.push(HistoricalDataPoint {
-            timestamp: now - chrono::Duration::days((days - i) as i64),
-            efficiency: 0.90 + (i as f64 * 0.0001).sin() * 0.05,
-            error_rate: 0.05 - (i as f64 * 0.00005).cos() * 0.02,
-            homeostasis: 0.92 + (i as f64 * 0.00008).sin() * 0.04,
-        });
-    }
+    // Datos REALES del MitochondrialSystem (snapshots del feeder/checkpoints).
+    let data = mito_history_points(days);
 
     // Aggregate if requested
     let interval_hours = match group_by.as_str() {
@@ -909,16 +1450,15 @@ pub async fn get_metrics_history(query: web::Query<HistoryQuery>) -> impl Respon
 pub async fn get_metrics_trending(query: web::Query<TrendingQuery>) -> impl Responder {
     let days = query.days.unwrap_or(90).min(90);
 
-    // Mock: Generate 90 days of sample data
-    let mut data = vec![];
-    let now = Utc::now();
-    for i in 0..days {
-        data.push(HistoricalDataPoint {
-            timestamp: now - chrono::Duration::days((days - i) as i64),
-            efficiency: 0.90 + (i as f64 * 0.00005) + (i as f64 * 0.0001).sin() * 0.05,
-            error_rate: 0.05 - (i as f64 * 0.00002) - (i as f64 * 0.00005).cos() * 0.02,
-            homeostasis: 0.92 + (i as f64 * 0.00003) + (i as f64 * 0.00008).sin() * 0.04,
-        });
+    // Datos REALES del MitochondrialSystem.
+    let data = mito_history_points(days);
+
+    if data.len() < 2 {
+        return HttpResponse::Ok().json(serde_json::json!({
+            "trending": null,
+            "samples": data.len(),
+            "note": "se necesitan >= 2 snapshots del feeder para trending (activo cada BYEBUT_BIO_SAMPLE_INTERVAL_SECS)"
+        }));
     }
 
     let trending = HistoricalMetricsAnalyzer::analyze_trending(&data);
@@ -936,17 +1476,8 @@ pub async fn get_metrics_trending(query: web::Query<TrendingQuery>) -> impl Resp
 pub async fn export_metrics(req: web::Json<MetricsExportRequest>) -> impl Responder {
     let days = req.days.min(90);
 
-    // Mock: Generate sample data
-    let mut data = vec![];
-    let now = Utc::now();
-    for i in 0..days {
-        data.push(HistoricalDataPoint {
-            timestamp: now - chrono::Duration::days((days - i) as i64),
-            efficiency: 0.90 + (i as f64 * 0.0001).sin() * 0.05,
-            error_rate: 0.05 - (i as f64 * 0.00005).cos() * 0.02,
-            homeostasis: 0.92 + (i as f64 * 0.00008).sin() * 0.04,
-        });
-    }
+    // Datos REALES del MitochondrialSystem.
+    let data = mito_history_points(days);
 
     let export_data = match req.format.as_str() {
         "csv" => {
@@ -989,16 +1520,14 @@ pub async fn predict_degradation(query: web::Query<PredictionQuery>) -> impl Res
 
     let days = query.days.unwrap_or(90).min(90);
 
-    // Generate mock data
-    let mut data = vec![];
-    let now = Utc::now();
-    for i in 0..days {
-        data.push(HistoricalDataPoint {
-            timestamp: now - chrono::Duration::days((days - i) as i64),
-            efficiency: 0.90 + (i as f64 * 0.00005) - (i as f64 * 0.0001).sin() * 0.05,
-            error_rate: 0.05,
-            homeostasis: 0.92,
-        });
+    // Datos REALES del MitochondrialSystem.
+    let data = mito_history_points(days);
+
+    if data.is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "sin historial — el feeder mitocondrial aún no acumuló snapshots",
+            "samples": 0
+        }));
     }
 
     // Predict
@@ -1045,7 +1574,7 @@ pub async fn predict_degradation(query: web::Query<PredictionQuery>) -> impl Res
 }
 
 /// GET /api/biological/predict/recovery
-pub async fn predict_recovery(_query: web::Query<PredictionQuery>) -> impl Responder {
+pub async fn predict_recovery(query: web::Query<PredictionQuery>) -> impl Responder {
     if !predictions_enabled() {
         return HttpResponse::BadRequest().json(serde_json::json!({
             "error": "Predictions disabled",
@@ -1053,16 +1582,14 @@ pub async fn predict_recovery(_query: web::Query<PredictionQuery>) -> impl Respo
         }));
     }
 
-    // Mock: Generate recent data
-    let mut data = vec![];
-    let now = Utc::now();
-    for i in 0..10 {
-        data.push(HistoricalDataPoint {
-            timestamp: now - chrono::Duration::hours((10 - i) as i64),
-            efficiency: 0.75 + (i as f64 * 0.02),
-            error_rate: 0.05,
-            homeostasis: 0.88,
-        });
+    // Datos REALES: últimos snapshots del MitochondrialSystem.
+    let data = mito_history_points(query.days.unwrap_or(90).min(90));
+
+    if data.len() < 2 {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "historial insuficiente para estimar trayectoria de recovery",
+            "samples": data.len()
+        }));
     }
 
     match PredictionEngine::estimate_recovery_trajectory(&data) {
@@ -1071,7 +1598,7 @@ pub async fn predict_recovery(_query: web::Query<PredictionQuery>) -> impl Respo
             degradation_rate: traj.degradation_rate,
             estimated_hours: traj.estimated_recovery_hours,
             recovery_trajectory: traj.recovery_trajectory,
-            confidence: 0.85,
+            confidence: 0.5, // confianza honesta: depende de muestras reales acumuladas
             based_on_samples: data.len(),
         }),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
@@ -1123,8 +1650,8 @@ pub async fn simulate_degradation(req: web::Json<SimulationScenario>) -> impl Re
 
 // === Phase 6: Recovery Orchestrator Handlers ===
 
-/// GET /api/biological/policies
-pub async fn list_policies(_query: web::Query<ListPoliciesQuery>) -> impl Responder {
+/// GET /api/biological/policies — políticas reales del store en memoria.
+pub async fn list_policies(query: web::Query<ListPoliciesQuery>) -> impl Responder {
     if !auto_recovery_enabled() {
         return HttpResponse::Forbidden().json(serde_json::json!({
             "error": "Auto-recovery disabled",
@@ -1132,14 +1659,28 @@ pub async fn list_policies(_query: web::Query<ListPoliciesQuery>) -> impl Respon
         }));
     }
 
-    // Mock: Return empty list (in production, query from Supabase)
-    HttpResponse::Ok().json(ListPoliciesResponse {
-        policies: vec![],
-        total: 0,
-    })
+    let tenant = query
+        .tenant_id
+        .as_deref()
+        .and_then(|t| uuid::Uuid::parse_str(t).ok());
+
+    let policies: Vec<RecoveryPolicy> = policy_store()
+        .lock()
+        .map(|store| {
+            store
+                .values()
+                .filter(|p| query.enabled.map(|e| p.enabled == e).unwrap_or(true))
+                .filter(|p| tenant.map(|t| p.tenant_id == Some(t)).unwrap_or(true))
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let total = policies.len();
+    HttpResponse::Ok().json(ListPoliciesResponse { policies, total })
 }
 
-/// POST /api/biological/policies
+/// POST /api/biological/policies — crea y persiste la política en el store.
 pub async fn create_policy(req: web::Json<CreatePolicyRequest>) -> impl Responder {
     if !auto_recovery_enabled() {
         return HttpResponse::Forbidden().json(serde_json::json!({
@@ -1162,16 +1703,19 @@ pub async fn create_policy(req: web::Json<CreatePolicyRequest>) -> impl Responde
         }));
     }
 
-    // Mock: Create policy (in production, insert into Supabase)
+    let trigger_condition: TriggerCondition =
+        serde_json::from_value(req.trigger_condition.clone()).unwrap_or_default();
+    let action_sequence: Vec<RecoveryAction> =
+        serde_json::from_value(req.action_sequence.clone()).unwrap_or_default();
+
     let policy = RecoveryPolicy {
         id: uuid::Uuid::new_v4(),
-        user_id: uuid::Uuid::new_v4(), // From JWT
+        user_id: uuid::Uuid::nil(), // sin JWT en este sidecar — nil = global
         tenant_id: None,
         name: req.name.clone(),
         description: req.description.clone(),
-        trigger_condition: serde_json::from_value(req.trigger_condition.clone())
-            .unwrap_or_else(|_| crate::modules::meta_orchestrator::TriggerCondition::default()),
-        action_sequence: vec![],
+        trigger_condition,
+        action_sequence,
         enabled: req.enabled.unwrap_or(false),
         priority: req.priority.unwrap_or(50),
         efficiency_threshold: req.efficiency_threshold,
@@ -1189,6 +1733,10 @@ pub async fn create_policy(req: web::Json<CreatePolicyRequest>) -> impl Responde
         updated_at: chrono::Utc::now(),
     };
 
+    if let Ok(mut store) = policy_store().lock() {
+        store.insert(policy.id, policy.clone());
+    }
+
     log_biological_action_async(
         "policy_created",
         "recovery_orchestrator",
@@ -1196,6 +1744,10 @@ pub async fn create_policy(req: web::Json<CreatePolicyRequest>) -> impl Responde
     );
 
     HttpResponse::Created().json(policy)
+}
+
+fn policy_id_from(path: &str) -> Option<uuid::Uuid> {
+    uuid::Uuid::parse_str(path).ok()
 }
 
 /// GET /api/biological/policies/:id
@@ -1209,17 +1761,22 @@ pub async fn get_policy(path: web::Path<String>) -> impl Responder {
 
     let policy_id = path.into_inner();
 
-    // Mock: Return not found (in production, query from Supabase)
-    HttpResponse::NotFound().json(serde_json::json!({
-        "error": "Policy not found",
-        "policy_id": policy_id
-    }))
+    let policy = policy_id_from(&policy_id)
+        .and_then(|id| policy_store().lock().ok().and_then(|s| s.get(&id).cloned()));
+
+    match policy {
+        Some(p) => HttpResponse::Ok().json(p),
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Policy not found",
+            "policy_id": policy_id
+        })),
+    }
 }
 
 /// PUT /api/biological/policies/:id
 pub async fn update_policy(
     path: web::Path<String>,
-    _req: web::Json<UpdatePolicyRequest>,
+    req: web::Json<UpdatePolicyRequest>,
 ) -> impl Responder {
     if !auto_recovery_enabled() {
         return HttpResponse::Forbidden().json(serde_json::json!({
@@ -1229,17 +1786,38 @@ pub async fn update_policy(
     }
 
     let policy_id = path.into_inner();
+    let Some(id) = policy_id_from(&policy_id) else {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "policy_id inválido"
+        }));
+    };
 
-    log_biological_action_async(
-        "policy_updated",
-        "recovery_orchestrator",
-        serde_json::json!({"policy_id": policy_id}),
-    );
+    let updated = policy_store().lock().ok().and_then(|mut store| {
+        store.get_mut(&id).map(|p| {
+            if let Some(n) = &req.name { p.name = n.clone(); }
+            if let Some(d) = &req.description { p.description = Some(d.clone()); }
+            if let Some(e) = req.enabled { p.enabled = e; }
+            if let Some(pr) = req.priority { p.priority = pr; }
+            if let Some(sm) = req.safe_mode { p.safe_mode = sm; }
+            p.updated_at = chrono::Utc::now();
+            p.clone()
+        })
+    });
 
-    HttpResponse::NotFound().json(serde_json::json!({
-        "error": "Policy not found",
-        "policy_id": policy_id
-    }))
+    match updated {
+        Some(p) => {
+            log_biological_action_async(
+                "policy_updated",
+                "recovery_orchestrator",
+                serde_json::json!({"policy_id": policy_id}),
+            );
+            HttpResponse::Ok().json(p)
+        }
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Policy not found",
+            "policy_id": policy_id
+        })),
+    }
 }
 
 /// DELETE /api/biological/policies/:id
@@ -1252,6 +1830,16 @@ pub async fn delete_policy(path: web::Path<String>) -> impl Responder {
     }
 
     let policy_id = path.into_inner();
+    let removed = policy_id_from(&policy_id)
+        .and_then(|id| policy_store().lock().ok().and_then(|mut s| s.remove(&id)))
+        .is_some();
+
+    if !removed {
+        return HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Policy not found",
+            "policy_id": policy_id
+        }));
+    }
 
     log_biological_action_async(
         "policy_deleted",
@@ -1262,7 +1850,21 @@ pub async fn delete_policy(path: web::Path<String>) -> impl Responder {
     HttpResponse::NoContent().finish()
 }
 
-/// GET /api/biological/policies/:id/simulate
+/// Métricas actuales del sistema derivadas del MitochondrialSystem vivo.
+fn current_system_metrics() -> SystemMetrics {
+    mito_system()
+        .lock()
+        .map(|m| system_metrics_from_mito(&m))
+        .unwrap_or_else(|_| SystemMetrics {
+            efficiency: 0.0,
+            error_rate: 1.0,
+            homeostasis: 0.0,
+            alert_count: u32::MAX,
+            timestamp: Utc::now(),
+        })
+}
+
+/// GET /api/biological/policies/:id/simulate — simulación REAL con métricas vivas.
 pub async fn simulate_policy(path: web::Path<String>) -> impl Responder {
     if !auto_recovery_enabled() {
         return HttpResponse::Forbidden().json(serde_json::json!({
@@ -1271,23 +1873,24 @@ pub async fn simulate_policy(path: web::Path<String>) -> impl Responder {
         }));
     }
 
-    let _policy_id = path.into_inner();
+    let policy_id = path.into_inner();
+    let policy = policy_id_from(&policy_id)
+        .and_then(|id| policy_store().lock().ok().and_then(|s| s.get(&id).cloned()));
 
-    // Mock: Simulate a policy (in production, load from DB and evaluate)
-    let simulation = PolicySimulation {
-        would_trigger: true,
-        conditions_met: vec![
-            "efficiency < 0.80 ✓".to_string(),
-            "error_rate > 0.10 ✗".to_string(),
-        ],
-        actions_would_execute: vec!["checkpoint".to_string(), "apoptosis".to_string()],
-        explanation: "Efficiency threshold met, policy would execute".to_string(),
-    };
-
-    HttpResponse::Ok().json(simulation)
+    match policy {
+        Some(p) => {
+            let metrics = current_system_metrics();
+            HttpResponse::Ok().json(RecoveryOrchestrator::simulate_policy(&p, &metrics))
+        }
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Policy not found",
+            "policy_id": policy_id
+        })),
+    }
 }
 
-/// POST /api/biological/policies/:id/execute
+/// POST /api/biological/policies/:id/execute — ejecución REAL del
+/// RecoveryOrchestrator con métricas mitocondriales vivas.
 pub async fn execute_policy(
     path: web::Path<String>,
     req: web::Json<ExecutePolicyRequest>,
@@ -1299,34 +1902,40 @@ pub async fn execute_policy(
         }));
     }
 
-    let _policy_id = path.into_inner();
-    let dry_run = req.dry_run.unwrap_or(true);
+    let policy_id = path.into_inner();
+    let policy = policy_id_from(&policy_id)
+        .and_then(|id| policy_store().lock().ok().and_then(|s| s.get(&id).cloned()));
 
-    // Mock: Execute policy (in production, load from DB and execute)
-    let execution = ExecutionResult {
-        execution_id: uuid::Uuid::new_v4(),
-        policy_id: uuid::Uuid::new_v4(),
-        status: if dry_run { "simulated" } else { "completed" }.to_string(),
-        actions_executed: vec![],
-        metrics_before: Some(SystemMetrics {
-            efficiency: 0.85,
-            error_rate: 0.08,
-            homeostasis: 0.90,
-            alert_count: 3,
-            timestamp: chrono::Utc::now(),
-        }),
-        metrics_after: Some(SystemMetrics {
-            efficiency: 0.90,
-            error_rate: 0.05,
-            homeostasis: 0.92,
-            alert_count: 1,
-            timestamp: chrono::Utc::now(),
-        }),
-        efficiency_delta: Some(0.05),
-        rollback_triggered: false,
-        rollback_reason: None,
-        duration_ms: 1500,
+    let Some(policy) = policy else {
+        return HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Policy not found",
+            "policy_id": policy_id
+        }));
     };
+
+    let dry_run = req.dry_run.unwrap_or(true);
+    let metrics = current_system_metrics();
+
+    let execution = RecoveryOrchestrator::execute_policy(&policy, Some(&metrics), dry_run).await;
+
+    // Registrar ejecución real en el store para GET /executions.
+    if let Ok(mut store) = execution_store().lock() {
+        store.push(execution.clone());
+        if store.len() > 500 {
+            let drain = store.len() - 500;
+            store.drain(..drain);
+        }
+    }
+
+    // Actualizar contadores de la política.
+    if let Ok(mut store) = policy_store().lock() {
+        if let Some(p) = store.get_mut(&policy.id) {
+            p.last_execution_at = Some(chrono::Utc::now());
+            p.last_evaluation_at = Some(chrono::Utc::now());
+            p.execution_count_today += 1;
+            p.updated_at = chrono::Utc::now();
+        }
+    }
 
     log_biological_action_async(
         if dry_run {
@@ -1335,7 +1944,12 @@ pub async fn execute_policy(
             "policy_executed"
         },
         "recovery_orchestrator",
-        serde_json::json!({"execution_id": execution.execution_id}),
+        serde_json::json!({
+            "execution_id": execution.execution_id,
+            "policy_id": policy.id,
+            "status": &execution.status,
+            "dry_run": dry_run,
+        }),
     );
 
     if dry_run {
@@ -1345,7 +1959,7 @@ pub async fn execute_policy(
     }
 }
 
-/// GET /api/biological/policies/:id/executions
+/// GET /api/biological/policies/:id/executions — historial REAL de ejecuciones.
 pub async fn get_policy_executions(path: web::Path<String>) -> impl Responder {
     if !auto_recovery_enabled() {
         return HttpResponse::Forbidden().json(serde_json::json!({
@@ -1354,12 +1968,29 @@ pub async fn get_policy_executions(path: web::Path<String>) -> impl Responder {
         }));
     }
 
-    let _policy_id = path.into_inner();
+    let policy_id = path.into_inner();
+    let Some(id) = policy_id_from(&policy_id) else {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "policy_id inválido"
+        }));
+    };
 
-    // Mock: Return execution history (in production, query from Supabase)
+    let executions: Vec<ExecutionResult> = execution_store()
+        .lock()
+        .map(|store| {
+            store
+                .iter()
+                .filter(|e| e.policy_id == id)
+                .rev()
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let total = executions.len();
     HttpResponse::Ok().json(serde_json::json!({
-        "executions": [],
-        "total": 0
+        "executions": executions,
+        "total": total
     }))
 }
 

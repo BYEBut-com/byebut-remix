@@ -31,24 +31,16 @@ export async function POST(request: Request) {
       return NextResponse.json(data);
     }
 
-    // Fallback: acknowledge without persisting (Express offline)
-    const co2GramsSaved =
-      mode === 'eco_dimmed'
-        ? Number((((durationMinutes * 0.105 * 0.42) / 60) * 1000).toFixed(2)) // 105W saved * minutes
-        : Number((((durationMinutes * 0.03 * 0.42) / 60) * 1000).toFixed(2)); // ambient baseline
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        sessionId: `stub-sess-${Date.now()}`,
-        smartTvId,
-        durationMinutes,
-        mode,
-        co2GramsSaved,
-        energySavedWh: Number(((co2GramsSaved / 0.42) * 1000).toFixed(2)),
-        stub: true,
+    // Backend offline: acusar recibo sin persistir perdería la sesión de
+    // forma silenciosa (CO₂/energía no registrados). Mejor fallar honesto.
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Backend no disponible — sesión de TV no registrada',
+        code: 'BACKEND_OFFLINE',
       },
-    });
+      { status: 503 }
+    );
   } catch (error) {
     console.error('[Smart TV Session]', error);
     return NextResponse.json(

@@ -20,35 +20,15 @@ export async function GET(request: Request) {
       return NextResponse.json(data);
     }
 
-    // Demo stub when backend is offline
-    return NextResponse.json({
-      success: true,
-      data: [
-        {
-          id: 'demo-tv-living',
-          deviceName: 'Smart TV Salón Principal',
-          brand: 'Samsung',
-          osType: 'Tizen',
-          status: 'online',
-          pairingCode: 'TV-7921',
-          dailyLimitMinutes: 120,
-          lastHeartbeat: new Date().toISOString(),
-          commercialConfig: null,
-        },
-        {
-          id: 'demo-tv-kids',
-          deviceName: 'TV Cuarto Niños',
-          brand: 'LG',
-          osType: 'webOS',
-          status: 'locked',
-          pairingCode: 'TV-4433',
-          dailyLimitMinutes: 60,
-          lastHeartbeat: new Date(Date.now() - 90000).toISOString(),
-          commercialConfig: null,
-        },
-      ],
-      stub: true,
-    });
+    // Backend offline: no inventar TVs del usuario.
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Backend no disponible — no se pudieron obtener las Smart TVs',
+        code: 'BACKEND_OFFLINE',
+      },
+      { status: 503 }
+    );
   } catch (error) {
     console.error('[My TVs]', error);
     return NextResponse.json(

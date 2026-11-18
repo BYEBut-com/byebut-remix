@@ -87,8 +87,9 @@ pub struct RecoveryAction {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ActionResult {
     pub action_type: String,
-    /// "dry_run" | "recorded" | "failed" — honesto: no hay dispatcher de
-    /// side-effects bound, así que una ejecución real solo REGISTRA la acción.
+    /// "dry_run" | "success" | "recorded" | "failed" — dispatch real por
+    /// action_type (emit_recovery_event → Redis, refresh_health_snapshot /
+    /// mitochondrial_checkpoint → HTTP al monolito); sin backend → "recorded".
     pub status: String,
     pub executed_at: DateTime<Utc>,
     pub details: serde_json::Value,
@@ -174,8 +175,138 @@ impl PolicyEvaluator {
 }
 
 // ────────────────────────────────────────────────────────────────────────────────
-// ACTION EXECUTOR (honesto: sin dispatcher de side-effects, solo registra)
+// ACTION EXECUTOR — dispatch real por action_type
 // ────────────────────────────────────────────────────────────────────────────────
+//
+// Side-effects REALES disponibles hoy:
+// - `emit_recovery_event`/`emit_event` → publica `AgentEvent` al stream Redis
+//   (`BYEBUT_EVENTS_STREAM`, default `byebut:agent_events`) si `REDIS_URL` está
+//   seteada; si no, queda "recorded" (honesto, no finge publicación).
+// - `refresh_health_snapshot` → GET al health mitocondrial del monolito.
+// - `mitochondrial_checkpoint` → POST al endpoint de checkpoint.
+//
+// El resto de action_types (`throttle_requests`, `restart_stage`,
+// `scale_workers`, `rollback_version`, `apoptosis`, ...) no tienen backend
+// real todavía → status "recorded" con nota explícita. Nunca "success" falso.
+
+/// Base URL del API biológico del monolito (sin el path del endpoint).
+fn mito_api_base() -> String {
+    let health = sidecar_base_url();
+    match health.find("/api/biological") {
+        Some(idx) => health[..idx].to_string(),
+        None => health.trim_end_matches('/').to_string(),
+    }
+}
+
+fn http_client() -> Option<reqwest::Client> {
+    reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(3))
+        .build()
+        .ok()
+}
+
+/// Ejecuta el side-effect real de una acción. Devuelve (status, details).
+async fn dispatch_action(action: &RecoveryAction) -> (String, serde_json::Value) {
+    match action.action_type.as_str() {
+        "emit_recovery_event" | "emit_event" | "emit_alert" => {
+            let Some(redis_url) = std::env::var("REDIS_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+            else {
+                return (
+                    "recorded".to_string(),
+                    serde_json::json!({
+                        "note": "REDIS_URL no configurada — evento no publicado",
+                        "params": action.params,
+                    }),
+                );
+            };
+            let mut event = crate::events::AgentEvent::new("recovery.action", "meta_orchestrator");
+            event.task_id = action
+                .params
+                .get("policy_id")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            event.payload = serde_json::json!({
+                "action_type": action.action_type,
+                "params": action.params,
+            });
+            match crate::events::publish(&redis_url, &event).await {
+                Ok(stream_id) => (
+                    "success".to_string(),
+                    serde_json::json!({ "stream_id": stream_id, "event": "recovery.action" }),
+                ),
+                Err(e) => (
+                    "failed".to_string(),
+                    serde_json::json!({ "error": e.to_string() }),
+                ),
+            }
+        }
+        "refresh_health_snapshot" => {
+            let url = action
+                .params
+                .get("url")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| format!("{}/api/biological/mitochondrial/health", mito_api_base()));
+            let Some(client) = http_client() else {
+                return (
+                    "failed".to_string(),
+                    serde_json::json!({ "error": "no http client" }),
+                );
+            };
+            match client.get(&url).send().await {
+                Ok(resp) => (
+                    if resp.status().is_success() { "success" } else { "failed" }.to_string(),
+                    serde_json::json!({ "url": url, "status_code": resp.status().as_u16() }),
+                ),
+                Err(e) => (
+                    "failed".to_string(),
+                    serde_json::json!({ "url": url, "error": e.to_string() }),
+                ),
+            }
+        }
+        "mitochondrial_checkpoint" => {
+            // Checkpoint sin process_event propio: el endpoint espera
+            // {process_event:{...}} — si el caller no proveyó uno válido,
+            // no disparamos un evento vacío que ensucie las métricas.
+            let has_event = action
+                .params
+                .get("process_event")
+                .map(|pe| pe.is_object())
+                .unwrap_or(false);
+            if !has_event {
+                return (
+                    "recorded".to_string(),
+                    serde_json::json!({
+                        "note": "checkpoint requiere params.process_event {input_energy, stage_outputs, stage_leakage, stage_errors} — no provisto"
+                    }),
+                );
+            }
+            let url = format!("{}/api/biological/mitochondrial/checkpoint", mito_api_base());
+            let Some(client) = http_client() else {
+                return ("failed".to_string(), serde_json::json!({ "error": "no http client" }));
+            };
+            match client.post(&url).json(&action.params).send().await {
+                Ok(resp) => (
+                    if resp.status().is_success() { "success" } else { "failed" }.to_string(),
+                    serde_json::json!({ "url": url, "status_code": resp.status().as_u16() }),
+                ),
+                Err(e) => (
+                    "failed".to_string(),
+                    serde_json::json!({ "url": url, "error": e.to_string() }),
+                ),
+            }
+        }
+        other => (
+            "recorded".to_string(),
+            serde_json::json!({
+                "note": format!("action_type '{}' sin dispatcher real — registrado solamente", other),
+                "params": action.params,
+            }),
+        ),
+    }
+}
 
 pub struct ActionExecutor;
 
@@ -190,20 +321,25 @@ impl ActionExecutor {
             }
         }
 
-        let status = if dry_run { "dry_run" } else { "recorded" };
+        if dry_run {
+            return Ok(ActionResult {
+                action_type: action.action_type.clone(),
+                status: "dry_run".to_string(),
+                executed_at: Utc::now(),
+                details: serde_json::json!({
+                    "mode": "dry_run",
+                    "params": action.params,
+                    "note": "simulated — no side effects",
+                }),
+            });
+        }
+
+        let (status, details) = dispatch_action(action).await;
         Ok(ActionResult {
             action_type: action.action_type.clone(),
-            status: status.to_string(),
+            status,
             executed_at: Utc::now(),
-            details: serde_json::json!({
-                "mode": status,
-                "params": action.params,
-                "note": if dry_run {
-                    "simulated — no side effects"
-                } else {
-                    "no action dispatcher bound; action logged only"
-                },
-            }),
+            details,
         })
     }
 

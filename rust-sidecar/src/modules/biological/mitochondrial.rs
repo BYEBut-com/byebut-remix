@@ -445,6 +445,30 @@ impl MitochondrialSystem {
         }
     }
 
+    /// Queue a manual apoptosis decision for a named stage (API-driven).
+    /// Returns the decision if a matching stage exists.
+    pub fn request_apoptosis(
+        &mut self,
+        component: &str,
+        reason: &str,
+    ) -> Option<ApoptosisDecision> {
+        let stage = self
+            .stages
+            .iter()
+            .find(|s| s.name == component || s.name.contains(component))?;
+        let decision = ApoptosisDecision {
+            component: stage.name.clone(),
+            reason: reason.to_string(),
+            current_efficiency: stage.efficiency(),
+            threshold: self.config.min_efficiency,
+            should_restart: true,
+            priority: 1,
+            decided_at: Utc::now(),
+        };
+        self.apoptosis_queue.push(decision.clone());
+        Some(decision)
+    }
+
     /// Get pending apoptosis decisions (sorted by priority)
     pub fn pending_apoptosis(&self) -> &[ApoptosisDecision] {
         &self.apoptosis_queue

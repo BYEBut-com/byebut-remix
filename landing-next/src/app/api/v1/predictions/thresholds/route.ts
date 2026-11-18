@@ -1,15 +1,38 @@
 import { NextResponse } from 'next/server';
 
+const PREDICTION_SIDECAR =
+  process.env.RUST_PREDICTION_SIDECAR_URL ||
+  process.env.NEXT_PUBLIC_PREDICTION_SIDECAR_URL ||
+  'http://localhost:8087';
+
+/**
+ * GET /api/v1/predictions/thresholds
+ * Proxy a los thresholds reales del PredictionEngine (:8087).
+ */
 export async function GET() {
-  // Mock thresholds
-  return NextResponse.json({
-    thresholds: {
-      confidence_adjustment_factor: 1.05,
-      impact_weight_adjustment: 0.98,
-      risk_weight_adjustment: 1.02,
-      effort_weight_adjustment: 0.95,
-      last_updated: new Date().toISOString(),
-    },
-    can_auto_tune: true,
-  });
+  try {
+    const res = await fetch(`${PREDICTION_SIDECAR}/api/v1/predictions/thresholds`, {
+      signal: AbortSignal.timeout(5000),
+      cache: 'no-store',
+    });
+
+    if (!res.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Prediction sidecar respondió ${res.status}`,
+          code: 'SIDECAR_ERROR',
+        },
+        { status: res.status === 404 ? 503 : res.status }
+      );
+    }
+
+    const data = await res.json();
+    return NextResponse.json(data);
+  } catch {
+    return NextResponse.json(
+      { success: false, error: 'Prediction sidecar no disponible', code: 'SIDECAR_OFFLINE' },
+      { status: 503 }
+    );
+  }
 }

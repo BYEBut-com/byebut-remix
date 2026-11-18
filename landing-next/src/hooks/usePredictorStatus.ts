@@ -108,22 +108,61 @@ function calculateHealthScore(agentData: Record<string, unknown>): number {
   return Math.max(0, Math.min(100, score));
 }
 
-function estimateBioMetrics(
-  agentData: Record<string, unknown>,
-  healthScore: number
-): BiologicalMetrics {
-  const modules = ((agentData.active_modules as string[]) || []).map((m: string) =>
-    m.toLowerCase()
-  );
-  return {
-    mitochondrialAtp: Math.round(healthScore * 0.95 + Math.random() * 5),
-    sharkIgNarScore: modules.some((m) => m.includes('security'))
-      ? Math.round(healthScore * 0.9)
-      : 40,
-    octopusParallelism: Math.min(8, Math.floor(modules.length / 3)),
-    bacterialAdaptation: modules.some((m) => m.includes('learn') || m.includes('adapt')),
-    swarmConsensus: modules.some((m) => m.includes('swarm')) ? Math.round(healthScore * 0.85) : 50,
-  };
+/**
+ * Métricas biológicas REALES desde /api/v1/biological/health (proxy al
+ * rust-sidecar :8080 — MitochondrialSystem/SharkImmune/OctopusBrain vivos).
+ * Devuelve null si el sidecar no responde — el caller conserva el último
+ * valor conocido en vez de fabricar estimaciones.
+ */
+async function fetchRealBioMetrics(): Promise<BiologicalMetrics | null> {
+  try {
+    const res = await fetch('/api/v1/biological/health', {
+      signal: AbortSignal.timeout(4000),
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      live?: boolean;
+      mitochondrial?: {
+        health_metrics?: { energy_efficiency?: number };
+      } | null;
+      shark?: {
+        last_scan_results?: {
+          by_severity?: { info?: number; warning?: number; error?: number; critical?: number };
+        } | null;
+      } | null;
+      octopus?: {
+        stats?: { active_tentacles?: number; total_tentacles?: number };
+      } | null;
+    };
+    if (!data.live) return null;
+
+    const efficiency = data.mitochondrial?.health_metrics?.energy_efficiency;
+    const sev = data.shark?.last_scan_results?.by_severity;
+    const sharkScore = sev
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            100 -
+              (sev.critical ?? 0) * 15 -
+              (sev.error ?? 0) * 8 -
+              (sev.warning ?? 0) * 3 -
+              (sev.info ?? 0)
+          )
+        )
+      : 0;
+
+    return {
+      mitochondrialAtp: typeof efficiency === 'number' ? Math.round(efficiency * 100) : 0,
+      sharkIgNarScore: sharkScore,
+      octopusParallelism: data.octopus?.stats?.active_tentacles ?? 0,
+      bacterialAdaptation: false, // sin endpoint biológico real — se reporta false honesto
+      swarmConsensus: 0, // sin fuente real — 0 honesto hasta que exista métrica
+    };
+  } catch {
+    return null;
+  }
 }
 
 function estimateLearningLoops(modules: string[], capabilities: string[]): LearningLoopStatus[] {
@@ -273,7 +312,9 @@ export function usePredictorStatus(): {
       }
 
       const healthScore = calculateHealthScore(data);
-      const bioMetrics = estimateBioMetrics(data, healthScore);
+      // Métricas biológicas reales — si el sidecar está caído se conserva el
+      // último valor conocido (nunca se fabrican estimaciones).
+      const bioMetrics = (await fetchRealBioMetrics()) ?? undefined;
       const loops = estimateLearningLoops(
         (data.active_modules as string[]) || [],
         (data.capabilities as string[]) || []
@@ -291,7 +332,7 @@ export function usePredictorStatus(): {
           activeModules: (data.active_modules as string[]) || [],
           alerts,
           learningLoops: loops,
-          biologicalMetrics: bioMetrics,
+          biologicalMetrics: bioMetrics ?? prev.biologicalMetrics,
           lastPollAt: new Date().toISOString(),
           openAiConfigured: (data.openai_configured as boolean) || false,
         }));

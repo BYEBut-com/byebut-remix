@@ -1652,6 +1652,24 @@ async fn main() -> std::io::Result<()> {
     // Initialize Subagent Orchestrator with 4 concurrent workers (NEW: Unified Superpowers & Subagents)
     let subagent_orchestrator = Arc::new(SubagentOrchestrator::new(4));
 
+    // ─── Biological Feeder ────────────────────────────────────────────────
+    // Alimenta el MitochondrialSystem (singleton en api::biological_healing)
+    // con telemetría viva de swarm/tick/subagents cada N segundos.
+    {
+        let feeder_swarm = swarm_orchestrator.clone();
+        let feeder_tick = tick_scheduler.clone();
+        let feeder_subagents = subagent_orchestrator.clone();
+        tokio::spawn(async move {
+            byebut_sidecar::api::biological_healing::run_biological_feeder(
+                feeder_swarm,
+                feeder_tick,
+                feeder_subagents,
+            )
+            .await;
+        });
+        tracing::info!("[BioFeeder] spawned — MitochondrialSystem alimentado por telemetría viva");
+    }
+
     // ─── Connect CohesiveEcosystem with SubagentOrchestrator ─────────────────────────────────────────────────────────
     tracing::info!("[CohesiveEcosystem] Connecting with SubagentOrchestrator, CohesionBridge, Prediction Engine, and Meta-Orchestrator");
 
@@ -1670,8 +1688,36 @@ async fn main() -> std::io::Result<()> {
     let meta_orchestrator = Arc::new(MetaOrchestrator::new());
     let cohesion_bridge = global_bridge();
 
-    // Register AI Plugin with Meta-Orchestrator
-    // Note: meta_orchestrator.register_plugin would be called here if needed
+    // Register plugins — antes la instancia quedaba vacía y execute() siempre
+    // devolvía PluginNotFound. Misma composición que create_meta_orchestrator()
+    // pero reutilizando el AiPlugin ya cableado al AiOrchestratorState.
+    {
+        use byebut_sidecar::modules::meta_orchestrator::{
+            BiologicalRecoveryPlugin, ExtraordinaryPlugin, NuclearPlugin, OrchestratorPlugin,
+            UserFlowPlugin,
+        };
+        let _ = meta_orchestrator
+            .register_plugin(Arc::new(UserFlowPlugin::new()) as Arc<dyn OrchestratorPlugin>)
+            .await;
+        let _ = meta_orchestrator
+            .register_plugin(
+                Arc::new(ExtraordinaryPlugin::new(".".to_string()))
+                    as Arc<dyn OrchestratorPlugin>,
+            )
+            .await;
+        let _ = meta_orchestrator
+            .register_plugin(_ai_plugin_arc.clone() as Arc<dyn OrchestratorPlugin>)
+            .await;
+        let _ = meta_orchestrator
+            .register_plugin(Arc::new(NuclearPlugin::new()) as Arc<dyn OrchestratorPlugin>)
+            .await;
+        let _ = meta_orchestrator
+            .register_plugin(
+                Arc::new(BiologicalRecoveryPlugin::new()) as Arc<dyn OrchestratorPlugin>,
+            )
+            .await;
+        tracing::info!("[MetaOrchestrator] plugins registrados (user_flow/extraordinary/ai/nuclear/biological_recovery)");
+    }
 
     let cohesive_ecosystem = Arc::new(CohesiveEcosystem::new(
         ai_orchestrator_state.clone(),
@@ -2656,6 +2702,32 @@ async fn main() -> std::io::Result<()> {
                             );
                         }
                     })
+                    // A/B Testing Engine API (2026-11-18 WIRE_IT).
+                    // NOTE: mounted BEFORE the greedy scope("/v1") below —
+                    // produces canonical /api/v1/ab-tests/* inside scope("/api").
+                    .service(
+                        web::scope("/v1/ab-tests")
+                            .app_data(web::Data::new(ab_testing_engine.clone()))
+                            .configure(api::ab_testing::configure),
+                    )
+                    // Studio Generators API (2026-11-18 WIRE_IT):
+                    // cicd/docker/logging/git-hook — sin estado.
+                    // Canonical /api/v1/studio/*.
+                    // Integrity Audit API (2026-11-XX WIRE_IT): escaneo real del
+                    // workspace — el módulo existía pero nunca se montó.
+                    // Canonical /api/v1/integrity-audit (POST).
+                    .route(
+                        "/v1/integrity-audit",
+                        web::post().to(api::integrity_audit::integrity_audit_handler),
+                    )
+                    .service(web::scope("/v1/studio").configure(api::studio_generators::configure))
+                    // Tool Composition Engine API (2026-11-18 WIRE_IT):
+                    // tools con executors reales — /api/v1/autonomous-tools/*
+                    .service(
+                        web::scope("/v1/autonomous-tools")
+                            .app_data(tool_composition_state.clone())
+                            .configure(api::tool_composition::configure),
+                    )
                     .service(web::scope("/v1")
                         .app_data(strategic_risk_state.clone())
                         .configure(configure_strategic_risk_routes)

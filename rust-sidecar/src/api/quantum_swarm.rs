@@ -302,24 +302,29 @@ pub async fn collapse_multiverse(
 /// GET /v1/quantum/mitochondrial/health
 /// Get system health metrics from Mitochondrial System
 pub async fn get_mitochondrial_health() -> impl Responder {
-    let mito = MitochondrialSystem::new();
-    let health = mito.health_metrics();
-    let gradient = mito.energy_gradient();
-
-    // Find bottleneck (stage with lowest efficiency)
-    let bottleneck = mito
-        .stages()
-        .iter()
-        .filter(|s| s.total_processed > 0)
-        .min_by(|a, b| {
-            a.efficiency()
-                .partial_cmp(&b.efficiency())
-                .unwrap_or(std::cmp::Ordering::Equal)
-        })
-        .map(|s| s.name.clone());
-
-    // Apoptosis queue is private, so we return empty for now
-    let apoptosis_queue: Vec<serde_json::Value> = Vec::new();
+    // Singleton compartido con /api/biological/* — antes se creaba una
+    // instancia fresca por request y siempre devolvía métricas iniciales.
+    let (health, gradient, bottleneck, apoptosis_queue) = {
+        let mito = crate::api::biological_healing::mito_system()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let bottleneck = mito
+            .stages()
+            .iter()
+            .filter(|s| s.total_processed > 0)
+            .min_by(|a, b| {
+                a.efficiency()
+                    .partial_cmp(&b.efficiency())
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .map(|s| s.name.clone());
+        let apoptosis_queue: Vec<serde_json::Value> = mito
+            .pending_apoptosis()
+            .iter()
+            .map(|d| serde_json::to_value(d).unwrap_or(serde_json::Value::Null))
+            .collect();
+        (mito.health_metrics(), mito.energy_gradient(), bottleneck, apoptosis_queue)
+    };
 
     HttpResponse::Ok().json(MitochondrialHealthResponse {
         health_metrics: health,

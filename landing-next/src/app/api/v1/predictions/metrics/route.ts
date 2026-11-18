@@ -1,18 +1,38 @@
 import { NextResponse } from 'next/server';
 
+const PREDICTION_SIDECAR =
+  process.env.RUST_PREDICTION_SIDECAR_URL ||
+  process.env.NEXT_PUBLIC_PREDICTION_SIDECAR_URL ||
+  'http://localhost:8087';
+
+/**
+ * GET /api/v1/predictions/metrics
+ * Proxy al PredictionMetricsEngine real del rust-prediction-sidecar (:8087).
+ */
 export async function GET() {
-  // Mock prediction metrics
-  return NextResponse.json({
-    accuracy_metrics: {
-      prediction_accuracy_pct: 85.5,
-      cost_estimate_accuracy_pct: 78.2,
-      time_estimate_accuracy_pct: 82.1,
-      impact_estimate_accuracy_pct: 75.8,
-      confidence_calibration: 0.82,
-      total_predictions_made: 150,
-      total_predictions_executed: 142,
-    },
-    has_sufficient_data: true,
-    last_updated: new Date().toISOString(),
-  });
+  try {
+    const res = await fetch(`${PREDICTION_SIDECAR}/api/v1/predictions/metrics`, {
+      signal: AbortSignal.timeout(5000),
+      cache: 'no-store',
+    });
+
+    if (!res.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Prediction sidecar respondió ${res.status}`,
+          code: 'SIDECAR_ERROR',
+        },
+        { status: res.status === 404 ? 503 : res.status }
+      );
+    }
+
+    const data = await res.json();
+    return NextResponse.json(data);
+  } catch {
+    return NextResponse.json(
+      { success: false, error: 'Prediction sidecar no disponible', code: 'SIDECAR_OFFLINE' },
+      { status: 503 }
+    );
+  }
 }

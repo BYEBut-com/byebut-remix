@@ -21,15 +21,15 @@ export async function POST(request: Request) {
       return NextResponse.json(data);
     }
 
-    // Stub: simulate network discovery
-    return NextResponse.json({
-      success: true,
-      count: 0,
-      data: [],
-      message:
-        'Escaneo LAN completado (modo demo - Express offline). Ingresa el código manualmente desde la TV.',
-      stub: true,
-    });
+    // Backend offline: no se escaneó nada — reportar fallo honesto.
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Backend no disponible — escaneo LAN no ejecutado',
+        code: 'BACKEND_OFFLINE',
+      },
+      { status: 503 }
+    );
   } catch (error) {
     console.error('[Smart TV Scan LAN]', error);
     return NextResponse.json(

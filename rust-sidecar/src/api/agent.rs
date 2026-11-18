@@ -634,48 +634,14 @@ pub async fn get_insights(
 
             HttpResponse::Ok().json(responses)
         }
-        Err(_) => {
-            // Return mock insights when IntelligenceCore is not fully configured
-            // This allows the IDE to be functional during development
-            let mock_insights = vec![
-                InsightResponse {
-                    insight_id: "mock-1".to_string(),
-                    insight_type: "Performance".to_string(),
-                    title: "Optimización de consultas a base de datos".to_string(),
-                    description: "Se detectaron oportunidades para optimizar queries SQL en el módulo de usuarios. Agregar índices podría reducir latencia en 40%.".to_string(),
-                    actionable_items: vec![
-                        ActionableItem {
-                            id: "item-1".to_string(),
-                            description: "Agregar índice en columnas user_id y timestamp".to_string(),
-                            impact: "Alta".to_string(),
-                            effort: "Baja".to_string(),
-                            priority: "High".to_string(),
-                        },
-                    ],
-                    confidence: 0.85,
-                    priority: "High".to_string(),
-                    timestamp: chrono::Utc::now().to_rfc3339(),
-                },
-                InsightResponse {
-                    insight_id: "mock-2".to_string(),
-                    insight_type: "Security".to_string(),
-                    title: "Validación de entradas en API endpoints".to_string(),
-                    description: "Los endpoints de autenticación podrían beneficiarse de validación más estricta de inputs para prevenir inyección SQL.".to_string(),
-                    actionable_items: vec![
-                        ActionableItem {
-                            id: "item-2".to_string(),
-                            description: "Implementar schema validation con Zod".to_string(),
-                            impact: "Crítica".to_string(),
-                            effort: "Media".to_string(),
-                            priority: "Critical".to_string(),
-                        },
-                    ],
-                    confidence: 0.92,
-                    priority: "Critical".to_string(),
-                    timestamp: chrono::Utc::now().to_rfc3339(),
-                },
-            ];
-            HttpResponse::Ok().json(mock_insights)
+        Err(e) => {
+            // IntelligenceCore no disponible/configurado — error honesto en
+            // vez de insights fabricados con confidence 0.85/0.92.
+            HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "error": "insights_unavailable",
+                "message": format!("IntelligenceCore no pudo generar insights: {}", e),
+                "code": "INTELLIGENCE_CORE_UNAVAILABLE",
+            }))
         }
     }
 }
