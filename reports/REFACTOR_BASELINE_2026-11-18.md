@@ -96,14 +96,14 @@ _Generado como parte del plan de refactorización. Próximo: ejecutar W1._
 
 ### proxies "missing" del wiring audit — veredicto
 
-| Sidecar | Missing reportado | Veredicto |
-|---|---|---|
-| rust-sidecar :8080 | `/api/v1/ecosystem/fusion/result/:id`, `/impact/:id`, `/api/v1/esg-onchain` | **FALSE POSITIVES** — `esg-onchain` montado en `main.rs:2451`; los `${param}` son rutas parametrizadas que el audit no matchea |
-| rust-sidecar-core :8091 | `/api/v1/zkp/relay-auth` | **FALSE POSITIVE** — registrado vía `.configure(zkp_relay_auth::configure)` en `main.rs:570`; el audit no escanea rutas de `configure()` |
-| rust-autonomous-sidecar :8084 | 13 "missing" | La mayoría templates `${encodeURIComponent}` = FP. Literal `/api/v1/autonomous/engine/{diana,guardian,omni-test}/execute` sospechoso — engine es path-param, no literal; `/executor/run-all-roadmaps` y `/state` pendientes de verificar en próxima iteración |
-| rust-prediction-sidecar :8087 | `docker/cicd/logging/git-hook/studio` | **Atribución incorrecta del audit** — los generators viven en rust-sidecar :8080 (`api/studio_generators.rs`, montado `main.rs:2777`), no en :8087. El proxy Express `studio.ts` apunta a `RUST_SIDECAR_URL_CLEAN` (:8080) correctamente |
-| rust-media-sidecar :8083 | `/api/v1/market/brief`, `/api/v1/predictions/ollama-inference` | Pendiente verificar — posible FP por `configure()` o proxy real roto |
-| rust-game-dev-sidecar :8090, dev-core-gateway :4040 | 0 proxied / 18+14 never_proxied | Sidecars enteros sin proxy Express — ¿consumidores directos? documentar o exponer |
+| Sidecar                                             | Missing reportado                                                           | Veredicto                                                                                                                                                                                                                                                     |
+| --------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| rust-sidecar :8080                                  | `/api/v1/ecosystem/fusion/result/:id`, `/impact/:id`, `/api/v1/esg-onchain` | **FALSE POSITIVES** — `esg-onchain` montado en `main.rs:2451`; los `${param}` son rutas parametrizadas que el audit no matchea                                                                                                                                |
+| rust-sidecar-core :8091                             | `/api/v1/zkp/relay-auth`                                                    | **FALSE POSITIVE** — registrado vía `.configure(zkp_relay_auth::configure)` en `main.rs:570`; el audit no escanea rutas de `configure()`                                                                                                                      |
+| rust-autonomous-sidecar :8084                       | 13 "missing"                                                                | La mayoría templates `${encodeURIComponent}` = FP. Literal `/api/v1/autonomous/engine/{diana,guardian,omni-test}/execute` sospechoso — engine es path-param, no literal; `/executor/run-all-roadmaps` y `/state` pendientes de verificar en próxima iteración |
+| rust-prediction-sidecar :8087                       | `docker/cicd/logging/git-hook/studio`                                       | **Atribución incorrecta del audit** — los generators viven en rust-sidecar :8080 (`api/studio_generators.rs`, montado `main.rs:2777`), no en :8087. El proxy Express `studio.ts` apunta a `RUST_SIDECAR_URL_CLEAN` (:8080) correctamente                      |
+| rust-media-sidecar :8083                            | `/api/v1/market/brief`, `/api/v1/predictions/ollama-inference`              | Pendiente verificar — posible FP por `configure()` o proxy real roto                                                                                                                                                                                          |
+| rust-game-dev-sidecar :8090, dev-core-gateway :4040 | 0 proxied / 18+14 never_proxied                                             | Sidecars enteros sin proxy Express — ¿consumidores directos? documentar o exponer                                                                                                                                                                             |
 
 ### "uncalled_by_frontend" (1.943) — conclusión
 
@@ -121,3 +121,46 @@ NO es deuda borrable: la métrica solo ve strings estáticos en `landing-next/sr
 - W3b ✅ unwrap_panic prod → expect/map_or/matches (5 archivos api)
 - W4 🔶 clasificación completa; poda de huérfanos Rust (7.307) requiere auditoría por waves con verificación manual — NO automatizable por volumen (falsos positivos probados)
 - W5 ⏳ landing-next maintainability + decisión fusion stubs + deprecated biological module
+
+---
+
+## Addendum W5 — cierre de iteración (2026-11-18)
+
+### Fix estructural: scanner DIANA (commit 95d1cb72)
+
+`mask_non_code()` — mini-lexer que enmascara strings antes del matching.
+Maneja comentarios por lenguaje, raw strings Rust, triple-quote Python,
+char-vs-lifetime, template literals JS/TS. 6/6 tests del módulo verdes.
+**Efecto**: elimina la clase de falsos positivos dominante (~85-96% del
+ruido estimado). Los sidecars en ejecución usan el binario viejo — la
+señal limpia llega con el próximo rebuild del workspace.
+
+### Proxies rotos resueltos
+
+| Ruta Express | Antes | Ahora |
+|---|---|---|
+| `/api/v1/autonomous-rust/executor/*` + `/state` (4 rutas) | proxy a rutas inexistentes en :8084 (engine en `_attic/`) → 404/circuit-breaker | 501 honestos con `error_code`, convención de `subagents.ts` |
+| `/api/v1/marketing/campaigns/generate` → MarketAgent brief | `/api/v1/market/brief` en :8087 nunca existió → siempre fallback | `POST :8084/api/v1/subagents/execute` `agent_name=MarketAgent`, `task_type=market_analysis` — **verificado en vivo** (`success:true`, `market_analysis_markdown`) |
+
+### Falsos positivos confirmados del wiring audit (segunda pasada)
+
+- `/api/v1/predictions/ollama-inference` → existe :8087 vía `configure()` scope
+- `/api/v1/media/generate-image` → existe :8083 scope `/api/v1/media`
+- `/api/v1/zkp/relay-auth` → existe :8091 vía `configure()`
+- Patrón: el audit no detecta rutas en `web::scope().configure()` — gap del scanner de rutas, no del producto.
+
+### Verificación final
+
+- `wiring:gate` OK (deuda estable, sin regresiones)
+- `tsc --noEmit -p tsconfig.core.json` 0 errores
+- `cargo test -p rust-shared-modules diana::scanner` 6/6
+- Sidecars 8/8 UP durante toda la iteración
+
+### Deuda restante priorizada (próxima iteración)
+
+1. **Rebuild sidecars + re-correr DIANA** con scanner limpio → ranking real por primera vez
+2. Poda de huérfanos Rust (7.307) por waves manuales con verificación
+3. `rust-sidecar/modules/biological` deprecado (~83 warnings) — decidir migración a `rust-shared-modules`
+4. `modules/fusion/` stubs `Placeholder` vs engines reales en `rust-shared-modules/src/fusion/`
+5. Gap del wiring audit: detectar rutas en `.configure()` → re-auditar proxy_report
+6. landing-next maintainability (458 items DIANA, score 7.1)
