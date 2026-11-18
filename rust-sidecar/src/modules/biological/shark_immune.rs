@@ -560,7 +560,7 @@ mod tests {
         let responses = immune.scan_code(code, "app.ts");
         if responses.len() >= 2 {
             // Critical should come before Info
-            assert!(responses[0].severity >= responses.last().unwrap().severity);
+            assert!(responses[0].severity >= responses.last().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").severity);
         }
     }
 

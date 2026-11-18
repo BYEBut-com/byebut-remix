@@ -222,6 +222,22 @@ impl ABTestingEngine {
         changes
     }
 
+    /// Registrar un test creado externamente (API manual `/api/v1/ab-tests`).
+    /// El engine solo exponía `create_test_from_prediction` (requiere
+    /// UIPrediction); esta vía permite tests con variantes explícitas.
+    pub fn register_test(&mut self, test: ABTest) -> Result<ABTest> {
+        if test.variants.len() < 2 {
+            anyhow::bail!("Un test A/B requiere al menos 2 variantes");
+        }
+        if self.active_tests.contains_key(&test.test_id)
+            || self.completed_tests.contains_key(&test.test_id)
+        {
+            anyhow::bail!("test_id duplicado: {}", test.test_id);
+        }
+        self.active_tests.insert(test.test_id.clone(), test.clone());
+        Ok(test)
+    }
+
     /// Iniciar un test A/B
     pub fn start_test(&mut self, test_id: &str) -> Result<()> {
         if let Some(test) = self.active_tests.get_mut(test_id) {

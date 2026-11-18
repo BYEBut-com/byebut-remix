@@ -313,8 +313,8 @@ mod tests {
     #[test]
     fn test_serialize_deserialize() {
         let config = AutomationConfig::default();
-        let json = serde_json::to_string(&config).unwrap();
-        let deserialized: AutomationConfig = serde_json::from_str(&json).unwrap();
+        let json = serde_json::to_string(&config).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let deserialized: AutomationConfig = serde_json::from_str(&json).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(
             config.doc_scan_interval_minutes,
             deserialized.doc_scan_interval_minutes

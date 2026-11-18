@@ -495,7 +495,7 @@ mod tests {
 
         let git = brain.find_tentacle(TaskCategory::GitOperations);
         assert!(git.is_some());
-        assert_eq!(git.unwrap().specialization, TaskCategory::GitOperations);
+        assert_eq!(git.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").specialization, TaskCategory::GitOperations);
     }
 
     #[test]
