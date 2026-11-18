@@ -758,8 +758,8 @@ pub async fn chat_handler(
     // If gate is explicitly provided (from chips), use it; otherwise let sidecar classify
     let result = if req.gate.is_some() && req.action_id.is_some() {
         // Chip with explicit gate and action_id - handle specific actions
-        let action_id = req.action_id.as_ref().unwrap();
-        let gate = req.gate.as_ref().unwrap();
+        let action_id = req.action_id.as_ref().expect("checked is_some above");
+        let gate = req.gate.as_ref().expect("checked is_some above");
 
         let (response_text, suggest) = match action_id.as_str() {
             "run_code_inspection" => {

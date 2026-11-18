@@ -155,7 +155,7 @@ pub async fn get_insights(
     // Validate license
     let is_valid = license_manager.validate_license(&req.license_key).await;
 
-    if is_valid.is_err() || !is_valid.unwrap() {
+    if !matches!(is_valid, Ok(true)) {
         return HttpResponse::Unauthorized().json(serde_json::json!({
             "error": "Invalid or expired license"
         }));

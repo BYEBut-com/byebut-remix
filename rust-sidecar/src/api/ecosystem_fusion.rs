@@ -173,23 +173,23 @@ fn validate_action_request(req: &ProcessActionRequest) -> Vec<String> {
             if req.device_type.is_none() {
                 errors.push("device_type is required for screen_time_reduction".to_string());
             }
-            if req.minutes_reduced.is_none() || req.minutes_reduced.unwrap() <= 0.0 {
+            if req.minutes_reduced.map_or(true, |v| v <= 0.0) {
                 errors
                     .push("minutes_reduced must be positive for screen_time_reduction".to_string());
             }
         }
         "energy_efficiency" => {
-            if req.kwh_saved.is_none() || req.kwh_saved.unwrap() <= 0.0 {
+            if req.kwh_saved.map_or(true, |v| v <= 0.0) {
                 errors.push("kwh_saved must be positive for energy_efficiency".to_string());
             }
         }
         "carbon_offset" => {
-            if req.co2_offset_kg.is_none() || req.co2_offset_kg.unwrap() <= 0.0 {
+            if req.co2_offset_kg.map_or(true, |v| v <= 0.0) {
                 errors.push("co2_offset_kg must be positive for carbon_offset".to_string());
             }
         }
         "wellness_achievement" => {
-            if req.achievement_type.is_none() || req.achievement_type.as_ref().unwrap().is_empty() {
+            if req.achievement_type.as_ref().map_or(true, |s| s.is_empty()) {
                 errors.push("achievement_type is required for wellness_achievement".to_string());
             }
         }

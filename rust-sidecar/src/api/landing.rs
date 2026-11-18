@@ -95,7 +95,7 @@ impl LandingHandler {
         let now = Utc::now();
         let month_start = Utc
             .with_ymd_and_hms(now.year(), now.month(), 1, 0, 0, 0)
-            .unwrap();
+            .single().expect("first day of month is always a valid date");
 
         // Fetch CO₂ saved from carbon_logs for current month
         let co2_kg: f64 = sqlx::query_scalar(
