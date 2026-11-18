@@ -7,24 +7,24 @@
 
 ## 1. Sensores corridos
 
-| Sensor | Resultado | Artefacto |
-|---|---|---|
-| `ground-truth:loop` (WiringAudit+EnvMesh+DocFreshness) | 3/3 ok | `reports/wiring-audit-2026-11-18.json`, `reports/envmesh-*.json`, `reports/doc-freshness-*.json` |
-| `wiring:gate` | **FAIL** — `express_routes_uncalled` 1937→1943 (+6) | `reports/wiring-contract-latest.json` |
-| `tsc --noEmit -p tsconfig.core.json` | **19 errores TS** | consola (type-check) |
-| DIANA `DebtTrackerAgent` ×5 targets | completados | `reports/diana-debt-*-2026-11-18.json` |
-| Runtime S6 | 8/8 servicios UP | `reports/VALUATION_LATEST.json` |
-| Billing S8 | ARR $0 medido | ídem |
+| Sensor                                                 | Resultado                                           | Artefacto                                                                                        |
+| ------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `ground-truth:loop` (WiringAudit+EnvMesh+DocFreshness) | 3/3 ok                                              | `reports/wiring-audit-2026-11-18.json`, `reports/envmesh-*.json`, `reports/doc-freshness-*.json` |
+| `wiring:gate`                                          | **FAIL** — `express_routes_uncalled` 1937→1943 (+6) | `reports/wiring-contract-latest.json`                                                            |
+| `tsc --noEmit -p tsconfig.core.json`                   | **19 errores TS**                                   | consola (type-check)                                                                             |
+| DIANA `DebtTrackerAgent` ×5 targets                    | completados                                         | `reports/diana-debt-*-2026-11-18.json`                                                           |
+| Runtime S6                                             | 8/8 servicios UP                                    | `reports/VALUATION_LATEST.json`                                                                  |
+| Billing S8                                             | ARR $0 medido                                       | ídem                                                                                             |
 
 ## 2. Deuda DIANA por target (verified, scans completos)
 
-| Target | Items | Score | Crit | High | Med | Horas remediación | Categoría dominante (top-100) |
-|---|---|---|---|---|---|---|---|
-| `rust-sidecar` (monolito) | 1.489 | **37.5** | 0 | **1.391** | 9 | 436 | crash_risk 87, security 13 |
-| `rust-shared-modules` | 390 | 19.1 | 3* | 0 | 385 | 106 | crash_risk 97* |
-| `rust-prediction-sidecar` | 29 | 22.0 | 0 | 25 | 1 | 9.25 | crash_risk 25 |
-| `server/` (Express) | 1.386 | 6.9 | 0 | 44 | 844 | 725.75 | maintainability 66, performance 26, security 2, arch 6 |
-| `landing-next/src` | 458 | 7.1 | 0 | 12 | 388 | 237.5 | maintainability 74, performance 18, security 7 |
+| Target                    | Items | Score    | Crit | High      | Med | Horas remediación | Categoría dominante (top-100)                          |
+| ------------------------- | ----- | -------- | ---- | --------- | --- | ----------------- | ------------------------------------------------------ |
+| `rust-sidecar` (monolito) | 1.489 | **37.5** | 0    | **1.391** | 9   | 436               | crash_risk 87, security 13                             |
+| `rust-shared-modules`     | 390   | 19.1     | 3*   | 0         | 385 | 106               | crash_risk 97*                                         |
+| `rust-prediction-sidecar` | 29    | 22.0     | 0    | 25        | 1   | 9.25              | crash_risk 25                                          |
+| `server/` (Express)       | 1.386 | 6.9      | 0    | 44        | 844 | 725.75            | maintainability 66, performance 26, security 2, arch 6 |
+| `landing-next/src`        | 458   | 7.1      | 0    | 12        | 388 | 237.5             | maintainability 74, performance 18, security 7         |
 
 \* **Falsos positivos detectados**: en `rust-shared-modules` los "CRITICAL crash_risk"
 top son comentarios `// BUG:` dentro de strings de fixtures de test
@@ -49,13 +49,13 @@ real). En `rust-sidecar` el patrón se repite: la mayoría de los 1.391 HIGH son
 
 19 errores concentrados:
 
-| Archivo | Errores | Patrón |
-|---|---|---|
-| `server/routes/organizationPeople.ts` | 7 | `string \| string[] \| undefined` → `string` |
-| `server/routes/organizations.ts` | 6 | idem |
-| `server/services/llmRepairLoop.ts` | 3 | `string \| undefined` → `string`, possibly undefined |
-| `server/services/promptInterpreter.ts` | 2 | Object possibly undefined |
-| `server/services/landingIntelligenceService.ts` | 1 | `AbVariantStat \| undefined` |
+| Archivo                                         | Errores | Patrón                                               |
+| ----------------------------------------------- | ------- | ---------------------------------------------------- |
+| `server/routes/organizationPeople.ts`           | 7       | `string \| string[] \| undefined` → `string`         |
+| `server/routes/organizations.ts`                | 6       | idem                                                 |
+| `server/services/llmRepairLoop.ts`              | 3       | `string \| undefined` → `string`, possibly undefined |
+| `server/services/promptInterpreter.ts`          | 2       | Object possibly undefined                            |
+| `server/services/landingIntelligenceService.ts` | 1       | `AbVariantStat \| undefined`                         |
 
 ## 5. Métricas locales complementarias
 
@@ -67,18 +67,18 @@ real). En `rust-sidecar` el patrón se repite: la mayoría de los 1.391 HIGH son
 
 ## 6. Ranking de objetivos (impacto × riesgo × esfuerzo)
 
-| # | Objetivo | Impacto | Riesgo | Esfuerzo | Wave sugerida |
-|---|---|---|---|---|---|
-| 1 | **Fix 19 errores TS** — type-check vuelve a verde | Alto (CI/dev loop roto) | Bajo | ~2-4h | W1 |
-| 2 | **Poda 17 dead_file_candidates** + decisión baseline +6 rutas studio | Alto (wired_loc real) | Bajo-Medio | ~3h | W1 |
-| 3 | **sync I/O en Express async** (26 items performance, top: `fs.existsSync`/`mkdirSync` en routes) | Alto (event loop) | Medio | ~4-6h | W2 |
-| 4 | **Env vars: clasificar 267 missing** → `.env.example` + remover muertas | Medio-Alto | Bajo | ~3h | W2 |
-| 5 | **rust-sidecar unwrap/robustez por módulos** (chat_interface 31 patches, host_functions, crypto) | Alto | Medio-Alto | oleadas | W3+ |
-| 6 | **rust-prediction-sidecar crash_risk** (25 HIGH en ensemble_forecaster/fatigue/api) | Medio | Medio | ~1-2 días | W3 |
-| 7 | **Clasificar 1.943 rutas Express uncalled** → proxy-válidas vs legacy vs rotas | Medio | Medio | oleadas | W4 |
-| 8 | **Poda Rust orphans por prune_plan** (waves por directorio, solo `dead` real) | Medio | Medio-Alto | oleadas | W4+ |
-| 9 | **landing-next maintainability** (74/100 top: tests, auth forms, API routes) | Medio | Bajo | oleadas | W5 |
-| 10 | **Arquitectura**: stubs `Placeholder` en `rust-sidecar/modules/fusion/` vs engines reales en `rust-shared-modules/src/fusion/` | Medio | Medio | decisión+refactor | W5 |
+| #   | Objetivo                                                                                                                       | Impacto                 | Riesgo     | Esfuerzo          | Wave sugerida |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------- | ---------- | ----------------- | ------------- |
+| 1   | **Fix 19 errores TS** — type-check vuelve a verde                                                                              | Alto (CI/dev loop roto) | Bajo       | ~2-4h             | W1            |
+| 2   | **Poda 17 dead_file_candidates** + decisión baseline +6 rutas studio                                                           | Alto (wired_loc real)   | Bajo-Medio | ~3h               | W1            |
+| 3   | **sync I/O en Express async** (26 items performance, top: `fs.existsSync`/`mkdirSync` en routes)                               | Alto (event loop)       | Medio      | ~4-6h             | W2            |
+| 4   | **Env vars: clasificar 267 missing** → `.env.example` + remover muertas                                                        | Medio-Alto              | Bajo       | ~3h               | W2            |
+| 5   | **rust-sidecar unwrap/robustez por módulos** (chat_interface 31 patches, host_functions, crypto)                               | Alto                    | Medio-Alto | oleadas           | W3+           |
+| 6   | **rust-prediction-sidecar crash_risk** (25 HIGH en ensemble_forecaster/fatigue/api)                                            | Medio                   | Medio      | ~1-2 días         | W3            |
+| 7   | **Clasificar 1.943 rutas Express uncalled** → proxy-válidas vs legacy vs rotas                                                 | Medio                   | Medio      | oleadas           | W4            |
+| 8   | **Poda Rust orphans por prune_plan** (waves por directorio, solo `dead` real)                                                  | Medio                   | Medio-Alto | oleadas           | W4+           |
+| 9   | **landing-next maintainability** (74/100 top: tests, auth forms, API routes)                                                   | Medio                   | Bajo       | oleadas           | W5            |
+| 10  | **Arquitectura**: stubs `Placeholder` en `rust-sidecar/modules/fusion/` vs engines reales en `rust-shared-modules/src/fusion/` | Medio                   | Medio      | decisión+refactor | W5            |
 
 ## 7. Reglas de ejecución (heredadas del plan)
 
@@ -88,4 +88,36 @@ real). En `rust-sidecar` el patrón se repite: la mayoría de los 1.391 HIGH son
 - Los 8 servicios deben quedar 8/8 UP tras cada wave.
 - AGENTS.md: solo addendums fechados al cerrar fases.
 
-*Generado como parte del plan de refactorización. Próximo: ejecutar W1.*
+_Generado como parte del plan de refactorización. Próximo: ejecutar W1._
+
+---
+
+## Addendum W4 — clasificación E2E (2026-11-18, post-waves 1-3)
+
+### proxies "missing" del wiring audit — veredicto
+
+| Sidecar | Missing reportado | Veredicto |
+|---|---|---|
+| rust-sidecar :8080 | `/api/v1/ecosystem/fusion/result/:id`, `/impact/:id`, `/api/v1/esg-onchain` | **FALSE POSITIVES** — `esg-onchain` montado en `main.rs:2451`; los `${param}` son rutas parametrizadas que el audit no matchea |
+| rust-sidecar-core :8091 | `/api/v1/zkp/relay-auth` | **FALSE POSITIVE** — registrado vía `.configure(zkp_relay_auth::configure)` en `main.rs:570`; el audit no escanea rutas de `configure()` |
+| rust-autonomous-sidecar :8084 | 13 "missing" | La mayoría templates `${encodeURIComponent}` = FP. Literal `/api/v1/autonomous/engine/{diana,guardian,omni-test}/execute` sospechoso — engine es path-param, no literal; `/executor/run-all-roadmaps` y `/state` pendientes de verificar en próxima iteración |
+| rust-prediction-sidecar :8087 | `docker/cicd/logging/git-hook/studio` | **Atribución incorrecta del audit** — los generators viven en rust-sidecar :8080 (`api/studio_generators.rs`, montado `main.rs:2777`), no en :8087. El proxy Express `studio.ts` apunta a `RUST_SIDECAR_URL_CLEAN` (:8080) correctamente |
+| rust-media-sidecar :8083 | `/api/v1/market/brief`, `/api/v1/predictions/ollama-inference` | Pendiente verificar — posible FP por `configure()` o proxy real roto |
+| rust-game-dev-sidecar :8090, dev-core-gateway :4040 | 0 proxied / 18+14 never_proxied | Sidecars enteros sin proxy Express — ¿consumidores directos? documentar o exponer |
+
+### "uncalled_by_frontend" (1.943) — conclusión
+
+NO es deuda borrable: la métrica solo ve strings estáticos en `landing-next/src`. Los 300 sampleeados son APIs de producto (me.ts 52, agent.ts 45, auth/webauthn/sso/kyc/age-verification/minor-protection/curfew) consumidas por otros clientes (app móvil, device-agent, webhooks) o URLs dinámicas invisibles al audit. **Acción correcta: ninguna poda masiva; solo `frontend_calls_missing_backend` (=0) es señal real y está sana.**
+
+### Hallazgo estructural para próxima iteración
+
+**DIANA scanner tiene falsos positivos sistemáticos en string literals**: flaggea `.unwrap()`, `unsafe {`, `TODO`, `panic!` dentro de strings de tests/fixtures (ej.: `diana/prioritizer.rs:236`, `scanner.rs:301` que se escanea a sí mismo). Commit `092ea473` arregló auto_patches pero NO el scanner. Fix propuesto: strip de string literals antes del scan o heurística de contexto — reduciría el ruido de ~85% en los reportes DIANA y haría el ranking confiable.
+
+### Estado de waves
+
+- W1 ✅ type-check verde + baseline
+- W2 ✅ sync I/O async (6 archivos, 21 tests verdes)
+- W3a ✅ dead stores + sleep bug (rust-sidecar lib 0 errores)
+- W3b ✅ unwrap_panic prod → expect/map_or/matches (5 archivos api)
+- W4 🔶 clasificación completa; poda de huérfanos Rust (7.307) requiere auditoría por waves con verificación manual — NO automatizable por volumen (falsos positivos probados)
+- W5 ⏳ landing-next maintainability + decisión fusion stubs + deprecated biological module
