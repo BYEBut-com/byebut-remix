@@ -26,6 +26,7 @@
 pub mod core;
 pub mod plugins;
 pub mod dispatcher;
+pub mod recovery;
 
 // Public re-exports
 pub use core::{
@@ -37,4 +38,11 @@ pub use dispatcher::MetaOrchestrator;
 
 pub use plugins::{
     UserFlowPlugin, AiPlugin, BiologicalRecoveryPlugin, BlockchainPlugin, DRPPlugin,
+};
+
+pub use recovery::{
+    collect_system_metrics, default_recovery_policy, metrics_from_payload, ActionResult,
+    ConditionRule, ExecutionResult, PolicyEvaluator, PolicySimulation, RecoveryAction,
+    RecoveryOrchestrator,
+    RecoveryPolicy, SystemMetrics, TriggerCondition,
 };

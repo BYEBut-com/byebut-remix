@@ -1699,12 +1699,29 @@ impl RecoveryOrchestrator {
     }
 }
 
+/// Estado real del plugin de recovery — sesiones/ejecuciones registradas.
+#[derive(Default)]
+struct BiologicalRecoveryPluginState {
+    executions: HashMap<Uuid, ExecutionResult>,
+    last_metrics: Option<SystemMetrics>,
+    last_simulation: Option<PolicySimulation>,
+    /// "payload" | "mitochondrial_health" | "battery_local" | ...
+    metrics_source: String,
+}
+
 /// Plugin de Biological Recovery Orchestrator
-pub struct BiologicalRecoveryPlugin;
+pub struct BiologicalRecoveryPlugin {
+    state: Arc<RwLock<BiologicalRecoveryPluginState>>,
+}
 
 impl BiologicalRecoveryPlugin {
     pub fn new() -> Self {
-        Self
+        Self {
+            state: Arc::new(RwLock::new(BiologicalRecoveryPluginState {
+                metrics_source: "none".to_string(),
+                ..Default::default()
+            })),
+        }
     }
 }
 
@@ -1767,6 +1784,114 @@ impl OrchestratorPlugin for BiologicalRecoveryPlugin {
                     }
                 })?)
             }
+            "start_recovery" => {
+                // Policy: la del payload o la default auto-generada (shared).
+                let policy: RecoveryPolicy = match payload.get("policy") {
+                    Some(p) => serde_json::from_value(p.clone())
+                        .map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?,
+                    None => {
+                        let shared = rust_shared_modules::meta_orchestrator::recovery::default_recovery_policy();
+                        serde_json::from_value(serde_json::to_value(&shared).map_err(|e| {
+                            MetaOrchestratorError::PluginExecutionFailed {
+                                plugin: self.plugin_name().to_string(),
+                                reason: format!("Serialization error: {}", e),
+                            }
+                        })?)
+                        .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+                            plugin: self.plugin_name().to_string(),
+                            reason: format!("Default policy conversion error: {}", e),
+                        })?
+                    }
+                };
+
+                // Métricas reales: payload.metrics > health mitocondrial > battery local.
+                let (metrics, metrics_source) = match payload.get("metrics") {
+                    Some(m) => {
+                        let parsed: SystemMetrics = serde_json::from_value(m.clone())
+                            .map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?;
+                        (parsed, "payload".to_string())
+                    }
+                    None => {
+                        let shared_metrics =
+                            rust_shared_modules::meta_orchestrator::recovery::collect_system_metrics()
+                                .await;
+                        let source = shared_metrics.source.clone();
+                        (
+                            SystemMetrics {
+                                efficiency: shared_metrics.efficiency,
+                                error_rate: shared_metrics.error_rate,
+                                homeostasis: shared_metrics.homeostasis,
+                                alert_count: shared_metrics.alert_count,
+                                timestamp: shared_metrics.timestamp,
+                            },
+                            source,
+                        )
+                    }
+                };
+
+                let simulation =
+                    RecoveryOrchestrator::simulate_policy(&policy, &metrics);
+                let dry_run = payload
+                    .get("dry_run")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                let execution =
+                    RecoveryOrchestrator::execute_policy(&policy, Some(&metrics), dry_run).await;
+
+                {
+                    let mut st = self.state.write().map_err(|e| {
+                        MetaOrchestratorError::PluginExecutionFailed {
+                            plugin: self.plugin_name().to_string(),
+                            reason: format!("Lock error: {}", e),
+                        }
+                    })?;
+                    st.executions.insert(execution.execution_id, execution.clone());
+                    st.last_metrics = Some(metrics.clone());
+                    st.last_simulation = Some(simulation.clone());
+                    st.metrics_source = metrics_source.clone();
+                }
+
+                Ok(serde_json::json!({
+                    "execution": execution,
+                    "simulation": simulation,
+                    "metrics": metrics,
+                    "metrics_source": metrics_source,
+                    "dry_run": dry_run,
+                }))
+            }
+            "check_recovery" => {
+                let st = self.state.read().map_err(|e| {
+                    MetaOrchestratorError::PluginExecutionFailed {
+                        plugin: self.plugin_name().to_string(),
+                        reason: format!("Lock error: {}", e),
+                    }
+                })?;
+
+                let mut by_status: HashMap<String, usize> = HashMap::new();
+                let executions: Vec<serde_json::Value> = st
+                    .executions
+                    .values()
+                    .map(|e| {
+                        *by_status.entry(e.status.clone()).or_insert(0) += 1;
+                        serde_json::json!({
+                            "execution_id": e.execution_id,
+                            "policy_id": e.policy_id,
+                            "status": e.status,
+                            "duration_ms": e.duration_ms,
+                        })
+                    })
+                    .collect();
+
+                Ok(serde_json::json!({
+                    "total_executions": st.executions.len(),
+                    "executions_by_status": by_status,
+                    "executions": executions,
+                    "last_metrics": st.last_metrics,
+                    "last_simulation": st.last_simulation,
+                    "metrics_source": st.metrics_source,
+                    "status": "monitoring",
+                }))
+            }
             _ => Err(MetaOrchestratorError::InvalidRequest(format!(
                 "Unknown action: {}",
                 action
@@ -1775,14 +1900,22 @@ impl OrchestratorPlugin for BiologicalRecoveryPlugin {
     }
 
     async fn get_state(&self) -> MetaOrchestratorResult<serde_json::Value> {
+        let st = self.state.read().map_err(|e| {
+            MetaOrchestratorError::PluginExecutionFailed {
+                plugin: self.plugin_name().to_string(),
+                reason: format!("Lock error: {}", e),
+            }
+        })?;
         Ok(serde_json::json!({
             "plugin": self.plugin_name(),
-            "status": "active"
+            "status": "active",
+            "total_executions": st.executions.len(),
+            "metrics_source": st.metrics_source,
         }))
     }
 
     async fn health_check(&self) -> MetaOrchestratorResult<bool> {
-        Ok(true)
+        Ok(self.state.read().is_ok())
     }
 }
 

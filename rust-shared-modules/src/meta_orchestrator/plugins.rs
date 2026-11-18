@@ -374,6 +374,14 @@ impl OrchestratorPlugin for AiPlugin {
 /// Plugin 5.4: Biological Recovery Orchestrator
 pub struct BiologicalRecoveryPlugin {
     recovery_sessions: Arc<RwLock<HashMap<Uuid, RecoverySession>>>,
+    /// Últimas métricas reales usadas por start_recovery (None hasta el primer run).
+    last_metrics: Arc<RwLock<Option<crate::meta_orchestrator::recovery::SystemMetrics>>>,
+    /// Última simulación de policy (would_trigger + conditions_met).
+    last_simulation: Arc<RwLock<Option<serde_json::Value>>>,
+    /// Última ejecución de policy (ExecutionResult serializado).
+    last_execution: Arc<RwLock<Option<serde_json::Value>>>,
+    /// De dónde salieron las últimas métricas ("payload" | "mitochondrial_health" | "battery_local" | ...).
+    metrics_source: Arc<RwLock<String>>,
     initialized: bool,
 }
 
@@ -398,6 +406,10 @@ impl BiologicalRecoveryPlugin {
     pub fn new() -> Self {
         Self {
             recovery_sessions: Arc::new(RwLock::new(HashMap::new())),
+            last_metrics: Arc::new(RwLock::new(None)),
+            last_simulation: Arc::new(RwLock::new(None)),
+            last_execution: Arc::new(RwLock::new(None)),
+            metrics_source: Arc::new(RwLock::new("none".to_string())),
             initialized: false,
         }
     }
@@ -421,40 +433,142 @@ impl OrchestratorPlugin for BiologicalRecoveryPlugin {
     async fn execute(
         &self,
         action: &str,
-        _payload: serde_json::Value,
+        payload: serde_json::Value,
     ) -> MetaOrchestratorResult<serde_json::Value> {
+        fn lock_err<T>(e: std::sync::PoisonError<T>) -> MetaOrchestratorError {
+            MetaOrchestratorError::PluginExecutionFailed {
+                plugin: "BiologicalRecoveryPlugin".to_string(),
+                reason: format!("Lock error: {}", e),
+            }
+        }
         match action {
             "start_recovery" => {
+                use crate::meta_orchestrator::recovery as rec;
+
+                // Policy: la del payload o la default auto-generada.
+                let policy: rec::RecoveryPolicy = payload
+                    .get("policy")
+                    .and_then(|p| serde_json::from_value(p.clone()).ok())
+                    .unwrap_or_else(rec::default_recovery_policy);
+
+                // Métricas reales: payload.metrics > health mitocondrial > battery local.
+                let mut metrics = match rec::metrics_from_payload(&payload) {
+                    Some(mut m) => {
+                        m.source = "payload".to_string();
+                        m
+                    }
+                    None => rec::collect_system_metrics().await,
+                };
+                if payload.get("metrics").is_none() {
+                    metrics.timestamp = Utc::now();
+                }
+
+                // Simulación + ejecución (dry_run default true: no hay
+                // dispatcher de side-effects, solo queda registrado).
+                let simulation = rec::RecoveryOrchestrator::simulate_policy(&policy, &metrics);
+                let dry_run = payload
+                    .get("dry_run")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                let execution =
+                    rec::RecoveryOrchestrator::execute_policy(&policy, Some(&metrics), dry_run)
+                        .await;
+
+                // Estado real: sesión + última simulación/ejecución/métricas.
                 let session_id = Uuid::new_v4();
                 let session = RecoverySession {
                     session_id,
                     start_time: Utc::now(),
-                    recovery_type: "auto_heal".to_string(),
-                    status: RecoveryStatus::Active,
+                    recovery_type: "policy_execution".to_string(),
+                    status: if execution.status == "completed" {
+                        RecoveryStatus::Completed
+                    } else {
+                        RecoveryStatus::Failed
+                    },
                 };
 
-                let mut sessions = self.recovery_sessions.write()
-                    .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
-                        plugin: self.plugin_name().to_string(),
-                        reason: format!("Lock error: {}", e),
-                    })?;
-
-                sessions.insert(session_id, session);
+                self.recovery_sessions
+                    .write()
+                    .map_err(lock_err)?
+                    .insert(session_id, session);
+                *self.last_metrics.write().map_err(lock_err)? = Some(metrics.clone());
+                *self.last_simulation.write().map_err(lock_err)? =
+                    Some(serde_json::to_value(&simulation).unwrap_or(serde_json::Value::Null));
+                *self.last_execution.write().map_err(lock_err)? =
+                    Some(serde_json::to_value(&execution).unwrap_or(serde_json::Value::Null));
+                *self.metrics_source.write().map_err(lock_err)? = metrics.source.clone();
 
                 Ok(serde_json::json!({
                     "session_id": session_id,
-                    "status": "recovery_started",
+                    "status": "recovery_executed",
+                    "policy_id": policy.id,
+                    "policy_name": policy.name,
+                    "would_trigger": simulation.would_trigger,
+                    "conditions_met": simulation.conditions_met,
+                    "actions_would_execute": simulation.actions_would_execute,
+                    "execution": execution,
+                    "metrics": metrics,
+                    "metrics_source": metrics.source,
+                    "dry_run": dry_run,
+                }))
+            }
+            "simulate_policy" => {
+                use crate::meta_orchestrator::recovery as rec;
+
+                let policy: rec::RecoveryPolicy = payload
+                    .get("policy")
+                    .and_then(|p| serde_json::from_value(p.clone()).ok())
+                    .ok_or_else(|| {
+                        MetaOrchestratorError::InvalidRequest("Missing policy".to_string())
+                    })?;
+                let metrics = match rec::metrics_from_payload(&payload) {
+                    Some(mut m) => {
+                        m.source = "payload".to_string();
+                        m
+                    }
+                    None => rec::collect_system_metrics().await,
+                };
+
+                let simulation = rec::RecoveryOrchestrator::simulate_policy(&policy, &metrics);
+                Ok(serde_json::json!({
+                    "simulation": simulation,
+                    "metrics": metrics,
+                    "metrics_source": metrics.source,
                 }))
             }
             "check_recovery" => {
-                let sessions = self.recovery_sessions.read()
-                    .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
-                        plugin: self.plugin_name().to_string(),
-                        reason: format!("Lock error: {}", e),
-                    })?;
+                let sessions = self.recovery_sessions.read().map_err(lock_err)?;
+                let last_metrics = self.last_metrics.read().map_err(lock_err)?.clone();
+                let last_simulation = self.last_simulation.read().map_err(lock_err)?.clone();
+                let last_execution = self.last_execution.read().map_err(lock_err)?.clone();
+                let metrics_source = self.metrics_source.read().map_err(lock_err)?.clone();
+
+                let mut by_status: HashMap<String, usize> = HashMap::new();
+                let session_list: Vec<serde_json::Value> = sessions
+                    .values()
+                    .map(|s| {
+                        let status = format!("{:?}", s.status).to_lowercase();
+                        *by_status.entry(status.clone()).or_insert(0) += 1;
+                        serde_json::json!({
+                            "session_id": s.session_id,
+                            "start_time": s.start_time,
+                            "recovery_type": s.recovery_type,
+                            "status": status,
+                        })
+                    })
+                    .collect();
 
                 Ok(serde_json::json!({
-                    "active_sessions": sessions.len(),
+                    "active_sessions": sessions.values()
+                        .filter(|s| s.status == RecoveryStatus::Active)
+                        .count(),
+                    "total_sessions": sessions.len(),
+                    "sessions_by_status": by_status,
+                    "sessions": session_list,
+                    "last_metrics": last_metrics,
+                    "last_simulation": last_simulation,
+                    "last_execution": last_execution,
+                    "metrics_source": metrics_source,
                     "status": "monitoring",
                 }))
             }
@@ -471,16 +585,30 @@ impl OrchestratorPlugin for BiologicalRecoveryPlugin {
                 reason: format!("Lock error: {}", e),
             })?;
 
+        let metrics_source = self
+            .metrics_source
+            .read()
+            .map(|s| s.clone())
+            .unwrap_or_else(|_| "lock_error".to_string());
+
         Ok(serde_json::json!({
             "plugin": self.plugin_name(),
             "plugin_type": "biological_recovery",
-            "active_sessions": sessions.len(),
+            "active_sessions": sessions
+                .values()
+                .filter(|s| s.status == RecoveryStatus::Active)
+                .count(),
+            "total_sessions": sessions.len(),
+            "metrics_source": metrics_source,
+            "has_last_execution": self.last_execution.read().map(|e| e.is_some()).unwrap_or(false),
             "initialized": self.initialized,
         }))
     }
 
     async fn health_check(&self) -> MetaOrchestratorResult<bool> {
-        Ok(self.initialized && self.recovery_sessions.read().is_ok())
+        Ok(self.initialized
+            && self.recovery_sessions.read().is_ok()
+            && self.last_metrics.read().is_ok())
     }
 
     fn description(&self) -> &str {
