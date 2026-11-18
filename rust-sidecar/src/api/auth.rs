@@ -1,6 +1,7 @@
 //! Authentication API Endpoints
 //!
-//! REST API endpoints for user authentication, registration, and account management
+//! REST API endpoints for user authentication, registration, and account management.
+//! Backed by Supabase GoTrue (`/auth/v1`) — passwords and MFA live there.
 //!
 //! Performance optimization applied: Optimize maintainability
 //! Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
@@ -10,7 +11,7 @@ use crate::modules::auth::{
     RegisterRequest, SsoRequest,
 };
 use crate::modules::logging_engine::get_logging_engine;
-use actix_web::{web, HttpResponse, Responder};
+use actix_web::{web, HttpRequest, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use tracing::{error, info, warn};
 
@@ -63,18 +64,49 @@ impl<T> ApiResponse<T> {
     }
 }
 
+fn bearer_token(req: &HttpRequest) -> Option<String> {
+    req.headers()
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+}
+
+fn auth_error_response(e: AuthError) -> HttpResponse {
+    match e {
+        AuthError::NotConfigured => HttpResponse::ServiceUnavailable().json(
+            ApiResponse::<()>::error("Auth backend no configurado (Supabase)".to_string()),
+        ),
+        AuthError::NotImplemented => HttpResponse::NotImplemented().json(
+            ApiResponse::<()>::error("Funcionalidad no implementada".to_string()),
+        ),
+        AuthError::InvalidCredentials => HttpResponse::Unauthorized().json(
+            ApiResponse::<()>::error("Invalid email or password".to_string()),
+        ),
+        AuthError::EmailNotConfirmed => HttpResponse::Forbidden().json(
+            ApiResponse::<()>::error("Email not confirmed — revisá tu correo".to_string()),
+        ),
+        AuthError::InvalidToken | AuthError::TokenExpired => HttpResponse::Unauthorized().json(
+            ApiResponse::<()>::error("Invalid or expired token".to_string()),
+        ),
+        AuthError::UserNotFound => {
+            HttpResponse::NotFound().json(ApiResponse::<()>::error("User not found".to_string()))
+        }
+        other => HttpResponse::InternalServerError()
+            .json(ApiResponse::<()>::error(format!("Auth error: {}", other))),
+    }
+}
+
 // Register endpoint
 pub async fn register(
     auth_engine: web::Data<AuthEngine>,
     req: web::Json<RegisterRequest>,
 ) -> impl Responder {
     let email = req.email.clone();
-    info!(
-        email = %email,
-        "Intento de registro de usuario"
-    );
+    info!(email = %email, "Intento de registro de usuario");
 
-    match auth_engine.register(req.into_inner()) {
+    match auth_engine.register(req.into_inner()).await {
         Ok(user) => {
             info!(
                 user_id = %user.id,
@@ -82,7 +114,6 @@ pub async fn register(
                 "Usuario registrado exitosamente"
             );
 
-            // Log de auditoría para registro de usuario
             get_logging_engine().log_audit(crate::modules::logging_engine::AuditLog {
                 timestamp: chrono::Utc::now(),
                 actor: user.id.to_string(),
@@ -94,37 +125,23 @@ pub async fn register(
             HttpResponse::Created().json(ApiResponse::success(user))
         }
         Err(AuthError::EmailAlreadyExists) => {
-            warn!(
-                email = %email,
-                "Intento de registro con email ya existente"
-            );
-            HttpResponse::Conflict().json(ApiResponse::<()>::error(
-                "Email already registered".to_string(),
-            ))
+            warn!(email = %email, "Intento de registro con email ya existente");
+            HttpResponse::Conflict()
+                .json(ApiResponse::<()>::error("Email already registered".to_string()))
         }
         Err(AuthError::WeakPassword) => {
-            warn!(
-                email = %email,
-                "Intento de registro con contraseña débil"
-            );
+            warn!(email = %email, "Intento de registro con contraseña débil");
             HttpResponse::BadRequest().json(ApiResponse::<()>::error(
                 "Password does not meet security requirements".to_string(),
             ))
         }
         Err(e) => {
-            error!(
-                email = %email,
-                error = %e,
-                "Error en registro de usuario"
-            );
+            error!(email = %email, error = %e, "Error en registro de usuario");
             get_logging_engine().log_error(
                 &anyhow::anyhow!("Registration error: {}", e),
                 "register_endpoint",
             );
-            HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
-                "Registration failed: {}",
-                e
-            )))
+            auth_error_response(e)
         }
     }
 }
@@ -135,20 +152,17 @@ pub async fn login(
     req: web::Json<LoginRequest>,
 ) -> impl Responder {
     let email = req.email.clone();
-    info!(
-        email = %email,
-        "Intento de login de usuario"
-    );
+    info!(email = %email, "Intento de login de usuario");
 
-    match auth_engine.login(req.into_inner()) {
+    match auth_engine.login(req.into_inner()).await {
         Ok(response) => {
             info!(
                 user_id = %response.user.id,
                 email = %response.user.email,
-                "Login exitoso"
+                requires_mfa = response.requires_mfa,
+                "Login procesado"
             );
 
-            // Log de auditoría para login
             get_logging_engine().log_audit(crate::modules::logging_engine::AuditLog {
                 timestamp: chrono::Utc::now(),
                 actor: response.user.id.to_string(),
@@ -159,32 +173,15 @@ pub async fn login(
 
             HttpResponse::Ok().json(ApiResponse::success(response))
         }
-        Err(AuthError::InvalidCredentials) => {
-            warn!(
-                email = %email,
-                "Intento de login con credenciales inválidas"
-            );
-            HttpResponse::Unauthorized().json(ApiResponse::<()>::error(
-                "Invalid email or password".to_string(),
-            ))
-        }
         Err(AuthError::MfaRequired) => {
-            info!(
-                email = %email,
-                "Login requiere código MFA"
-            );
+            info!(email = %email, "Login requiere código MFA");
             HttpResponse::Ok().json(ApiResponse::<()>::error("MFA code required".to_string()))
         }
         Err(e) => {
-            error!(
-                email = %email,
-                error = %e,
-                "Error en login de usuario"
-            );
+            error!(email = %email, error = %e, "Error en login de usuario");
             get_logging_engine()
                 .log_error(&anyhow::anyhow!("Login error: {}", e), "login_endpoint");
-            HttpResponse::InternalServerError()
-                .json(ApiResponse::<()>::error(format!("Login failed: {}", e)))
+            auth_error_response(e)
         }
     }
 }
@@ -194,12 +191,11 @@ pub async fn logout(
     auth_engine: web::Data<AuthEngine>,
     req: web::Json<LogoutRequest>,
 ) -> impl Responder {
-    match auth_engine.logout(req.access_token.clone()) {
+    match auth_engine.logout(req.access_token.clone()).await {
         Ok(_) => HttpResponse::Ok().json(ApiResponse::success(
             serde_json::json!({"message": "Logged out successfully"}),
         )),
-        Err(e) => HttpResponse::InternalServerError()
-            .json(ApiResponse::<()>::error(format!("Logout failed: {}", e))),
+        Err(e) => auth_error_response(e),
     }
 }
 
@@ -213,18 +209,9 @@ pub async fn refresh_token(
     auth_engine: web::Data<AuthEngine>,
     req: web::Json<RefreshTokenRequest>,
 ) -> impl Responder {
-    match auth_engine.refresh_token(req.refresh_token.clone()) {
+    match auth_engine.refresh_token(req.refresh_token.clone()).await {
         Ok(response) => HttpResponse::Ok().json(ApiResponse::success(response)),
-        Err(AuthError::InvalidToken) => HttpResponse::Unauthorized().json(
-            ApiResponse::<()>::error("Invalid refresh token".to_string()),
-        ),
-        Err(AuthError::TokenExpired) => HttpResponse::Unauthorized().json(
-            ApiResponse::<()>::error("Refresh token expired".to_string()),
-        ),
-        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
-            "Token refresh failed: {}",
-            e
-        ))),
+        Err(e) => auth_error_response(e),
     }
 }
 
@@ -238,17 +225,14 @@ pub async fn initiate_password_reset(
     auth_engine: web::Data<AuthEngine>,
     req: web::Json<PasswordResetRequest>,
 ) -> impl Responder {
-    match auth_engine.initiate_password_reset(req.into_inner()) {
+    match auth_engine.initiate_password_reset(req.into_inner()).await {
         Ok(_) => {
-            // Always return success to prevent email enumeration
+            // GoTrue devuelve 200 aunque el email no exista (anti-enumeración)
             HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
                 "message": "If the email exists, a reset link has been sent"
             })))
         }
-        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
-            "Password reset failed: {}",
-            e
-        ))),
+        Err(e) => auth_error_response(e),
     }
 }
 
@@ -257,77 +241,107 @@ pub async fn confirm_password_reset(
     auth_engine: web::Data<AuthEngine>,
     req: web::Json<PasswordResetConfirm>,
 ) -> impl Responder {
-    match auth_engine.confirm_password_reset(req.into_inner()) {
+    match auth_engine.confirm_password_reset(req.into_inner()).await {
         Ok(_) => HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
             "message": "Password reset successfully"
         }))),
-        Err(AuthError::InvalidToken) => HttpResponse::BadRequest().json(ApiResponse::<()>::error(
-            "Invalid or expired reset token".to_string(),
-        )),
         Err(AuthError::WeakPassword) => HttpResponse::BadRequest().json(ApiResponse::<()>::error(
             "New password does not meet security requirements".to_string(),
         )),
-        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
-            "Password reset failed: {}",
-            e
-        ))),
+        Err(e) => auth_error_response(e),
     }
 }
 
-// Setup MFA
+// Setup MFA — crea factor TOTP real en GoTrue. Requiere Bearer del usuario.
 pub async fn setup_mfa(
-    _auth_engine: web::Data<AuthEngine>,
+    auth_engine: web::Data<AuthEngine>,
+    http_req: HttpRequest,
     _req: web::Json<MfaSetupRequest>,
 ) -> impl Responder {
-    // HONESTO: AuthEngine::setup_mfa devuelve un secret/QR fijos de demo y no
-    // persiste nada (no hay TOTP real ni DB). No exponemos eso como funcional.
-    HttpResponse::ServiceUnavailable().json(ApiResponse::<()>::error(
-        "MFA no está implementado: el motor de autenticación es simulado".to_string(),
-    ))
+    let token = match bearer_token(&http_req) {
+        Some(t) => t,
+        None => {
+            return HttpResponse::Unauthorized().json(ApiResponse::<()>::error(
+                "Se requiere Authorization: Bearer <access_token>".to_string(),
+            ))
+        }
+    };
+    match auth_engine.setup_mfa(&token).await {
+        Ok(resp) => HttpResponse::Ok().json(ApiResponse::success(resp)),
+        Err(e) => auth_error_response(e),
+    }
 }
 
 #[derive(Debug, Deserialize)]
 pub struct MfaSetupRequest {
-    // En implementación real, el user_id vendría del JWT
+    // El usuario se identifica por el Bearer token, no por el body.
 }
 
-// Verify MFA setup
+// Verify MFA setup — challenge + verify TOTP real en GoTrue.
 pub async fn verify_mfa(
-    _auth_engine: web::Data<AuthEngine>,
-    _req: web::Json<MfaVerifyRequest>,
+    auth_engine: web::Data<AuthEngine>,
+    http_req: HttpRequest,
+    req: web::Json<MfaVerifyRequest>,
 ) -> impl Responder {
-    HttpResponse::ServiceUnavailable().json(ApiResponse::<()>::error(
-        "MFA no está implementado: el motor de autenticación es simulado".to_string(),
-    ))
+    let token = match bearer_token(&http_req) {
+        Some(t) => t,
+        None => {
+            return HttpResponse::Unauthorized().json(ApiResponse::<()>::error(
+                "Se requiere Authorization: Bearer <access_token>".to_string(),
+            ))
+        }
+    };
+    match auth_engine
+        .verify_mfa_setup(&token, &req.factor_id, req.code.clone())
+        .await
+    {
+        Ok(_) => HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
+            "message": "MFA enabled successfully"
+        }))),
+        Err(e) => auth_error_response(e),
+    }
 }
 
 #[derive(Debug, Deserialize)]
 pub struct MfaVerifyRequest {
+    /// Factor id devuelto por /mfa/setup.
+    factor_id: String,
     code: String,
 }
 
-// SSO authentication
+// SSO authentication — GoTrue no soporta canje server-side de id_token.
 pub async fn sso_authenticate(
     auth_engine: web::Data<AuthEngine>,
     req: web::Json<SsoRequest>,
 ) -> impl Responder {
-    match auth_engine.sso_authenticate(req.into_inner()) {
+    match auth_engine.sso_authenticate(req.into_inner()).await {
         Ok(response) => HttpResponse::Ok().json(ApiResponse::success(response)),
-        Err(AuthError::InvalidToken) => HttpResponse::Unauthorized()
-            .json(ApiResponse::<()>::error("Invalid SSO token".to_string())),
-        Err(e) => HttpResponse::InternalServerError().json(ApiResponse::<()>::error(format!(
-            "SSO authentication failed: {}",
-            e
-        ))),
+        Err(AuthError::NotImplemented) => HttpResponse::NotImplemented().json(
+            ApiResponse::<()>::error(
+                "SSO no implementado: usar flujo OAuth de Supabase (/auth/v1/authorize)".to_string(),
+            ),
+        ),
+        Err(e) => auth_error_response(e),
     }
 }
 
-// Get current user
-pub async fn get_current_user() -> impl Responder {
-    // HONESTO: no hay extracción de JWT ni sesión real en este servicio.
-    HttpResponse::NotImplemented().json(ApiResponse::<()>::error(
-        "Endpoint no implementado: falta autenticación por JWT real".to_string(),
-    ))
+// Get current user — valida el Bearer token contra GoTrue y devuelve el perfil real.
+pub async fn get_current_user(
+    auth_engine: web::Data<AuthEngine>,
+    http_req: HttpRequest,
+) -> impl Responder {
+    let token = match bearer_token(&http_req) {
+        Some(t) => t,
+        None => {
+            return HttpResponse::Unauthorized().json(ApiResponse::<()>::error(
+                "Se requiere Authorization: Bearer <access_token>".to_string(),
+            ))
+        }
+    };
+    match auth_engine.get_user(&token).await {
+        Ok(user) => HttpResponse::Ok().json(ApiResponse::success(user)),
+        Err(e) => auth_error_response(e),
+    }
 }
 
 // Validate password with Rust security engine

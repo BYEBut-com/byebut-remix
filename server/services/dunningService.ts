@@ -517,25 +517,22 @@ export async function processScheduledRetries(): Promise<{
         continue;
       }
 
-      // Here you would trigger the actual payment retry with MercadoPago
-      // For now, we'll simulate the retry and mark it as failed
-      // In production, this would call the payment processor's retry API
-
+      // Reintento real: se reconcilia el estado del preapproval en Mercado
+      // Pago. Nunca se marca exito sin confirmacion del proveedor.
       console.log(
         `[Dunning] Processing retry ${nextAttempt.attemptNumber} for subscription ${subscription.subscriptionId}`
       );
 
-      // Simulate payment retry (replace with actual payment processor call)
-      const paymentSuccess = await simulatePaymentRetry(subscription);
+      const retryResult = await attemptRealPaymentRetry(subscription);
 
       await updateDunningAfterRetry(
         subscription.subscriptionId,
         nextAttempt.attemptNumber,
-        paymentSuccess,
-        paymentSuccess ? undefined : 'Payment retry failed'
+        retryResult.success,
+        retryResult.success ? undefined : retryResult.reason
       );
 
-      if (paymentSuccess) {
+      if (retryResult.success) {
         successful++;
       } else {
         failed++;
@@ -557,12 +554,78 @@ export async function processScheduledRetries(): Promise<{
 }
 
 /**
- * Simulate payment retry (replace with actual payment processor integration)
+ * Attempt a real payment retry by reconciling the Mercado Pago preapproval
+ * status. Returns success ONLY when MP confirms the subscription is
+ * `authorized`. Never fabricates a successful charge.
  */
-async function simulatePaymentRetry(subscription: DunningState): Promise<boolean> {
-  // In production, this would call the MercadoPago retry API
-  // For now, we'll simulate a 30% success rate
-  return Math.random() < 0.3;
+async function attemptRealPaymentRetry(
+  subscription: DunningState
+): Promise<{ success: boolean; reason?: string }> {
+  const mpAccessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+  const isSimulation =
+    process.env.FORCE_SIMULATION_MODE === 'true' || !mpAccessToken;
+
+  if (isSimulation) {
+    console.warn(
+      `[Dunning] Retry for subscription ${subscription.subscriptionId} skipped: Mercado Pago no esta configurado (modo simulacion).`
+    );
+    return { success: false, reason: 'payment_provider_not_configured' };
+  }
+
+  // Resolver el preapproval_id real desde la tabla subscriptions.
+  const { data: subRow, error: subError } = await supabaseAdmin
+    .from('subscriptions')
+    .select('mp_preapproval_id')
+    .eq('id', subscription.subscriptionId)
+    .maybeSingle();
+
+  if (subError) {
+    console.error('[Dunning] Error fetching subscription for retry:', subError);
+    return { success: false, reason: 'subscription_lookup_failed' };
+  }
+
+  const preapprovalId = subRow?.mp_preapproval_id as string | undefined;
+  if (!preapprovalId) {
+    console.warn(
+      `[Dunning] Subscription ${subscription.subscriptionId} has no mp_preapproval_id — cannot reconcile with Mercado Pago.`
+    );
+    return { success: false, reason: 'no_mp_preapproval_id' };
+  }
+
+  try {
+    const resp = await fetch(
+      `https://api.mercadopago.com/preapproval/${encodeURIComponent(preapprovalId)}`,
+      {
+        headers: { Authorization: `Bearer ${mpAccessToken}` },
+        signal: AbortSignal.timeout(15000),
+      }
+    );
+
+    if (!resp.ok) {
+      const text = await resp.text().catch(() => '');
+      console.error(
+        `[Dunning] MP preapproval lookup failed for ${preapprovalId}: ${resp.status} ${text}`
+      );
+      return { success: false, reason: `mp_api_error_${resp.status}` };
+    }
+
+    const preapproval = (await resp.json()) as { status?: string };
+    const mpStatus = preapproval.status;
+
+    console.log(
+      `[Dunning] MP preapproval ${preapprovalId} status: ${mpStatus} (subscription ${subscription.subscriptionId})`
+    );
+
+    // Solo `authorized` cuenta como pago recuperado. Cualquier otro estado
+    // (paused, cancelled, pending) es un reintento fallido real.
+    if (mpStatus === 'authorized') {
+      return { success: true };
+    }
+    return { success: false, reason: `mp_status_${mpStatus ?? 'unknown'}` };
+  } catch (err) {
+    console.error('[Dunning] MP API request failed:', err);
+    return { success: false, reason: 'mp_request_failed' };
+  }
 }
 
 export default {

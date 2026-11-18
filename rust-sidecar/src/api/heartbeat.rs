@@ -100,7 +100,7 @@ pub async fn handle_heartbeat(
     };
 
     // Validate JWT token
-    let claims = match auth_engine.validate_token(&token) {
+    let claims = match auth_engine.validate_token(&token).await {
         Ok(claims) => claims,
         Err(e) => {
             warn!("Heartbeat: Invalid JWT token: {}", e);
@@ -274,7 +274,7 @@ pub async fn handle_heartbeat_failure(
     };
 
     // Validate JWT token
-    let claims = match auth_engine.validate_token(&token) {
+    let claims = match auth_engine.validate_token(&token).await {
         Ok(claims) => claims,
         Err(e) => {
             warn!("Heartbeat failure: Invalid JWT token: {}", e);
@@ -332,7 +332,7 @@ pub async fn handle_heartbeat_failure(
 
         // Trigger immediate parental notification via Node.js backend
         let notification_status =
-            trigger_parental_notification(&user_id, device_id, failure_count, &now).await;
+            trigger_parental_notification(&curfew_database, &user_id, device_id, failure_count, &now).await;
 
         if let Err(e) = notification_status {
             error!("Failed to send parental notification: {}", e);
@@ -348,8 +348,11 @@ pub async fn handle_heartbeat_failure(
     }))
 }
 
-/// Trigger parental notification via Node.js backend
+/// Trigger parental notification via Node.js backend.
+/// Resuelve email del padre y nombre real del dispositivo desde la DB —
+/// si no existen, no fabrica datos: devuelve Err honesto.
 async fn trigger_parental_notification(
+    curfew_database: &Arc<CurfewDatabase>,
     user_id: &str,
     device_id: &str,
     failure_count: i32,
@@ -359,13 +362,42 @@ async fn trigger_parental_notification(
     let node_backend_url =
         std::env::var("NODE_BACKEND_URL").unwrap_or_else(|_| "http://localhost:3001".to_string());
 
-    let internal_api_key =
-        std::env::var("INTERNAL_API_KEY").unwrap_or_else(|_| "dev-internal-key-12345".to_string());
+    let internal_api_key = std::env::var("INTERNAL_API_KEY")
+        .ok()
+        .filter(|k| !k.is_empty())
+        .ok_or("INTERNAL_API_KEY no configurada — notificación omitida")?;
 
-    // Get device info and parent email from database
-    // For now, we'll use placeholder data - in production this would query the database
-    let device_name = format!("Device {}", device_id);
-    let parent_email = format!("parent@{}.com", user_id); // Placeholder
+    // Email real del padre desde public.profiles. Si no hay perfil,
+    // no notificamos con datos inventados.
+    let parent_email: Option<String> = sqlx::query_scalar(
+        "SELECT email FROM profiles WHERE id = $1::uuid LIMIT 1",
+    )
+    .bind(user_id)
+    .fetch_optional(&curfew_database.pool)
+    .await
+    .ok()
+    .flatten();
+
+    let parent_email = match parent_email {
+        Some(e) if !e.is_empty() => e,
+        _ => {
+            warn!(
+                "Sin email de perfil para user {} — notificación de conectividad omitida",
+                user_id
+            );
+            return Err("parent email not found in profiles".into());
+        }
+    };
+
+    let device_name: String = sqlx::query_scalar(
+        "SELECT device_name FROM devices_unified WHERE device_id = $1 LIMIT 1",
+    )
+    .bind(device_id)
+    .fetch_optional(&curfew_database.pool)
+    .await
+    .ok()
+    .flatten()
+    .unwrap_or_else(|| device_id.to_string());
 
     // Determine status based on failure count
     let status = if failure_count >= 10 {
@@ -450,7 +482,7 @@ pub async fn get_device_heartbeat_status(
     };
 
     // Validate JWT token
-    let claims = match auth_engine.validate_token(&token) {
+    let claims = match auth_engine.validate_token(&token).await {
         Ok(claims) => claims,
         Err(e) => {
             warn!("Heartbeat status: Invalid JWT token: {}", e);

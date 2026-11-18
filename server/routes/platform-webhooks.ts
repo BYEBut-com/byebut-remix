@@ -242,47 +242,17 @@ router.post('/youtube/analytics-polling', async (req: Request, res: Response) =>
       return res.status(200).json({ success: true, count: 0 });
     }
 
-    const metrics: NormalizedMetrics[] = [];
+    // HONESTO: no existe integracion con YouTube Analytics API (sin credenciales
+    // ni cliente implementado). No insertamos metricas inventadas en
+    // platform_metrics — eso contaminaria analytics con datos falsos.
+    logger.warn('[Webhooks] YouTube analytics-polling called but YouTube Analytics API is not integrated');
+    return res.status(503).json({
+      error: 'not_implemented',
+      message:
+        'YouTube Analytics ingestion is not implemented: missing YouTube Data API credentials/client',
+    });
 
-    // En producción, llamar a YouTube Analytics API
-    // Por ahora, placeholder
-    for (const videoId of video_ids) {
-      metrics.push({
-        post_id: videoId,
-        platform: 'youtube',
-        impressions: Math.floor(Math.random() * 10000),
-        clicks: Math.floor(Math.random() * 1000),
-        shares: Math.floor(Math.random() * 100),
-        engagement_rate: Math.random() * 0.1,
-        timestamp: new Date(),
-      });
-    }
 
-    if (metrics.length > 0) {
-      const { error } = await supabaseAdmin.from('platform_metrics').insert(
-        metrics.map((m) => ({
-          post_id: m.post_id,
-          platform: m.platform,
-          impressions: m.impressions,
-          clicks: m.clicks,
-          shares: m.shares,
-          engagement_rate: m.engagement_rate,
-          timestamp: m.timestamp.toISOString(),
-        }))
-      );
-
-      if (error) {
-        logger.error('[Webhooks] YouTube metrics insert failed', { error: error.message });
-        return res.status(500).json({ error: 'Database insert failed' });
-      }
-
-      logger.info('[Webhooks] YouTube metrics ingested via polling', {
-        count: metrics.length,
-      });
-      await broadcastMetrics(metrics);
-    }
-
-    res.status(200).json({ success: true, count: metrics.length });
   } catch (error) {
     logger.error('[Webhooks] YouTube polling failed', { error: (error as any).message });
     res.status(500).json({ error: 'Polling failed' });

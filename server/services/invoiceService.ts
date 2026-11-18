@@ -130,17 +130,90 @@ export async function generateInvoice(paymentId: string, userId: string): Promis
 }
 
 /**
- * Genera PDF de factura (placeholder)
- * TODO: Implementar con jsPDF o similar
+ * Genera un PDF real de factura (PDF 1.4 minimo, sin dependencias externas)
+ * y lo sube a Supabase Storage (bucket `invoices`). Devuelve la URL publica.
+ * Lanza error si la generacion o el upload fallan — nunca devuelve URLs falsas.
  */
+function buildInvoicePdf(invoiceId: string, payment: PaymentDetails): Buffer {
+  const escapePdf = (t: string) =>
+    t.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+
+  const lines: string[] = [
+    'BYEBUT - INVOICE / FACTURA',
+    `Invoice ID: ${invoiceId}`,
+    `Payment ID: ${payment.id}`,
+    `Date: ${payment.date_approved || payment.date_created}`,
+    `Amount: ${payment.transaction_amount} ${payment.currency_id}`,
+    `Payment method: ${payment.payment_method_id}`,
+    `Status: ${payment.status}`,
+    `Payer: ${payment.payer?.email ?? 'N/A'}`,
+    payment.external_reference ? `Reference: ${payment.external_reference}` : '',
+    '',
+    'Thank you for your payment.',
+  ].filter(Boolean);
+
+  // Content stream: una linea por Td/Tj
+  let stream = 'BT /F1 12 Tf 50 750 Td 16 TL\n';
+  for (const line of lines) {
+    stream += `(${escapePdf(line)}) Tj T*\n`;
+  }
+  stream += 'ET';
+
+  const objects: string[] = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${Buffer.byteLength(stream, 'latin1')} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(Buffer.byteLength(pdf, 'latin1'));
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xrefStart = Buffer.byteLength(pdf, 'latin1');
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += '0000000000 65535 f \n';
+  for (const off of offsets) {
+    pdf += `${String(off).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+  return Buffer.from(pdf, 'latin1');
+}
+
 async function generateInvoicePDF(invoiceId: string, payment: PaymentDetails): Promise<string> {
-  // Placeholder: Retornar URL ficticia
-  // En producción, esto generaría un PDF real y lo subiría a storage
-  const pdfUrl = `https://storage.byebut.com/invoices/${invoiceId}.pdf`;
+  const pdfBytes = buildInvoicePdf(invoiceId, payment);
+  const path = `${invoiceId}.pdf`;
 
-  logger.info('[InvoiceService] PDF generation placeholder:', { invoiceId, pdfUrl });
+  // Asegurar bucket publico `invoices` (idempotente).
+  const { data: buckets } = await supabaseAdmin.storage.listBuckets();
+  if (!buckets?.some((b) => b.name === 'invoices')) {
+    const { error: bucketError } = await supabaseAdmin.storage.createBucket('invoices', {
+      public: true,
+      fileSizeLimit: 5 * 1024 * 1024,
+    });
+    if (bucketError) {
+      throw new Error(`Failed to create invoices bucket: ${bucketError.message}`);
+    }
+  }
 
-  return pdfUrl;
+  const { error: uploadError } = await supabaseAdmin.storage
+    .from('invoices')
+    .upload(path, pdfBytes, { contentType: 'application/pdf', upsert: true });
+
+  if (uploadError) {
+    throw new Error(`Failed to upload invoice PDF: ${uploadError.message}`);
+  }
+
+  const {
+    data: { publicUrl },
+  } = supabaseAdmin.storage.from('invoices').getPublicUrl(path);
+
+  logger.info('[InvoiceService] PDF generated and uploaded:', { invoiceId, pdfUrl: publicUrl });
+  return publicUrl;
 }
 
 /**
