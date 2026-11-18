@@ -244,7 +244,8 @@ pub mod sidecar_mesh; // Sidecar Mesh - Conexión entre todos los sidecars Rust 
 // for reference — prefer the consolidated engines noted per module.
 pub mod ab_testing; // A/B testing coordination (distinct from ab_testing_engine)
 pub mod autonomous_mode; // 100% local autonomous operation, zero egress
-pub mod curfew_engine; // DEPRECATED → prefer wellness_engine
+// curfew_engine eliminado 2026-11-18 (DEPRECATED, cero imports —
+// CurfewEngine vivo vive en wellness_engine; ver AGENTS.md addendum)
 pub mod event_sourcing; // Immutable event log / audit trail
                         // hybrid_rag_promlines eliminado 2026-11-13 (residual sin consumidores; HybridRAG vive en unified_knowledge_engine)
 pub mod orchestrator; // User Flow Orchestrator (landing→signup→onboarding→dashboard)
