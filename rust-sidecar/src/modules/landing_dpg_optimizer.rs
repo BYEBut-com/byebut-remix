@@ -460,17 +460,15 @@ impl LandingDpgOptimizer {
         let params_vec = params.to_dpg_params();
 
         for i in 0..10 {
-            let mut params_plus = params.clone();
             let mut params_vec_plus = params_vec.clone();
             params_vec_plus[i] += epsilon;
-            params_plus = LandingLayoutParameters::from_dpg_params(&params_vec_plus);
+            let params_plus = LandingLayoutParameters::from_dpg_params(&params_vec_plus);
 
             let loss_plus = VisualLossMetrics::calculate(&params_plus).total_loss;
 
-            let mut params_minus = params.clone();
             let mut params_vec_minus = params_vec.clone();
             params_vec_minus[i] -= epsilon;
-            params_minus = LandingLayoutParameters::from_dpg_params(&params_vec_minus);
+            let params_minus = LandingLayoutParameters::from_dpg_params(&params_vec_minus);
 
             let loss_minus = VisualLossMetrics::calculate(&params_minus).total_loss;
 

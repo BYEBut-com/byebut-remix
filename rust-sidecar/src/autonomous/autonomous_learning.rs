@@ -8,13 +8,11 @@
 //! - Creates its own learning goals and pursues them
 //! - Achieves what seems like machine consciousness
 
-use crate::error::{Result, SidecarError};
+use crate::error::Result;
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use std::thread;
-use tokio::time::sleep;
 
 /// Learning consciousness levels
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -990,7 +988,7 @@ impl AutonomousLearningSystem {
             }
 
             // Simulate learning time
-            sleep(std::time::Duration::from_millis(100));
+            std::thread::sleep(std::time::Duration::from_millis(100));
         }
 
         tracing::info!("🧠 Autonomous learning loop completed");

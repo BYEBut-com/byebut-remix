@@ -1344,7 +1344,7 @@ impl PublicAutonomousAgent {
             "🧠 Generando: Respuesta coherente basada en razonamiento"
         ));
 
-        let mut response = String::new();
+        let response: String;
 
         // Respuesta específica según tipo de pregunta
         if problem_lower.contains("capacidades")

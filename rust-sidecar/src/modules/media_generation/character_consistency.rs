@@ -340,8 +340,6 @@ fn trace_contour(
     let mut contour = vec![];
     let mut x = start_x as i32;
     let mut y = start_y as i32;
-    let mut prev_x = x;
-    let mut prev_y = y - 1;
 
     let max_iter = (mask.width() * mask.height()) as usize;
     let mut iter = 0;
@@ -364,8 +362,6 @@ fn trace_contour(
                 if nx >= 0 && nx < mask.width() as i32 && ny >= 0 && ny < mask.height() as i32 {
                     let npx = mask.get_pixel(nx as u32, ny as u32);
                     if npx.0[0] > 128 && !visited[ny as usize][nx as usize] {
-                        prev_x = x;
-                        prev_y = y;
                         x = nx;
                         y = ny;
                         found = true;
@@ -794,7 +790,6 @@ fn extract_lighting_features(img: &RgbaImage) -> Result<Vec<f32>, CharacterConsi
     let mut shadow_sum = 0.0;
     let mut highlight_sum = 0.0;
     let mut r_sum = 0.0;
-    let mut g_sum = 0.0;
     let mut b_sum = 0.0;
     let total = (img.width() * img.height()) as f32;
 
@@ -812,7 +807,6 @@ fn extract_lighting_features(img: &RgbaImage) -> Result<Vec<f32>, CharacterConsi
         }
 
         r_sum += pixel.0[0] as f32;
-        g_sum += pixel.0[1] as f32;
         b_sum += pixel.0[2] as f32;
     }
 
