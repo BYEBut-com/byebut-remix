@@ -161,6 +161,98 @@ pub(crate) fn parse_test_summary(output: &str) -> serde_json::Value {
     serde_json::Value::Null
 }
 
+/// Construye el comando de test forzando un ecosistema específico.
+/// Devuelve None si el ecosistema pedido no aplica al directorio.
+fn build_scoped_command(
+    dir: &Path,
+    ecosystem: &str,
+    test_filter: Option<&str>,
+    test_target: Option<&str>,
+    cargo_package: Option<&str>,
+) -> Option<(String, Vec<String>)> {
+    match ecosystem {
+        // vitest directo vía npx — más rápido y predecible que `npm test`
+        "vitest" => {
+            if !dir.join("package.json").exists() {
+                return None;
+            }
+            let (prog, mut args): (String, Vec<String>) = if cfg!(windows) {
+                ("cmd".to_string(), vec!["/c".to_string(), "npx".to_string()])
+            } else {
+                ("npx".to_string(), vec![])
+            };
+            args.push("vitest".to_string());
+            args.push("run".to_string());
+            if let Some(f) = test_filter {
+                args.push(f.to_string());
+            }
+            Some((prog, args))
+        }
+        "npm" | "jest" | "node" => {
+            if !dir.join("package.json").exists() {
+                return None;
+            }
+            let (prog, mut args): (String, Vec<String>) = if cfg!(windows) {
+                ("cmd".to_string(), vec!["/c".to_string(), "npm".to_string()])
+            } else {
+                ("npm".to_string(), vec![])
+            };
+            args.push("test".to_string());
+            args.push("--".to_string());
+            args.push("--watchAll=false".to_string());
+            if let Some(f) = test_filter {
+                args.push(f.to_string());
+            }
+            Some((prog, args))
+        }
+        "cargo" | "rust" => {
+            if !dir.join("Cargo.toml").exists() {
+                return None;
+            }
+            let mut args = vec!["test".to_string()];
+            if let Some(pkg) = cargo_package {
+                args.push("-p".to_string());
+                args.push(pkg.to_string());
+            }
+            if let Some(target) = test_target {
+                args.push("--test".to_string());
+                args.push(target.to_string());
+            } else if let Some(f) = test_filter {
+                args.push("--".to_string());
+                args.push(f.to_string());
+            }
+            Some(("cargo".to_string(), args))
+        }
+        "pytest" | "python" => {
+            let has_py = dir.join("pytest.ini").exists()
+                || dir.join("pyproject.toml").exists()
+                || dir.join("tests").exists()
+                || dir.join("test").exists();
+            if !has_py {
+                return None;
+            }
+            let py = if cfg!(windows) { "python" } else { "python3" };
+            let mut args = vec!["-m".to_string(), "pytest".to_string()];
+            if let Some(f) = test_filter {
+                args.push(f.to_string());
+            }
+            Some((py.to_string(), args))
+        }
+        "go" => {
+            if !dir.join("go.mod").exists() {
+                return None;
+            }
+            let mut args = vec!["test".to_string(), "./...".to_string()];
+            if let Some(f) = test_filter {
+                args.push("-run".to_string());
+                args.push(f.to_string());
+            }
+            Some(("go".to_string(), args))
+        }
+        _ => None,
+    }
+}
+
 /// Subagente para tests unitarios — REAL: ejecuta el runner del ecosistema.
 pub struct UnitTestAgent;
 
@@ -196,7 +288,7 @@ impl Subagent for UnitTestAgent {
             .parameters
             .get("test_target")
             .and_then(|v| v.as_str());
-        let detected = match test_target {
+        let mut detected = match test_target {
             Some(target) if dir.join("Cargo.toml").exists() => Some((
                 "cargo".to_string(),
                 vec![
@@ -207,6 +299,24 @@ impl Subagent for UnitTestAgent {
             )),
             _ => detect_test_command(&dir, test_filter),
         };
+
+        // Scope explícito por ecosistema: permite correr solo vitest/npm
+        // (sin compilar Rust) o un crate puntual de cargo (`-p <pkg>`),
+        // evitando el timeout de 300s del workspace completo.
+        // Params: ecosystem = "vitest"|"npm"|"cargo"|"pytest"|"go",
+        //         cargo_package = nombre del crate para `cargo test -p`.
+        let ecosystem = task
+            .parameters
+            .get("ecosystem")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_ascii_lowercase());
+        let cargo_package = task
+            .parameters
+            .get("cargo_package")
+            .and_then(|v| v.as_str());
+        if let Some(eco) = ecosystem.as_deref() {
+            detected = build_scoped_command(&dir, eco, test_filter, test_target, cargo_package);
+        }
         let Some((prog, args)) = detected else {
             return SubagentResult::failure(
                 task.task_id.clone(),

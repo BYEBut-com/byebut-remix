@@ -173,6 +173,18 @@ fn auto_dispatch_enabled(task: &Task) -> bool {
         .unwrap_or(false)
 }
 
+/// Nivel 2 — auto-reparación real vía ServiceGuardianAgent.
+/// Gate propio: `repair_autodispatch=true` en parameters o
+/// `BYEBUT_REPAIR_AUTODISPATCH=on`. Independiente del nivel 1.
+fn repair_autodispatch_enabled(task: &Task) -> bool {
+    if let Some(v) = task.parameters.get("repair_autodispatch").and_then(|v| v.as_bool()) {
+        return v;
+    }
+    std::env::var("BYEBUT_REPAIR_AUTODISPATCH")
+        .map(|v| matches!(v.trim().to_lowercase().as_str(), "on" | "1" | "true" | "yes"))
+        .unwrap_or(false)
+}
+
 /// GET /api/v2/alerts de Alertmanager. Devuelve (reachable, alerts).
 /// Reachable=false NO es error del agente: el reporte sale degradado y
 /// honesto (mismo patrón fail-open del factcheck gate).
@@ -331,13 +343,13 @@ impl Subagent for ObservabilityAgent {
         });
 
         // ── Alertmanager ────────────────────────────────────────────
+        let mut suggested_all: Vec<Value> = Vec::new();
         if want_alerts {
             let am_url = alertmanager_url(task);
             let (reachable, alerts) = fetch_alerts(&self.client, &am_url).await;
 
             let mut by_severity: HashMap<String, usize> = HashMap::new();
             let mut findings: Vec<Value> = Vec::new();
-            let mut suggested: Vec<Value> = Vec::new();
 
             for alert in alerts.iter() {
                 let sev = severity_of(alert);
@@ -355,7 +367,7 @@ impl Subagent for ObservabilityAgent {
                     "suggested_agent": agent,
                     "suggested_task_type": task_type,
                 }));
-                suggested.push(json!({
+                suggested_all.push(json!({
                     "alertname": alert_name(alert),
                     "severity": severity_of(alert),
                     "agent_name": agent,
@@ -375,12 +387,65 @@ impl Subagent for ObservabilityAgent {
                 "truncated": alerts.len() > MAX_ALERTS_REPORTED,
                 "findings": findings,
             });
-            result["suggested_tasks"] = json!(suggested);
         }
 
         // ── Event bus stats (salud del swarm) ───────────────────────
         if want_events {
             result["agent_events"] = crate::event_hub::stats_snapshot();
+        }
+
+        // ── Event reactor (pipeline SCRIBE: specs + sesiones) ───────
+        // spec.candidate → sugerencia de planificación; session.struggling
+        // → sugerencia de revisión de learnings. Severities warning/info:
+        // nunca entran al auto-dispatch (que exige critical + allowlist).
+        let reactor = crate::event_reactor::snapshot();
+        let struggling = reactor
+            .get("struggling_sessions")
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
+        let spec_backlog = reactor
+            .get("spec_backlog")
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
+        if !struggling.is_empty() || !spec_backlog.is_empty() {
+            result["event_reactor"] = json!({
+                "struggling_sessions": struggling,
+                "spec_backlog_size": spec_backlog.len(),
+                "top_spec_candidates": spec_backlog.iter().take(5).cloned().collect::<Vec<_>>(),
+                "config": reactor.get("config").cloned().unwrap_or(Value::Null),
+            });
+            for s in &struggling {
+                suggested_all.push(json!({
+                    "alertname": "SessionStruggling",
+                    "severity": "warning",
+                    "agent_name": "DocFreshnessAgent",
+                    "task_type": "doc_freshness",
+                    "parameters": {
+                        "mode": "learnings",
+                        "session_id": s.get("session_id"),
+                        "reason": "turnos verificados fallidos consecutivos en sesión Devin",
+                        "failures_in_window": s.get("failures_in_window"),
+                    },
+                }));
+            }
+            for c in spec_backlog.iter().take(3) {
+                suggested_all.push(json!({
+                    "alertname": "SpecCandidate",
+                    "severity": "info",
+                    "agent_name": "PlanningAgent",
+                    "task_type": "planning",
+                    "parameters": {
+                        "goal": c.get("goal"),
+                        "candidate_id": c.get("candidate_id"),
+                        "source": "event_reactor",
+                    },
+                }));
+            }
+        }
+        if want_alerts || !suggested_all.is_empty() {
+            result["suggested_tasks"] = json!(suggested_all);
         }
 
         // ── Auto-dispatch (opt-in) ──────────────────────────────────
@@ -447,6 +512,72 @@ impl Subagent for ObservabilityAgent {
             result["auto_dispatch"] = json!({
                 "enabled": false,
                 "hint": "auto_dispatch=true o BYEBUT_OBSERVABILITY_AUTODISPATCH=on habilita nivel 1: solo diagnósticos read-only de alertas critical",
+            });
+        }
+
+        // ── Nivel 2: auto-reparación real (opt-in, BYEBUT_REPAIR_AUTODISPATCH) ──
+        // SidecarDown critical → ServiceGuardianAgent restart_sidecar.
+        // El agente re-verifica /health antes de tocar nada (alertas stale
+        // = no-op) y el circuit breaker persistido limita a 3/h por
+        // servicio y 8/día global. Mismo cooldown por fingerprint.
+        if repair_autodispatch_enabled(task) {
+            if let Some(suggested) = result.get("suggested_tasks").and_then(|v| v.as_array()) {
+                let max_repair = task
+                    .parameters
+                    .get("max_repair")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(2)
+                    .min(5) as usize;
+                let mut repairs = Vec::new();
+                for s in suggested.iter().filter(|s| {
+                    s.get("alertname").and_then(|v| v.as_str()) == Some("SidecarDown")
+                        && s.get("severity").and_then(|v| v.as_str()) == Some("critical")
+                }) {
+                    if repairs.len() >= max_repair {
+                        break;
+                    }
+                    let sidecar = s
+                        .pointer("/parameters/alert/labels/sidecar")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    if sidecar.is_empty() {
+                        continue;
+                    }
+                    let fp = format!("repair|{}", sidecar);
+                    if in_cooldown(&fp) {
+                        continue;
+                    }
+                    let outcome = dispatch_task(
+                        &self.client,
+                        "service_guardian",
+                        "ServiceGuardianAgent",
+                        json!({
+                            "action": "restart_sidecar",
+                            "target": sidecar,
+                            "source": "observability_level2",
+                            "alert": s.pointer("/parameters/alert").cloned().unwrap_or(Value::Null),
+                        }),
+                    )
+                    .await;
+                    if outcome.get("success").and_then(|v| v.as_bool()).unwrap_or(false) {
+                        mark_dispatched(&fp);
+                    }
+                    repairs.push(outcome);
+                }
+                result["repair_dispatch"] = json!({
+                    "enabled": true,
+                    "level": 2,
+                    "dispatched_count": repairs.len(),
+                    "dispatched": repairs,
+                });
+            } else {
+                result["repair_dispatch"] = json!({ "enabled": true, "dispatched_count": 0, "note": "sin suggested_tasks" });
+            }
+        } else {
+            result["repair_dispatch"] = json!({
+                "enabled": false,
+                "hint": "repair_autodispatch=true o BYEBUT_REPAIR_AUTODISPATCH=on habilita nivel 2: restart_sidecar vía ServiceGuardianAgent (con circuit breaker)",
             });
         }
 

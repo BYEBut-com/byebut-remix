@@ -15,6 +15,8 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 use super::{Subagent, SubagentResult, Task};
 use crate::modules::ollama_client::{OllamaClient, OllamaConfig};
@@ -80,9 +82,10 @@ pub struct PlanningAgent {
 impl PlanningAgent {
     pub fn new() -> Self {
         Self {
-            // Registry REAL del SubagentOrchestrator (rust-autonomous-sidecar,
-            // subagents/mod.rs — 27 agentes verificados 2026-11-11). Si se
-            // registra un agente nuevo, agregarlo aquí también.
+            // Registry REAL del SubagentOrchestrator — 41 agentes
+            // verificados via GET /api/v1/subagents/agents (2026-11-18,
+            // incluye SemanticReviewAgent). Si se registra un agente
+            // nuevo, agregarlo aquí también.
             agent_registry: vec![
                 "AccessibilityTestAgent".to_string(),
                 "AutoDiscoveryAgent".to_string(),
@@ -91,27 +94,38 @@ impl PlanningAgent {
                 "CodeAnalysisAgent".to_string(),
                 "CodeGenerationAgent".to_string(),
                 "CompilerFixAgent".to_string(),
+                "ContextAgent".to_string(),
+                "ContextBrokerAgent".to_string(),
                 "CreativityAgent".to_string(),
                 "DebtTrackerAgent".to_string(),
+                "DocFreshnessAgent".to_string(),
                 "DocumentationAgent".to_string(),
                 "E2ETestAgent".to_string(),
+                "EnvMeshAgent".to_string(),
+                "GuardianBriefingAgent".to_string(),
                 "InsightsAgent".to_string(),
                 "IntegrationTestAgent".to_string(),
                 "MarketAgent".to_string(),
                 "MigrationValidatorAgent".to_string(),
                 "NexusAgent".to_string(),
+                "ObservabilityAgent".to_string(),
+                "OutputTransformerAgent".to_string(),
                 "PatchAgent".to_string(),
                 "PerformanceTestAgent".to_string(),
                 "PlanningAgent".to_string(),
                 "PredictionValidationAgent".to_string(),
                 "PredictionsAgent".to_string(),
+                "RepoInspectorAgent".to_string(),
                 "SecurityAgent".to_string(),
                 "SecurityTestAgent".to_string(),
+                "SemanticReviewAgent".to_string(),
+                "ServiceGuardianAgent".to_string(),
                 "TechnologyAgent".to_string(),
                 "TestExecutionAgent".to_string(),
                 "UnitTestAgent".to_string(),
                 "WarningCleanerAgent".to_string(),
                 "WebSearchAgent".to_string(),
+                "WiringAuditAgent".to_string(),
                 "WorkflowAgent".to_string(),
                 "WorkspaceWriterAgent".to_string(),
             ],
@@ -760,6 +774,259 @@ Goal: {goal}"
         recommendations
     }
 
+    // ─── Evidencia desde disco (2026-11-18) ─────────────────────────────
+    //
+    // El planning genérico por keywords no sirve para misiones reales:
+    // "conectá los módulos WIRE_IT" necesita los verdicts del
+    // SemanticReviewAgent, no una plantilla. Este bloque deja que el
+    // agente lea los archivos de evidencia que el caller declara
+    // (`parameters.evidence_files` o `context.inputs|evidence|reports`)
+    // y descomponga el plan a partir del CONTENIDO, no del título.
+
+    fn workspace_root() -> PathBuf {
+        std::env::var("BYEBUT_WORKSPACE_ROOT")
+            .map(PathBuf::from)
+            .ok()
+            .or_else(|| {
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .parent()
+                    .map(|p| p.to_path_buf())
+            })
+            .unwrap_or_else(|| PathBuf::from("."))
+    }
+
+    /// Junta paths de evidencia declarados en parameters/context.
+    fn collect_evidence_paths(task: &Task) -> Vec<String> {
+        let mut paths: Vec<String> = Vec::new();
+        let mut push = |v: &serde_json::Value| {
+            if let Some(s) = v.as_str() {
+                if !s.trim().is_empty() {
+                    paths.push(s.to_string());
+                }
+            } else if let Some(arr) = v.as_array() {
+                for item in arr {
+                    if let Some(s) = item.as_str() {
+                        if !s.trim().is_empty() {
+                            paths.push(s.to_string());
+                        }
+                    }
+                }
+            }
+        };
+        if let Some(files) = task.parameters.get("evidence_files") {
+            push(files);
+        }
+        if let Some(obj) = task.parameters.get("context").and_then(|v| v.as_object()) {
+            for key in ["inputs", "evidence", "reports", "files"] {
+                if let Some(v) = obj.get(key) {
+                    push(v);
+                }
+            }
+        }
+        if let Some(map) = task.context.as_ref() {
+            for key in ["inputs", "evidence", "reports", "files"] {
+                if let Some(v) = map.get(key) {
+                    push(v);
+                }
+            }
+        }
+        paths.sort();
+        paths.dedup();
+        paths.truncate(12);
+        paths
+    }
+
+    /// Lee la evidencia: JSON se parsea entero (los reportes son chicos);
+    /// texto se recorta a preview. Nunca sigue paths fuera del workspace.
+    fn load_evidence(paths: &[String]) -> serde_json::Value {
+        let root = Self::workspace_root();
+        let mut files = Vec::new();
+        for rel in paths {
+            let abs = root.join(rel);
+            // Guard de path traversal: el archivo debe quedar bajo root.
+            let Ok(canon) = abs.canonicalize() else { continue };
+            let Ok(root_canon) = root.canonicalize() else { continue };
+            if !canon.starts_with(&root_canon) {
+                continue;
+            }
+            let Ok(raw) = fs::read_to_string(&canon) else { continue };
+            let is_json = rel.ends_with(".json");
+            let content = if is_json {
+                serde_json::from_str::<serde_json::Value>(&raw).unwrap_or_else(|_| {
+                    serde_json::Value::String(raw.chars().take(6_000).collect())
+                })
+            } else {
+                let preview: String = raw.lines().take(60).collect::<Vec<_>>().join("\n");
+                serde_json::Value::String(preview.chars().take(6_000).collect())
+            };
+            files.push(serde_json::json!({
+                "path": rel,
+                "kind": if is_json { "json" } else { "text" },
+                "content": content,
+            }));
+        }
+        serde_json::json!({ "files": files, "loaded_at": Utc::now().to_rfc3339() })
+    }
+
+    /// Descompone un plan a partir de la evidencia semántica — en
+    /// particular el output de SemanticReviewAgent (`verdict_counts` +
+    /// `by_verdict`). Devuelve None si la evidencia no es accionable.
+    fn decompose_from_evidence(
+        &self,
+        evidence: &serde_json::Value,
+        domain: &str,
+    ) -> Option<Vec<PlannedStep>> {
+        let files = evidence.get("files")?.as_array()?;
+        // Buscar el payload de semantic-review entre la evidencia.
+        let review = files.iter().find_map(|f| {
+            let c = f.get("content")?;
+            c.get("verdict_counts").map(|_| c)
+        })?;
+        let by_verdict = review.get("by_verdict")?.as_array()?;
+
+        let mut steps: Vec<PlannedStep> = Vec::new();
+        let mut n = 0usize;
+        macro_rules! push_step {
+            ($title:expr, $desc:expr, $agent:expr, $prio:expr, $deps:expr $(,)?) => {{
+                n += 1;
+                let id = format!("evidence_step_{}", n);
+                steps.push(PlannedStep {
+                    step_id: id.clone(),
+                    step_number: n,
+                    title: $title.to_string(),
+                    description: $desc,
+                    assigned_agent: $agent.to_string(),
+                    estimated_duration_hours: 2.0,
+                    estimated_cost_usd: 0.0,
+                    dependencies: $deps,
+                    priority: $prio.to_string(),
+                    acceptance_criteria: vec!["cargo check del crate afectado pasa".to_string()],
+                });
+                id
+            }};
+        }
+
+        // 1. wire_* agrupados por crate (primer segmento del path).
+        let mut wire_by_crate: HashMap<String, Vec<String>> = HashMap::new();
+        let mut prune_files: Vec<String> = Vec::new();
+        let mut needs_review = 0usize;
+        for group in by_verdict {
+            let verdict = group.get("verdict").and_then(|v| v.as_str()).unwrap_or("");
+            let gfiles: Vec<String> = group
+                .get("files")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|f| f.as_str().map(|s| s.to_string()))
+                        .collect()
+                })
+                .unwrap_or_default();
+            if verdict.starts_with("wire_") || verdict == "verify_wasm" {
+                for f in gfiles {
+                    let crate_name = f.split('/').next().unwrap_or("repo").to_string();
+                    wire_by_crate.entry(crate_name).or_default().push(f);
+                }
+            } else if verdict.starts_with("prune_") {
+                prune_files.extend(gfiles);
+            } else if verdict == "needs_review" {
+                needs_review += gfiles.len();
+            }
+        }
+
+        let mut impl_step_ids: Vec<String> = Vec::new();
+        for (crate_name, mut flist) in wire_by_crate {
+            flist.sort();
+            flist.dedup();
+            let shown: Vec<String> = flist.iter().take(12).cloned().collect();
+            let more = if flist.len() > 12 {
+                format!(" (+{} más)", flist.len() - 12)
+            } else {
+                String::new()
+            };
+            let desc = format!(
+                "Conectar capacidades WIRE_IT del crate {} ({} archivos). \
+                 Evidencia: reports/semantic-review-latest.json. \
+                 Archivos: {}{}. \
+                 Acción: adaptar cada módulo a su consumidor natural \
+                 (routes API, orchestrator o adapter), sin romper APIs \
+                 públicas existentes.",
+                crate_name,
+                flist.len(),
+                shown.join(", "),
+                more
+            );
+            let id = push_step!(
+                &format!("Wire capacidades {}", crate_name),
+                desc,
+                "WorkspaceWriterAgent",
+                "high",
+                Vec::new(),
+            );
+            impl_step_ids.push(id);
+        }
+
+        if !prune_files.is_empty() {
+            prune_files.sort();
+            prune_files.dedup();
+            let shown: Vec<String> = prune_files.iter().take(15).cloned().collect();
+            let more = if prune_files.len() > 15 {
+                format!(" (+{} más)", prune_files.len() - 15)
+            } else {
+                String::new()
+            };
+            let desc = format!(
+                "Eliminar {} archivos con veredicto PRUNE verificado \
+                 (deprecated/fragment/blocked). Archivos: {}{}. \
+                 Regla: solo los listados en semantic-review; verificar \
+                 `cargo check -p <crate>` por cada crate tocado antes de \
+                 dar por cerrado.",
+                prune_files.len(),
+                shown.join(", "),
+                more
+            );
+            let id = push_step!(
+                "Poda segura de archivos PRUNE",
+                desc,
+                "WorkspaceWriterAgent",
+                "medium",
+                Vec::new(),
+            );
+            impl_step_ids.push(id);
+        }
+
+        if needs_review > 0 {
+            push_step!(
+                "Re-review semántica de needs_review",
+                format!(
+                    "{} archivos quedaron en needs_review (sin señales \
+                     claras). Re-correr SemanticReviewAgent con \
+                     max_files ampliado y contexto de módulo para \
+                     resolverlos.",
+                    needs_review
+                ),
+                "SemanticReviewAgent",
+                "low",
+                Vec::new(),
+            );
+        }
+
+        // Validación final — depende de todos los pasos de implementación.
+        let deps = impl_step_ids.clone();
+        push_step!(
+            "Re-auditar wiring post-conexión",
+            "Correr WiringAuditAgent + wiring-contract gate para medir \
+             la reducción real de dead items y confirmar que ninguna \
+             conexión rompió rutas existentes."
+                .to_string(),
+            "WiringAuditAgent",
+            "high",
+            deps,
+        );
+
+        let _ = domain;
+        Some(steps)
+    }
+
     /// Generar plan completo
     pub async fn generate_plan(&self, request: &PlanningRequest) -> GeneratedPlan {
         let domain = request.domain.clone().unwrap_or_else(|| self.analyze_domain(&request.goal));
@@ -769,12 +1036,23 @@ Goal: {goal}"
         // habilita el modo generativo (~90-130s en CPU) con fallback.
         let mode = std::env::var("BYEBUT_PLANNING_MODE")
             .unwrap_or_else(|_| "fast".to_string());
-        let mut steps = match mode.as_str() {
-            "llm" => match self.llm_decompose(&request.goal, &domain).await {
-                Some(steps) if !steps.is_empty() => steps,
+        // Evidencia primero: si el caller pasó reportes/archivos, el plan
+        // se descompone desde el CONTENIDO (verdicts, métricas) — no desde
+        // keywords del título. Fallback al modo fast/llm de siempre.
+        let evidence_steps = request
+            .context
+            .as_ref()
+            .and_then(|c| c.get("evidence"))
+            .and_then(|ev| self.decompose_from_evidence(ev, &domain));
+        let mut steps = match evidence_steps {
+            Some(s) => s,
+            None => match mode.as_str() {
+                "llm" => match self.llm_decompose(&request.goal, &domain).await {
+                    Some(steps) if !steps.is_empty() => steps,
+                    _ => self.decompose_goal_fast(&request.goal, &domain),
+                },
                 _ => self.decompose_goal_fast(&request.goal, &domain),
             },
-            _ => self.decompose_goal_fast(&request.goal, &domain),
         };
         // Alinear assigned_agent con el registry real del orchestrator
         for step in steps.iter_mut() {
@@ -826,23 +1104,65 @@ impl Subagent for PlanningAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
-        // Parse task parameters
-        let goal = task.parameters.get("goal")
-            .and_then(|v| v.as_str())
-            .unwrap_or("Unknown goal")
-            .to_string();
+        // Parse task parameters — goal con fallback chain: el caller puede
+        // mandar goal/mission/task en parameters o en context (task-level
+        // o parameters.context). Antes un mission mal ubicada caía a
+        // "Unknown goal" y el plan era una plantilla genérica.
+        let str_field = |v: Option<&serde_json::Value>| {
+            v.and_then(|x| x.as_str())
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+        };
+        let goal = str_field(task.parameters.get("goal"))
+            .or_else(|| str_field(task.parameters.get("mission")))
+            .or_else(|| str_field(task.parameters.get("task")))
+            .or_else(|| {
+                task.parameters
+                    .get("context")
+                    .and_then(|c| c.get("goal").or_else(|| c.get("mission")))
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string())
+            })
+            .or_else(|| {
+                task.context
+                    .as_ref()
+                    .and_then(|c| c.get("goal").or_else(|| c.get("mission")))
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string())
+            })
+            .unwrap_or_else(|| task.task_type.clone());
 
         let domain = task.parameters.get("domain")
             .and_then(|v| v.as_str())
             .map(|s| s.to_string());
 
-        let context = task.parameters.get("context")
+        // Context: parameters.context + task.context merged (parameters
+        // gana en conflicto de keys).
+        let mut context: Option<HashMap<String, serde_json::Value>> = task
+            .parameters
+            .get("context")
             .and_then(|v| v.as_object())
             .map(|obj| {
                 obj.iter()
                     .map(|(k, v)| (k.clone(), v.clone()))
                     .collect()
             });
+        if let Some(tc) = task.context.as_ref() {
+            let entry = context.get_or_insert_with(HashMap::new);
+            for (k, v) in tc {
+                entry.entry(k.clone()).or_insert_with(|| v.clone());
+            }
+        }
+
+        // Evidencia: cargar los archivos declarados y meterlos en context
+        // para que generate_plan pueda descomponer desde el contenido real.
+        let evidence_paths = Self::collect_evidence_paths(task);
+        if !evidence_paths.is_empty() {
+            let digest = Self::load_evidence(&evidence_paths);
+            context
+                .get_or_insert_with(HashMap::new)
+                .insert("evidence".to_string(), digest);
+        }
 
         let request = PlanningRequest {
             goal,

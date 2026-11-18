@@ -8,6 +8,7 @@ use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.2
 
 pub mod modules;
 pub mod fusion_api;
+mod service_bridge_example;
 
 use modules::adaptive_video::{
     AdaptiveVideoEngine, AdaptiveVideoJobSummary, AdaptiveVideoRequest, AdaptiveVideoResult,
@@ -890,6 +891,11 @@ async fn main() -> std::io::Result<()> {
 
     let _ = START_INSTANT.set(std::time::Instant::now());
 
+    // Cargar .env del workspace — necesario para SIDECAR_API_KEY y las
+    // URLs de los sidecars que consume el Service Bridge (2026-11-18).
+    dotenvy::dotenv().ok();
+    dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../.env")).ok();
+
     let host = env::var("RUST_MEDIA_SIDECAR_HOST").unwrap_or_else(|_| DEFAULT_HOST.to_string());
     let port = env::var("RUST_MEDIA_SIDECAR_PORT").unwrap_or_else(|_| DEFAULT_PORT.to_string());
     let bind_address = bind_address(&host, &port).map_err(std::io::Error::other)?;
@@ -945,6 +951,7 @@ async fn main() -> std::io::Result<()> {
                 web::scope("/api/v1/media")
                     .route("/generate-image", web::post().to(generate_image))
                     .route("/generate-video", web::post().to(generate_video))
+                    .route("/postprocess", web::post().to(modules::asset_postprocess::postprocess))
                     .route(
                         "/adaptive/generate",
                         web::post().to(generate_adaptive_video),
@@ -975,6 +982,8 @@ async fn main() -> std::io::Result<()> {
                     .route("/insights", web::get().to(get_media_learning_insights))
                     .route("/sync", web::post().to(sync_media_learning)),
             )
+            // Service Bridge → rust-autonomous-sidecar (:8084), real (2026-11-18)
+            .configure(service_bridge_example::configure_service_bridge_routes)
     })
     .bind(&bind_address)?
     .run()

@@ -11,18 +11,23 @@
 //! rescatados del attic. Código muerto en `subagents/_attic/` (fuera
 //! del build): investigation.rs (stubs), orchestrator.rs, etc.
 
+pub mod agent_instinct;
 pub mod autodiscovery;
 pub mod auto_repair_agent;
 pub mod battery_hook;
+pub mod learning_hook;
+pub mod nervio_hook;
 pub mod chronos_agent;
 pub mod code_generation_agent;
 pub mod context_agent;
 pub mod context_broker;
 pub mod compiler_fix_agent;
 pub mod debt_tracker;
+pub mod doc_freshness_agent;
 pub mod document_writer_agent;
 pub mod env_mesh_agent;
 pub mod goal_pipeline;
+pub mod guardian_briefing_agent;
 pub mod migration_validator_agent;
 pub mod nexus_agent;
 pub mod observability_agent;
@@ -30,10 +35,12 @@ pub mod output_transformer_agent;
 pub mod patch_agent;
 pub mod planning_agent;
 pub mod prediction_validation_agent;
+pub mod service_guardian_agent;
 pub mod predictions;
 pub mod repo_inspector_agent;
 pub mod search_agents;
 pub mod security_agent;
+pub mod semantic_review_agent;
 pub mod self_training;
 pub mod strategy_gate;
 pub mod test_execution_agent;
@@ -254,11 +261,33 @@ impl AgentRegistry {
             "ObservabilityAgent".to_string(),
             vec!["observability".to_string(), "sre".to_string(), "alert".to_string(), "alerts".to_string(), "alertmanager".to_string(), "prometheus".to_string(), "oncall".to_string(), "incident".to_string(), "triage".to_string()],
         );
+        // ServiceGuardianAgent: auto-reparación real acotada — restart de
+        // sidecars allowlisteados con circuit breaker persistido +
+        // verificación /health. Nivel 2 del auto-dispatch de
+        // ObservabilityAgent (BYEBUT_REPAIR_AUTODISPATCH=on).
+        agents.insert(
+            "ServiceGuardianAgent".to_string(),
+            vec!["service_guardian".to_string(), "guardian".to_string(), "restart_service".to_string(), "self_healing".to_string(), "health_sweep".to_string(), "clear_stale_locks".to_string()],
+        );
         // EnvMeshAgent: auditor de variables de entorno — drift entre
         // .env locales, Vercel y Railway contra envs/envs.json.
         agents.insert(
             "EnvMeshAgent".to_string(),
             vec!["env_mesh".to_string(), "env_audit".to_string(), "env_drift".to_string(), "env_sync".to_string(), "secrets_inventory".to_string(), "envvar".to_string(), "environment_variables".to_string(), "dotenv".to_string(), "vercel_envs".to_string(), "railway_vars".to_string()],
+        );
+        // DocFreshnessAgent — docs stale + learnings en el olvido.
+        agents.insert(
+            "DocFreshnessAgent".to_string(),
+            vec!["doc_freshness".to_string(), "docs_audit".to_string(), "stale_docs".to_string(), "doc_drift".to_string(), "docs_outdated".to_string(), "documentation_freshness".to_string(), "learnings_dormant".to_string(), "forgotten_learnings".to_string(), "knowledge_resurface".to_string(), "agents_md".to_string()],
+        );
+        // GuardianBriefingAgent — el "socio" del operador: agrega el
+        // estado de TODO el sistema (approvals, event bus, reportes de
+        // agentes, checklist legal/token) en un briefing criollo
+        // priorizado. NO duplica a los demás agentes: solo lee sus
+        // salidas. Determinista, solo lectura.
+        agents.insert(
+            "GuardianBriefingAgent".to_string(),
+            vec!["guardian_briefing".to_string(), "briefing".to_string(), "owner_digest".to_string(), "daily_briefing".to_string(), "launch_readiness".to_string(), "status_digest".to_string(), "token_launch".to_string(), "executive_summary".to_string()],
         );
         Self { agents }
     }
@@ -403,6 +432,31 @@ impl AgentRegistry {
             || normalized == "envs" || normalized.starts_with("env_")
         {
             return Some("EnvMeshAgent".to_string());
+        }
+
+        // DocFreshnessAgent — antes de branches genéricos de docs/code:
+        // "docs"/"documentation" a secas pueden ser DocumentationAgent;
+        // acá solo freshness/stale/dormant explícitos.
+        if normalized.contains("doc_freshness") || normalized.contains("docfreshness")
+            || normalized.contains("docs_audit") || normalized.contains("stale_doc")
+            || normalized.contains("doc_drift") || normalized.contains("docs_outdated")
+            || normalized.contains("documentation_freshness")
+            || normalized.contains("learnings_dormant") || normalized.contains("forgotten_learning")
+            || normalized.contains("knowledge_resurface")
+        {
+            return Some("DocFreshnessAgent".to_string());
+        }
+
+        // GuardianBriefingAgent — antes de los branches genéricos:
+        // "briefing"/"digest"/"launch_readiness" no deben caer en
+        // agentes de código/test. "guardian" a secas NO entra acá
+        // (ese es ServiceGuardianAgent/SecurityAgent).
+        if normalized.contains("guardian_briefing") || normalized.contains("briefing")
+            || normalized.contains("owner_digest") || normalized.contains("daily_briefing")
+            || normalized.contains("launch_readiness") || normalized.contains("status_digest")
+            || normalized.contains("token_launch") || normalized == "briefing"
+        {
+            return Some("GuardianBriefingAgent".to_string());
         }
 
         // Agentes de testing especializados — antes del branch genérico
@@ -590,6 +644,11 @@ fn next_steps_for(agent_name: &str, success: bool, result: &serde_json::Value) -
         "PredictionValidationAgent" => {
             push(&mut steps, "Revisar changes_made y aplicar validación", "ver result.changes_made por predictor", "Política NO ESPECULACIÓN: solo datos reales");
         }
+        "DocFreshnessAgent" => {
+            push(&mut steps, "Para cada doc stale: agregar ADDENDUM fechado (nunca reescribir)", "editar docs/*.md + AGENTS.md", "Convención del repo: disco > AGENTS.md > memoria");
+            push(&mut steps, "Para learnings dormidos de alta confianza: pasarlos a la watchlist del battery regulator", "POST :8087 /api/v1/battery/regulate o revisar battery_regulator.rs", "El regulator equilibra dominios bajo BYEBUT_BATTERY_MIN_DOMAIN");
+            push(&mut steps, "Re-correr el audit tras los addendums", "POST /api/v1/subagents/execute {\"agent_name\":\"DocFreshnessAgent\"}", "Verificar que docs_stale baja en reports/doc-freshness-*.json");
+        }
         name if name.ends_with("Agent") => {
             // Fallback genérico para agentes del panel RAG y futuros:
             push(&mut steps, "Encadenar con un agente complementario", "POST /api/v1/subagents/execute", "Ver /api/v1/subagents/agents para el registry completo");
@@ -659,6 +718,14 @@ impl SubagentOrchestrator {
         // WiringAuditAgent: detector de wiriado real → GET /api/v1/wiring-audit
         // en Express (:3002), que corre scripts/wiring-audit/audit-wiring.mjs.
         agents.insert("WiringAuditAgent".to_string(), Box::new(wiring_audit_agent::WiringAuditAgent));
+        // SemanticReviewAgent: review semántica de código muerto —
+        // clasifica archivos unreachable/dead por INTENCIÓN (header +
+        // path) en wire_learning/impact/security/studio/devtools vs
+        // prune_deprecated/fragment/blocked. Determinista, sin LLM.
+        agents.insert(
+            "SemanticReviewAgent".to_string(),
+            Box::new(semantic_review_agent::SemanticReviewAgent),
+        );
         // RepoInspectorAgent: grep determinista del workspace — verificación
         // real de endpoints/env vars para el wiring audit (2026-11-13).
         agents.insert("RepoInspectorAgent".to_string(), Box::new(repo_inspector_agent::RepoInspectorAgent));
@@ -754,6 +821,28 @@ impl SubagentOrchestrator {
         agents.insert(
             "EnvMeshAgent".to_string(),
             Box::new(env_mesh_agent::EnvMeshAgent::new()),
+        );
+        // DocFreshnessAgent: docs canonicos (AGENTS.md, docs/*.md) vs
+        // actividad real del repo + learnings dormidos en la battery.
+        // Determinista (git/fs/disco), sin LLM.
+        agents.insert(
+            "DocFreshnessAgent".to_string(),
+            Box::new(doc_freshness_agent::DocFreshnessAgent),
+        );
+        // ServiceGuardianAgent: reparación real — restart_sidecar con
+        // pre-check /health + circuit breaker persistido (máx 3/h,
+        // 8/día) + verificación post-restart. Kill-switch
+        // BYEBUT_GUARDIAN_REPAIR=off.
+        agents.insert(
+            "ServiceGuardianAgent".to_string(),
+            Box::new(service_guardian_agent::ServiceGuardianAgent),
+        );
+        // GuardianBriefingAgent: agregador del estado del sistema en un
+        // briefing priorizado para el operador (solo lectura, sin LLM).
+        // Persiste .agents/guardian/briefing-latest.json para la UI.
+        agents.insert(
+            "GuardianBriefingAgent".to_string(),
+            Box::new(guardian_briefing_agent::GuardianBriefingAgent),
         );
 
         Self {
@@ -1074,7 +1163,7 @@ impl SubagentOrchestrator {
             (normal_agent, None)
         };
 
-        let agent_name = match agent_name {
+        let mut agent_name = match agent_name {
             Some(name) => name,
             None => {
                 return SubagentResult::failure(
@@ -1098,7 +1187,39 @@ impl SubagentOrchestrator {
                 start.elapsed().as_millis() as u64,
             );
         }
-        
+
+        // Agent Instinct: cuando el rule router eligió el agente genérico
+        // de una familia (p.ej. TestExecutionAgent para "run tests"), el
+        // bandit compara el performance histórico de todos los candidatos
+        // vía PredictionBridge (:8087 /agent-performance) y puede
+        // sobreescribir la elección. Nunca toca routing explícito
+        // (requested_agent) ni keywords específicos (esos ganan antes).
+        let instinct_decision = if requested_agent.is_none() {
+            match &self.prediction_bridge {
+                Some(bridge) => {
+                    agent_instinct::decide(task, &agent_name, &self.agents, bridge)
+                        .await
+                }
+                None => None,
+            }
+        } else {
+            None
+        };
+        if let Some(decision) = &instinct_decision {
+            if decision.overridden {
+                tracing::info!(
+                    task_type = %task.task_type,
+                    from = %decision.winner,
+                    to = %decision.chosen,
+                    reason = %decision.reason,
+                    "[AgentInstinct] override de routing"
+                );
+                agent_name = decision.chosen.clone();
+            } else {
+                tracing::debug!(reason = %decision.reason, "[AgentInstinct] mantiene ganador");
+            }
+        }
+
         tracing::info!(task_type = %task.task_type, agent_name = %agent_name, "Executing task");
 
         // 1. Verificar caché Redis (Fase 2: Scalability)
@@ -1186,6 +1307,19 @@ impl SubagentOrchestrator {
             }
         }
 
+        // 3.5 Nervio gate (advisory por default): si el task declara paths,
+        // la médula decide write_intent. Con BYEBUT_NERVIO_GATE=on un
+        // reject bloquea la ejecución; si no, queda registrado en
+        // .nervio/decisions.jsonl y sigue. Fail-open si :8080 cae.
+        if !nervio_hook::maybe_intent(task, &agent_name).await {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                agent_name,
+                "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)".to_string(),
+                start.elapsed().as_millis() as u64,
+            );
+        }
+
         // 4. Ejecutar agente
         let agent_start = std::time::Instant::now();
         let result = if let Some(agent) = self.agents.get(&agent_name) {
@@ -1209,6 +1343,17 @@ impl SubagentOrchestrator {
         // los 30 agentes se enchufan desde este único punto de convergencia
         // (los chains también pasan por execute_for_agent por paso).
         battery_hook::maybe_record(task, &agent_name, &result);
+
+        // Learning loop: cada ejecución (éxito Y falla) se reporta a
+        // :8080 /api/v1/learning/metrics → CohesionBridge →
+        // MultiAgentCapture + CrossAgentLearning + KnowledgeGraph.
+        // Es el productor que faltaba del loop de aprendizaje (2026-11-18).
+        learning_hook::maybe_report(task, &agent_name, &result);
+
+        // Nervio: cada ejecución (éxito Y falla) emite `agent:execute` a
+        // .nervio/events.jsonl vía :8080 — telemetría del enjambre en el
+        // sistema nervioso. Fire-and-forget, nunca bloquea.
+        nervio_hook::maybe_report(task, &agent_name, &result);
 
         // 5. Guardar resultado en caché Redis (Fase 2: Scalability)
         if let Some(cache) = &self.cache {
@@ -1347,6 +1492,18 @@ impl SubagentOrchestrator {
                         "risk_level": meta.risk_level,
                         "suggested_action": meta.suggested_action,
                         "technical_debt_score": meta.technical_debt_score,
+                    }),
+                );
+            }
+            if let Some(decision) = &instinct_decision {
+                result_value.insert(
+                    "agent_instinct".to_string(),
+                    serde_json::json!({
+                        "winner": decision.winner,
+                        "chosen": decision.chosen,
+                        "overridden": decision.overridden,
+                        "reason": decision.reason,
+                        "candidates": decision.candidates,
                     }),
                 );
             }
