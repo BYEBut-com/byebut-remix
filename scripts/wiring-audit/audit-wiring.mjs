@@ -225,61 +225,246 @@ function parseRustRoutes() {
     const dir = path.join(ROOT, sc, 'src');
     const files = walk(dir, ['.rs']);
     const routes = new Set();
+    const fileInfo = new Map(); // relFile -> scanActixFile(src)
+
+    for (const f of files) {
+      fileInfo.set(rel(f), scanActixFile(read(f)));
+    }
+
+    const addRoute = (p) => { if (p && !p.includes('${')) routes.add(p); };
+
+    for (const [r, info] of fileInfo) {
+      // main.rs/lib.rs y src/bin/* son entry points (bins son binarios
+      // separados con sus propias rutas — p.ej. ws-server /broadcast).
+      const isEntry = r.endsWith('main.rs') || r.endsWith('lib.rs') || r.includes('/bin/');
+      for (const p of info.abs) {
+        // Scope absoluto (/api/...) es canónico desde cualquier archivo;
+        // scopes relativos solo cuentan desde main/lib.
+        if (isEntry || p.startsWith('/api')) addRoute(p);
+      }
+    }
+
+    // Resolver .configure(mod::path) con el scope acumulado en el call site.
+    for (const [, info] of fileInfo) {
+      for (const call of info.configureCalls) {
+        const target = resolveConfigureFile(sc, call.modPath, fileInfo, path.join(ROOT, sc, 'src'));
+        if (!target) continue;
+        const tInfo = fileInfo.get(target);
+        if (!tInfo) continue;
+        for (const p of [...tInfo.abs, ...tInfo.rel]) {
+          if (p.startsWith('/api')) addRoute(p);
+          else addRoute(join(call.prefix || '/', p));
+        }
+      }
+    }
+
+    // Axum/otros frameworks: atributos y resources (sin scope tracking).
     for (const f of files) {
       const src = read(f);
-      for (const m of src.matchAll(/\.route\(\s*"([^"]+)"/g)) routes.add(m[1]);
       for (const m of src.matchAll(/#\[(?:get|post|put|delete|patch|head|options)\("([^"]+)"\)\]/g)) routes.add(m[1]);
       for (const m of src.matchAll(/web::resource\(\s*"([^"]+)"/g)) routes.add(m[1]);
     }
+
     perSidecar[sc] = [...routes].sort();
   }
   return perSidecar;
 }
 
+/**
+ * Scanner Actix-web consciente de scopes para un archivo .rs.
+ * Devuelve { abs, rel, configureCalls }:
+ *   abs: rutas .route() con prefijo de web::scope() acumulado (o sin scope)
+ *   rel: cfg.route() dentro de fn configure (relativas al mount point)
+ *   configureCalls: {prefix, modPath} en el punto del .configure()
+ *
+ * El scope stack se mantiene por profundidad de paréntesis: un scope queda
+ * activo mientras el depth no baje del nivel donde fue declarado ni haya
+ * ';' (fin de statement). Soporta scopes anidados.
+ */
+function scanActixFile(src) {
+  const abs = new Set();
+  const rel = new Set();
+  const configureCalls = [];
+  const scopes = []; // {prefix, depth}
+  let depth = 0;
+  let i = 0;
+  const n = src.length;
+  let in_str = false;
+  let in_block = false;
+
+  const scopeRe = /^web::scope\s*\(\s*"([^"]+)"\s*\)/;
+  const routeRe = /^\.route\s*\(\s*"([^"]*)"/;
+  const configureRe = /^\.configure\s*\(\s*([a-zA-Z_][\w:]*)/;
+
+  while (i < n) {
+    const c = src[i];
+
+    // Strings y comentarios no aportan rutas ni cuentan paréntesis.
+    if (in_block) {
+      if (c === '*' && src[i + 1] === '/') { in_block = false; i += 2; continue; }
+      i++; continue;
+    }
+    if (in_str) {
+      if (c === '\\') { i += 2; continue; }
+      if (c === '"') in_str = false;
+      i++; continue;
+    }
+    if (c === '/' && src[i + 1] === '/') {
+      const nl = src.indexOf('\n', i);
+      i = nl === -1 ? n : nl + 1;
+      continue;
+    }
+    if (c === '/' && src[i + 1] === '*') { in_block = true; i += 2; continue; }
+    if (c === '"') { in_str = true; i++; continue; }
+
+    if (c === '(') { depth++; i++; continue; }
+    if (c === ')') {
+      depth--;
+      while (scopes.length && depth < scopes[scopes.length - 1].depth) scopes.pop();
+      i++; continue;
+    }
+    if (c === ';') {
+      // Fin de statement: mata scopes declarados a este nivel o más
+      // profundo. Un ';' dentro de un closure (depth mayor) NO debe
+      // limpiar scopes externos — era la causa de scopes perdidos.
+      while (scopes.length && scopes[scopes.length - 1].depth >= depth) scopes.pop();
+      i++; continue;
+    }
+
+    const rest = src.slice(i);
+    let m;
+    if ((m = scopeRe.exec(rest))) {
+      const full = scopes.map((s) => s.prefix).join('') + m[1];
+      scopes.push({ prefix: m[1], depth });
+      abs.add(full); // el scope root también es addressable (.route(""))
+      i += m[0].length;
+      continue;
+    }
+    if ((m = configureRe.exec(rest))) {
+      configureCalls.push({ prefix: scopes.map((s) => s.prefix).join(''), modPath: m[1] });
+      depth++; // '(' de .configure( salteado por el match
+      i += m[0].length;
+      continue;
+    }
+    if ((m = routeRe.exec(rest))) {
+      // receiver: palabra antes del '.'
+      const before = src.slice(Math.max(0, i - 20), i);
+      const recv = before.match(/(\w+)\s*$/)?.[1];
+      const p = m[1];
+      depth++; // '(' de .route( salteado por el match
+      if (recv === 'cfg' && !p.startsWith('/api')) {
+        rel.add(p); // cfg.route() relativo → depende del mount point
+      } else {
+        // Rutas absolutas (/api/...) son canónicas aunque el receiver sea cfg
+        abs.add(scopes.map((s) => s.prefix).join('') + p);
+      }
+      i += m[0].length;
+      continue;
+    }
+    i++;
+  }
+  return { abs, rel, configureCalls };
+}
+
+/**
+ * Resuelve `api::mod::configure` / `crate::api::configure_x` a un archivo .rs.
+ * Sigue `pub use X::configure as name` / `pub use X::*` en mod.rs cuando el
+ * último segmento no es un módulo (re-exports tipo api/mod.rs).
+ */
+function resolveConfigureFile(sc, modPath, fileInfo, srcDir) {
+  const segs = modPath.split('::').filter(Boolean);
+  if (segs.length && (segs[0] === sc || segs[0].startsWith('rust_'))) segs.shift();
+  const fnName = segs.pop();
+  if (!segs.length) return null;
+
+  const candidates = [
+    path.join(srcDir, ...segs) + '.rs',
+    path.join(srcDir, ...segs, 'mod.rs'),
+  ];
+  for (const f of candidates) {
+    if (fileInfo.has(rel(f))) return rel(f);
+  }
+  // re-export: <segs>/mod.rs tiene `pub use X::configure as fnName` o `pub use X::*`
+  for (const f of candidates) {
+    const src = read(f);
+    if (!src) continue;
+    const um =
+      src.match(new RegExp(`pub use (\\w+)::\\w+ as ${fnName}\\b`)) ||
+      src.match(/pub use (\w+)::\*/);
+    if (um) {
+      const modFile = path.join(path.dirname(f), um[1] + '.rs');
+      if (fileInfo.has(rel(modFile))) return rel(modFile);
+    }
+  }
+  return null;
+}
+
+const ENV_TO_PORT = {
+  RUST_PREDICTION_SIDECAR_URL: 8087,
+  RUST_AUTONOMOUS_SIDECAR_URL: 8084,
+  RUST_SIDECAR_URL: 8080,
+  RUST_SIDECAR_URL_CLEAN: 8080,
+  RUST_SIDECAR_CORE_URL: 8091,
+  RUST_MEDIA_SIDECAR_URL: 8083,
+  RUST_GAME_DEV_SIDECAR_URL: 8090,
+  DEV_CORE_GATEWAY_URL: 4040,
+  BATTERY_URL: 8087,
+};
+
 function parseProxies() {
-  // returns { sidecarDir -> Set(paths), file -> sidecarDir }
-  const proxies = {}; // port -> {paths:Set, files:Set}
-  const files = walk(path.join(ROOT, 'server', 'routes'), ['.ts']);
+  // returns { sidecarDir -> {paths:Set, files:Set} }
+  // Atribución path→puerto: un mismo archivo puede proxear a varios
+  // sidecars (p.ej. content-generation.ts → :8087 y :8083); atribuir todos
+  // los paths a todos los puertos generaba falsos "missing" masivos.
+  const proxies = {};
+  const files = walk(path.join(ROOT, 'server', 'routes'), ['.ts'])
+    .filter((f) => !/\.(test|spec)\.ts$/.test(f));
   files.push(path.join(ROOT, 'server', 'index.ts'));
+
+  const addHit = (port, p, file) => {
+    const sc = Object.entries(SIDECAR_PORTS).find(([, pp]) => pp === port)?.[0];
+    if (!sc || !p || !p.startsWith('/')) return;
+    if (!proxies[sc]) proxies[sc] = { paths: new Set(), files: new Set() };
+    proxies[sc].paths.add(p.split('?')[0]);
+    proxies[sc].files.add(rel(file));
+  };
+
   for (const f of files) {
     const src = read(f);
-    // find sidecar base URLs: env var or hardcoded host:port
-    const portSet = new Set();
-    for (const m of src.matchAll(/(\d{4})/g)) { /* noop guard */ }
-    for (const m of src.matchAll(/https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0):(\d{2,5})/g)) portSet.add(Number(m[1]));
-    for (const m of src.matchAll(/process\.env\.(\w*(?:SIDECAR|SIDE_CAR|_URL)\w*)/g)) {
-      const v = m[1];
-      // map env names to known ports by scanning rust env::var usage? keep simple:
-      // known mappings
-      const map = {
-        RUST_PREDICTION_SIDECAR_URL: 8087,
-        RUST_AUTONOMOUS_SIDECAR_URL: 8084,
-        RUST_SIDECAR_URL: 8080,
-        RUST_SIDECAR_CORE_URL: 8091,
-        RUST_MEDIA_SIDECAR_URL: 8083,
-        RUST_GAME_DEV_SIDECAR_URL: 8090,
-        DEV_CORE_GATEWAY_URL: 4040,
-      };
-      if (map[v]) portSet.add(map[v]);
+    if (!src) continue;
+
+    // Puertos que el archivo puede alcanzar (para helpers genéricos).
+    const localPorts = new Set();
+    for (const m of src.matchAll(/process\.env\.(\w+)/g)) {
+      if (ENV_TO_PORT[m[1]]) localPorts.add(ENV_TO_PORT[m[1]]);
     }
-    if (!portSet.size) continue;
-    // proxied paths
-    const paths = new Set();
-    for (const m of src.matchAll(/proxyToSidecar\(\s*[`'"]([^`'"]+)[`'"]/g)) paths.add(m[1]);
-    for (const m of src.matchAll(/proxyToRust\w*\(\s*[`'"]([^`'"]+)[`'"]/g)) paths.add(m[1]);
-    for (const m of src.matchAll(/fetch\(\s*`?\$?\{?\w*SIDECAR\w*\}?([^`'"]*)/g)) { /* skip complex */ }
-    // axios/fetch to sidecar var + path: axios({ url: `${X}/path` })
-    for (const m of src.matchAll(/`\$\{\w*(?:SIDECAR|GATEWAY)\w*\}([^`'"\\]*)`/g)) {
+    for (const m of src.matchAll(/https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0):(\d{2,5})/g)) {
+      localPorts.add(Number(m[1]));
+    }
+    if (!localPorts.size) continue;
+
+    // 1) Templates `${VAR}/path` y `${VAR}${path}` — el path queda atribuido
+    //    al sidecar de ESA variable, no a todos los del archivo.
+    for (const m of src.matchAll(/`\$\{(\w+)\}([^`'"\\]*)`/g)) {
+      const port = ENV_TO_PORT[m[1]];
+      if (port) addHit(port, m[2], f);
+    }
+    // 2) URLs literales http://host:port/path — solo si hay contexto de
+    //    fetch/axios/request en los ~80 chars previos (evita strings en
+    //    respuestas JSON, tests y docs).
+    for (const m of src.matchAll(/https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0):(\d{2,5})(\/[^'"`\s)]*)/g)) {
+      const ctx = src.slice(Math.max(0, m.index - 80), m.index);
+      if (/fetch|axios|got|request|undici|proxy|sidecar/i.test(ctx)) {
+        addHit(Number(m[1]), m[2], f);
+      }
+    }
+    // 3) Helpers genéricos proxyToSidecar/proxyToRustX('/path') — si el
+    //    archivo apunta a un solo sidecar es inequívoco; si hay varios,
+    //    se atribuye a todos (ambiguo, mejor sobre-que-sub estimar).
+    for (const m of src.matchAll(/proxyTo(?:Sidecar|Rust\w*)\(\s*[`'"]([^`'"]+)[`'"]/g)) {
       const p = m[1];
-      if (p.startsWith('/')) paths.add(p.split('?')[0]);
-    }
-    if (!paths.size) continue;
-    for (const port of portSet) {
-      const sc = Object.entries(SIDECAR_PORTS).find(([, p]) => p === port)?.[0];
-      if (!sc) continue;
-      if (!proxies[sc]) proxies[sc] = { paths: new Set(), files: new Set() };
-      for (const p of paths) proxies[sc].paths.add(p);
-      proxies[sc].files.add(rel(f));
+      if (localPorts.size === 1) addHit([...localPorts][0], p, f);
+      else for (const port of localPorts) addHit(port, p, f);
     }
   }
   return proxies;
@@ -450,7 +635,22 @@ function main() {
   for (const sc of SIDECAR_PORTS && Object.keys(SIDECAR_PORTS)) {
     const rust = new Set(rustRoutes[sc] || []);
     const prox = proxies[sc]?.paths || new Set();
-    const proxiedMissing = [...prox].filter((p) => !rust.has(p) && ![...rust].some((rp) => rp === p || rp.endsWith(p) || p.endsWith(rp)));
+    // Proxied paths con template `${var}`: matchear por prefijo estático.
+    // Params actix `{id}`/`:id`/express `:id` cuentan como wildcard por segmento.
+    const segParam = (s) => /^[:{]/.test(s) || s.includes('${');
+    const proxyMatch = (p, rp) => {
+      const a = p.split('?')[0].replace(/\/+$/, '').split('/').filter(Boolean);
+      const b = rp.split('?')[0].replace(/\/+$/, '').split('/').filter(Boolean);
+      if (a.length !== b.length) return false;
+      return b.every((seg, i) => segParam(seg) || segParam(a[i]) || seg === a[i]);
+    };
+    const proxiedMissing = [...prox].filter((p) => {
+      if (p.includes('${')) {
+        const prefix = p.slice(0, p.indexOf('${'));
+        return ![...rust].some((rp) => rp.startsWith(prefix) || proxyMatch(prefix, rp));
+      }
+      return !rust.has(p) && ![...rust].some((rp) => proxyMatch(p, rp) || rp.endsWith(p) || p.endsWith(rp));
+    });
     const unproxied = [...rust].filter((rp) => ![...prox].some((p) => p === rp || p.endsWith(rp) || rp.endsWith(p)));
     proxyReport[sc] = {
       port: SIDECAR_PORTS[sc],
