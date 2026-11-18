@@ -167,9 +167,16 @@ impl DebtScanner {
             _ => "unknown",
         };
 
+        // Mask string-literal contents so anti-pattern regexes don't match
+        // `.unwrap()`, `unsafe {`, `TODO`, etc. inside test fixtures or docs.
+        // Positions/newlines are preserved, so line numbers stay exact.
+        let masked = mask_non_code(content, language);
+        let masked_lines: Vec<&str> = masked.lines().collect();
+
         for (idx, line) in lines.iter().enumerate() {
             let line_num = idx + 1;
-            let trimmed = line.trim();
+            let scan_line = masked_lines.get(idx).copied().unwrap_or(line);
+            let trimmed = scan_line.trim();
 
             // 1. Comment marker checks
             if let Some(cap) = self.todo_regex.captures(trimmed) {
@@ -360,7 +367,7 @@ impl DebtScanner {
                     }
                     "python" => {
                         if !trimmed.starts_with('#') {
-                            if self.py_bare_except_regex.is_match(line) {
+                            if self.py_bare_except_regex.is_match(scan_line) {
                                 items.push(self.create_item(
                                     DebtType::BareExcept,
                                     file_path,
@@ -495,6 +502,252 @@ impl DebtScanner {
     }
 }
 
+/// Mask the contents of string literals with spaces, preserving byte
+/// positions and newlines so line numbers stay exact.
+///
+/// Comments are tracked (but not masked) so quotes inside `//`, `#`,
+/// `/* */`, `--` comments don't corrupt string state. Rust raw strings
+/// (`r#"..."#`), Python triple-quoted strings, and Rust char literals
+/// (vs lifetimes) are handled. JS template literals are masked whole —
+/// `${}` contents are rare carriers of debt patterns.
+fn mask_non_code(content: &str, language: &str) -> String {
+    #[derive(Clone, Copy, PartialEq)]
+    enum State {
+        Normal,
+        LineComment,
+        BlockComment { depth: u32 },
+        Str { quote: char, triple: bool, raw: bool, hashes: usize },
+    }
+
+    let chars: Vec<char> = content.chars().collect();
+    let n = chars.len();
+    let mut out = String::with_capacity(content.len());
+    let mut i = 0usize;
+    let mut state = State::Normal;
+
+    let line_comment = match language {
+        "rust" | "typescript" | "javascript" => "//",
+        "python" => "#",
+        "sql" => "--",
+        _ => "",
+    };
+    let block_comments = matches!(language, "rust" | "typescript" | "javascript" | "sql");
+    let nested_blocks = language == "rust";
+    let triple_strings = language == "python";
+    let raw_strings = language == "rust";
+
+    while i < n {
+        let c = chars[i];
+        match state {
+            State::Normal => {
+                // Line comment
+                if !line_comment.is_empty()
+                    && c == line_comment.chars().next().unwrap()
+                    && i + 1 < n
+                    && chars[i + 1] == line_comment.chars().nth(1).unwrap()
+                {
+                    out.push(c);
+                    out.push(chars[i + 1]);
+                    i += 2;
+                    state = State::LineComment;
+                    continue;
+                }
+                // Block comment
+                if block_comments
+                    && c == '/'
+                    && i + 1 < n
+                    && chars[i + 1] == '*'
+                {
+                    out.push(c);
+                    out.push('*');
+                    i += 2;
+                    state = State::BlockComment { depth: 1 };
+                    continue;
+                }
+                // Rust raw string: r#*"..."#*  (also catches br"..." via the r)
+                if raw_strings && c == 'r' {
+                    let mut j = i + 1;
+                    let mut hashes = 0usize;
+                    while j < n && chars[j] == '#' {
+                        hashes += 1;
+                        j += 1;
+                    }
+                    if j < n && chars[j] == '"' {
+                        out.push(' ');
+                        out.push(' ');
+                        for _ in 0..hashes {
+                            out.push(' ');
+                        }
+                        i = j + 1;
+                        state = State::Str {
+                            quote: '"',
+                            triple: false,
+                            raw: true,
+                            hashes,
+                        };
+                        continue;
+                    }
+                }
+                // Rust char literal vs lifetime: 'x', '\n', '\'' — else lifetime
+                if language == "rust" && c == '\'' {
+                    let is_char = if i + 2 < n && chars[i + 2] == '\'' {
+                        true // 'x'
+                    } else if i + 1 < n && chars[i + 1] == '\\' {
+                        // '\<esc>' — find closing ' within ~12 chars
+                        let mut j = i + 2;
+                        let mut found = false;
+                        while j < n && j <= i + 12 {
+                            if chars[j] == '\'' {
+                                found = true;
+                                break;
+                            }
+                            j += 1;
+                        }
+                        found
+                    } else {
+                        false
+                    };
+                    if is_char {
+                        // copy the char literal verbatim (single char can't hold patterns)
+                        out.push(c);
+                        i += 1;
+                        while i < n && chars[i] != '\'' {
+                            out.push(chars[i]);
+                            i += 1;
+                        }
+                        if i < n {
+                            out.push(chars[i]);
+                            i += 1;
+                        }
+                        continue;
+                    }
+                }
+                // String literal start
+                if c == '"' || c == '\'' || (language != "python" && c == '`') {
+                    let mut triple = false;
+                    let mut end = i + 1;
+                    if triple_strings
+                        && i + 2 < n
+                        && chars[i + 1] == c
+                        && chars[i + 2] == c
+                    {
+                        triple = true;
+                        end = i + 3;
+                    }
+                    for _ in i..end {
+                        out.push(' ');
+                    }
+                    i = end;
+                    state = State::Str {
+                        quote: c,
+                        triple,
+                        raw: false,
+                        hashes: 0,
+                    };
+                    continue;
+                }
+                out.push(c);
+                i += 1;
+            }
+            State::LineComment => {
+                out.push(c);
+                if c == '\n' {
+                    state = State::Normal;
+                }
+                i += 1;
+            }
+            State::BlockComment { depth } => {
+                out.push(c);
+                if c == '/' && i + 1 < n && chars[i + 1] == '*' {
+                    if nested_blocks {
+                        // re-enter with depth+1 on next iteration via state update below
+                    }
+                    out.push(chars[i + 1]);
+                    i += 2;
+                    state = State::BlockComment {
+                        depth: if nested_blocks { depth + 1 } else { depth },
+                    };
+                    continue;
+                }
+                if c == '*' && i + 1 < n && chars[i + 1] == '/' {
+                    out.push(chars[i + 1]);
+                    i += 2;
+                    if depth <= 1 {
+                        state = State::Normal;
+                    } else {
+                        state = State::BlockComment { depth: depth - 1 };
+                    }
+                    continue;
+                }
+                i += 1;
+            }
+            State::Str {
+                quote,
+                triple,
+                raw,
+                hashes,
+            } => {
+                if c == '\n' {
+                    out.push('\n'); // preserve line numbers
+                    i += 1;
+                    if !triple && !raw {
+                        // unterminated single-line string: recover to Normal
+                        state = State::Normal;
+                    }
+                    continue;
+                }
+                if !raw && !triple && c == '\\' && i + 1 < n {
+                    out.push(' ');
+                    out.push(' ');
+                    i += 2;
+                    continue;
+                }
+                if triple {
+                    if c == quote
+                        && i + 2 < n
+                        && chars[i + 1] == quote
+                        && chars[i + 2] == quote
+                    {
+                        out.push(' ');
+                        out.push(' ');
+                        out.push(' ');
+                        i += 3;
+                        state = State::Normal;
+                        continue;
+                    }
+                } else if raw {
+                    if c == '"' {
+                        // check for "### terminator
+                        let mut j = i + 1;
+                        let mut cnt = 0usize;
+                        while j < n && chars[j] == '#' && cnt < hashes {
+                            cnt += 1;
+                            j += 1;
+                        }
+                        if cnt == hashes {
+                            for _ in 0..(1 + hashes) {
+                                out.push(' ');
+                            }
+                            i = j;
+                            state = State::Normal;
+                            continue;
+                        }
+                    }
+                } else if c == quote {
+                    out.push(' ');
+                    i += 1;
+                    state = State::Normal;
+                    continue;
+                }
+                out.push(if c == quote { ' ' } else { ' ' });
+                i += 1;
+            }
+        }
+    }
+
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -546,5 +799,40 @@ export function loadConfig(): any {
         let types: Vec<_> = items.iter().map(|i| &i.debt_type).collect();
         assert!(types.contains(&&DebtType::SyncIoInAsync));
         assert!(types.contains(&&DebtType::TypeBypassAny));
+    }
+
+    #[test]
+    fn ignores_patterns_inside_string_literals() {
+        let scanner = DebtScanner::new(ScannerConfig::default());
+        let code = r#"
+const fixture = "call .unwrap() here // TODO: fake";
+const tpl = `unsafe { readFileSync("x") }`;
+fn real() { let v = s.parse().unwrap(); }
+"#;
+        let items = scanner.scan_content("src/prod.rs", code);
+        // only the real unwrap on line 4 counts; strings are masked
+        let unwraps: Vec<_> = items
+            .iter()
+            .filter(|i| i.debt_type == DebtType::UnwrapPanic)
+            .collect();
+        assert_eq!(unwraps.len(), 1);
+        assert_eq!(unwraps[0].line_number, 4);
+    }
+
+    #[test]
+    fn ignores_markers_inside_python_docstrings() {
+        let scanner = DebtScanner::new(ScannerConfig::default());
+        let code = "def f():\n    \"\"\"\n    TODO: this is doc text, not a marker\n    except: pass\n    \"\"\"\n    pass\n";
+        let items = scanner.scan_content("mod.py", code);
+        assert!(items.is_empty());
+    }
+
+    #[test]
+    fn quotes_inside_comments_do_not_break_state() {
+        let scanner = DebtScanner::new(ScannerConfig::default());
+        let code = "// he said \"hi\"\nlet x = readFileSync('f');\n";
+        let items = scanner.scan_content("a.ts", code);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].debt_type, DebtType::SyncIoInAsync);
     }
 }
