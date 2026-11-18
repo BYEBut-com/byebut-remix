@@ -83,6 +83,11 @@ async function proxyToSidecar(path: string, req: Request, res: Response, method:
       method,
       headers: {
         'Content-Type': 'application/json',
+        // SIDECAR_API_KEY se inyecta server-side: el sidecar la exige en
+        // rutas protegidas y nunca debe viajar desde el browser.
+        ...(process.env.SIDECAR_API_KEY && {
+          'x-sidecar-key': process.env.SIDECAR_API_KEY,
+        }),
         ...(req.headers.authorization && { Authorization: req.headers.authorization }),
       },
     };
@@ -122,7 +127,7 @@ router.get('/health', async (req: Request, res: Response) => {
  * List all registered agents
  */
 router.get('/list', async (req: Request, res: Response) => {
-  await proxyToSidecar('/list', req, res);
+  await proxyToSidecar('/api/v1/autonomous/agents', req, res);
 });
 
 // ============ AGENT EXECUTION ============
@@ -132,7 +137,7 @@ router.get('/list', async (req: Request, res: Response) => {
  * Execute a task with a specific agent
  */
 router.post('/execute', async (req: Request, res: Response) => {
-  await proxyToSidecar('/execute', req, res, 'POST');
+  await proxyToSidecar('/api/v1/autonomous/execute', req, res, 'POST');
 });
 
 /**
@@ -140,7 +145,7 @@ router.post('/execute', async (req: Request, res: Response) => {
  * Submit a task for autonomous execution
  */
 router.post('/task', async (req: Request, res: Response) => {
-  await proxyToSidecar('/task', req, res, 'POST');
+  await proxyToSidecar('/api/v1/autonomous/tasks', req, res, 'POST');
 });
 
 /**
@@ -148,7 +153,7 @@ router.post('/task', async (req: Request, res: Response) => {
  * Route a task to the appropriate agent
  */
 router.post('/route', async (req: Request, res: Response) => {
-  await proxyToSidecar('/route', req, res, 'POST');
+  await proxyToSidecar('/api/v1/autonomous/execute', req, res, 'POST');
 });
 
 // ============ AGENT-SPECIFIC ENDPOINTS ============
@@ -158,7 +163,7 @@ router.post('/route', async (req: Request, res: Response) => {
  * DebtTrackerAgent: Analyze technical debt
  */
 router.post('/agents/debt-tracker/analyze', async (req: Request, res: Response) => {
-  await proxyToSidecar('/agents/debt-tracker/analyze', req, res, 'POST');
+  await proxyToSidecar('/api/v1/autonomous/engine/diana/execute', req, res, 'POST');
 });
 
 /**
@@ -166,7 +171,7 @@ router.post('/agents/debt-tracker/analyze', async (req: Request, res: Response) 
  * SecurityAgent: Audit security
  */
 router.post('/agents/security/audit', async (req: Request, res: Response) => {
-  await proxyToSidecar('/agents/security/audit', req, res, 'POST');
+  await proxyToSidecar('/api/v1/autonomous/engine/guardian/execute', req, res, 'POST');
 });
 
 /**
@@ -174,7 +179,7 @@ router.post('/agents/security/audit', async (req: Request, res: Response) => {
  * TestExecutionAgent: Execute tests
  */
 router.post('/agents/test/execute', async (req: Request, res: Response) => {
-  await proxyToSidecar('/agents/test/execute', req, res, 'POST');
+  await proxyToSidecar('/api/v1/autonomous/engine/omni-test/execute', req, res, 'POST');
 });
 
 /**
@@ -182,7 +187,8 @@ router.post('/agents/test/execute', async (req: Request, res: Response) => {
  * AutoRepairAgent: Auto-repair issues
  */
 router.post('/agents/auto-repair/fix', async (req: Request, res: Response) => {
-  await proxyToSidecar('/agents/auto-repair/fix', req, res, 'POST');
+  req.body = { agent_name: 'auto-repair', ...req.body };
+  await proxyToSidecar('/api/v1/autonomous/execute', req, res, 'POST');
 });
 
 /**
@@ -190,7 +196,8 @@ router.post('/agents/auto-repair/fix', async (req: Request, res: Response) => {
  * PlanningAgent: Generate strategic plan from high-level goal
  */
 router.post('/agents/planning/generate-plan', async (req: Request, res: Response) => {
-  await proxyToSidecar('/agents/planning/generate-plan', req, res, 'POST');
+  req.body = { agent_name: 'planning', ...req.body };
+  await proxyToSidecar('/api/v1/autonomous/execute', req, res, 'POST');
 });
 
 // ============ INNOVATION ENGINES ============
@@ -255,7 +262,12 @@ router.get('/tasks/:taskId/stream', async (req: Request, res: Response) => {
   }
   try {
     const upstream = await fetch(url, {
-      headers: { Accept: 'text/event-stream' },
+      headers: {
+        Accept: 'text/event-stream',
+        ...(process.env.SIDECAR_API_KEY && {
+          'x-sidecar-key': process.env.SIDECAR_API_KEY,
+        }),
+      },
     });
 
     if (!upstream.ok || !upstream.body) {
@@ -356,38 +368,113 @@ router.post('/reload-dataset', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/subagents/reload-dataset', req, res, 'POST');
 });
 
+// ============ REPAIR APPROVALS ============
+// Cola de aprobación humana para acciones de reparación de riesgo
+// (process_control/destructive). Backed por repair_policy.rs en :8084.
+
+/**
+ * GET /api/v1/autonomous-rust/repair-approvals?status=pending|approved|denied|executed
+ * Lista approvals de reparación (default: todas)
+ */
+router.get('/repair-approvals', async (req: Request, res: Response) => {
+  const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  await proxyToSidecar(`/api/v1/subagents/repair-approvals${qs}`, req, res);
+});
+
+/**
+ * POST /api/v1/autonomous-rust/repair-approvals/:id/decision
+ * Body: { decision: "approve"|"deny", decided_by?: string }
+ * Approve → el sidecar re-ejecuta la acción automáticamente.
+ */
+router.post('/repair-approvals/:id/decision', async (req: Request, res: Response) => {
+  await proxyToSidecar(
+    `/api/v1/subagents/repair-approvals/${encodeURIComponent(String(req.params.id))}/decision`,
+    req,
+    res,
+    'POST'
+  );
+});
+
+// ============ GUARDIAN BRIEFING ============
+// El "socio" del operador: briefing agregado del estado del sistema
+// (approvals, event bus, reportes de agentes, checklist legal/token).
+// El sidecar lo persiste en .agents/guardian/briefing-latest.json —
+// el GET solo lee ese archivo, no ejecuta nada.
+
+/**
+ * GET /api/v1/autonomous-rust/guardian/briefing
+ * Último briefing generado por GuardianBriefingAgent.
+ */
+router.get('/guardian/briefing', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/subagents/guardian/briefing', req, res);
+});
+
+/**
+ * POST /api/v1/autonomous-rust/guardian/refresh
+ * Genera un briefing nuevo on-demand (el agente es determinista y
+ * rápido — solo lectura, no usa LLM).
+ */
+router.post('/guardian/refresh', async (req: Request, res: Response) => {
+  req.body = {
+    ...(req.body && typeof req.body === 'object' ? req.body : {}),
+    // Forzar el agente aunque el caller mande otro agent_name.
+    agent_name: 'GuardianBriefingAgent',
+    task_type: 'guardian_briefing',
+  };
+  await proxyToSidecar('/api/v1/autonomous/execute', req, res, 'POST');
+});
+
 // ============ EXECUTOR ============
+// El executor/roadmap engine vive en _attic/ del sidecar (no está en el
+// build) y no existen rutas upstream en :8084 — proxear devolvía 404.
+// Se responde 501 honesto, misma convención que server/routes/subagents.ts.
+
+const notImplemented = (res: Response, error_code: string, message: string) =>
+  res.status(501).json({ success: false, error: message, error_code });
 
 /**
  * POST /api/v1/autonomous-rust/executor/run-all-roadmaps
- * Execute all roadmaps autonomously
  */
-router.post('/executor/run-all-roadmaps', async (req: Request, res: Response) => {
-  await proxyToSidecar('/executor/run-all-roadmaps', req, res, 'POST');
+router.post('/executor/run-all-roadmaps', (_req: Request, res: Response) => {
+  notImplemented(
+    res,
+    'AUTONOMOUS_EXECUTOR_NOT_IMPLEMENTED',
+    'Roadmap executor is not implemented by the Rust sidecar (engine in _attic).'
+  );
 });
 
 /**
  * GET /api/v1/autonomous-rust/executor/metrics
- * Get executor metrics
  */
-router.get('/executor/metrics', async (req: Request, res: Response) => {
-  await proxyToSidecar('/executor/metrics', req, res);
+router.get('/executor/metrics', (_req: Request, res: Response) => {
+  notImplemented(
+    res,
+    'SUBAGENT_EXECUTOR_METRICS_NOT_IMPLEMENTED',
+    'Executor metrics are not implemented by the Rust sidecar.'
+  );
 });
 
 /**
  * POST /api/v1/autonomous-rust/executor/:taskId/cancel
- * Cancel a running task
  */
-router.post('/executor/:taskId/cancel', async (req: Request, res: Response) => {
-  await proxyToSidecar(`/executor/${req.params.taskId}/cancel`, req, res, 'POST');
+router.post('/executor/:taskId/cancel', (req: Request, res: Response) => {
+  res.status(501).json({
+    success: false,
+    task_id: String(req.params.taskId),
+    error: 'Autonomous task cancellation is not implemented.',
+    error_code: 'AUTONOMOUS_CANCELLATION_NOT_IMPLEMENTED',
+  });
 });
 
 /**
  * GET /api/v1/autonomous-rust/state
- * Get autonomous system state
  */
-router.get('/state', async (req: Request, res: Response) => {
-  await proxyToSidecar('/state', req, res);
+router.get('/state', (_req: Request, res: Response) => {
+  notImplemented(
+    res,
+    'AUTONOMOUS_STATE_NOT_IMPLEMENTED',
+    'Autonomous task state is not implemented by the Rust sidecar.'
+  );
 });
 
 export default router;
