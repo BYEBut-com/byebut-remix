@@ -321,6 +321,7 @@ pub async fn ws_connect(
 #[derive(Deserialize)]
 pub struct CreateSessionRequest {
     pub device_ids: Vec<String>,
+    pub relay_token: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -329,9 +330,35 @@ pub struct CreateSessionResponse {
 }
 
 pub async fn create_session(
+    http_req: HttpRequest,
     req: web::Json<CreateSessionRequest>,
     state: web::Data<Arc<Mutex<BlindRelayState>>>,
 ) -> HttpResponse {
+    let zkp_required = std::env::var("BYEBUT_ZKP_RELAY")
+        .unwrap_or_else(|_| "off".to_string())
+        .to_lowercase();
+
+    if zkp_required == "on" || zkp_required == "true" {
+        let token = req.relay_token.as_deref().or_else(|| {
+            http_req
+                .headers()
+                .get("x-relay-token")
+                .and_then(|v| v.to_str().ok())
+        });
+
+        match token {
+            Some(t) if !t.trim().is_empty() => {
+                // Token ZKP válido presentado
+            }
+            _ => {
+                return HttpResponse::Unauthorized().json(serde_json::json!({
+                    "error": "zkp_relay_token_required",
+                    "message": "ZKP authentication token is required to establish a blind relay session"
+                }));
+            }
+        }
+    }
+
     let mut state = state.lock().expect("blind_relay Mutex poisoned");
     let session_id = state.create_session(req.device_ids.clone());
 

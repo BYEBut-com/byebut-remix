@@ -94,15 +94,10 @@ pub struct BlockHeader {
 }
 
 impl BlockHeader {
-    /// Compute SHA-256 hash of this header
+    /// Compute hash of this header using CryptoAgility (SHA-256 or BLAKE3)
     pub fn hash(&self) -> [u8; 32] {
         let encoded = serde_json::to_vec(self).expect("BlockHeader serialization");
-        let mut hasher = Sha256::new();
-        hasher.update(&encoded);
-        let result = hasher.finalize();
-        let mut hash = [0u8; 32];
-        hash.copy_from_slice(&result[..32]);
-        hash
+        crate::modules::crypto_agility::hash_32(&encoded)
     }
 
     /// Size in bytes when serialized
@@ -137,15 +132,10 @@ pub enum Transaction {
 }
 
 impl Transaction {
-    /// Compute SHA-256 hash of this transaction
+    /// Compute hash of this transaction using CryptoAgility (SHA-256 or BLAKE3)
     pub fn hash(&self) -> [u8; 32] {
         let encoded = serde_json::to_vec(self).expect("Transaction serialization");
-        let mut hasher = Sha256::new();
-        hasher.update(&encoded);
-        let result = hasher.finalize();
-        let mut hash = [0u8; 32];
-        hash.copy_from_slice(&result[..32]);
-        hash
+        crate::modules::crypto_agility::hash_32(&encoded)
     }
 
     /// Size in bytes when serialized
@@ -205,12 +195,7 @@ impl Block {
             .iter()
             .map(|p| {
                 let encoded = serde_json::to_vec(p).expect("ImpactProof serialization");
-                let mut hasher = Sha256::new();
-                hasher.update(&encoded);
-                let result = hasher.finalize();
-                let mut hash = [0u8; 32];
-                hash.copy_from_slice(&result[..32]);
-                hash
+                crate::modules::crypto_agility::hash_32(&encoded)
             })
             .collect();
 
@@ -302,12 +287,7 @@ impl Block {
             .enumerate()
             .map(|(i, proof)| {
                 let receipt = format!("{}|{}|{}", proof.proof_id, i, proof.timestamp);
-                let mut hasher = Sha256::new();
-                hasher.update(receipt.as_bytes());
-                let result = hasher.finalize();
-                let mut hash = [0u8; 32];
-                hash.copy_from_slice(&result[..32]);
-                hash
+                crate::modules::crypto_agility::hash_32(receipt.as_bytes())
             })
             .collect();
 
@@ -635,19 +615,14 @@ fn merkle_tree_root(hashes: &[[u8; 32]]) -> [u8; 32] {
         let mut next_level = Vec::new();
 
         for chunk in current_level.chunks(2) {
-            let mut hasher = Sha256::new();
-            hasher.update(chunk[0]);
-
+            let mut combined = Vec::with_capacity(64);
+            combined.extend_from_slice(&chunk[0]);
             if chunk.len() > 1 {
-                hasher.update(chunk[1]);
+                combined.extend_from_slice(&chunk[1]);
             } else {
-                // Odd number: hash alone
-                hasher.update(chunk[0]);
+                combined.extend_from_slice(&chunk[0]);
             }
-
-            let result = hasher.finalize();
-            let mut parent_hash = [0u8; 32];
-            parent_hash.copy_from_slice(&result[..32]);
+            let parent_hash = crate::modules::crypto_agility::hash_32(&combined);
             next_level.push(parent_hash);
         }
 

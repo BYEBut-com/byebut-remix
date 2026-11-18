@@ -1,6 +1,0 @@
-C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\target\release\agent-cli.exe = 16EF766333329044CB4D78076BB24DDA4752EEB54F0A9AF3B9AC0FD4C32F227C
-C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\target\release\byebut-sidecar.exe = 59EC041328EA59A806AB635EB154A246E9B0CB68F3226688723E7DAA70BEADE3
-C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\target\release\demo_local_ai.exe = D582B947F5FBECD311438568C0BE1E43A0CC12DC61AE85E9AC58C8C6BE3134D3
-C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\target\release\demo_swarm_mesh.exe = FD96CA5A235B1D42BE8D1CB6B297F2A821FD1E671B45AB364D11F553BBEEB8E5
-C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\target\release\knowledge-extractor.exe = 4638BAFC74386A2E5E71E86A443031528050E8BC1335A2A9131F486989A9A58B
-C:\Users\byebu\Desktop\ByeBut Remix\rust-sidecar\target\release\ws-server.exe = 53F35092A4741F31E0706F1257E14C4D888A373CA208341C3728438C1EA506C9

@@ -1,3 +1,4 @@
+pub mod crypto_health;
 pub mod domain_predictors;
 pub mod factcheck;
 pub mod factcheck_billing;
@@ -13,6 +14,7 @@ pub mod repo;
 pub mod state;
 pub mod validation;
 
+pub use crypto_health::configure_crypto_health;
 pub use domain_predictors::configure_domain_predictors;
 pub use factcheck::configure_factcheck;
 pub use marketplace::configure as configure_marketplace;

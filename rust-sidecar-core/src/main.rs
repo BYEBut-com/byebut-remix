@@ -557,6 +557,7 @@ async fn main() -> std::io::Result<()> {
                 web::post().to(agent_chat),
             )
             .configure(rust_sidecar_core::api::zkp::configure)
+            .configure(rust_sidecar_core::api::zkp_relay_auth::configure)
             // Temporarily disabled due to pqcrypto compilation issues on Windows
             // .configure(rust_sidecar_core::api::certificates::configure)
     })

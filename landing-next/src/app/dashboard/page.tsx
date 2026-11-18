@@ -4,12 +4,14 @@ import { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
-import { Smartphone, Clock, Leaf, Award, Activity, Sparkles } from 'lucide-react';
+import { Smartphone, Clock, Leaf, Award, Activity } from 'lucide-react';
+import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RiskDisclaimer } from '@/components/sections/RiskDisclaimer';
 import { COLORS } from '@/lib/design-system-v2';
 import Image from 'next/image';
+import { AntiBurnsRadarCard } from '@/components/dashboard/AntiBurnsRadarCard';
 
 export const metadata: Metadata = {
   title: 'Dashboard | ByeBut',
@@ -24,13 +26,6 @@ export const revalidate = 60;
 const WidgetGrid = dynamic(() =>
   import('@/components/dashboard/WidgetGrid').then((m) => ({
     default: m.WidgetGrid,
-  }))
-);
-
-// Lazy-load InnovationHubPanel - center of the new dashboard experience
-const InnovationHubPanel = dynamic(() =>
-  import('@/components/dashboard/InnovationHubPanel').then((m) => ({
-    default: m.InnovationHubPanel,
   }))
 );
 
@@ -348,45 +343,24 @@ export default async function DashboardPage() {
           <p className="text-slate-400">Bienvenido a tu dashboard de bienestar digital</p>
         </div>
         <div className="flex gap-2">
-          <button
+          <a
+            href="#widgets"
             className="px-4 py-2 text-white rounded-lg text-sm font-medium hover:opacity-90 transition-all duration-200 hover:scale-105 active:scale-95"
             style={{ backgroundColor: COLORS.primary }}
           >
             Add Widget
-          </button>
-          <button className="px-4 py-2 border border-white/[0.08] bg-[#151B2E] rounded-lg text-sm font-medium text-slate-300 hover:bg-white/[0.05] transition-all duration-200 hover:scale-105 active:scale-95">
+          </a>
+          <Link
+            href="/dashboard/settings"
+            className="px-4 py-2 border border-white/[0.08] bg-[#151B2E] rounded-lg text-sm font-medium text-slate-300 hover:bg-white/[0.05] transition-all duration-200 hover:scale-105 active:scale-95"
+          >
             Settings
-          </button>
+          </Link>
         </div>
       </div>
 
       {/* Risk Disclaimer - Compliance */}
       <RiskDisclaimer compact />
-
-      {/* Innovation Hub - Centerpiece of the new dashboard experience */}
-      <section className="bg-gradient-to-r from-purple-500/5 to-blue-500/5 border border-purple-500/20 rounded-xl p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <Sparkles className="h-6 w-6 text-purple-500" />
-          <div>
-            <h2 className="text-xl font-bold text-white">Innovation Hub</h2>
-            <p className="text-sm text-slate-400">
-              6 motores de innovación orquestados con recomendaciones predictivas
-            </p>
-          </div>
-        </div>
-        <Suspense
-          fallback={
-            <div className="p-8 flex items-center justify-center">
-              <div className="text-center">
-                <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                <p className="text-sm text-slate-400">Cargando Innovation Hub...</p>
-              </div>
-            </div>
-          }
-        >
-          <InnovationHubPanel autoRun={false} />
-        </Suspense>
-      </section>
 
       {/* Stats Cards - Vertical Layout */}
       <Suspense
@@ -433,8 +407,13 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
 
+          {/* Anti-Burns Cryptographic Radar & VAI Pillar */}
+          <div className="pt-2">
+            <AntiBurnsRadarCard />
+          </div>
+
           {/* Widget Grid - Compact */}
-          <section aria-label="Dashboard widgets">
+          <section id="widgets" aria-label="Dashboard widgets">
             <h2 className="text-lg font-semibold mb-3 text-white">Widgets</h2>
             <WidgetGrid
               initialWidgets={[

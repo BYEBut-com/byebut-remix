@@ -1647,8 +1647,17 @@ async fn wasm_state(
     }
 }
 
+/// GET /v1/blockchain-l1/vai — Value Anchor Index (Pilar 4: Anti-Frinkcoin)
+#[actix_web::get("/vai")]
+pub async fn get_value_anchor_index() -> impl Responder {
+    let calculator = crate::modules::value_anchor_index::ValueAnchorCalculator::new();
+    let index = calculator.compute();
+    HttpResponse::Ok().json(index)
+}
+
 pub fn configure_blockchain_l1_routes(cfg: &mut web::ServiceConfig) {
-    cfg.service(abi_encode)
+    cfg.service(get_value_anchor_index)
+        .service(abi_encode)
         .service(abi_decode)
         .service(abi_selector)
         .service(abi_parse_event)

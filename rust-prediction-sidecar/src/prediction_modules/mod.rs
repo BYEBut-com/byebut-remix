@@ -1,6 +1,7 @@
 pub mod battery_regulator;
 pub mod biological_engine;
 pub mod business_context;
+pub mod crypto_health_engine;
 pub mod domain_type;
 pub mod ensemble_forecaster;
 pub mod factcheck;

@@ -79,4 +79,5 @@ pub enum DomainType {
     VirtualAugmentedReality,
     Robotics,
     CrossDisciplinaryInnovation,
+    CryptoHealth, // Pilar 3: Salud y Resiliencia Criptográfica (Anti-Burns)
 }

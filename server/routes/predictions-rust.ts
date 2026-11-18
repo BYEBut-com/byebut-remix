@@ -12,8 +12,6 @@ import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 
-router.use(requireAuth);
-
 const RUST_PREDICTION_SIDECAR_URL =
   process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
 
@@ -50,7 +48,7 @@ async function proxyToSidecar(path: string, req: Request, res: Response, method:
   }
 }
 
-// ============ HEALTH ============
+// ============ PUBLIC & B2B CRYPTO HEALTH ROUTES ============
 
 /**
  * GET /api/v1/predictions/health
@@ -59,6 +57,24 @@ async function proxyToSidecar(path: string, req: Request, res: Response, method:
 router.get('/health', async (req: Request, res: Response) => {
   await proxyToSidecar('/health', req, res);
 });
+
+/**
+ * GET /api/v1/predictions/crypto/health-score
+ * Get cryptographic health and quantum risk assessment score (Pilar 3: Anti-Burns)
+ */
+router.get('/crypto/health-score', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/crypto/health-score', req, res);
+});
+
+/**
+ * GET /api/v1/predictions/crypto/health
+ * Health check for crypto health radar
+ */
+router.get('/crypto/health', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/crypto/health', req, res);
+});
+
+router.use(requireAuth);
 
 // ============ INNOVATION HUB ============
 

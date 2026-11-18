@@ -2355,6 +2355,11 @@ async fn main() -> std::io::Result<()> {
                             .app_data(web::Data::new(blockchain_l1_state.clone()))
                             .configure(api::blockchain_l1::configure_blockchain_l1_routes),
                     )
+                    .service(
+                        web::scope("/api/v1/blockchain-l1")
+                            .app_data(web::Data::new(blockchain_l1_state.clone()))
+                            .configure(api::blockchain_l1::configure_blockchain_l1_routes),
+                    )
                     // Presentation Agent surface (2026-11-11): previously orphaned
                     // presentation_agent module — orchestrator, generation,
                     // emotion/sentiment, conversation memory.

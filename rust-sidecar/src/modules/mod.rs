@@ -34,6 +34,8 @@ pub mod strategic_risk_orchestrator; // Strategic Risk Orchestrator - Gestión d
 pub mod co2_tracker;
 pub mod code_clone_army;
 pub mod common;
+pub mod crypto_agility; // Pilar 1: Desacoplamiento y Agilidad Criptográfica (Anti-Burns)
+pub mod value_anchor_index; // Pilar 4: Value Anchor Index (Anti-Frinkcoin)
 pub mod content_generation_engine;
 pub mod context_analyzer; // Motor de análisis de contexto para decisiones adaptativas
 pub mod context_awareness_engine; // NEW: Chat-Build context tracking + AI chips (Unicorn Phase 2, 2026-10-20)

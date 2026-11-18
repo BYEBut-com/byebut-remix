@@ -368,6 +368,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(actix_web::web::Data::from(mkt_state))
             .app_data(actix_web::web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.4: Meta-Orchestrator registration
             .configure(rust_prediction_sidecar::api::configure_marketplace)
+            .configure(rust_prediction_sidecar::api::configure_crypto_health)
             .app_data(actix_web::web::Data::new(ServiceBridge::new()))
     })
     .bind(format!("{}:{}", host, port))?
