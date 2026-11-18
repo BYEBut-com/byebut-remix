@@ -9,7 +9,7 @@
 
 import { logger } from './logger.js';
 import { runtimeManager, RunCommandResult } from './runtimeManager.js';
-import fs from 'fs';
+import { promises as fsp } from 'node:fs';
 import path from 'path';
 
 export interface VerificationStep {
@@ -270,7 +270,10 @@ export class VerificationPipeline {
       // Scan SQL files for RLS policies
       const migrationsPath = path.join(targetPath, 'supabase/migrations');
 
-      if (!fs.existsSync(migrationsPath)) {
+      let files: string[];
+      try {
+        files = (await fsp.readdir(migrationsPath)).filter((f) => f.endsWith('.sql'));
+      } catch {
         const duration = Date.now() - startTime;
         return {
           name: stepName,
@@ -282,10 +285,12 @@ export class VerificationPipeline {
       }
 
       const issues: string[] = [];
-      const files = fs.readdirSync(migrationsPath).filter((f) => f.endsWith('.sql'));
+      const contents = await Promise.all(
+        files.map((file) => fsp.readFile(path.join(migrationsPath, file), 'utf-8'))
+      );
 
-      for (const file of files) {
-        const content = fs.readFileSync(path.join(migrationsPath, file), 'utf-8');
+      for (const [index, file] of files.entries()) {
+        const content = contents[index] ?? '';
 
         // Check for RLS policies without explicit checks
         if (

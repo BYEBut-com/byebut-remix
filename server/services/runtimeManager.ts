@@ -9,7 +9,7 @@
 import { spawn, ChildProcess, exec, execFile } from 'child_process';
 import { promisify } from 'util';
 import { logger } from './logger.js';
-import fs from 'fs';
+import { access } from 'node:fs/promises';
 import path from 'path';
 
 const execAsync = promisify(exec);
@@ -57,7 +57,7 @@ export class RuntimeManager {
           workDir = cwd || path.join(process.cwd(), '../server');
           break;
         case 'rust':
-          startCmd = this.getRustCommand();
+          startCmd = await this.getRustCommand();
           workDir = cwd || path.join(process.cwd(), '../rust-sidecar');
           break;
         default:
@@ -225,13 +225,14 @@ export class RuntimeManager {
   /**
    * Get Rust compilation command (Windows-aware)
    */
-  private getRustCommand(): string {
+  private async getRustCommand(): Promise<string> {
     if (this.isWindows) {
       const cargoSerialPath = path.join(
         process.env.USERPROFILE || '',
         '.cargo/bin/cargo-serial.ps1'
       );
-      if (fs.existsSync(cargoSerialPath)) {
+      const hasCargoSerial = await access(cargoSerialPath).then(() => true).catch(() => false);
+      if (hasCargoSerial) {
         return `powershell -ExecutionPolicy Bypass -File "${cargoSerialPath}" run --bin byebut-sidecar`;
       }
       logger.warn('[RuntimeManager] cargo-serial.ps1 not found; falling back to direct cargo', {
@@ -252,7 +253,8 @@ export class RuntimeManager {
         process.env.USERPROFILE || '',
         '.cargo/bin/cargo-serial.ps1'
       );
-      if (fs.existsSync(cargoSerialPath)) {
+      const hasCargoSerial = await access(cargoSerialPath).then(() => true).catch(() => false);
+      if (hasCargoSerial) {
         cmd = `powershell -ExecutionPolicy Bypass -File "${cargoSerialPath}" ${command}`;
       }
     }

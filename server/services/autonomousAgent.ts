@@ -14,6 +14,7 @@ import { fileHandler, FileChange, ColumnDef } from './fileHandler.js';
 import { predictorBridge, PredictorResponse } from './predictorBridge.js';
 import { verificationPipeline, VerificationResult } from './verificationPipeline.js';
 import fs from 'fs';
+import { readdir } from 'node:fs/promises';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -407,16 +408,17 @@ export class AutonomousAgent {
       const rustModulesPath = path.join(this.workspaceRoot, 'rust-sidecar/src/modules');
       const migrationsPath = path.join(this.workspaceRoot, 'supabase/migrations');
 
-      const routesCount = fs.existsSync(routesPath) ? fs.readdirSync(routesPath).length : 0;
-      const componentsCount = fs.existsSync(componentsPath)
-        ? fs.readdirSync(componentsPath).length
-        : 0;
-      const rustModulesCount = fs.existsSync(rustModulesPath)
-        ? fs.readdirSync(rustModulesPath).length
-        : 0;
-      const migrationsCount = fs.existsSync(migrationsPath)
-        ? fs.readdirSync(migrationsPath).length
-        : 0;
+      const countEntries = async (dir: string): Promise<number> => {
+        try {
+          return (await readdir(dir)).length;
+        } catch {
+          return 0;
+        }
+      };
+      const [routesCount = 0, componentsCount = 0, rustModulesCount = 0, migrationsCount = 0] =
+        await Promise.all(
+          [routesPath, componentsPath, rustModulesPath, migrationsPath].map(countEntries)
+        );
 
       const analysis: CodebaseAnalysis = {
         routes_count: routesCount,

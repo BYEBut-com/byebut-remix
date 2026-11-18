@@ -195,10 +195,10 @@ export async function uploadBinary(
   platform: 'windows' | 'macos' | 'linux',
   architecture: 'x64' | 'arm64' = 'x64'
 ): Promise<BinaryVersion> {
-  const fs = await import('fs');
+  const { readFile } = await import('node:fs/promises');
   const crypto = await import('crypto');
 
-  const fileBuffer = fs.readFileSync(binaryPath);
+  const fileBuffer = await readFile(binaryPath);
   const checksum = crypto.createHash('sha256').update(fileBuffer).digest('hex');
   const fileExtension = platform === 'windows' ? '.exe' : platform === 'macos' ? '.dmg' : '.bin';
   const key = `binaries/${platform}/${architecture}/byebut-agent-${version}-${platform}-${architecture}${fileExtension}`;

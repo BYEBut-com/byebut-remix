@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
+import { promises as fsp } from 'node:fs';
 import path from 'node:path';
 import {
   timingSafeStringCompare,
@@ -44,33 +44,32 @@ if (!DEFAULT_JWT_SECRET || DEFAULT_JWT_SECRET.length < 32) {
   );
 }
 
-function ensureStoreFile() {
-  if (!fs.existsSync(STORE_DIR)) {
-    fs.mkdirSync(STORE_DIR, { recursive: true });
-  }
-
-  if (!fs.existsSync(STORE_FILE)) {
-    fs.writeFileSync(STORE_FILE, JSON.stringify({ users: [] }, null, 2), 'utf8');
+async function ensureStoreFile() {
+  await fsp.mkdir(STORE_DIR, { recursive: true });
+  try {
+    await fsp.access(STORE_FILE);
+  } catch {
+    await fsp.writeFile(STORE_FILE, JSON.stringify({ users: [] }, null, 2), 'utf8');
   }
 }
 
-function readStore(): AuthStoreFile {
-  ensureStoreFile();
-  const raw = fs.readFileSync(STORE_FILE, 'utf8');
+async function readStore(): Promise<AuthStoreFile> {
+  await ensureStoreFile();
+  const raw = await fsp.readFile(STORE_FILE, 'utf8');
   try {
     const parsed = JSON.parse(raw) as Partial<AuthStoreFile>;
     return {
       users: Array.isArray(parsed.users) ? parsed.users : [],
     };
   } catch {
-    fs.writeFileSync(STORE_FILE, JSON.stringify({ users: [] }, null, 2), 'utf8');
+    await fsp.writeFile(STORE_FILE, JSON.stringify({ users: [] }, null, 2), 'utf8');
     return { users: [] };
   }
 }
 
-function writeStore(data: AuthStoreFile) {
-  ensureStoreFile();
-  fs.writeFileSync(STORE_FILE, JSON.stringify(data, null, 2), 'utf8');
+async function writeStore(data: AuthStoreFile) {
+  await ensureStoreFile();
+  await fsp.writeFile(STORE_FILE, JSON.stringify(data, null, 2), 'utf8');
 }
 
 function normalizeEmail(email: string) {
@@ -81,8 +80,13 @@ function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-function hashPassword(password: string, salt: string) {
-  return crypto.pbkdf2Sync(password, salt, 120000, 64, 'sha512').toString('hex');
+function hashPassword(password: string, salt: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    crypto.pbkdf2(password, salt, 120000, 64, 'sha512', (err, key) => {
+      if (err) reject(err);
+      else resolve(key.toString('hex'));
+    });
+  });
 }
 
 function createToken(user: Pick<AuthUserRecord, 'id' | 'email' | 'displayName'>) {
@@ -171,14 +175,14 @@ export async function registerUser(input: RegisterUserInput) {
     throw new Error('WEAK_PASSWORD');
   }
 
-  const store = readStore();
+  const store = await readStore();
   const existing = store.users.find((user) => user.email === email);
   if (existing) {
     throw new Error('EMAIL_ALREADY_EXISTS');
   }
 
   const salt = crypto.randomBytes(16).toString('hex');
-  const passwordHash = hashPassword(password, salt);
+  const passwordHash = await hashPassword(password, salt);
   const now = new Date().toISOString();
   const userRecord: AuthUserRecord = {
     id: crypto.randomUUID(),
@@ -191,7 +195,7 @@ export async function registerUser(input: RegisterUserInput) {
   };
 
   store.users.push(userRecord);
-  writeStore(store);
+  await writeStore(store);
 
   const token = createToken({
     id: userRecord.id,
@@ -210,7 +214,7 @@ export async function registerUser(input: RegisterUserInput) {
 
 export async function loginUser(input: LoginUserInput) {
   const email = normalizeEmail(input.email);
-  const store = readStore();
+  const store = await readStore();
   const user = store.users.find((entry) => entry.email === email);
 
   if (!user) {
@@ -219,7 +223,7 @@ export async function loginUser(input: LoginUserInput) {
     throw new Error('INVALID_CREDENTIALS');
   }
 
-  const passwordHash = hashPassword(input.password.trim(), user.passwordSalt);
+  const passwordHash = await hashPassword(input.password.trim(), user.passwordSalt);
 
   // Use timing-safe hash comparison instead of crypto.timingSafeEqual directly
   if (!timingSafeHashCompare(passwordHash, user.passwordHash)) {
@@ -239,7 +243,7 @@ export async function loginUser(input: LoginUserInput) {
 }
 
 export async function getUserByEmail(email: string) {
-  const store = readStore();
+  const store = await readStore();
   const user = store.users.find((entry) => entry.email === normalizeEmail(email));
   return user ? sanitizeUser(user) : null;
 }
@@ -250,7 +254,7 @@ export async function getUserFromToken(token: string) {
     return null;
   }
 
-  const store = readStore();
+  const store = await readStore();
   const user = store.users.find((entry) => entry.id === payload.sub);
   return user ? sanitizeUser(user) : null;
 }
