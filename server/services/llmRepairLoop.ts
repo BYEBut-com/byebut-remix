@@ -123,9 +123,10 @@ function extractImplicatedFiles(
       pattern.lastIndex = 0;
       let match: RegExpExecArray | null;
       while ((match = pattern.exec(output)) !== null) {
-        const rawPath = normalizePath(match[1]);
+        const rawPath = match[1];
+        if (!rawPath) continue;
         // Match against known files: exact, or suffix match (compiler may emit ./src/...)
-        const resolved = resolveKnownPath(rawPath, known);
+        const resolved = resolveKnownPath(normalizePath(rawPath), known);
         if (!resolved) continue;
         const line = match[2]?.startsWith('(') ? match[2] : `:${match[2] || ''}:${match[3] || ''}`;
         const msg = (match[4] || match[3] || match[0]).trim().slice(0, 300);
@@ -206,9 +207,9 @@ CORRECTED FILE:`;
 
 function stripCodeFences(text: string): string {
   const fence = text.match(/^```(?:ts|tsx|typescript|javascript|js)?\s*\n([\s\S]*?)\n?```\s*$/);
-  if (fence) return fence[1];
+  if (fence?.[1]) return fence[1];
   // If model added prose around the code, grab the largest fenced block or return as-is
   const inner = text.match(/```(?:ts|tsx|typescript|javascript|js)?\s*\n([\s\S]*?)```/);
-  if (inner) return inner[1].trim();
+  if (inner?.[1]) return inner[1].trim();
   return text;
 }

@@ -534,10 +534,10 @@ function toSnake(s: string): string {
 
 function extractName(prompt: string): string | null {
   const m = prompt.match(/["'“”]([^"'“”]{3,60})["'“”]/);
-  if (m) return m[1].trim();
+  if (m?.[1]) return m[1].trim();
   const m2 = prompt.match(
     /(?:llamad[oa]|nombre|called|named)\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9 _-]{3,50})/i
   );
-  if (m2) return m2[1].trim();
+  if (m2?.[1]) return m2[1].trim();
   return null;
 }

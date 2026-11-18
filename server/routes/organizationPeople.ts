@@ -63,7 +63,7 @@ function userId(req: Request): string | null {
 
 // ─── Employees ────────────────────────────────────────────────────────────────
 
-router.get('/:orgId/employees', async (req: Request, res: Response) => {
+router.get('/:orgId/employees', async (req: Request<{ orgId: string }>, res: Response) => {
   const uid = userId(req);
   const { orgId } = req.params;
   if (!uid) return res.status(401).json({ error: 'Unauthorized' });
@@ -100,7 +100,7 @@ router.get('/:orgId/employees', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/:orgId/employees', async (req: Request, res: Response) => {
+router.post('/:orgId/employees', async (req: Request<{ orgId: string }>, res: Response) => {
   const uid = userId(req);
   const { orgId } = req.params;
   if (!uid) return res.status(401).json({ error: 'Unauthorized' });
@@ -144,7 +144,7 @@ router.post('/:orgId/employees', async (req: Request, res: Response) => {
   }
 });
 
-router.patch('/:orgId/employees/:employeeId', async (req: Request, res: Response) => {
+router.patch('/:orgId/employees/:employeeId', async (req: Request<{ orgId: string; employeeId: string }>, res: Response) => {
   const uid = userId(req);
   const { orgId, employeeId } = req.params;
   if (!uid) return res.status(401).json({ error: 'Unauthorized' });
@@ -186,7 +186,7 @@ router.patch('/:orgId/employees/:employeeId', async (req: Request, res: Response
   }
 });
 
-router.delete('/:orgId/employees/:employeeId', async (req: Request, res: Response) => {
+router.delete('/:orgId/employees/:employeeId', async (req: Request<{ orgId: string; employeeId: string }>, res: Response) => {
   const uid = userId(req);
   const { orgId, employeeId } = req.params;
   if (!uid) return res.status(401).json({ error: 'Unauthorized' });
@@ -217,7 +217,7 @@ router.delete('/:orgId/employees/:employeeId', async (req: Request, res: Respons
 
 // ─── Departments ──────────────────────────────────────────────────────────────
 
-router.get('/:orgId/departments', async (req: Request, res: Response) => {
+router.get('/:orgId/departments', async (req: Request<{ orgId: string }>, res: Response) => {
   const uid = userId(req);
   const { orgId } = req.params;
   if (!uid) return res.status(401).json({ error: 'Unauthorized' });
@@ -260,7 +260,7 @@ router.get('/:orgId/departments', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/:orgId/departments', async (req: Request, res: Response) => {
+router.post('/:orgId/departments', async (req: Request<{ orgId: string }>, res: Response) => {
   const uid = userId(req);
   const { orgId } = req.params;
   if (!uid) return res.status(401).json({ error: 'Unauthorized' });
@@ -298,7 +298,7 @@ router.post('/:orgId/departments', async (req: Request, res: Response) => {
   }
 });
 
-router.delete('/:orgId/departments/:deptId', async (req: Request, res: Response) => {
+router.delete('/:orgId/departments/:deptId', async (req: Request<{ orgId: string; deptId: string }>, res: Response) => {
   const uid = userId(req);
   const { orgId, deptId } = req.params;
   if (!uid) return res.status(401).json({ error: 'Unauthorized' });

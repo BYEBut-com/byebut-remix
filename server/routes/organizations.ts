@@ -206,7 +206,7 @@ router.post('/', requireMultiTenant, async (req: Request, res: Response) => {
  * GET /api/v1/organizations/:id
  * Get organization details
  */
-router.get('/:id', requireMultiTenant, async (req: Request, res: Response) => {
+router.get('/:id', requireMultiTenant, async (req: Request<{ id: string }>, res: Response) => {
   const user = (req as any).user;
   const { id } = req.params;
 
@@ -248,7 +248,7 @@ router.get('/:id', requireMultiTenant, async (req: Request, res: Response) => {
  * PUT /api/v1/organizations/:id
  * Update organization (owner only)
  */
-router.put('/:id', requireMultiTenant, async (req: Request, res: Response) => {
+router.put('/:id', requireMultiTenant, async (req: Request<{ id: string }>, res: Response) => {
   const user = (req as any).user;
   const { id } = req.params;
 
@@ -307,7 +307,7 @@ router.put('/:id', requireMultiTenant, async (req: Request, res: Response) => {
  * DELETE /api/v1/organizations/:id
  * Delete organization (owner only)
  */
-router.delete('/:id', requireMultiTenant, async (req: Request, res: Response) => {
+router.delete('/:id', requireMultiTenant, async (req: Request<{ id: string }>, res: Response) => {
   const user = (req as any).user;
   const { id } = req.params;
 
@@ -345,7 +345,7 @@ router.delete('/:id', requireMultiTenant, async (req: Request, res: Response) =>
  * GET /api/v1/organizations/:id/members
  * List organization members
  */
-router.get('/:id/members', requireMultiTenant, async (req: Request, res: Response) => {
+router.get('/:id/members', requireMultiTenant, async (req: Request<{ id: string }>, res: Response) => {
   const user = (req as any).user;
   const { id } = req.params;
 
@@ -388,7 +388,7 @@ router.get('/:id/members', requireMultiTenant, async (req: Request, res: Respons
  * POST /api/v1/organizations/:id/members
  * Invite member to organization
  */
-router.post('/:id/members', requireMultiTenant, async (req: Request, res: Response) => {
+router.post('/:id/members', requireMultiTenant, async (req: Request<{ id: string }>, res: Response) => {
   const user = (req as any).user;
   const { id } = req.params;
 
@@ -468,7 +468,7 @@ router.post('/:id/members', requireMultiTenant, async (req: Request, res: Respon
  * DELETE /api/v1/organizations/:id/members/:userId
  * Remove member from organization
  */
-router.delete('/:id/members/:userId', requireMultiTenant, async (req: Request, res: Response) => {
+router.delete('/:id/members/:userId', requireMultiTenant, async (req: Request<{ id: string; userId: string }>, res: Response) => {
   const user = (req as any).user;
   const { id, userId } = req.params;
 
@@ -521,7 +521,7 @@ router.delete('/:id/members/:userId', requireMultiTenant, async (req: Request, r
 // GET /:id/billing — billing a nivel organización NO existe todavía
 // (subscriptions son user-scoped). Respuesta honesta: 200 con billing:null
 // para que el dashboard muestre empty-state en vez de error (wiring fix 2026-11-13).
-router.get('/:id/billing', requireMultiTenant, async (req: Request, res: Response) => {
+router.get('/:id/billing', requireMultiTenant, async (req: Request<{ id: string }>, res: Response) => {
   res.json({
     organization_id: req.params.id,
     billing: null,
