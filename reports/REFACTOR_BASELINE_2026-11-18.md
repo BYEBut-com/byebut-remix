@@ -137,10 +137,10 @@ señal limpia llega con el próximo rebuild del workspace.
 
 ### Proxies rotos resueltos
 
-| Ruta Express | Antes | Ahora |
-|---|---|---|
-| `/api/v1/autonomous-rust/executor/*` + `/state` (4 rutas) | proxy a rutas inexistentes en :8084 (engine en `_attic/`) → 404/circuit-breaker | 501 honestos con `error_code`, convención de `subagents.ts` |
-| `/api/v1/marketing/campaigns/generate` → MarketAgent brief | `/api/v1/market/brief` en :8087 nunca existió → siempre fallback | `POST :8084/api/v1/subagents/execute` `agent_name=MarketAgent`, `task_type=market_analysis` — **verificado en vivo** (`success:true`, `market_analysis_markdown`) |
+| Ruta Express                                               | Antes                                                                           | Ahora                                                                                                                                                             |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/v1/autonomous-rust/executor/*` + `/state` (4 rutas)  | proxy a rutas inexistentes en :8084 (engine en `_attic/`) → 404/circuit-breaker | 501 honestos con `error_code`, convención de `subagents.ts`                                                                                                       |
+| `/api/v1/marketing/campaigns/generate` → MarketAgent brief | `/api/v1/market/brief` en :8087 nunca existió → siempre fallback                | `POST :8084/api/v1/subagents/execute` `agent_name=MarketAgent`, `task_type=market_analysis` — **verificado en vivo** (`success:true`, `market_analysis_markdown`) |
 
 ### Falsos positivos confirmados del wiring audit (segunda pasada)
 
@@ -164,3 +164,49 @@ señal limpia llega con el próximo rebuild del workspace.
 4. `modules/fusion/` stubs `Placeholder` vs engines reales en `rust-shared-modules/src/fusion/`
 5. Gap del wiring audit: detectar rutas en `.configure()` → re-auditar proxy_report
 6. landing-next maintainability (458 items DIANA, score 7.1)
+
+---
+
+## Addendum W6 — delegación a agentes + scanner limpio (2026-11-18)
+
+### Infraestructura
+
+- `ServiceGuardianAgent.rebuild_sidecar` ejecutó kill→build→respawn de :8084 (aproval `ra-20261118T151230`); el rebuild de cargo falló por exe lockeado en Windows — el agente resolvió el ciclo completo. :8084 UP con binario nuevo (DIANA scanner fixeado).
+- `audit-wiring.mjs` reescrito: scanner Actix scope-aware + `.configure()` cross-file + atribución path→puerto. **proxied_but_missing_in_rust: 30+ → 0 en los 7 sidecars.** Commit `e83a17f2`.
+
+### DIANA limpio (DebtTrackerAgent ×27 targets, reports/diana-clean/)
+
+| Target | items | HIGH | score |
+|---|---|---|---|
+| server | 1367 | 43 | 6.8 |
+| rust-sidecar/src/modules | 978 | 946 | 38.6 |
+| landing-next | 464 | 12 | 7.0 |
+| rust-shared-modules | 376 | 0 | 19.0 |
+| rust-sidecar/src/autonomous | 73 | 71 | 38.7 |
+| rust-sidecar/src/api | 41 | 30 | 30.2 |
+| rust-sidecar/src/websocket | 41 | 40 | 38.9 |
+| rust-sidecar/src/agent_interface | 39 | 39 | 39.7 |
+| rust-prediction-sidecar | 24 | 21 | 22.0 |
+| resto rust-sidecar (17 dirs) | ~100 | ~100 | ~39 |
+
+**Lectura**: el ruido de strings desapareció — los HIGH restantes son reales (unsafe blocks en candle_mistral/deepseek_loader para safetensors mmap, unwrap() productivos, BUG comments). `modules/` concentra el 74% del HIGH de rust-sidecar. `modules/biological` (deprecado) solo aporta 13 items — NO es el driver; la deuda está en legacy modules sueltos.
+
+### Hallazgos de conexión (verificados en vivo)
+
+- `/api/v1/studio/{cicd,docker,logging,git-hook/*}` → rutas correctas `/api/v1/studio/*` en :8080 (WIP sin commitear del usuario).
+- `/broadcast` → ws-server binario (:8085 según ps1), NO :8080 — broadcast.ts prefiere `RUST_WS_URL`; atribución :8080 era FP de tests.
+- `/api/bicc/{tenant}` → string en JSON de respuesta, no proxy; :4040 devuelve 404 real (endpoint anunciado pero inexistente — issue de producto separado).
+- MarketAgent brief → :8084 subagents/execute verificado `success:true`.
+
+### Decisiones
+
+- `modules/fusion/` stubs Placeholder: **YA eliminados 2026-11-13** — AGENTS.md desactualizado, corregido.
+- `modules/biological` deprecado: migración a `meta_orchestrator::BiologicalRecoveryPlugin` pendiente (13 items, bajo impacto — NO urgente).
+- WiringAuditAgent cross-validó métricas: idénticas al audit local (7307/1943/267/0).
+
+### Pendiente próxima iteración
+
+1. Poda de `modules/` legacy por waves (unsafe blocks + unwraps reales — 946 HIGH)
+2. Commit del WIP studio_generators (archivos del usuario sin commitear)
+3. `/api/bicc/*` endpoint anunciado pero inexistente en gateway — implementar o dejar de anunciar
+4. ws-server :8085 fuera de SIDECARS del audit — agregar al perímetro
