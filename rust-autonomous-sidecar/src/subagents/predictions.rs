@@ -444,6 +444,21 @@ impl Subagent for CodeAnalysisAgent {
         // Análisis real de código
         let analysis_result = analyze_codebase_real(target_path).await;
 
+        // Honesto: 0 archivos analizados NO es "codebase healthy" —
+        // es path inválido o vacío. Fallar explícito en vez de reportar
+        // métricas en cero con sugerencia de éxito.
+        if analysis_result.files_analyzed == 0 {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                self.name(),
+                format!(
+                    "No files analyzed under '{}' — check target_path exists and contains .rs/.ts/.tsx files",
+                    target_path
+                ),
+                start.elapsed().as_millis() as u64,
+            );
+        }
+
         let result = serde_json::json!({
             "analysis_type": "static_analysis",
             "metrics": analysis_result.metrics,
