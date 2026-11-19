@@ -45,6 +45,9 @@ jobs:
             exit 1
           fi
 
+      - name: Mock/hardcode audit gate
+        run: node scripts/mock-audit/audit-mocks.mjs
+
       - name: Check for debugger statements
         run: |
           if grep -r "debugger" src/ --exclude="*.test.*" --exclude="*.spec.*"; then

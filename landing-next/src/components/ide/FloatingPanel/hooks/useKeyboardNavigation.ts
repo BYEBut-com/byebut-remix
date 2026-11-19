@@ -146,7 +146,7 @@ export function useKeyboardShortcutsHelp(
   useEffect(() => {
     if (elementRef?.current) {
       // Add aria-describedby pointing to keyboard shortcuts description
-      const helpId = `keyboard-shortcuts-${Math.random().toString(36).substr(2, 9)}`;
+      const helpId = `keyboard-shortcuts-${crypto.randomUUID().slice(0, 8)}`;
       const helpElement = document.createElement('span');
       helpElement.id = helpId;
       helpElement.className = 'sr-only';

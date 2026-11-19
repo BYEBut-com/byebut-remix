@@ -884,7 +884,7 @@ export async function createSubscriptionPlan(
     console.log('[MercadoPago] Simulation mode - creating fake subscription plan');
     return {
       id: `sim-${Date.now()}`,
-      preapprovalPlanId: `MP-PLAN-SIM-${Math.floor(100000 + Math.random() * 900000)}`,
+      preapprovalPlanId: `MP-PLAN-SIM-${crypto.randomInt(100000, 1000000)}`,
       initPoint: `https://www.mercadopago.com/checkout/v1/redirect?pref_id=SIM-${Date.now()}`,
       status: 'pending',
       reason: req.reason,
@@ -977,7 +977,7 @@ export async function createFamilySubscription(params: {
     console.log('[MercadoPago] Simulation mode - creating fake family subscription');
     return {
       id: `sim-fam-${Date.now()}`,
-      preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,
+      preapprovalPlanId: `MP-FAM-SIM-${crypto.randomInt(100000, 1000000)}`,
       initPoint: `https://www.mercadopago.com/checkout/v1/redirect?pref_id=SIM-FAM-${Date.now()}`,
       status: 'pending',
       reason: planReason,
@@ -1081,7 +1081,7 @@ export async function createFamilySubscriptionWithCardToken(params: {
     );
     return {
       id: `sim-fam-${Date.now()}`,
-      preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,
+      preapprovalPlanId: `MP-FAM-SIM-${crypto.randomInt(100000, 1000000)}`,
       initPoint: `https://www.mercadopago.com/checkout/v1/redirect?pref_id=SIM-FAM-${Date.now()}`,
       status: 'authorized',
       reason: planReason,

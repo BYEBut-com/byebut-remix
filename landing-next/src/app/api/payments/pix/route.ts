@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { resolvePlan, type BillingCycle } from '@/lib/plan-pricing';
 
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
     const amountBRL = planPrices[plan.interval];
 
     // Generar ID único de transacción Pix
-    const txId = `PIX${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    const txId = `PIX${Date.now()}${randomInt(0, 1000).toString().padStart(3, '0')}`;
 
     // String estándar EMV de Pix Brasil (Copia e Cola)
     const pixCopiaECola = `00020126580014br.gov.bcb.pix0136byebut-pagamentos-pix@byebut.com520400005303986540${amountBRL.toFixed(2)}5802BR5916BYEBUT WELLNESS6009SAO PAULO62070503***6304${txId.slice(-4)}`;

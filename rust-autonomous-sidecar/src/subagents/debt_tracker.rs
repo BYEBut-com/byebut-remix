@@ -69,11 +69,23 @@ impl Subagent for DebtTrackerAgent {
 
         let diana_value =
             serde_json::to_value(&diana_report).unwrap_or(serde_json::Value::Null);
+        // Honesto: un scan vacío no es "deuda cero" — es path inválido
+        // o sin archivos escaneables. Se declara explícito en el result.
+        let empty_scan = diana_report.total_scanned_items == 0;
         let mut result = serde_json::json!({
             "tracking_type": "technical_debt_with_diana",
             "diana_report": diana_value,
             "target_path": target_path,
-            "tracked_at": chrono::Utc::now().to_rfc3339()
+            "tracked_at": chrono::Utc::now().to_rfc3339(),
+            "scan_empty": empty_scan,
+            "scan_warning": if empty_scan {
+                Some(format!(
+                    "0 items scanned under '{}' — path may not exist or contain no supported files",
+                    target_path
+                ))
+            } else {
+                None
+            }
         });
 
         // Enrichment LLM opt-in: `llm_summary: true` agrega un brief de

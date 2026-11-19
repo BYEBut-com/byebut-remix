@@ -12,6 +12,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import * as crypto from 'crypto';
 
 const supabaseUrl = process.env.SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -322,7 +323,9 @@ async function updateConsentStatus(consentId: string, status: ConsentStatus): Pr
  */
 function generateVerificationToken(): string {
   const timestamp = Date.now().toString(36);
-  const randomPart = Math.random().toString(36).substring(2, 15);
+  // CSPRNG: token de verificación de consentimiento — Math.random es
+  // predecible y permitiría falsificar verificaciones parentales.
+  const randomPart = crypto.randomBytes(12).toString('hex');
   return `${timestamp}-${randomPart}`.toUpperCase();
 }
 

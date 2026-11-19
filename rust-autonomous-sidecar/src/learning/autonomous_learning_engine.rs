@@ -295,6 +295,11 @@ pub struct AgentPerfPrediction {
 /// Bridge para conectar con rust-prediction-sidecar
 pub struct PredictionBridge {
     prediction_url: String,
+    /// Cache TTL corto para predict_step_timing — bajo carga paralela
+    /// esta llamada era ~1.5s por task (medido en stage_timings_ms).
+    /// Las predicciones de timing no cambian en segundos: 60s de TTL
+    /// elimina la query repetida sin perder frescura real.
+    timing_cache: std::sync::Mutex<HashMap<String, (f64, f64, std::time::Instant)>>,
 }
 
 impl PredictionBridge {
@@ -313,6 +318,7 @@ impl PredictionBridge {
 
         PredictionBridge {
             prediction_url,
+            timing_cache: std::sync::Mutex::new(HashMap::new()),
         }
     }
 
@@ -435,6 +441,14 @@ impl PredictionBridge {
         &self,
         step_name: &str,
     ) -> Result<Option<(f64, f64)>, Box<dyn std::error::Error>> {
+        const TIMING_CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(60);
+        if let Ok(cache) = self.timing_cache.lock() {
+            if let Some((ms, conf, at)) = cache.get(step_name) {
+                if at.elapsed() < TIMING_CACHE_TTL {
+                    return Ok(Some((*ms, *conf)));
+                }
+            }
+        }
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(3))
             .build()?;
@@ -465,6 +479,12 @@ impl PredictionBridge {
                     .get("confidence_percent")
                     .and_then(|v| v.as_f64())
                     .unwrap_or(0.0);
+                if let Ok(mut cache) = self.timing_cache.lock() {
+                    cache.insert(
+                        step_name.to_string(),
+                        (ms, conf, std::time::Instant::now()),
+                    );
+                }
                 return Ok(Some((ms, conf)));
             }
         }

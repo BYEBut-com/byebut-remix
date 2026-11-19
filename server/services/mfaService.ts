@@ -509,7 +509,9 @@ function decryptSecret(encrypted: string): string {
  * Generate 6-digit SMS code
  */
 function generateSMSCode(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  // CSPRNG: códigos de verificación no pueden salir de Math.random
+  // (PRNG predecible — un atacante podría reconstruir la secuencia).
+  return crypto.randomInt(100000, 1000000).toString();
 }
 
 // ============================================
