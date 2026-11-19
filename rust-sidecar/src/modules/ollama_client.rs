@@ -27,7 +27,7 @@ pub struct OllamaConfig {
 impl Default for OllamaConfig {
     fn default() -> Self {
         Self {
-            base_url: "http://localhost:11434".to_string(),
+            base_url: "http://127.0.0.1:11434".to_string(),
             model: "mistral:7b-instruct-q4_K_M".to_string(),
             timeout: Duration::from_secs(120),
         }

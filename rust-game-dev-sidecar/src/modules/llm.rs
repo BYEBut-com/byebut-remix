@@ -1,7 +1,7 @@
 //! Game Dev LLM — wrapper sobre Ollama compartido (rust-shared-modules)
 //!
 //! Config por env (mismo contrato que rust-prediction-sidecar):
-//! - BYEBUT_OLLAMA_URL      (default http://localhost:11434)
+//! - BYEBUT_OLLAMA_URL      (default http://127.0.0.1:11434)
 //! - BYEBUT_OLLAMA_MODEL    (default byebut-mistral:latest)
 //! - BYEBUT_OLLAMA_TIMEOUT  (default 420s — CPU local es lento)
 //! - BYEBUT_MAX_TOKENS      (default 2000)
@@ -25,7 +25,7 @@ impl GameDevLlm {
             .unwrap_or(420);
         let config = OllamaConfig {
             base_url: std::env::var("BYEBUT_OLLAMA_URL")
-                .unwrap_or_else(|_| "http://localhost:11434".to_string())
+                .unwrap_or_else(|_| "http://127.0.0.1:11434".to_string())
                 .trim_end_matches('/')
                 .to_string(),
             model: model.trim().to_string(),

@@ -54,7 +54,7 @@ pub(crate) async fn assemble_context(
     let mut query_vec: Option<Vec<f32>> = None;
     if semantic && dataset.semantic_index_ready() {
         let base = std::env::var("OLLAMA_URL")
-            .unwrap_or_else(|_| "http://localhost:11434".to_string());
+            .unwrap_or_else(|_| "http://127.0.0.1:11434".to_string());
         let model = std::env::var("BYEBUT_EMBED_MODEL")
             .unwrap_or_else(|_| "nomic-embed-text".to_string());
         query_vec = rust_shared_modules::llm::canonical_rag::ollama_embed(

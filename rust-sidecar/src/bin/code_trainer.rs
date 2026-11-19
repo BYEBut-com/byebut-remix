@@ -104,7 +104,7 @@ impl CodeTrainer {
         println!("🤖 Generando respuestas con Ollama...");
 
         let client = reqwest::Client::new();
-        let ollama_url = "http://localhost:11434/api/generate";
+        let ollama_url = "http://127.0.0.1:11434/api/generate";
 
         let total_entries = entries.len();
         for (i, entry) in entries.iter_mut().enumerate() {

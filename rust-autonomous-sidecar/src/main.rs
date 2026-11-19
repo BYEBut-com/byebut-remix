@@ -1848,7 +1848,7 @@ async fn dependency_health() -> HttpResponse {
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
 
-    let ollama_url = env::var("OLLAMA_URL").unwrap_or_else(|_| "http://localhost:11434".to_string());
+    let ollama_url = env::var("OLLAMA_URL").unwrap_or_else(|_| "http://127.0.0.1:11434".to_string());
     let ollama_ok = probe_url(&client, &format!("{}/api/tags", ollama_url)).await;
 
     let sidecars = [

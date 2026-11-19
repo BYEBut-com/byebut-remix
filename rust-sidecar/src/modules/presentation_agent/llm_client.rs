@@ -29,7 +29,7 @@ pub struct PresentationLLMConfig {
 impl Default for PresentationLLMConfig {
     fn default() -> Self {
         Self {
-            ollama_url: "http://localhost:11434".to_string(),
+            ollama_url: "http://127.0.0.1:11434".to_string(),
             ollama_model: "mistral:7b-instruct-q4_K_M".to_string(),
             rag_enabled: true,
             rag_dataset_path: "byebut_code_dataset.jsonl".to_string(),

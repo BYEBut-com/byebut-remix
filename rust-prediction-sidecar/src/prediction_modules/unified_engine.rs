@@ -326,7 +326,7 @@ Sin texto extra. Solo JSON array."#,
             // Create data source for Ollama prediction
             let data_source = DataSource {
                 name: "Ollama (byebut-mistral:latest)".to_string(),
-                url: "http://localhost:11434/api/generate".to_string(),
+                url: "http://127.0.0.1:11434/api/generate".to_string(),
                 retrieval_date: Utc::now(),
                 data_points: vec![
                     format!("model: byebut-mistral:latest"),
@@ -1819,7 +1819,7 @@ mod orchestrator_tests {
 // ============================================================================
 
 async fn check_ollama() -> bool {
-    match reqwest::get("http://localhost:11434/api/tags").await {
+    match reqwest::get("http://127.0.0.1:11434/api/tags").await {
         Ok(response) => response.status().is_success(),
         Err(_) => false,
     }
@@ -1832,7 +1832,7 @@ async fn generate_with_ollama(prompt: &str) -> Result<String, String> {
         .map_err(|e| format!("Error creando cliente HTTP: {}", e))?;
 
     let response = client
-        .post("http://localhost:11434/api/generate")
+        .post("http://127.0.0.1:11434/api/generate")
         .json(&serde_json::json!({
             "model": "byebut-mistral:latest",
             "prompt": prompt,

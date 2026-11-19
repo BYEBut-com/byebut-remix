@@ -53,7 +53,7 @@ Sin texto extra."#,
 }
 
 async fn check_ollama() -> bool {
-    match reqwest::get("http://localhost:11434/api/tags").await {
+    match reqwest::get("http://127.0.0.1:11434/api/tags").await {
         Ok(response) => response.status().is_success(),
         Err(_) => false,
     }
@@ -66,7 +66,7 @@ async fn generate_with_ollama(prompt: &str) -> Result<String, String> {
         .map_err(|e| format!("Error creando cliente HTTP: {}", e))?;
 
     let response = client
-        .post("http://localhost:11434/api/generate")
+        .post("http://127.0.0.1:11434/api/generate")
         .json(&serde_json::json!({
             "model": "mistral:7b-instruct-q4_K_M",
             "prompt": prompt,

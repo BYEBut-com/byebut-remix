@@ -492,7 +492,7 @@ Return as JSON:
 impl Default for LandingCopyGenerator {
     fn default() -> Self {
         Self::new(
-            "http://localhost:11434".to_string(),
+            "http://127.0.0.1:11434".to_string(),
             "byebut-mistral:latest".to_string(),
         )
     }

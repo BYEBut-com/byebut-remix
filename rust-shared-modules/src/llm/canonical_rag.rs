@@ -403,10 +403,50 @@ impl CanonicalDataset {
             .iter()
             .map(|e| format!("{} {}", e.domain, e.query))
             .collect();
+        // Chunks de 32 con workers en paralelo (default 4, override
+        // BYEBUT_EMBED_WORKERS). Secuencial tardaba ~1 req HTTP por chunk:
+        // con 70k+ ejemplos son ~2200 requests — inviable en CPU.
+        let workers: usize = std::env::var("BYEBUT_EMBED_WORKERS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|v| *v > 0)
+            .unwrap_or(4)
+            .min(16);
+        let chunks: Vec<&[String]> = texts.chunks(32).collect();
+        let base = base_url.to_string();
+        let model = model.to_string();
+        let mut slots: Vec<Option<Vec<Vec<f32>>>> = Vec::new();
+        slots.resize_with(chunks.len(), || None);
+        let slots = std::sync::Arc::new(tokio::sync::Mutex::new(slots));
+        let mut set = tokio::task::JoinSet::new();
+        for (idx, chunk) in chunks.iter().enumerate() {
+            if set.len() >= workers {
+                if let Some(res) = set.join_next().await {
+                    res.map_err(|e| format!("embed worker join: {e}"))??;
+                }
+            }
+            let base = base.clone();
+            let model = model.clone();
+            let texts_chunk: Vec<String> = chunk.to_vec();
+            let slots = std::sync::Arc::clone(&slots);
+            set.spawn(async move {
+                let emb = ollama_embed(&base, &model, &texts_chunk).await?;
+                slots.lock().await[idx] = Some(emb);
+                Ok::<(), String>(())
+            });
+        }
+        while let Some(res) = set.join_next().await {
+            res.map_err(|e| format!("embed worker join: {e}"))??;
+        }
         let mut vectors: Vec<Vec<f32>> = Vec::with_capacity(texts.len());
-        for chunk in texts.chunks(32) {
-            let mut emb = ollama_embed(base_url, model, chunk).await?;
-            vectors.append(&mut emb);
+        {
+            let guard = slots.lock().await;
+            for slot in guard.iter() {
+                let emb = slot
+                    .as_ref()
+                    .ok_or_else(|| "embed chunk missing".to_string())?;
+                vectors.extend(emb.iter().cloned());
+            }
         }
         let n = vectors.len();
         *semantic_slot().write().map_err(|e| e.to_string())? =
@@ -510,15 +550,22 @@ pub async fn ollama_embed(
         .timeout(Duration::from_secs(300))
         .build()
         .map_err(|e| format!("HTTP client: {e}"))?;
-    let resp: EmbedResp = client
+    let raw = client
         .post(format!("{}/api/embed", base_url.trim_end_matches('/')))
         .json(&EmbedReq { model, input: texts })
         .send()
         .await
         .map_err(|e| format!("Ollama embed request: {e}"))?
-        .json()
+        .text()
         .await
-        .map_err(|e| format!("Ollama embed parse: {e}"))?;
+        .map_err(|e| format!("Ollama embed body: {e}"))?;
+    let resp: EmbedResp = serde_json::from_str(&raw).map_err(|e| {
+        format!(
+            "Ollama embed parse: {} — body[:200]: {}",
+            e,
+            &raw[..raw.len().min(200)]
+        )
+    })?;
     if resp.embeddings.len() != texts.len() {
         return Err(format!(
             "embed count mismatch: {} texts → {} embeddings",

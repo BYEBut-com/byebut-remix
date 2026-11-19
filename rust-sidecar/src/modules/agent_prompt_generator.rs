@@ -246,7 +246,7 @@ fn crate_profile(name: &str) -> (&'static str, &'static str) {
             "  cargo check -p byebut-chain-node\n  cargo clippy -p byebut-chain-node\n  cargo test -p byebut-chain-node",
         ),
         "ai_predictor" => (
-            "predictor con Ollama `byebut-mistral:latest` — endpoint `http://localhost:11434/api/generate`",
+            "predictor con Ollama `byebut-mistral:latest` — endpoint `http://127.0.0.1:11434/api/generate`",
             "  cargo check -p ai_predictor\n  cargo clippy -p ai_predictor\n  cargo test -p ai_predictor",
         ),
         "backend" => (
