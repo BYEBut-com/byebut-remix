@@ -1385,18 +1385,38 @@ impl SubagentOrchestrator {
             }
         }
 
-        // 6. Feedback real a PredictionBridge → :8087 /agent-performance/record.
-        let feedback_start = std::time::Instant::now();
-        // Cierra el loop predict→execute→learn: las próximas predicciones de
-        // este (agent, task_type) usan métricas reales, no priors.
-        if let Some(bridge) = &self.prediction_bridge {
+        // 6. Feedback real a PredictionBridge → :8087 — fire-and-forget.
+        // Antes eran ~1.9s de awaits secuenciales DENTRO del wall clock
+        // (stage_timings_ms mostró bridge_feedback dominando ~90% del
+        // overhead). Es telemetría predict→execute→learn: no debe demorar
+        // la respuesta. Se clonan los datos y se spawnpea; los errores se
+        // loguean adentro y nunca bloquean ni alteran el resultado.
+        let feedback_ms = 0u64;
+        if let Some(bridge) = self.prediction_bridge.clone() {
+            let agent_name_fb = agent_name.clone();
+            let task_type_fb = task.task_type.clone();
+            let task_id_fb = task.task_id.clone();
+            let success_fb = result.success;
+            let exec_ms_fb = result.execution_time_ms;
+            let timing_prediction_fb = timing_prediction;
+            let agent_perf_prediction_fb = agent_perf_prediction.take();
+            tokio::spawn(async move {
+                let agent_name = agent_name_fb;
+                let task_type = task_type_fb;
+                let task_id = task_id_fb;
+                let success = success_fb;
+                let exec_ms = exec_ms_fb;
+                let timing_prediction = timing_prediction_fb;
+                let agent_perf_prediction = agent_perf_prediction_fb;
+                let bridge = bridge;
+
             let feedback_start = std::time::Instant::now();
             if let Err(e) = bridge
                 .record_execution(
                     &agent_name,
-                    &task.task_type,
-                    result.success,
-                    result.execution_time_ms,
+                    &task_type,
+                    success,
+                    exec_ms,
                 )
                 .await
             {
@@ -1409,7 +1429,7 @@ impl SubagentOrchestrator {
             // predictor de duración aprende de workloads reales, no solo
             // de las sondas self-play.
             if let Err(e) = bridge
-                .record_timing(&task.task_type, result.execution_time_ms)
+                .record_timing(&task_type, exec_ms)
                 .await
             {
                 tracing::debug!(error = %e, "timing record failed (non-blocking)");
@@ -1420,7 +1440,7 @@ impl SubagentOrchestrator {
             // calibrar el TimingPredictor con ejecuciones reales de
             // agentes (no solo sondas self-play).
             if let Some((pred_ms, conf_pct)) = timing_prediction {
-                let error_ms = (result.execution_time_ms as f64 - pred_ms).abs();
+                let error_ms = (exec_ms as f64 - pred_ms).abs();
                 let acc_pct = if pred_ms > 0.0 {
                     (100.0 - (error_ms / pred_ms * 100.0).min(100.0)).max(0.0)
                 } else {
@@ -1428,20 +1448,20 @@ impl SubagentOrchestrator {
                 };
                 let prediction_id = format!(
                     "agenttiming:{}:{}:{}",
-                    task.task_type, agent_name, task.task_id
+                    task_type, agent_name, task_id
                 );
                 if let Err(e) = bridge
                     .record_timing_feedback(
                         &prediction_id,
-                        &format!("agent_timing:{}", task.task_type),
+                        &format!("agent_timing:{}", task_type),
                         pred_ms,
-                        result.execution_time_ms as f64,
+                        exec_ms as f64,
                         acc_pct,
                         serde_json::json!({
                             "agent_name": agent_name,
-                            "task_type": task.task_type,
+                            "task_type": task_type,
                             "predicted_ms": pred_ms,
-                            "actual_ms": result.execution_time_ms,
+                            "actual_ms": exec_ms,
                             "error_ms": error_ms,
                             "timing_confidence_pct": conf_pct,
                         }),
@@ -1459,34 +1479,34 @@ impl SubagentOrchestrator {
             // "feedback") y alimenta el learning engine del :8087.
             // Solo si hubo predicción con base real (no prior_uninformed).
             // Incluye FALLOS — son el outcome más valioso para calibrar.
-            if let Some(pred) = agent_perf_prediction.take() {
+            if let Some(pred) = agent_perf_prediction {
                 if pred.source != "prior_uninformed" {
                     // actual_impact replica la fórmula del predictor:
                     // 0.75·success_rate + 0.25·speed_score (1 sample).
-                    let success_component = if result.success { 1.0 } else { 0.0 };
+                    let success_component = if success { 1.0 } else { 0.0 };
                     let speed_score =
-                        (1.0 - (result.execution_time_ms as f64 / 30_000.0)).clamp(0.0, 1.0);
+                        (1.0 - (exec_ms as f64 / 30_000.0)).clamp(0.0, 1.0);
                     let actual_score =
                         (0.75 * success_component + 0.25 * speed_score).clamp(0.0, 1.0);
                     let prediction_id = format!(
                         "agentperf:{}:{}:{}",
-                        agent_name, task.task_type, task.task_id
+                        agent_name, task_type, task_id
                     );
                     let fb_start = std::time::Instant::now();
                     if let Err(e) = bridge
                         .record_feedback(
                             &prediction_id,
-                            &format!("agent_perf:{}", task.task_type),
+                            &format!("agent_perf:{}", task_type),
                             pred.score * 100.0,
                             actual_score * 100.0,
-                            result.success,
+                            success,
                             pred.confidence * 100.0,
                             serde_json::json!({
                                 "agent_name": agent_name,
-                                "task_type": task.task_type,
+                                "task_type": task_type,
                                 "prediction_samples": pred.samples,
                                 "prediction_source": pred.source,
-                                "execution_time_ms": result.execution_time_ms,
+                                "execution_time_ms": exec_ms,
                             }),
                         )
                         .await
@@ -1496,9 +1516,9 @@ impl SubagentOrchestrator {
                     tracing::debug!(feedback_latency_ms = fb_start.elapsed().as_millis(), "Prediction feedback sent");
                 }
             }
+            });
         }
 
-        let feedback_ms = feedback_start.elapsed().as_millis() as u64;
 
         // 7. Enriquecer resultado con metadata de predicción + next_steps.
         // next_steps: sugerencias de continuación concretas y ejecutables —
